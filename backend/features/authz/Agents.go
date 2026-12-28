@@ -156,17 +156,46 @@ func ParseAgent(s string) (uint64, bool) {
 // principal.hasRole). record may be an id as text or a number, a
 // relation's value ({id}) or a list of them, any of which counts.
 func HasRole(ctx context.Context, p features.Principal, role string, record any) bool {
-	pol := installed.Load()
-	if pol == nil || role == "" {
+	ids := recordIDs(record)
+	if role == "" || len(ids) == 0 {
 		return false
 	}
-	ids := recordIDs(record)
-	if len(ids) == 0 {
-		return false
+	found := false
+	appRoleGrants(ctx, p, []string{role}, func(_, id string, all bool) bool {
+		found = all || ids[id]
+		return !found
+	})
+	return found
+}
+
+// HeldRecords are the records of an entity type on which p holds any of
+// these app roles, for a query to start from in place of asking HasRole of
+// every record (forge 84a-1); all when p holds one on everything.
+func HeldRecords(ctx context.Context, p features.Principal, entity string, roles []string) (ids []string, all bool) {
+	appRoleGrants(ctx, p, roles, func(of, id string, every bool) bool {
+		if every {
+			ids, all = nil, true
+			return false
+		}
+		if of == entity && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+		return true
+	})
+	return ids, all
+}
+
+// appRoleGrants visits what p's grants of these app roles are on, a record
+// (its entity type and id) or everything of the app (all), until visit
+// answers false.
+func appRoleGrants(ctx context.Context, p features.Principal, names []string, visit func(entity, id string, all bool) bool) {
+	pol := installed.Load()
+	if pol == nil {
+		return
 	}
 	roles, err := pol.Roles()
 	if err != nil {
-		return false
+		return
 	}
 	var grants []RoleGrant
 	switch p.Kind {
@@ -176,35 +205,36 @@ func HasRole(ctx context.Context, p features.Principal, role string, record any)
 		// A retired agent holds nothing, as Check decides (forge 62m-2a:
 		// a page keeper's grants outlive its record, which is its agent)
 		if _, ok, err := FindAgent(ctx, p.TenantID, p.AgentID); err != nil || !ok {
-			return false
+			return
 		}
 		grants, err = pol.GrantsOfAgent(p.AgentID)
 	case features.PrincipalUser:
 		grants, err = pol.GrantsOf(p.UserID)
 	default:
-		return false
+		return
 	}
 	if err != nil {
-		return false
+		return
 	}
 	tenant := Resource("tenant", p.TenantID)
 	for _, g := range grants {
 		r, ok := roles[g.RoleID]
-		if !ok || r.AppRole != role || r.TenantID != p.TenantID {
+		if !ok || r.AppRole == "" || !slices.Contains(names, r.AppRole) || r.TenantID != p.TenantID {
 			continue
 		}
 		path := Split(g.Resource)
 		switch {
 		case len(path) == 0 || path[0] != tenant:
 		case len(path) == 1 || len(path) == 2 && path[1] == "app:"+r.App:
-			return true
+			if !visit("", "", true) {
+				return
+			}
 		default:
-			if _, id, ok := RecordOf(path); ok && ids[id] {
-				return true
+			if entity, id, ok := RecordOf(path); ok && !visit(entity, id, false) {
+				return
 			}
 		}
 	}
-	return false
 }
 
 // recordIDs are the record ids a value names.

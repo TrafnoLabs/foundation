@@ -169,7 +169,7 @@ func (l *Library) KeywordSearch(_ context.Context, query string, k int, f indexs
 	}
 	var hits []hit
 	for _, c := range l.chunks {
-		if (len(f.VolumeIDs) > 0 && !contains(f.VolumeIDs, c.VolumeID)) || contains(f.ExceptVolumeIDs, c.VolumeID) {
+		if (len(f.VolumeIDs) > 0 && !contains(f.VolumeIDs, c.VolumeID)) || (contains(f.ExceptVolumeIDs, c.VolumeID) && !slices.Contains(f.AlsoPaths, c.Path)) || slices.Contains(f.ExceptPaths, c.Path) {
 			continue
 		}
 		if n := score(query, c.Text); n > 0 {

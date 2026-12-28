@@ -53,6 +53,8 @@ func init() {
 					return docs.ProjectAccess(ctx, env.RecordDeps(), p)
 				})
 			}
+			// Passages of pages are cited as pages (forge 84a-1)
+			docs.ContributeSearch(reg, func() docs.Deps { return docsDeps(env) })
 			drive.Contribute(reg)
 			docsnodes.Contribute(reg, func() docs.Deps { return docsDeps(env) })
 			docs.ContributeCollab(reg, func() docs.CollabDeps {
