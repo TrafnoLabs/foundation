@@ -7,17 +7,24 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveTenant, useQuery } from '../live/useQuery.ts'
 import { live } from '../live/LiveConnection.ts'
 import { useSession } from '../session/session.ts'
-import { browserTimeZone, setViewerZone } from '../time/zone.ts'
+import { browserTimeZone, setViewerZone, useViewerZone } from '../time/zone.ts'
 import { log } from '../logging/Logger.ts'
 import type { FileRef } from '../services/Records.ts'
 import { Tenants, type Member } from '../services/Tenants.ts'
 import type { PresentUser } from '../live/usePresence.ts'
 import type { StatusArgs, WorkingHours } from './status.ts'
+import { addDays } from './status.ts'
+import type { Holiday, HolidayDay } from './holidays.ts'
+import { dayKey } from '../time/format.ts'
 
 const peopleLog = log.In('people')
 
 export const EntityProfile = 'peopleProfile'
 export const EntityAway = 'peopleAway'
+export const EntityHoliday = 'peopleHoliday'
+
+// holidayResource is where the right to keep a tenant's holidays is checked
+export const holidayResource = (tenant: string) => `tenant:${tenant}/app:people/entity:${EntityHoliday}`
 
 export interface Status extends StatusArgs {
   setAt?: string
@@ -101,6 +108,15 @@ export function useAvailability(users: string[]): Record<string, Availability> {
   const out: Record<string, Availability> = {}
   for (const p of q.data?.people ?? []) out[p.user] = p
   return out
+}
+
+// useHolidays is the tenant's holidays (forge 26l-5) and every day off from
+// today on, for two years; failed without a People app that keeps them
+export function useHolidays(): { holidays: Holiday[]; days: HolidayDay[]; loading: boolean; failed: boolean } {
+  const zone = useViewerZone()
+  const today = dayKey(new Date(), zone)
+  const q = useQuery<{ days: HolidayDay[]; holidays: Holiday[] }>('people.holidays', { from: today, to: addDays(today, 730) })
+  return { holidays: q.data?.holidays ?? [], days: q.data?.days ?? [], loading: q.loading && !q.error, failed: !!q.error }
 }
 
 // sendPeople sends one of the people app's commands for the signed-in

@@ -70,7 +70,7 @@ func Capacity(in CapacityInput) ([]Load, error) {
 	if len(week) == 0 {
 		week = Week(when.DefaultWorkingHours("").Days)
 	}
-	work, err := when.WorkingHours{Zone: zone, Days: week}.Within(when.Window{From: from, To: to})
+	work, err := when.WorkingHours{Zone: zone, Days: week, Off: p.DaysOff}.Within(when.Window{From: from, To: to})
 	if err != nil {
 		return nil, err
 	}
