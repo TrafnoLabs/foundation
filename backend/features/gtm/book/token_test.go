@@ -1,6 +1,10 @@
 package gtmbook
 
-import "testing"
+import (
+	"testing"
+
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
+)
 
 func TestToken(t *testing.T) {
 	k := []byte("0123456789abcdef0123456789abcdef")
@@ -26,7 +30,7 @@ func TestToken(t *testing.T) {
 	if _, err := Make(k, 7, "bad.id"); err == nil {
 		t.Error("made a token for a bad id")
 	}
-	if a, b := Secret(), Secret(); a == b || len(a) != 32 {
+	if a, b := calendarbook.Secret(), calendarbook.Secret(); a == b || len(a) != 32 {
 		t.Errorf("secrets %q %q", a, b)
 	}
 }

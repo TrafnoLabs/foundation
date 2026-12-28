@@ -31,6 +31,7 @@ const (
 	FreeSlotsID = "time.freeSlots"
 	OpenSlotsID = "time.openSlots"
 	HolidaysID  = "time.holidays"
+	BookingID   = "time.bookingTime"
 )
 
 // decode turns a pin's plain value into v.
@@ -470,6 +471,48 @@ func Contribute(reg *extensions.Registry) {
 				return nil, "", err
 			}
 			return cognition.Values{"slots": out, "count": len(out)}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: BookingID, Source: source, Order: 4872}, Title: "Check booking time", Category: "Time",
+		Description: "Checks a time somebody asks to book with a person (forge 28n-1): an instant on the half hour, after the notice and within the days ahead. Gives booking {ok, problem, start, end, from, to, now, claims}: problem in words for whoever asks, from and to with the buffers, for looking at what else is then, and claims, one {id: <person>-<YYYYMMDDHHMM UTC>, start, end} for each half hour it lasts, which a command makes as Calendar's Booking slot records so that of two bookings of one time only one can be. It does not say whether the person is free: read the claims and their calendars for that. A start on a claimable grid gives its claims also when it is too soon or too far.",
+		Example:     "The time a visitor picked on a booking page, before the command claims it",
+		Tags:        []string{"booking", "slot", "claim", "appointment", "schedule", "calendar"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				{ID: "person", Name: "Person", Type: "string", Description: "Whose time, a user id"},
+				{ID: "start", Name: "Start", Type: "string", Description: "The time asked for, an instant"},
+				{ID: "minutes", Name: "Minutes", Type: "number", Optional: true, Description: "How long it lasts; 30 when left out"},
+				{ID: "before", Name: "Before", Type: "number", Optional: true, Description: "Minutes kept free before it"},
+				{ID: "after", Name: "After", Type: "number", Optional: true, Description: "Minutes kept free after it"},
+				{ID: "noticeHours", Name: "Notice", Type: "number", Optional: true, Description: "Hours from now it must be away at least"},
+				{ID: "daysAhead", Name: "Days ahead", Type: "number", Optional: true, Description: "Days from now it may be away at most; no limit when 0"},
+				{ID: "now", Name: "Now", Type: "string", Optional: true, Description: "The instant it is asked at; the clock's when left out"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("booking", "Booking", "json", "{ok, problem, start, end, from, to, now, claims: [{id, start, end}]}"),
+			},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			of := func(pin string, unit time.Duration) time.Duration { return time.Duration(num(in, pin) * float64(unit)) }
+			a := when.BookingArgs{Person: str(in, "person"), Start: str(in, "start"), Length: of("minutes", time.Minute), Before: of("before", time.Minute), After: of("after", time.Minute),
+				Notice: of("noticeHours", time.Hour), Ahead: of("daysAhead", 24*time.Hour), Now: time.Now()}
+			if a.Length == 0 {
+				a.Length = when.BookingGrid
+			}
+			if s := str(in, "now"); s != "" {
+				t, err := when.ParseInstant(s)
+				if err != nil {
+					return nil, "", fmt.Errorf("now: %v", err)
+				}
+				a.Now = t
+			}
+			b, err := when.BookingTime(a)
+			if err != nil {
+				return nil, "", err
+			}
+			out, err := plain(b)
+			return cognition.Values{"booking": out}, "", err
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{

@@ -1,0 +1,611 @@
+{
+  "id": "cmd-calendar-bookingPage-purge",
+  "name": "calendar.bookingPage.purge",
+  "description": "The app alone: removes a deleted booking link's bookings, 25 at a time, and then the link itself; round is how many times it has been sent.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:calendar",
+  "spec": {
+    "command": "bookingPage.purge",
+    "title": "Remove a deleted booking link",
+    "description": "The app alone: removes a deleted booking link's bookings, 25 at a time, and then the link itself; round is how many times it has been sent.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "number",
+          "description": "How many times it was sent before"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "calBookingPage",
+    "projection": "records.record",
+    "action": "entity:calBookingPage.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "someQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"page\", op: \"eq\", value: target}, limit: 26}"
+      }
+    },
+    {
+      "id": "some",
+      "type": "records.query",
+      "title": "Bookings left",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "claimsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"booking\", op: \"in\", value: len(some ?? []) == 0 ? [\"none\"] : map(some, string(#._id))}, limit: 700}"
+      }
+    },
+    {
+      "id": "claims",
+      "type": "records.query",
+      "title": "Their claimed time",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What goes now",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = some ?? []; let batch = l[:min(25, len(l))]; let ids = map(batch, string(#._id)); let n = int(args?.round ?? 0) + 1;\n{problem: string(kind ?? \"\") != \"app\" ? \"only the app removes a booking link's records\" : state == nil ? \"it is removed already\" : string(state.status ?? \"\") != \"closed\" ? \"it is not deleted\" : \"\",\n bookings: map(ids, ({id: #, delete: true})), free: map(filter(claims ?? [], string(#.booking) in ids), ({id: string(#._id), delete: true})), more: len(l) \u003e 25, page: len(l) \u003e 25 ? [] : [{id: target, delete: true}],\n job: \"calendar-booking-page-\" + target + \"-purge-\" + string(n), inputs: {page: target, round: n}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "page",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.page"
+      }
+    },
+    {
+      "id": "bookings",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.bookings"
+      }
+    },
+    {
+      "id": "free",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.free"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.inputs"
+      }
+    },
+    {
+      "id": "job",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.job"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.more"
+      }
+    },
+    {
+      "id": "b",
+      "type": "records.writeMany",
+      "title": "Bookings",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "s",
+      "type": "records.writeMany",
+      "title": "Their claimed time",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "p",
+      "type": "records.writeMany",
+      "title": "The link itself, last",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "moreIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.enqueue",
+      "title": "And the rest",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "graph": "calendar-bookingPurge"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "someQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "someQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "some",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "records"
+      },
+      "to": {
+        "node": "claimsQ",
+        "pin": "some"
+      }
+    },
+    {
+      "from": {
+        "node": "claimsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "some"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "claims"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bookings",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "free",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "b",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bookings",
+        "pin": "value"
+      },
+      "to": {
+        "node": "b",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "b",
+        "pin": "then"
+      },
+      "to": {
+        "node": "s",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "free",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "s",
+        "pin": "then"
+      },
+      "to": {
+        "node": "p",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "then"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "moreIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "job",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

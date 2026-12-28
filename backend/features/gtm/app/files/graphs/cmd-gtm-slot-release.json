@@ -14,7 +14,7 @@
       "properties": {}
     },
     "area": "rec",
-    "targetType": "gtmBookingSlot",
+    "targetType": "calBookingSlot",
     "projection": "records.record",
     "action": "entity:gtmBookingSlot.delete",
     "events": [
@@ -42,14 +42,6 @@
       }
     },
     {
-      "id": "clock",
-      "type": "data.now",
-      "position": {
-        "x": 0,
-        "y": 400
-      }
-    },
-    {
       "id": "q",
       "type": "data.expression",
       "position": {
@@ -70,7 +62,7 @@
         "y": 0
       },
       "config": {
-        "entity": "gtmBookingSlot"
+        "entity": "calBookingSlot"
       }
     },
     {
@@ -82,7 +74,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: string(kind ?? \"\") != \"app\" ? \"the shop does this itself, while a buyer pays\" : \"\", claims: map(filter(slots ?? [], string(#.booking ?? \"\") == \"\"), ({id: string(#._id), delete: true}))}"
+        "expr": "{problem: string(kind ?? \"\") != \"app\" ? \"the shop does this itself, while a buyer pays\" : \"\", claims: map(filter(slots ?? [], string(#.booking ?? \"\") == \"\"), ({id: string(#._id), delete: true})), older: map(filter(older ?? [], string(#.booking ?? \"\") == \"\"), ({id: string(#._id), delete: true}))}"
       }
     },
     {
@@ -144,6 +136,42 @@
       "position": {
         "x": 2040,
         "y": 200
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "older",
+      "type": "records.query",
+      "title": "And held before the claims were Calendar's",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
+      }
+    },
+    {
+      "id": "olderList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.older"
+      }
+    },
+    {
+      "id": "freeOlder",
+      "type": "records.writeMany",
+      "title": "Free again",
+      "position": {
+        "x": 2380,
+        "y": 0
       },
       "config": {
         "entity": "gtmBookingSlot"
@@ -279,6 +307,56 @@
       "to": {
         "node": "free",
         "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "older",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "olderList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "free",
+        "pin": "then"
+      },
+      "to": {
+        "node": "freeOlder",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "olderList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "freeOlder",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "older",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "older"
       }
     }
   ]

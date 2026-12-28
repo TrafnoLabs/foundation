@@ -1,0 +1,1072 @@
+{
+  "id": "store-onTimes",
+  "name": "A time of a booking link was bought",
+  "description": "Keeps the times bought from a person's booking link as the shop's orders are (forge 28n-5), so that a shop needs no Go to market app to sell its time: one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs. The times of Go to market's booking pages are that app's to keep.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "acts",
+      "type": "data.expression",
+      "title": "What to do for each time",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let o = record; let was = string(old?.payment ?? \"\"); let turned = old?.payment != nil ? string(chg?.payment ?? \"\") : \"\"; let paid = [\"paid\", \"partRefunded\", \"refunded\"];\n  filter(map(o?.lines ?? [], { let l = #; let t = l.time; let n = #index + 1; let key = string(id) + \"-\" + string(n); let bid = \"shop-\" + string(int(o?.number ?? 0)) + \"-\" + string(n); let gone = t?.off != nil || int(l.back ?? 0) >= int(l.quantity ?? 1); let page = trimPrefix(string(t?.page ?? \"\"), \"calendar:\");\n    ({line: n, key: key, booking: string(t?.booking ?? \"\") != \"\" ? string(t.booking) : bid, time: t, do: t == nil || o?.shop == \"sandbox\" || !(string(t?.page ?? \"\") startsWith \"calendar:\") ? \"\" : turned == \"paid\" && !(was in paid) ? \"book\" : turned == \"processing\" ? \"keep\" : turned == \"dropped\" ? \"free\" : old?.lines != nil && gone && string(t.state ?? \"\") == \"booked\" ? \"cancel\" : \"\",\n      hold: {page: page, start: string(t?.start ?? \"\"), until: date(clock).Add(duration(\"336h\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n      make: {page: page, start: string(t?.start ?? \"\"), name: trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : \"A buyer\", email: string(o?.email ?? \"\"), zone: string(t?.zone ?? \"\"), secret: key, manageUrl: string(t?.url ?? \"\"), heldFor: key, order: string(id), line: n},\n      reason: t?.off != nil ? \"The buyer called it off in the shop.\" : \"Its money was given back.\"}) }), #.do != \"\")"
+      }
+    },
+    {
+      "id": "any",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(a) > 0"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each time bought",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i.key)"
+      }
+    },
+    {
+      "id": "booking",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i.booking)"
+      }
+    },
+    {
+      "id": "orderId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.get",
+      "title": "Its booking, when it has one",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "bookE",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i.do == \"book\" && b == nil"
+      }
+    },
+    {
+      "id": "bookIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "keepE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i.do == \"keep\""
+      }
+    },
+    {
+      "id": "keepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "freeE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i.do == \"free\""
+      }
+    },
+    {
+      "id": "freeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "cancelE",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i.do == \"cancel\" && b != nil && string(b.status) == \"booked\""
+      }
+    },
+    {
+      "id": "cancelIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "makeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "i.make"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Book the time held for it",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "calendar.booking.make"
+      }
+    },
+    {
+      "id": "lostE",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "any([\"just taken\", \"no booking link\", \"takes no bookings\", \"has passed\", \"valid email\"], string(m ?? \"\") contains #)"
+      }
+    },
+    {
+      "id": "lostIf",
+      "type": "flow.branch",
+      "title": "Is it gone, or only a hiccup?",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "lostArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: i.line, state: \"lost\", of: \"calendar\"}"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "live.sendCommand",
+      "title": "Say that the time is gone",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.timed"
+      }
+    },
+    {
+      "id": "lostAM",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "lostA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "makeAM",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "makeA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "i.hold"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "live.sendCommand",
+      "title": "Hold it while the bank is slow",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "command": "calendar.slot.hold"
+      }
+    },
+    {
+      "id": "release",
+      "type": "live.sendCommand",
+      "title": "Free again",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "command": "calendar.slot.release"
+      }
+    },
+    {
+      "id": "releaseAM",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "releaseA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "offArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{secret: string(b?.secret ?? \"\"), reason: string(i.reason)}"
+      }
+    },
+    {
+      "id": "cancel",
+      "type": "live.sendCommand",
+      "title": "Cancel the booking",
+      "position": {
+        "x": 4080,
+        "y": 600
+      },
+      "config": {
+        "command": "calendar.booking.cancel"
+      }
+    },
+    {
+      "id": "cancelAM",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "cancelA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "chg"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "any",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "any",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "key",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "booking",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "orderId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "booking",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "bookE",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bookE",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "bookIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bookE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bookIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "keepE",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "bookIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "freeE",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "keepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "freeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "freeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "freeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cancelE",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cancelE",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "freeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "cancelIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "bookIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "booking",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "lostE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lostIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "lostArgs",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "lostIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lostArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "message"
+      },
+      "to": {
+        "node": "lostAM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lostA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostAM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "makeAM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "lostIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "makeA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeAM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "keepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "freeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "release",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "release",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "release",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "release",
+        "pin": "message"
+      },
+      "to": {
+        "node": "releaseAM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "release",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "releaseA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "releaseAM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "releaseA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "offArgs",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "offArgs",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "booking",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "offArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "cancel",
+        "pin": "message"
+      },
+      "to": {
+        "node": "cancelAM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "cancel",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "cancelA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelAM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelA",
+        "pin": "message"
+      }
+    }
+  ]
+}

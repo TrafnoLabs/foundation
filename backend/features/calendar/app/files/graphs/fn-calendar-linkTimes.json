@@ -1,0 +1,904 @@
+{
+  "id": "fn-calendar-linkTimes",
+  "name": "Free times of a booking link",
+  "description": "The times one booking link offers (forge 28n-2), as the caller: its owner, or the app on the public page. The engine (fn-calendar-bookingTimes) for the owner, with the link's length, hours, gaps, notice, days ahead and limit a day. With booking, that booking's own time counts as free, to move it. A paused link gives none and says so.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "description": "The booking link's id"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "Look from this instant (RFC 3339)"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "Look until this instant"
+          },
+          {
+            "id": "count",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many times (200, 500 at most)"
+          },
+          {
+            "id": "booking",
+            "type": "string",
+            "optional": true,
+            "description": "A booking that is to move: its own time counts as free"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v ?? \"\") == \"\" ? \"none\" : string(v)"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The booking link",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "booksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"page\", op: \"eq\", value: page}, {field: \"status\", op: \"eq\", value: \"booked\"}, {field: \"end\", op: \"gt\", value: date(clock).Add(duration(\"-24h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "title": "Its bookings, for the limit a day",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What is asked of the engine",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mv = string(moving ?? \"\");\n{problem: page == nil ? \"there is no booking link \" + id : string(page.status ?? \"active\") != \"active\" ? \"this link takes no bookings right now\" : \"\", people: [{user: string(page?.owner ?? \"\"), hours: page?.hours}],\n booked: map(filter(books ?? [], string(#._id) != mv), ({person: string(#.owner), start: string(#.start)})), except: mv, event: mv == \"\" ? \"\" : \"cb-\" + mv}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[]"
+      }
+    },
+    {
+      "id": "mins",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.minutes ?? 30)"
+      }
+    },
+    {
+      "id": "pre",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.before ?? 0)"
+      }
+    },
+    {
+      "id": "post",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.after ?? 0)"
+      }
+    },
+    {
+      "id": "notice",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.noticeHours ?? 4)"
+      }
+    },
+    {
+      "id": "ahead",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.daysAhead ?? 21)"
+      }
+    },
+    {
+      "id": "limit",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.dayLimit ?? 0)"
+      }
+    },
+    {
+      "id": "people",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.people"
+      }
+    },
+    {
+      "id": "booked",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.booked"
+      }
+    },
+    {
+      "id": "except",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.except"
+      }
+    },
+    {
+      "id": "event",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.event"
+      }
+    },
+    {
+      "id": "load",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "flow.callGraph",
+      "title": "When the owner is free",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-calendar-bookingTimes",
+        "inputs": [
+          {
+            "id": "people",
+            "name": "people",
+            "type": "json",
+            "description": "[{user, hours?: {zone?, days?}, busy?: [{start, end}]}] in the order ties go"
+          },
+          {
+            "id": "minutes",
+            "name": "minutes",
+            "type": "number",
+            "description": "How long the booking lasts"
+          },
+          {
+            "id": "before",
+            "name": "before",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free before it"
+          },
+          {
+            "id": "after",
+            "name": "after",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free after it"
+          },
+          {
+            "id": "noticeHours",
+            "name": "noticeHours",
+            "type": "number",
+            "optional": true,
+            "description": "Hours from now the first time is away at least"
+          },
+          {
+            "id": "daysAhead",
+            "name": "daysAhead",
+            "type": "number",
+            "optional": true,
+            "description": "Days from now the last time is away at most; 21 when left out"
+          },
+          {
+            "id": "dayLimit",
+            "name": "dayLimit",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many bookings a person a day; 0 for none"
+          },
+          {
+            "id": "load",
+            "name": "load",
+            "type": "json",
+            "optional": true,
+            "description": "{user: bookings already}, for sharing them out"
+          },
+          {
+            "id": "booked",
+            "name": "booked",
+            "type": "json",
+            "optional": true,
+            "description": "[{person, start}] counted against the daily limit"
+          },
+          {
+            "id": "from",
+            "name": "from",
+            "type": "string",
+            "optional": true,
+            "description": "Look from this instant, when it is later than the notice"
+          },
+          {
+            "id": "to",
+            "name": "to",
+            "type": "string",
+            "optional": true,
+            "description": "Look until this instant, when it is before the last day"
+          },
+          {
+            "id": "count",
+            "name": "count",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many times (200 when left out, 500 at most)"
+          },
+          {
+            "id": "except",
+            "name": "except",
+            "type": "string",
+            "optional": true,
+            "description": "A booking whose own claims and event do not count as busy"
+          },
+          {
+            "id": "exceptEvent",
+            "name": "exceptEvent",
+            "type": "string",
+            "optional": true,
+            "description": "That booking's calendar event"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "slots",
+            "name": "slots",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "noneOut",
+      "type": "flow.return",
+      "title": "No times",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "slots",
+            "type": "json"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "title": "Times",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "slots",
+            "type": "json"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "booksQ",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "booksQ",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "booksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "booking"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "moving"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mins",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pre",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "post",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ahead",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "limit",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "booked",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "except",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "event",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "mins",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "minutes"
+      }
+    },
+    {
+      "from": {
+        "node": "pre",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "notice",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "noticeHours"
+      }
+    },
+    {
+      "from": {
+        "node": "ahead",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "daysAhead"
+      }
+    },
+    {
+      "from": {
+        "node": "limit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "dayLimit"
+      }
+    },
+    {
+      "from": {
+        "node": "load",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "load"
+      }
+    },
+    {
+      "from": {
+        "node": "booked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "booked"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "open",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "count"
+      },
+      "to": {
+        "node": "open",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "exceptEvent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "open",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "except",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "except"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "then"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "slots"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "problem"
+      }
+    }
+  ]
+}

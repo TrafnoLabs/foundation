@@ -1,0 +1,1 @@
+| [Calendar.md](Calendar.md) › *Built in forge 28n-1*, *28n-2*, *28n-5* | Booking by outside people: the one engine (`time.bookingTime`, `calBookingSlot`, free times, telling everybody, the public pages of `features/calendar/book`), a person's own booking links, and their times sold in the shop |

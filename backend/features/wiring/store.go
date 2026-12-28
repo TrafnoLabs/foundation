@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -66,14 +67,19 @@ func storeDeps(env *Env, reg *extensions.Registry) storepublic.Deps {
 	d.Assets = func(ctx context.Context, tenant uint64, ids []string) map[string]gtmlanding.Asset {
 		return gtmlanding.ReadAssets(ctx, env.RecordDeps(), tenant, ids)
 	}
-	// a service is booked on the business's booking pages (forge 74c-3)
+	// a service is booked on the business's booking pages (forge 74c-3), or
+	// on a person's booking link (forge 28n-5)
+	all := func(args foundation.ServiceArgs) []tools.Tool {
+		if reg == nil {
+			return nil
+		}
+		return tools.Available(reg, args)
+	}
 	d.Book = func() gtmbook.Deps {
-		return gtmbook.Deps{Records: env.RecordDeps(), JetStream: env.JetStreamFor, Tools: func(args foundation.ServiceArgs) []tools.Tool {
-			if reg == nil {
-				return nil
-			}
-			return tools.Available(reg, args)
-		}}
+		return gtmbook.Deps{Records: env.RecordDeps(), JetStream: env.JetStreamFor, Tools: all}
+	}
+	d.Links = func() calendarbook.Personal {
+		return calendarbook.Personal{Records: env.RecordDeps(), JetStream: env.JetStreamFor, Tools: all, On: func(ctx context.Context, tenant uint64) bool { return bookingLinks(ctx, env, tenant) }}
 	}
 	// a buyer pays through Billing's Stripe connection (forge 74b-1)
 	d.Call = func(args foundation.ServiceArgs, c connectors.Call) (json.RawMessage, *connectors.Error) {

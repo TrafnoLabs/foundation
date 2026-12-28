@@ -147,7 +147,7 @@
         "y": 600
       },
       "config": {
-        "entity": "gtmBookingSlot"
+        "entity": "calBookingSlot"
       }
     },
     {
@@ -168,6 +168,42 @@
       "title": "Free the time",
       "position": {
         "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "older",
+      "type": "records.query",
+      "title": "Claimed before the claims were Calendar's",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
+      }
+    },
+    {
+      "id": "olderList",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(older ?? [], ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "freeOlder",
+      "type": "records.writeMany",
+      "title": "Free the time",
+      "position": {
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -363,6 +399,46 @@
       },
       "to": {
         "node": "free",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "slotQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "older",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "older",
+        "pin": "records"
+      },
+      "to": {
+        "node": "olderList",
+        "pin": "older"
+      }
+    },
+    {
+      "from": {
+        "node": "free",
+        "pin": "then"
+      },
+      "to": {
+        "node": "freeOlder",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "olderList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "freeOlder",
         "pin": "writes"
       }
     }

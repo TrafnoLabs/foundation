@@ -1,0 +1,99 @@
+{
+  "id": "calendar-bookingPurge",
+  "name": "Remove a deleted booking link",
+  "description": "The job that removes a deleted booking link's records (forge 28n-2), 25 bookings at a time, by calendar.bookingPage.purge, which enqueues the next round itself.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "description": "The booking link's id"
+          },
+          {
+            "id": "round",
+            "type": "number",
+            "optional": true,
+            "description": "How many rounds there were"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{round: int(n ?? 0)}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "title": "Remove some",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "calendar.bookingPage.purge"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "round"
+      },
+      "to": {
+        "node": "args",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    }
+  ]
+}
