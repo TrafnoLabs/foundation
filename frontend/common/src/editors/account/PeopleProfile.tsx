@@ -3,11 +3,13 @@
 // (pronouns, title, phone, picture) and their planned time away. Saved
 // with the people app's commands, each for the person themselves.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert, Autocomplete, Avatar, Box, Button, IconButton, List, ListItem, ListItemText, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { days, dayNames, type Day, type Span, type WorkingHours } from '../../people/status.ts'
+import { days, dayNames, neighbour, withDay, type Day, type Span, type WorkingHours } from '../../people/status.ts'
 import { EntityProfile, sendPeople, useMe, useMyAways, useMyProfile } from '../../people/usePeople.ts'
 import { AwayDialog } from '../../people/StatusMenu.tsx'
 import { browserTimeZone, useViewerZone } from '../../time/zone.ts'
@@ -71,12 +73,7 @@ export function WorkingTime() {
       setNotice({ severity: 'error', text: (err as Error).message })
     }
   }
-  const setDay = (d: Day, spans: Span[]) => {
-    const next = { ...hours }
-    if (spans.length) next[d] = spans
-    else delete next[d]
-    setHours(next)
-  }
+  const setDay = (d: Day, spans: Span[]) => setHours(withDay(hours, d, spans))
   const upload = async (file: File) => {
     try {
       const r = await Records.upload(EntityProfile, file)
@@ -88,7 +85,7 @@ export function WorkingTime() {
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 560 }}>
+    <Stack spacing={2} sx={{ maxWidth: 600 }}>
       <Typography variant="h6" component="h2">Where and when you work</Typography>
       <Typography variant="body2" color="text.secondary">
         Others see your local time and whether you are working on your card, and meetings are proposed inside your hours.
@@ -107,7 +104,7 @@ export function WorkingTime() {
         <Typography variant="subtitle2" sx={{ mb: 1 }}>Working hours</Typography>
         <Stack spacing={1}>
           {days.map((d) => (
-            <DayHours key={d} day={d} spans={hours[d] ?? []} onChange={(s) => setDay(d, s)} />
+            <DayHours key={d} day={d} spans={hours[d] ?? []} onChange={(s) => setDay(d, s)} onCopy={(to) => setDay(to, hours[d] ?? [])} />
           ))}
         </Stack>
         {Object.keys(hours).length === 0 && (
@@ -135,14 +132,19 @@ export function WorkingTime() {
   )
 }
 
-// DayHours is one weekday's working spans, any number
-function DayHours({ day, spans, onChange }: { day: Day; spans: Span[]; onChange: (s: Span[]) => void }) {
+// a day's buttons are large enough for a finger on a phone
+const touch = { width: { xs: 44, sm: 30 }, height: { xs: 44, sm: 30 } }
+
+// DayHours is one weekday's working spans, any number, with buttons that copy
+// them over the day above or below. On a phone the hours are under the day's
+// name and buttons.
+function DayHours({ day, spans, onChange, onCopy }: { day: Day; spans: Span[]; onChange: (s: Span[]) => void; onCopy: (to: Day) => void }) {
   const set = (i: number, part: keyof Span, v: string) => onChange(spans.map((s, j) => (j === i ? { ...s, [part]: v } : s)))
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 40 }}>
-      <Typography variant="body2" sx={{ width: 96 }}>{dayNames[day]}</Typography>
-      {spans.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ width: 90 }}>Off</Typography>}
-      <Stack spacing={1}>
+    <Box sx={{ display: 'flex', flexWrap: { xs: 'wrap', sm: 'nowrap' }, gap: 1, alignItems: 'center', minHeight: 40 }}>
+      <Typography variant="body2" sx={{ width: 96, flexShrink: 0 }}>{dayNames[day]}</Typography>
+      {spans.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ width: { sm: 90 } }}>Off</Typography>}
+      <Stack spacing={1} sx={{ order: { xs: 1, sm: 0 }, width: { xs: '100%', sm: 'auto' }, display: spans.length ? 'flex' : 'none' }}>
         {spans.map((s, i) => (
           <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <TextField size="small" type="time" value={s.start} onChange={(e) => set(i, 'start', e.target.value)} slotProps={{ htmlInput: { 'aria-label': `${dayNames[day]} from` } }} />
@@ -155,9 +157,25 @@ function DayHours({ day, spans, onChange }: { day: Day; spans: Span[]; onChange:
         ))}
       </Stack>
       <Tooltip title={`Add hours on ${dayNames[day]}`}>
-        <IconButton size="small" aria-label={`Add hours on ${dayNames[day]}`} onClick={() => onChange([...spans, spans.length ? { start: '13:00', end: '17:00' } : { start: '09:00', end: '17:00' }])}><AddIcon fontSize="small" /></IconButton>
+        <IconButton size="small" sx={{ ...touch, ml: { xs: 'auto', sm: 0 } }} aria-label={`Add hours on ${dayNames[day]}`} onClick={() => onChange([...spans, spans.length ? { start: '13:00', end: '17:00' } : { start: '09:00', end: '17:00' }])}><AddIcon fontSize="small" /></IconButton>
       </Tooltip>
-    </Stack>
+      <Stack direction="row" sx={{ ml: { sm: 'auto' } }}>
+        <CopyDay day={day} to={neighbour(day, -1)} icon={<ArrowUpwardIcon fontSize="small" />} onCopy={onCopy} />
+        <CopyDay day={day} to={neighbour(day, 1)} icon={<ArrowDownwardIcon fontSize="small" />} onCopy={onCopy} />
+      </Stack>
+    </Box>
+  )
+}
+
+// CopyDay copies a day's hours over the day beside it; at the week's ends it
+// keeps its place empty, so the buttons stay in line
+function CopyDay({ day, to, icon, onCopy }: { day: Day; to?: Day; icon: ReactNode; onCopy: (to: Day) => void }) {
+  if (!to) return <Box sx={{ width: { xs: 44, sm: 30 } }} />
+  const label = `Copy ${dayNames[day]} to ${dayNames[to]}`
+  return (
+    <Tooltip title={label}>
+      <IconButton size="small" sx={touch} aria-label={label} onClick={() => onCopy(to)}>{icon}</IconButton>
+    </Tooltip>
   )
 }
 

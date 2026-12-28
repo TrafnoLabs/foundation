@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, away, awayProblem, awayRange, behind, custom, dnd, localLine, localToInstant, nextWorkStart, until, weekday, zoneCity } from './status.ts'
+import { addDays, away, awayProblem, awayRange, behind, custom, dnd, localLine, localToInstant, neighbour, nextWorkStart, until, weekday, withDay, zoneCity } from './status.ts'
 
 const tokyo = 'Asia/Tokyo'
 const chicago = 'America/Chicago'
@@ -21,6 +21,20 @@ test('dates and weekdays', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01')
   assert.equal(weekday('2026-12-07'), 'mon')
   assert.equal(weekday('2026-12-13'), 'sun')
+})
+
+test("a day's working hours copied to the day beside it", () => {
+  assert.equal(neighbour('mon', 1), 'tue')
+  assert.equal(neighbour('sun', -1), 'sat')
+  assert.equal(neighbour('mon', -1), undefined)
+  assert.equal(neighbour('sun', 1), undefined)
+  const split = [{ start: '09:00', end: '12:00' }, { start: '13:00', end: '24:00' }]
+  const week = { mon: split, tue: [{ start: '10:00', end: '11:00' }] }
+  const copied = withDay(week, 'tue', week.mon)
+  assert.deepEqual(copied, { mon: split, tue: split })
+  assert.deepEqual(week.tue, [{ start: '10:00', end: '11:00' }]) // the week given is unchanged
+  // copying a day off makes the other day off: left out, not empty
+  assert.deepEqual(withDay(week, 'tue', []), { mon: split })
 })
 
 test('an away period set in Tokyo for whole days runs midnight to midnight there', () => {

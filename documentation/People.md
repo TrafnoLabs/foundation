@@ -40,6 +40,8 @@ In the browser (`frontend/common/src/people/`):
 - The account button shows the person's picture and dot, and its menu starts with their state, *Available* (clears a status), *Do not disturb* for 30 minutes, an hour or until tomorrow, *Set a status…* (emoji, text, clear after, *Do not disturb: hold notifications*) and *Set an away message…* (days or times in their zone, message, who covers from the tenant's members when they may list them).
 - The Account editor adds *Where and when you work* (zone with *Use this computer's*, working hours per day with any number of spans, `24:00` for midnight, pronouns, title, phone, picture uploaded with `Records.upload`) and *Time away* (their periods to come, removable unless from HR, *Plan time away*).
 
+*Changed in forge 26l-4*: each day of the working hours has *Copy … to* the day above and the day below (`neighbour`, `withDay` in `status.ts`). The other day's hours are replaced, a day off copies as off, and nothing is kept until *Save*. Monday has no day above and Sunday none below.
+
 ## Built in forge 26l-3b
 
 A person's card and names that open it:
