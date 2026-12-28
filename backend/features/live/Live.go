@@ -332,7 +332,7 @@ func OpOf(command, target string, args any) Op {
 }
 
 // Command is one command type. Its Descriptor's ID is the type, e.g.
-// "hello.increment". Every command is also a tool (effect write).
+// "counter.increment". Every command is also a tool (effect write).
 type Command struct {
 	extensions.Descriptor
 	Title       string

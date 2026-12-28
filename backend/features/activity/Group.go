@@ -43,7 +43,7 @@ func uiSummary(e Entry) string {
 	return s
 }
 
-// handlerWords names a handler by what it does: hello-onSelect,
+// handlerWords names a handler by what it does: board-onSelect,
 // prefab:root/x#onAdd and onAdd are "select" and "add".
 func handlerWords(h string) string {
 	if i := strings.LastIndexAny(h, "#-"); i >= 0 && i < len(h)-1 {

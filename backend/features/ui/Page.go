@@ -14,8 +14,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Apps is the ui.app point: the installed applications. Until 005-Applications
-// they are contributed in Go, as the Hello app is.
+// Apps is the ui.app point: the applications contributed in Go. The
+// tenant's installed ones come from ui.appSource.
 var Apps = extensions.NewPoint[App]("ui.app", "Applications rendered by the server inside the workbench")
 
 // Pages is the ui.page point: pages an application can open.
@@ -44,7 +44,7 @@ type AppSource struct {
 	Changed func(ctx context.Context, tenant uint64) <-chan struct{}
 }
 
-// App is one application. Its Descriptor's ID is the app id, e.g. "hello".
+// App is one application. Its Descriptor's ID is the app id, e.g. "tasks".
 type App struct {
 	extensions.Descriptor
 	Title       string

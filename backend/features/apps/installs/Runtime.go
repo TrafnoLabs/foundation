@@ -83,7 +83,7 @@ func QueryFor(deps func() Deps, inner Resolver[live.Query]) Resolver[live.Query]
 }
 
 // manifestOwned tells whether a resolved graph (source graph:<id>) belongs
-// to an app made from a manifest. Apps written in Go (Hello) own graphs
+// to an app made from a manifest. Apps written in Go own graphs
 // that are live by themselves.
 func manifestOwned(args features.ServiceArgs, d Deps, source string) bool {
 	id, ok := strings.CutPrefix(source, "graph:")
