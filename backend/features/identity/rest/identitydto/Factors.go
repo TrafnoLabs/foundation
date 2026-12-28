@@ -34,9 +34,16 @@ type FactorsResponse struct {
 	// ExpiresAt is the new session's access token's, when there is one.
 	ExpiresAt time.Time `json:"expiresAt,omitzero"`
 	// Needed: they must have one before Axiom keeps a password or key.
-	Needed    bool       `json:"needed,omitempty"`
-	Kept      []string   `json:"kept,omitempty"`
-	AskedFrom *time.Time `json:"askedFrom,omitempty"`
+	Needed    bool        `json:"needed,omitempty"`
+	Kept      []string    `json:"kept,omitempty"`
+	AskedFrom *time.Time  `json:"askedFrom,omitempty"`
+	AskedBy   []TenantAsk `json:"askedBy,omitempty"`
+}
+
+// TenantAsk is a tenant that asks for two-factor sign-in from a day on.
+type TenantAsk struct {
+	Name string    `json:"name"`
+	From time.Time `json:"from"`
 }
 
 func FactorsResponseFrom(resp identityservice.FactorsResponse) FactorsResponse {
@@ -45,6 +52,9 @@ func FactorsResponseFrom(resp identityservice.FactorsResponse) FactorsResponse {
 		Needed: resp.Needed, Kept: resp.Kept, AskedFrom: resp.AskedFrom}
 	for i, f := range resp.Factors {
 		out.Factors[i] = FactorFrom(f)
+	}
+	for _, a := range resp.AskedBy {
+		out.AskedBy = append(out.AskedBy, TenantAsk(a))
 	}
 	if resp.Session != nil {
 		out.ExpiresAt = resp.Session.AccessExpires

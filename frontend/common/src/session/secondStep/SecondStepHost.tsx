@@ -7,15 +7,15 @@ import SecondStepSetup from './SecondStepSetup.tsx'
 
 // Draws the set-up withSecondStep asks for, once for the whole app.
 export function SecondStepHost() {
-  const [answer, setAnswer] = useState<(added: boolean) => void>()
-  useEffect(() => hostSecondStep((resolve) => setAnswer(() => resolve)), [])
+  const [answer, setAnswer] = useState<{ answer: (added: boolean) => void; why?: string }>()
+  useEffect(() => hostSecondStep((resolve, why) => setAnswer({ answer: resolve, why })), [])
   if (!answer) return null
   return (
     <SecondStepSetup
-      why="Axiom keeps passwords, keys and sign-ins of other services only for accounts with two-factor sign-in, so that nobody who learns your password reaches those services too. What you were saving is saved once this is done."
+      why={answer.why ?? 'Axiom keeps passwords, keys and sign-ins of other services only for accounts with two-factor sign-in, so that nobody who learns your password reaches those services too. What you were saving is saved once this is done.'}
       onClose={(added) => {
         setAnswer(undefined)
-        answer(added)
+        answer.answer(added)
       }}
     />
   )

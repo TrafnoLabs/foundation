@@ -44,6 +44,9 @@ func (s *service) GiveStep(args identityservice.GiveStepArgs) identityservice.Lo
 	} else if err := s.verify(ctx, u, args.Method, args.Code, args.Passkey); err != nil {
 		return fail(s.stepFail(args.ServiceArgs, err))
 	}
+	if !row.SetUp {
+		s.found(args.ServiceArgs, u)
+	}
 	session, err := s.sessions.Passed(ctx, row, u, first)
 	if err != nil {
 		return fail(s.stepFail(args.ServiceArgs, err))

@@ -87,7 +87,23 @@ func (s *service) Factors(args identityservice.FactorsArgs) identityservice.Fact
 	if resp.Needed && len(kept) > 0 {
 		resp.AskedFrom = identity.AskedFrom(u)
 	}
+	asking, err := s.asking(args.ServiceArgs, u)
+	if err != nil {
+		return identityservice.FactorsResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	resp.AskedBy = asking
 	return resp
+}
+
+// asking are u's tenants that ask them for a second step.
+func (s *service) asking(args features.ServiceArgs, u identity.User) (out []identityservice.TenantAsk, err error) {
+	tenants, err := identity.TenantsOf(s.db.WithContext(args.Context()), u.ID)
+	for _, t := range tenants {
+		if t.Asks(args.Context(), u.ID) {
+			out = append(out, identityservice.TenantAsk{Name: t.Name, From: t.AsksFrom()})
+		}
+	}
+	return out, err
 }
 
 func (s *service) factorsOf(args features.ServiceArgs, token string) identityservice.FactorsResponse {
@@ -216,6 +232,14 @@ func (s *service) mayTurnOff(args features.ServiceArgs, u identity.User, factor 
 	kept, err := identity.KeptBy(args.Context(), u.ID)
 	if err != nil {
 		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	asking, err := s.asking(args, u)
+	if err != nil {
+		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if len(asking) > 0 {
+		return args.Fail(http.StatusConflict, log.Code("second_factor_kept_for").
+			Errorf("%s asks for two-factor sign-in. Add another way before you remove this one", asking[0].Name))
 	}
 	if len(kept) == 0 {
 		return nil

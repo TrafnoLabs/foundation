@@ -27,7 +27,7 @@ func (ih *IdentityHandler) Login(c *gin.Context) {
 		return
 	}
 	if resp.Step != nil { // no cookie before the second step
-		c.JSON(int(resp.Common.Code), identitydto.StepResponse(resp.Common, *resp.Step))
+		c.JSON(int(resp.Common.Code), identitydto.StepResponse(resp.Common, *resp.Step, resp.Elsewhere...))
 		return
 	}
 	setSession(c, resp.Session)

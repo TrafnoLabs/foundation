@@ -93,6 +93,7 @@ func (s *service) PasskeySignIn(args identityservice.PasskeySignInArgs) identity
 	if err != nil {
 		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}
+	s.found(args.ServiceArgs, u)
 	s.limits().Seen(ctx, u.Username, args.Visitor)
 	return s.begun(args.ServiceArgs, u, tenant, session)
 }

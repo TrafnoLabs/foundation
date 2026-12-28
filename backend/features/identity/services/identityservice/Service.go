@@ -59,6 +59,17 @@ type Service interface {
 	// PasskeySignIn signs in with a passkey alone, whose device checked the
 	// person.
 	PasskeySignIn(args PasskeySignInArgs) LoginResponse
+	// LoseStep is for somebody whose password was right and who lost their
+	// second step and recovery codes (forge 88l-6): they are mailed a link
+	// that begins a wait of factors.LostWait, in which the account's person is
+	// told each day; 409 no_way_back or lost_stopped.
+	LoseStep(args LoseStepArgs) LostResponse
+	// Lost says what a mailed link does, begins the wait with it, or stops
+	// the wait: with the link in a letter, or as the signed-in person.
+	Lost(args LostArgs) LostResponse
+	// ReturnLost lets them in after the wait, with the second link and the
+	// password, at the step that sets up a new method.
+	ReturnLost(args ReturnLostArgs) LoginResponse
 	RenameFactor(args RenameFactorArgs) FactorsResponse
 	RemoveFactor(args RemoveFactorArgs) FactorsResponse
 	// RecoveryCodes makes new recovery codes; the old no longer work.
@@ -122,6 +133,37 @@ type AddPasskeyArgs struct {
 	Passkey PasskeyAnswer
 }
 
+type LoseStepArgs struct {
+	features.ServiceArgs
+	StepID string
+}
+
+// What Lost does.
+const (
+	LostLook  = "look"
+	LostStart = "start"
+	LostStop  = "stop" // with a letter's link, or no Token as the person signed in
+)
+
+type LostArgs struct {
+	features.ServiceArgs
+	Token string // after the # of a mailed link
+	Do    string
+}
+
+type LostResponse struct {
+	Common features.ServiceResponse
+	Does   string     // what the link does (factors.LinkStarts and so on)
+	Until  *time.Time // when the wait ends
+}
+
+type ReturnLostArgs struct {
+	features.ServiceArgs
+	Token    string
+	Password string
+	Visitor  string // who asks (rest.Visitor)
+}
+
 type PasskeySignInArgs struct {
 	features.ServiceArgs
 	Passkey  PasskeyAnswer
@@ -167,6 +209,14 @@ type FactorsResponse struct {
 	// AskedFrom when signing in asks them to set one up because of it.
 	Kept      []string
 	AskedFrom *time.Time
+	// AskedBy are their tenants that ask for it (forge 88l-6).
+	AskedBy []TenantAsk
+}
+
+// TenantAsk is a tenant that asks for two-factor sign-in from a day on.
+type TenantAsk struct {
+	Name string
+	From time.Time
 }
 
 type BeginFactorArgs struct {
@@ -214,6 +264,9 @@ type Account struct {
 	User     identity.User
 	TenantID uint64
 	Tenants  []identity.Tenant
+	// LostUntil is when somebody gets into the account without its second
+	// step, unless the person stops it (forge 88l-6).
+	LostUntil *time.Time
 }
 
 type StatusArgs struct {
@@ -267,6 +320,9 @@ type LoginResponse struct {
 	RetryAfter time.Duration
 	Step       *identity.Step
 	Codes      []string // the recovery codes, once, after setting up
+	// Elsewhere are the person's tenants they may enter without setting one
+	// up, when a tenant is why Step asks (forge 88l-6).
+	Elsewhere []identity.Tenant
 }
 
 type RefreshArgs struct {
@@ -278,6 +334,8 @@ type RefreshArgs struct {
 type RefreshResponse struct {
 	Common  features.ServiceResponse
 	Session identity.Session
+	// LostUntil is as in Account, so that every place signed in learns of it.
+	LostUntil *time.Time
 }
 
 type LogoutArgs struct {

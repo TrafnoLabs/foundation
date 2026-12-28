@@ -60,6 +60,18 @@ function Login({ setup = false }: { setup?: boolean }) {
     }
   }
 
+  // The tenant asks for a second step, and the person goes to another
+  const elsewhere = async (tenantId: string) => {
+    try {
+      const resp = await Identity.login({ username: form.username, password: form.password, tenantId })
+      if (resp.step) setStep(resp.step)
+      else signedIn(resp)
+    } catch (err) {
+      setStep(undefined)
+      setError((err as Error).message)
+    }
+  }
+
   const withPasskey = async () => {
     setBusy(true)
     setError(undefined)
@@ -84,9 +96,11 @@ function Login({ setup = false }: { setup?: boolean }) {
       <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
         <Paper variant="outlined" sx={{ width: '100%', maxWidth: step.setUp ? 480 : 400, p: 3 }}>
           <SignInStep
+            key={step.id}
             step={step}
             username={form.username}
             onSignedIn={signedIn}
+            onElsewhere={(id) => void elsewhere(id)}
             onBack={(why) => {
               setStep(undefined)
               setForm((f) => ({ ...f, password: '' }))

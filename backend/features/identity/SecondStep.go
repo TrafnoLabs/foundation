@@ -33,6 +33,9 @@ type Step struct {
 	Methods   []string
 	SetUp     bool
 	ExpiresAt time.Time
+	// ForTenant is the tenant that asks for it, when that is the only reason
+	// for SetUp: the person may go to another of theirs (forge 88l-6).
+	ForTenant uint64
 }
 
 // Begin signs u in to tenant after a right password: a session, or the step
@@ -40,6 +43,10 @@ type Step struct {
 // the password.
 func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session, step *Step, err error) {
 	must := s.mustForSecrets(ctx, u)
+	asks, err := s.MustFor(ctx, tenant, u.ID)
+	if err != nil {
+		return out, nil, err
+	}
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := LockUser(tx, &u); err != nil {
 			return err
@@ -48,7 +55,7 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 		if err != nil {
 			return err
 		}
-		if len(methods) == 0 && !u.MustSetUp && !must {
+		if len(methods) == 0 && !u.MustSetUp && !must && !asks {
 			now := s.now()
 			out, err = s.issue(tx, u, tenant, features.NewTSID(), &now)
 			return err
@@ -65,6 +72,9 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 			return err
 		}
 		step = &Step{ID: id, Methods: methods, SetUp: row.SetUp, ExpiresAt: row.ExpiresAt}
+		if step.SetUp && !u.MustSetUp && !must {
+			step.ForTenant = tenant
+		}
 		return nil
 	})
 	return out, step, err

@@ -41,6 +41,7 @@ func (s *service) UpdateAccount(args identityservice.UpdateAccountArgs) identity
 			if f := s.confirmed(args.ServiceArgs, args.Token); f != nil {
 				return identityservice.UpdateAccountResponse{Common: *f}
 			}
+			updates["email_since"] = s.clock()
 		}
 		updates["email"], u.Email = email, email
 	}
@@ -73,6 +74,10 @@ func (s *service) UpdateAccount(args identityservice.UpdateAccountArgs) identity
 		}
 		if args.NewPassword == "" {
 			return nil
+		}
+		// Whoever was getting in with the old password starts again
+		if err := tx.Where("user_id = ?", u.ID).Delete(&identity.LostFactor{}).Error; err != nil {
+			return err
 		}
 		if err := s.sessions.In(tx).SignOutEverywhere(tx, u.ID); err != nil {
 			return err

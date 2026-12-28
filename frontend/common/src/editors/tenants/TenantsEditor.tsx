@@ -40,6 +40,7 @@ import { useContributions } from '../../workbench/extensions/index.ts'
 import AICreditsTab from './AICreditsTab.tsx'
 import ApplicationsTab from './ApplicationsTab.tsx'
 import UserDialog from '../users/UserDialog.tsx'
+import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
 import GroupsTab from './groups/GroupsTab.tsx'
 import PersonAccess from './groups/PersonAccess.tsx'
@@ -149,6 +150,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
           </span>
         </Tooltip>
       </Stack>
+      {can('tenant.update', resource) && <TenantSecondStep tenant={tenant} members={members} fail={fail} />}
       {needed && <ListSearchBox {...box} label="Search members" />}
       <List dense disablePadding>
         {shown.map((m) => (

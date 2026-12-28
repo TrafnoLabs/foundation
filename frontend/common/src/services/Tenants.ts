@@ -68,6 +68,16 @@ export interface MembersResponse extends ResponseStatus {
   users: Member[]
 }
 
+// Whom a tenant asks for two-factor sign-in (forge 88l-6)
+export type TenantAsks = '' | 'administrators' | 'members'
+
+export interface SecondFactorResponse extends ResponseStatus {
+  for: TenantAsks
+  from?: string // when opening the tenant begins to ask
+  owner?: boolean // the caller may change it
+  without?: string[] // user ids without a second step, for the Owner
+}
+
 export const Tenants = {
   async list(): Promise<ListResponse> {
     return (await http.post<ListResponse>('/identity/tenants/list', {})).data
@@ -88,6 +98,11 @@ export const Tenants = {
 
   async members(tenantId: string): Promise<MembersResponse> {
     return (await http.post<MembersResponse>('/identity/tenants/members', { tenantId })).data
+  },
+
+  // Reads it, or sets it when whom is given, which only the Owner may
+  async secondFactor(tenantId: string, whom?: TenantAsks): Promise<SecondFactorResponse> {
+    return (await http.post<SecondFactorResponse>('/identity/tenants/second-factor', { tenantId, for: whom })).data
   },
 
   async addMember(tenantId: string, userId: string): Promise<ResponseStatus> {

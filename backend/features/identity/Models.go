@@ -17,6 +17,10 @@ import (
 type Tenant struct {
 	db.Model
 	Name string `gorm:"not null"`
+	// SecondFactor is whom the tenant asks for two-factor sign-in (forge
+	// 88l-6, TenantAsks.go), and SecondFactorSince when it began to.
+	SecondFactor      string `gorm:"not null;default:''"`
+	SecondFactorSince *time.Time
 }
 
 // User is a person who signs in. The first one, made by setup, has the
@@ -68,6 +72,9 @@ type User struct {
 	// SecretsNoticeAt is when somebody who keeps secrets without a second
 	// step was told that signing in will ask for one (forge 88l-4).
 	SecretsNoticeAt *time.Time
+	// EmailSince is when Email became the account's (forge 88l-6); nil when
+	// it is as old as the account.
+	EmailSince *time.Time
 }
 
 // The guest sign-in methods (forge 68b-2).
@@ -182,6 +189,25 @@ type SpentQuestion struct {
 	ExpiresAt time.Time
 }
 
+// LostFactor is somebody getting back in to their account without its
+// second step (forge 88l-6, factors.Keeper.Lose); each account has at most
+// one.
+type LostFactor struct {
+	db.Model
+	UserID  uint64 `gorm:"uniqueIndex;not null"`
+	Address string `gorm:"not null"` // where its letters go
+	// Hash is the last mailed link's, and MailedAt when it was mailed.
+	Hash     string `gorm:"index;not null;default:''"`
+	MailedAt time.Time
+	// OpensAt is when the wait ends; nil until the first link is used.
+	OpensAt *time.Time
+	// TellAt is when the person is told next.
+	TellAt *time.Time `gorm:"index"`
+	// StoppedAt: the person said that it was not them. It stays until the
+	// password changes.
+	StoppedAt *time.Time
+}
+
 // SigningKey is the key tokens are signed with, sealed by config.Cipher,
 // whose key is Vault's server/db-key when the server uses Vault
 // (Secrets.md). There is one row.
@@ -192,7 +218,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

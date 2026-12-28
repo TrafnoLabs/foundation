@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material'
 import { Identity, ServiceError, type SessionResponse, type Step, type StepMethod } from '../../services/Identity.ts'
 import CodeField from './CodeField.tsx'
+import LoseStep from './LoseStep.tsx'
 import { getPasskey, usePasskeys } from './passkeys.ts'
 import RecoveryCodes from './RecoveryCodes.tsx'
 import SetUpApp from './SetUpApp.tsx'
@@ -19,18 +20,20 @@ const instead: Record<StepMethod, string> = {
 
 // The second page of signing in (forge 88l-3), after the password: a passkey,
 // a code from the authenticator app or a recovery code, or setting up the method an
-// account must have. onBack goes to the password, with why.
-export default function SignInStep({ step, username, onSignedIn, onBack }: {
+// account or the tenant asks for. onBack goes to the password, with why.
+export default function SignInStep({ step, username, onSignedIn, onBack, onElsewhere }: {
   step: Step
   username: string
   onSignedIn: (resp: SessionResponse) => void
   onBack: (why?: string) => void
+  onElsewhere?: (tenantId: string) => void // opens another tenant, which does not ask
 }) {
   const passkeys = usePasskeys()
   const [chosen, setChosen] = useState<StepMethod>()
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState<string>()
   const [error, setError] = useState<string>()
+  const [lost, setLost] = useState(false)
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<SessionResponse>() // signed in, with recovery codes to keep first
 
@@ -73,7 +76,7 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
     return (
       <Stack spacing={2}>
         <Typography variant="h5" component="h1">Set up two-factor sign-in</Typography>
-        <Typography color="text.secondary">Your account needs a second step besides your password before it opens.</Typography>
+        <Typography color="text.secondary">{step.forTenant ? 'The tenant you are opening asks for a second step besides your password.' : 'Your account needs a second step besides your password before it opens.'}</Typography>
         <SetUpApp
           begin={() => Identity.setUpStep(step.id)}
           confirm={async (factorId, name, given) => {
@@ -83,10 +86,14 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
           }}
           onError={ended}
         />
+        {onElsewhere && step.elsewhere?.map((t) => (
+          <Link key={t.id} component="button" type="button" variant="body2" onClick={() => onElsewhere(t.id)}>Open {t.name} instead</Link>
+        ))}
         <Link component="button" type="button" variant="body2" onClick={() => onBack()}>Back to the password</Link>
       </Stack>
     )
   }
+  if (lost) return <LoseStep stepId={step.id} onEnded={ended} onBack={() => setLost(false)} />
   if (passkeys === undefined && step.methods.includes('passkey')) return <CircularProgress size={28} aria-label="Loading" />
   const other = (to: StepMethod) => {
     setChosen(to)
@@ -110,6 +117,7 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
       {methods.filter((m) => m !== method).map((m) => (
         <Link key={m} component="button" type="button" variant="body2" disabled={busy} onClick={() => other(m)}>{instead[m]}</Link>
       ))}
+      <Link component="button" type="button" variant="body2" disabled={busy} onClick={() => setLost(true)}>I have lost all of these</Link>
       <Link component="button" type="button" variant="body2" onClick={() => onBack()}>Back to the password</Link>
     </Stack>
   )

@@ -2,7 +2,9 @@ package wiring
 
 import (
 	"context"
+	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	core "github.com/SgtFlame/foundation/backend/features"
@@ -37,14 +39,50 @@ func init() {
 					tellAccount(ctx, env, u, n)
 				}()
 			})
+			factors.InstallMail(func(ctx context.Context, l factors.Letter) error { return mailLetter(ctx, env, l) })
+			return nil
+		},
+		// Those who are let back in after a wait are told of it each day (88l-6)
+		Start: func(ctx context.Context, env *Env) error {
+			if env == nil || env.Identity == nil {
+				return nil
+			}
+			keeper := factors.Keeper{DB: env.Identity.DB, Cipher: env.Identity.Signer.Cipher()}
+			go func() {
+				tick := time.NewTicker(time.Minute)
+				defer tick.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-tick.C:
+						if env.Work.Held() {
+							continue
+						}
+						if _, err := keeper.SweepLost(ctx); err != nil && ctx.Err() == nil {
+							accountLog.Warn(ctx, "cannot look for people who wait to get back in: %v", err)
+						}
+					}
+				}
+			}()
 			return nil
 		},
 	})
 }
 
+// mailLetter mails a letter with its link, which needs the server's public
+// address: never one a request named.
+func mailLetter(ctx context.Context, env *Env, l factors.Letter) error {
+	base := strings.TrimRight(env.Connections().PublicBase, "/")
+	if base == "" {
+		return errors.New("the server has no public address for a link")
+	}
+	return sendDeploymentMail(ctx, env, guest.Message{To: l.To, Subject: l.Subject, Body: l.Body + "\n\n" + base + l.Path})
+}
+
 func tellAccount(ctx context.Context, env *Env, u identity.User, n factors.Notice) {
 	subject, body := n.Text()
-	if u.Email != "" {
+	if u.Email != "" && !n.InApp {
 		if err := sendDeploymentMail(ctx, env, guest.Message{To: u.Email, Subject: subject, Body: body}); err != nil {
 			accountLog.With("userId", u.ID, "notice", n.Kind).Warn(ctx, "a notice about an account was not mailed: %v", err)
 		}

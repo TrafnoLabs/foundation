@@ -26,6 +26,14 @@ func (s *service) SwitchTenant(args identityservice.SwitchTenantArgs) identityse
 		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusNotFound,
 			log.Code("tenant_not_found").With("tenantId", args.TenantID).Public("You are not a member of that tenant").New("not a member of the tenant"))}
 	}
+	must, err := s.sessions.MustFor(args.Context(), tenant, u.ID)
+	if err != nil {
+		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	if must {
+		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusForbidden,
+			log.Code(identity.NeedsSecondStep).With("tenantId", tenant).Public("That tenant asks for two-factor sign-in. Set it up first, in Account › Security").New("a tenant that asks for a second step, entered without"))}
+	}
 	if args.Token != "" {
 		if err := s.sessions.End(args.Context(), args.Token); err != nil {
 			return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}

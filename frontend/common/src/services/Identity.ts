@@ -30,6 +30,7 @@ export interface Account {
   user: User
   tenantId: string // the active tenant
   tenants: Tenant[]
+  lostUntil?: string // somebody gets in without the second step then, unless it is stopped (forge 88l-6)
 }
 
 export interface StatusResponse extends ResponseStatus {
@@ -42,6 +43,7 @@ export interface StatusResponse extends ResponseStatus {
 export interface SessionResponse extends ResponseStatus {
   expiresAt?: string // RFC 3339: when the access token expires
   account?: Account // when it changed
+  lostUntil?: string // as in Account, from refresh()
   step?: Step // no session yet: the password was right, and this comes next
   codes?: string[] // recovery codes just made, given this once
 }
@@ -69,6 +71,14 @@ export interface Step {
   id: string
   methods: StepMethod[]
   setUp?: boolean
+  forTenant?: string // the tenant that asks to set one up, when it is the only reason
+  elsewhere?: Tenant[] // the person's tenants that do not ask
+}
+
+// What a link to get back in does, and when the wait ends (forge 88l-6)
+export interface LostResponse extends ResponseStatus {
+  does?: 'start' | 'waiting' | 'return' | 'stop'
+  until?: string
 }
 
 export interface GiveStepRequest {
@@ -102,6 +112,7 @@ export interface FactorsResponse extends ResponseStatus {
   needed?: boolean
   kept?: string[]
   askedFrom?: string
+  askedBy?: { name: string; from: string }[] // tenants that ask for it, and from when
 }
 
 export interface BeginFactorResponse extends ResponseStatus {
@@ -175,6 +186,21 @@ export const Identity = {
 
   async setUpStep(id: string): Promise<BeginFactorResponse> {
     return (await http.post<BeginFactorResponse>('/identity/step/set-up', { id }, { ...quiet, ...secret })).data
+  },
+
+  // The person of a sign-in lost their second step: they are mailed a link
+  async loseStep(id: string): Promise<LostResponse> {
+    return (await http.post<LostResponse>('/identity/step/lost', { id }, { ...quiet, ...secret })).data
+  },
+
+  // Looks at a mailed link, begins the wait or stops it; stop without a token
+  // is the signed-in person's
+  async lost(what: 'look' | 'start' | 'stop', token?: string): Promise<LostResponse> {
+    return (await http.post<LostResponse>('/identity/lost', { do: what, token }, { ...(token === undefined ? {} : quiet), ...secret })).data
+  },
+
+  async returnLost(token: string, password: string): Promise<SessionResponse> {
+    return (await http.post<SessionResponse>('/identity/lost/return', { token, password }, { ...quiet, ...secret })).data
   },
 
   // Proves again who is signed in, for a while

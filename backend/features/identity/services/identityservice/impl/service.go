@@ -26,6 +26,13 @@ type service struct {
 
 var log = logging.In("identity")
 
+func (s *service) clock() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
+}
+
 // check runs authz.Check for action on the application.
 func check(args features.ServiceArgs, action string) *features.ServiceResponse {
 	if err := authz.Check(args.Context(), args.Principal, action, "app").Err(action, "app"); err != nil {
@@ -66,7 +73,11 @@ func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identity
 		err = identity.MarkSuperAdmins(tx, users)
 		u = users[0]
 	}
-	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants}, err
+	if err != nil {
+		return identityservice.Account{}, err
+	}
+	until, err := factors.LostOf(tx, u.ID)
+	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until}, err
 }
 
 // rememberTenant records where u works, for their next sign-in.

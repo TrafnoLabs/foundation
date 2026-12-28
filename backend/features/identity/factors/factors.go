@@ -57,6 +57,9 @@ type Keeper struct {
 	// Tell sends the person a notice about their account; the installed one
 	// (Install) when nil.
 	Tell func(ctx context.Context, u identity.User, n Notice)
+	// Mail sends a letter to the account's address; the installed one
+	// (InstallMail) when nil.
+	Mail func(ctx context.Context, l Letter) error
 }
 
 func (k Keeper) now() time.Time {
@@ -262,8 +265,19 @@ func (k Keeper) Remove(ctx context.Context, u identity.User, id uint64) (off boo
 // Reset takes every method away and makes setting one up part of the next
 // sign-in, ending every session of the user (an administrator's reset).
 func (k Keeper) Reset(ctx context.Context, sessions identity.Sessions, u identity.User) error {
+	return k.forget(ctx, sessions, u, Notice{Kind: WasReset}, func(tx *gorm.DB) error {
+		return tx.Where("user_id = ?", u.ID).Delete(&identity.LostFactor{}).Error
+	})
+}
+
+// forget takes away u's methods and sessions, with what also does in the
+// same transaction, and makes the next sign-in set up a new one.
+func (k Keeper) forget(ctx context.Context, sessions identity.Sessions, u identity.User, n Notice, also func(tx *gorm.DB) error) error {
 	err := k.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := identity.LockUser(tx, &u); err != nil {
+			return err
+		}
+		if err := also(tx); err != nil {
 			return err
 		}
 		for _, row := range []any{&identity.Factor{}, &identity.RecoveryCode{}} {
@@ -277,7 +291,7 @@ func (k Keeper) Reset(ctx context.Context, sessions identity.Sessions, u identit
 		return sessions.In(tx).SignOutEverywhere(tx, u.ID)
 	})
 	if err == nil {
-		k.tell(ctx, u, Notice{Kind: WasReset})
+		k.tell(ctx, u, n)
 	}
 	return err
 }

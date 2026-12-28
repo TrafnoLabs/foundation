@@ -51,9 +51,33 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 	}
 	if step != nil {
 		log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
-		return identityservice.LoginResponse{Common: features.OK(), Step: step}
+		out := identityservice.LoginResponse{Common: features.OK(), Step: step}
+		if step.ForTenant != 0 {
+			if out.Elsewhere, err = s.elsewhere(args.ServiceArgs, u, tenant); err != nil {
+				return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+			}
+		}
+		return out
 	}
 	return s.begun(args.ServiceArgs, u, tenant, session)
+}
+
+// elsewhere are u's tenants but one that they may enter as they are.
+func (s *service) elsewhere(args features.ServiceArgs, u identity.User, but uint64) (out []identity.Tenant, err error) {
+	all, err := identity.TenantsOf(s.db.WithContext(args.Context()), u.ID)
+	for _, t := range all {
+		if err != nil {
+			break
+		}
+		must := t.ID == but
+		if !must {
+			must, err = s.sessions.MustFor(args.Context(), t.ID, u.ID)
+		}
+		if !must {
+			out = append(out, t)
+		}
+	}
+	return out, err
 }
 
 // startsIn is the tenant u's session starts in: the one asked for, else the

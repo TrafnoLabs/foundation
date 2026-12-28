@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { Box, CircularProgress } from '@mui/material'
 import { session, useSession } from './session.ts'
+import { LostNotice } from './secondStep/LostNotice.tsx'
 import { SecondStepHost } from './secondStep/SecondStepHost.tsx'
 import { startLogForwarding } from '../logging/forwarder.ts'
 import { startVitals } from '../logging/vitalsSender.ts'
@@ -39,6 +40,7 @@ function RequireSession({ children }: { children: ReactNode }) {
     <>
       {children}
       <SecondStepHost />
+      <LostNotice />
     </>
   )
 }

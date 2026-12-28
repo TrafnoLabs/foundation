@@ -99,6 +99,18 @@ func (p *Proxy) PasskeySignIn(args identityservice.PasskeySignInArgs) identityse
 	return services.Call[identityservice.LoginResponse](p.C, Service, "PasskeySignIn", args)
 }
 
+func (p *Proxy) LoseStep(args identityservice.LoseStepArgs) identityservice.LostResponse {
+	return services.Call[identityservice.LostResponse](p.C, Service, "LoseStep", args)
+}
+
+func (p *Proxy) Lost(args identityservice.LostArgs) identityservice.LostResponse {
+	return services.Call[identityservice.LostResponse](p.C, Service, "Lost", args)
+}
+
+func (p *Proxy) ReturnLost(args identityservice.ReturnLostArgs) identityservice.LoginResponse {
+	return services.Call[identityservice.LoginResponse](p.C, Service, "ReturnLost", args)
+}
+
 func (p *Proxy) RenameFactor(args identityservice.RenameFactorArgs) identityservice.FactorsResponse {
 	return services.Call[identityservice.FactorsResponse](p.C, Service, "RenameFactor", args)
 }

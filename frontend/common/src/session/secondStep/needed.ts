@@ -5,7 +5,7 @@
 
 import { ServiceError } from '../../services/http/client.ts'
 
-let ask: ((answer: (added: boolean) => void) => void) | undefined
+let ask: ((answer: (added: boolean) => void, why?: string) => void) | undefined
 let waiting: Promise<boolean> | undefined
 
 // hostSecondStep is SecondStepHost's: it opens the dialog when asked.
@@ -20,14 +20,14 @@ export const secondStepNeeded = (err: unknown): boolean => err instanceof Servic
 
 // withSecondStep does work, and does it again once the person has set up
 // two-factor sign-in when it was refused for want of it. It fails as work did
-// when they do not.
-export async function withSecondStep<T>(work: () => Promise<T>): Promise<T> {
+// when they do not. why is what the dialog says, when it is not for a secret.
+export async function withSecondStep<T>(work: () => Promise<T>, why?: string): Promise<T> {
   try {
     return await work()
   } catch (err) {
     if (!ask || !secondStepNeeded(err)) throw err
     const open = ask
-    waiting ??= new Promise<boolean>((resolve) => open(resolve)).finally(() => {
+    waiting ??= new Promise<boolean>((resolve) => open(resolve, why)).finally(() => {
       waiting = undefined
     })
     if (!(await waiting)) throw err

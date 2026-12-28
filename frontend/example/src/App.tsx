@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Home from '@foundation/common/pages/Home.tsx'
 import Invite from '@foundation/common/pages/Invite.tsx'
 import Login from '@foundation/common/pages/Login.tsx'
+import Lost from '@foundation/common/pages/Lost.tsx'
 import Workbench from '@foundation/common/pages/workbench/Workbench.tsx'
 import ThemeHost from '@foundation/common/theme/ThemeHost.tsx'
 import SealedGate from '@foundation/common/session/SealedGate.tsx'
@@ -18,6 +19,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/setup" element={<Login setup />} />
             <Route path="/invite" element={<Invite />} />
+            <Route path="/lost" element={<Lost />} />
             <Route
               path="/workbench"
               element={

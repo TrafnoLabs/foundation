@@ -6,6 +6,7 @@ import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, Dial
 import { Identity, type Factor, type FactorsResponse } from '../../services/Identity.ts'
 import { useSession } from '../../session/session.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
+import { LostAlert } from '../../session/secondStep/LostNotice.tsx'
 import RecoveryCodes from '../../session/secondStep/RecoveryCodes.tsx'
 import SecondStepSetup from '../../session/secondStep/SecondStepSetup.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
@@ -58,6 +59,10 @@ export default function SecondStep() {
           Until then nothing of yours stops, but you cannot change those or add another.
         </Alert>
       )}
+      {!on && data?.askedBy?.map((t) => (
+        <Alert key={t.name} severity="warning">{t.name} asks for two-factor sign-in. From <TimeStamp value={t.from} variant="body2" /> you need it to open {t.name}.</Alert>
+      ))}
+      <LostAlert />
       {on && (
         <List disablePadding aria-label="Your second steps">
           {data.factors.map((f) => (
