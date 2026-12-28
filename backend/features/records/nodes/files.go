@@ -56,6 +56,27 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 			return cognition.Values{"file": plain(ref)}, cognition.Then, nil
 		},
 	})
+	node(reg, 681, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "records.dropUpload"}, Title: "Drop upload",
+		Kinds:       []string{livenodes.KindAction, uinodes.KindHandler, cognition.KindFunction},
+		External:    true, // the object store, which a sandboxed run leaves alone
+		Description: "Deletes for good a file the run's principal uploaded and set on no record (forge 83b-4), such as a bank's file once its lines are read. A file somebody else uploaded is refused, and one already gone is no error. Never use it on a file a record holds: the record would point to nothing.",
+		Example:     "Parse CSV of the uploaded file, keep its rows, then Drop upload",
+		Tags:        []string{"file", "upload", "delete", "import", "privacy"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
+				{ID: "file", Name: "File", Type: "json", Description: "The uploaded file, {id, …} as a file field takes it; nothing is done without one"}},
+			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "")},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			file, _ := in["file"].(map[string]any)
+			id, _ := file["id"].(string)
+			if id == "" {
+				return nil, cognition.Then, nil
+			}
+			return nil, cognition.Then, data.DropUpload(x.ServiceArgs, deps(), id)
+		},
+	})
 	node(reg, 685, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.fileUrl"}, Title: "File URL",
 		Description: "The URL a record's file is served at, for a link, an image or a download. It serves the file to whoever can read the record (its row rule included) and to no one else.",

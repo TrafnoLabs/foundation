@@ -1,0 +1,80 @@
+{
+  "id": "budget-dropUpload",
+  "name": "Delete a file that was only looked at",
+  "description": "Deletes a bank's file its person uploaded and did not bring in (forge 83b-4): the page asks for it an hour after showing how the file reads, and at once when it is not wanted. One brought in is gone already.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The uploaded file"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.dropUpload",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "file",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "file"
+      }
+    }
+  ]
+}
