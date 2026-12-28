@@ -988,3 +988,26 @@ The nodes, in the *Apps* category, registered in `wiring/appchanges.go`: *Captur
 ## Changed in forge 97c-3: the same change from two processes
 
 `changes.Land` is called by a job, which may run twice, in two processes. The second may find the change's branch, or the branch it is done again on, already merged and closed by the first. It then begins again from what is on `main` and answers with the commit that holds the change, so each change is in once and both callers are told so. The same goes for taking one back.
+
+## Built in forge 97d-1: an update taken change by change
+
+An update of a packaged application (*Built in forge 97a-1*) was one thing: all of it, or none. Now a tenant may take some of it. What a person takes or leaves is a **change**, a set of places (`updates.Change {id, places: [{type, id, path}]}`) that belong together, such as those behind one sentence of the application's requirements; which places those are is the caller's to say.
+
+- **Places** (`apps/diff/Some.go`): `diff.Places` names everywhere two definitions of a part differ, a list in another order as its path with `#order`; `diff.Some` is one definition with the places given left as the other has them. An item of a list left out stays out, whatever is inside it.
+- **What is left out is part of what was taken.** `Package.Without` makes the release as if it had never had those places, and the vendor branch gets that. So the three-way merge never brings one back, and the tenant's branch keeps the list (`Vendor.Left`, each with a hash of what was left). The next package leaves the same places out again as long as they are as they were when they were left, and offers one again when it changed.
+- **What stands on it is left with it.** A page that shows a part cannot come without the part. `along` tries the application without what is declined, as the publishing check would (`app.update.check` in a dry run), and adds the changes without which it does not stand. When none helps it says what is wrong.
+- **Looking first.** `Stage` puts the application as it would be on a branch whose name begins with `update-`: drafts to preview and nothing else. It is never committed or merged, and `app.update.stage` replaces it whole.
+- **Taking an update back** (`Back`) is an update to what was taken before. It undoes what the update's merge did on `main`, so what a tenant gave up for it comes back, and what they changed since stays. Where that stands on the update it is a clash like any other.
+
+The nodes ***Review update*** (`update.review`) and ***Take update*** (`update.take`) do this for a graph as the run's person, who needs `app.install`. *Review update* gives the places, what is new and what was changed here in words, the clashes, what is left along, and what lies outside every change (*Always*). *Take update* does nothing twice, and refuses anyone but a person. `appcatalogservice.ReviewUpdate` and `Install` take the same `Choice`. A package names what follows its update with `Took`, such as the requirements boards that came with it.
+
+`apps/diff/some_test.go`, `apps/installs/leave_test.go` and `services/appcatalogservice/impl/update_test.go` hold this to real installed applications: leaving a change, leaving it again with the next version, leaving what stands on it, taking the update back with work done since.
+
+## Built in forge 97d-2: a change made over an update nobody took yet
+
+- **A work branch.** *Review update* with *To change* on puts the application as it would be on a **new** branch that may be edited (`app.update.stage {work: true}`), so a tenant's change that no longer fits is made again over the new version before anybody takes it. Once the update is in, *Use change* lands that change as any other (*Built in forge 97c-2*).
+- **Examples decide, not a model.** An `apptools.Example {title, prefab, props, shows, hides}` is one thing a sentence says, small enough to look at: that prefab with these props shows some words and does not show others. `forge.example {appId, branch, examples}` draws each once from the branch's drafts and tells for each whether it holds and why not. It changes nothing.
+
+## Changed in forge 97e-1: what an update moves is moved
+
+`diff.Merge3` kept a list in the tenant's order and put what the other side added at its end. An update that only moved a section of a page was lost without a word where the tenant had changed anything else on that page. The merge now puts lists in the order both sides gave them (`diff.MergeOrdered`'s way, `apps/diff/Order.go`): what one side moved or added stands where it put it, beside what the other changed. Where both put one list in another order the tenant's stays, and it is no clash, since there is nothing to choose between in words. App branches and games merge the same way. `TestMergeOrder`.
