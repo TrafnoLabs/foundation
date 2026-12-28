@@ -293,3 +293,22 @@ func TestActualAddsUp(t *testing.T) {
 		}
 	}
 }
+
+// A bank connected as a budget is begun gives months from before it: what
+// was spent then is beside the first month planned, which says so.
+func TestAMonthBeforeThePlan(t *testing.T) {
+	p := lived(at("f", "2027-01-05", "-90", "Corner Market", "food"))
+	for i := range p.Lines {
+		p.Lines[i].Start = "2027-02" + p.Lines[i].Start[7:]
+	}
+	c := compared(t, p, "2027-01")
+	eq(t, "beside", []string{c.Beside, c.Planned, c.Spent}, []string{"2027-02", "1570.00", "90.00"})
+	f := c.category("food")
+	eq(t, "food", []string{f.Planned, f.Spent, f.Left}, []string{"310.00", "90.00", "220.00"})
+	for _, i := range c.Items {
+		eq(t, i.Name+" is no bill of January's", i.Kind, "pay")
+	}
+	eq(t, "in the month it begins", compared(t, p, "2027-02").Beside, "")
+	p.Lines = nil
+	eq(t, "with nothing planned", compared(t, p, "2027-01").Beside, "")
+}

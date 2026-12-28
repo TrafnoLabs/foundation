@@ -8,8 +8,11 @@ import (
 
 // Comparison is one month as it was planned beside what happened.
 type Comparison struct {
-	Month      string          `json:"month"`
-	AsOf       string          `json:"asOf"`
+	Month string `json:"month"`
+	AsOf  string `json:"asOf"`
+	// Beside is the month what is planned is taken from when nothing of the
+	// plan had begun in this one: its first. Empty when it is this month's.
+	Beside     string          `json:"beside,omitempty"`
 	Categories []CategoryMonth `json:"categories"`
 	Planned    string          `json:"planned"` // to go out, saving apart
 	Spent      string          `json:"spent"`
@@ -134,17 +137,24 @@ func Compare(p Plan, month string) (*Comparison, error) {
 		expects += pd.cents
 		item(payRef(pd.ID), "pay", pd.Name, pd.day, pd.cents)
 	}
+	from, to := first, last
+	if begins, err := begin(p.Lines); err != nil {
+		return nil, err
+	} else if begins.After(last) {
+		from, to = monthStart(begins), monthEnd(begins)
+		c.Beside = day(from)[:7]
+	}
 	for _, l := range p.Lines {
 		category := l.Category
 		if b.names[category].ID == "" {
 			category = ""
 		}
-		if err := m.line(l, first, last, func(d time.Time, cents int64, paid bool) {
+		if err := m.line(l, from, to, func(d time.Time, cents int64, paid bool) {
 			if l.Kind != Saving {
 				plan[category] += cents
 				planned += cents
 			}
-			if paid {
+			if paid && c.Beside == "" {
 				item(lineRef(l.ID, d), l.Kind, l.Name, d, -cents)
 			}
 		}, func(string, LineMonth) {}); err != nil {
@@ -188,6 +198,20 @@ func Compare(p Plan, month string) (*Comparison, error) {
 	}
 	c.Planned, c.Spent, c.Expected, c.Came = m.text(planned), m.text(spent), m.text(expects), m.text(came)
 	return c, nil
+}
+
+// begin is the first day anything is planned to go out; none without lines.
+func begin(lines []Line) (first time.Time, err error) {
+	for _, l := range lines {
+		d, err := ParseDay(l.Start)
+		if err != nil {
+			return first, err
+		}
+		if first.IsZero() || d.Before(first) {
+			first = d
+		}
+	}
+	return first, nil
 }
 
 // like is the merchant's name, or the first words of what the bank says.

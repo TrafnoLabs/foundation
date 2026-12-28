@@ -25,7 +25,7 @@ import {
   YAxis,
 } from 'recharts'
 import { otherColor, seriesColors } from './palette.ts'
-import { dayTicks, otherKey } from './chartData.ts'
+import { dayTicks, otherKey, placeMarks } from './chartData.ts'
 
 export type PictureKind = 'bar' | 'stackedBar' | 'line' | 'area' | 'pie' | 'funnel'
 
@@ -143,14 +143,12 @@ export default function ChartPicture({ kind, series, data, slices: given, xLabel
     const dot = data.length <= 60 ? { r: 3 } : false
     const curve = step ? 'stepAfter' : 'monotone'
     const low = Math.min(0, ...data.flatMap((row) => series.map((_, i) => num(row[`s${i}`]))))
-    // A mark at either end says its words inwards, clear of the axis
-    const edge = (at: number) => (at < 0.05 ? 'start' : at > 0.95 ? 'end' : 'middle')
     const extras = (
       <>
         {!small && low < 0 && <ReferenceLine y={0} stroke={theme.palette.text.secondary} />}
-        {(wanted ?? []).filter((m) => m && xs.includes(String(m.x))).map((m) => (
-          <ReferenceDot key={String(m.x)} x={String(m.x)} y={num(data[xs.indexOf(String(m.x))].s0)} r={6} fill={theme.palette.background.paper} stroke={theme.palette.text.primary} strokeWidth={2} ifOverflow="extendDomain"
-            label={{ value: String(m.label ?? ''), position: 'top', textAnchor: edge(xs.indexOf(String(m.x)) / Math.max(1, xs.length - 1)), fill: theme.palette.text.primary, fontSize: 12, stroke: theme.palette.background.default, strokeWidth: 4, paintOrder: 'stroke' }} />
+        {placeMarks(wanted ?? [], xs, (at) => num(data[at].s0)).map((m) => (
+          <ReferenceDot key={m.x} x={m.x} y={m.y} r={6} fill={theme.palette.background.paper} stroke={theme.palette.text.primary} strokeWidth={2} ifOverflow="extendDomain"
+            label={{ value: m.label, position: 'top', offset: 5 + 16 * m.lift, textAnchor: m.anchor, fill: theme.palette.text.primary, fontSize: 12, stroke: theme.palette.background.default, strokeWidth: 4, paintOrder: 'stroke' }} />
         ))}
       </>
     )

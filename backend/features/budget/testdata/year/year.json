@@ -1,0 +1,400 @@
+{
+ "plan": {
+  "currency": "USD",
+  "opening": "4210.35",
+  "openingDay": "2026-12-31",
+  "incomes": [
+   {
+    "id": "job",
+    "name": "Maple Street Studio",
+    "kind": "hourly",
+    "rate": "47.35",
+    "hours": [
+     "8",
+     "8",
+     "8",
+     "8",
+     "6.5",
+     "0",
+     "0"
+    ],
+    "every": "twoWeeks",
+    "start": "2026-12-28",
+    "payLag": 5,
+    "keptPercent": "23.5",
+    "keptAmount": "41.17"
+   },
+   {
+    "id": "lessons",
+    "name": "Piano lessons",
+    "kind": "fixed",
+    "rate": "333.33",
+    "every": "month",
+    "start": "2027-01-01",
+    "payLag": 0,
+    "keptPercent": "7.65"
+   },
+   {
+    "id": "refund",
+    "name": "Tax refund",
+    "kind": "once",
+    "rate": "1183.42",
+    "start": "2027-03-19"
+   }
+  ],
+  "daysOff": [
+   {
+    "id": "newYear",
+    "day": "2027-01-01",
+    "name": "New Year's Day"
+   },
+   {
+    "id": "king",
+    "day": "2027-01-18",
+    "name": "Martin Luther King Jr. Day"
+   },
+   {
+    "id": "memorial",
+    "day": "2027-05-31",
+    "name": "Memorial Day"
+   },
+   {
+    "id": "dentist",
+    "day": "2027-06-10",
+    "hours": "3.25",
+    "name": "Dentist"
+   },
+   {
+    "id": "independence",
+    "day": "2027-07-05",
+    "name": "Independence Day"
+   },
+   {
+    "id": "saturday",
+    "day": "2027-08-14",
+    "name": "A Saturday, which costs nothing"
+   },
+   {
+    "id": "labor",
+    "day": "2027-09-06",
+    "name": "Labor Day"
+   },
+   {
+    "id": "thanks",
+    "day": "2027-11-25",
+    "paid": true,
+    "name": "Thanksgiving Day"
+   },
+   {
+    "id": "after",
+    "day": "2027-11-26",
+    "name": "The day after"
+   }
+  ],
+  "paychecks": [
+   {
+    "income": "job",
+    "period": "2027-03-08",
+    "hours": "83.25",
+    "note": "Six hours more"
+   },
+   {
+    "income": "job",
+    "period": "2027-08-09",
+    "amount": "2100.01",
+    "note": "A week away"
+   }
+  ],
+  "lines": [
+   {
+    "id": "rent",
+    "name": "Rent",
+    "category": "home",
+    "kind": "bill",
+    "amount": "1385",
+    "every": "month",
+    "start": "2027-01-01"
+   },
+   {
+    "id": "net",
+    "name": "Internet",
+    "category": "home",
+    "kind": "bill",
+    "amount": "64.99",
+    "every": "month",
+    "start": "2027-01-31"
+   },
+   {
+    "id": "power",
+    "name": "City Power",
+    "category": "home",
+    "kind": "bill",
+    "amount": "118.4",
+    "every": "twoMonths",
+    "start": "2027-01-12"
+   },
+   {
+    "id": "car",
+    "name": "Car payment",
+    "category": "car",
+    "kind": "bill",
+    "amount": "211.07",
+    "every": "fourWeeks",
+    "start": "2027-01-06"
+   },
+   {
+    "id": "insurance",
+    "name": "Car insurance",
+    "category": "car",
+    "kind": "bill",
+    "amount": "1249.6",
+    "every": "year",
+    "start": "2027-03-09"
+   },
+   {
+    "id": "food",
+    "name": "Groceries",
+    "category": "food",
+    "kind": "spending",
+    "amount": "520",
+    "every": "month",
+    "start": "2027-01-01"
+   },
+   {
+    "id": "gym",
+    "name": "Gym",
+    "category": "fun",
+    "kind": "bill",
+    "amount": "39.5",
+    "every": "month",
+    "start": "2027-01-15",
+    "until": "2027-08-31"
+   },
+   {
+    "id": "trip",
+    "name": "A trip in June",
+    "category": "fun",
+    "kind": "bill",
+    "amount": "1475.25",
+    "every": "once",
+    "start": "2027-06-12"
+   },
+   {
+    "id": "aside",
+    "name": "Rainy days",
+    "category": "",
+    "kind": "saving",
+    "amount": "100",
+    "every": "twoWeeks",
+    "start": "2027-01-08"
+   }
+  ],
+  "months": [
+   {
+    "line": "food",
+    "month": "2027-06",
+    "amount": "347.77",
+    "note": "Away for ten days"
+   },
+   {
+    "line": "net",
+    "month": "2027-04",
+    "amount": "0"
+   },
+   {
+    "line": "power",
+    "month": "2027-07",
+    "amount": "163.91"
+   },
+   {
+    "line": "insurance",
+    "month": "2027-09",
+    "amount": "25"
+   }
+  ]
+ },
+ "actual": {
+  "asOf": "2027-01-31",
+  "accounts": [
+   {
+    "id": "a",
+    "kind": "checking",
+    "balance": "4412.07"
+   }
+  ],
+  "rules": [],
+  "categories": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "car",
+    "name": "Car"
+   },
+   {
+    "id": "food",
+    "name": "Food"
+   },
+   {
+    "id": "fun",
+    "name": "Fun"
+   }
+  ],
+  "lines": [
+   {
+    "id": "rent",
+    "account": "a",
+    "day": "2027-01-04",
+    "amount": "-1385",
+    "merchant": "Oak Row Apartments",
+    "planned": "line:rent_2027-01-01",
+    "said": ""
+   },
+   {
+    "id": "net",
+    "account": "a",
+    "day": "2027-01-29",
+    "amount": "-69.99",
+    "merchant": "Fibre & Co",
+    "planned": "line:net_2027-01-31",
+    "said": ""
+   },
+   {
+    "id": "power",
+    "account": "a",
+    "day": "2027-01-13",
+    "amount": "-131.18",
+    "merchant": "City Power",
+    "planned": "line:power_2027-01-12",
+    "said": ""
+   },
+   {
+    "id": "car",
+    "account": "a",
+    "day": "2027-01-06",
+    "amount": "-211.07",
+    "merchant": "Drive Finance",
+    "planned": "line:car_2027-01-06",
+    "said": ""
+   },
+   {
+    "id": "gym",
+    "account": "a",
+    "day": "2027-01-15",
+    "amount": "-39.50",
+    "merchant": "Iron Yard",
+    "planned": "line:gym_2027-01-15",
+    "said": ""
+   },
+   {
+    "id": "aside1",
+    "account": "a",
+    "day": "2027-01-08",
+    "amount": "-100",
+    "merchant": "To savings",
+    "planned": "line:aside_2027-01-08",
+    "said": ""
+   },
+   {
+    "id": "aside2",
+    "account": "a",
+    "day": "2027-01-22",
+    "amount": "-100",
+    "merchant": "To savings",
+    "planned": "line:aside_2027-01-22",
+    "said": ""
+   },
+   {
+    "id": "pay0",
+    "account": "a",
+    "day": "2027-01-04",
+    "amount": "2747.98",
+    "merchant": "Maple Street Studio",
+    "planned": "pay:job_2026-12-14",
+    "said": ""
+   },
+   {
+    "id": "pay1",
+    "account": "a",
+    "day": "2027-01-15",
+    "amount": "2290.64",
+    "merchant": "Maple Street Studio",
+    "planned": "pay:job_2026-12-28",
+    "said": ""
+   },
+   {
+    "id": "pay2",
+    "account": "a",
+    "day": "2027-01-29",
+    "amount": "2291.12",
+    "merchant": "Maple Street Studio",
+    "planned": "pay:job_2027-01-11",
+    "said": ""
+   },
+   {
+    "id": "lessons",
+    "account": "a",
+    "day": "2027-01-29",
+    "amount": "307.83",
+    "merchant": "R. Vale",
+    "planned": "pay:lessons_2027-01-01",
+    "said": ""
+   },
+   {
+    "id": "shop1",
+    "account": "a",
+    "day": "2027-01-03",
+    "amount": "-88.12",
+    "merchant": "Corner Market",
+    "planned": "",
+    "said": "food"
+   },
+   {
+    "id": "shop2",
+    "account": "a",
+    "day": "2027-01-11",
+    "amount": "-143.76",
+    "merchant": "Corner Market",
+    "planned": "",
+    "said": "food"
+   },
+   {
+    "id": "shop3",
+    "account": "a",
+    "day": "2027-01-20",
+    "amount": "-97.03",
+    "merchant": "Green Grocer",
+    "planned": "",
+    "said": "food"
+   },
+   {
+    "id": "shop4",
+    "account": "a",
+    "day": "2027-01-28",
+    "amount": "-204.55",
+    "merchant": "Corner Market",
+    "planned": "",
+    "said": "food"
+   },
+   {
+    "id": "shop5",
+    "account": "a",
+    "day": "2027-01-30",
+    "amount": "12.40",
+    "merchant": "Corner Market",
+    "planned": "",
+    "said": "food"
+   },
+   {
+    "id": "cinema",
+    "account": "a",
+    "day": "2027-01-23",
+    "amount": "-27.50",
+    "merchant": "Rialto",
+    "planned": "",
+    "said": "fun"
+   }
+  ]
+ }
+}

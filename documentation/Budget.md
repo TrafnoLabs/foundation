@@ -84,6 +84,7 @@ Built 2026-12-28. The maths is `budget/actual.go` and `budget/compare.go`. **Onl
 - **A line's category**: what a person said, else the planned payment's it was, else the last rule whose whole words it holds (numbers and marks aside), else the bank's own word for it where the budget has a category like it. A category that is gone is no category.
 - **Matching.** A line is what was planned when a person says so. After that the same payee, for the same thing, is matched by itself. A line from seven days before to ten after something planned is **offered**, never taken: a payment within 2 % of its amount, a paycheck within 10 %, and either within half when it names it. Offers go back 35 days. What is offered counts once in the forecast, as if it were taken; *No* gives the planned item back to the days ahead.
 - **Money moved** between the person's own accounts (the same amount out of one and into another within five days) is neither earned nor spent.
+- **A month before the plan begins** (forge 83e-1), which is what a bank connected on the first day gives, is compared with the plan's first month, named in `beside`; none of that month's bills are looked for in it.
 - *Compare budget* (`budget.compare`, pure) gives a month: each category planned, spent and left; each paycheck and bill `came`, `offered`, `late` (up to ten days), `missed` or `ahead`; the lines with how each came to its category; the offers; and what is still waiting for a line.
 - **Queries**: `budget.compare {plan, month?, otherwise?}`, for those with a second step (the others get no comparison), and `budget.forecast`, which now joins the bank.
 - **Commands**: `budget.actual.say {lines, rule?}` says things of many lines in one commit, and may make a rule in the same one; `budget.rule.set|remove`; `budget.account.use {apart}`. All need the right to change the budget and a second step.
@@ -116,3 +117,16 @@ Built 2026-12-28. The same budget, typed in a sheet by several people at once. I
 **Tested by** `go test ./features/budget/sheet ./features/budget/app` (each row of the table above, two people at once, who is let in) and Forge's `walks/83c-1.cjs`.
 
 **Later parts**: a new column or row of the tables goes in `budget/sheet`, with its reason to refuse in words for whoever typed; what really happened stays on the Months page, read from `budget.compare`.
+
+## Built in forge 83e-1: a year worked out twice
+
+Built 2026-12-28. `testdata/year/` is one invented year: pay by the hour every two weeks, unpaid days off, changed paychecks, bills, spending, a trip, and a bank's lines for two months. `year.py` works its figures out from the rules above and **not from the Go code** (`python3 year.py` writes `year.json`, what is typed, and `figures.json`, what must come of it). When a rule changes, change both, and run it again.
+
+| Test | Holds to `figures.json`, to the cent |
+|---|---|
+| `budget` `TestGoldenYear`, `TestGoldenBank` | the forecast and the comparison |
+| `budget/app` `TestGoldenYearInTheApp` | the same through the app's commands and queries |
+| `budget/sheet` `TestGoldenTables`, `TestGoldenExcel` | the two linked tables (`tables.json`, written with `-update`) and an Excel file of them |
+| common's `src/sheets/golden.test.ts` | the workbook, with a person's own formulas beside the tables (`book.json`, written with `GOLDEN=write`) |
+
+`TestGoldenYearInTheApp` also looks for the year's names and amounts as an administrator would: every query and entity as the tenant's Owner and as another member, and the traces, logs and streams other than the records' own. A new thing the app keeps or logs is held to it by itself; a new query is added to its list.
