@@ -33,9 +33,13 @@ export function resolveThemes<A extends Named & { tokens: { mode: Mode } }, S ex
   return { app, layout: surface(have.layout, choice.layout), flow: surface(have.flow, choice.flow) }
 }
 
+// A workspace's own themes over the person's default (forge 82j): what it
+// does not name is left to the default
+export const choiceIn = (value: unknown, own: unknown): ThemeChoice => choiceOf(own, choiceOf(value))
+
 // The setting's value as a choice, whatever it holds
-export function choiceOf(value: unknown): ThemeChoice {
+export function choiceOf(value: unknown, otherwise = defaultChoice): ThemeChoice {
   const v = (value ?? {}) as Partial<Record<keyof ThemeChoice, unknown>>
-  const text = (k: keyof ThemeChoice) => (typeof v[k] === 'string' && v[k] ? (v[k] as string) : defaultChoice[k])
+  const text = (k: keyof ThemeChoice) => (typeof v[k] === 'string' && v[k] ? (v[k] as string) : otherwise[k])
   return { app: text('app'), layout: text('layout'), flow: text('flow') }
 }
