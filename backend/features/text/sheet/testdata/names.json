@@ -1,0 +1,14 @@
+{
+ "version": "0d9b674a",
+ "formulas": {
+  "My year!C2": "=B2/B4-1",
+  "My year!D2": "=SUM(B:B)&\"{x.y} \"\"B2\"\" {\"",
+  "My year!C3": "=B3/B2-1",
+  "My year!D3": "=SUM(2:4)",
+  "My year!D4": "=SUM($B$4:B4)+Rates!B1",
+  "My year!C5": "=B5/B3-1",
+  "My year!D5": "='A1'!A1*$B2+B$4",
+  "My year!B6": "=SUM(B4:B5)",
+  "Rates!A3": "=SUM('My year'!$B$4:$B$5)"
+ }
+}
