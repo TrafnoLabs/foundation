@@ -42,6 +42,13 @@ export function styleOf(styles: readonly ParagraphStyle[], node: string, level?:
   return undefined
 }
 
+// The first block in a parent, which needs no space above it. Never
+// :first-of-type, which is the first of each kind of block wherever it is, so
+// it took the space from above a document's first heading of each level
+// (:first-child is refused by emotion). What the editor draws itself, such as
+// a page's header, is not a block.
+export const firstBlockIn = (parent: string) => `& ${parent} > *:not(.ProseMirror-widget):not(${parent} > *:not(.ProseMirror-widget) ~ *)`
+
 // CSS for the editor's content: one rule per style
 export function stylesCss(styles: readonly ParagraphStyle[]): Record<string, Record<string, string | number>> {
   const out: Record<string, Record<string, string | number>> = {}

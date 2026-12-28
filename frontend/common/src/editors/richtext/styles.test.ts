@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { defaultStyles, paragraphStyles, styleOf, stylesCss } from './styles.ts'
+import { firstBlockIn, defaultStyles, paragraphStyles, styleOf, stylesCss } from './styles.ts'
 
 test('overrides apply by id and keep the node', () => {
   const styles = paragraphStyles([{ id: 'heading1', name: 'Chapter', fontSize: '2.4em' }, { id: 'nope', name: 'Ignored' }])
@@ -25,4 +25,8 @@ test('one CSS rule per style', () => {
   const css = stylesCss(paragraphStyles())
   assert.deepEqual(Object.keys(css), ['& p', '& h1', '& h2', '& h3', '& h4'])
   assert.equal(css['& h1'].fontWeight, 600)
+})
+
+test('only the first block goes without space above', () => {
+  assert.ok(!firstBlockIn('.x').includes('of-type'), 'every level of heading has a first of its type')
 })
