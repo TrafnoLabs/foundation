@@ -13,8 +13,10 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { Collab } from '../../../services/Collab.ts'
 import { useCollabSession, useCollabState } from '../../../editors/markdown/collab/useCollabSession.ts'
 import { richTextContent } from '../../../editors/richtext/content.ts'
+import { contentSx } from '../../../editors/richtext/contentSx.ts'
 import { baseExtensions } from '../../../editors/richtext/extensions.ts'
 import { RichTextView, type RichTextMode, type RichTextSelection } from '../../../editors/richtext/RichTextView.tsx'
+import { defaultStyles } from '../../../editors/richtext/styles.ts'
 import type { SlashItem } from '../../../editors/richtext/blockOps.ts'
 import type { BlockCommand } from '../../../editors/richtext/BlockChrome.tsx'
 import { openWorkbenchLink } from '../../../workbench/links.ts'
@@ -199,7 +201,10 @@ function StaticRichText({ value, minHeight, maxHeight, onLink }: { value: Record
     if (editor && !editor.isDestroyed) editor.commands.setContent(JSON.parse(key) as Record<string, unknown>, false)
   }, [editor, key])
   return (
-    <Box sx={{ minHeight, maxHeight, overflow: 'auto', '& .ProseMirror': { outline: 'none' }, '& .ProseMirror a': { cursor: 'pointer' } }} data-doc-richtext-static>
+    <Box sx={(theme) => {
+      const content = contentSx(theme, defaultStyles)
+      return { minHeight, maxHeight, overflow: 'auto', ...content, '& .ProseMirror a': { ...content['& .ProseMirror a'], cursor: 'pointer' } }
+    }} data-doc-richtext-static>
       <EditorContent editor={editor} />
     </Box>
   )
