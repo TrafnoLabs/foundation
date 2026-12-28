@@ -5,28 +5,27 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import { log } from '../../logging/index.ts'
-import { Volume, type Mark } from '../../services/Volume.ts'
 
-export interface Found {
-  places: Mark[][]
+export interface Found<T> {
+  places: T[]
   at: number // the one shown, from 0
   more: boolean
 }
 
-// Looks for words in the whole file, which the server has read
-function FindBar({ path, focus, page, found, onFound, onClose }: {
-  path: readonly string[]
+// Looks for words in the whole file, as search does
+function FindBar<T>({ search, focus, first, found, onFound, onClose }: {
+  search: (query: string, signal: AbortSignal) => Promise<{ places: T[]; more: boolean }>
   focus: number // takes the keyboard each time it changes
-  page: () => number // the page being read, from which the first is chosen
-  found?: Found
-  onFound: (found?: Found) => void
+  first: (places: T[]) => number // the one to show first, from what is being read; -1 for none
+  found?: Found<T>
+  onFound: (found?: Found<T>) => void
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
   const field = useRef<HTMLInputElement>(null)
-  const latest = useRef({ page, onFound })
+  const latest = useRef({ first, onFound })
   useEffect(() => {
-    latest.current = { page, onFound }
+    latest.current = { first, onFound }
   })
   useEffect(() => field.current?.select(), [focus])
   const q = query.trim()
@@ -37,10 +36,9 @@ function FindBar({ path, focus, page, found, onFound, onClose }: {
     }
     const abort = new AbortController()
     const timer = setTimeout(() => {
-      Volume.findInPages(path, q, abort.signal)
-        .then(({ found: places, more }) => {
-          const here = latest.current.page()
-          latest.current.onFound({ places, more, at: Math.max(0, places.findIndex((p) => p[0]?.page >= here)) })
+      search(q, abort.signal)
+        .then(({ places, more }) => {
+          if (!abort.signal.aborted) latest.current.onFound({ places, more, at: Math.max(0, latest.current.first(places)) })
         })
         .catch((err: unknown) => {
           if (!abort.signal.aborted) log.In('kb').fromError(err).warn('cannot look in the file')
@@ -50,7 +48,7 @@ function FindBar({ path, focus, page, found, onFound, onClose }: {
       clearTimeout(timer)
       abort.abort()
     }
-  }, [path, q])
+  }, [search, q])
   const count = found?.places.length ?? 0
   const step = (by: number) => found && count && onFound({ ...found, at: (found.at + by + count) % count })
   return (

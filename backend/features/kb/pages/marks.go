@@ -134,8 +134,8 @@ func find(d pdfread.Doc, query string) (out [][]volumeservice.Mark, more bool) {
 // passage are the words of the lines from and to of a file's text (from 1),
 // nil when those lines do not hold what starts says, wherever else in the
 // file it is: a file may have been replaced since it was cited.
-func passage(d pdfread.Doc, from, to int, starts string) []token {
-	_, _, origins := textOf(d)
+func passage(d pdfread.Doc, scans map[int]string, from, to int, starts string) []token {
+	_, _, origins := textOf(d, scans)
 	take := func(from, to int) (out []token) {
 		for _, o := range origins[max(from, 1)-1 : min(max(to, 0), len(origins))] {
 			if o.page > 0 {
@@ -147,38 +147,86 @@ func passage(d pdfread.Doc, from, to int, starts string) []token {
 	if from > len(origins) || from > to {
 		return nil
 	}
+	return placed(take(from, to), func() []token { return take(1, len(origins)) }, starts)
+}
+
+// scanned is the page, from 1, that a passage a model read from a scan is on,
+// 0 when it is on none: where its words are there is not known.
+func scanned(d pdfread.Doc, scans map[int]string, from int, starts string) int {
+	kept, _, _ := textOf(d, scans)
+	var b strings.Builder
+	at := make([]int, len(d.Pages)) // where each page's letters start
+	cited := 0                      // the page the lines are of
+	for n := range d.Pages {
+		at[n] = b.Len()
+		if n < len(kept.Pages) && kept.Pages[n] <= from {
+			cited = n
+		}
+		if text, ok := scans[n+1]; ok {
+			b.WriteString(lettersOf(text))
+			continue
+		}
+		for _, l := range d.Pages[n].Lines {
+			b.WriteString(lettersOf(l.Text))
+		}
+	}
+	pageOf := func(i int) (page int) {
+		for n, start := range at {
+			if start <= i {
+				page = n
+			}
+		}
+		return page
+	}
+	page, want := cited, lettersOf(strings.TrimSuffix(starts, "…"))
+	if want != "" && len(at) > 0 {
+		if i := strings.Index(b.String()[at[cited]:], want); i < 0 || pageOf(at[cited]+i) != cited {
+			i = strings.Index(b.String(), want)
+			if i < 0 || utf8.RuneCountInString(want) < 40 {
+				return 0
+			}
+			page = pageOf(i)
+		}
+	}
+	if _, ok := scans[page+1]; !ok {
+		return 0
+	}
+	return page + 1
+}
+
+// placed are the words cited when they hold what starts says, else those of
+// the whole file that do, nil when there are none.
+func placed(cited []token, all func() []token, starts string) []token {
 	want := lettersOf(strings.TrimSuffix(starts, "…"))
-	tokens := take(from, to)
-	if want == "" || strings.Contains(flatten(tokens, true).text, want) {
-		return tokens
+	if want == "" || strings.Contains(flatten(cited, true).text, want) {
+		return cited
 	}
 	if utf8.RuneCountInString(want) < 40 {
 		return nil // too little to tell it from another place
 	}
-	all := take(1, len(origins))
-	f := flatten(all, true)
+	tokens := all()
+	f := flatten(tokens, true)
 	i := strings.Index(f.text, want)
 	if i < 0 {
 		return nil
 	}
 	a, b := f.at(i, i+len(want))
-	return all[a : b+1]
+	return tokens[a : b+1]
 }
 
 // sentences are where each sentence of the words ends, the word after its
 // last. A heading and a paragraph end one too.
-func sentences(d pdfread.Doc, tokens []token) (ends []int) {
+// apart tells whether what follows a word on another line of its page begins
+// something else.
+func sentences(tokens []token, apart func(t, next token) bool) (ends []int) {
 	for i, t := range tokens {
 		if i+1 == len(tokens) {
 			return append(ends, i+1)
 		}
 		next := tokens[i+1]
-		if t.page == next.page && t.line != next.line {
-			p := d.Pages[t.page]
-			if next.line == t.line+1 && p.Apart(t.line) {
-				ends = append(ends, i+1)
-				continue
-			}
+		if t.page == next.page && t.line != next.line && apart(t, next) {
+			ends = append(ends, i+1)
+			continue
 		}
 		last := strings.TrimRight(t.text, `"')]”’»`)
 		if last == "" || !strings.ContainsRune(".!?;。！？", []rune(last)[len([]rune(last))-1]) {
@@ -213,7 +261,7 @@ const enough = 0.4
 // when none clearly does. It goes by the words they share, a word that is in
 // every sentence telling little: no model is asked, and when unsure the
 // whole passage is what is marked.
-func sentenceFor(d pdfread.Doc, tokens []token, claim string) []token {
+func sentenceFor(tokens []token, apart func(t, next token) bool, claim string) []token {
 	wanted := map[string]int{}
 	for _, w := range strings.Fields(claim) {
 		s := stem(w)
@@ -230,7 +278,7 @@ func sentenceFor(d pdfread.Doc, tokens []token, claim string) []token {
 	}
 	var all []one
 	in, from := map[string]int{}, 0
-	for _, to := range sentences(d, tokens) {
+	for _, to := range sentences(tokens, apart) {
 		s := one{from, to, map[string]bool{}}
 		word := ""
 		for _, t := range tokens[from:to] {

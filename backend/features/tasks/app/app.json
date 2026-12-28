@@ -351,7 +351,7 @@
       "graph": "fn-tasks-update",
       "title": "Change a task",
       "effect": "write",
-      "description": "Changes a task's title, assignees, dates, priority, status or whether it is a milestone, as the caller; an agent's run changes only the tasks it is about. For \"make the launch a milestone\"."
+      "description": "Changes a task's title, assignees, dates, priority, status, the task it is part of or whether it is a milestone, as the caller; an agent's run changes only the tasks it is about. For \"make the launch a milestone\" or \"put this under the launch task\"."
     },
     {
       "name": "list",

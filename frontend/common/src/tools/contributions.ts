@@ -65,7 +65,6 @@ extensions.contribute(chatClientTools, {
       return { focused: args.tab }
     }
     if (typeof args.path === 'string' && args.path) {
-      if (/\.docx$/i.test(args.path)) throw new Error('a Word file cannot be shown in the workbench: cite it instead')
       const start = typeof args.startLine === 'number' ? args.startLine : undefined
       const end = typeof args.endLine === 'number' ? args.endLine : start
       await openMarkdownAt(registry, args.path, start ? [start, end ?? start] : undefined, typeof args.page === 'number' ? { page: args.page } : {})

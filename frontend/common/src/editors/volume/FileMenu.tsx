@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
+import DocumentScannerIcon from '@mui/icons-material/DocumentScanner'
 import DownloadIcon from '@mui/icons-material/Download'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
 import RefreshIcon from '@mui/icons-material/Refresh'
@@ -19,12 +20,13 @@ export interface MenuAt {
 }
 
 // What can be done with a PDF or Word file in a Volume (forge 84b-2)
-function FileMenu({ at, folder, writes, onClose, onOpen, onReplace, run }: {
+function FileMenu({ at, folder, writes, onClose, onOpen, onScan, onReplace, run }: {
   at: MenuAt | undefined
   folder: readonly string[]
   writes: boolean
   onClose: () => void
-  onOpen: (file: FileEntry) => void // a PDF, to read it here
+  onOpen: (file: FileEntry) => void // to read it here
+  onScan?: (file: FileEntry) => void // to have an AI model read its scanned pages
   onReplace: (file: FileEntry) => void
   run: (operation: () => Promise<unknown>) => Promise<void>
 }) {
@@ -36,20 +38,25 @@ function FileMenu({ at, folder, writes, onClose, onOpen, onReplace, run }: {
     if (at) does(at.file)
   }
   const done = () => setAsking(undefined)
+  const scan = at?.file.type === 'pdf' && at.file.reading ? readingSaid(at.file.reading).scan : undefined
   return (
     <>
       <Menu open={!!at} onClose={onClose} anchorEl={at?.anchor} anchorReference={at?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={at?.position}>
-        {at?.file.type === 'pdf' && (
-          <MenuItem onClick={pick(onOpen)}>
-            <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
-            <ListItemText>Open</ListItemText>
-          </MenuItem>
-        )}
+        <MenuItem onClick={pick(onOpen)}>
+          <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Open</ListItemText>
+        </MenuItem>
         <MenuItem onClick={pick((f) => downloadFile([...folder, f.name], f.type))}>
           <ListItemIcon><DownloadIcon fontSize="small" /></ListItemIcon>
           <ListItemText>Download</ListItemText>
         </MenuItem>
         {writes && <Divider />}
+        {onScan && scan && (
+          <MenuItem onClick={pick(onScan)}>
+            <ListItemIcon><DocumentScannerIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{scan}</ListItemText>
+          </MenuItem>
+        )}
         {writes && at?.file.reading && readingSaid(at.file.reading).again && (
           <MenuItem onClick={pick((file) => void run(() => Volume.readAgain({ path: path(file), type: file.type })))}>
             <ListItemIcon><RefreshIcon fontSize="small" /></ListItemIcon>
