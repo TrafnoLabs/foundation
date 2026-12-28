@@ -505,7 +505,7 @@
       "graph": "fn-calendar-bookingLinks",
       "title": "My booking links",
       "effect": "read",
-      "description": "The caller's own booking links (scheduling links, appointment pages) with each one's address, and who has booked a time with them and when; past for those that are over. For \"what is my booking link?\" and \"who booked with me?\"."
+      "description": "The caller's own booking links (scheduling links, appointment pages) with each one's address, and who has booked a time with them and when (one with soldInShop is bought in the shop: its address books nothing); past for those that are over. For \"what is my booking link?\" and \"who booked with me?\"."
     },
     {
       "name": "bookingTimes",

@@ -106,7 +106,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "map(filter(pages ?? [], string(#.status ?? \"\") != \"closed\"), let p = #; ({id: p._id, name: p.name, minutes: p.minutes, where: p.where, status: p.status, link: links[string(p._id)] ?? \"\",\n bookings: map(filter(books ?? [], string(#.page) == string(p._id)), ({id: #._id, name: #.name, email: #.email, start: #.start, end: #.end, status: #.status, problem: #.problem}))}))"
+        "expr": "map(filter(pages ?? [], string(#.status ?? \"\") != \"closed\"), let p = #; ({id: p._id, name: p.name, minutes: p.minutes, where: p.where, status: p.status, soldInShop: p.forShop == true, link: links[string(p._id)] ?? \"\",\n bookings: map(filter(books ?? [], string(#.page) == string(p._id)), ({id: #._id, name: #.name, email: #.email, start: #.start, end: #.end, status: #.status, problem: #.problem}))}))"
       }
     },
     {
