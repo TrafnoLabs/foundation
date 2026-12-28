@@ -2927,3 +2927,15 @@ Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Accoun
 ### Forge 82j and 099-091
 
 Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
+
+### Forge 80a-1 to 80a-3
+
+Spreadsheets several people type in at once: a workbook whose rows and columns have ids, a formula engine of our own with 122 functions, the grid, a Volume's `.sheet.json` file, a record's `sheet` field and the `doc.sheet` primitive (2026-12-28; [Sheets.md](Sheets.md)). For later parts: a room's content may say how long to wait before a save (`CollabContent.saveDelay`), and a room's log is compacted when it has doubled, not whenever it is over 1 MB.
+
+### Forge 84a-1
+
+The `library` source asks the feature a file belongs to how to cite it (`library.file`), so passages of Docs pages carry the page's title and open the page, trashed pages are not found, and those given only a page find it (2026-12-28; `ContextRetrieval.md` and `Docs.md` › *Changed in forge 84a-1*). A feature that keeps something in Volume files contributes an `indexsource.FileOwner`.
+
+### Forge 97c-3 (replay)
+
+A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.

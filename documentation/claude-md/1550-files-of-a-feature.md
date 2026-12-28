@@ -1,0 +1,1 @@
+**Files of a feature in a Volume** (forge 84a-1, `documentation/ContextRetrieval.md` › *Changed in forge 84a-1*): a feature that keeps something of its own in Volume files says how passages of them are cited, which are hidden and which are shared through `library.file` (`indexsource.Files`), never by naming the feature in the `library` source.

@@ -240,3 +240,17 @@ Forge's Requirements app makes its boards memory ([forge RequirementsApp.md › 
 - **`Source.InChat`**: an optional source searched by chat's RAG Search unless its switch is off. **`RetrieveArgs.Switches`** choose the sources in place of `Sources`: a source switched on or off is or is not searched, one left out is searched unless it is optional and not `InChat`. The `rag` provider now passes its `sources` settings as switches (as its comment always said: a source left out is searched), so a new source joins chat without a settings change; `OptionsOf` (the tools' options) still names sources.
 - `Location` gains `board`, `version` and `link` (a `workbench:` link). The browser's `openSegment` follows a segment's link through the subject openers, so its citation and the `chat.sources` primitive open it.
 - Tests: `retrievalservice/impl` `TestSwitchesChooseTheSources`, `retrieval` `TestWithinNeverWidens`; end to end, Forge's `starter/requirements` `TestBlackboardsAreMemory`.
+
+## Changed in forge 84a-1: files that are a feature's own
+
+Some files in a Volume are something else to the people who use them: a Docs page is kept in `pages/<id>.doc.json`, which nobody has seen by that name. The `library` source knows none of these features. It asks them.
+
+- **`library.file`** (`indexsource.Files`, `features/index/source/Files.go`) is the extension point. A `FileOwner` has two functions, each called with everything at once so that it can answer from one query:
+  - `Cite(ctx, principal, files)` gives a file's title, the record it belongs to and the `workbench:` link that opens it, or says it is `Hidden`. A file it leaves out is cited as a file. The source has decided before that the caller may read it.
+  - `Shared(ctx, principal, volumes)` gives the files in Volumes the caller may *not* read that they may read all the same. Files in any other Volume are ignored, so it cannot bring back a Volume a search leaves out.
+- **Hidden files take no room.** The search runs again without them, asking for more each time (five times at most), so a full trash does not leave an answer short.
+- **The link carries the passage's first words** (`?quote=…`, Markdown and its headings left out), which the page's editor selects and brings into view with `revealPassage`. A passage is up to 4 KB, so the sentence an answer rests on may stand further down in it.
+- `indexservice.Filter` gains `AlsoPaths`: files found though their Volume is in `ExceptVolumeIDs`.
+- The browser's *Sources* shows no line numbers for a passage with a link of its own.
+- Docs is the first owner (`docs.ContributeSearch`, [Docs.md › Changed in forge 84a-1](Docs.md#changed-in-forge-84a-1)).
+- Tests: `indexsource` `TestFilesOfAFeature` (200 hidden files that match better hide nothing) and `TestSharedFiles`, `lancestore` `TestStore`, `docsapp` `TestPagesCitedAsPages`.

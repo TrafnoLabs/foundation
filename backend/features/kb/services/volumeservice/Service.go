@@ -32,10 +32,10 @@ type Service interface {
 	ReadPicture(args ReadPictureArgs) ReadPictureResponse
 }
 
-// FileTypes are the content types CreateFile accepts: markdown (.md)
-// and, since forge 35a-1, document (.doc.json, a ProseMirror doc;
-// Documents.go).
-var FileTypes = []string{"markdown", "document"}
+// FileTypes are the content types CreateFile accepts: markdown (.md),
+// document (.doc.json, a ProseMirror doc, forge 35a-1) and sheet
+// (.sheet.json, a workbook, forge 80a-4; Documents.go).
+var FileTypes = []string{"markdown", "document", "sheet"}
 
 type ListFolderArgs struct {
 	features.ServiceArgs
