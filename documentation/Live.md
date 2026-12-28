@@ -380,3 +380,7 @@ Whoever applied a change can take it back. Two more live calls beside `change.pr
 ## Changed in forge 74b-2: commands sent together
 
 *Send commands together* (`live.sendCommands`, in `server.action` graphs) sends a list of `{command, target, args}` through `bus.Transact` as the run's principal: one commit, all of them or none, each decided on what the ones before it leave, across apps as long as they are of one area. Its *Rejected* exit names the command that refused (`refused`). Use it where two records must agree, such as an order and its entry in the books. In a sandboxed run they are decided in turn. Tested by `go test ./features/jobs -run TestCommandsSentTogether`.
+
+## Changed in forge 97c-1: a session that says where things came from
+
+`ui.inspect {session, on}` asks a UI session to send each node's places, or to stop; the whole tree follows as `ui.tree`. `ui.open` takes `inspect`, and `ui.tree` says `mayInspect`. A person without `app.write` on the page's app gets `ui.error` with `access_denied` and the page stays as it was (`ServerUI.md` › *Built in forge 97c-1*).
