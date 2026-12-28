@@ -2991,3 +2991,7 @@ What a command changes is `record._changed` in a row rule, superseding the top-l
 ### Forge 84c-1
 
 A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-1-opened-at-the-passage)). `features/kb/pages` draws pages and finds words in them, and holds what turns pages into Markdown (moved from `kb/reading`), so that a citation's lines lead back to places. A citation's `onCite` gets what it was cited for besides its number, and `openSegment` takes it. A new type of thing a tab may show is added to `wiring/things.go`, or the chat may be told what a Volume closed to AI holds.
+
+### Forge 84c-3
+
+Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
