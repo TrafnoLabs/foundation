@@ -165,6 +165,9 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 		}
 		s.audit(args.ServiceArgs, kind, args.TenantID, id, "")
 		s.installer(args.ServiceArgs, args.TenantID, id)
+		if !updated[id] {
+			s.firstSeat(args.ServiceArgs, args.TenantID, id)
+		}
 	}
 	s.changed()
 	return appcatalogservice.InstallResponse{Common: features.OK(), Installed: done}

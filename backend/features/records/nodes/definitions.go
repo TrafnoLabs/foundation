@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -59,7 +60,7 @@ func contributeDefinitions(reg *extensions.Registry, deps func() data.Deps) {
 			if !isApp(x.Owner) {
 				return refused("only an app's graph defines entity types at runtime", "entity"), "rejected", nil
 			}
-			id := "ud_" + strconv.FormatUint(features.NewTSID(), 10)
+			id := records.UserDefinedPrefix + strconv.FormatUint(features.NewTSID(), 10)
 			args := map[string]any{"name": c.Name, "owner": x.Owner, "parent": in["parent"]}
 			if f := in["fields"]; f != nil {
 				args["fields"] = f

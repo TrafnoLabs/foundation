@@ -30,6 +30,32 @@ type Item struct {
 	Grants      int      `json:"grants"`
 	ByHand      bool     `json:"byHand"`
 	Paid        *Paid    `json:"paid,omitempty"`
+	Seats       *Seats   `json:"seats,omitempty"`
+}
+
+// Seats are the people named for an application that has named users
+// (forge 88j-5).
+type Seats struct {
+	Limit int        `json:"limit"` // 0 is as many as there are
+	Users []SeatUser `json:"users"`
+}
+
+// SeatUser is a person named, the first named first.
+type SeatUser struct {
+	UserID  uint64 `json:"userId,string"`
+	Covered bool   `json:"covered"` // false for one more than the subscriptions include
+}
+
+type SetSeatRequest struct {
+	App      string `json:"app"`
+	TenantID uint64 `json:"tenantId,string"`
+	UserID   uint64 `json:"userId,string"`
+	Given    bool   `json:"given"`
+}
+
+// ToArgs is the service's request.
+func (r SetSeatRequest) ToArgs(args features.ServiceArgs) appcatalogservice.SetSeatArgs {
+	return appcatalogservice.SetSeatArgs{ServiceArgs: args, App: r.App, TenantID: r.TenantID, UserID: r.UserID, Given: r.Given}
 }
 
 // Paid is a subscription as it includes an application (forge 88j-2).
@@ -59,6 +85,7 @@ type OfferItem struct {
 	Audience    string   `json:"audience"`
 	Tenants     []string `json:"tenants"`
 	Paying      []string `json:"paying"` // the tenants that have it by a subscription
+	Named       bool     `json:"named"`  // it, or an app it holds, is only for those a tenant names
 }
 
 // ItemsFrom are the items of a List.
@@ -72,6 +99,13 @@ func ItemsFrom(items []appcatalogservice.Item) []Item {
 			paid := PaidFrom(*it.Paid)
 			out[i].Paid = &paid
 		}
+		if it.Seats != nil {
+			seats := Seats{Limit: it.Seats.Limit, Users: make([]SeatUser, len(it.Seats.Users))}
+			for j, u := range it.Seats.Users {
+				seats.Users[j] = SeatUser(u)
+			}
+			out[i].Seats = &seats
+		}
 	}
 	return out
 }
@@ -80,7 +114,7 @@ func ItemsFrom(items []appcatalogservice.Item) []Item {
 func OffersFrom(items []appcatalogservice.OfferItem) []OfferItem {
 	out := make([]OfferItem, len(items))
 	for i, it := range items {
-		out[i] = OfferItem{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, Audience: it.Audience, Tenants: ids(it.Tenants), Paying: ids(it.Paying)}
+		out[i] = OfferItem{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, Audience: it.Audience, Tenants: ids(it.Tenants), Paying: ids(it.Paying), Named: it.Named}
 	}
 	return out
 }

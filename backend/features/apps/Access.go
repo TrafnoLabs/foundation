@@ -14,8 +14,11 @@ func ContributeAccess(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: "app", Source: "apps", Order: 92}, Title: "App definitions", Parent: "tenant",
 		Actions: []authz.Action{
 			{Name: "read", Title: "See apps' manifests", Class: authz.ClassRead},
-			{Name: "write", Title: "Make apps and edit their drafts", Class: authz.ClassWrite},
-			{Name: "publish", Title: "Publish apps as new versions", Class: authz.ClassWrite},
+			{Name: "write", Title: "Make apps and edit their drafts", Class: authz.ClassWrite, Seat: authz.Builder},
+			{Name: "publish", Title: "Publish apps as new versions", Class: authz.ClassWrite, Seat: authz.Builder},
+			// What an app is to do is written on its requirement boards; who
+			// may edit one is the board's to say (forge 88j-5)
+			{Name: "design", Title: "Write apps' requirements", Class: authz.ClassSelf, Seat: authz.Builder},
 			{Name: "install", Title: "Install, upgrade and uninstall apps", Class: authz.ClassAdmin},
 			// Approvers (forge 19d): approve commits of every part kind, or of
 			// one kind each

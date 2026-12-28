@@ -63,6 +63,8 @@ func (pol *Policy) EffectiveFor(p features.Principal) (Effective, error) {
 	}
 	missing := pol.missingTypes(p.TenantID)
 	e.Permissions, e.Self = without(e.Permissions, missing), without(e.Self, missing)
+	lacking := pol.lacking(p)
+	e.Permissions, e.Self = lessSeats(e.Permissions, lacking), lessSeats(e.Self, lacking)
 	roles, err := pol.Roles()
 	if err != nil {
 		return e, err
@@ -76,12 +78,13 @@ func (pol *Policy) EffectiveFor(p features.Principal) (Effective, error) {
 		if !ok {
 			continue
 		}
-		perms := without(role.Permissions, missing)
+		perms := lessSeats(without(role.Permissions, missing), lacking)
 		if role.Holds("*") {
 			perms = e.Permissions
 		}
 		e.Grants = append(e.Grants, Held{Grant: g, Role: role, Permissions: perms})
 	}
+	e.Grants = append(e.Grants, pol.freed(p, lacking, e.Grants)...)
 	return e, nil
 }
 

@@ -1352,6 +1352,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 				return made.AppsOf(resp.Apps, resp.Kinds)
 			}}
 		conversationsettings.SetMadeModes(made.Source{Deps: func() made.Deps { return madeDeps }})
+		authz.SetSeatFree(made.OwnGraphs(func() made.Deps { return madeDeps }))
 		// This process runs its share of every tenant's jobs; other
 		// processes on the same JetStream share the queues (forge 07a)
 		jobDeps = jobs.Deps{Projections: projections, Bus: liveBus, Engine: cognitionEngine, Config: configService}

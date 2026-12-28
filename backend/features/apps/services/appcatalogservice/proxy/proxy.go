@@ -87,6 +87,10 @@ func (p *Proxy) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.Se
 	return services.Call[appcatalogservice.SetSaleResponse](p.C, Service, "SetSale", args)
 }
 
+func (p *Proxy) SetSeat(args appcatalogservice.SetSeatArgs) appcatalogservice.SetSeatResponse {
+	return services.Call[appcatalogservice.SetSeatResponse](p.C, Service, "SetSeat", args)
+}
+
 func (p *Proxy) JoinSubscription(args appcatalogservice.JoinSubscriptionArgs) appcatalogservice.JoinSubscriptionResponse {
 	return services.Call[appcatalogservice.JoinSubscriptionResponse](p.C, Service, "JoinSubscription", args)
 }
