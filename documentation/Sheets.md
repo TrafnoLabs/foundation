@@ -121,6 +121,7 @@ Built 2026-12-28. *Chart of the selected cells* in the toolbar makes a chart of 
 - **A chart is two entries of its sheet's extras**: `<id>` says what it shows (`chart` its kind, `of` its cells by the ids of their rows and columns, `firstRow` and `firstCol` whether those are names, `by`, `title`), and `<id>/at` where it stands (the cell it hangs on, how far from it, its size). They are apart so that moving and renaming one at once keep both. The server keeps them as they are.
 - **`figures` reads the cells when the chart is drawn**; no value is kept with it, so a linked table's figures never reach the file. Hidden and empty rows are left out, and so are a linked table's totals beside its lines. At most 500 points, and it is said when there are more.
 - **It follows its cells** as a formula's range does: a row put in is in it, and a block whose edge is deleted ends at the next one. When all are gone the chart stays and says so. One that reaches a linked table's last line has later lines too.
+- **Percents that stand after amounts are left out** of a chart made with one press, since on an axis of amounts they are a flat line at nothing; cells one selected are charted as selected. One put under its cells leaves a line free for their totals.
 - `guess` says which row and column are names, which way it goes, and lines for dates. `drawingOf` makes seven and *Other* of more, and for a pie the first series, above zero.
 
 ### On the screen
@@ -161,6 +162,7 @@ Built 2026-12-28. A model reads a sheet's cells with the formulas behind them, a
 ### Tested by
 - `src/sheets/proposals.test.ts` and `go test ./features/text/sheet ./features/kb/tools ./features/kb/services/collabservice/...`. Both sides read `testdata/names.json`, so that Go names cells and formulas as the browser does.
 - Forge's `documentation/walks/080b-3.cjs`, with a scripted model: two people and a phone.
+- The whole iteration at once: `documentation/walks/080-whole.cjs`, a chart, proposals, 50,000 cells typed in by two people, and out as an Excel file and in again with the same formulas and figures.
 
 ### Not built
 A record's `sheet` field in these tools (Volume files only); making a new sheet, a chart or a format alone from the chat; proposals in a file taken out as Excel or .csv. What is typed in an open sheet is read once it is saved, a second or so later.
