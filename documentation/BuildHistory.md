@@ -3036,6 +3036,14 @@ A bank's file in a budget (2026-12-28; [Budget.md](Budget.md) › *Built in forg
 
 The last slice of PDF and Word files in Volumes (2026-12-28; [VolumeFiles.md](VolumeFiles.md)): its golden test and walk are forge's. Walking the demo showed that a short answer opened the right page without marking its sentence, so such an answer is now looked for with the question's words (`claimFor`). For later parts: a test that makes a whole server of its own indexes with `indeximpl.New(ctx, …)`, since `CreateService` is one for the process; it and `Reader.Start` give a `wait` that returns once nothing is written any more, to call before the files are removed (`TestFindAndCite` sometimes failed for the lack of it).
 
+### Forge 97c-2
+
+One change to an app, used and taken back: `apps/changes` (*Capture change*, *Redo change*, *Use change*, *Take change back*), `app.preview` beside a running app, *Reword* and *Settle document* (2026-12-28; `Apps.md`, `ServerUI.md`, `Cognition.md` and `MarkdownEditor.md`, each › *forge 97c-2*). Later work that lands something on an app's `main` for a person uses `changes.Land`, never the merge, commit and publish commands one by one; a graph that acts on a text a person was just typing in puts *Settle document* first.
+
 ### Forge 83b-3
 
 SimpleFIN, a second way to a person's bank (2026-12-28; [Bank.md](Bank.md) › *Built in forge 83b-3*): `Type.Link.Code` and `adapter.Impl.Claim` for a service whose person pastes something that works once ([Connectors.md](Connectors.md)), never stored; `accounts.list` gives `notes`, what the service says of one bank while the others are read. A type whose person pastes an address or a token checks its host against the service's own before it asks anything.
+
+### Forge 97c-3 (landing from two processes)
+
+`apps/changes` lands one change sent from two processes at once: the one that finds its branch closed or gone looks again and finds the change in, instead of failing (`Apps.md` › *Changed in forge 97c-3*). `TestLandAtOnce` now runs two processes over one JetStream (`process(t, srv)` in `apps/installs`' tests).
