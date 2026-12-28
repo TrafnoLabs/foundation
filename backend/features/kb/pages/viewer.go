@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"golang.org/x/sync/singleflight"
@@ -42,6 +43,9 @@ type Opened struct {
 	pdfread.Doc
 	Version string
 	Unread  []int
+	// Scans is what an AI model read on pages that are pictures, by page from
+	// 1 (forge 84c-2)
+	Scans map[int]string
 	// cited is that its text is the one a citation's lines are of
 	cited bool
 }
@@ -59,7 +63,7 @@ func opened[T any](v *Viewer, kept *recent[T], args features.ServiceArgs, file s
 		return nil, args.Fail(http.StatusNotFound, log.Code("file_not_found").Errorf("the file is no longer there"))
 	}
 	state := volumeservice.StateOf(file, info)
-	key := fmt.Sprintf("%s|%d|%d|%d|%t", file, info.Size(), info.ModTime().UnixNano(), state.Reader, state.HasText())
+	key := fmt.Sprintf("%s|%d|%d|%d|%t|%v", file, info.Size(), info.ModTime().UnixNano(), state.Reader, state.HasText(), state.Scans)
 	if o := kept.get(key); o != nil {
 		return o, nil
 	}
@@ -104,8 +108,9 @@ func (v *Viewer) read(args features.ServiceArgs, file string, state volumeservic
 	if err != nil {
 		return nil, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
-	_, how := TextOf(doc)
-	return &Opened{Doc: doc, Version: hash, Unread: how.Unread}, nil
+	scans := volumeservice.ReadScans(file, hash).Texts
+	_, how := TextOf(doc, scans)
+	return &Opened{Doc: doc, Version: hash, Unread: how.Unread, Scans: scans}, nil
 }
 
 // kept is what reading the file left beside it, nil when that is not whole.
@@ -118,13 +123,19 @@ func kept(file string, state volumeservice.KeptState) *Opened {
 	if err != nil || len(doc.Pages) == 0 {
 		return nil
 	}
-	o := &Opened{Doc: doc, Version: state.Hash, Unread: state.Unread}
+	o := &Opened{Doc: doc, Version: state.Hash, Unread: state.Unread, Scans: map[int]string{}}
+	// Those the kept text has: more may have been read since
+	for page, text := range volumeservice.ReadScans(file, state.Hash).Texts {
+		if _, ok := slices.BinarySearch(state.Scans, page); ok {
+			o.Scans[page] = text
+		}
+	}
 	if state.HasText() {
 		// Lines are told by the text they are of, which another version of
 		// the reader may have cut otherwise
 		if source, err := volumeservice.ReadSource(file); err == nil {
 			text, err := volumeservice.TextOf("pdf", source)
-			now, _ := TextOf(doc)
+			now, _ := TextOf(doc, o.Scans)
 			o.cited = err == nil && text == now.Text
 		}
 	}
@@ -201,9 +212,9 @@ func (o *Opened) Passage(from, to int, starts, claim string) (page int, passageM
 	if !o.cited {
 		return 0, nil, nil
 	}
-	tokens := passage(o.Doc, from, to, starts)
+	tokens := passage(o.Doc, o.Scans, from, to, starts)
 	if len(tokens) == 0 {
-		return 0, nil, nil
+		return scanned(o.Doc, o.Scans, from, starts), nil, nil
 	}
 	passageMarks, page = marksOf(tokens), tokens[0].page+1
 	apart := func(t, next token) bool { return next.line == t.line+1 && o.Pages[t.page].Apart(t.line) }

@@ -1,7 +1,10 @@
 package impl
 
 import (
+	"maps"
 	"net/http"
+	"os"
+	"slices"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -58,7 +61,7 @@ func (s *service) OpenPages(args volumeservice.OpenPagesArgs) volumeservice.Open
 	if failed != nil {
 		return volumeservice.OpenPagesResponse{Common: *failed}
 	}
-	resp := volumeservice.OpenPagesResponse{Common: features.OK(), Version: o.Version, Title: o.Title, Sizes: make([][2]int, len(o.Pages)), Unread: o.Unread}
+	resp := volumeservice.OpenPagesResponse{Common: features.OK(), Version: o.Version, Title: o.Title, Sizes: make([][2]int, len(o.Pages)), Unread: o.Unread, Scans: slices.Sorted(maps.Keys(o.Scans))}
 	for i, p := range o.Pages {
 		resp.Sizes[i] = [2]int{int(p.Width + 0.5), int(p.Height + 0.5)}
 		if resp.Sizes[i][0] < 1 || resp.Sizes[i][1] < 1 {
@@ -134,4 +137,12 @@ func (s *service) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.
 	}
 	page, passage, sentence := o.Passage(args.StartLine, args.EndLine, args.Starts, args.Claim)
 	return volumeservice.MarkPassageResponse{Common: features.OK(), Version: o.Version, Page: page, Passage: passage, Sentence: sentence}
+}
+
+func (s *service) original(args features.ServiceArgs, file string) ([]byte, *features.ServiceResponse) {
+	content, err := os.ReadFile(file)
+	if err != nil {
+		return nil, args.Fail(http.StatusNotFound, log.Code("file_not_found").Errorf("the file is no longer there"))
+	}
+	return content, nil
 }

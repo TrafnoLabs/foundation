@@ -31,6 +31,7 @@ type OpenPagesResponse struct {
 	Sizes   [][2]int
 	Outline []PagesOutline
 	Unread  []int // the pages no text could be read on
+	Scans   []int // those an AI model read from their picture (forge 84c-2)
 }
 
 // PageLine is a line of a page. A word is its first character's index in

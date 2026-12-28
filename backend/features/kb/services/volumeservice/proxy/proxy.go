@@ -125,6 +125,30 @@ func (p *Proxy) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.Ma
 	return services.Call[volumeservice.MarkPassageResponse](p.C, Service, "MarkPassage", args)
 }
 
+func (p *Proxy) QuoteScan(args volumeservice.QuoteScanArgs) volumeservice.QuoteScanResponse {
+	return services.Call[volumeservice.QuoteScanResponse](p.C, Service, "QuoteScan", args)
+}
+
+func (p *Proxy) StartScan(args volumeservice.StartScanArgs) volumeservice.StartScanResponse {
+	return services.Call[volumeservice.StartScanResponse](p.C, Service, "StartScan", args)
+}
+
+func (p *Proxy) StopScan(args volumeservice.StopScanArgs) volumeservice.StopScanResponse {
+	return services.Call[volumeservice.StopScanResponse](p.C, Service, "StopScan", args)
+}
+
+func (p *Proxy) SetScanRule(args volumeservice.SetScanRuleArgs) volumeservice.SetScanRuleResponse {
+	return services.Call[volumeservice.SetScanRuleResponse](p.C, Service, "SetScanRule", args)
+}
+
+func (p *Proxy) TakeScan(args volumeservice.TakeScanArgs) volumeservice.TakeScanResponse {
+	return services.Call[volumeservice.TakeScanResponse](p.C, Service, "TakeScan", args)
+}
+
+func (p *Proxy) KeepScan(args volumeservice.KeepScanArgs) volumeservice.KeepScanResponse {
+	return services.Call[volumeservice.KeepScanResponse](p.C, Service, "KeepScan", args)
+}
+
 func (p *Proxy) FileSpace(args volumeservice.FileSpaceArgs) volumeservice.FileSpaceResponse {
 	return services.Call[volumeservice.FileSpaceResponse](p.C, Service, "FileSpace", args)
 }

@@ -8,9 +8,20 @@ export interface ReadingSaid {
   hint: string
   tone: 'quiet' | 'good' | 'warn'
   again?: boolean
+  scan?: string // what the button that has a model read its scanned pages says
+  stop?: boolean // a model is reading them
 }
 
-export function readingSaid({ state, message, pages, unread }: FileReading): ReadingSaid {
+export function readingSaid({ state, message, pages, unread, scan }: FileReading): ReadingSaid {
+  if (scan?.active && state !== 'waiting' && state !== 'reading') {
+    return {
+      label: `Reading page ${Math.min(scan.done + 1, scan.of)} of ${scan.of}`,
+      hint: 'An AI model is reading its scanned pages. Chat can find each soon after it is read.',
+      tone: 'quiet',
+      stop: true,
+    }
+  }
+  const gaveUp = scan?.message ? ` The last try ended early: ${scan.message}.` : ''
   switch (state) {
     case 'waiting':
       return { label: 'Waiting', hint: 'It will be read soon, and chat can find it then.', tone: 'quiet' }
@@ -19,9 +30,9 @@ export function readingSaid({ state, message, pages, unread }: FileReading): Rea
     case 'ready':
       return { label: 'Ready', hint: `Chat can find and quote it${pages ? `, all ${pages === 1 ? 'of its one page' : `${pages} pages`}` : ''}.`, tone: 'good' }
     case 'partly':
-      return { label: 'Partly read', hint: `Chat can find and quote it, but no text could be read on page ${unread}.`, tone: 'warn', again: true }
+      return { label: 'Partly read', hint: `Chat can find and quote it, but no text could be read on page ${unread}.${gaveUp}`, tone: 'warn', again: true, scan: 'Read the rest…' }
     case 'scan':
-      return { label: 'Scanned, not searchable yet', hint: 'Its pages are pictures without text, so chat cannot find it.', tone: 'warn' }
+      return { label: 'Scanned, not searchable yet', hint: 'Its pages are pictures without text, so chat cannot find it.' + gaveUp, tone: 'warn', scan: 'Read the scan…' }
     case 'empty':
       return { label: 'No text', hint: 'There is no text in it for chat to find.', tone: 'quiet' }
     case 'locked':

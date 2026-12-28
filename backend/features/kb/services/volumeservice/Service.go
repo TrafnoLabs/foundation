@@ -74,6 +74,23 @@ type Service interface {
 	// says what was claimed.
 	MarkPassage(args MarkPassageArgs) MarkPassageResponse
 
+	// The scanned pages of a PDF, read by an AI model (Scans.go, forge
+	// 84c-2). Each needs volume.write.
+
+	// QuoteScan is what reading a file's scanned pages may cost at most.
+	QuoteScan(args QuoteScanArgs) QuoteScanResponse
+	// StartScan has them read, and StopScan read no more of them; what was
+	// read stays.
+	StartScan(args StartScanArgs) StartScanResponse
+	StopScan(args StopScanArgs) StopScanResponse
+	// SetScanRule has a Volume's scans read as they arrive, up to a number of
+	// pages in a month, at the caller's cost.
+	SetScanRule(args SetScanRuleArgs) SetScanRuleResponse
+	// TakeScan gives a page's job the page's pictures, and KeepScan keeps what
+	// the model read.
+	TakeScan(args TakeScanArgs) TakeScanResponse
+	KeepScan(args KeepScanArgs) KeepScanResponse
+
 	// FileSpace is how much the added files of the caller's tenant take
 	// together, and how large one may be.
 	FileSpace(args FileSpaceArgs) FileSpaceResponse
@@ -99,6 +116,8 @@ type FileEntry struct {
 	// Reading is how reading a PDF or Word file stands (forge 84b-3), nil for
 	// other files
 	Reading *KeptState
+	// Scan is how a model reads its scanned pages, nil when nobody asked
+	Scan *ScanProgress
 }
 
 type ListFolderResponse struct {
@@ -107,10 +126,14 @@ type ListFolderResponse struct {
 	ReadOnly bool // whether it lies in a mirrored or managed Volume, which nobody changes here
 	Writes   bool // whether the caller may add to it and change what it holds
 	// Class is the data class of the Volume holding the listed folder
-	Class   dataclass.Class
-	Closed  bool // whether that Volume is closed to AI (forge 81c-1)
-	Folders []FolderEntry
-	Files   []FileEntry
+	Class  dataclass.Class
+	Closed bool // whether that Volume is closed to AI (forge 81c-1)
+	// ScanRule is that Volume's (forge 84c-2), and ScanPages how many pages it
+	// had read this month
+	ScanRule  *ScanRule
+	ScanPages int
+	Folders   []FolderEntry
+	Files     []FileEntry
 }
 
 type MakeFolderArgs struct {
