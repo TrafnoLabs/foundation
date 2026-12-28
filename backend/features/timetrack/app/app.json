@@ -60,6 +60,13 @@
       "description": "Submits the caller's timesheet for a week (forge 47c-2), its target <their user id>_<the week's Monday>: the week's total is kept and its state becomes submitted; its entries follow (the onWeekChanged trigger), so their person can no longer change them. When the app's approval setting is off the week is approved at once; when on, it waits for a Time manager. Refused while a timer runs in the week or when it is already submitted."
     }
   ],
+  "queries": [
+    {
+      "name": "today",
+      "graph": "qry-timetrack-today",
+      "description": "What day it is for the viewer, in the zone of their profile: {zone, today, week (this week's Monday)}. No params"
+    }
+  ],
   "roles": [
     {
       "id": "manager",
@@ -167,7 +174,8 @@
       "record"
     ],
     "optionalApps": [
-      "tasks"
+      "tasks",
+      "people"
     ]
   },
   "triggers": [

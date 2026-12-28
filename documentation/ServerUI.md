@@ -937,6 +937,9 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **The first block alone goes without space above it** (`firstBlockIn`), in a document, a callout and a column. The rule was `:first-of-type`, which also took the space from the first heading of each level, wherever it was.
 - **A heading in `chat.text`** and in the message editor stands 1.1 of its own size from what it follows, in place of the half line between paragraphs.
 
+## Changed in forge 099-094: locked fields in a form
+`record.form` takes **`locked`**, the ids of fields it shows without letting them be changed, for a role that may change some fields of a record. The server's rules decide all the same (`Records.md` › *Changed in forge 099-094*).
+
 ## Built in forge 97c-1: pointing at a thing in an app
 
 *Change this app*, in the ⋮ menu of an app's header, lets a person press anything in the app and be told what it is for. The page keeps its session, its state and what was typed; a press does nothing but tell.

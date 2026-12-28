@@ -1,14 +1,14 @@
 {
   "id": "qry-tasks-myDay",
   "name": "myDay",
-  "description": "The viewer's day across their projects: their active, unfinished tasks due today or earlier (overdue first), their other unfinished tasks, and the tasks agents proposed for them. params {today?} (YYYY-MM-DD, the viewer's own date; the server's when left out).",
+  "description": "The viewer's day across their projects: their active, unfinished tasks due today or earlier (overdue first), their other unfinished tasks, and the tasks agents proposed for them. params {today?} (YYYY-MM-DD; when left out, the date it is now in the zone of the viewer's profile, and the answer changes at their midnight).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "query": "myDay",
     "title": "My day",
-    "description": "The viewer's day across their projects: their active, unfinished tasks due today or earlier (overdue first), their other unfinished tasks, and the tasks agents proposed for them. params {today?} (YYYY-MM-DD, the viewer's own date; the server's when left out).",
+    "description": "The viewer's day across their projects: their active, unfinished tasks due today or earlier (overdue first), their other unfinished tasks, and the tasks agents proposed for them. params {today?} (YYYY-MM-DD; when left out, the date it is now in the zone of the viewer's profile, and the answer changes at their midnight).",
     "params": {
       "type": "object",
       "properties": {
@@ -85,7 +85,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let day = (today ?? \"\") != \"\" ? today : clock[:10];\nlet open = filter(mine ?? [], (#.state ?? \"active\") == \"active\" \u0026\u0026 (#.completedAt ?? \"\") == \"\");\nlet row = map(open, ({id: #._id, title: #.title, project: #.project, status: #.status ?? \"\", due: #.due ?? \"\", priority: #.priority ?? \"none\", version: #._seq}));\n{today: day,\n due: filter(row, #.due != \"\" \u0026\u0026 #.due \u003c= day),\n later: filter(row, #.due == \"\" || #.due \u003e day),\n proposals: map(filter(mine ?? [], #.state == \"proposed\"), ({id: #._id, title: #.title, project: #.project, proposedBy: #.proposedBy ?? \"\", source: #.source}))}"
+        "expr": "let day = (today ?? \"\") != \"\" ? today : date(clock).In(timezone(zone)).Format(\"2006-01-02\");\nlet open = filter(mine ?? [], (#.state ?? \"active\") == \"active\" \u0026\u0026 (#.completedAt ?? \"\") == \"\");\nlet row = map(open, ({id: #._id, title: #.title, project: #.project, status: #.status ?? \"\", due: #.due ?? \"\", priority: #.priority ?? \"none\", version: #._seq}));\n{today: day,\n due: filter(row, #.due != \"\" \u0026\u0026 #.due \u003c= day),\n later: filter(row, #.due == \"\" || #.due \u003e day),\n proposals: map(filter(mine ?? [], #.state == \"proposed\"), ({id: #._id, title: #.title, project: #.project, proposedBy: #.proposedBy ?? \"\", source: #.source}))}"
       }
     },
     {
@@ -103,6 +103,61 @@
             "type": "json"
           }
         ]
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
+      }
+    },
+    {
+      "id": "midnight",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "expr": "let l = date(clock).In(timezone(zone)); date(l.AddDate(0, 0, 1).Format(\"2006-01-02\"), \"2006-01-02\", zone).UTC().Format(\"2006-01-02T15:04:05Z\")",
+        "type": "string"
+      }
+    },
+    {
+      "id": "rerun",
+      "type": "live.rerunAt",
+      "position": {
+        "x": 1360,
+        "y": 200
       }
     }
   ],
@@ -169,7 +224,87 @@
     },
     {
       "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
         "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "midnight",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "rerun",
         "pin": "value"
       },
       "to": {

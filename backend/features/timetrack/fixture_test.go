@@ -41,6 +41,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
+	"github.com/SgtFlame/foundation/backend/features/people"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
@@ -229,6 +230,11 @@ func setup(t *testing.T) *fixture {
 	t.Cleanup(cancel)
 	// Tasks first, as the wiring seeds features in name order: the time
 	// spent trigger names its taskItem
+	// People before it, as the wiring seeds features in name order: it keeps
+	// each person's zone
+	if err := people.SeedApp(features.ServiceArgs{Ctx: ctx}, features.LocalTenantID, p, svc, f.bus); err != nil {
+		t.Fatalf("seed People: %v", err)
+	}
 	if err := tasks.SeedApp(features.ServiceArgs{Ctx: ctx}, features.LocalTenantID, p, svc, f.bus); err != nil {
 		t.Fatalf("seed Tasks: %v", err)
 	}
@@ -396,4 +402,18 @@ func (f *fixture) setting(patch string) {
 	if res.Common.Code >= 300 {
 		f.t.Fatalf("setting %s: %s %v", patch, res.Common.Message, res.Errors)
 	}
+}
+
+// query reads an app query once as someone.
+func (f *fixture) query(as features.ServiceArgs, name string, params map[string]any) map[string]any {
+	f.t.Helper()
+	raw, _ := json.Marshal(params)
+	v, _, res := f.subs.Once(as, name, raw)
+	if res != nil && res.Code >= 300 {
+		f.t.Fatalf("%s: %s", name, res.Message)
+	}
+	b, _ := json.Marshal(v)
+	var out map[string]any
+	_ = json.Unmarshal(b, &out)
+	return out
 }

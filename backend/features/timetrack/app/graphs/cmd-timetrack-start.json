@@ -111,7 +111,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let at = now().UTC(); let dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6}; at == nil ? \"none\" : me + \"_\" + at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
+        "expr": "let at = now().In(timezone(zone)); let dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6}; at == nil ? \"none\" : me + \"_\" + at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
       }
     },
     {
@@ -134,7 +134,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let at = now().UTC();\nlet stamp = at.Format(\"2006-01-02T15:04:05Z\");\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet monday = at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\");\nlet a = args ?? {};\nlet title = trim(string(a.title ?? \"\"));\nlet ent = trim(string(a.entity ?? \"\"));\nlet sid = trim(string(a.id ?? \"\"));\nlet running = open != nil \u0026\u0026 string(open.end ?? \"\") == \"\" ? open : nil;\nlet same = running != nil \u0026\u0026 sid != \"\" \u0026\u0026 string(running.subjectId ?? \"\") == sid \u0026\u0026 string(running.subjectEntity ?? \"\") == ent;\nlet mins = running == nil ? 0 : max(0, int((at - date(string(running.start))).Minutes() + 0.5));\nlet row = {user: me, title: len(title) \u003e 200 ? title[:200] : title, subjectEntity: ent, subjectId: sid, project: trim(string(a.project ?? \"\")),\n              start: stamp, minutes: 0, billable: a.billable ?? false, note: string(a.note ?? \"\"), source: \"timer\", week: monday, state: \"open\"};\nlet timer = {entry: newId, title: row.title, startedAt: stamp};\n{problem: wk != nil \u0026\u0026 string(wk.state ?? \"open\") != \"open\" ? \"the week's timesheet is \" + string(wk.state) + \"; ask a Time manager to send it back first\"\n  : me == \"\" ? \"only a person runs a timer\"\n    : target != me ? \"a person starts only their own timer\"\n    : title == \"\" ? \"give the title of what the time is spent on\"\n    : (ent == \"\") != (sid == \"\") ? \"give both entity and id for a subject, or neither\" : \"\",\n close: same || running == nil ? [] : [{id: string(running._id), set: {end: stamp, minutes: mins}}],\n made: same ? [] : [{id: newId, values: row}],\n timerMade: same || state != nil ? [] : [{id: target, values: {user: me, entry: newId, title: row.title, startedAt: stamp}}],\n timerSet: same || state == nil ? [] : [{id: target, set: timer, expect: state._seq}]}\n",
+        "expr": "let at = now().UTC();\nlet stamp = at.Format(\"2006-01-02T15:04:05Z\");\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet l = at.In(timezone(zone));\nlet monday = l.AddDate(0, 0, -dayNo[l.Weekday().String()]).Format(\"2006-01-02\");\nlet a = args ?? {};\nlet title = trim(string(a.title ?? \"\"));\nlet ent = trim(string(a.entity ?? \"\"));\nlet sid = trim(string(a.id ?? \"\"));\nlet running = open != nil \u0026\u0026 string(open.end ?? \"\") == \"\" ? open : nil;\nlet same = running != nil \u0026\u0026 sid != \"\" \u0026\u0026 string(running.subjectId ?? \"\") == sid \u0026\u0026 string(running.subjectEntity ?? \"\") == ent;\nlet mins = running == nil ? 0 : max(0, int((at - date(string(running.start))).Minutes() + 0.5));\nlet row = {user: me, title: len(title) \u003e 200 ? title[:200] : title, subjectEntity: ent, subjectId: sid, project: trim(string(a.project ?? \"\")),\n              start: stamp, minutes: 0, billable: a.billable ?? false, note: string(a.note ?? \"\"), source: \"timer\", week: monday, state: \"open\"};\nlet timer = {entry: newId, title: row.title, startedAt: stamp};\n{problem: wk != nil \u0026\u0026 string(wk.state ?? \"open\") != \"open\" ? \"the week's timesheet is \" + string(wk.state) + \"; ask a Time manager to send it back first\"\n  : me == \"\" ? \"only a person runs a timer\"\n    : target != me ? \"a person starts only their own timer\"\n    : title == \"\" ? \"give the title of what the time is spent on\"\n    : (ent == \"\") != (sid == \"\") ? \"give both entity and id for a subject, or neither\" : \"\",\n close: same || running == nil ? [] : [{id: string(running._id), set: {end: stamp, minutes: mins}}],\n made: same ? [] : [{id: newId, values: row}],\n timerMade: same || state != nil ? [] : [{id: target, values: {user: me, entry: newId, title: row.title, startedAt: stamp}}],\n timerSet: same || state == nil ? [] : [{id: target, set: timer, expect: state._seq}]}\n",
         "type": "json"
       }
     },
@@ -424,6 +424,41 @@
       "config": {
         "expr": "item.expect",
         "type": "number"
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 700
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 700
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
       }
     }
   ],
@@ -956,6 +991,56 @@
       "to": {
         "node": "w3w",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wkId",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "zone"
       }
     }
   ]

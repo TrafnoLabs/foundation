@@ -24,6 +24,7 @@ export function RecordForm(p: RendererProps) {
   const users = (p.props.users as PresentUser[] | undefined) ?? []
   const entity = str(p.props.entity) || undefined
   const disabled = !!p.props.disabled
+  const locked = (p.props.locked as string[] | undefined) ?? []
   // At most this many columns, fewer where the form is too narrow for them:
   // it measures its own width, so a phone and a narrow tab get one
   const columns = Math.min(Math.max(Math.trunc(Number(p.props.columns) || 1), 1), 4)
@@ -57,7 +58,7 @@ export function RecordForm(p: RendererProps) {
           const e = edits[f.id]
           return (
             <Box key={f.id} sx={{ minWidth: 0, gridColumn: wide.has(f.type) ? '1 / -1' : undefined }}>
-              <FieldInput field={f} value={e ? e.value : record[f.id]} problem={problems[f.id]} disabled={disabled || isComputed(f)}
+              <FieldInput field={f} value={e ? e.value : record[f.id]} problem={problems[f.id]} disabled={disabled || isComputed(f) || locked.includes(f.id)}
                 entity={entity} record={str(record._id)} onChange={(v) => setEdits((old) => edit(old, record, f.id, v))} />
               {e?.conflict && (
                 <Alert severity="warning" sx={{ mt: 0.5 }} action={
