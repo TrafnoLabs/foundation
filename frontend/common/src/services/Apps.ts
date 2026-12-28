@@ -6,7 +6,7 @@
 // are strings, since a JavaScript number cannot hold every uint64.
 
 import { http, type ResponseStatus } from './http/client.ts'
-import type { Problem } from '../live/LiveConnection.ts'
+import { live, type Problem } from '../live/LiveConnection.ts'
 import type { Graph } from './Cognition.ts'
 import type { EntityType } from './Entities.ts'
 import type { Prefab } from './Prefabs.ts'
@@ -388,7 +388,28 @@ export interface UndoResult {
 // and throw ServiceError on any other failure.
 const withProblems = { validateStatus: (s: number) => (s >= 200 && s < 300) || s === 409 || s === 422 }
 
+// An app's own copy of a shared prefab (forge 97a-1)
+export interface Adopted {
+  prefab: string // the copy's id
+  uses: string[] // what uses it now
+  request: string // what undoes it
+}
+
 export const Apps = {
+  // Copies a prefab of the tenant's library into an app, whose pages then
+  // use the copy, on one of its branches or its main
+  adopt(app: string, prefab: string, branch = ''): Promise<Adopted> {
+    let result: Adopted | undefined
+    return live
+      .call('app.adopt', { app, prefab, branch }, (event, data) => {
+        if (event === 'result') result = data as Adopted
+      })
+      .then(() => {
+        if (!result) throw new Error('the copy was not made')
+        return result
+      })
+  },
+
   async export(request: ExportAppRequest): Promise<ExportAppResponse> {
     return (await http.post<ExportAppResponse>('/apps/export', request, withProblems)).data
   },

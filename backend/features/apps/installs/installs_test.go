@@ -42,6 +42,7 @@ import (
 )
 
 type fixture struct {
+	served  bool // whether commands are sent as the server itself
 	t       *testing.T
 	reg     *extensions.Registry
 	install *installs.Deps // as serve.go makes them, for a test to add to
@@ -111,6 +112,15 @@ func args() features.ServiceArgs {
 	return features.ServiceArgs{Ctx: context.Background(), Principal: features.LocalPrincipal()}
 }
 
+// args are what the fixture sends with: as the server's own while served.
+func (f *fixture) args() features.ServiceArgs {
+	a := args()
+	if f.served {
+		a.Principal = features.ServicePrincipal(features.LocalTenantID)
+	}
+	return a
+}
+
 func (f *fixture) do(typ, target string, a any) bus.Result {
 	return f.doOn("", typ, target, a)
 }
@@ -119,7 +129,7 @@ func (f *fixture) do(typ, target string, a any) bus.Result {
 func (f *fixture) doOn(branch, typ, target string, a any) bus.Result {
 	raw, _ := json.Marshal(a)
 	b, _ := live.ParseBranch(branch)
-	return f.bus.Execute(bus.Request{ServiceArgs: args(), ID: fmt.Sprintf("c%d", f.n.Add(1)), Type: typ, Target: target, Args: raw, App: b.App, Branch: b.Name})
+	return f.bus.Execute(bus.Request{ServiceArgs: f.args(), ID: fmt.Sprintf("c%d", f.n.Add(1)), Type: typ, Target: target, Args: raw, App: b.App, Branch: b.Name})
 }
 
 func (f *fixture) okOn(branch, typ, target string, a any) bus.Result {

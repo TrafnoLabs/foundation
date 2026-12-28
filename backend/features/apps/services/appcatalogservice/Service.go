@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/updates"
 )
 
 type Service interface {
@@ -30,9 +31,16 @@ type Service interface {
 	OfferTenant(args OfferTenantArgs) OfferTenantResponse
 	// Install installs an application in a tenant, after the ones it
 	// requires, or with Update takes an installed one to the deployment's
-	// definitions. 403 app_not_offered when it is not offered there. The
+	// definitions, keeping what the tenant changed (forge 97a-1). 403 app_not_offered when it is not offered there. The
 	// caller is given the app's installer role if they are a member.
 	Install(args InstallArgs) InstallResponse
+	// ReviewUpdate is what updating an installed application would do, in
+	// words, writing nothing (forge 97a-1): what the tenant changed, which
+	// an update keeps, what is new, and where both changed one thing, which
+	// Install with Update refuses (409 update_clashes) until Picks says
+	// which stays. Access as Install's.
+	//svc:idempotent
+	ReviewUpdate(args ReviewUpdateArgs) ReviewUpdateResponse
 	// Uninstall takes an application out of a tenant, keeping its records;
 	// 409 app_needed while an installed app requires it. A bundle
 	// leaves its apps installed unless WithApps, which takes out those no
@@ -192,6 +200,23 @@ type InstallArgs struct {
 	App      string
 	TenantID uint64
 	Update   bool
+	Picks    []updates.Pick // for an update: what stays where both changed one thing
+	Reset    bool           // for an update: back to the deployment's definitions, whatever the tenant changed
+}
+
+// ReviewUpdateArgs: with Picks, the clashes that are left.
+type ReviewUpdateArgs struct {
+	features.ServiceArgs
+	App      string
+	TenantID uint64
+	Picks    []updates.Pick
+}
+
+// ReviewUpdateResponse has the application and then the libraries that are
+// updated with it and that the tenant changed.
+type ReviewUpdateResponse struct {
+	Common features.ServiceResponse
+	Apps   []updates.Review
 }
 
 type InstallResponse struct {
