@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 )
 
 // Feature is the usage records' feature for searches.
@@ -36,8 +37,8 @@ type Store interface {
 // web_search_<tenant>.
 func KV(js func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)) Store {
 	return &kvStore{buckets: buckets{js: js, config: func(tenant uint64) jetstream.KeyValueConfig {
-		return jetstream.KeyValueConfig{Bucket: fmt.Sprintf("web_search_%d", tenant), History: 1, TTL: CacheTTL, MaxValueSize: 2 << 20,
-			Description: "Web searches' results, kept a while so a retry or a second agent pays once (forge 67a)"}
+		return natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("web_search_%d", tenant), History: 1, TTL: CacheTTL, MaxValueSize: 2 << 20,
+			Description: "Web searches' results, kept a while so a retry or a second agent pays once (forge 67a)"})
 	}}}
 }
 
