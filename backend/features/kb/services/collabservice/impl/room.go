@@ -296,6 +296,7 @@ type room struct {
 	saves        chan saveRequest
 	dropped      bool   // its save loop has ended
 	saveSeq      uint64 // the last save asked for
+	storing      int    // saves asked for and not stored yet
 	svc          *service
 	clients      []*client // in join order
 	writer       *client
@@ -320,44 +321,52 @@ func newRoom(svc *service, id uint64, doc document, access func(features.Service
 // A save overtaken by a later one is skipped.
 func (r *room) saveLoop() {
 	for req := range r.saves {
+		r.store(req)
 		r.mu.Lock()
-		latest := req.seq == r.saveSeq
-		r.mu.Unlock()
-		if !latest {
-			continue
-		}
-		saved := control{Op: "saved", Code: http.StatusOK, At: time.Now().UnixMilli()}
-		if len(req.suggested) > 0 && !r.onlySuggestions(req) {
-			r.refuseSuggestions(req.suggested)
-			continue
-		}
-		var refused refusal
-		var err error
-		if f, isFile := r.doc.(fileDoc); isFile {
-			err = f.saveBy(req.args, req.text, req.by)
-		} else {
-			err = r.doc.save(req.args, req.text)
-		}
-		if errors.As(err, &refused) {
-			saved.Code, saved.Message, saved.ErrorCode = int(refused.Code), refused.Message, refused.ErrorCode
-		} else if err != nil {
-			log.With("file", r.doc.name()).Error(context.Background(), err, "cannot save %q", r.doc.name())
-			saved.Code = http.StatusInternalServerError
-			saved.Message = "cannot save " + r.doc.name() + ": " + err.Error()
-		}
-		r.mu.Lock()
-		if saved.Code != http.StatusOK {
-			r.keepEditors(req.by) // the next save holds their edits too
-		}
-		if saved.Code == http.StatusOK && req.seq == r.saveSeq {
-			r.dirty = false
-			if r.updates == req.updatesAt {
-				r.changedSince, r.suggestedBy = false, nil
-			}
-		}
-		r.broadcast(nil, controlMessage(saved))
+		r.storing--
 		r.mu.Unlock()
 	}
+}
+
+// store stores one save, unless a later one stands in for it.
+func (r *room) store(req saveRequest) {
+	r.mu.Lock()
+	latest := req.seq == r.saveSeq
+	r.mu.Unlock()
+	if !latest {
+		return
+	}
+	saved := control{Op: "saved", Code: http.StatusOK, At: time.Now().UnixMilli()}
+	if len(req.suggested) > 0 && !r.onlySuggestions(req) {
+		r.refuseSuggestions(req.suggested)
+		return
+	}
+	var refused refusal
+	var err error
+	if f, isFile := r.doc.(fileDoc); isFile {
+		err = f.saveBy(req.args, req.text, req.by)
+	} else {
+		err = r.doc.save(req.args, req.text)
+	}
+	if errors.As(err, &refused) {
+		saved.Code, saved.Message, saved.ErrorCode = int(refused.Code), refused.Message, refused.ErrorCode
+	} else if err != nil {
+		log.With("file", r.doc.name()).Error(context.Background(), err, "cannot save %q", r.doc.name())
+		saved.Code = http.StatusInternalServerError
+		saved.Message = "cannot save " + r.doc.name() + ": " + err.Error()
+	}
+	r.mu.Lock()
+	if saved.Code != http.StatusOK {
+		r.keepEditors(req.by) // the next save holds their edits too
+	}
+	if saved.Code == http.StatusOK && req.seq == r.saveSeq {
+		r.dirty = false
+		if r.updates == req.updatesAt {
+			r.changedSince, r.suggestedBy = false, nil
+		}
+	}
+	r.broadcast(nil, controlMessage(saved))
+	r.mu.Unlock()
 }
 
 // onlySuggestions checks a save of suggest-only connections' edits against
@@ -614,7 +623,11 @@ func (r *room) save(c *client, markdown string) {
 		return
 	}
 	r.saveSeq++
-	req := saveRequest{args: c.args, text: markdown, seq: r.saveSeq, updatesAt: r.updates}
+	// Whoever closes the document sends its last save as they go: it is
+	// stored whether or not their connection is still there (forge 97c-2)
+	args := c.args
+	args.Ctx = context.WithoutCancel(args.Context())
+	req := saveRequest{args: args, text: markdown, seq: r.saveSeq, updatesAt: r.updates}
 	for u := range r.editedBy {
 		req.by = append(req.by, u)
 	}
@@ -627,6 +640,7 @@ func (r *room) save(c *client, markdown string) {
 	}
 	select {
 	case r.saves <- req:
+		r.storing++
 	default:
 		// Saves are queued faster than they are stored: this one is
 		// dropped, and the next (of all the text) stands in for it
@@ -730,6 +744,15 @@ func (r *room) unsaved() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.dirty || r.changedSince || !r.seeded && len(r.clients) > 0
+}
+
+// settled reports whether all that was written is stored: nothing waits
+// to be, and nobody is there who still has something to save (forge
+// 97c-2).
+func (r *room) settled() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.storing == 0 && (len(r.clients) == 0 || !r.dirty && !r.changedSince && r.seeded)
 }
 
 // empty reports whether the room has no clients.

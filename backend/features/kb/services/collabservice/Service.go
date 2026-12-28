@@ -3,6 +3,7 @@ package collabservice
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -36,6 +37,11 @@ type Service interface {
 	// own Save when no room is open. Go-only (the Restore version and
 	// Restore document nodes).
 	RestoreDoc(args RestoreDocArgs) RestoreDocResponse
+	// SettleDoc waits until what people wrote in a document's room so far
+	// is saved (forge 97c-2: Build it pressed right after typing), so that
+	// the document is read as they see it. Go-only (the Settle document
+	// node).
+	SettleDoc(args SettleDocArgs) SettleDocResponse
 }
 
 // Conn is one client's message stream, independent of the transport.
@@ -143,6 +149,20 @@ type RestoreDocArgs struct {
 	// holds changes not saved yet, so nobody's typing is lost.
 	// With Expect and no Doc, only that is checked.
 	Expect string
+}
+
+// SettleDocArgs names a document of a kind the principal may read, and how
+// long to wait at most (5 seconds when 0, at most 30).
+type SettleDocArgs struct {
+	features.ServiceArgs
+	Kind   string
+	Ref    json.RawMessage
+	Within time.Duration
+}
+
+type SettleDocResponse struct {
+	Common  features.ServiceResponse
+	Settled bool // false when it still holds something unsaved after Within
 }
 
 type RestoreDocResponse struct {
