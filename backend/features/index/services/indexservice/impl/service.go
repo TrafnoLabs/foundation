@@ -36,18 +36,22 @@ type service struct {
 }
 
 // start runs the indexing worker and queues files the bus reports written.
-func (s *service) start(ctx context.Context) {
-	go s.queue.run(ctx, func(file string, force bool) {
-		_, _, failure := s.indexFile(features.BackgroundArgs(ctx), file, force, force) // logged by Fail
-		s.settling.note(file, failure)
-		if failure != nil && passing(failure.Code) {
-			s.queue.retry(file)
-		} else {
-			s.queue.settled(file)
-		}
-	}, func() { s.settleNow(ctx) })
+// The wait it gives returns once ctx has ended and nothing is being indexed.
+func (s *service) start(ctx context.Context) (wait func()) {
+	var working sync.WaitGroup
+	working.Go(func() {
+		s.queue.run(ctx, func(file string, force bool) {
+			_, _, failure := s.indexFile(features.BackgroundArgs(ctx), file, force, force) // logged by Fail
+			s.settling.note(file, failure)
+			if failure != nil && passing(failure.Code) {
+				s.queue.retry(file)
+			} else {
+				s.queue.settled(file)
+			}
+		}, func() { s.settleNow(ctx) })
+	})
 	for _, p := range s.parts {
-		go p.run(ctx)
+		working.Go(func() { p.run(ctx) })
 	}
 	if s.events != nil {
 		s.events.Subscribe(func(e volumeservice.FileEvent) {
@@ -71,6 +75,7 @@ func (s *service) start(ctx context.Context) {
 			}
 		})
 	}
+	return working.Wait
 }
 
 // movedFrom is the name a file had before, once.

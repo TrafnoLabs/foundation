@@ -144,8 +144,8 @@ func (d *desk) start(parse parseservice.Service) (stop func()) {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := New(d.base, d.bus, func() parseservice.Service { return parse })
 	r.again = 10 * time.Millisecond
-	r.Start(ctx)
-	d.t.Cleanup(cancel)
+	wait := r.Start(ctx)
+	d.t.Cleanup(func() { cancel(); wait() }) // before the files are removed
 	return cancel
 }
 
