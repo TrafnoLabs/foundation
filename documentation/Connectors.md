@@ -848,3 +848,11 @@ Some services do not speak OAuth but make a page for one person and one sign-in 
 - **`connection.form`'s `brief`** (`ServerUI.md`) is the form for a page of an app: only what is still missing, and one button that saves and opens the sign-in. Keep it mounted until its `signedIn` event (which names the connection's `id`), or the answer of its window is lost.
 
 A server needs `--public-url` for anyone to come back to it. Test a linked type with `connections/link_test.go`'s type as the model.
+
+## Built in forge 83b-3: a sign-in brought as a code
+
+Some services open no page for Axiom but give the person something to paste (SimpleFIN's setup token). Their type's `Link` has a **`Code`** (`{title, note, page}`: the field's name, how to get one, and where, over https).
+
+- **The adapter's part** is `adapter.Impl.Claim`, which trades the code for the token and the account in words, in place of `Start` and `Finish`.
+- **`connection.signIn {id, secrets: {code}}`** answers `{account}` and opens nothing. Two-factor sign-in is asked for as for any secret, and only a person may do it. **The code is stored nowhere**: not in the connection, a log, or DevTools (`live.call` with `secret`), since one that was not spent would still open the door.
+- `connection.form` draws it (`ServerUI.md`). Test one with `connections/link_test.go`'s `TestLinkWithCode`.

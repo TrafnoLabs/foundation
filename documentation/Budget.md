@@ -92,6 +92,23 @@ Built 2026-12-28. The maths is `budget/actual.go` and `budget/compare.go`. **Onl
 
 **Later parts**: a line from a file (83b-4) is a `budgetTransaction` like any other and needs nothing here. Read what happened from `budget.compare`, never by adding up lines in a page or a sheet. A planned payment paid some other way (in cash, from another bank) cannot be marked as paid yet; type its month over.
 
+## Built in forge 83b-4: a bank's file, brought in by hand
+
+Built 2026-12-28. For a bank no service reaches, or months from before the service begins: a CSV file downloaded from the bank's website.
+
+- **Reading it** is billing's *Read statement* (`billing.statement`, [Billing.md](Billing.md)), which finds the columns by their names and values. The function graph `fn-budget-bringFile` either shows how a file reads and keeps nothing, or keeps it (`keep`). The columns said for one file are used for the account's next.
+- **Which account it is of**: a new one, one that came from files, or one of a connected bank. Accounts from files belong to a bank of their own, a `budgetBank` with no `connection`, which every reading of banks passes over; its balance is what the file or the person says was in it on the file's last day.
+- **What is new** is worked out only by *Fold bank file* (`budget.bankFile`, pure, `budget/file.go`). A line's id is made from its account, day, amount, description and which of several alike it is, so a file brought in twice, or one that overlaps another, adds nothing twice, and two equal payments on one day are both kept. Beside a connected bank, a line is the bank's own when the amount is the same and the day is at most five days off, the nearest first, each once. A line the bank gives later takes the file's record over.
+- **`budgetFile`** says what was brought in: its name, days, how many lines, and its columns. A line lists its `files`, and `fromFile` when no bank gave it. `budget.file.remove` takes a file away: the lines only it gave are erased for good, as a bank's are, and the rest stay.
+- **The upload is not kept.** It is deleted once its lines are in, at once when put aside, and otherwise an hour after it was looked at (*Drop upload*, `records.dropUpload`: only for who uploaded it). Its first lines are in the page's state while it is open, which goes ten minutes after the page does.
+- **A second step** in signing in is needed before anything is read, as for a connection; at most 10 000 lines a file.
+
+**Later parts**: the button that keeps something takes what was typed from the page's state, never from its own payload, which holds what was typed when the page was last drawn.
+
+## Built in forge 83b-3: what a bank's service says
+
+Built 2026-12-28, with SimpleFIN ([Bank.md](Bank.md#built-in-forge-83b-3-simplefin)). `budgetBank.says` holds the `notes` of the last reading, such as which of several banks waits for its person; `budget.bank` gives it, and one notice goes out when it changes, not each day. A bank that wants a new sign-in, or could not be read, now says so in its service's own words. An earlier problem stays until a reading goes well.
+
 ## Built in forge 83c-1: the budget in a spreadsheet
 
 Built 2026-12-28. The same budget, typed in a sheet by several people at once. Its cells are the budget's records, through the linked tables of [Sheets.md](Sheets.md#built-in-forge-80b-1-linked-tables); what the tables are and what typing in them does is Go (`budget/sheet`, pure), over the same forecast as the pages.

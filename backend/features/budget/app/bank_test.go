@@ -63,13 +63,15 @@ type account struct {
 	ID, Name, Kind, Digits, Balance string
 	Skipped                         bool
 }
+type bankView struct {
+	ID, Name, State, Problem, Says, ReadAt string
+	Fetching, ByFile                       bool
+	Accounts                               []account
+	Files                                  []struct{ ID, Name, Account, From, To string }
+}
 type banks struct {
 	Mine, SecondStep bool
-	Banks            []struct {
-		ID, Name, State, Problem, ReadAt string
-		Fetching                         bool
-		Accounts                         []account
-	}
+	Banks            []bankView
 }
 type line struct {
 	ID, Account, AccountName, Day, Amount, Description, Merchant, Category string
@@ -301,6 +303,9 @@ func TestBankAsksToSignIn(t *testing.T) {
 		raw, _ := json.Marshal(v)
 		return strings.Count(string(raw), "asks you to sign in again")
 	}
+	if p := b.banks(owner).Banks[0].Problem; !strings.HasSuffix(p, "What was read stays as it is.") || !strings.Contains(strings.ToLower(p), "sign in again") {
+		t.Errorf("why, in words: %q", p)
+	}
 	until(t, "the person is told", func() bool { return told() == 1 })
 	time.Sleep(500 * time.Millisecond)
 	if n := told(); n != 1 {
@@ -316,6 +321,46 @@ func TestBankAsksToSignIn(t *testing.T) {
 	// A bank that does not answer is late, and tried again by itself
 	b.control("fail", o{"operation": "transactions.sync", "times": 1})
 	b.read()
+}
+
+// What the service says of one of its banks is shown beside the bank and
+// told once, while everything else is read; and it goes when it is over.
+func TestBankSaysSomething(t *testing.T) {
+	const what = "Second Bank: sign in to this bank again at the service."
+	b := bankOf(t)
+	b.runTriggers()
+	b.as(owner, "bank.connect", b.id, o{"plan": b.plan})
+	b.settled("")
+	b.control("say", o{"text": what})
+	defer b.said()
+	b.control("post", o{"amount": "-8.00", "description": "READ ALL THE SAME"})
+	for range 2 {
+		b.read()
+		if k := b.banks(owner).Banks[0]; k.Says != what || k.State != "ok" {
+			t.Fatalf("%+v", k)
+		}
+	}
+	if _, ok := b.find("READ ALL THE SAME"); !ok {
+		t.Error("nothing was read")
+	}
+	told := func() int {
+		v, _, failed := b.subs.Once(person(owner), notifications.MineQuery, json.RawMessage(`{}`))
+		if failed != nil {
+			t.Fatal(failed.Message)
+		}
+		raw, _ := json.Marshal(v)
+		return strings.Count(string(raw), what)
+	}
+	until(t, "the person is told", func() bool { return told() == 1 })
+	time.Sleep(300 * time.Millisecond)
+	if n := told(); n != 1 {
+		t.Errorf("told %d times", n)
+	}
+	b.control("say", o{"text": ""})
+	b.read()
+	if k := b.banks(owner).Banks[0]; k.Says != "" {
+		t.Errorf("%q", k.Says)
+	}
 }
 
 // Only its person, and those they share the budget with who sign in with a

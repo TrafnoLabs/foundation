@@ -77,8 +77,9 @@ export interface ConnectorType {
   exclusive?: boolean
   // oauth: the provider it signs in with and the scopes it asks for (forge 26a-1)
   oauth?: { provider: string; scopes: string[]; extra?: Record<string, string> }
-  // link: it signs in on a page its service makes (forge 83b-1)
-  link?: { title: string; note?: string; leaving?: string }
+  // link: it signs in on a page its service makes (forge 83b-1), or with a
+  // code the service gives its person to bring here (forge 83b-3)
+  link?: { title: string; note?: string; leaving?: string; code?: { title: string; note?: string; page?: string } }
 }
 
 export interface TypeInfo {

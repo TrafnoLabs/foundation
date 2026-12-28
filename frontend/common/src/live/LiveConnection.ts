@@ -345,7 +345,8 @@ export class LiveConnection {
   // cancels it. A connection lost mid-call fails it with status 0. tenant
   // names the tenant it runs in (a guest's, forge 68g-2). secret is for a
   // call that answers with one (a mailbox's device password, forge 23h-4):
-  // DevTools' Live tab records that it answered, never what.
+  // DevTools' Live tab records that it answered, never what, and args'
+  // secrets only as set.
   call(call: string, args: unknown, onEvent: (event: string, data: unknown) => void, signal?: AbortSignal, tenant?: string, secret = false): Promise<void> {
     const id = newId('k')
     if (secret) this.secretCalls.add(id)
@@ -354,12 +355,17 @@ export class LiveConnection {
         reject(new DOMException('aborted', 'AbortError'))
         return
       }
+      const start = () => {
+        const frame: Frame = { type: 'call', id, call, args, tenant: tenant || undefined, trace: newTraceId() }
+        if (secret) secretFrames.add(frame)
+        return this.send(frame)
+      }
       const send = () => {
-        if (!this.send({ type: 'call', id, call, args, tenant: tenant || undefined, trace: newTraceId() })) {
+        if (!start()) {
           // Not open yet: start it once the connection opens
           const off = this.onReopen(() => {
             off()
-            if (this.calls.has(id)) this.send({ type: 'call', id, call, args, tenant: tenant || undefined, trace: newTraceId() })
+            if (this.calls.has(id)) start()
           })
         }
       }

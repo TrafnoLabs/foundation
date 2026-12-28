@@ -36,6 +36,10 @@
           "type": "string",
           "description": "The bank's name"
         },
+        "says": {
+          "type": "string",
+          "description": "What the service says its owner should know"
+        },
         "more": {
           "type": "boolean",
           "description": "Whether another page follows"
@@ -176,6 +180,42 @@
       }
     },
     {
+      "id": "nearQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let days = sort(filter(map(concat(p?.added ?? [], p?.changed ?? []), string(#.day ?? \"\")), # matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")); let some = len(days) \u003e 0 \u0026\u0026 plan != \"none\"; {filter: {\"and\": concat([{field: \"plan\", op: \"eq\", value: some ? plan : \"none\"}, {field: \"bank\", op: \"eq\", value: id}, {field: \"fromFile\", op: \"eq\", value: true}], some ? [{field: \"day\", op: \"gte\", value: date(days[0]).AddDate(0, 0, -5).Format(\"2006-01-02\")}, {field: \"day\", op: \"lte\", value: date(days[len(days) - 1]).AddDate(0, 0, 5).Format(\"2006-01-02\")}] : [])}, limit: 10000}"
+      }
+    },
+    {
+      "id": "near",
+      "type": "records.query",
+      "title": "What files gave around then",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "both",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(a ?? [], b ?? [])"
+      }
+    },
+    {
       "id": "given",
       "type": "data.expression",
       "position": {
@@ -191,7 +231,7 @@
       "id": "fold",
       "type": "budget.bankPage",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -199,7 +239,7 @@
       "id": "problem",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -211,7 +251,7 @@
       "id": "accW",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -223,7 +263,7 @@
       "id": "accWrite",
       "type": "records.writeMany",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -234,7 +274,7 @@
       "id": "lineW",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -246,7 +286,7 @@
       "id": "lineWrite",
       "type": "records.writeMany",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -262,14 +302,14 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(concat([[\"cursor\", string(args?.cursor ?? \"\") == \"\" ? nil : args.cursor], [\"fetching\", args?.fetching == true]], string(args?.name ?? \"\") == \"\" ? [] : [[\"name\", args.name]], args?.more == true ? [] : [[\"state\", \"ok\"], [\"problem\", nil], [\"readAt\", time]]))"
+        "expr": "fromPairs(concat([[\"cursor\", string(args?.cursor ?? \"\") == \"\" ? nil : args.cursor], [\"fetching\", args?.fetching == true], [\"says\", string(args?.says ?? \"\") == \"\" ? nil : args.says]], string(args?.name ?? \"\") == \"\" ? [] : [[\"name\", args.name]], args?.more == true ? [] : [[\"state\", \"ok\"], [\"problem\", nil], [\"readAt\", time]]))"
       }
     },
     {
       "id": "update",
       "type": "records.update",
       "position": {
-        "x": 3740,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -280,7 +320,7 @@
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -292,7 +332,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       }
     },
@@ -300,7 +340,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 200
       }
     }
@@ -498,8 +538,68 @@
     },
     {
       "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nearQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nearQ",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "nearQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nearQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "near",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "kept",
         "pin": "records"
+      },
+      "to": {
+        "node": "both",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "near",
+        "pin": "records"
+      },
+      "to": {
+        "node": "both",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "both",
+        "pin": "value"
       },
       "to": {
         "node": "fold",

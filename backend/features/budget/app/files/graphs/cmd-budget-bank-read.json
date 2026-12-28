@@ -51,7 +51,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : state.removing == true ? \"it is being taken away\" : \"\""
+        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : state.removing == true ? \"it is being taken away\" : state.connection == nil ? \"it is known only from files: bring in a newer one\" : \"\""
       }
     },
     {
@@ -63,7 +63,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{state: \"reading\", askedAt: time, problem: nil}"
+        "expr": "{state: \"reading\", askedAt: time, problem: b?.state == \"signIn\" ? b.problem : nil}"
       }
     },
     {
@@ -203,6 +203,16 @@
       "to": {
         "node": "set",
         "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "b"
       }
     },
     {
