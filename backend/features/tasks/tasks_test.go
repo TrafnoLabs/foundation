@@ -482,6 +482,36 @@ func TestTaskModel(t *testing.T) {
 			t.Errorf("milestone %v: %v", is, c)
 		}
 	}
+	// The task's page sets its estimate, how hard its deadline is and what it
+	// is part of, and null clears what has a value (forge 099-098)
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, copyT, map[string]any{"due": "2026-11-29", "estimateMinutes": 90, "deadlineKind": "hard", "parent": hero})
+	if c := f.get(tasks.EntityTask, copyT); fmt.Sprint(c["estimateMinutes"]) != "90" || c["deadlineKind"] != "hard" || c["parent"] != hero || c["due"] != "2026-11-29" {
+		t.Errorf("Copy, planned: %v", c)
+	}
+	for why, a := range map[string]map[string]any{
+		"a task cannot be part of itself":               {"parent": hero},
+		"'Copy' is itself part of this task":            {"parent": copyT},
+		"there is no task 12345":                        {"parent": "12345"},
+		"that task is another project's":                {"parent": invoice},
+		"an estimate is whole minutes from 0 to 100000": {"estimateMinutes": 1.5},
+		"a deadline is hard or soft":                    {"deadlineKind": "firm"},
+	} {
+		if res := f.doAs(user(owner), "tasks.task.update", hero, a); res.Common.Code < 300 || !strings.Contains(fmt.Sprint(res.Problems, res.Common.Message), why) {
+			t.Errorf("not refused with %q: %d %s %v", why, res.Common.Code, res.Common.Message, res.Problems)
+		}
+	}
+	if res := f.doAs(user(alice), "tasks.task.update", hero, map[string]any{"parent": invoice}); res.Common.Code < 300 {
+		t.Error("Alice put a task under one she cannot see")
+	}
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, copyT, map[string]any{"due": nil, "estimateMinutes": nil, "parent": nil})
+	if c := f.get(tasks.EntityTask, copyT); c["due"] != nil || c["estimateMinutes"] != nil || c["parent"] != nil || c["deadlineKind"] != "hard" || c["title"] != "Copy" {
+		t.Errorf("Copy, cleared: %v", c)
+	}
+	if out := f.tool(user(alice), "tasks.update", map[string]any{"task": copyT, "parent": hero}); out["changed"] != true {
+		t.Errorf("the chat puts Copy under Hero image: %v", out)
+	}
+	f.settle()
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, copyT, map[string]any{"parent": nil})
 	if mine := f.tool(user(alice), "tasks.list", map[string]any{"assignee": "me"}); len(mine["tasks"].([]any)) != 1 {
 		t.Errorf("tasks.list for me: %v", mine)
 	}

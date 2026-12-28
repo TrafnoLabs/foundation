@@ -76,6 +76,10 @@
         {
           "id": "calendar",
           "name": "Calendar"
+        },
+        {
+          "id": "timeline",
+          "name": "Timeline"
         }
       ],
       "default": "board"
