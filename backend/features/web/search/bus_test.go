@@ -9,12 +9,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nats-io/nats.go/jetstream"
+
 	"github.com/SgtFlame/foundation/backend/features"
+	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/SgtFlame/foundation/backend/features/web/search"
 	"github.com/SgtFlame/foundation/backend/features/web/search/searchtest"
@@ -47,6 +52,13 @@ func TestNormalize(t *testing.T) {
 	}
 }
 
+// settings answer config.Read with a value per section.
+type settings map[string]any
+
+func (s settings) Resolved(_ features.ServiceArgs, section string) (json.RawMessage, error) {
+	return json.Marshal(s[section])
+}
+
 type charge struct {
 	provider, op, feature string
 	cost                  int64
@@ -64,6 +76,8 @@ func TestSearchOverTheBus(t *testing.T) {
 	var mu sync.Mutex
 	var charges []charge
 	conn := "c1"
+	var warned []int
+	set := settings{search.SettingsID: search.DefaultSettings, "ai.policy": aisettings.Policy{}}
 	var d search.Deps
 	search.ContributeNodes(reg, func() search.Deps { return d })
 
@@ -86,6 +100,9 @@ func TestSearchOverTheBus(t *testing.T) {
 			charges = append(charges, charge{provider, op, m.Feature, cost})
 		},
 		Default: func(features.ServiceArgs) string { return conn },
+		Config:  set,
+		Budget:  search.KVBudget(func(context.Context, uint64) (jetstream.JetStream, error) { return srv.JS(), nil }),
+		Warn:    func(_ context.Context, _ uint64, _ string, used, limit int) { warned = append(warned, used) },
 	}
 	s := searchtest.New()
 	s.Now = func() time.Time { return time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC) }
@@ -151,6 +168,78 @@ func TestSearchOverTheBus(t *testing.T) {
 	if e == nil {
 		t.Fatal("an unknown connection was searched")
 	}
+	// What the settings, the round and the day allow (forge 67c): each
+	// refusal says why, and none reaches the provider or is counted
+	reached := len(s.Calls(1, "c1"))
+	refusedWith := func(sa features.ServiceArgs, query, why string) {
+		t.Helper()
+		if _, e := search.Search(sa, d, "", search.Args{Query: query}); e == nil || e.Code != connectors.CodeRefused || !strings.Contains(e.Message, why) {
+			t.Fatalf("%s: %v", why, e)
+		}
+	}
+	in := func(mode string) features.ServiceArgs {
+		x := sa
+		x.Ctx = retrieval.WithScope(sa.Context(), retrieval.Scope{Mode: mode})
+		return x
+	}
+	refusedWith(in("default"), "robots", "chat mode")
+	if tool.Offered(in("default")) || !tool.Offered(in("research")) || !tool.Offered(sa) {
+		t.Fatal("the tool is offered in the wrong modes")
+	}
+	holding := func(c dataclass.Class) features.ServiceArgs {
+		x := sa
+		ctx, _ := dataclass.With(dataclass.Around(sa.Context(), dataclass.Of(c)))
+		x.Ctx = ctx
+		return x
+	}
+	refusedWith(holding(dataclass.MNPI), "robots", "mnpi")
+	refusedWith(holding(dataclass.Confidential), "robots", "confidential")
+	set["ai.policy"] = aisettings.Policy{Rules: []aisettings.Rule{{Class: dataclass.Confidential, WebSearch: true}, {Class: dataclass.Closed, WebSearch: true}}}
+	refusedWith(holding(dataclass.MNPI), "robots", "mnpi")
+	refusedWith(holding(dataclass.Closed), "robots", "closed to AI")
+	if n := len(s.Calls(1, "c1")); n != reached {
+		t.Fatalf("%d refused searches reached the provider", n-reached)
+	}
+	if _, e := search.Search(holding(dataclass.Confidential), d, "", search.Args{Query: "robots"}); e != nil {
+		t.Fatal("a class the policy allows:", e)
+	}
+
+	// Person 8 has three searches of a tenant's ten; what the cache answers
+	// and what the provider refuses costs none of them
+	limits := search.DefaultSettings
+	limits.PerPersonDaily = 3
+	set[search.SettingsID] = limits
+	sam := sa
+	sam.Principal.UserID = 8
+	if _, e := search.Similar(sam, d, "c9", search.SimilarArgs{URL: "https://northwind.example/"}); e == nil {
+		t.Fatal("an unknown connection was searched")
+	}
+	for _, q := range []string{"pallet", "pallet", "conveyor", "warehouse"} {
+		if _, e := search.Search(sam, d, "", search.Args{Query: q}); e != nil {
+			t.Fatal(q, e)
+		}
+	}
+	refusedWith(sam, "forklift", "your 3 web searches for today")
+	if _, e := search.Search(sam, d, "", search.Args{Query: "pallet"}); e != nil {
+		t.Fatal("the cache answers past the budget:", e)
+	}
+	// Six so far in the tenant: two of person 7's, one in confidential work
+	// and Sam's three. The eighth of ten is told once
+	limits.TenantDaily, limits.PerPersonDaily = 10, 100
+	set[search.SettingsID] = limits
+	for _, q := range []string{"a1", "a2", "a3", "a4"} {
+		if _, e := search.Search(sa, d, "", search.Args{Query: q}); e != nil {
+			t.Fatal(q, e)
+		}
+	}
+	refusedWith(sa, "a5", "the tenant's 10 web searches")
+	if len(warned) != 1 || warned[0] != 8 {
+		t.Fatalf("the Owners were told at %v", warned)
+	}
+	limits.CacheMinutes = 0
+	set[search.SettingsID] = limits
+	refusedWith(sa, "a1", "the tenant's 10")
+
 	conn = ""
 	if _, e := search.Search(sa, d, "", a); e == nil || e.Code != connectors.CodeRefused {
 		t.Fatalf("with no connection: %v", e)

@@ -3,6 +3,9 @@ import { contextViewId } from '../chronicle/chatFocus.ts'
 import { openSideView } from '../workbench/sideView.ts'
 import { useWorkspace } from '../workspace/workspaceStore.ts'
 import type { ContextControlProps } from '../editors/chat/points.ts'
+import { useQuery } from '../live/index.ts'
+import type { ConnectionList } from '../services/Connectors.ts'
+import { useCan } from '../session/permissions.ts'
 import { useSetting } from '../settings/configStore.ts'
 
 // A named position of the dials, from Settings (chat.context.presets)
@@ -65,9 +68,20 @@ function Dial({
 // RAG Search: whether retrieval runs for the conversation, the preset chips,
 // the two dials (documentation/ContextRetrieval.md) and Top-K, the
 // most segments injected. The server's "rag" context provider reads them.
-function RagControl({ value, onChange }: ContextControlProps) {
+// Whether a message may take pages from the web (forge 67c): the tenant has a
+// search provider, this chat mode may search and so may the person. The
+// server decides again at each search.
+function useMaySearchWeb(mode: string | undefined): boolean {
+  const modes = useSetting<string[]>('web.search', 'modes', 'user') ?? []
+  const allowed = useCan()('web.search')
+  const { data } = useQuery<ConnectionList>('connections.list', { contract: 'web.search@1' })
+  return allowed && !!mode && modes.includes(mode) && !!data?.connections.some((c) => c.status === 'ok')
+}
+
+function RagControl({ value, onChange, mode }: ContextControlProps) {
   const presets = useSetting<Preset[]>('chat.context.presets', 'presets', 'user') ?? []
   const workspace = useWorkspace().current
+  const web = useMaySearchWeb(mode)
   const enabled = value.enabled !== false
   const lexical = Number(value.lexicalSemantic ?? 0)
   const balance = Number(value.chronicleLibrary ?? 0)
@@ -113,12 +127,13 @@ function RagControl({ value, onChange }: ContextControlProps) {
           aria-labelledby="rag-topk"
         />
       </Stack>
-      <Stack direction="row">
+      <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
         {(
           [
             ['library', 'Volumes', true],
             ['chronicle', 'Chronicles', true],
             ['records', 'Records', false],
+            ...(web ? [['web', 'Web', false] as const] : []),
           ] as const
         ).map(([id, label, byDefault]) => (
           <FormControlLabel
@@ -141,6 +156,11 @@ function RagControl({ value, onChange }: ContextControlProps) {
           Choose them in the Context view
         </Link>
       </Typography>
+      {web && sources.web && (
+        <Typography variant="caption" color="text.secondary">
+          The words of each message go to the tenant’s search provider.
+        </Typography>
+      )}
       <Typography variant="caption" color="text.secondary">
         The best-matching passages and memory entries go with each message, numbered, so the reply can cite them.
       </Typography>

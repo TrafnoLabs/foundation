@@ -58,7 +58,7 @@ const settings = `{"type":"object","properties":{
 // Type is the test server's connector type.
 func Type() connectors.Type {
 	return connectors.Type{
-		ID: TypeID, Contracts: []string{search.ContractRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings),
+		ID: TypeID, Contracts: []string{search.ContractRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings), Group: search.Group,
 		Meta: connectors.Meta{Title: "Web search test server", Description: "A pretend web index in memory: implements web.search@1 (search with every filter, similar pages) over Northwind Robotics' site and the pages around it, plus results and pages a test or a person adds through searchtest.control@1, which also fails or slows calls and shows every call it answered. For tests and trying research by hand without a search provider.", Tags: []string{"web", "search", "test", "research"}},
 	}
 }

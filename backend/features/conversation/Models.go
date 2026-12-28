@@ -76,8 +76,12 @@ type Round struct {
 	// Drew is what the round's words may come from, JSON []things.Thing
 	// (forge 81c-1): once any of it is closed to AI, the round is no longer
 	// sent as history
-	Drew           string
-	InputTokens    int // includes CachedTokens
+	Drew string
+	// Classes are the data classes the round read, and those of the rounds
+	// sent with it, a dataclass.Set (forge 67c): a later round's web search
+	// is held to what its history came from
+	Classes        uint8 `gorm:"not null;default:0"`
+	InputTokens    int   // includes CachedTokens
 	CachedTokens   int
 	OutputTokens   int
 	ThinkingTokens int

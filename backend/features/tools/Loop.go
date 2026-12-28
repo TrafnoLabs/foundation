@@ -397,7 +397,7 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 	defer cancel()
 	// What a tool read is held by the run only once it is given to the
 	// model: what is closed to AI never is (forge 81c-1), and the run goes on
-	held, read := dataclass.With(ctx)
+	held, read := dataclass.With(dataclass.Around(ctx, dataclass.Held(ctx)))
 	sa := args.ServiceArgs
 	sa.Ctx = held
 	sa.Meta.Feature = "tool." + tool.ID

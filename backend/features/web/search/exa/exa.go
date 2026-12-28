@@ -78,7 +78,7 @@ const SettingsSchema = `{"type":"object","properties":{
 // Type is web.exa.
 func Type() connectors.Type {
 	return connectors.Type{
-		ID: TypeID, Contracts: []string{search.ContractRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema),
+		ID: TypeID, Contracts: []string{search.ContractRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema), Group: search.Group,
 		Meta: connectors.Meta{Title: "Exa", Description: "Web search through the tenant's own Exa account: implements web.search@1 over the whole web, by meaning as well as by words, with the passages that match, narrowed by dates, by sites and to news, company sites, people's pages or publications, and pages like a given page. It cannot narrow by language, nor company and people searches by date.", Tags: []string{"web", "search", "research", "news", "exa"}},
 	}
 }

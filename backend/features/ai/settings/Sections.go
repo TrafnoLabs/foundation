@@ -281,7 +281,8 @@ var policySchema = `{
           "runsIn": {"type": "enum", "title": "Runs at least in", "options": ` + runsInOptions + `, "description": "Firm's network allows only models inside it; firm's cloud also allows the firm's cloud tenancy"},
           "noRetention": {"type": "boolean", "title": "Vendor keeps nothing"},
           "noTraining": {"type": "boolean", "title": "Vendor trains on nothing"},
-          "fallback": {"type": "string", "title": "Fallback model", "ref": "ai.models#models", "description": "Where a refused call goes instead; empty refuses it"}
+          "fallback": {"type": "string", "title": "Fallback model", "ref": "ai.models#models", "description": "Where a refused call goes instead; empty refuses it"},
+          "webSearch": {"type": "boolean", "title": "May search the web", "description": "Lets work that has read this class search the web, whose words leave the tenant. Public and internal data need no permission"}
         }
       }
     }

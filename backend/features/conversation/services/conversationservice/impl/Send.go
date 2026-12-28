@@ -223,12 +223,17 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 	defer close(events)
 	// Every retrieval the round makes, inline graphs and tools included,
 	// leaves out the Volumes its workspace unchecked (forge 16c)
+	scope := retrieval.Scope{}
 	if r.workspace != nil {
-		args.Ctx = retrieval.WithScope(args.Context(), retrieval.Scope{ExceptVolumeIDs: r.workspace.ExceptVolumeIDs})
+		scope.ExceptVolumeIDs = r.workspace.ExceptVolumeIDs
 	}
+	args.Ctx = retrieval.WithScope(args.Context(), scope)
 	r.debug = debugging(s.settingsOf(args, r, conversation.DebugID, nil))
 	// The round holds the data classes of what it reads (forge 64f-2)
 	args.Ctx = dataclass.Ensure(args.Context())
+	for _, w := range r.history {
+		args.Ctx = dataclass.Around(args.Context(), dataclass.Set(w.Classes))
+	}
 	h := newHost(s, args, r, events)
 	conv, started := r.conversation, r.round
 	h.emit(conversationservice.SendEvent{Kind: conversationservice.EventStarted, Conversation: &conv, Round: &started})
@@ -238,6 +243,12 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 		h.finish(nil) // stopped while it asked
 		return
 	}
+
+	// The mode the round runs in, now that it is settled, says whether it may
+	// search the web (forge 67c)
+	scope.Mode = r.mode.ID
+	args.Ctx = retrieval.WithScope(args.Context(), scope)
+	h.args.Ctx = args.Ctx
 
 	// The run outlives the browser: what follows the reply is done even
 	// when nobody is left to tell. The reply itself stops with the browser.

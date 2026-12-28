@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	retrievalcontext "github.com/SgtFlame/foundation/backend/features/retrieval/context"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -236,7 +237,7 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	h.finished = true
 	segments := append([]retrieval.RoundSegment{}, r.segments...)
 	h.mu.Unlock()
-	done.Drew = drew(args.ServiceArgs, r)
+	done.Drew, done.Classes = drew(args.ServiceArgs, r), uint8(dataclass.HeldAll(args.Context()))
 	h.s.complete(args, done, h.emit)
 	return conversation.ReplyOutcome{Round: *done, OK: done.Status == http.StatusOK, Calls: out.Calls, Segments: segments}, nil
 }
@@ -264,6 +265,6 @@ func (h *host) finish(err error) {
 	default:
 		done.Status, done.FinishReason = http.StatusOK, "said"
 	}
-	done.Drew = drew(h.args.ServiceArgs, h.r)
+	done.Drew, done.Classes = drew(h.args.ServiceArgs, h.r), uint8(dataclass.HeldAll(h.args.Context()))
 	h.s.complete(h.args, done, h.emit)
 }

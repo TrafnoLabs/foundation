@@ -341,7 +341,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
               }}
             />
             <LevelToggle levels={levels} models={models} value={level?.id} onChange={setLevelId} contextTokens={contextTokens} />
-            <ChatSettingsPopover contributions={shownSettings} values={settings} onChange={chat.setContextSetting} />
+            <ChatSettingsPopover contributions={shownSettings} values={settings} onChange={chat.setContextSetting} mode={modeId} />
             {sendsActivity && <ActivityIndicator />}
             <Tooltip title="Chat history (/history)">
               <IconButton size="small" data-guide="composer-history" aria-label="Chat history" onClick={() => openSideView(historyViewId)} sx={{ ml: 'auto !important' }}>
