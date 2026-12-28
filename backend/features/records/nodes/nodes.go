@@ -373,7 +373,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 		Description: "Reads one record by id, as records.get gives it (nothing when there is none or a row rule hides it); a query graph runs again when it changes",
 		Example:     "Get record task at the event's id, to check it is not done",
 		Examples:    cognition.ConfigExample("records.get", `{"entity":"task"}`),
-		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `}}`),
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"quiet":{"type":"boolean","title":"Quiet","description":"A reader who may not read the type, or a type that is not there (an optional app not installed), gets no record in place of a failure, as Query's Quiet does (forge 97b-1)"}}}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.DataPin("id", "ID", "string", "The record's id"),
 				{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "The entity type's id, in place of the config's (forge 7m: a library app's graph reading its host app's records)"}},
@@ -381,7 +381,10 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 				cognition.DataPin("exists", "Exists", "bool", "Whether there is such a record")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
-			var c struct{ Entity string }
+			var c struct {
+				Entity string
+				Quiet  bool
+			}
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
 			}
@@ -393,6 +396,9 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			}
 			id, _ := cognition.Get[string](in, "id")
 			if err := mayRead(x, c.Entity); err != nil {
+				if c.Quiet {
+					return cognition.Values{"record": nil, "exists": false}, "", nil
+				}
 				return nil, "", err
 			}
 			d := deps().For(x.ServiceArgs)

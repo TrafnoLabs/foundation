@@ -204,6 +204,11 @@ func (s *service) install(as features.ServiceArgs, app string, update, reset boo
 			return err
 		}
 	}
+	if p.Took != nil {
+		if err := p.Took(as, as.Principal.TenantID); err != nil {
+			return err
+		}
+	}
 	return copied(s.db.WithContext(as.Context()), app, as.Principal.TenantID, p.Digest)
 }
 

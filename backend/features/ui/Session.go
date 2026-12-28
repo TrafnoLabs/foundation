@@ -690,6 +690,9 @@ func (s *Session) hold(name string, ref QueryRef) *features.ServiceResponse {
 	q := &heldQuery{ref: ref, params: s.boundParams(ref), ready: make(chan struct{}), cancel: cancel}
 	if old := s.queries[name]; old != nil {
 		q.data = old.data // shown until the new snapshot replaces it
+		// Bound to something else it is still its instance's: On query changed
+		// runs, and it ends with the instance (forge 97b-1)
+		q.owner, q.into, q.quiet = old.owner, old.into, old.quiet
 	}
 	s.queries[name] = q
 	args := s.args
