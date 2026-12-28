@@ -140,13 +140,55 @@ export function xsOf(series: Series[], order?: unknown[], all = false): string[]
 // One row per x with a field per series (s0, s1…, never the series key,
 // which may hold dots Recharts reads as paths)
 export function tableOf(series: Series[], xs: string[]): Record<string, string | number>[] {
+  const at = series.map((s) => new Map(s.points.map((p) => [p.x, p.y])))
   return xs.map((x) => {
     const row: Record<string, string | number> = { x }
-    series.forEach((s, i) => {
-      row[`s${i}`] = s.points.find((p) => p.x === x)?.y ?? 0
+    at.forEach((ys, i) => {
+      row[`s${i}`] = ys.get(x) ?? 0
     })
     return row
   })
+}
+
+// An x that is a day or a month as the reader writes it: short on an axis,
+// in full in a tooltip or a table; any other as it is. A January is its year
+// on an axis: "Jan 2027" was too wide between Dec and Feb and left out
+export function dateLabel(x: string, kind: 'day' | 'month', full = false, locale?: string): string {
+  const d = new Date(`${kind === 'month' ? `${x}-01` : x}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return x
+  if (kind === 'month' && !full && x.endsWith('-01')) return x.slice(0, 4)
+  return new Intl.DateTimeFormat(locale, kind === 'month' ? { month: full ? 'long' : 'short', ...(full ? { year: 'numeric' } : {}), timeZone: 'UTC' } : { month: 'short', day: 'numeric', ...(full ? { weekday: 'short', year: 'numeric' } : {}), timeZone: 'UTC' }).format(d)
+}
+
+// The days an axis names: the first of each month when there are many
+export function dayTicks(xs: string[], most = 14): string[] | undefined {
+  if (xs.length <= most) return undefined
+  const firsts = xs.filter((x) => x.endsWith('-01'))
+  return firsts.length > 1 ? firsts : undefined
+}
+
+export interface Placed {
+  x: string
+  label: string
+  y: number
+  anchor: 'start' | 'middle' | 'end'
+  lift: number // how many labels it stands above
+}
+
+// The marks of a line and where their words go: at either end inwards, clear
+// of the axis, and one above the other when they are close together
+export function placeMarks(marks: { x?: unknown; label?: unknown }[], xs: string[], yOf: (at: number) => number): Placed[] {
+  const span = Math.max(1, xs.length - 1)
+  const all = marks.flatMap((m) => {
+    const at = m ? xs.indexOf(String(m.x)) : -1
+    return at < 0 ? [] : [{ at, x: String(m.x), label: String(m.label ?? ''), y: yOf(at), lift: 0 }]
+  })
+  const byHeight = [...all].sort((a, b) => a.y - b.y)
+  byHeight.forEach((m, i) => {
+    const under = byHeight.slice(0, i).filter((o) => Math.abs(o.at - m.at) / span < 0.35)
+    m.lift = under.length ? Math.max(...under.map((o) => o.lift)) + 1 : 0
+  })
+  return all.map(({ at, ...m }) => ({ ...m, anchor: at / span < 0.15 ? 'start' : at / span > 0.85 ? 'end' : 'middle' }))
 }
 
 // Slices of a pie or stages of a funnel: every series summed per x; a pie

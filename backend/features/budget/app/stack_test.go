@@ -24,6 +24,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appservice"
 	appimpl "github.com/SgtFlame/foundation/backend/features/apps/services/appservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/bank"
+	"github.com/SgtFlame/foundation/backend/features/bank/banktest"
 	budgetapp "github.com/SgtFlame/foundation/backend/features/budget/app"
 	budgetnodes "github.com/SgtFlame/foundation/backend/features/budget/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
@@ -31,6 +33,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
+	connectorsnodes "github.com/SgtFlame/foundation/backend/features/connectors/nodes"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -38,6 +43,7 @@ import (
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
+	"github.com/SgtFlame/foundation/backend/features/notifications"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
@@ -62,6 +68,8 @@ type stack struct {
 	graphs map[string]cognition.Graph
 	pol    *authz.Policy
 	jobs   jobs.Deps
+	nats   *natsd.Server
+	conns  func() connections.Deps
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
 }
@@ -90,6 +98,7 @@ const owner = 1
 
 func newStack(t *testing.T) *stack {
 	reg := extensions.NewRegistry()
+	reg.Declare(connectors.Contracts, connectors.Types, livenodes.TriggerEvents)
 	cognitionnodes.Contribute(reg)
 	uinodes.Contribute(reg)
 	if err := uicomponents.Contribute(reg); err != nil {
@@ -106,6 +115,8 @@ func newStack(t *testing.T) *stack {
 		branchDeps branches.Deps
 		jobDeps    jobs.Deps
 		jobNodes   jobsnodes.Deps
+		cxDeps     connectors.Deps
+		connDeps   connections.Deps
 	)
 	s := &stack{t: t, reg: reg}
 	livenodes.Contribute(reg, func() livenodes.Deps { return nodeDeps })
@@ -121,6 +132,13 @@ func newStack(t *testing.T) *stack {
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
 	budgetnodes.Contribute(reg)
+	bank.Contribute(reg)
+	banktest.Contribute(reg)
+	connectors.Contribute(reg, func() connectors.Deps { return cxDeps })
+	connectorsnodes.Contribute(reg, func() connectors.Deps { return cxDeps })
+	connections.Contribute(reg, func() connections.Deps { return connDeps })
+	connections.ContributeTrigger(reg, func() connections.Deps { return connDeps })
+	notifications.Contribute(reg, func() notifications.Deps { return dataDeps })
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -146,7 +164,7 @@ func newStack(t *testing.T) *stack {
 	}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
-	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables}
+	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, UseConnection: connections.UseConnection(func() connections.Deps { return connDeps })}
 	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}
 	prefabDeps = prefabs.Deps{Projections: p, DB: gdb}
 	appDeps = manifests.Deps{Projections: p, DB: gdb}
@@ -157,6 +175,14 @@ func newStack(t *testing.T) *stack {
 	t.Cleanup(nodesRunner.Close)
 	jobNodes = jobsnodes.Deps{Runner: nodesRunner, Store: p}
 	s.jobs = jobDeps
+	registry := connectors.NewRegistry(reg, srv.JS())
+	registry.SetCheckEvery(50 * time.Millisecond)
+	t.Cleanup(registry.Close)
+	held := connections.Connections{Deps: func() connections.Deps { return connDeps }}
+	dispatcher := &connectors.Dispatcher{NC: srv.Conn(), Registry: registry, Connections: held, Failed: held.Failed, Timeout: 3 * time.Second}
+	cxDeps = connectors.Deps{Registry: registry, Dispatcher: dispatcher}
+	connDeps = connections.Deps{Projections: p, Bus: b, Registry: registry, Secrets: &memSecrets{values: map[string]string{}}, Dispatcher: dispatcher, Extensions: reg}
+	s.nats, s.conns = srv, func() connections.Deps { return connDeps }
 
 	// Access (forge 35a-3), before the app installs, so its roles are made:
 	// the local user is the tenant's Owner
@@ -174,6 +200,9 @@ func newStack(t *testing.T) *stack {
 	ui.ContributeAccess(reg)
 	ui.ContributePrefabAccess(reg)
 	jobs.ContributeAccess(reg)
+	connectors.ContributeAccess(reg)
+	connections.ContributeAccess(reg)
+	notifications.ContributeAccess(reg)
 	pol := authz.NewPolicy(appDB, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })

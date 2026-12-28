@@ -10,11 +10,15 @@
 // with OAuth (forge 26a-1) shows who signed it in and Sign in with …
 // (Sign in again once its sign-in expired), which opens the provider in a
 // popup (the connection.signIn call) and hears the callback's result; with
-// popups blocked, the page itself goes and comes back. A type that
+// popups blocked, the page itself goes and comes back. A type with a link
+// (forge 83b-1: a bank) is signed in the same way on a page its service makes. A type that
 // receives callbacks shows its hook (forge 26b-2): registered, the URL to
 // paste into the service when the type registers nothing, or why not. Types
 // the page connects in a way of its own are left out with exclude, and
-// start is what a new connection begins with.
+// start is what a new connection begins with. A brief form (forge 83b-1)
+// asks only what the person alone knows: for a new connection what start
+// does not give, saved and signed in with one button; for one there is, only
+// its sign-in.
 
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
@@ -51,9 +55,14 @@ export function ConnectionForm(p: RendererProps) {
   const contract = str(p.props.contract)
   const owner = str(p.props.owner) || 'me'
   const disabled = !!p.props.disabled
+  const brief = !!p.props.brief
   const types = useQuery<TypeList>('connectors.types', contract ? { contract, direction: 'outbound' } : { direction: 'outbound' })
   const described = useQuery<ConnectionDescription>(id ? 'connections.describe' : undefined, { id })
   const existing = described.data?.connection ?? undefined
+
+  // A type that signs in on a page of its service (forge 83b-1), else OAuth
+  const link = described.data?.type?.type.link
+  const sign = link ? { title: link.title, appPage: undefined } : described.data?.oauth
 
   const start = (p.props.start ?? {}) as { type?: string; name?: string; settings?: Record<string, unknown> }
   const [type, setType] = useState(start.type ?? '')
@@ -69,6 +78,10 @@ export function ConnectionForm(p: RendererProps) {
   const typeId = existing?.type ?? (type || (choices.length === 1 ? choices[0].type.id : ''))
   const info = choices.find((t) => t.type.id === typeId) ?? described.data?.type
   const { plain, secrets: secretFields } = useMemo(() => splitSchema(info?.type.settings), [info?.type.settings])
+  // What a brief form leaves out: what start gives
+  const asked: Schema = brief && !existing
+    ? { ...plain, properties: Object.fromEntries(Object.entries(plain.properties ?? {}).filter(([k]) => start.settings?.[k] === undefined)) }
+    : plain
   const shownName = name ?? existing?.name ?? start.name ?? ''
   const shownSettings = settings ?? existing?.settings ?? (typeId === start.type ? start.settings : undefined) ?? {}
 
@@ -113,6 +126,7 @@ export function ConnectionForm(p: RendererProps) {
   }
 
   const save = async () => {
+    let signInTo = ''
     setBusy(true)
     setMessage(undefined)
     setErrors({})
@@ -125,6 +139,7 @@ export function ConnectionForm(p: RendererProps) {
       } else {
         const ack = await withSecondStep(() => live.command('connection.create', '', { type: typeId, name: shownName, owner, settings: shownSettings, secrets: filled }, { secret: true }))
         if (ack.target) setMade(ack.target)
+        if (brief && (info?.type.link || info?.type.oauth)) signInTo = ack.target ?? ''
         p.emit('saved', { id: ack.target })
       }
       setSecrets({})
@@ -136,6 +151,7 @@ export function ConnectionForm(p: RendererProps) {
     } finally {
       setBusy(false)
     }
+    if (signInTo) await signIn(signInTo)
   }
 
   // The OAuth popup's answer
@@ -145,14 +161,13 @@ export function ConnectionForm(p: RendererProps) {
       if (e.origin !== window.location.origin || r?.type !== 'connector.oauth' || r.connection !== existing?.id) return
       setBusy(false)
       setMessage(r.error ? { severity: 'error', text: r.message || r.error } : { severity: 'success', text: r.account ? `Signed in as ${r.account}` : 'Signed in' })
-      p.emit('signedIn', { ok: !r.error, account: r.account, error: r.error })
+      p.emit('signedIn', { id: r.connection, ok: !r.error, account: r.account, error: r.error })
     }
     window.addEventListener('message', heard)
     return () => window.removeEventListener('message', heard)
   }, [existing?.id, p])
 
-  const signIn = async () => {
-    if (!existing) return
+  const signIn = async (connection: string) => {
     setBusy(true)
     setMessage({ severity: 'info', text: 'Signing in…' })
     try {
@@ -162,7 +177,7 @@ export function ConnectionForm(p: RendererProps) {
         try {
           const back = window.location.pathname + window.location.search
           let url = ''
-          await live.call('connection.signIn', { id: existing.id, return: back }, (event, data) => {
+          await live.call('connection.signIn', { id: connection, return: back }, (event, data) => {
             if (event === 'result') url = (data as { url: string }).url
           })
           if (popup) popup.location.href = url
@@ -198,7 +213,7 @@ export function ConnectionForm(p: RendererProps) {
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 560 }}>
-      {existing ? (
+      {brief && (existing || start.type) ? null : existing ? (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary">
             {info?.type.meta.title ?? existing.type}
@@ -223,23 +238,24 @@ export function ConnectionForm(p: RendererProps) {
           </Select>
         </FormControl>
       )}
-      {existing && described.data?.oauth && (
+      {existing && sign && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Button variant={existing.account && existing.status !== 'error' ? 'outlined' : 'contained'} disabled={disabled || busy} onClick={() => void signIn()}>
-            {existing.account ? 'Sign in again' : `Sign in with ${described.data.oauth.title}`}
+          <Button variant={existing.account && existing.status !== 'error' ? 'outlined' : 'contained'} disabled={disabled || busy} onClick={() => void signIn(existing.id)}>
+            {existing.account ? 'Sign in again' : link ? `Sign in to ${sign.title}` : `Sign in with ${sign.title}`}
           </Button>
           <Typography variant="body2" color="text.secondary">
             {existing.account ? `Signed in as ${existing.account}` : 'Not signed in yet'}
           </Typography>
-          {existing.account && described.data.oauth.appPage && (
-            <Button size="small" onClick={() => openOutside(described.data?.oauth?.appPage ?? '')}>
-              Choose what {described.data.oauth.title} shares
+          {existing.account && sign.appPage && (
+            <Button size="small" onClick={() => openOutside(sign.appPage ?? '')}>
+              Choose what {sign.title} shares
             </Button>
           )}
         </Stack>
       )}
-      {existing && !disabled && described.data?.oauth && <SecondStepHint />}
-      {!existing && info?.type.oauth && <Alert severity="info">Save it, then sign in.</Alert>}
+      {existing && !disabled && sign && <SecondStepHint />}
+      {existing && link?.note && !existing.account && <Alert severity="info">{link.note}</Alert>}
+      {!brief && !existing && (info?.type.oauth || info?.type.link) && <Alert severity="info">Save it, then sign in.</Alert>}
       {existing?.hook?.manual && existing.hook.url && (
         <Alert severity="info">
           Paste this address into the service's webhook settings, for {existing.hook.events?.join(', ')}:{' '}
@@ -253,10 +269,10 @@ export function ConnectionForm(p: RendererProps) {
       )}
       {existing?.hook?.error && <Alert severity="warning">The hook is not registered: {existing.hook.error}</Alert>}
       {info && !info.online && <Alert severity="warning">No adapter serves {info.type.meta.title} right now: it can be saved, not tested or used.</Alert>}
-      {typeId && (
+      {typeId && !(brief && existing && sign) && (
         <>
-          <TextField size="small" label="Name" required value={shownName} disabled={disabled} onChange={(e) => setName(e.target.value)} />
-          <SchemaField schema={plain} path="" value={shownSettings} ctx={ctx} />
+          {!(brief && start.name) && <TextField size="small" label="Name" required value={shownName} disabled={disabled} onChange={(e) => setName(e.target.value)} />}
+          <SchemaField schema={asked} path="" value={shownSettings} ctx={ctx} />
           {secretFields.map(([k, s]) => {
             const set = existing?.secrets?.[k]?.set
             return (
@@ -265,15 +281,17 @@ export function ConnectionForm(p: RendererProps) {
                 error={!!errors['$' + k]} helperText={errors['$' + k] ?? (set ? 'Set: leave empty to keep it' : s.description)} />
             )
           })}
-          {!disabled && secretFields.length > 0 && !(existing && described.data?.oauth) && <SecondStepHint />}
+          {!disabled && secretFields.length > 0 && !(existing && sign) && <SecondStepHint />}
           <Box>
             <Stack direction="row" spacing={1}>
               <Button variant="contained" disabled={disabled || busy || !shownName.trim()} onClick={() => void save()}>
                 {str(p.props.saveLabel) || 'Save'}
               </Button>
-              <Button disabled={disabled || busy || !existing} onClick={() => void test()}>
-                Test
-              </Button>
+              {!brief && (
+                <Button disabled={disabled || busy || !existing} onClick={() => void test()}>
+                  Test
+                </Button>
+              )}
             </Stack>
           </Box>
         </>

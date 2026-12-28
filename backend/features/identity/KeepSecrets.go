@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/samber/oops"
 	"gorm.io/gorm"
@@ -45,7 +46,22 @@ type SecretRule struct {
 var secretRule atomic.Pointer[SecretRule]
 
 // InstallSecretRule sets the rule (wired by serve); nil asks nothing.
-func InstallSecretRule(r *SecretRule) { secretRule.Store(r) }
+// What is shown only to somebody with a second step (authz.HasSecondStep) is
+// asked of the same rule.
+func InstallSecretRule(r *SecretRule) {
+	secretRule.Store(r)
+	if r == nil {
+		authz.SetSecondStep(nil)
+		return
+	}
+	authz.SetSecondStep(func(ctx context.Context, p features.Principal) (bool, error) {
+		err := MayKeepSecrets(ctx, p)
+		if NeedsStep(err) {
+			return false, nil
+		}
+		return err == nil, err
+	})
+}
 
 func (r *SecretRule) now() time.Time {
 	if r.Now != nil {

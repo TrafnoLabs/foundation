@@ -95,7 +95,11 @@ func cleanUp(ctx context.Context, d Deps, tenant uint64, id string) error {
 	}
 	if r, ok := d.Tokens.(TokenRevoker); ok {
 		if t, _, has, err := ReadTokens(ctx, d, tenant, c); err == nil && has {
-			if err := r.Revoke(ctx, d, tenant, c, t); err != nil {
+			if IsLink(t.Provider) { // the service forgets it (forge 83b-1)
+				if rep := AskLink(ctx, d, tenant, c, connectors.LinkRequest{Op: connectors.LinkUnlink}); rep.Error != nil && rep.Error.Code != connectors.CodeNotFound {
+					l.Warn(ctx, "the sign-in of deleted connection %s was not taken back at its service: %s", id, rep.Error.Message)
+				}
+			} else if err := r.Revoke(ctx, d, tenant, c, t); err != nil {
 				l.Warn(ctx, "the sign-in of deleted connection %s was not revoked at its provider: %s", id, err.Error())
 			}
 		}

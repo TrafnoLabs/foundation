@@ -138,6 +138,7 @@ func (m *maker) line(l Line, from, to time.Time, move func(d time.Time, cents in
 			}
 		}
 		lm.Amount = m.text(sum)
+		lm.Whole, lm.WholeUsual = lm.Amount, lm.Usual
 		if ms.Before(from) || monthEnd(ms).After(to) {
 			lm.Amount = m.text(lm.cents)
 			if !lm.Changed {

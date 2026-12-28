@@ -727,6 +727,14 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 
 A `text` field may have `format: "url"`, for the address of a web page; no other type takes a format, and changing the type drops it. The value is any text, checked no further. An older release ignores the format, so it is an attribute and not a type.
 
+## Built in forge 83b-1: erased for good
+
+A deleted record is hidden, but its events stay in the stream, so what it held could be read again. ***Erase deleted records*** (`records.eraseDeleted`, `data.EraseDeleted`) removes every event of a type's deleted records, and their keys in the projection. Delete the records first, then run it; it may run again, or in several processes at once, and a record made again under the same id since is left alone.
+
+- Only the installed app that defines the type may, and only for one that nothing else keeps a copy of: not one kept in a table (`storage: sql`), nor one with searchable fields.
+- A copy of the server's data made before still holds what was erased, until that copy is itself deleted: say so where a person asks for something to be gone.
+- What such a type's commands say must not hold what is to be erased either: give a job ids only, and keep its graphs `private`.
+
 ## Changed in forge 099-094: rules see what changes
 
 A row rule sees **`record._changed`**: the ids of the fields a command changes. So a role can be given some fields of a record and not the rest: `all(record._changed ?? [], # in ['status', 'rank'])`.
@@ -740,3 +748,7 @@ A row rule sees **`record._changed`**: the ids of the fields a command changes. 
 - **It is under `record`, not beside it** (forge 099-097), and so is any name rules get later (or under `principal`): an older release refuses a whole app whose rule has a top-level name it does not know, and a server could not go back to it. There `record._changed` is nothing, so write `?? []`: the rule then lets through what the older release always did. Without it the rule fails, and hides the record from those it is for.
 
 A rule in a role limits that role only: roles add up, so someone who holds another role that may change the field still may.
+
+## Changed in forge 83c-1: Get records
+
+***Get records*** (`records.getMany`, config `entity`, pin `ids`, at most 1000) reads several records by id and leaves out those that are not there or that a rule hides. In a command that writes records each is read as *Get record* reads it: it waits for what was just committed, and the command is decided again when one of them changes, or is made, before it commits. So a command that takes what its sender saw compares it with these, not with a *Query*, which reads an index that may be a moment behind. `budget.month.set` does so since.

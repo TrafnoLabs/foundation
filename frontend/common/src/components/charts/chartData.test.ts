@@ -1,7 +1,7 @@
 // node --test src/**/*.test.ts (yarn test in frontend/common)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { foldOther, formatValue, otherKey, seriesFrom, slicesOf, tableOf, xsOf, type Series } from './chartData.ts'
+import { dateLabel, dayTicks, foldOther, formatValue, otherKey, placeMarks, seriesFrom, slicesOf, tableOf, xsOf, type Series } from './chartData.ts'
 
 test('rows from records.aggregate become one series by dotted paths', () => {
   const groups = [
@@ -76,4 +76,23 @@ test('the change from a compare value', async () => {
   assert.deepEqual(deltaOf(50, 100), { fraction: -0.5, direction: 'down' })
   assert.deepEqual(deltaOf(5, 0), { fraction: null, direction: 'up' })
   assert.equal(deltaOf(5, undefined), null)
+})
+
+test('days and months are written as the reader writes them', () => {
+  assert.equal(dateLabel('2027-07-05', 'day', false, 'en-US'), 'Jul 5')
+  assert.equal(dateLabel('2027-07-05', 'day', true, 'en-US'), 'Mon, Jul 5, 2027')
+  assert.equal(dateLabel('2027-07', 'month', false, 'en-US'), 'Jul')
+  assert.equal(dateLabel('2028-01', 'month', false, 'en-US'), '2028') // its year, no wider than the others
+  assert.equal(dateLabel('2028-01', 'month', true, 'en-US'), 'January 2028')
+  assert.equal(dateLabel('soon', 'day'), 'soon')
+  const days = Array.from({ length: 90 }, (_, i) => new Date(Date.UTC(2027, 0, 5 + i)).toISOString().slice(0, 10))
+  assert.deepEqual(dayTicks(days), ['2027-02-01', '2027-03-01', '2027-04-01'])
+  assert.equal(dayTicks(days.slice(0, 7)), undefined)
+})
+
+test('marks say their words one above the other when close, and inwards at the ends', () => {
+  const xs = Array.from({ length: 101 }, (_, i) => String(i))
+  const at = (...marks: [string, string][]) => placeMarks(marks.map(([x, label]) => ({ x, label })), xs, Number).map((m) => [m.label, m.lift, m.anchor])
+  assert.deepEqual(at(['12', 'Lowest'], ['8', 'Today']), [['Lowest', 1, 'start'], ['Today', 0, 'start']])
+  assert.deepEqual(at(['50', 'a'], ['99', 'b'], ['none', 'c']), [['a', 0, 'middle'], ['b', 0, 'end']])
 })

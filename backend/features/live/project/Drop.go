@@ -26,6 +26,7 @@ func (p *Projections) DropProjector(ctx context.Context, tenant uint64, area liv
 	}
 	delete(p.buckets, name)
 	p.mu.Unlock()
+	p.upTo.Delete(key) // built anew, it begins with nothing
 	stream, err := p.Stream(ctx, tenant, area)
 	if err != nil {
 		return err

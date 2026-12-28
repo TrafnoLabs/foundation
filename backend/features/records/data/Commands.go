@@ -30,6 +30,7 @@ type Projections interface {
 	Side(ctx context.Context, tenant uint64, name string) (jetstream.KeyValue, error)
 	Rekeep(ctx context.Context, tenant uint64, projector, key string, fn func(value json.RawMessage, kept []string) ([]string, error)) error
 	Settle(ctx context.Context, tenant uint64, projector string) error
+	EraseDeleted(ctx context.Context, tenant uint64, projector, typ, deleted string) (int, error)
 	Folded(ctx context.Context, tenant uint64, projector string) (live.Position, error)
 	WaitFor(ctx context.Context, tenant uint64, projector, key string, seq uint64, timeout time.Duration) (live.Projected, error)
 	CatchUp(ctx context.Context, tenant uint64, projector, pattern string) (live.Projected, bool)
