@@ -1,14 +1,14 @@
 {
   "id": "qry-people-availability",
   "name": "availability",
-  "description": "Whether people are around (forge 26l-2b), as the viewer may know: for each of params.users (user ids, at most 50), {user, state, label, until, localTime, zone, offsetMinutes, away, status, meeting, calendarKnown}. The state is the first of: away (a current away period, with its message and cover), dnd (do not disturb), off (outside their working hours in their zone), busy (a meeting now on a calendar they own that the viewer may see; its title only when the viewer may read the event), else available (until a meeting starts or their day ends). Zone and hours come from their profile, else their Calendar availability, else the calendar section's defaults. A custom status's text goes with the state. It runs again when the answer changes with the clock.",
+  "description": "Whether people are around (forge 26l-2b), as the viewer may know: for each of params.users (user ids, at most 50), {user, state, label, until, localTime, zone, offsetMinutes, away, status, meeting, calendarKnown}. The state is the first of: away (a current away period, with its message and cover), dnd (do not disturb), off (outside their working hours in their zone), busy (a meeting now on a calendar they own that the viewer may see; its title only when the viewer may read the event), else available (until a meeting starts or their day ends). Zone and hours come from their profile, else their Calendar availability, else the calendar section's defaults. A custom status's text goes with the state. It runs again when the answer changes with the clock. On one of the tenant's holidays (people.holidays, forge 26l-5) a person with working hours is off, the label naming the holiday, and back on their next day of work.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "query": "availability",
     "title": "Availability",
-    "description": "Whether people are around (forge 26l-2b), as the viewer may know: for each of params.users (user ids, at most 50), {user, state, label, until, localTime, zone, offsetMinutes, away, status, meeting, calendarKnown}. The state is the first of: away (a current away period, with its message and cover), dnd (do not disturb), off (outside their working hours in their zone), busy (a meeting now on a calendar they own that the viewer may see; its title only when the viewer may read the event), else available (until a meeting starts or their day ends). Zone and hours come from their profile, else their Calendar availability, else the calendar section's defaults. A custom status's text goes with the state. It runs again when the answer changes with the clock.",
+    "description": "Whether people are around (forge 26l-2b), as the viewer may know: for each of params.users (user ids, at most 50), {user, state, label, until, localTime, zone, offsetMinutes, away, status, meeting, calendarKnown}. The state is the first of: away (a current away period, with its message and cover), dnd (do not disturb), off (outside their working hours in their zone), busy (a meeting now on a calendar they own that the viewer may see; its title only when the viewer may read the event), else available (until a meeting starts or their day ends). Zone and hours come from their profile, else their Calendar availability, else the calendar section's defaults. A custom status's text goes with the state. It runs again when the answer changes with the clock. On one of the tenant's holidays (people.holidays, forge 26l-5) a person with working hours is off, the label naming the holiday, and back on their next day of work.",
     "params": {
       "type": "object",
       "properties": {
@@ -247,6 +247,62 @@
       }
     },
     {
+      "id": "hq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"date\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "hols",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "entity": "peopleHoliday",
+        "quiet": true
+      }
+    },
+    {
+      "id": "hf",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(clock).AddDate(0, 0, -1).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "ht",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(clock).AddDate(0, 0, 33).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "off",
+      "type": "time.holidays",
+      "position": {
+        "x": 1360,
+        "y": 800
+      }
+    },
+    {
       "id": "out",
       "type": "data.expression",
       "title": "Each person's state, by the rules in order",
@@ -256,7 +312,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let fmt = \"2006-01-02T15:04:05Z\";\nlet nowT = date(clock);\nlet nowS = nowT.UTC().Format(fmt);\nlet byId = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet availOf = fromPairs(map(avail ?? [], [string(#.user), #]));\nlet owners = fromPairs(map(cals ?? [], [string(#._id), string(#.owner ?? \"\")]));\nlet titles = fromPairs(map(events ?? [], [string(#._id), string(#.title ?? \"\")]));\nlet dz = string(defaults?.zone ?? \"\");\nlet defDays = defaults?.days ?? {};\nmap(ids, let u = #;\n  let p = byId[u];\n  let av = availOf[u];\n  let own = string(p?.zone ?? \"\") != \"\" ? string(p.zone) : string(av?.zone ?? \"\");\n  let zin = own != \"\" ? own : dz;\n  let zi = info[zin] ?? info[\"\"] ?? {zone: \"UTC\", offsetMinutes: 0, time: nowT.UTC().Format(\"15:04\")};\n  let zone = string(zi.zone);\n  let loc = timezone(zone);\n  let local = nowT.In(loc);\n  let hours = p?.workingHours ?? av?.workingHours ?? defDays;\n  let st0 = p?.status;\n  let st = st0 != nil \u0026\u0026 (string(st0.until ?? \"\") == \"\" || date(string(st0.until)) \u003e nowT) ? st0 : nil;\n  let mine = filter(aways ?? [], string(#.user ?? \"\") == u);\n  let cur = filter(mine, date(string(#.start)) \u003c= nowT);\n  let away = len(cur) \u003e 0 ? cur[0] : nil;\n  let later = filter(mine, date(string(#.start)) \u003e nowT);\n  let today = local.Format(\"2006-01-02\");\n  let hm = local.Format(\"15:04\");\n  let todays = hours[lower(local.Format(\"Mon\"))] ?? [];\n  let span = filter(todays, string(#.start) \u003c= hm \u0026\u0026 hm \u003c string(#.end));\n  let inHours = len(span) \u003e 0;\n  let endS = inHours ? string(span[0].end) : \"\";\n  let dayEnd = !inHours ? nil : endS == \"24:00\" ? date(today, \"2006-01-02\", zone).AddDate(0, 0, 1) : date(today + \" \" + endS, \"2006-01-02 15:04\", zone);\n  let starts = flatten(map(0..7, let d = date(today, \"2006-01-02\", zone).AddDate(0, 0, #); map(hours[lower(d.Format(\"Mon\"))] ?? [], date(d.Format(\"2006-01-02\") + \" \" + string(#.start), \"2006-01-02 15:04\", zone))));\n  let back = sortBy(filter(map(starts, #.UTC().Format(fmt)), # \u003e nowS), #);\n  let occs = filter(occ ?? [], owners[string(#.calendar ?? \"\")] == u \u0026\u0026 string(#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 string(#.transparency ?? \"opaque\") != \"transparent\");\n  let nowMeet = sortBy(filter(occs, date(string(#.start)) \u003c= nowT \u0026\u0026 date(string(#.end)) \u003e nowT), date(string(#.end)).UTC().Format(fmt), \"desc\");\n  let meeting = len(nowMeet) \u003e 0 ? nowMeet[0] : nil;\n  let nextMeet = sortBy(filter(occs, date(string(#.start)) \u003e nowT), date(string(#.start)).UTC().Format(fmt));\n  let known = len(filter(cals ?? [], string(#.owner ?? \"\") == u)) \u003e 0;\n  let hasHours = len(keys(hours)) \u003e 0;\n  let state = away != nil ? \"away\" : st != nil \u0026\u0026 st.kind == \"dnd\" ? \"dnd\" : hasHours \u0026\u0026 !inHours ? \"off\" : meeting != nil ? \"busy\" : \"available\";\n  let availUntil = len(nextMeet) \u003e 0 \u0026\u0026 (dayEnd == nil || date(string(nextMeet[0].start)) \u003c dayEnd) ? date(string(nextMeet[0].start)) : dayEnd;\n  let until = state == \"away\" ? string(away.end) : state == \"dnd\" ? string(st.until ?? \"\") : state == \"off\" ? (len(back) \u003e 0 ? back[0] : \"\") : state == \"busy\" ? string(meeting.end) : availUntil == nil ? \"\" : availUntil.UTC().Format(fmt);\n  let untilT = until == \"\" ? nil : date(until).In(loc);\n  let title = meeting == nil ? \"\" : string(titles[string(meeting.event ?? \"\")] ?? \"\");\n  let label = state == \"away\" ? ((away.allDay ?? false) ? \"Away through \" + untilT.AddDate(0, 0, -1).Format(\"Mon Jan 2\") : \"Away until \" + untilT.Format(\"Mon Jan 2, 3:04 PM\")) : state == \"dnd\" ? \"Do not disturb\" + (untilT == nil ? \"\" : \" until \" + untilT.Format(\"3:04 PM\")) : state == \"off\" ? \"Outside working hours\" + (untilT == nil ? \"\" : \" · back \" + untilT.Format(\"Mon 3:04 PM\") + \" (their time)\") : state == \"busy\" ? (title != \"\" ? \"In \" + title : \"In a meeting\") + \" until \" + untilT.Format(\"3:04 PM\") : \"Available\" + (untilT == nil ? \"\" : \" until \" + untilT.Format(\"3:04 PM\"));\n  let custom = st != nil \u0026\u0026 st.kind != \"dnd\" \u0026\u0026 (string(st.text ?? \"\") != \"\" || string(st.emoji ?? \"\") != \"\") ? trim(string(st.emoji ?? \"\") + \" \" + string(st.text ?? \"\")) : \"\";\n  let rerun = filter([string(st?.until ?? \"\"), away == nil ? \"\" : string(away.end), len(later) \u003e 0 ? string(later[0].start) : \"\", dayEnd == nil ? \"\" : dayEnd.UTC().Format(fmt), len(back) \u003e 0 ? back[0] : \"\", meeting == nil ? \"\" : string(meeting.end), len(nextMeet) \u003e 0 ? string(nextMeet[0].start) : \"\"], # != \"\");\n  {user: u, state: state, label: custom != \"\" ? label + \" · \" + custom : label, until: until,\n   localTime: hm, zone: zone, zoneSet: own != \"\" \u0026\u0026 (zi.valid ?? false), offsetMinutes: zi.offsetMinutes,\n   away: away == nil ? nil : {id: away._id, start: away.start, end: away.end, allDay: away.allDay ?? false, message: string(away.message ?? \"\"), cover: string(away.cover ?? \"\")},\n   status: st == nil ? nil : {kind: st.kind, emoji: string(st.emoji ?? \"\"), text: string(st.text ?? \"\"), until: string(st.until ?? \"\")},\n   meeting: meeting == nil ? nil : {until: string(meeting.end), title: title},\n   calendarKnown: known, rerun: rerun})"
+        "expr": "let fmt = \"2006-01-02T15:04:05Z\";\nlet nowT = date(clock);\nlet nowS = nowT.UTC().Format(fmt);\nlet byId = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet availOf = fromPairs(map(avail ?? [], [string(#.user), #]));\nlet owners = fromPairs(map(cals ?? [], [string(#._id), string(#.owner ?? \"\")]));\nlet titles = fromPairs(map(events ?? [], [string(#._id), string(#.title ?? \"\")]));\nlet dz = string(defaults?.zone ?? \"\");\nlet offName = fromPairs(map(reverse(daysOff ?? []), [string(#.date), string(#.name ?? \"\")]));\nlet defDays = defaults?.days ?? {};\nmap(ids, let u = #;\n  let p = byId[u];\n  let av = availOf[u];\n  let own = string(p?.zone ?? \"\") != \"\" ? string(p.zone) : string(av?.zone ?? \"\");\n  let zin = own != \"\" ? own : dz;\n  let zi = info[zin] ?? info[\"\"] ?? {zone: \"UTC\", offsetMinutes: 0, time: nowT.UTC().Format(\"15:04\")};\n  let zone = string(zi.zone);\n  let loc = timezone(zone);\n  let local = nowT.In(loc);\n  let hours = p?.workingHours ?? av?.workingHours ?? defDays;\n  let st0 = p?.status;\n  let st = st0 != nil \u0026\u0026 (string(st0.until ?? \"\") == \"\" || date(string(st0.until)) \u003e nowT) ? st0 : nil;\n  let mine = filter(aways ?? [], string(#.user ?? \"\") == u);\n  let cur = filter(mine, date(string(#.start)) \u003c= nowT);\n  let away = len(cur) \u003e 0 ? cur[0] : nil;\n  let later = filter(mine, date(string(#.start)) \u003e nowT);\n  let today = local.Format(\"2006-01-02\");\n  let hm = local.Format(\"15:04\");\n  let holiday = offName[today];\n  let todays = holiday != nil ? [] : hours[lower(local.Format(\"Mon\"))] ?? [];\n  let span = filter(todays, string(#.start) \u003c= hm \u0026\u0026 hm \u003c string(#.end));\n  let inHours = len(span) \u003e 0;\n  let endS = inHours ? string(span[0].end) : \"\";\n  let dayEnd = !inHours ? nil : endS == \"24:00\" ? date(today, \"2006-01-02\", zone).AddDate(0, 0, 1) : date(today + \" \" + endS, \"2006-01-02 15:04\", zone);\n  let starts = flatten(map(filter(0..31, offName[date(today, \"2006-01-02\", zone).AddDate(0, 0, #).Format(\"2006-01-02\")] == nil), let d = date(today, \"2006-01-02\", zone).AddDate(0, 0, #); map(hours[lower(d.Format(\"Mon\"))] ?? [], date(d.Format(\"2006-01-02\") + \" \" + string(#.start), \"2006-01-02 15:04\", zone))));\n  let back = sortBy(filter(map(starts, #.UTC().Format(fmt)), # \u003e nowS), #);\n  let occs = filter(occ ?? [], owners[string(#.calendar ?? \"\")] == u \u0026\u0026 string(#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 string(#.transparency ?? \"opaque\") != \"transparent\");\n  let nowMeet = sortBy(filter(occs, date(string(#.start)) \u003c= nowT \u0026\u0026 date(string(#.end)) \u003e nowT), date(string(#.end)).UTC().Format(fmt), \"desc\");\n  let meeting = len(nowMeet) \u003e 0 ? nowMeet[0] : nil;\n  let nextMeet = sortBy(filter(occs, date(string(#.start)) \u003e nowT), date(string(#.start)).UTC().Format(fmt));\n  let known = len(filter(cals ?? [], string(#.owner ?? \"\") == u)) \u003e 0;\n  let hasHours = len(keys(hours)) \u003e 0;\n  let state = away != nil ? \"away\" : st != nil \u0026\u0026 st.kind == \"dnd\" ? \"dnd\" : hasHours \u0026\u0026 !inHours ? \"off\" : meeting != nil ? \"busy\" : \"available\";\n  let availUntil = len(nextMeet) \u003e 0 \u0026\u0026 (dayEnd == nil || date(string(nextMeet[0].start)) \u003c dayEnd) ? date(string(nextMeet[0].start)) : dayEnd;\n  let until = state == \"away\" ? string(away.end) : state == \"dnd\" ? string(st.until ?? \"\") : state == \"off\" ? (len(back) \u003e 0 ? back[0] : \"\") : state == \"busy\" ? string(meeting.end) : availUntil == nil ? \"\" : availUntil.UTC().Format(fmt);\n  let untilT = until == \"\" ? nil : date(until).In(loc);\n  let title = meeting == nil ? \"\" : string(titles[string(meeting.event ?? \"\")] ?? \"\");\n  let label = state == \"away\" ? ((away.allDay ?? false) ? \"Away through \" + untilT.AddDate(0, 0, -1).Format(\"Mon Jan 2\") : \"Away until \" + untilT.Format(\"Mon Jan 2, 3:04 PM\")) : state == \"dnd\" ? \"Do not disturb\" + (untilT == nil ? \"\" : \" until \" + untilT.Format(\"3:04 PM\")) : state == \"off\" ? (string(holiday ?? \"\") != \"\" ? holiday : \"Outside working hours\") + (untilT == nil ? \"\" : \" · back \" + untilT.Format(untilT.Sub(local) \u003e duration(\"144h\") ? \"Mon Jan 2, 3:04 PM\" : \"Mon 3:04 PM\") + \" (their time)\") : state == \"busy\" ? (title != \"\" ? \"In \" + title : \"In a meeting\") + \" until \" + untilT.Format(\"3:04 PM\") : \"Available\" + (untilT == nil ? \"\" : \" until \" + untilT.Format(\"3:04 PM\"));\n  let custom = st != nil \u0026\u0026 st.kind != \"dnd\" \u0026\u0026 (string(st.text ?? \"\") != \"\" || string(st.emoji ?? \"\") != \"\") ? trim(string(st.emoji ?? \"\") + \" \" + string(st.text ?? \"\")) : \"\";\n  let rerun = filter([string(st?.until ?? \"\"), away == nil ? \"\" : string(away.end), len(later) \u003e 0 ? string(later[0].start) : \"\", dayEnd == nil ? \"\" : dayEnd.UTC().Format(fmt), len(back) \u003e 0 ? back[0] : \"\", meeting == nil ? \"\" : string(meeting.end), len(nextMeet) \u003e 0 ? string(nextMeet[0].start) : \"\", holiday != nil || offName[date(today, \"2006-01-02\", zone).AddDate(0, 0, 1).Format(\"2006-01-02\")] != nil ? date(today, \"2006-01-02\", zone).AddDate(0, 0, 1).UTC().Format(fmt) : \"\"], # != \"\");\n  {user: u, state: state, label: custom != \"\" ? label + \" · \" + custom : label, until: until,\n   localTime: hm, zone: zone, zoneSet: own != \"\" \u0026\u0026 (zi.valid ?? false), offsetMinutes: zi.offsetMinutes,\n   away: away == nil ? nil : {id: away._id, start: away.start, end: away.end, allDay: away.allDay ?? false, message: string(away.message ?? \"\"), cover: string(away.cover ?? \"\")},\n   status: st == nil ? nil : {kind: st.kind, emoji: string(st.emoji ?? \"\"), text: string(st.text ?? \"\"), until: string(st.until ?? \"\")},\n   meeting: meeting == nil ? nil : {until: string(meeting.end), title: title},\n   calendarKnown: known, rerun: rerun})"
       }
     },
     {
@@ -668,6 +724,76 @@
       "to": {
         "node": "ret",
         "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "hq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hols",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "hf",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ht",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "hols",
+        "pin": "records"
+      },
+      "to": {
+        "node": "off",
+        "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "hf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "ht",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "days"
+      },
+      "to": {
+        "node": "out",
+        "pin": "daysOff"
       }
     }
   ]

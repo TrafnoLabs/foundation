@@ -6,10 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
+	"github.com/SgtFlame/foundation/backend/features/identity/totp"
 	"github.com/SgtFlame/foundation/backend/features/secrets/vault"
 	"github.com/SgtFlame/foundation/backend/features/secrets/vault/vaulttest"
 	"gorm.io/gorm"
@@ -112,5 +115,32 @@ func TestMigrateSettings(t *testing.T) {
 	}
 	if moved, err := MigrateSettings(ctx, tenantDB, old, client.KV("foundation")); err != nil || moved != 0 {
 		t.Errorf("second run moved %d, %v", moved, err)
+	}
+}
+
+// A second step works on after the key it is sealed with is changed
+// (forge 88l-2).
+func TestResealSecondSteps(t *testing.T) {
+	appDB, tenantDB := openDBs(t)
+	from, to := cipher(t, 1), cipher(t, 2)
+	now := time.Now()
+	appDB.Create(&identity.User{Model: db.Model{ID: 7}, Username: "dana", PasswordHash: "x"})
+	ctx := context.Background()
+	k := factors.Keeper{DB: appDB, Cipher: from, Now: func() time.Time { return now }, Tell: func(context.Context, identity.User, factors.Notice) {}}
+	u := identity.User{Model: db.Model{ID: 7}, Username: "dana"}
+	begun, err := k.BeginApp(ctx, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, err := Reseal(ctx, appDB, tenantDB, from, to); err != nil || n != 1 {
+		t.Fatalf("resealed %d, %v", n, err)
+	}
+	if n, err := Reseal(ctx, appDB, tenantDB, from, to); err != nil || n != 0 {
+		t.Fatalf("again: resealed %d, %v", n, err)
+	}
+	code, _ := totp.Code(begun.Key, totp.StepAt(now))
+	k.Cipher = to
+	if _, _, err := k.Confirm(appDB, u, begun.ID, "", code); err != nil {
+		t.Fatalf("the code after the change: %v", err)
 	}
 }

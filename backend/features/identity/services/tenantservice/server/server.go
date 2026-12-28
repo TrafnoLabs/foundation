@@ -18,6 +18,7 @@ func Ops(svc tenantservice.Service) map[string]services.Handler {
 		"Rename":       services.Unary(svc.Rename),
 		"Delete":       services.Unary(svc.Delete),
 		"Members":      services.Unary(svc.Members),
+		"SecondFactor": services.Unary(svc.SecondFactor),
 		"AddMember":    services.Unary(svc.AddMember),
 		"AddGuest":     services.Unary(svc.AddGuest),
 		"RemoveMember": services.Unary(svc.RemoveMember),

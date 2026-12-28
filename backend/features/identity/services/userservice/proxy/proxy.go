@@ -47,6 +47,10 @@ func (p *Proxy) Update(args userservice.UpdateArgs) userservice.UpdateResponse {
 	return services.Call[userservice.UpdateResponse](p.C, Service, "Update", args)
 }
 
+func (p *Proxy) ResetFactors(args userservice.ResetFactorsArgs) userservice.ResetFactorsResponse {
+	return services.Call[userservice.ResetFactorsResponse](p.C, Service, "ResetFactors", args)
+}
+
 func (p *Proxy) Names(args userservice.NamesArgs) userservice.NamesResponse {
 	return services.Call[userservice.NamesResponse](p.C, Service, "Names", args, services.Idempotent())
 }

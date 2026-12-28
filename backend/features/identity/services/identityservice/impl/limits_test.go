@@ -2,23 +2,27 @@ package impl
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/rest/identityhandlers"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
+	"gorm.io/gorm"
 )
 
 // server is two processes answering the identity routes over one database
@@ -27,6 +31,9 @@ type server struct {
 	t     *testing.T
 	procs []*gin.Engine
 	now   time.Time
+	db    *gorm.DB
+	mu    sync.Mutex
+	told  []string // the notices' kinds
 }
 
 func newServer(t *testing.T) *server {
@@ -54,7 +61,7 @@ func newServer(t *testing.T) *server {
 		}
 	}
 	srv := natsd.StartTest(t)
-	s := &server{t: t, now: time.Now()}
+	s := &server{t: t, now: time.Now(), db: gdb}
 	for range 2 {
 		auth, err := identity.NewAuthenticator(gdb, identity.NewSigner([]byte("0123456789abcdef0123456789abcdef")))
 		if err != nil {
@@ -63,7 +70,12 @@ func newServer(t *testing.T) *server {
 		r := rest.NewRouter()
 		r.Use(rest.Middleware(rest.WithAuthenticate(auth.Authenticate)))
 		l := &limits.Limiter{JetStream: func() jetstream.JetStream { return srv.JS() }, Now: func() time.Time { return s.now }}
-		(&identityhandlers.IdentityHandler{}).Register(r.Group("/api/v1"), newService(WithDB(gdb), WithAuthenticator(auth), WithLimits(l)))
+		(&identityhandlers.IdentityHandler{}).Register(r.Group("/api/v1"), newService(WithDB(gdb), WithAuthenticator(auth), WithLimits(l),
+			WithNow(func() time.Time { return s.now }), WithNotices(func(_ context.Context, _ identity.User, n factors.Notice) {
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				s.told = append(s.told, n.Kind)
+			})))
 		s.procs = append(s.procs, r)
 	}
 	return s

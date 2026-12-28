@@ -78,7 +78,7 @@ func (s *service) Setup(args identityservice.SetupArgs) identityservice.SetupRes
 				return err
 			}
 		}
-		session, err := s.sessions.In(tx).Start(args.Context(), u, tenant.ID)
+		session, err := s.sessions.In(tx).Continue(args.Context(), u, tenant.ID)
 		if err != nil {
 			return err
 		}

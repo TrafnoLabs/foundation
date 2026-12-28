@@ -17,4 +17,5 @@ func (uh *UserHandler) Register(router gin.IRouter, service userservice.Service)
 	group.POST("/list", uh.List)
 	group.POST("/create", uh.Create)
 	group.POST("/update", uh.Update)
+	group.POST("/reset-factors", uh.ResetFactors)
 }

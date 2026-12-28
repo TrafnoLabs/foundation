@@ -34,6 +34,8 @@ import { useCan } from '../../session/permissions.ts'
 import { Secrets, type Secret, type StatusResponse } from '../../services/Secrets.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
+import { withSecondStep } from '../../session/secondStep/needed.ts'
+import { SecondStepHint } from '../../session/secondStep/SecondStepHost.tsx'
 
 const secretsLog = log.In('secrets')
 
@@ -55,7 +57,7 @@ function SetDialog({ editing, onClose, onDone }: { editing: Editing & { kind: 's
     setBusy(true)
     setError(undefined)
     try {
-      await Secrets.put(target, value)
+      await withSecondStep(() => Secrets.put(target, value))
       secretsLog.With('secret', target).info('set %s', target)
       setValue('')
       onDone()
@@ -98,6 +100,7 @@ function SetDialog({ editing, onClose, onDone }: { editing: Editing & { kind: 's
             helperText={editing.kind === 'set' && editing.secret.set ? 'Replaces the current value, which Vault keeps as an earlier version' : undefined}
             autoFocus={editing.kind === 'set'}
           />
+          <SecondStepHint />
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
