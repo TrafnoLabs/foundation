@@ -2952,6 +2952,10 @@ Spreadsheets several people type in at once: a workbook whose rows and columns h
 
 The `library` source asks the feature a file belongs to how to cite it (`library.file`), so passages of Docs pages carry the page's title and open the page, trashed pages are not found, and those given only a page find it (2026-12-28; `ContextRetrieval.md` and `Docs.md` › *Changed in forge 84a-1*). A feature that keeps something in Volume files contributes an `indexsource.FileOwner`.
 
+### Forge 97a-1
+
+A tenant's changes to a packaged application stay when it takes a release's version (2026-12-28; `Apps.md` › *Built in forge 97a-1*): the server-only `axiom` branch (`apps/branches/Vendor.go`), `apps/updates` (`Changed`, `ReviewOf`, `Take`, `Adopt`), `appcatalogservice.ReviewUpdate`, `app.publish {commit}` publishing the parts it changed, open pages following an upgrade, and an application's own copy of a shared prefab (`app.adopt`, `Prefab.From`). Write a packaged application's definitions in a tenant only through `catalog.Package.Install` or `updates.Take`, never over its drafts, and show a change to a person with `diff.Say`. A new way to put a shared part into an application copies it with `updates.Adopt`.
+
 ### Forge 97c-3 (replay)
 
 A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.
