@@ -37,7 +37,8 @@ var missing = missingT{}
 // Merge3 is the structural three-way merge of a part's definitions (forge
 // 19e): base, ours and theirs (nil for no part). Changes at different
 // paths merge; changes at one path that agree merge; a graph node's
-// position never conflicts (ours wins); other disagreements, a value set
+// position never conflicts, nor does an order both sides changed (ours
+// wins); an item theirs moved or added stands where it does there; other disagreements, a value set
 // two ways or an item removed on one side and changed on the other, are
 // conflicts, which take ours in merged until resolved. resolved gives the
 // value a conflict's path takes. merged is nil when the part is gone.
@@ -61,7 +62,12 @@ func Merge3Settled(typ, id string, base, ours, theirs map[string]any, resolved m
 		m.together = placeKeys
 	}
 	m.keys = keysFor(typ)
-	v := m.merge(typ+":"+id, orMissing(base), orMissing(ours), orMissing(theirs))
+	b, o, t := orMissing(base), orMissing(ours), orMissing(theirs)
+	v := m.merge(typ+":"+id, b, o, t)
+	// Its lists in the order both sides gave them (forge 97e-1). Where both
+	// put one list in another order ours stays: an order is nothing a
+	// person could be asked to choose by its keys
+	v = (&arranger{keys: m.keys}).arrange(typ+":"+id, b, o, t, v)
 	out, _ := v.(map[string]any)
 	return out, m.conflicts, m.settled
 }

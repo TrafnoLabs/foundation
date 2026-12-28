@@ -48,6 +48,7 @@ const (
 	// OriginVendor is the versions of a packaged app as the deployment ships
 	// them (forge 97a-1): only the server writes it (Vendor.go).
 	OriginVendor = "vendor"
+	OriginUpdate = "update" // the app as an update would leave it, only to be looked at (forge 97d-1)
 )
 
 // Events on a branch and on a commit.
@@ -94,11 +95,14 @@ type Record struct {
 	MergedInto string `json:"mergedInto,omitempty"`
 	// Shipping is the package a vendor branch's drafts are, and Shipped the
 	// one its head is (forge 97a-1).
-	Shipping  string    `json:"shipping,omitempty"`
-	Shipped   string    `json:"shipped,omitempty"`
-	CreatedBy uint64    `json:"createdBy,string"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Shipping string `json:"shipping,omitempty"`
+	Shipped  string `json:"shipped,omitempty"`
+	// Left are the places of that package the tenant left out, on a vendor
+	// branch (forge 97d-1)
+	Left      []LeftPlace `json:"left,omitempty"`
+	CreatedBy uint64      `json:"createdBy,string"`
+	CreatedAt time.Time   `json:"createdAt"`
+	UpdatedAt time.Time   `json:"updatedAt"`
 }
 
 // Branch is the record's branch.
@@ -234,14 +238,17 @@ func foldBranch(f live.Fold) (json.RawMessage, error) {
 		r = v
 		r.CreatedBy, r.CreatedAt = forWhom(e), e.Time
 	case EventCommitted:
-		v, err := decode[struct{ Commit, Shipped string }](e.Data)
+		v, err := decode[struct {
+			Commit, Shipped string
+			Left            []LeftPlace
+		}](e.Data)
 		if err != nil {
 			return nil, err
 		}
 		r.Head = v.Commit
 		r.Commits++
 		if v.Shipped != "" {
-			r.Shipped = v.Shipped
+			r.Shipped, r.Left = v.Shipped, v.Left
 		}
 	case EventShipping:
 		v, err := decode[struct{ Digest string }](e.Data)

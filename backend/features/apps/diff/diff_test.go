@@ -2,7 +2,9 @@ package diff
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -259,5 +261,31 @@ func TestTouched(t *testing.T) {
 	}
 	if _, reordered = Touched("prefab", "p", a, b, base); len(reordered) != 0 {
 		t.Errorf("an item that is new has no place to keep: %v", reordered)
+	}
+}
+
+// What one side moved or added stands where it put it, beside what the
+// other changed; an order both changed stays ours (forge 97e-1).
+func TestMergeOrder(t *testing.T) {
+	part := func(keys ...string) map[string]any {
+		l := []string{}
+		for _, k := range keys {
+			l = append(l, fmt.Sprintf(`{"key":%q,"type":"mui.box"}`, k))
+		}
+		return obj(t, `{"id":"row","template":{"key":"root","type":"mui.stack","children":[`+strings.Join(l, ",")+`]}}`)
+	}
+	for name, c := range map[string]struct{ base, ours, theirs, want []string }{
+		"theirs moved, ours added": {[]string{"a", "b", "c"}, []string{"a", "own", "b", "c"}, []string{"c", "a", "b"}, []string{"c", "a", "own", "b"}},
+		"ours moved, theirs added": {[]string{"a", "b", "c"}, []string{"c", "a", "b"}, []string{"a", "new", "b", "c"}, []string{"c", "a", "new", "b"}},
+		"both moved":               {[]string{"a", "b", "c"}, []string{"c", "a", "b"}, []string{"b", "a", "c"}, []string{"c", "a", "b"}},
+	} {
+		merged, conflicts := Merge3("prefab", "row", part(c.base...), part(c.ours...), part(c.theirs...), nil)
+		got := []string{}
+		for _, n := range merged["template"].(map[string]any)["children"].([]any) {
+			got = append(got, n.(map[string]any)["key"].(string))
+		}
+		if len(conflicts) != 0 || !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v %+v, want %v", name, got, conflicts, c.want)
+		}
 	}
 }
