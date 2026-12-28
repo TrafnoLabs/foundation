@@ -78,6 +78,24 @@
       "description": "The category a person gave it, by id, or - for not counted; empty when nobody did"
     },
     {
+      "id": "files",
+      "name": "Files",
+      "type": "list",
+      "description": "The files that hold it, by id (forge 83b-4)",
+      "items": {
+        "id": "item",
+        "name": "A file's id",
+        "type": "text",
+        "description": "A file's id"
+      }
+    },
+    {
+      "id": "fromFile",
+      "name": "From a file",
+      "type": "bool",
+      "description": "Whether only files gave it, and no connected bank"
+    },
+    {
       "id": "planned",
       "name": "Planned as",
       "type": "text",
@@ -151,13 +169,15 @@
   ],
   "access": {
     "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
-    "create": "(principal.kind == 'app' && principal.app == 'budget')",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
     "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
     "delete": "(principal.kind == 'app' && principal.app == 'budget')",
     "commands": [
       "budget.bank.keep",
       "budget.bank.clear",
       "budget.actual.say",
+      "budget.file.keep",
+      "budget.file.clear",
       "budget.reach.apply"
     ]
   },

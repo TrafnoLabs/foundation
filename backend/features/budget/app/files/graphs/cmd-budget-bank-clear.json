@@ -94,6 +94,52 @@
       }
     },
     {
+      "id": "fileQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: string(args?.account ?? \"\") == \"\" ? {bank: id} : {bank: id, account: args.account}, limit: 400, fields: [\"bank\"]}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.files"
+      }
+    },
+    {
+      "id": "d0",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -102,7 +148,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let part = string(args?.account ?? \"\") != \"\"; let ends = len(lines ?? []) \u003c 400; {lines: map(lines ?? [], ({id: string(#._id), delete: true})), accounts: part || !ends ? [] : map(accs ?? [], ({id: string(#._id), delete: true})), bank: part || !ends || state == nil ? [] : [{id: id, delete: true}], problem: kind != \"app\" ? \"only the app does this\" : !part \u0026\u0026 state != nil \u0026\u0026 state.removing != true ? \"the bank is not being taken away\" : (part || state == nil) \u0026\u0026 len(lines ?? []) == 0 \u0026\u0026 (part || len(accs ?? []) == 0) ? \"nothing is left to do\" : \"\"}"
+        "expr": "let part = string(args?.account ?? \"\") != \"\"; let ends = len(lines ?? []) \u003c 400; {lines: map(lines ?? [], ({id: string(#._id), delete: true})), files: !ends ? [] : map(files ?? [], ({id: string(#._id), delete: true})), accounts: part || !ends ? [] : map(accs ?? [], ({id: string(#._id), delete: true})), bank: part || !ends || state == nil ? [] : [{id: id, delete: true}], problem: kind != \"app\" ? \"only the app does this\" : !part \u0026\u0026 state != nil \u0026\u0026 state.removing != true ? \"the bank is not being taken away\" : (part || state == nil) \u0026\u0026 len(lines ?? []) == 0 \u0026\u0026 len(files ?? []) == 0 \u0026\u0026 (part || len(accs ?? []) == 0) ? \"nothing is left to do\" : \"\"}"
       }
     },
     {
@@ -110,7 +156,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -122,7 +168,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -134,7 +180,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -146,7 +192,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -168,7 +214,7 @@
       "id": "d2",
       "type": "records.writeMany",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -179,7 +225,7 @@
       "id": "d3",
       "type": "records.writeMany",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -328,6 +374,66 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "fileQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fileQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fileQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
         "node": "accs",
         "pin": "records"
       },
@@ -439,6 +545,16 @@
     {
       "from": {
         "node": "d1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "d0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d0",
         "pin": "then"
       },
       "to": {

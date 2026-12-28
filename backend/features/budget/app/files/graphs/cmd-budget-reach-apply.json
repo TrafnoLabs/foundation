@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "plan == nil ? {where: {plan: target}, limit: 110, fields: [\"plan\"]} : {filter: {\"and\": [{field: \"plan\", op: \"eq\", value: target}, {field: \"reach\", op: \"ne\", value: plan.reach ?? 1}]}, limit: 110, fields: [\"plan\"]}"
+        "expr": "plan == nil ? {where: {plan: target}, limit: 80, fields: [\"plan\"]} : {filter: {\"and\": [{field: \"plan\", op: \"eq\", value: target}, {field: \"reach\", op: \"ne\", value: plan.reach ?? 1}]}, limit: 80, fields: [\"plan\"]}"
       }
     },
     {
@@ -396,18 +396,18 @@
       }
     },
     {
-      "id": "sheets",
+      "id": "files",
       "type": "records.query",
       "position": {
         "x": 680,
         "y": 2000
       },
       "config": {
-        "entity": "budgetSheet"
+        "entity": "budgetFile"
       }
     },
     {
-      "id": "sheetsW",
+      "id": "filesW",
       "type": "data.expression",
       "position": {
         "x": 1020,
@@ -419,10 +419,44 @@
       }
     },
     {
-      "id": "sheetsSet",
+      "id": "filesSet",
       "type": "records.writeMany",
       "position": {
         "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "sheets",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 2200
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
+      "id": "sheetsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "sheetsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5780,
         "y": 0
       },
       "config": {
@@ -446,11 +480,11 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 2200
+        "y": 2400
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) + len(sheets ?? []) == 0 ? \"nothing is left to do\" : \"\""
+        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) + len(files ?? []) + len(sheets ?? []) == 0 ? \"nothing is left to do\" : \"\""
       }
     },
     {
@@ -1179,6 +1213,66 @@
         "pin": "value"
       },
       "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "filesW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filesW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "filesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "rulesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "filesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
         "node": "sheets",
         "pin": "query"
       }
@@ -1225,7 +1319,7 @@
     },
     {
       "from": {
-        "node": "rulesSet",
+        "node": "filesSet",
         "pin": "then"
       },
       "to": {

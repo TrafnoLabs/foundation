@@ -35,6 +35,27 @@ func Upload(args features.ServiceArgs, d Deps, entity, name, contentType string,
 	return ref, tooLarge(err, name, max)
 }
 
+// DropUpload deletes for good a file its principal uploaded and set on no
+// record (forge 83b-4), such as one that was only read; one already gone is
+// no error.
+func DropUpload(args features.ServiceArgs, d Deps, id string) error {
+	files, ok := d.Files.(interface {
+		Delete(ctx context.Context, tenant uint64, id string) error
+	})
+	if !ok {
+		return log.Code("files_unavailable").Errorf("files are not kept here")
+	}
+	p := args.Principal
+	by, ok, err := d.Files.Uploader(args.Context(), p.TenantID, id)
+	if err != nil || !ok {
+		return err
+	}
+	if p.Kind != features.PrincipalUser || by != p.UserID {
+		return log.Code("not_yours").Errorf("only who uploaded a file deletes it")
+	}
+	return files.Delete(args.Context(), p.TenantID, id)
+}
+
 // mayUpload tells whether the principal may keep a file for an entity
 // type: whoever may create or change its records.
 func mayUpload(args features.ServiceArgs, d Deps, entity string) error {

@@ -2,7 +2,7 @@
   "id": "budgetBank",
   "owner": "app:budget",
   "name": "Bank",
-  "description": "A bank connected to a budget (forge 83b-1), named by the connection that reads it, with how far it was read. Its lines are records of their own. Only whose budget it is connects one, and nobody else uses the connection.",
+  "description": "A bank connected to a budget (forge 83b-1), named by the connection that reads it, with how far it was read; or what holds the accounts known only from files (forge 83b-4), which has no connection. Its lines are records of their own. Only whose budget it is connects one, and nobody else uses the connection.",
   "fields": [
     {
       "id": "plan",
@@ -28,8 +28,7 @@
       "id": "connection",
       "name": "Connection",
       "type": "connection",
-      "description": "The owner's connection that reads it",
-      "required": true,
+      "description": "The owner's connection that reads it; none when it is known only from files",
       "contract": "bank.accounts@1"
     },
     {
@@ -84,7 +83,7 @@
       "id": "readAt",
       "name": "Read",
       "type": "dateTime",
-      "description": "When it was last read to the end"
+      "description": "When it was last read to the end, or the last day of the newest file"
     },
     {
       "id": "removing",
@@ -150,6 +149,8 @@
       "budget.bank.remove",
       "budget.bank.clear",
       "budget.account.leaveOut",
+      "budget.file.keep",
+      "budget.file.clear",
       "budget.reach.apply"
     ]
   },
