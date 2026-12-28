@@ -46,6 +46,11 @@ type Client struct {
 	// in the history of every command that names none itself (forge 77a-2).
 	Actor string
 
+	// SecondStep asks somebody for a code when the account has two-factor
+	// sign-in (forge 88l-2), again with why the last was refused; without
+	// it signing in fails with ErrSecondStep.
+	SecondStep func(ctx context.Context, step Step, refused error) (method, code string, err error)
+
 	http     *http.Client
 	signing  sync.Mutex // held while signing in or renewing
 	signedIn bool       // a guest's
@@ -129,6 +134,14 @@ func (c *Client) signed(ctx context.Context, ask func() ([]byte, error)) ([]byte
 // server's message as the error. A kept session is neither ended nor moved
 // to another tenant this way.
 func (c *Client) Post(ctx context.Context, path string, body any) ([]byte, error) {
+	if to, ok := body.(map[string]string); ok && c.Kept != nil && path == "/identity/switch-tenant" {
+		if err := c.SignIn(ctx); err != nil {
+			return nil, err
+		}
+		if to["tenantId"] == c.session().Tenant() {
+			return nil, nil // it is there already
+		}
+	}
 	if c.Kept != nil && (path == "/identity/switch-tenant" || path == "/identity/logout") {
 		// Either ends the session everyone who shares it uses
 		return nil, fmt.Errorf("a kept sign-in stays in its tenant: sign in again for another")

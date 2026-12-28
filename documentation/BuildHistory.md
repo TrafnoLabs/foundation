@@ -2932,6 +2932,10 @@ Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Accoun
 
 Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
 
+### Forge 88l-2 to 88l-6
+
+Two-factor sign-in (2026-12-27; `MultiTenant.md` › *Two-factor sign-in*): authenticator apps, passkeys and recovery codes in `identity/factors`, `totp` and `passkey`; a sign-in answered with a step (`identity.Sessions.Begin`); signing an account out everywhere, live connections included; `identity.MayKeepSecrets` at every place that keeps a secret for a person; a tenant that asks it of its people; a way back after three days. **Later parts**: sign-up (88k) starts sessions with `Begin`; a phone app's sign-in (87c) is another kind of `Factor`.
+
 ### Forge 26l-5: the tenant's holidays
 
 Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-5*): days off for everybody in a tenant, left out of free times, booking pages and plans. Pass `daysOff` of `people.hours` on wherever a person's hours are used. A manifest role may say `apps: true` (`RBAC.md`), which every installed app holds.
@@ -2947,3 +2951,7 @@ The `library` source asks the feature a file belongs to how to cite it (`library
 ### Forge 97c-3 (replay)
 
 A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.
+
+### Forge 84b-1
+
+One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md)): PDFium as WebAssembly (`go-pdfium` v1.22.0 on `wazero` v1.12.0) in a child process, used by receipts, Forge's mail attachments and `parseservice.ParsePDF`/`DrawPDF`; `ledongthuc/pdf` is gone. A program that reads PDFs calls `pdfread.ChildRequested` first in `main`, and a test that does calls it in `TestMain`. Never open a PDF with another library, and never in the server's own process.

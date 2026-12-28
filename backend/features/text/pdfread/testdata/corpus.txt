@@ -1,0 +1,16 @@
+# PDFs of the wild the reader is tried on (forge 84b-1), which are not kept
+# here since most say nothing of their licence. They are pdf.js's own test
+# files, from https://github.com/mozilla/pdf.js/raw/master/test/pdfs/<name>.
+# To run TestCorpus: put them in a directory and name it in
+# FOUNDATION_TEST_PDFS. Each line: SHA-256, name, pages by kind, a line of its
+# text (or - for none).
+a6db6d2f5e4f97e1e28a5919a875a40b89e38d0229b33cc023ca4d353f3ab3ec	TAMReview.pdf	text:2 unreadable:21	Overview of the Technology Acceptance Model: Origins,
+752304c24a50834d111793fc038cafc892c071d04f214072729c41a178c161e7	ThuluthFeatures.pdf	unreadable:1	-
+753441c619c529c8d0fc3e7e470f07c9547838fc7229bea8c1dcf854acee03b4	freeculture.pdf	scan:2 text:350	Sarnoff was quite excited when Armstrong told him he had a device
+3662ff519e485810520552bf301d8c3b2b917fd2f83303f4965d7abed367e113	tracemonkey.pdf	text:14	2. Overview: Example Tracing Run
+5087c2afe763d145537d652bb3bc6c321ace3a267b2679ae2c178add3ba7f1d9	rotation.pdf	text:2	This is my second page. It will have a landscape layout.
+925853d98d67d5dae7473c635f932958e1695ce1029d23b2ecd2531cb65f1f14	basicapi.pdf	text:3	Chapter 1
+93f9373cf39a30201fc506741e55726441a99737242882d77bc7fc1e07a5e0b6	issue5280.pdf	scan:1	-
+d40f31f182cf254ab134826d379875acacb1f7b48bf1a57bce2e30b38d16628e	scan-bad.pdf	scan:1	-
+a06ddb834e9aec52ee0ec3837fa8afc296b8a411fa9f8217d555cf3597c52c5d	issue840.pdf	text:2	Download Festival 2009 Timetable
+1cad1de912ba29f89a6d8b08bc5b0f84382874ffedab2c8f9e05ef608c265bb1	ArabicCIDTrueType.pdf	text:1	-

@@ -41,29 +41,67 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 		return identityservice.LoginResponse{Common: *badCredentials(args.ServiceArgs)}
 	}
 	try.Right(args.Context())
-	if u.Disabled {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
-			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))}
+	tenant, f := s.startsIn(args.ServiceArgs, u, args.TenantID)
+	if f != nil {
+		return identityservice.LoginResponse{Common: *f}
 	}
-	tenant, ok, err := identity.TenantFor(tx, u, args.TenantID)
+	session, step, err := s.sessions.Begin(args.Context(), u, tenant)
 	if err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	if !ok {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
-			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))}
+	if step != nil {
+		log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
+		out := identityservice.LoginResponse{Common: features.OK(), Step: step}
+		if step.ForTenant != 0 {
+			if out.Elsewhere, err = s.elsewhere(args.ServiceArgs, u, tenant); err != nil {
+				return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+			}
+		}
+		return out
 	}
-	return s.begin(args.ServiceArgs, u, tenant)
+	return s.begun(args.ServiceArgs, u, tenant, session)
 }
 
-// begin starts u's session in tenant and returns it with their account.
-func (s *service) begin(args features.ServiceArgs, u identity.User, tenant uint64) identityservice.LoginResponse {
+// elsewhere are u's tenants but one that they may enter as they are.
+func (s *service) elsewhere(args features.ServiceArgs, u identity.User, but uint64) (out []identity.Tenant, err error) {
+	all, err := identity.TenantsOf(s.db.WithContext(args.Context()), u.ID)
+	for _, t := range all {
+		if err != nil {
+			break
+		}
+		must := t.ID == but
+		if !must {
+			must, err = s.sessions.MustFor(args.Context(), t.ID, u.ID)
+		}
+		if !must {
+			out = append(out, t)
+		}
+	}
+	return out, err
+}
+
+// startsIn is the tenant u's session starts in: the one asked for, else the
+// last used, else their first. It refuses somebody who may not sign in.
+func (s *service) startsIn(args features.ServiceArgs, u identity.User, asked uint64) (uint64, *features.ServiceResponse) {
+	if u.Disabled {
+		return 0, args.Fail(http.StatusForbidden,
+			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))
+	}
+	tenant, ok, err := identity.TenantFor(s.db.WithContext(args.Context()), u, asked)
+	if err != nil {
+		return 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if !ok {
+		return 0, args.Fail(http.StatusForbidden,
+			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))
+	}
+	return tenant, nil
+}
+
+// begun is a started session with its user's account.
+func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint64, session identity.Session) identityservice.LoginResponse {
 	tx := s.db.WithContext(args.Context())
 	if err := rememberTenant(tx, &u, tenant); err != nil {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
-	}
-	session, err := s.sessions.Start(args.Context(), u, tenant)
-	if err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	account, err := s.account(tx, u, tenant)

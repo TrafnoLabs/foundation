@@ -25,6 +25,14 @@ func (u uploads) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseCSVR
 	return parseservice.ParseCSVResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
 }
 
+func (u uploads) ParsePDF(args parseservice.ParsePDFArgs) parseservice.ParsePDFResponse {
+	return parseservice.ParsePDFResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
+func (u uploads) DrawPDF(args parseservice.DrawPDFArgs) parseservice.DrawPDFResponse {
+	return parseservice.DrawPDFResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
 func (u uploads) ParseText(args parseservice.ParseTextArgs) parseservice.ParseTextResponse {
 	return parseservice.ParseTextResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
 }

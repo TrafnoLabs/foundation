@@ -10,6 +10,8 @@ import { live } from '../../../live/LiveConnection.ts'
 import { log } from '../../../logging/index.ts'
 import { TimeStamp } from '../../../time/TimeStamp.tsx'
 import { NamedIcon } from '../mui/icons.tsx'
+import { withSecondStep } from '../../../session/secondStep/needed.ts'
+import { SecondStepHint } from '../../../session/secondStep/SecondStepHost.tsx'
 
 const deviceLog = log.In('mail').Tags('devices')
 
@@ -70,9 +72,9 @@ function AddDevice({ address, host, onClose }: { address: string; host: string; 
     setBusy(true)
     setError('')
     try {
-      await live.call('mailbox.addPassword', { address, name: name.trim() }, (event, data) => {
+      await withSecondStep(() => live.call('mailbox.addPassword', { address, name: name.trim() }, (event, data) => {
         if (event === 'result') setMade(data as Made)
-      }, undefined, undefined, true)
+      }, undefined, undefined, true))
     } catch (err) {
       deviceLog.fromError(err).debug('no device password made')
       setError(said(err))
@@ -119,6 +121,7 @@ function AddDevice({ address, host, onClose }: { address: string; host: string; 
               Each device gets a password of its own, so that you can remove one without touching the others.
             </Typography>
             <TextField autoFocus label="Device" placeholder="My iPhone" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
+            <SecondStepHint />
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         )}
