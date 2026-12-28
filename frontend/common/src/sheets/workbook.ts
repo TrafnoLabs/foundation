@@ -249,6 +249,19 @@ export class Workbook implements Source, Places {
     return cols && rows && { sheet, col0: cols[0], col1: cols[1], row0: rows[0], row1: rows[1] }
   }
 
+  // Where a row (or column) stands, or for one taken out the one that is now
+  // in its place
+  near(sheet: string, kind: Lanes, id: string): { i: number; here: boolean } | undefined {
+    const [s, l] = [this.open.get(sheet), this.layout(sheet)]
+    if (!s || !l) return undefined
+    const i = (kind === 'rows' ? l.rowAt : l.colAt).get(id)
+    if (i !== undefined) return { i, here: true }
+    const rank = s[kind].get(id)
+    if (typeof rank !== 'string') return undefined
+    const next = (kind === 'rows' ? l.rowRanks : l.colRanks).findIndex((r) => r >= rank)
+    return { i: next < 0 ? l[kind].length - 1 : next, here: false }
+  }
+
   // From one row (or column) to another as they stand now. Where one is
   // gone, the block ends at the nearest that is left inside it.
   private reach(from: string | undefined, to: string | undefined, at: ReadonlyMap<string, number>, ranks: string[], map: Y.Map<unknown>): [number, number] | undefined {
@@ -772,30 +785,41 @@ export class Workbook implements Source, Places {
     return isError(v) ? { e: v.code } : v === null ? {} : { v }
   }
 
-  // Rows and columns taken out that a block in a formula still ends at
+  // Rows and columns taken out that a block in a formula, or a chart's
+  // cells, still end at, and those a chart lay on
   private goneButUsed(): Map<string, Set<string>> {
     const out = new Map<string, Set<string>>()
+    const used = (on: string, kind: Lanes, id: string | undefined) => {
+      const maps = this.open.get(on)
+      const l = this.layout(on)
+      if (!id || !l || !maps || (kind === 'rows' ? l.rowAt : l.colAt).has(id) || typeof maps[kind].get(id) !== 'string') return
+      const key = `${on}/${kind}`
+      const set = out.get(key)
+      if (set) set.add(id)
+      else out.set(key, new Set([id]))
+    }
+    const block = (text: string, sheet: string) =>
+      rewrite(text, (ref) => {
+        const on = ref.sheet ?? sheet
+        if (!ref.to) return ''
+        for (const corner of [ref.from, ref.to]) {
+          used(on, 'cols', corner.col)
+          used(on, 'rows', corner.row)
+        }
+        return ''
+      })
     for (const [sheet, s] of this.open) {
       const here = this.layout(sheet)!
       for (const [col, rows] of s.columns) {
         if (!here.colAt.has(col)) continue
-        for (const [row, c] of rows) {
-          if (typeof c !== 'object' || !here.rowAt.has(row) || !c.f.includes(':')) continue
-          rewrite(c.f, (ref) => {
-            const on = ref.sheet ?? sheet
-            const l = this.layout(on)
-            const maps = this.open.get(on)
-            if (!ref.to || !l || !maps) return ''
-            for (const [kind, id, at] of [['cols', ref.from.col, l.colAt], ['cols', ref.to.col, l.colAt], ['rows', ref.from.row, l.rowAt], ['rows', ref.to.row, l.rowAt]] as const) {
-              if (!id || at.has(id) || typeof maps[kind].get(id) !== 'string') continue
-              const key = `${on}/${kind}`
-              const set = out.get(key)
-              if (set) set.add(id)
-              else out.set(key, new Set([id]))
-            }
-            return ''
-          })
-        }
+        for (const [row, c] of rows) if (typeof c === 'object' && here.rowAt.has(row) && c.f.includes(':')) block(c.f, sheet)
+      }
+      for (const [id, x] of s.extras.entries()) {
+        const { of, col, row } = (x ?? {}) as Record<string, unknown>
+        if (typeof of === 'string') block(of, sheet)
+        if (!id.endsWith('/at')) continue
+        if (typeof col === 'string') used(sheet, 'cols', col)
+        if (typeof row === 'string') used(sheet, 'rows', row)
       }
     }
     return out

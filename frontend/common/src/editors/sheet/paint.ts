@@ -433,6 +433,10 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
 
   for (const r of c.refs()) if (r.at) outline(r.at, colours.series[r.colour % colours.series.length], 2, alphaOf(colours.series[r.colour % colours.series.length], 0.1))
 
+  // The cells of the chart one is at
+  const charted = c.charted
+  if (charted) outline(charted, colours.series[0], 2, alphaOf(colours.series[0], 0.1))
+
   // Oneself
   const e = c.range
   const editing = c.editing
