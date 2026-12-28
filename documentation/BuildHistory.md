@@ -2951,3 +2951,7 @@ The `library` source asks the feature a file belongs to how to cite it (`library
 ### Forge 97c-3 (replay)
 
 A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.
+
+### Forge 84b-1
+
+One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md)): PDFium as WebAssembly (`go-pdfium` v1.22.0 on `wazero` v1.12.0) in a child process, used by receipts, Forge's mail attachments and `parseservice.ParsePDF`/`DrawPDF`; `ledongthuc/pdf` is gone. A program that reads PDFs calls `pdfread.ChildRequested` first in `main`, and a test that does calls it in `TestMain`. Never open a PDF with another library, and never in the server's own process.
