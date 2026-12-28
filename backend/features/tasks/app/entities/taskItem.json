@@ -141,7 +141,7 @@
     },
     {
       "id": "parent",
-      "name": "Parent",
+      "name": "Part of",
       "type": "relation",
       "description": "The task it is part of",
       "relation": {
@@ -294,7 +294,7 @@
     },
     {
       "id": "estimateMinutes",
-      "name": "Estimate",
+      "name": "Estimate (minutes)",
       "type": "number",
       "description": "How many minutes the task takes, for the planner (forge 46a); none leaves it unplanned"
     },
