@@ -134,3 +134,33 @@ Built 2026-12-28. *Chart of the selected cells* in the toolbar makes a chart of 
 
 ### Not built
 Charts in an Excel file, which says *Without the charts*; charts of another sheet's cells or of several blocks; a chart's own colours and axis limits.
+
+## Built in forge 80b-3: the chat on a sheet
+
+Built 2026-12-28. A model reads a sheet's cells with the formulas behind them, and proposes changes that wait in the sheet until a person takes or leaves them. *These cells* in the chat are the ones selected in the open sheet.
+
+### The tools (`features/kb/tools/Sheets.go`)
+- **`sheets.read {path, cells?}`** gives what the cells show, as a table with column letters and row numbers, the formulas (one copied down is told once, for all its cells) and the workbook's `version`. At most 5,000 cells and 200 formulas at once; it says which cells to read for the rest. What it read is cited, and a citation opens the sheet at the cells.
+- **`sheets.propose {path, version, changes: [{cells, value, format?}]}`**: a value is what a person would type, and a formula for a block is written for its first cell. At most 500 cells. It asks nothing first, since it changes nothing.
+- Both take the path as the workbench context gives it, without `.sheet.json`. A Volume closed to AI is not read. They are found with `tools.find`, not always sent.
+- **The server works out no formula**, so neither tool says what a proposal would come to; that is seen in the sheet.
+
+### A proposal (`src/sheets/proposals.ts`, `features/text/sheet/linked.go`)
+- **It is one extra of its sheet per cell** (`~<column>.<row>`): what is proposed, what the cell held then, who proposed it and in which ask. The cell keeps what it holds, and so does everything worked out from it.
+- **It goes in through the sheet's room** (`collabservice.ProposeCells`), done by a browser that has the sheet open, or in the file when nobody has. `version` is a hash of the sheets, rows and columns, not of what cells hold: a row put in since refuses the whole proposal (*read it again*), a figure typed since does not.
+- **A cell changed since is not written over**: *Take all* leaves it, and *Take anyway* takes it.
+- `preview` works out what the cells would come to in a copy of the workbook. Taking is one change and so one undo, which puts the proposal back.
+
+### An app's table and AI
+**`sheets.Table.ForModel(args, params)`** gives a table's `sheets.Data` to a model that reads for the caller, or an error whose words tell a person why not. **Without it a model is told only that the table is there.** An app sets it to its own switch, and checks there what the caller may read, as its query does. A formula over an app's table shows as `?`, since its figure is worked out only in an open sheet. No cell of such a table can be proposed for.
+
+### On the screen
+- A cell with a proposal shows the new value on green, one that would be emptied is struck through, and one changed since has a corner. Beside its text (under the grid on a phone) stands *The chat proposes =B3/B2-1. Now empty*, with *Take* and *Leave*.
+- A bar over the grid says how many there are, goes from one to the next, and has *Leave all* and *Take all*. A reader sees them and has no buttons.
+
+### Tested by
+- `src/sheets/proposals.test.ts` and `go test ./features/text/sheet ./features/kb/tools ./features/kb/services/collabservice/...`. Both sides read `testdata/names.json`, so that Go names cells and formulas as the browser does.
+- Forge's `documentation/walks/080b-3.cjs`, with a scripted model: two people and a phone.
+
+### Not built
+A record's `sheet` field in these tools (Volume files only); making a new sheet, a chart or a format alone from the chat; proposals in a file taken out as Excel or .csv. What is typed in an open sheet is read once it is saved, a second or so later.
