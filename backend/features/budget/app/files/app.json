@@ -29,21 +29,21 @@
     {
       "type": "plan.share",
       "graph": "cmd-budget-plan-share",
-      "action": "entity:budgetPlan.update",
+      "action": "entity:budgetPlan.delete",
       "title": "Share a budget",
       "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it (forge 83a-1). Only its owner may."
     },
     {
       "type": "plan.delete",
       "graph": "cmd-budget-plan-delete",
-      "action": "entity:budgetPlan.update",
+      "action": "entity:budgetPlan.delete",
       "title": "Delete a budget",
       "description": "Deletes one of the sender's budgets with all that is in it (forge 83a-1). Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was."
     },
     {
       "type": "plan.restore",
       "graph": "cmd-budget-plan-restore",
-      "action": "entity:budgetPlan.update",
+      "action": "entity:budgetPlan.delete",
       "title": "Bring a budget back",
       "description": "Brings back a budget its owner deleted (forge 83a-1), shared as it was."
     },
@@ -232,9 +232,16 @@
     {
       "type": "reach.apply",
       "graph": "cmd-budget-reach-apply",
-      "action": "entity:budgetPlan.update",
+      "action": "entity:budgetPlan.delete",
       "title": "Say who reads what is in a budget",
       "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time."
+    },
+    {
+      "type": "reach.guests",
+      "graph": "cmd-budget-reach-guests",
+      "action": "entity:budgetPlan.delete",
+      "title": "Say who of a budget's people are guests",
+      "description": "Keeps which of the people a budget is shared with are guests, once they were let in (forge 83d-1). The app does this itself."
     },
     {
       "type": "sheet.make",
@@ -262,57 +269,68 @@
     {
       "name": "plans",
       "graph": "qry-budget-plans",
-      "description": "The caller's budgets and those shared with them, by name: {plans: [{id, name, currency, zone, mine, changes (may change it), shared, ai (whether AI may read it)}], deleted: [{id, name, at}] (their own, kept 30 days)}."
+      "description": "The caller's budgets and those shared with them, by name: {plans: [{id, name, currency, zone, mine, changes (may change it), shared, ai (whether AI may read it)}], deleted: [{id, name, at}] (their own, kept 30 days)}.",
+      "guests": true
     },
     {
       "name": "plan",
       "graph": "qry-budget-plan",
-      "description": "One budget and all that is in it: {plan: {id, name, currency, zone, opening, openingDay, owner, mine, changes, readers, editors, ai}, categories, lines (in order), incomes, daysOff, paychecks (those typed over), months (those typed over)}, or null when there is none the caller may read."
+      "description": "One budget and all that is in it: {plan: {id, name, currency, zone, opening, openingDay, owner, mine, changes, readers, editors, guests (those of them who are guests), ai}, categories, lines (in order), incomes, daysOff, paychecks (those typed over), months (those typed over)}, or null when there is none the caller may read.",
+      "guests": true
     },
     {
       "name": "forecast",
       "graph": "qry-budget-forecast",
-      "description": "A budget played forward: {id, name, currency, changes, today, problem (what is wrong with it, else empty), forecast: {from, to, days: [{day, balance, change}], months: [{month, in, out, saved, left, closing, low, incomes, lines}], paydays: [{id, name, day, hours, amount, usual, changed, working}], moves, low: {day, balance, because, below}, daysOff: [{day, name, cost}], offCost, in, out, saved, closing}}; with a connected bank, for who signs in with a second step, also asOf (the last day it was read), balance (what was in the account then) and past: [{day, balance, change}], and came and cameDay on a payday that came; or null when there is none the caller may read; params {plan, from? (the first of this month), to? (a year of it)}, at most three years."
+      "description": "A budget played forward: {id, name, currency, changes, today, problem (what is wrong with it, else empty), forecast: {from, to, days: [{day, balance, change}], months: [{month, in, out, saved, left, closing, low, incomes, lines}], paydays: [{id, name, day, hours, amount, usual, changed, working}], moves, low: {day, balance, because, below}, daysOff: [{day, name, cost}], offCost, in, out, saved, closing}}; with a connected bank, for who signs in with a second step, also asOf (the last day it was read), balance (what was in the account then) and past: [{day, balance, change}], and came and cameDay on a payday that came; or null when there is none the caller may read; params {plan, from? (the first of this month), to? (a year of it)}, at most three years.",
+      "guests": true
     },
     {
       "name": "bank",
       "graph": "qry-budget-bank",
-      "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, says (what its service says its owner should know, while the rest is read), fetching (older lines are still to come), byFile (known only from files, which has no connection), askedAt, readAt, files: [{id, name, account, from, to, count, added (how many were new)}] (brought in by hand, newest first), accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out), apart (put aside, not what the budget lives on)}]}], files: {accounts: [{id, name, apart, byFile}] (those a file may be brought in for), account (the likeliest: the newest file's, else an everyday one)}}, or null when there is no such budget."
+      "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, says (what its service says its owner should know, while the rest is read), fetching (older lines are still to come), byFile (known only from files, which has no connection), askedAt, readAt, files: [{id, name, account, from, to, count, added (how many were new)}] (brought in by hand, newest first), accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out), apart (put aside, not what the budget lives on)}]}], files: {accounts: [{id, name, apart, byFile}] (those a file may be brought in for), account (the likeliest: the newest file's, else an everyday one)}}, or null when there is no such budget.",
+      "guests": true
     },
     {
       "name": "bankLines",
       "graph": "qry-budget-bankLines",
-      "description": "What came into and went out of the accounts of a budget's banks in one month, newest first: {month, lines: [{id, account, accountName, day, amount (money out is below zero), description, merchant, category (what the service takes it for), pending}], in, out, count}, or null when there is no such budget; empty for a caller who signs in without a second step. params {plan, month (this one in the budget's zone when left out), account?}."
+      "description": "What came into and went out of the accounts of a budget's banks in one month, newest first: {month, lines: [{id, account, accountName, day, amount (money out is below zero), description, merchant, category (what the service takes it for), pending}], in, out, count}, or null when there is no such budget; empty for a caller who signs in without a second step. params {plan, month (this one in the budget's zone when left out), account?}.",
+      "guests": true
     },
     {
       "name": "sheetPlan",
       "graph": "qry-budget-sheetPlan",
-      "description": "A budget's table Plan for a spreadsheet: a row for each source of income and each line, a column for every month's usual amount and one for each of twelve months, and below them in, out, put aside, left and the balance at each month's end: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}."
+      "description": "A budget's table Plan for a spreadsheet: a row for each source of income and each line, a column for every month's usual amount and one for each of twelve months, and below them in, out, put aside, left and the balance at each month's end: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}.",
+      "guests": true
     },
     {
       "name": "sheetPaydays",
       "graph": "qry-budget-sheetPaydays",
-      "description": "A budget's table Paydays for a spreadsheet: a row for each paycheck of twelve months, with its hours, what is kept back, what arrives and what came: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}."
+      "description": "A budget's table Paydays for a spreadsheet: a row for each paycheck of twelve months, with its hours, what is kept back, what arrives and what came: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}.",
+      "guests": true
     },
     {
       "name": "sheetPlans",
       "graph": "qry-budget-sheetPlans",
-      "description": "The budgets whose table Plan the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}."
+      "description": "The budgets whose table Plan the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}.",
+      "guests": true
     },
     {
       "name": "sheetPaychecks",
       "graph": "qry-budget-sheetPaychecks",
-      "description": "The budgets whose table Paydays the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}."
+      "description": "The budgets whose table Paydays the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}.",
+      "guests": true
     },
     {
       "name": "sheet",
       "graph": "qry-budget-sheet",
-      "description": "Whether a budget has its own spreadsheet: {id (of its budgetSheet record, empty when it has none yet), changes (whether the caller may change it)}, or null when there is no such budget for the caller. params {plan}."
+      "description": "Whether a budget has its own spreadsheet: {id (of its budgetSheet record, empty when it has none yet), changes (whether the caller may change it)}, or null when there is no such budget for the caller. params {plan}.",
+      "guests": true
     },
     {
       "name": "compare",
       "graph": "qry-budget-compare",
-      "description": "One month of a budget beside what its banks gave: {name, currency, changes, today, month, problem, rules: [{id, says, category, since}], comparison: {asOf, planned, spent, expected, came (money in), categories: [{id, name, colour, planned, spent, left, over}], items: [{ref, kind, name, day, amount, came, on, state: came, offered (a line looks like it), late, missed or ahead}], waiting (items with no line yet that one of the month may be), lines: [{id, day, name, amount, pending, category (an id, - for not counted), by (you, plan, rule or bank), planned (a ref), plannedName, plannedDay, how, moved, apart, said, like}], offers: [{line, name, day, amount, ref, kind, as, due, expected}]}}, or null when there is none the caller may read; comparison is null without a bank that was read, and for who signs in without a second step. params {plan, month? (this one)}."
+      "description": "One month of a budget beside what its banks gave: {name, currency, changes, today, month, problem, rules: [{id, says, category, since}], comparison: {asOf, planned, spent, expected, came (money in), categories: [{id, name, colour, planned, spent, left, over}], items: [{ref, kind, name, day, amount, came, on, state: came, offered (a line looks like it), late, missed or ahead}], waiting (items with no line yet that one of the month may be), lines: [{id, day, name, amount, pending, category (an id, - for not counted), by (you, plan, rule or bank), planned (a ref), plannedName, plannedDay, how, moved, apart, said, like}], offers: [{line, name, day, amount, ref, kind, as, due, expected}]}}, or null when there is none the caller may read; comparison is null without a bank that was read, and for who signs in without a second step. params {plan, month? (this one)}.",
+      "guests": true
     }
   ],
   "roles": [
@@ -378,6 +396,63 @@
         "entity:budgetFile.*",
         "entity:budgetSheet.*"
       ]
+    },
+    {
+      "id": "guest",
+      "title": "Guest of a budget",
+      "byApp": true,
+      "guests": true,
+      "description": "Somebody from outside, let in for the budgets shared with them and nothing else (not given to people: the app gives it on each budget as it is shared, and takes it back). Never what a bank gave, nor the bank",
+      "actions": [
+        "entity:budgetPlan.read",
+        "entity:budgetPlan.update",
+        "entity:budgetIncome.read",
+        "entity:budgetIncome.create",
+        "entity:budgetIncome.update",
+        "entity:budgetIncome.delete",
+        "entity:budgetDayOff.read",
+        "entity:budgetDayOff.create",
+        "entity:budgetDayOff.update",
+        "entity:budgetDayOff.delete",
+        "entity:budgetPaycheck.read",
+        "entity:budgetPaycheck.create",
+        "entity:budgetPaycheck.update",
+        "entity:budgetPaycheck.delete",
+        "entity:budgetLine.read",
+        "entity:budgetLine.create",
+        "entity:budgetLine.update",
+        "entity:budgetLine.delete",
+        "entity:budgetMonth.read",
+        "entity:budgetMonth.create",
+        "entity:budgetMonth.update",
+        "entity:budgetMonth.delete",
+        "entity:budgetCategory.read",
+        "entity:budgetCategory.create",
+        "entity:budgetCategory.update",
+        "entity:budgetCategory.delete",
+        "entity:budgetSheet.read",
+        "entity:budgetSheet.create",
+        "entity:budgetSheet.update",
+        "entity:budgetBank.read",
+        "entity:budgetAccount.read",
+        "entity:budgetTransaction.read",
+        "entity:budgetRule.read",
+        "entity:budgetFile.read"
+      ],
+      "rowRules": {
+        "budgetIncome": "principal.hasRole('guest', record.plan)",
+        "budgetDayOff": "principal.hasRole('guest', record.plan)",
+        "budgetPaycheck": "principal.hasRole('guest', record.plan)",
+        "budgetLine": "principal.hasRole('guest', record.plan)",
+        "budgetMonth": "principal.hasRole('guest', record.plan)",
+        "budgetCategory": "principal.hasRole('guest', record.plan)",
+        "budgetSheet": "principal.hasRole('guest', record.plan)",
+        "budgetBank": "false",
+        "budgetAccount": "false",
+        "budgetTransaction": "false",
+        "budgetRule": "false",
+        "budgetFile": "false"
+      }
     }
   ],
   "tools": [

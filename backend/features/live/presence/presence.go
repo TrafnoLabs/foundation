@@ -279,14 +279,14 @@ func Contribute(reg *extensions.Registry, presence func() *Presence) {
 		Description: "The connections present in one object (\"<type>.<id>\", e.g. \"app.tasks\"), each with its user, colour and state (selection, cursor). Changes as people come, go and select.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"object":{"type":"string","description":"The object, \"<type>.<id>\""}},"required":["object"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"object":"app.tasks"}`)},
-		// Guests see who is in the Nexus app's records only (forge 68d-1)
+		// Guests see who is only in what GuestObject lets them (forge 68d-1)
 		Guests: true,
 		Run: func(f live.Feed) error {
 			if f.Args().Principal.Guest {
 				var p struct{ Object string }
 				_ = json.Unmarshal(f.Params(), &p)
-				if !GuestObject(p.Object) {
-					return live.Log.Code("not_for_guests").Public("guests cannot see who is here").Errorf("guests see presence only in the Nexus app's records")
+				if !GuestObject(f.Args(), p.Object) {
+					return live.Log.Code("not_for_guests").Public("guests cannot see who is here").Errorf("guests see presence only in what is open to them")
 				}
 			}
 			return presence().run(f)
@@ -392,7 +392,25 @@ func (p *Presence) run(f live.Feed) error {
 func (x *Presence) SetAccounts(a natsd.Accounts) { x.acc = a }
 
 // GuestObject is an object a guest may be present in and see presence in
-// (forge 68d-1): the Nexus app's records.
-func GuestObject(object string) bool {
-	return strings.HasPrefix(object, "record_nexus")
+// (forge 68d-1): the Nexus app's records, and those of an entity type
+// opened to guests by ForGuests that they may read.
+func GuestObject(args features.ServiceArgs, object string) bool {
+	if strings.HasPrefix(object, "record_nexus") {
+		return true
+	}
+	typ, id, _ := strings.Cut(object, ".")
+	entity, ok := strings.CutPrefix(typ, "record_")
+	if !ok {
+		return false
+	}
+	may, ok := forGuests.Load(entity)
+	return ok && may.(func(features.ServiceArgs, string) bool)(args, id)
+}
+
+var forGuests sync.Map // entity type -> func(args, id) bool
+
+// ForGuests lets guests be present in the records of an entity type that may
+// says they read (forge 83d-1: a budget shared with them).
+func ForGuests(entity string, may func(args features.ServiceArgs, id string) bool) {
+	forGuests.Store(entity, may)
 }

@@ -201,6 +201,8 @@ func (r *run) once() (_ Result, moved bool, _ *features.ServiceResponse) {
 		return r.misfits()
 	case len(res.Problems) > 0 && res.Common.ErrorCode != "batch_too_large":
 		return Result{}, true, nil // refused by what someone changed since it was planned
+	case res.Common.ErrorCode == "already_committed":
+		return Result{}, true, nil // the same replay in another process did it: read again, it is there
 	case res.Common.Code >= 300:
 		return Result{}, false, &res.Common
 	}

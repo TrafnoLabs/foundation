@@ -143,13 +143,17 @@ type AddGuestArgs struct {
 	// the cap on other guests; 0 is no limit (global spaces).
 	Space     bool
 	Allowance int
+	// Share adds a guest something is being shared with (forge 83d-1), who
+	// is one for as long as anything is; they count against the cap on
+	// guests. As with Space, a member is no error but given back.
+	Share bool
 }
 
 type AddGuestResponse struct {
 	Common features.ServiceResponse
 	UserID uint64
 	// Member is true when the address is already a member's of the tenant
-	// and Space was asked (forge 68c-2): nothing was added, and UserID is
+	// and Space or Share was asked (forge 68c-2, 83d-1): nothing was added, and UserID is
 	// the member's.
 	Member bool
 }

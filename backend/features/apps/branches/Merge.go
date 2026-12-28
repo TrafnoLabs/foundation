@@ -620,6 +620,17 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 			}
 		}
 		tb := live.Branch{App: m.App, Name: m.Target}
+		// The drafts it writes are read through the decision before the
+		// check that nothing on the target is uncommitted: read after it,
+		// a merge that landed in between passed the check and was then
+		// written over (forge 97c-3)
+		for _, p := range m.Parts {
+			if pr, ok := r.projectorOf(p.Type); ok {
+				if _, err := d.Read(pr.ID, live.Target{Area: live.AreaDefinitions, Type: p.Type, ID: p.ID}.OnBranch(tb)); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
+			}
+		}
 		changes, err := r.Changes(ctx, tenant, tb, tgt.Head)
 		if err != nil {
 			return nil, problem("", "", err.Error(), "")

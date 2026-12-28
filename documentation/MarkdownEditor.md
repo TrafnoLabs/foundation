@@ -299,3 +299,7 @@ A room saves a second after the last key, so a button pressed at once read the t
 ## Changed in forge 83c-1: a room looks again
 
 A room asks every five seconds whether each person in it may still be there (`keepLooking`, `collabservice/impl/Collaborate.go`). Somebody a document is shared with no more is put out of its room and gets nothing further of it, whatever their browser does. Somebody who may do more or less than when they came is put out too, and their editor opens the room again as they may now. When the answer cannot be had, they stay and it is asked again.
+
+## Changed in forge 83d-1: a room a guest may enter
+
+Rooms are closed to guests, but for a document that implements `collabservice.ForGuests` and whose `Access` lets them in; a record's spreadsheet field does (`records/data`), text fields and files never do. A guest opens it with the live call `collab.openDoc {kind, ref}`, since their session reaches none of the members' routes: a client for guests says `Collab.configure({ guest: true })` once at start. Anything else answers 403 `not_for_guests`. For the same reason `Sheets.configure({ guest: true })` leaves Excel files out of a spreadsheet's menu there; `.csv` files are read and written by the browser itself.

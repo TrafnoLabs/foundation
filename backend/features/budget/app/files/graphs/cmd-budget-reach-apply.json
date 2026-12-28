@@ -16,7 +16,7 @@
     "area": "rec",
     "targetType": "budgetPlan",
     "projection": "records.record",
-    "action": "entity:budgetPlan.update",
+    "action": "entity:budgetPlan.delete",
     "events": [
       "updated",
       "deleted"

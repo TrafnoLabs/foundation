@@ -2,6 +2,7 @@
 // the rooms themselves are channels on the live connection (collab/CollabProvider.ts)
 
 import { http, type ResponseStatus } from './http/client.ts'
+import { live } from '../live/LiveConnection.ts'
 import type { VolumePath } from './KnowledgeBase.ts'
 
 export { ServiceError } from './http/client.ts'
@@ -29,13 +30,29 @@ export interface OpenDocRequest {
   tenant?: string
 }
 
+let guest = false
+
 export const Collab = {
+  // The guest client says so once, at start (forge 83d-1): its session
+  // reaches none of the members' routes, so documents are opened over its
+  // live connection
+  configure(options: { guest: boolean }) {
+    guest = options.guest
+  },
   async openFile(request: OpenFileRequest): Promise<OpenFileResponse> {
     const response = await http.post<OpenFileResponse>('/kb/collab/files/open', request)
     return response.data
   },
   // Its room, joined as a file's is; every tenant may open one
   async openDoc(request: OpenDocRequest): Promise<OpenFileResponse> {
+    if (guest) {
+      const { tenant, ...args } = request
+      let opened: OpenFileResponse = {}
+      await live.call('collab.openDoc', args, (event, data) => {
+        if (event === 'opened') opened = data as OpenFileResponse
+      }, undefined, tenant)
+      return opened
+    }
     const response = await http.post<OpenFileResponse>('/collab/docs/open', request)
     return response.data
   },
