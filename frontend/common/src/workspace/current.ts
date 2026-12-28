@@ -12,6 +12,7 @@ export interface Workspace {
   context?: unknown
   favorites?: unknown // read through useFavorites (forge 89b)
   menu?: unknown // through useMenuState (forge 89a)
+  theme?: unknown // its own choice of themes, through theme/resolve.ts (forge 82j)
   recent?: unknown // the apps last used, through readRecent (forge 89h)
   version: number
   createdAt?: string
