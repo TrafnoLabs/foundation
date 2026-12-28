@@ -128,9 +128,13 @@ func (s *service) Accept(args invitationservice.AcceptArgs) invitationservice.Ac
 		if err := tx.Model(&identity.User{}).Where("id = ?", u.ID).Updates(set).Error; err != nil {
 			return err
 		}
-		session, err := identity.Sessions{DB: tx, Signer: s.signer, Now: s.now}.Start(args.Context(), u, inv.TenantID)
+		session, step, err := identity.Sessions{DB: tx, Signer: s.signer, Now: s.now}.Begin(args.Context(), u, inv.TenantID)
 		if err != nil {
 			return err
+		}
+		if step != nil {
+			out.Step = step // the account has a second step: GiveStep signs in
+			return nil
 		}
 		tenants, err := identity.TenantsOf(tx, u.ID)
 		if err != nil {

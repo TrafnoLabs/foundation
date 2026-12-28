@@ -105,7 +105,7 @@ func (pol *Policy) Roles() (map[uint64]Role, error) {
 // RoleFrom is a custom role as a Role.
 func RoleFrom(c CustomRole) Role {
 	r := Role{ID: c.ID, Name: c.Name, Description: c.Description, Scope: OnTenant, TenantID: c.TenantID, Revision: c.Revision, Permissions: []string{},
-		App: c.AppID, AppRole: c.AppRole, AgentWarning: c.AgentWarning, Guests: c.Guests, Members: c.Members, AppRuns: c.AppRuns, ByApp: c.ByApp}
+		App: c.AppID, AppRole: c.AppRole, AgentWarning: c.AgentWarning, Guests: c.Guests, Members: c.Members, Apps: c.Apps, AppRuns: c.AppRuns, ByApp: c.ByApp}
 	_ = json.Unmarshal([]byte(c.Permissions), &r.Permissions)
 	if c.Rules != "" {
 		_ = json.Unmarshal([]byte(c.Rules), &r.Rules)
@@ -338,7 +338,7 @@ func (pol *Policy) allowing(ctx context.Context, p features.Principal, typ Resou
 func (pol *Policy) grantsFor(p features.Principal, roles map[uint64]Role) ([]RoleGrant, error) {
 	switch p.Kind {
 	case features.PrincipalApp:
-		return AppGrants(roles, p.TenantID, p.App), nil
+		return append(AppGrants(roles, p.TenantID, p.App), sharedAppGrants(roles, p.TenantID, p.App)...), nil
 	case features.PrincipalAgent:
 		// An agent holds the member roles as a member does (forge 26l-2c:
 		// a channel agent reads who is around)
@@ -404,6 +404,22 @@ func AppGrants(roles map[uint64]Role, tenant uint64, app string) []RoleGrant {
 	var out []RoleGrant
 	for _, r := range roles {
 		if app != "" && r.App == app && r.TenantID == tenant {
+			out = append(out, RoleGrant{RoleID: r.ID, Resource: Resource("tenant", tenant)})
+		}
+	}
+	slices.SortFunc(out, func(a, b RoleGrant) int { return cmp.Compare(a.RoleID, b.RoleID) })
+	return out
+}
+
+// sharedAppGrants are the roles of other apps that every app installed in
+// the tenant holds without a grant (forge 26l-5: a manifest role's apps),
+// so that work an app does by itself may read what a library app offers
+// all of them, such as people's working hours. They are held, never the
+// app's own: it may not grant them, and principal.hasRole leaves them out.
+func sharedAppGrants(roles map[uint64]Role, tenant uint64, app string) []RoleGrant {
+	var out []RoleGrant
+	for _, r := range roles {
+		if app != "" && r.Apps && r.App != "" && r.App != app && r.TenantID == tenant && tenant != 0 {
 			out = append(out, RoleGrant{RoleID: r.ID, Resource: Resource("tenant", tenant)})
 		}
 	}

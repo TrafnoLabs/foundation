@@ -29,7 +29,8 @@ export interface Source extends Places {
   columns(sheet: string): Iterable<[string, ReadonlyMap<string, Content>]>
   table?(id: string): TableValues | undefined
   // A value a cell shows that is not the workbook's own: a linked table's
-  lent?(sheet: string, col: string, row: string): Value | undefined
+  lent?: (sheet: string, col: string, row: string) => Value | undefined
+  lends?(sheet: string): boolean // whether a sheet has any
 }
 
 export interface CellId {
@@ -166,6 +167,14 @@ export class Engine {
     }
     this.work(dirty, blocks)
     return [...dirty].map(({ sheet, col, row }) => ({ sheet, col, row }))
+  }
+
+  // What a formula comes to on a sheet now, kept nowhere
+  once(sheet: string, text: string): Value {
+    const f = this.add({ sheet, col: '~', row: '~' }, text)
+    this.work(new Set([f]), new Set(f.blocks.filter((b) => !b.area)))
+    this.drop(f)
+    return f.value
   }
 
   // Works out again what changes with the clock
@@ -401,15 +410,16 @@ export class Engine {
     const layout = this.source.layout(sheet)!
     const [cols, rows] = [col1 - col0 + 1, row1 - row0 + 1]
     const values = new Array<Value>(cols * rows).fill(null)
+    const lends = !!this.source.lent && (this.source.lends?.(sheet) ?? true)
     let lent = false
     for (let x = 0; x < cols; x++) {
       const col = layout.cols[col0 + x]
       const cells = this.source.column(sheet, col)
       const formulas = this.formulas.get(sheet)?.get(col)
-      if (!cells?.size && !this.source.lent) continue
+      if (!cells?.size && !lends) continue
       for (let y = 0; y < rows; y++) {
         const row = layout.rows[row0 + y]
-        const theirs = this.source.lent?.(sheet, col, row)
+        const theirs = lends ? this.source.lent!(sheet, col, row) : undefined
         if (theirs !== undefined) {
           values[y * cols + x] = theirs
           lent = true

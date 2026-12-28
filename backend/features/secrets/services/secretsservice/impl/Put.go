@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/config/services/configservice"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/secrets"
 	"github.com/SgtFlame/foundation/backend/features/secrets/services/secretsservice"
 	"github.com/SgtFlame/foundation/backend/features/secrets/vaultstore"
@@ -41,6 +42,9 @@ func (s *service) Put(args secretsservice.PutArgs) secretsservice.PutResponse {
 
 	if f := serverOnly(args.ServiceArgs, args.Name); f != nil {
 		return secretsservice.PutResponse{Common: *f}
+	}
+	if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil { // forge 88l-4
+		return secretsservice.PutResponse{Common: *args.Fail(identity.SecretsStatus(err), err)}
 	}
 	kv, f := s.vault(args.ServiceArgs)
 	if f != nil {

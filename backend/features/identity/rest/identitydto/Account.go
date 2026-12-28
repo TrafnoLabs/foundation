@@ -1,6 +1,8 @@
 package identitydto
 
 import (
+	"time"
+
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 )
@@ -11,6 +13,8 @@ type Account struct {
 	User     User     `json:"user"`
 	TenantID uint64   `json:"tenantId,string"`
 	Tenants  []Tenant `json:"tenants"`
+	// LostUntil: somebody gets in without the second step then (88l-6).
+	LostUntil *time.Time `json:"lostUntil,omitempty"`
 }
 
 // User is a user as their own account and the User editor show them; it
@@ -39,7 +43,7 @@ func TenantFrom(t identity.Tenant) Tenant {
 }
 
 func AccountFrom(a identityservice.Account) Account {
-	out := Account{User: UserFrom(a.User), TenantID: a.TenantID, Tenants: make([]Tenant, len(a.Tenants))}
+	out := Account{User: UserFrom(a.User), TenantID: a.TenantID, LostUntil: a.LostUntil, Tenants: make([]Tenant, len(a.Tenants))}
 	for i, t := range a.Tenants {
 		out.Tenants[i] = TenantFrom(t)
 	}

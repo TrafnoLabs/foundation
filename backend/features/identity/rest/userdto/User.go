@@ -13,10 +13,12 @@ import (
 type User struct {
 	identitydto.User
 	TenantIDs []string `json:"tenantIds"`
+	// SecondStep: two-factor sign-in is on.
+	SecondStep bool `json:"secondStep,omitempty"`
 }
 
 func UserFrom(s userservice.Summary) User {
-	out := User{User: identitydto.UserFrom(s.User), TenantIDs: make([]string, len(s.TenantIDs))}
+	out := User{User: identitydto.UserFrom(s.User), TenantIDs: make([]string, len(s.TenantIDs)), SecondStep: s.SecondStep}
 	for i, t := range s.TenantIDs {
 		out.TenantIDs[i] = strconv.FormatUint(t, 10)
 	}
@@ -69,6 +71,11 @@ func (r CreateRequest) ToArgs(args features.ServiceArgs) userservice.CreateArgs 
 	}
 	return userservice.CreateArgs{ServiceArgs: args, Username: r.Username, DisplayName: r.DisplayName, Email: r.Email,
 		Password: r.Password, SuperAdmin: r.SuperAdmin, TenantIDs: tenants}
+}
+
+// ResetFactorsRequest names whose second steps to take away.
+type ResetFactorsRequest struct {
+	UserID uint64 `json:"userId,string"`
 }
 
 type UpdateRequest struct {

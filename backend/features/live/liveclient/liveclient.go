@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"sort"
@@ -45,6 +46,11 @@ type Client struct {
 	// in the history of every command that names none itself (forge 77a-2).
 	Actor string
 
+	// SecondStep asks somebody for a code when the account has two-factor
+	// sign-in (forge 88l-2), again with why the last was refused; without
+	// it signing in fails with ErrSecondStep.
+	SecondStep func(ctx context.Context, step Step, refused error) (method, code string, err error)
+
 	http     *http.Client
 	signing  sync.Mutex // held while signing in or renewing
 	signedIn bool       // a guest's
@@ -67,6 +73,17 @@ func New(server, username, password string) *Client {
 		http:    &http.Client{Jar: jar, Timeout: 5 * time.Minute},
 		waiting: map[string]chan frame{}, lasting: map[string]func(frame, []byte){}, rooms: map[uint32]func([]byte){},
 		run: fmt.Sprintf("%x", time.Now().UnixNano()),
+	}
+}
+
+// Through makes the client reach its server over the connections dial gives,
+// in place of the network (forge 077e-2): a server working for a program as
+// one of its own clients. Server still names the host it is asked as. Call
+// it before the client is used.
+func (c *Client) Through(dial func(ctx context.Context) (net.Conn, error)) {
+	c.http.Transport = &http.Transport{
+		DisableKeepAlives: true, // nothing is left open behind the client
+		DialContext:       func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) },
 	}
 }
 
@@ -117,6 +134,14 @@ func (c *Client) signed(ctx context.Context, ask func() ([]byte, error)) ([]byte
 // server's message as the error. A kept session is neither ended nor moved
 // to another tenant this way.
 func (c *Client) Post(ctx context.Context, path string, body any) ([]byte, error) {
+	if to, ok := body.(map[string]string); ok && c.Kept != nil && path == "/identity/switch-tenant" {
+		if err := c.SignIn(ctx); err != nil {
+			return nil, err
+		}
+		if to["tenantId"] == c.session().Tenant() {
+			return nil, nil // it is there already
+		}
+	}
 	if c.Kept != nil && (path == "/identity/switch-tenant" || path == "/identity/logout") {
 		// Either ends the session everyone who shares it uses
 		return nil, fmt.Errorf("a kept sign-in stays in its tenant: sign in again for another")
@@ -225,7 +250,7 @@ func (c *Client) open(ctx context.Context) (*websocket.Conn, error) {
 	url := "ws" + strings.TrimPrefix(c.Server, "http") + "/api/v1" + path
 	dial, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	conn, resp, err := websocket.Dial(dial, url, &websocket.DialOptions{HTTPClient: &http.Client{Jar: c.http.Jar}})
+	conn, resp, err := websocket.Dial(dial, url, &websocket.DialOptions{HTTPClient: &http.Client{Jar: c.http.Jar, Transport: c.http.Transport}})
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
 			return nil, &StatusError{Status: resp.StatusCode, Message: "opening the live connection: the server does not take this sign-in"}

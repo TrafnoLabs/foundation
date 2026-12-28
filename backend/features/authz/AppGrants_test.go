@@ -46,6 +46,34 @@ func TestAppGrantsItsOwnRolesAndOwner(t *testing.T) {
 	if d := pol.MayGrant(ctx, features.AppPrincipal(2, "mail"), roles[mail["member"]], "tenant:2/app:mail/entity:account/record:7"); d.Allowed {
 		t.Error("an app granted another tenant's role")
 	}
+	// A role for every app is held by the others in its tenant, on what it
+	// names alone, and is not theirs to grant (forge 26l-5)
+	shared, err := pol.SyncAppRoles(ctx, 1, "people", []AppRole{
+		{ID: "reader", Name: "Reader", Apps: true, Permissions: []string{"app:people/entity:hours/record.read"}},
+		{ID: "manager", Name: "Manager", Permissions: []string{"app:people/entity:salary/record.read"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	roles, _ = pol.Roles()
+	for _, c := range []struct {
+		p    features.Principal
+		path string
+		want bool
+	}{
+		{app, "tenant:1/app:people/entity:hours", true},
+		{app, "tenant:1/app:people/entity:salary", false},
+		{app, "tenant:1/app:crm/entity:deal", false},
+		{features.AppPrincipal(2, "mail"), "tenant:2/app:people/entity:hours", false},
+		{features.Principal{Kind: features.PrincipalUser, UserID: 3, TenantID: 1}, "tenant:1/app:people/entity:hours", false},
+	} {
+		if d := Check(ctx, c.p, "record.read", c.path); d.Allowed != c.want {
+			t.Errorf("%s %s of tenant %d reads %s: %v", c.p.Kind, c.p.App, c.p.TenantID, c.path, d.Allowed)
+		}
+	}
+	if d := pol.MayGrant(ctx, app, roles[shared["reader"]], "tenant:1/app:people/entity:hours/record:7"); d.Allowed {
+		t.Error("an app granted a role it only shares")
+	}
 	if _, err := pol.Grant(ctx, nil, GrantArgs{UserID: 3, RoleID: mail["member"], Resource: account}); err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +88,9 @@ func TestAppGrantsItsOwnRolesAndOwner(t *testing.T) {
 		}
 	}
 	pol.Changed()
-	user := func(id uint64) features.Principal { return features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: 1} }
+	user := func(id uint64) features.Principal {
+		return features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: 1}
+	}
 	if !IsOwner(ctx, user(4)) || IsOwner(ctx, user(5)) || IsOwner(ctx, user(6)) || IsOwner(ctx, app) {
 		t.Errorf("owners: 4 %v, 5 %v, 6 %v, app %v", IsOwner(ctx, user(4)), IsOwner(ctx, user(5)), IsOwner(ctx, user(6)), IsOwner(ctx, app))
 	}

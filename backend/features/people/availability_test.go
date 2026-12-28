@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,6 +79,12 @@ func (f *fixture) installCalendar() {
 	}
 	d.Manifest.Commands, d.Manifest.Triggers, d.Manifest.Tools = nil, nil, nil
 	d.Parts.Graphs = nil
+	// Nor the Tasks app's types, which the planner role reads
+	theirs := func(e string) bool { return e == "taskItem" || e == "tasksProject" }
+	d.Manifest.Entities = slices.DeleteFunc(d.Manifest.Entities, theirs)
+	for i, r := range d.Manifest.Roles {
+		d.Manifest.Roles[i].Actions = slices.DeleteFunc(r.Actions, func(a string) bool { return theirs(strings.TrimSuffix(strings.TrimPrefix(a, "entity:"), ".read")) })
+	}
 	svc := features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(features.LocalTenantID)}
 	if resp := f.svc.Import(appservice.ImportArgs{ServiceArgs: svc, Document: d}); resp.Common.Code >= 300 {
 		raw, _ := json.Marshal(resp)

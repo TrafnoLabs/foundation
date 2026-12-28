@@ -133,3 +133,14 @@ func (th *TenantHandler) Helping(c *gin.Context) {
 	resp := th.service.Helping(req.ToHelpingArgs(args))
 	c.JSON(int(resp.Common.Code), tenantdto.HelpingResponseFrom(resp))
 }
+
+// SecondFactor handles POST /api/v1/identity/tenants/second-factor.
+func (th *TenantHandler) SecondFactor(c *gin.Context) {
+	var req tenantdto.SecondFactorRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := th.service.SecondFactor(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), tenantdto.SecondFactorResponseFrom(resp))
+}
