@@ -4,6 +4,7 @@ import { extensions } from '../workbench/extensions/index.ts'
 import { loadEditorKinds } from './editorKinds.ts'
 import { renderers } from './points.ts'
 import { muiRenderers } from './renderers/mui/index.ts'
+import { AppMenu } from './renderers/apps/AppMenu.tsx'
 import { starterRenderers } from './renderers/record/index.tsx'
 import { HtmlView } from './renderers/doc/HtmlView.tsx'
 import { ChipsInput } from './renderers/doc/ChipsInput.tsx'
@@ -37,6 +38,7 @@ extensions.contribute(renderers, { id: 'doc.pinnedHeader', source: 'ui', compone
 extensions.contribute(renderers, { id: 'guide.lesson', source: 'ui', component: lazy(() => import('./renderers/guides/GuideLesson.tsx')) })
 extensions.contribute(renderers, { id: 'doc.blocks', source: 'ui', component: lazy(() => import('./renderers/doc/DocBlocks.tsx')) })
 extensions.contribute(renderers, { id: 'app.panels', source: 'ui', component: lazy(() => import('./renderers/apps/AppPanels.tsx')) })
+extensions.contribute(renderers, { id: 'app.menu', source: 'ui', component: AppMenu })
 extensions.contribute(renderers, { id: 'graph.canvas', source: 'ui', component: lazy(() => import('./renderers/graph/GraphCanvas.tsx')) })
 
 // The apps' editor kinds, followed once there is a session

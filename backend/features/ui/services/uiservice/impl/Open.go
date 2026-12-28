@@ -95,7 +95,7 @@ func (s *service) Open(args uiservice.OpenArgs) uiservice.OpenResponse {
 		}
 	}
 	sess, f := ui.Open(args.ServiceArgs, args.Session, *page, args.Params, rec, ui.Options{
-		Tab: args.Tab, Client: args.Client, Catalog: ui.Catalog(s.reg), Commander: commander{s.bus}, Graphs: s.graphs, Subs: s.subs, Store: s.store, Send: args.Send, Recorder: s.recorder,
+		Tab: args.Tab, Client: args.Client, MayInspect: mayInspect(args.ServiceArgs, *page) == nil, Inspect: args.Inspect, Catalog: ui.Catalog(s.reg), Commander: commander{s.bus}, Graphs: s.graphs, Subs: s.subs, Store: s.store, Send: args.Send, Recorder: s.recorder,
 	})
 	if f != nil {
 		return fail(f)
