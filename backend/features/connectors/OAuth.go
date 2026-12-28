@@ -158,8 +158,11 @@ func (p OAuthProvider) Endpoint(u, tenant string) string {
 }
 
 // AppPageFor is AppPage for the registered app named app; empty when the
-// provider has none or the registration does not name its app.
+// provider has none or the registration does not name its app. A person may
+// have given the app's whole address: its name is the last part.
 func (p OAuthProvider) AppPageFor(app string) string {
+	app = strings.Trim(strings.TrimSpace(app), "/")
+	app = app[strings.LastIndex(app, "/")+1:]
 	if p.AppPage == "" || app == "" {
 		return ""
 	}
