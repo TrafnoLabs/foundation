@@ -3,9 +3,12 @@
 // whose tests open them in other programs).
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fromBook, toBook, type Book, type BookCell } from './book.ts'
 import { display } from './clip.ts'
+import { said } from './left.ts'
+import { placeOfLines } from './lines.ts'
 import { fromCsv, toCsv } from './csv.ts'
 import { chance, randomFormula, small } from './testing.ts'
 import { isError } from './values.ts'
@@ -211,4 +214,31 @@ test('a sheet goes out as a .csv as it is shown, and runs nothing', () => {
   const again = opened(fromCsv(new TextEncoder().encode(out), 'x') as SheetFile)
   assert.equal(again.value(cell(again, 'B2')), '=HYPERLINK("http://x")')
   assert.equal(again.value(cell(again, 'A1')), 1300)
+})
+
+// The lines are those the server's own test names (backend features/text/sheet)
+test('a line of the workbook’s text is a row of it', () => {
+  const w = new Workbook()
+  assert.ok(w.load(readFileSync(new URL('../../../../backend/features/text/sheet/testdata/budget.sheet.json', import.meta.url), 'utf8')))
+  const [costs, notes] = w.sheetIds()
+  const at = (from: number, to?: number) => {
+    const e = placeOfLines(w, from, to)
+    return e && [e.sheet, e.row0 + 1, e.row1 + 1, e.col1]
+  }
+  assert.deepEqual(at(5), [costs, 1, 1, 2])
+  assert.deepEqual(at(8), [costs, 5, 5, 2], 'the empty row 4 has no line')
+  assert.deepEqual(at(6, 9), [costs, 2, 6, 2])
+  assert.deepEqual(at(1), [costs, 1, 1, 0])
+  assert.deepEqual(at(11), [notes, 1, 1, 0])
+  assert.deepEqual(at(1, 11), [costs, 1, 6, 2])
+  assert.equal(at(40), undefined)
+})
+
+test('what did not come through is said with where it was', () => {
+  assert.deepEqual(said([
+    { what: 'chart', sheet: 'Budget', cells: ['H2'], count: 1 }, { what: 'macros' }, { what: 'hiddenSheet', sheet: 'Later' },
+    { what: 'formula', sheet: 'Budget', cells: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'], count: 1200 }, { what: 'chart', sheet: 'Two', cells: ['A1'], count: 1 },
+  ]).map((s) => [s.what.split('.')[0], ...s.where]), [
+    ['Formulas that cannot be worked out here', 'Budget: A1, A2, A3, A4, A5 and 1,195 more'], ['Macros'], ['Charts', 'Budget: H2', 'Two: A1'], ['Sheets that were hidden, and are shown here', 'Later'],
+  ])
 })

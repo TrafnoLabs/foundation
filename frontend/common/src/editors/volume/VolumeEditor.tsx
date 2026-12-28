@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import {
   Alert,
   Box,
+  CircularProgress,
   List,
   ListItemButton,
   ListItemIcon,
@@ -15,6 +16,7 @@ import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import DescriptionIcon from '@mui/icons-material/Description'
 import FolderIcon from '@mui/icons-material/Folder'
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks'
+import UploadFileIcon from '@mui/icons-material/UploadFile'
 import NoteAddIcon from '@mui/icons-material/NoteAdd'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import FolderBreadcrumbs from '../../components/folders/FolderBreadcrumbs.tsx'
@@ -25,6 +27,7 @@ import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts
 import type { EditorProps } from '../../workbench/points.ts'
 import { Volume, fileTypes, type FileEntry, type FolderEntry } from '../../services/Volume.ts'
 import { openMarkdown } from '../markdown/openMarkdown.ts'
+import { accepts, newSheetFrom, takes } from '../sheet/files.ts'
 import { openSheet } from '../sheet/openSheet.ts'
 import { openDocument } from '../richtext/openDocument.ts'
 import { openVolume } from './openVolume.ts'
@@ -75,6 +78,21 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
     )
   }
 
+  // An Excel or .csv file, chosen or dropped here, becomes a spreadsheet of this folder
+  const picker = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const [reading, setReading] = useState(false)
+  const bringIn = (files: File[]) => {
+    if (!files.length || reading) return
+    setReading(true)
+    void listing.run(async () => {
+      const wrong = files.find((f) => !takes(f))
+      if (wrong) throw new Error(`${wrong.name} is neither an Excel file (.xlsx) nor a .csv file`)
+      for (const f of files) await newSheetFrom(registry, path, f)
+    }).finally(() => setReading(false))
+  }
+  const holdsFiles = (e: DragEvent) => !listing.readOnly && Array.from(e.dataTransfer.types).includes('Files')
+
   // The documentation's guides of applications that are not installed are left out of its top (forge 170j-12)
   const guides = useGuides(object.path)
   const listed = ({ name }: { name: string }) => subfolders.length > 0 || !inGuide(guides.hidden, name)
@@ -107,6 +125,14 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
         <ToolbarAction title={listing.readOnly ? 'New file: this Volume is read only' : 'New file'} disabled={listing.readOnly} onClick={() => setDialog('file')}>
           <NoteAddIcon fontSize="small" />
         </ToolbarAction>
+        <ToolbarAction title={listing.readOnly ? 'Spreadsheet from an Excel or .csv file: this Volume is read only' : 'Spreadsheet from an Excel or .csv file'} disabled={listing.readOnly || reading} onClick={() => picker.current?.click()}>
+          {reading ? <CircularProgress size={18} /> : <UploadFileIcon fontSize="small" />}
+        </ToolbarAction>
+        <input ref={picker} type="file" hidden accept={accepts} aria-label="Excel or .csv file" onChange={(e) => {
+          const files = Array.from(e.target.files ?? [])
+          e.target.value = ''
+          bringIn(files)
+        }} />
       </Stack>
 
       {listing.error && (
@@ -117,7 +143,21 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
 
       {subfolders.length === 0 && <GuidesBar guides={guides} />}
 
-      <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
+      <Box
+        sx={{ flexGrow: 1, overflow: 'auto', ...(over ? { outline: 2, outlineStyle: 'dashed', outlineOffset: -4, outlineColor: 'primary.main', bgcolor: 'action.hover' } : {}) }}
+        onDragOver={(e) => {
+          if (!holdsFiles(e)) return
+          e.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
+        onDrop={(e) => {
+          if (!holdsFiles(e)) return
+          e.preventDefault()
+          setOver(false)
+          bringIn(Array.from(e.dataTransfer.files))
+        }}
+      >
         {needed && <ListSearchBox {...box} label="Search this folder" sx={{ px: 2, pt: 1 }} />}
         {empty ? (
           <Typography color="text.secondary" sx={{ p: 2 }}>
