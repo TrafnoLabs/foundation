@@ -12,7 +12,8 @@
 import * as Y from 'yjs'
 import { Engine, type CellId, type Change, type Content, type Layout, type Source, type TableValues } from './engine.ts'
 import { keep, readKept, rewrite, shown, tokens, type Extent, type Places, type Ref } from './formula.ts'
-import { isDatePattern } from './format.ts'
+import { isDatePattern, show } from './format.ts'
+import type { LinkedTables } from './linked.ts'
 import { byRank, run } from './rank.ts'
 import { dateOf, isError, numberText, readNumber, type Value } from './values.ts'
 
@@ -89,20 +90,24 @@ export class Workbook implements Source, Places {
   // What this person's own changes carry, so undo takes back only them
   readonly own = { own: true }
   lent?: (sheet: string, col: string, row: string) => Value | undefined
-  table?: (id: string) => TableValues | undefined
-  tableRef?: (name: string, inside: string) => string | undefined
-  tableName?: (table: string, col?: string, row?: string) => string | undefined
+  // The apps' tables that stand in it (80b-1), when something reads them
+  linked?: LinkedTables
+  table = (id: string): TableValues | undefined => this.linked?.values(id)
+  tableRef = (name: string, inside: string) => this.linked?.ref(name, inside)
+  tableName = (table: string, col?: string, row?: string) => this.linked?.name(table, col, row)
+  lends = (sheet: string) => this.linked?.has(sheet) ?? false
 
   private readonly sheetMap: Y.Map<unknown>
   private readonly open = new Map<string, Sheet>()
   private order?: SheetInfo[]
+  private depth = 0
   private readonly listeners = new Set<(c: Changed) => void>()
 
   constructor(doc: Y.Doc = new Y.Doc()) {
     this.doc = doc
     this.sheetMap = doc.getMap('sheets')
     this.engine = new Engine(this)
-    this.undo = new Y.UndoManager(doc, { trackedOrigins: new Set([this.own]), captureTimeout: 0 })
+    this.undo = new Y.UndoManager(doc, { trackedOrigins: new Set([this.own]), captureTimeout: 0, captureTransaction: (t) => t.changed.size > 0 })
     for (const id of this.sheetIds()) this.opened(id)
     this.engine.rebuild()
     doc.on('afterTransaction', this.onTransaction)
@@ -184,6 +189,14 @@ export class Workbook implements Source, Places {
     return this.column(at.sheet, at.col)?.get(at.row)
   }
 
+  // What a cell holds as it would be copied: a linked table's value too
+  held(at: CellId): Content | undefined {
+    const v = this.lent?.(at.sheet, at.col, at.row)
+    return v === undefined ? this.content(at) : v === null || isError(v) ? undefined : v
+  }
+
+  display = (v: Value, format?: string) => show(v, format).text
+
   value(at: CellId): Value {
     return this.engine.value(at.sheet, at.col, at.row)
   }
@@ -193,7 +206,8 @@ export class Workbook implements Source, Places {
     const s = this.open.get(at.sheet)
     if (!s) return {}
     const [c, r, own] = [s.cols.get(`${at.col}/look`), s.rows.get(`${at.row}/look`), s.looks.get(`${at.col}.${at.row}`)] as (Look | undefined)[]
-    return c || r ? without({ ...c, ...r, ...own }) : (own ?? {})
+    const lent = this.linked?.look(at)
+    return c || r || lent ? without({ ...lent, ...c, ...r, ...own }) : (own ?? {})
   }
 
   // Cells that have a look of their own
@@ -210,6 +224,10 @@ export class Workbook implements Source, Places {
 
   extras(sheet: string): [string, Record<string, unknown>][] {
     return [...(this.open.get(sheet)?.extras.entries() ?? [])].filter((e): e is [string, Record<string, unknown>] => !!e[1] && typeof e[1] === 'object').sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  }
+
+  extra(sheet: string, id: string): Record<string, unknown> | undefined {
+    return this.open.get(sheet)?.extras.get(id) as Record<string, unknown> | undefined
   }
 
   colId = (sheet: string, at: number) => this.layout(sheet)?.cols[at]
@@ -258,10 +276,21 @@ export class Workbook implements Source, Places {
   // Changing. Everything one gesture does is one thing to undo.
 
   change(f: () => void) {
-    this.doc.transact(f, this.own)
+    const before = this.undo.undoStack.length
+    this.depth++
+    try {
+      this.doc.transact(f, this.own)
+    } finally {
+      this.depth--
+      if (this.depth === 0) this.linked?.changed(before)
+    }
   }
 
   setContent(at: CellId, content: Content | undefined) {
+    if (this.lent?.(at.sheet, at.col, at.row) !== undefined) {
+      this.change(() => this.linked!.give(at, content))
+      return
+    }
     this.change(() => {
       const s = this.open.get(at.sheet)
       const key = `${at.col}.${at.row}`
@@ -290,6 +319,7 @@ export class Workbook implements Source, Places {
 
   type(at: CellId, text: string) {
     const t = this.read(at, text)
+    if (this.lent?.(at.sheet, at.col, at.row) !== undefined) return this.setContent(at, t.content)
     this.change(() => {
       this.setContent(at, t.content)
       if (t.format && !this.look(at).n) this.setLook([at], { n: t.format })
@@ -325,7 +355,7 @@ export class Workbook implements Source, Places {
 
   // A cell's content as a person would type it again
   editText(at: CellId): string {
-    const c = this.content(at)
+    const c = this.held(at)
     if (c === undefined) return ''
     if (typeof c === 'object') return `=${shown(c.f, at.sheet, this)}`
     if (typeof c === 'boolean') return c ? 'TRUE' : 'FALSE'
@@ -348,7 +378,7 @@ export class Workbook implements Source, Places {
         const s = this.open.get(at.sheet)
         if (!s) continue
         const key = `${at.col}.${at.row}`
-        const under = { ...(s.cols.get(`${at.col}/look`) as Look | undefined), ...(s.rows.get(`${at.row}/look`) as Look | undefined) } as Record<string, unknown>
+        const under = { ...this.linked?.look(at), ...(s.cols.get(`${at.col}/look`) as Look | undefined), ...(s.rows.get(`${at.row}/look`) as Look | undefined) } as Record<string, unknown>
         const now = { ...(s.looks.get(key) as Record<string, unknown> | undefined) }
         for (const [k, v] of Object.entries(patch)) {
           if (v === undefined || v === false) {
@@ -392,6 +422,26 @@ export class Workbook implements Source, Places {
       s.layout = undefined // read anew by what else is in this change
     })
     return ids
+  }
+
+  // Puts rows or columns of these ids before place at, wherever they stood
+  // or if they were taken out
+  put(sheet: string, kind: Lanes, at: number, ids: readonly string[]) {
+    const s = this.open.get(sheet)
+    const l = this.layout(sheet)
+    if (!s || !l || l[kind].length + ids.length > limits[kind]) return
+    const places = this.room(s[kind], kind === 'rows' ? l.rowRanks : l.colRanks, Math.max(0, Math.min(at, l[kind].length)), ids.length)
+    this.change(() => {
+      ids.forEach((id, i) => {
+        s[kind].set(id, places[i])
+        if (s[kind].has(`${id}/x`)) s[kind].delete(`${id}/x`)
+      })
+      s.layout = undefined
+    })
+  }
+
+  laneGone(sheet: string, kind: Lanes, id: string): boolean {
+    return !!this.open.get(sheet)?.[kind].get(`${id}/x`)
   }
 
   // n places between two neighbours that are there now

@@ -30,6 +30,7 @@ import type { SheetController } from '../../sheets/controller.ts'
 import { show } from '../../sheets/format.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
 import { CellInput } from './CellInput.tsx'
+import { LinkedNote } from './Linked.tsx'
 import type { Colours } from './paint.ts'
 import { useShown } from './useShown.ts'
 
@@ -71,7 +72,7 @@ function Tool({ title, active, disabled, onClick, children }: { title: string; a
 }
 
 export function SheetBar({ c, onFind, more }: { c: SheetController; onFind(): void; more?: ReactNode }) {
-  useShown(c, () => [c.look, c.readOnly, c.selection.how, c.w.undo.canUndo(), c.w.undo.canRedo()])
+  useShown(c, () => [c.look, c.readOnly, c.selection.how, c.canUndo, c.canRedo])
   const [colour, setColour] = useState<{ what: 'c' | 'bg'; at: HTMLElement }>()
   const [lines, setLines] = useState<HTMLElement>()
   const [format, setFormat] = useState<HTMLElement>()
@@ -87,8 +88,8 @@ export function SheetBar({ c, onFind, more }: { c: SheetController; onFind(): vo
   const rule = <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.5 }} />
   return (
     <Stack direction="row" data-guide="sheet.toolbar" role="toolbar" aria-label="Cells" sx={{ alignItems: 'center', px: 0.5, py: 0.25, borderBottom: 1, borderColor: 'divider', flexWrap: compact ? 'nowrap' : 'wrap', overflowX: compact ? 'auto' : undefined, flexShrink: 0, '& > *': { flexShrink: 0 } }}>
-      <Tool title="Undo (Ctrl+Z)" disabled={off || !c.w.undo.canUndo()} onClick={() => c.undo()}><UndoIcon fontSize="small" /></Tool>
-      <Tool title="Redo (Ctrl+Y)" disabled={off || !c.w.undo.canRedo()} onClick={() => c.redo()}><RedoIcon fontSize="small" /></Tool>
+      <Tool title="Undo (Ctrl+Z)" disabled={off || !c.canUndo} onClick={() => c.undo()}><UndoIcon fontSize="small" /></Tool>
+      <Tool title="Redo (Ctrl+Y)" disabled={off || !c.canRedo} onClick={() => c.redo()}><RedoIcon fontSize="small" /></Tool>
       {rule}
       <Button size="small" color="inherit" disabled={off} endIcon={<ArrowDropDownIcon />} aria-haspopup="menu" aria-label="How numbers are shown" onMouseDown={(e) => e.preventDefault()} onClick={(e) => setFormat(e.currentTarget)}
         sx={{ textTransform: 'none', minWidth: 110, justifyContent: 'space-between', ...(compact ? { height: TOUCH } : {}) }}>
@@ -226,6 +227,7 @@ export function FormulaBar({ c, colours, grid }: { c: SheetController; colours: 
             return false
           }} />
       </Box>
+      {!compact && <Box sx={{ display: 'flex', flexShrink: 0, maxWidth: '45%', '&:not(:empty)': { borderLeft: 1, borderColor: 'divider' } }}><LinkedNote c={c} /></Box>}
     </Stack>
   )
 }
