@@ -144,6 +144,17 @@ func ValidAddress(a string) bool {
 	return at > 0 && at < len(a)-1 && strings.Count(a, "@") == 1 && strings.Contains(a[at+1:], ".") && !strings.ContainsAny(a, " \t\r\n<>,")
 }
 
+// CleanDomain is a sending domain as it is asked for, lowercased.
+func CleanDomain(s string) (string, error) {
+	d := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(s)), ".")
+	if len(d) > 253 || !domainName.MatchString(d) {
+		return "", connectors.Errorf(connectors.CodeInvalid, "domain is a domain like news.example.com")
+	}
+	return d, nil
+}
+
+var domainName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$`)
+
 // DomainOf is an address's domain, lowercased.
 func DomainOf(a string) string {
 	return strings.ToLower(a[strings.LastIndex(a, "@")+1:])

@@ -28,6 +28,7 @@ import (
 	"net/http/httptest"
 	"net/mail"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -51,6 +52,15 @@ type Simulator struct {
 	confirmed  bool
 	n          int
 	sns        []Notification // every notification, in order
+	tenants    map[string]*Tenant
+	sandbox    bool
+}
+
+// Tenant is a tenant of the account, which sends only from what is
+// associated with it.
+type Tenant struct {
+	Resources []string // ARNs
+	Stopped   bool
 }
 
 // Identity is a domain in the account.
@@ -63,6 +73,7 @@ type Identity struct {
 // Message is one sent message, as SES received it.
 type Message struct {
 	ID, From, To, Subject, Text, HTML, ConfigurationSet string
+	Tenant                                              string
 	ReplyTo                                             []string
 	Headers                                             map[string]string
 	Tags                                                map[string]string
@@ -89,7 +100,7 @@ func New() *Simulator {
 		panic(err)
 	}
 	s := &Simulator{Region: "us-east-1", KeyID: "AKIDSESSIM", Secret: "sessim-secret", TopicArn: "arn:aws:sns:us-east-1:123456789012:axiom-ses",
-		key: key, certPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), identities: map[string]*Identity{}}
+		key: key, certPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), identities: map[string]*Identity{}, tenants: map[string]*Tenant{}}
 	s.Server = httptest.NewTLSServer(http.HandlerFunc(s.serve))
 	return s
 }
@@ -123,7 +134,41 @@ func (s *Simulator) Verify(domain string, dkim ...string) {
 	if len(dkim) > 0 {
 		st = dkim[0]
 	}
-	s.identities[strings.ToLower(domain)] = &Identity{Verified: st == "SUCCESS", DKIM: st, Tokens: []string{"tok1" + domain[:1], "tok2" + domain[:1], "tok3" + domain[:1]}}
+	s.identities[strings.ToLower(domain)] = identity(domain, st)
+}
+
+func identity(domain, st string) *Identity {
+	return &Identity{Verified: st == "SUCCESS", DKIM: st, Tokens: []string{"tok1" + domain[:1], "tok2" + domain[:1], "tok3" + domain[:1]}}
+}
+
+// Account is the account's id, as its ARNs carry it.
+const Account = "123456789012"
+
+// Tenant gives a tenant of the account, false when there is none.
+func (s *Simulator) Tenant(name string) (Tenant, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, ok := s.tenants[name]
+	if !ok {
+		return Tenant{}, false
+	}
+	return Tenant{Resources: append([]string(nil), t.Resources...), Stopped: t.Stopped}, true
+}
+
+// Stop has SES stop a tenant's sending, as its reputation policy does.
+func (s *Simulator) Stop(name string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if t := s.tenants[name]; t != nil {
+		t.Stopped = true
+	}
+}
+
+// Sandbox puts the account in SES's sandbox, or takes it out.
+func (s *Simulator) Sandbox(in bool) {
+	s.mu.Lock()
+	s.sandbox = in
+	s.mu.Unlock()
 }
 
 // Add adds a domain still waiting for its DKIM records.
@@ -238,8 +283,12 @@ func (s *Simulator) raise(messageID, kind string, extra map[string]any) error {
 // notification is the SNS message of one SES event on a message.
 func (s *Simulator) notification(messageID, kind string, extra map[string]any) ses.SNSMessage {
 	m := s.message(messageID)
+	tags := map[string][]string{}
+	for k, v := range m.Tags {
+		tags[k] = []string{v}
+	}
 	ev := map[string]any{"eventType": kind, "mail": map[string]any{"timestamp": now(), "messageId": messageID, "source": m.From,
-		"destination": []string{m.To}, "tags": map[string][]string{"axiomKey": {m.Tags["axiomKey"]}}}}
+		"destination": []string{m.To}, "tags": tags}}
 	for k, v := range extra {
 		ev[k] = v
 	}
@@ -320,7 +369,7 @@ func (s *Simulator) serve(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	switch {
 	case r.Method == "GET" && r.URL.Path == "/v2/email/account":
-		reply(w, map[string]any{"SendingEnabled": true, "ProductionAccessEnabled": true, "SendQuota": map[string]any{"Max24HourSend": 50000, "MaxSendRate": 14}})
+		reply(w, map[string]any{"SendingEnabled": true, "ProductionAccessEnabled": !s.sandbox, "SendQuota": map[string]any{"Max24HourSend": 50000, "MaxSendRate": 14}})
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/v2/email/identities/"):
 		d := strings.ToLower(strings.TrimPrefix(r.URL.Path, "/v2/email/identities/"))
 		id, ok := s.identities[d]
@@ -332,6 +381,69 @@ func (s *Simulator) serve(w http.ResponseWriter, r *http.Request) {
 			"DkimAttributes": map[string]any{"SigningEnabled": true, "Status": id.DKIM, "Tokens": id.Tokens, "SigningAttributesOrigin": "AWS_SES"}})
 	case r.Method == "POST" && r.URL.Path == "/v2/email/outbound-emails":
 		s.send(w, body)
+	case r.Method == "POST" && r.URL.Path == "/v2/email/identities":
+		var in struct{ EmailIdentity string }
+		_ = json.Unmarshal(body, &in)
+		d := strings.ToLower(in.EmailIdentity)
+		if _, ok := s.identities[d]; ok {
+			fail(w, 400, "AlreadyExistsException", "Email identity "+d+" already exist.")
+			return
+		}
+		s.identities[d] = identity(d, "PENDING")
+		reply(w, map[string]any{"IdentityType": "DOMAIN", "VerifiedForSendingStatus": false})
+	case r.Method == "DELETE" && strings.HasPrefix(r.URL.Path, "/v2/email/identities/"):
+		delete(s.identities, strings.ToLower(strings.TrimPrefix(r.URL.Path, "/v2/email/identities/")))
+		reply(w, map[string]any{})
+	case strings.HasPrefix(r.URL.Path, "/v2/email/tenants"), strings.HasPrefix(r.URL.Path, "/v2/email/reputation/"):
+		s.tenant(w, r, body)
+	default:
+		fail(w, 404, "NotFoundException", "no route "+r.Method+" "+r.URL.Path)
+	}
+}
+
+func (s *Simulator) tenantARN(name string) string {
+	return "arn:aws:ses:" + s.Region + ":" + Account + ":tenant/" + name + "/tn-" + name
+}
+
+// tenant answers the calls about the account's tenants.
+func (s *Simulator) tenant(w http.ResponseWriter, r *http.Request, body []byte) {
+	var in struct{ TenantName, ResourceArn, SendingStatus string }
+	_ = json.Unmarshal(body, &in)
+	if name, ok := strings.CutPrefix(r.URL.Path, "/v2/email/reputation/entities/RESOURCE/"); ok && r.Method == "PUT" {
+		for n, t := range s.tenants {
+			if s.tenantARN(n)+"/customer-managed-status" == name {
+				t.Stopped = in.SendingStatus == "DISABLED"
+				reply(w, map[string]any{})
+				return
+			}
+		}
+		fail(w, 404, "NotFoundException", "no entity "+name)
+		return
+	}
+	t, ok := s.tenants[in.TenantName]
+	about := func() map[string]any {
+		return map[string]any{"TenantName": in.TenantName, "TenantId": "tn-" + in.TenantName, "TenantArn": s.tenantARN(in.TenantName), "SendingStatus": map[bool]string{true: "DISABLED", false: "ENABLED"}[s.tenants[in.TenantName].Stopped]}
+	}
+	switch {
+	case r.Method != "POST":
+		fail(w, 404, "NotFoundException", "no route "+r.Method+" "+r.URL.Path)
+	case r.URL.Path == "/v2/email/tenants" && ok:
+		fail(w, 400, "AlreadyExistsException", "Tenant "+in.TenantName+" already exists")
+	case r.URL.Path == "/v2/email/tenants":
+		s.tenants[in.TenantName] = &Tenant{}
+		reply(w, about())
+	case !ok:
+		fail(w, 404, "NotFoundException", "Tenant "+in.TenantName+" does not exist")
+	case r.URL.Path == "/v2/email/tenants/get":
+		reply(w, map[string]any{"Tenant": about()})
+	case r.URL.Path == "/v2/email/tenants/resources" && slices.Contains(t.Resources, in.ResourceArn):
+		fail(w, 400, "AlreadyExistsException", "The resource is already associated")
+	case r.URL.Path == "/v2/email/tenants/resources":
+		t.Resources = append(t.Resources, in.ResourceArn)
+		reply(w, map[string]any{})
+	case r.URL.Path == "/v2/email/tenants/resources/delete":
+		t.Resources = slices.DeleteFunc(t.Resources, func(a string) bool { return a == in.ResourceArn })
+		reply(w, map[string]any{})
 	default:
 		fail(w, 404, "NotFoundException", "no route "+r.Method+" "+r.URL.Path)
 	}
@@ -352,7 +464,8 @@ type outbound struct {
 			Headers []struct{ Name, Value string }
 		}
 	}
-	EmailTags []struct{ Name, Value string }
+	EmailTags  []struct{ Name, Value string }
+	TenantName string
 }
 
 func (s *Simulator) send(w http.ResponseWriter, body []byte) {
@@ -387,7 +500,22 @@ func (s *Simulator) send(w http.ResponseWriter, body []byte) {
 		fail(w, 400, "BadRequestException", "Illegal address")
 		return
 	}
-	m := &Message{ID: s.id("0100018c"), From: from.Address, To: strings.ToLower(to.Address), Subject: in.Content.Simple.Subject.Data,
+	if in.TenantName != "" {
+		t, ok := s.tenants[in.TenantName]
+		arn := "arn:aws:ses:" + s.Region + ":" + Account + ":"
+		switch {
+		case !ok:
+			fail(w, 404, "NotFoundException", "Tenant "+in.TenantName+" does not exist")
+			return
+		case !slices.Contains(t.Resources, arn+"identity/"+domain) || !slices.Contains(t.Resources, arn+"configuration-set/"+in.ConfigurationSetName):
+			fail(w, 403, "AccessDeniedException", "The tenant is not associated with what it sends from")
+			return
+		case t.Stopped:
+			fail(w, 400, "MessageRejected", "Sending disabled for "+s.tenantARN(in.TenantName))
+			return
+		}
+	}
+	m := &Message{ID: s.id("0100018c"), Tenant: in.TenantName, From: from.Address, To: strings.ToLower(to.Address), Subject: in.Content.Simple.Subject.Data,
 		ReplyTo: in.ReplyToAddresses, ConfigurationSet: in.ConfigurationSetName, Headers: map[string]string{}, Tags: map[string]string{}}
 	if b := in.Content.Simple.Body.Text; b != nil {
 		m.Text = b.Data

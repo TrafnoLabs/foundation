@@ -28,6 +28,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/nats-io/nats.go/jetstream"
@@ -108,7 +109,7 @@ type Deps struct {
 	// such as text to embed, is done.
 	Given func(tenant uint64)
 	// Counts tells this process's queries what was used, one watch for all.
-	Counts *Counts
+	Counts *keywatch.Watch
 	Now    func() time.Time
 }
 

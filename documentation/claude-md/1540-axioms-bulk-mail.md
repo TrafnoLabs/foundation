@@ -1,0 +1,2 @@
+
+**Axiom's own bulk mail** (forge 62c-3, `documentation/BulkMail.md` › *Axiom's own bulk mail*): marketing email of tenants without a provider goes out through the deployment's one Amazon SES account only as the connection type `mail.shared`, which holds each tenant to its proven domains, its monthly limit and its pause; never send through the root tenant's `mail.ses` connection yourself, and never let cold outreach use it. What limits a connection beyond its tenant's settings is a `pace.Left`.

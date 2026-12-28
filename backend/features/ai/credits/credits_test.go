@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/domains/domainstest"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/SgtFlame/foundation/backend/features/usage"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -97,7 +98,7 @@ func newFixture(t *testing.T) *fixture {
 		{ID: "unpriced", Provider: "openai", Model: "unpriced", Kind: "chat"},
 		{ID: "ours", Provider: "local", Model: "ours", Kind: "chat"},
 	}}
-	f.d = credits.Deps{Records: base.Domains.Records, Counts: &credits.Counts{}, Now: func() time.Time { return f.At },
+	f.d = credits.Deps{Records: base.Domains.Records, Counts: &keywatch.Watch{}, Now: func() time.Time { return f.At },
 		JetStream: func(context.Context) (jetstream.JetStream, error) { return base.Server.JS(), nil },
 		Models:    func(context.Context) (aisettings.Models, error) { return catalog, nil },
 		Providers: func(_ context.Context, p features.Principal) (aisettings.Providers, error) {

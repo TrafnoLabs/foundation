@@ -1,6 +1,6 @@
 # Bulk email
 
-Sending marketing email and newsletters through a bulk provider account the tenant owns, for the go-to-market app's sends (forge iteration 62c).
+Sending marketing email and newsletters through a bulk provider account the tenant owns, or through Axiom's own ([below](#axioms-own-bulk-mail-forge-62c-3)), for the go-to-market app's sends (forge iteration 62c).
 
 ## Built in forge 62c-1a
 
@@ -71,3 +71,33 @@ Wired from `features/wiring/mailbulk.go`. Tests: `go test ./features/mailbulk/..
 **Email designs** (`features/text/emailhtml`): `emailhtml.Render(Design, Options)` draws a design (`blocks` in order, a `theme`, a `preheader` and a `title`) as the HTML mail clients show, tables with inline CSS that Outlook's Word engine and Gmail keep, with a hidden preheader, and a plain-text twin. Blocks are `header` (logo, title, a line), `text` (a small Markdown: paragraphs, `#` and `##` headings, `-` lists, bold, italics, links), `image` (src, alt, href, width), `button` (a bulletproof table cell behind a padded link), `columns` (two or three, of text, image, button, divider or spacer blocks, stacked on a phone by a media query), `divider`, `spacer`, `offer` (image, title, text, a coupon `code`, a button) and `footer`. Every email ends with a footer holding the merge fields `{{postalAddress}}` and an unsubscribe link to `{{preferences}}`; Render adds one when the design has none (`Options.NoFooter` only for a partial preview). Merge fields are kept for the send's merge, which escapes their values; all else is escaped here; a link must be `http(s)`, `mailto:` or a lone merge field and an image `http(s)` or a merge field, and theme colours `#rgb`/`#rrggbb`, else Render leaves them out and names them in `problems` (`blocks[2].href`). It never fails. Golden fixtures in `emailhtml/testdata` (`go test ./features/text/emailhtml -update` after a deliberate change), each checked for scripts, event attributes and unsafe addresses.
 
 **Render email HTML** (`email.render`, in `textnodes.Contribute`, pure, every kind): pins `blocks`, `theme`, `preheader`, `title`; outputs `html`, `text`, `links`, `problems`, `ok`.
+
+## Axiom's own bulk mail (forge 62c-3)
+
+A deployment may hold one Amazon SES account and let tenants send their marketing email through it, without an account or keys of their own (`features/mailbulk/shared`, wired by `wiring/bulkmail.go`). A tenant's own provider goes on working beside it.
+
+| Piece | What it is |
+|---|---|
+| The account | A `mail.ses` connection of the root tenant (*Infrastructure*), owned by the tenant; the first usable one by name. Its keys never leave the server |
+| `mail.shared` | The connection type a tenant picks, *Axiom's servers*: `mail.bulk@1` with no settings. It passes `mailbulk/contracttest` over the SES simulator |
+| `infraBulkMail` | A tenant's record in the root tenant: `access` (`plan`, `yes`, `no`), its own `monthly` limit or none, the token that proves its domains, domains `asked` for, and whether it is `paused`, by whom and why. The record *everyone* holds the limit for all |
+| `infraBulkDomain` | Whose a domain is |
+| `mailbulk_shared_3` | A KV bucket in the root tenant's JetStream: what each tenant sent and what came back, by UTC day, changed by compare-and-set |
+
+**Who may use it**: a tenant whose plan has the `freelance` bundle (`wiring.AppIncluded`, so a subscription that stopped ends it), unless a super administrator said *yes* or *no* for it.
+
+**Whose a domain is**: `identity.status` adds the domain to the account and answers with SES's DKIM records and a TXT record, `_axiom.<domain>` = `axiom=<the tenant's token>`. Only once that record is published is the domain the tenant's, and nobody else on the server can send from it. A domain whose mail Axiom keeps for the tenant (23k) needs no such record, and has all of its records published by `domains.SetNeeds`. A domain passes to another tenant when the new one's token is published and the former's is gone. A tenant has at most ten domains it asked for and did not prove.
+
+**Kept apart at Amazon**: each tenant is an SES *tenant* `t<id>` with the *Standard* reputation policy, associated with its domains and the configuration set, and every message names it. So Amazon can stop one customer without stopping the account.
+
+**The monthly limit** counts accepted emails in a calendar month (UTC). A batch reserves what it needs before it is sent and gives back what was refused, so several processes never pass the limit together. Recipients past it are `deferred`, and *Send allowance* (`pace.Left`) grants nothing until the first of the next month, so a campaign goes on then by itself. `DefaultMonthly` is 10,000 until a super administrator sets another.
+
+**Bounces and complaints**: SES tells an SNS topic, which posts to `/hooks/bulk-mail` (outside `/api/v1`, verified as the `sns` scheme is). A notice reaches the tenant's connection by the message's tags, as an event of its own. Axiom pauses a tenant when, in the last seven days, at least 5 permanent bounces make 5% or at least 3 complaints make 0.1% of what it sent, and tells its Owners. Amazon stopping a tenant pauses it too. Only a super administrator resumes one, after which the week is judged afresh; when Amazon stopped it, it is asked first and may refuse.
+
+**Refused**: a send to more than one person without `List-Unsubscribe` on each, a domain that is not proven, a paused tenant, and more than one recipient while Amazon has not approved the account (the sandbox).
+
+**Reading and changing it**: `bulkMail.mine` is a live query for a tenant's people (`{allowed, ready, monthly, used, left, resetsAt, paused, pausedWhy, domains}`). `bulkMail.tenants` is one for who holds `bulkMail.manage` on `app` (super administrators), who also have the calls and tools `bulkMail.show`, `change`, `pause`, `resume` and `removeDomain`. In the browser: Administration › Tenants › a tenant › *Bulk mail* (`editors/tenants/BulkMailTab.tsx`, `services/BulkMail.ts`). Use is counted in Usage as `bulk-mail`.
+
+`live/keywatch` is the watch of one KV bucket that all of a process's queries share.
+
+Tests: `go test ./features/mailbulk/shared ./features/mailbulk/ses ./features/mailbulk/pace` (two tenants with one account, a domain proven, taken and passed on, the limit across the month's end, a week's bounces, Amazon's stop, the suite). Cold outreach never goes this way: sequences send from a person's own mailbox. Setting the account up is Forge's `scripts/bulk-mail-setup.sh` (forge `Deployment.md` › *Bulk mail*).
