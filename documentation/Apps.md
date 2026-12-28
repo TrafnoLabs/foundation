@@ -947,6 +947,7 @@ A tenant may change a packaged application as it likes and still take each relea
 - With a clash nobody chose in, it stops before anything is touched (`updates.ErrClashes`). An update is taken or left whole.
 - With `reset`, everything is the package's, and what the tenant had stays in the application's history.
 - The package's parts are worked out by the commands seeding sends, in a dry run over what the tenant last took (`catalog.Package.Shipped`), so they are exactly what an untouched tenant would have.
+- What comes with an application but is none of its parts follows it in `catalog.Package.Took` (forge 97b-1), run as the server each time the tenant's copy has come to the package, installed anew or merged. It must be safe to run again: an update it fails in is made again. Forge brings an application's requirement boards this way.
 
 **The catalog** (`appcatalogservice`): `ReviewUpdate` (`POST /apps/catalog/review-update {app, tenantId}`) answers the application's review and one for each library under it that the tenant changed. `Install` with `update` takes `picks` (`{app, type, id, path, yours}`) and `reset`, and refuses with 409 `update_clashes`, naming the first, while something is to be chosen.
 - *Administration › Tenants › Applications* shows it: *Update* lists *Yours, kept* and *New in this version* and asks which stays where both changed one thing; *Reset to Axiom's version…* (⋮) says what goes.
