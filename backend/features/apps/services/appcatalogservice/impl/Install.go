@@ -66,17 +66,22 @@ func libraries(app string, find func(string) (catalog.Package, bool)) []string {
 
 // behind tells which of the tenant's copies are of older definitions than
 // the deployment's packages; one whose digest was never recorded is not.
-func (s *service) behind(ctx context.Context, tenant uint64, find func(string) (catalog.Package, bool)) (func(string) bool, error) {
+// The second tells it of a library under an application, where one never
+// recorded is: a server's start puts libraries into a tenant without
+// recording them, so which release's they are is not known, and taking an
+// unchanged one again changes nothing (forge 97a-1).
+func (s *service) behind(ctx context.Context, tenant uint64, find func(string) (catalog.Package, bool)) (app, library func(string) bool, err error) {
 	var copies []catalog.Copy
 	if err := s.db.WithContext(ctx).Where("tenant_id = ?", tenant).Find(&copies).Error; err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	old := map[string]bool{}
+	old, known := map[string]bool{}, map[string]bool{}
 	for _, c := range copies {
 		p, ok := find(c.AppID)
 		old[c.AppID] = ok && c.Digest != "" && c.Digest != p.Digest
+		known[c.AppID] = c.Digest != ""
 	}
-	return func(id string) bool { return old[id] }, nil
+	return func(id string) bool { return old[id] }, func(id string) bool { return old[id] || !known[id] }, nil
 }
 
 // Install installs or updates an application in a tenant.
@@ -159,7 +164,7 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 // them are updates.
 func (s *service) order(ctx context.Context, tenant uint64, app string, update bool, all map[string]apps.Install) ([]string, map[string]bool, error) {
 	find := func(id string) (catalog.Package, bool) { return catalog.Find(s.deps().Registry, id) }
-	behind, err := s.behind(ctx, tenant, find)
+	_, behind, err := s.behind(ctx, tenant, find)
 	if err != nil {
 		return nil, nil, err
 	}

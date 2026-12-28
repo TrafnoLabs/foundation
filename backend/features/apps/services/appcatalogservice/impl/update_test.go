@@ -91,6 +91,23 @@ func TestUpdateBringsLibraries(t *testing.T) {
 	}
 	install("sales", true, "base", "crm", "sales")
 	install("people", true, "people")
+
+	// A library the server's start put in has no recorded digest: it is
+	// taken with the application over it, once (forge 97a-1)
+	start()
+	if err := gdb.Where("app_id = ?", "tasks").Delete(&catalog.Copy{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if w := waiting(); !slices.Contains(w, "board") || slices.Contains(w, "tasks") {
+		t.Fatalf("over a library of unknown age, updates wait for %v", w)
+	}
+	got = nil
+	if r := s.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: "board", TenantID: 10, Update: true}); r.Common.Code >= 300 || !slices.Equal(got, []string{"tasks", "board"}) {
+		t.Fatalf("board put in %v: %+v", got, r.Common)
+	}
+	if w := waiting(); slices.Contains(w, "board") {
+		t.Fatalf("board still waits: %v", w)
+	}
 	if err := gdb.Create(&catalog.Offer{AppID: "shop", Audience: catalog.OfferAll}).Error; err != nil {
 		t.Fatal(err)
 	}

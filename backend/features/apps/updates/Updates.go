@@ -159,7 +159,7 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 				what = "all of it"
 			}
 			out.Clashes = append(out.Clashes, Clash{App: p.App, Type: m.Type, ID: m.ID, Path: c.Path, Part: name, What: what,
-				Before: side(c, "base", c.Base), Yours: side(c, "ours", c.Ours), Theirs: side(c, "theirs", c.Theirs)})
+				Before: side(c, "base", c.Base, c.Theirs), Yours: side(c, "ours", c.Ours, c.Base), Theirs: side(c, "theirs", c.Theirs, c.Base)})
 		}
 		if g := group(m.Type, m.ID, m.Changes, now[k].Value, shipped[k]); len(g.Lines) > 0 {
 			out.New = append(out.New, g)
@@ -168,11 +168,11 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 	return out, nil
 }
 
-// side is one side of a clash in words.
-func side(c diff.Conflict, name string, v any) string {
+// side is one side of a clash in words, beside the one it is compared with.
+func side(c diff.Conflict, name string, v, other any) string {
 	switch {
 	case !slices.Contains(c.Absent, name):
-		return diff.Value(v)
+		return diff.ValueBeside(v, other)
 	case slices.Contains(c.Absent, "base"):
 		return "nothing"
 	}

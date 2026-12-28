@@ -193,6 +193,19 @@ func Value(v any) string {
 		return quote(cut(x))
 	case float64, json.Number, int:
 		return fmt.Sprint(x)
+	case []any: // a list of words, such as the applications it needs
+		var words []string
+		for _, w := range x {
+			if s, ok := w.(string); ok && s != "" {
+				words = append(words, s)
+			}
+		}
+		if len(words) == len(x) {
+			if len(words) == 0 {
+				return "nothing"
+			}
+			return cut(strings.Join(words, ", "))
+		}
 	case map[string]any:
 		for _, k := range []string{"title", "name", "text", "label"} {
 			if s, ok := x[k].(string); ok && s != "" {
@@ -209,9 +222,35 @@ func Value(v any) string {
 	return cut(string(raw))
 }
 
+// ValueBeside is v as a person reads it beside what it is compared with: a
+// long text begins shortly before it differs, so that both do not read the
+// same.
+func ValueBeside(v, other any) string {
+	s, ok := v.(string)
+	o, both := other.(string)
+	a, b := []rune(s), []rune(o)
+	if !ok || !both || s == o || len(a) <= shown && len(b) <= shown {
+		return Value(v)
+	}
+	at := 0
+	for at < len(a) && at < len(b) && a[at] == b[at] {
+		at++
+	}
+	if at < shown/2 || at == len(a) {
+		return Value(v)
+	}
+	from := at - shown/4
+	for from < at && a[from-1] != ' ' {
+		from++
+	}
+	return quote("…" + cut(string(a[from:])))
+}
+
+const shown = 120 // the most of a text that is shown, in characters
+
 func cut(s string) string {
-	if r := []rune(s); len(r) > 120 {
-		return string(r[:120]) + "…"
+	if r := []rune(s); len(r) > shown {
+		return string(r[:shown]) + "…"
 	}
 	return s
 }
@@ -242,5 +281,5 @@ func Say(typ, id string, c Change) string {
 	case Moved:
 		return where + " moved"
 	}
-	return fmt.Sprintf("%s: %s, was %s", where, Value(c.After), Value(c.Before))
+	return fmt.Sprintf("%s: %s, was %s", where, ValueBeside(c.After, c.Before), ValueBeside(c.Before, c.After))
 }
