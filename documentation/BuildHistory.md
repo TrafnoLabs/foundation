@@ -2955,3 +2955,7 @@ A change made on an app branch is done again on a newer version, or what no long
 ### Forge 84b-1
 
 One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md)): PDFium as WebAssembly (`go-pdfium` v1.22.0 on `wazero` v1.12.0) in a child process, used by receipts, Forge's mail attachments and `parseservice.ParsePDF`/`DrawPDF`; `ledongthuc/pdf` is gone. A program that reads PDFs calls `pdfread.ChildRequested` first in `main`, and a test that does calls it in `TestMain`. Never open a PDF with another library, and never in the server's own process.
+
+### Forge 97c-1
+
+*Change this app*: a page says where each of its nodes came from, to people who may change the app and only while they ask, and a press on a thing is told to whatever stands beside the app instead of doing what it does (2026-12-28; `ServerUI.md` › *Built in forge 97c-1*). A new way of drawing nodes (a primitive that draws its children somewhere else, a portal) should be tried with it: the place of an element is found through React's fragments, so a child drawn elsewhere is still found, but an element drawn outside React is not.
