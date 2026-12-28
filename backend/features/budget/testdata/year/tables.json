@@ -1,0 +1,2699 @@
+{
+ "plan": {
+  "title": "Plan, January 2027 to December 2027",
+  "columns": [
+   {
+    "id": "name",
+    "name": "Name",
+    "type": "text",
+    "editable": true,
+    "width": 170
+   },
+   {
+    "id": "every",
+    "name": "Every month",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 110
+   },
+   {
+    "id": "m2027-01",
+    "name": "January",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-02",
+    "name": "February",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-03",
+    "name": "March",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-04",
+    "name": "April",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-05",
+    "name": "May",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-06",
+    "name": "June",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-07",
+    "name": "July",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-08",
+    "name": "August",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-09",
+    "name": "September",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-10",
+    "name": "October",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-11",
+    "name": "November",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "m2027-12",
+    "name": "December",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   }
+  ],
+  "rows": [
+   {
+    "id": "job",
+    "cells": {
+     "every": {
+      "v": "5846.13",
+      "k": "fixed",
+      "note": "On average; each paycheck is a row of Paydays"
+     },
+     "m2027-01": {
+      "v": "7718.72",
+      "k": "fixed"
+     },
+     "m2027-02": {
+      "v": "5495.96",
+      "k": "fixed"
+     },
+     "m2027-03": {
+      "v": "5722.36",
+      "k": "fixed"
+     },
+     "m2027-04": {
+      "v": "5495.96",
+      "k": "fixed"
+     },
+     "m2027-05": {
+      "v": "5495.96",
+      "k": "fixed"
+     },
+     "m2027-06": {
+      "v": "5088.45",
+      "k": "fixed"
+     },
+     "m2027-07": {
+      "v": "7954.16",
+      "k": "fixed"
+     },
+     "m2027-08": {
+      "v": "4847.99",
+      "k": "fixed"
+     },
+     "m2027-09": {
+      "v": "5206.18",
+      "k": "fixed"
+     },
+     "m2027-10": {
+      "v": "5495.96",
+      "k": "fixed"
+     },
+     "m2027-11": {
+      "v": "5495.96",
+      "k": "fixed"
+     },
+     "m2027-12": {
+      "v": "8008.50",
+      "k": "fixed"
+     },
+     "name": {
+      "v": "Maple Street Studio",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "lessons",
+    "cells": {
+     "every": {
+      "v": "307.83",
+      "k": "fixed",
+      "note": "On average; each paycheck is a row of Paydays"
+     },
+     "m2027-01": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-02": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-03": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-04": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-05": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-06": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-07": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-08": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-09": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-10": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-11": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "m2027-12": {
+      "v": "307.83",
+      "k": "fixed"
+     },
+     "name": {
+      "v": "Piano lessons",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "refund",
+    "cells": {
+     "every": {
+      "v": null,
+      "k": "fixed",
+      "note": "Once"
+     },
+     "m2027-01": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-02": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-03": {
+      "v": "1183.42",
+      "k": "fixed"
+     },
+     "m2027-04": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-05": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-06": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-07": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-08": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-09": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-10": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-11": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "m2027-12": {
+      "v": "0.00",
+      "k": "fixed"
+     },
+     "name": {
+      "v": "Tax refund",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "rent",
+    "cells": {
+     "every": {
+      "v": "1385.00",
+      "k": "typed"
+     },
+     "m2027-01": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "1385.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Rent",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "net",
+    "cells": {
+     "every": {
+      "v": "64.99",
+      "k": "typed"
+     },
+     "m2027-01": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "0.00",
+      "k": "changed",
+      "base": "64.99"
+     },
+     "m2027-05": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "64.99",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Internet",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "power",
+    "cells": {
+     "every": {
+      "v": "59.20",
+      "k": "fixed",
+      "note": "118.40 every two months"
+     },
+     "m2027-01": {
+      "v": "118.40",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "118.40",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "118.40",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "163.91",
+      "k": "changed",
+      "base": "118.40"
+     },
+     "m2027-08": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "118.40",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "118.40",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "City Power",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "car",
+    "cells": {
+     "every": {
+      "v": "228.66",
+      "k": "fixed",
+      "note": "211.07 every four weeks"
+     },
+     "m2027-01": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "422.14",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "211.07",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Car payment",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "insurance",
+    "cells": {
+     "every": {
+      "v": "104.13",
+      "k": "fixed",
+      "note": "1249.60 every year"
+     },
+     "m2027-01": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "1249.60",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "25.00",
+      "k": "changed",
+      "base": "0.00"
+     },
+     "m2027-10": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Car insurance",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "food",
+    "cells": {
+     "every": {
+      "v": "520.00",
+      "k": "typed"
+     },
+     "m2027-01": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "347.77",
+      "k": "changed",
+      "base": "520.00",
+      "note": "Away for ten days"
+     },
+     "m2027-07": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "520.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Groceries",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "gym",
+    "cells": {
+     "every": {
+      "v": "39.50",
+      "k": "typed"
+     },
+     "m2027-01": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "39.50",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Gym",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "trip",
+    "cells": {
+     "every": {
+      "v": null,
+      "k": "fixed",
+      "note": "1475.25 once"
+     },
+     "m2027-01": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "1475.25",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "0.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "A trip in June",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "aside",
+    "cells": {
+     "every": {
+      "v": "216.67",
+      "k": "fixed",
+      "note": "100.00 every two weeks"
+     },
+     "m2027-01": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "300.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "300.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Rainy days",
+      "k": "typed"
+     }
+    }
+   },
+   {
+    "id": "_new",
+    "kind": "new",
+    "needs": [
+     "name",
+     "every"
+    ],
+    "cells": {}
+   },
+   {
+    "id": "_in",
+    "kind": "total",
+    "cells": {
+     "m2027-01": {
+      "v": "8026.55",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "5803.79",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "7213.61",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "5803.79",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "5803.79",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "5396.28",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "8261.99",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "5155.82",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "5514.01",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "5803.79",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "5803.79",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "8316.33",
+      "k": "worked"
+     },
+     "name": {
+      "v": "In"
+     }
+    }
+   },
+   {
+    "id": "_out",
+    "kind": "total",
+    "cells": {
+     "m2027-01": {
+      "v": "2338.96",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "2220.56",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "3799.63",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "2155.57",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "2338.96",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "3523.58",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "2384.47",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "2220.56",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "2324.46",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "2181.06",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "2299.46",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "2181.06",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Out"
+     }
+    }
+   },
+   {
+    "id": "_saved",
+    "kind": "total",
+    "cells": {
+     "m2027-01": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "300.00",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "300.00",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "200.00",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Put aside"
+     }
+    }
+   },
+   {
+    "id": "_left",
+    "kind": "total",
+    "cells": {
+     "m2027-01": {
+      "v": "5487.59",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "3383.23",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "3213.98",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "3348.22",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "3264.83",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "1672.70",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "5677.52",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "2735.26",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "2989.55",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "3322.73",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "3304.33",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "5935.27",
+      "k": "worked"
+     },
+     "name": {
+      "v": "Left"
+     }
+    }
+   },
+   {
+    "id": "_balance",
+    "kind": "total",
+    "cells": {
+     "m2027-01": {
+      "v": "9697.94",
+      "k": "worked"
+     },
+     "m2027-02": {
+      "v": "13081.17",
+      "k": "worked"
+     },
+     "m2027-03": {
+      "v": "16295.15",
+      "k": "worked"
+     },
+     "m2027-04": {
+      "v": "19643.37",
+      "k": "worked"
+     },
+     "m2027-05": {
+      "v": "22908.20",
+      "k": "worked"
+     },
+     "m2027-06": {
+      "v": "24580.90",
+      "k": "worked"
+     },
+     "m2027-07": {
+      "v": "30258.42",
+      "k": "worked"
+     },
+     "m2027-08": {
+      "v": "32993.68",
+      "k": "worked"
+     },
+     "m2027-09": {
+      "v": "35983.23",
+      "k": "worked"
+     },
+     "m2027-10": {
+      "v": "39305.96",
+      "k": "worked"
+     },
+     "m2027-11": {
+      "v": "42610.29",
+      "k": "worked"
+     },
+     "m2027-12": {
+      "v": "48545.56",
+      "k": "worked"
+     },
+     "name": {
+      "v": "In the account at month's end"
+     }
+    }
+   }
+  ],
+  "removes": true
+ },
+ "paydays": {
+  "title": "Paydays",
+  "columns": [
+   {
+    "id": "name",
+    "name": "Paycheck",
+    "type": "text",
+    "width": 150
+   },
+   {
+    "id": "day",
+    "name": "Payday",
+    "type": "date",
+    "format": "mmm d, yyyy",
+    "width": 110
+   },
+   {
+    "id": "usual",
+    "name": "Usual hours",
+    "type": "number",
+    "format": "0.##",
+    "width": 95
+   },
+   {
+    "id": "off",
+    "name": "Hours off",
+    "type": "number",
+    "format": "0.##",
+    "width": 85
+   },
+   {
+    "id": "hours",
+    "name": "Hours",
+    "type": "number",
+    "format": "0.##",
+    "editable": true,
+    "width": 75
+   },
+   {
+    "id": "gross",
+    "name": "Before",
+    "type": "number",
+    "format": "#,##0.00",
+    "width": 100
+   },
+   {
+    "id": "kept",
+    "name": "Kept back",
+    "type": "number",
+    "format": "#,##0.00",
+    "width": 100
+   },
+   {
+    "id": "amount",
+    "name": "Arrives",
+    "type": "number",
+    "format": "#,##0.00",
+    "editable": true,
+    "width": 100
+   },
+   {
+    "id": "came",
+    "name": "Came",
+    "type": "number",
+    "format": "#,##0.00",
+    "width": 100
+   }
+  ],
+  "rows": [
+   {
+    "id": "job_2026-12-14",
+    "name": "Maple Street Studio 2027-01-01",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-01-01"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2026-12-28",
+    "name": "Maple Street Studio 2027-01-15",
+    "cells": {
+     "amount": {
+      "v": "2512.54",
+      "k": "worked",
+      "note": "77 h, less 6.5 h for a day off, 70.5 h × $47.35 = $3,338.18; 23.5% and $41.17 kept back = $2,512.54"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-01-15"
+     },
+     "gross": {
+      "v": "3338.18"
+     },
+     "hours": {
+      "v": "70.5",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "825.64"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "6.5"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-01-11",
+    "name": "Maple Street Studio 2027-01-29",
+    "cells": {
+     "amount": {
+      "v": "2458.20",
+      "k": "worked",
+      "note": "77 h, less 8 h for a day off, 69 h × $47.35 = $3,267.15; 23.5% and $41.17 kept back = $2,458.20"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-01-29"
+     },
+     "gross": {
+      "v": "3267.15"
+     },
+     "hours": {
+      "v": "69",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "808.95"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "8"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-01-01",
+    "name": "Piano lessons 2027-01-29",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-01-29"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-01-25",
+    "name": "Maple Street Studio 2027-02-12",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-02-12"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-02-08",
+    "name": "Maple Street Studio 2027-02-26",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-02-26"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-02-01",
+    "name": "Piano lessons 2027-02-26",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-02-26"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-02-22",
+    "name": "Maple Street Studio 2027-03-12",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-03-12"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "refund_2027-03-19",
+    "name": "Tax refund 2027-03-19",
+    "cells": {
+     "amount": {
+      "v": "1183.42",
+      "k": "worked",
+      "note": "$1,183.42"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-03-19"
+     },
+     "gross": {
+      "v": "1183.42"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "0.00"
+     },
+     "name": {
+      "v": "Tax refund"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-03-08",
+    "name": "Maple Street Studio 2027-03-26",
+    "cells": {
+     "amount": {
+      "v": "2974.38",
+      "k": "worked",
+      "note": "83.25 h typed in (usually 77 h) × $47.35 = $3,941.89; 23.5% and $41.17 kept back = $2,974.38"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-03-26"
+     },
+     "gross": {
+      "v": "3941.89"
+     },
+     "hours": {
+      "v": "83.25",
+      "k": "changed",
+      "base": "77",
+      "note": "Six hours more"
+     },
+     "kept": {
+      "v": "967.51"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-03-01",
+    "name": "Piano lessons 2027-03-31",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-03-31"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-03-22",
+    "name": "Maple Street Studio 2027-04-09",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-04-09"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-04-05",
+    "name": "Maple Street Studio 2027-04-23",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-04-23"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-04-01",
+    "name": "Piano lessons 2027-04-30",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-04-30"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-04-19",
+    "name": "Maple Street Studio 2027-05-07",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-05-07"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-05-03",
+    "name": "Maple Street Studio 2027-05-21",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-05-21"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-05-01",
+    "name": "Piano lessons 2027-05-31",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-05-31"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-05-17",
+    "name": "Maple Street Studio 2027-06-04",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-06-04"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-05-31",
+    "name": "Maple Street Studio 2027-06-18",
+    "cells": {
+     "amount": {
+      "v": "2340.47",
+      "k": "worked",
+      "note": "77 h, less 11.25 h for 2 days off, 65.75 h × $47.35 = $3,113.26; 23.5% and $41.17 kept back = $2,340.47"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-06-18"
+     },
+     "gross": {
+      "v": "3113.26"
+     },
+     "hours": {
+      "v": "65.75",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "772.79"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "11.25"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-06-01",
+    "name": "Piano lessons 2027-06-30",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-06-30"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-06-14",
+    "name": "Maple Street Studio 2027-07-02",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-07-02"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-06-28",
+    "name": "Maple Street Studio 2027-07-16",
+    "cells": {
+     "amount": {
+      "v": "2458.20",
+      "k": "worked",
+      "note": "77 h, less 8 h for a day off, 69 h × $47.35 = $3,267.15; 23.5% and $41.17 kept back = $2,458.20"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-07-16"
+     },
+     "gross": {
+      "v": "3267.15"
+     },
+     "hours": {
+      "v": "69",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "808.95"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "8"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-07-12",
+    "name": "Maple Street Studio 2027-07-30",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-07-30"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-07-01",
+    "name": "Piano lessons 2027-07-30",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-07-30"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-07-26",
+    "name": "Maple Street Studio 2027-08-13",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-08-13"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-08-09",
+    "name": "Maple Street Studio 2027-08-27",
+    "cells": {
+     "amount": {
+      "v": "2100.01",
+      "k": "changed",
+      "base": "2747.98",
+      "note": "A week away"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-08-27"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-08-01",
+    "name": "Piano lessons 2027-08-31",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-08-31"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-08-23",
+    "name": "Maple Street Studio 2027-09-10",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-09-10"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-09-06",
+    "name": "Maple Street Studio 2027-09-24",
+    "cells": {
+     "amount": {
+      "v": "2458.20",
+      "k": "worked",
+      "note": "77 h, less 8 h for a day off, 69 h × $47.35 = $3,267.15; 23.5% and $41.17 kept back = $2,458.20"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-09-24"
+     },
+     "gross": {
+      "v": "3267.15"
+     },
+     "hours": {
+      "v": "69",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "808.95"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "8"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-09-01",
+    "name": "Piano lessons 2027-09-30",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-09-30"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-09-20",
+    "name": "Maple Street Studio 2027-10-08",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-10-08"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-10-04",
+    "name": "Maple Street Studio 2027-10-22",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-10-22"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-10-01",
+    "name": "Piano lessons 2027-10-29",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-10-29"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-10-18",
+    "name": "Maple Street Studio 2027-11-05",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-11-05"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-11-01",
+    "name": "Maple Street Studio 2027-11-19",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-11-19"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-11-01",
+    "name": "Piano lessons 2027-11-30",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-11-30"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "job_2027-11-15",
+    "name": "Maple Street Studio 2027-12-03",
+    "cells": {
+     "amount": {
+      "v": "2512.54",
+      "k": "worked",
+      "note": "77 h, less 6.5 h for a day off, 70.5 h × $47.35 = $3,338.18; 23.5% and $41.17 kept back = $2,512.54"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-12-03"
+     },
+     "gross": {
+      "v": "3338.18"
+     },
+     "hours": {
+      "v": "70.5",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "825.64"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "6.5"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-11-29",
+    "name": "Maple Street Studio 2027-12-17",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-12-17"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "job_2027-12-13",
+    "name": "Maple Street Studio 2027-12-31",
+    "cells": {
+     "amount": {
+      "v": "2747.98",
+      "k": "worked",
+      "note": "77 h × $47.35 = $3,645.95; 23.5% and $41.17 kept back = $2,747.98"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-12-31"
+     },
+     "gross": {
+      "v": "3645.95"
+     },
+     "hours": {
+      "v": "77",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "897.97"
+     },
+     "name": {
+      "v": "Maple Street Studio"
+     },
+     "off": {
+      "v": "0"
+     },
+     "usual": {
+      "v": "77"
+     }
+    }
+   },
+   {
+    "id": "lessons_2027-12-01",
+    "name": "Piano lessons 2027-12-31",
+    "cells": {
+     "amount": {
+      "v": "307.83",
+      "k": "worked",
+      "note": "$333.33; 7.65% kept back = $307.83"
+     },
+     "came": {
+      "v": null
+     },
+     "day": {
+      "v": "2027-12-31"
+     },
+     "gross": {
+      "v": "333.33"
+     },
+     "hours": {
+      "v": null,
+      "k": "fixed"
+     },
+     "kept": {
+      "v": "25.50"
+     },
+     "name": {
+      "v": "Piano lessons"
+     },
+     "off": {
+      "v": null
+     },
+     "usual": {
+      "v": null
+     }
+    }
+   },
+   {
+    "id": "_total",
+    "kind": "total",
+    "cells": {
+     "amount": {
+      "v": "76903.54",
+      "k": "worked"
+     },
+     "gross": {
+      "v": "101635.34",
+      "k": "worked"
+     },
+     "hours": {
+      "v": "2037",
+      "k": "worked"
+     },
+     "kept": {
+      "v": "24083.83",
+      "k": "worked"
+     },
+     "name": {
+      "v": "All of them"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,446 @@
+{
+  "id": "cmd-budget-bank-connect",
+  "name": "budget.bank.connect",
+  "description": "Reads a bank into one of the sender's own budgets through a connection of theirs (forge 83b-1), which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "bank.connect",
+    "title": "Connect a bank",
+    "description": "Reads a bank into a budget the sender owns, the target the id of their signed-in bank.accounts connection: args {plan}. Reading goes on in the background.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget it is read into"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetBank",
+    "projection": "records.record",
+    "action": "entity:budgetBank.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.plan ?? \"\") == \"\" ? \"none\" : string(args.plan)"
+      }
+    },
+    {
+      "id": "budget",
+      "type": "records.get",
+      "title": "Its budget",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"user\" ? \"only a person connects a bank\" : p == nil || p.trashedAt != nil ? \"there is no such budget\" : string(p.owner) != me ? \"only whose budget it is does this\" : state != nil \u0026\u0026 string(state.plan) != string(p._id) ? \"that bank is in another budget: take it away there first\" : state?.removing == true ? \"it is being taken away: connect it anew in a moment\" : \"\""
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state == nil"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "title": "New or read again",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"owner\", me], [\"connection\", target], [\"state\", \"reading\"], [\"askedAt\", time]])"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"reading\", askedAt: time, problem: nil}"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "budget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

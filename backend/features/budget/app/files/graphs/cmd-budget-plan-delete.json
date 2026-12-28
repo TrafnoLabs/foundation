@@ -51,7 +51,7 @@
       }
     },
     {
-      "id": "plan",
+      "id": "bankQ",
       "type": "data.expression",
       "position": {
         "x": 340,
@@ -59,14 +59,37 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person keeps a budget\" : state == nil || string(state.owner ?? \"\") != me ? \"there is no budget \" + target + \" of yours\" : state.trashedAt != nil ? \"it was deleted already\" : \"\", values: {trashedAt: time, reach: int(state?.reach ?? 1) + 1}}"
+        "expr": "{where: {plan: id}, fields: [\"removing\"]}"
+      }
+    },
+    {
+      "id": "banks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person keeps a budget\" : state == nil || string(state.owner ?? \"\") != me ? \"there is no budget \" + target + \" of yours\" : state.trashedAt != nil ? \"it was deleted already\" : any(banks ?? [], #.removing != true) ? \"take its bank away first: that erases what the bank gave for good\" : \"\", values: {trashedAt: time, reach: int(state?.reach ?? 1) + 1}}"
       }
     },
     {
       "id": "problem",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1360,
         "y": 0
       },
       "config": {
@@ -78,7 +101,7 @@
       "id": "vals",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1360,
         "y": 200
       },
       "config": {
@@ -90,7 +113,7 @@
       "id": "update",
       "type": "records.update",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -101,7 +124,7 @@
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -113,7 +136,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       }
     },
@@ -121,7 +144,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       }
     }
@@ -275,6 +298,36 @@
       "to": {
         "node": "plan",
         "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "bankQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bankQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "banks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "banks"
       }
     }
   ]

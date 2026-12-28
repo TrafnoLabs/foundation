@@ -1,0 +1,1705 @@
+{
+  "id": "budget-bankRead",
+  "name": "Read a bank",
+  "description": "Reads what is new at one connected bank (forge 83b-1), page after page, as the app: each page is kept at once with how far it was read, so a run begun again goes on where the last one stopped and keeps nothing twice. A bank that asks to sign in again is noted, and its owner told once; one that does not answer is tried again. It is given ids only.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The bank"
+          },
+          {
+            "id": "tries",
+            "type": "number",
+            "description": "How often it was asked for older lines",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "first",
+      "type": "records.get",
+      "title": "The bank",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "there",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "b != nil \u0026\u0026 b.removing != true"
+      }
+    },
+    {
+      "id": "go",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "gone",
+      "type": "flow.return",
+      "title": "Not read any more",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "accounts",
+      "type": "connector.call",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "contract": "bank.accounts@1",
+        "operation": "accounts.list",
+        "catchRetryable": true,
+        "outputs": [
+          {
+            "id": "bank",
+            "name": "Bank",
+            "type": "string",
+            "description": "The bank's name"
+          },
+          {
+            "id": "accounts",
+            "name": "Accounts",
+            "type": "json",
+            "description": "The accounts"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "accounts": [
+            {
+              "at": "2027-01-04T09:00:00Z",
+              "balance": "1250.40",
+              "currency": "USD",
+              "digits": "4821",
+              "id": "a1",
+              "kind": "checking",
+              "name": "Everyday"
+            }
+          ],
+          "bank": "First Test Bank"
+        },
+        "title": "List accounts"
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "moreV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "loop",
+      "type": "flow.loop",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "max": 60
+      }
+    },
+    {
+      "id": "now1",
+      "type": "records.get",
+      "title": "How far it was read",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "cursor",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.cursor ?? \"\")"
+      }
+    },
+    {
+      "id": "sync",
+      "type": "connector.call",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "contract": "bank.accounts@1",
+        "operation": "transactions.sync",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "cursor",
+            "name": "Cursor",
+            "type": "string",
+            "optional": true,
+            "description": "The last read's cursor; empty for the first"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "added",
+            "name": "Added",
+            "type": "json",
+            "description": "New lines"
+          },
+          {
+            "id": "changed",
+            "name": "Changed",
+            "type": "json",
+            "description": "Lines that changed, whole"
+          },
+          {
+            "id": "removed",
+            "name": "Removed",
+            "type": "json",
+            "description": "The ids of lines that are gone, such as a pending payment that was dropped or settled"
+          },
+          {
+            "id": "cursor",
+            "name": "Cursor",
+            "type": "string",
+            "description": "What to ask with next"
+          },
+          {
+            "id": "more",
+            "name": "More",
+            "type": "bool",
+            "description": "Whether there is another page now"
+          },
+          {
+            "id": "preparing",
+            "name": "Preparing",
+            "type": "bool",
+            "description": "Whether the service is still fetching what came before, so that asking again soon gives more"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "added": [
+            {
+              "account": "a1",
+              "amount": "-42.10",
+              "category": "Food and drink",
+              "currency": "USD",
+              "day": "2027-01-04",
+              "description": "CORNER GROCERY 114",
+              "id": "t2",
+              "merchant": "Corner Grocery"
+            }
+          ],
+          "changed": [],
+          "cursor": "c2",
+          "more": false,
+          "preparing": false,
+          "removed": [
+            "t1"
+          ]
+        },
+        "title": "Read what is new"
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{was: was, cursor: cursor, page: {added: added, changed: changed, removed: removed}, accounts: accounts, name: name, more: more, fetching: preparing}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "budget.bank.keep"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "older",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "variable": "older",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "olderV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "older",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "halt",
+      "type": "data.setVariable",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "halt2",
+      "type": "data.setVariable",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "variable": "older",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "e?.code == \"invalid\" \u0026\u0026 was != \"\""
+      }
+    },
+    {
+      "id": "isAgain",
+      "type": "flow.branch",
+      "title": "Begin again",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "againArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"again\"}"
+      }
+    },
+    {
+      "id": "noteAgain",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "command": "budget.bank.note"
+      }
+    },
+    {
+      "id": "authA",
+      "type": "data.expression",
+      "title": "Asks to sign in, now or before",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "e?.code in [\"auth\", \"notFound\"] || e?.code == \"unavailable\" \u0026\u0026 e?.retryable != true"
+      }
+    },
+    {
+      "id": "isAuthA",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "authS",
+      "type": "data.expression",
+      "title": "Asks to sign in, now or before",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "e?.code in [\"auth\", \"notFound\"] || e?.code == \"unavailable\" \u0026\u0026 e?.retryable != true"
+      }
+    },
+    {
+      "id": "isAuthS",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 400
+      }
+    },
+    {
+      "id": "codeA",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.code ?? \"\")"
+      }
+    },
+    {
+      "id": "codeS",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.code ?? \"\")"
+      }
+    },
+    {
+      "id": "setA",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "variable": "code",
+        "type": "string"
+      }
+    },
+    {
+      "id": "setS",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "variable": "code",
+        "type": "string"
+      }
+    },
+    {
+      "id": "codeV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "variable": "code",
+        "type": "string"
+      }
+    },
+    {
+      "id": "signArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"signIn\", problem: code == \"notFound\" ? \"The connection that read this bank was deleted. Take the bank away, and connect it again to go on.\" : \"Your bank asks you to sign in again. What was read stays as it is.\"}"
+      }
+    },
+    {
+      "id": "noteSign",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "budget.bank.note"
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.owner ?? \"\")"
+      }
+    },
+    {
+      "id": "told",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Your bank asks you to sign in again\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Your budget keeps what it has until then.\""
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:budgetPlan/\" + string(b?.plan ?? \"\") + \"?tab=bank\""
+      }
+    },
+    {
+      "id": "noticeKey",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget:\" + string(b?._id ?? \"\") + \":signIn:\" + string(b?.readAt ?? \"\")"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "kind": "signIn"
+      }
+    },
+    {
+      "id": "lateArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"state\": \"late\", \"problem\": \"Your bank could not be read just now. Axiom tries again by itself.\"}"
+      }
+    },
+    {
+      "id": "noteLate",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "command": "budget.bank.note"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the bank could not be read\""
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "older == true \u0026\u0026 float(tries ?? 0) \u003c 30"
+      }
+    },
+    {
+      "id": "isOlder",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Read",
+      "position": {
+        "x": 2720,
+        "y": 800
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 2200
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bankRead-\" + id + \"-older-\" + string(date(time).UnixMilli())"
+      }
+    },
+    {
+      "id": "jobKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bank-\" + id"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id, tries: float(tries ?? 0) + 1}"
+      }
+    },
+    {
+      "id": "minute",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"60s\""
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 2720,
+        "y": 1000
+      },
+      "config": {
+        "graph": "budget-bankRead"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "first",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "there",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "go",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "false"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "true"
+      },
+      "to": {
+        "node": "accounts",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accounts",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "then"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "begin",
+        "pin": "then"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "moreV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "now1",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "now1",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cursor",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "loop",
+        "pin": "body"
+      },
+      "to": {
+        "node": "sync",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sync",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "cursor",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sync",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "cursor",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "cursor"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "added"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "added"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "changed"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "removed"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "removed"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "more"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "preparing"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "preparing"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "accounts"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "accounts"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "bank"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "more"
+      },
+      "to": {
+        "node": "next",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "then"
+      },
+      "to": {
+        "node": "older",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "preparing"
+      },
+      "to": {
+        "node": "older",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "halt",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "halt",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "halt",
+        "pin": "then"
+      },
+      "to": {
+        "node": "halt2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "halt2",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "error"
+      },
+      "to": {
+        "node": "authA",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "isAuthA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "authA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAuthA",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isAuthA",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isAuthA",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noteLate",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "error"
+      },
+      "to": {
+        "node": "again",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "cursor",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "isAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "noteAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "noteAgain",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "againArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteAgain",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "error"
+      },
+      "to": {
+        "node": "authS",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "isAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isAuthS",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "authS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAuthS",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isAuthS",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setS",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isAuthS",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noteLate",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "noteSign",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "signArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteSign",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "error"
+      },
+      "to": {
+        "node": "codeA",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "error"
+      },
+      "to": {
+        "node": "codeS",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "codeA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setA",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "codeS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setS",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "setA",
+        "pin": "then"
+      },
+      "to": {
+        "node": "noteSign",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setS",
+        "pin": "then"
+      },
+      "to": {
+        "node": "noteSign",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "codeV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "signArgs",
+        "pin": "code"
+      }
+    },
+    {
+      "from": {
+        "node": "noteSign",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noteSign",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "halt",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "told",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "link",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "noticeKey",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "noticeKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "halt",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "noteLate",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lateArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteLate",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "noteLate",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noteLate",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "olderV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "older"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tries"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "tries"
+      }
+    },
+    {
+      "from": {
+        "node": "loop",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "isOlder",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isOlder",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isOlder",
+        "pin": "false"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isOlder",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tries"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "tries"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "minute",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "delay"
+      }
+    }
+  ]
+}

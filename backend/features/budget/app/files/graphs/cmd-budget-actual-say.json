@@ -1,0 +1,546 @@
+{
+  "id": "cmd-budget-actual-say",
+  "name": "budget.actual.say",
+  "description": "Says which category bank lines of a budget belong to, and which planned paychecks and bills they are (forge 83b-2), all at once or none; and, if asked, that lines with certain words always belong to a category. Only what a person says is kept, and it is taken back by saying nothing.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "actual.say",
+    "title": "Say what bank lines are",
+    "description": "Says what bank lines of the target budget are: args {lines: [{id, category?, planned?}], rule?: {says, category, before? (for older lines too)}}. Only what the person said, never a guess of yours.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "description": "The lines",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The line"
+              },
+              "category": {
+                "type": "string",
+                "description": "The id of the category it belongs to, - for not counted, empty for as it was before anybody said"
+              },
+              "planned": {
+                "type": "string",
+                "description": "The planned payment it is, by the ref budget.compare gives, - for none, empty for as it was before anybody said"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "rule": {
+          "type": "object",
+          "description": "A rule for lines like these",
+          "properties": {
+            "says": {
+              "type": "string",
+              "description": "The words a line has, such as a shop's name"
+            },
+            "category": {
+              "type": "string",
+              "description": "The id of the category, or - for not counted"
+            },
+            "before": {
+              "type": "boolean",
+              "description": "Whether it is for older lines too"
+            }
+          },
+          "required": [
+            "says",
+            "category"
+          ]
+        }
+      },
+      "required": [
+        "lines"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetTransaction.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"plan\", op: \"eq\", value: id}, {field: \"_id\", op: \"in\", value: map(args?.lines ?? [], string(#.id))}]}, limit: 200, fields: [\"day\"]}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "catQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 500, fields: [\"name\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetCategory"
+      }
+    },
+    {
+      "id": "ruleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 1000, fields: [\"says\"]}"
+      }
+    },
+    {
+      "id": "rules",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ls = args?.lines ?? []; let known = map(l ?? [], string(#._id)); let cs = concat([\"\", \"-\"], map(cats ?? [], string(#._id)));\nlet says = trim(string(args?.rule?.says ?? \"\")); let same = filter(rules ?? [], lower(string(#.says)) == lower(says));\nlet since = args?.rule?.before == true || len(l ?? []) == 0 ? nil : sort(map(l, string(#.day)[0:10]))[0];\n{problem: kind != \"user\" ? \"only a person keeps a budget\" : p == nil || p.trashedAt != nil || not (me in (p.audience ?? [])) ? \"there is no such budget\" : not (me in (p.changers ?? [])) ? \"you may read this budget, not change it\" : len(uniq(map(ls, string(#.id)))) \u003c len(ls) ? \"a line is named twice\" : any(ls, not (string(#.id) in known)) ? \"there is no such bank line in the budget\" : any(ls, not (string(#.category ?? \"\") in cs)) || args?.rule != nil \u0026\u0026 not (string(args.rule.category ?? \"\") in cs[1:]) ? \"there is no such category\" : any(ls, not (string(#.planned ?? \"\") matches \"^(-|(pay|line):[A-Za-z0-9_-]{1,120})?$\")) ? \"there is no such planned payment\" : args?.rule != nil \u0026\u0026 not (says matches \"[^ 0-9]\") ? \"a rule needs words\" : len(says) \u003e 100 ? \"a rule's words are too long\" : \"\",\n  writes: map(ls, { let x = #; {id: string(x.id), set: fromPairs(concat(x.category == nil ? [] : [[\"said\", string(x.category) == \"\" ? nil : x.category]], x.planned == nil ? [] : [[\"planned\", string(x.planned) == \"\" ? nil : x.planned]]))} }),\n  rules: args?.rule == nil ? [] : len(same) \u003e 0 ? [{id: string(same[0]._id), set: {category: args.rule.category, since: since}}] : [{id: new, values: fromPairs(filter([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"says\", says], [\"category\", args.rule.category], [\"since\", since]], #[1] != nil))}]}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "ruleW",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.rules"
+      }
+    },
+    {
+      "id": "ruled",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "catQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "catQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ruleQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ruleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rules",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "rules",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rules"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "new"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ruleW",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ruled",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ruleW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ruled",
+        "pin": "writes"
+      }
+    }
+  ]
+}

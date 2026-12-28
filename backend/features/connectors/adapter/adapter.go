@@ -126,6 +126,9 @@ type Impl struct {
 	// Register registers the hook URL with the service (26b-2): the
 	// runtime answers cx.register with it.
 	Register Registrar
+	// Link, for a type with a Link, signs a person in on a page the service
+	// makes (forge 83b-1): the runtime answers cx.link with it.
+	Link Linker
 }
 
 // Session is an open connection to the outside service.
@@ -447,6 +450,17 @@ func (s *server) run(ctx context.Context) error {
 	for id, subjects := range s.registerSubjects() {
 		for _, subj := range subjects {
 			sub, err := s.nc.QueueSubscribe(subj, connectors.CallQueue(id), s.registerHook)
+			if err != nil {
+				s.unsubscribe(subs)
+				return err
+			}
+			subs = append(subs, sub)
+		}
+	}
+	// Signing in on a page of the service (forge 83b-1)
+	for id, subjects := range s.linkSubjects() {
+		for _, subj := range subjects {
+			sub, err := s.nc.QueueSubscribe(subj, connectors.CallQueue(id), s.link)
 			if err != nil {
 				s.unsubscribe(subs)
 				return err

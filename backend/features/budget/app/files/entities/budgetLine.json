@@ -180,7 +180,8 @@
       "budget.line.move",
       "budget.line.remove",
       "budget.category.remove",
-      "budget.reach.apply"
+      "budget.reach.apply",
+      "budget.sheet.plan"
     ]
   },
   "titleField": "name"

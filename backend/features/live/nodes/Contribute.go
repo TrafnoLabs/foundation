@@ -146,7 +146,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "Refuses the command with a problem, in words a model can act on, and ends the run; nothing is committed",
 		Example:     "Reject \"a node cannot be joined to itself\" when source == target",
 		Config:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","title":"Path","description":"What is wrong, e.g. args.target"},"fix":{"type":"string","title":"Fix","description":"How to fix it"},"code":{"type":"string","title":"Code","description":"An error code a caller can test, such as head_moved; command_rejected when left out (forge 18a)"}}}`),
-		Pins:        cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("message", "Message", "string", "Why the command is refused")}},
+		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("message", "Message", "string", "Why the command is refused"),
+			{ID: "problems", Name: "Problems", Type: "json", Optional: true, Description: "Several problems instead, each at what it is about: [{path, message, fix, code}]; with none, Message is the problem (forge 83c-1)"}}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			var c struct{ Path, Fix, Code string }
 			if err := x.Config(&c); err != nil {
@@ -155,6 +156,14 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			h, ok := x.Host.(*CommandHost)
 			if !ok {
 				return nil, "", fmt.Errorf("Reject runs only in a command graph")
+			}
+			var many []live.Problem
+			if raw, err := json.Marshal(in["problems"]); err == nil {
+				_ = json.Unmarshal(raw, &many)
+			}
+			if len(many) > 0 {
+				h.Problems = append(h.Problems, many...)
+				return nil, "", nil
 			}
 			msg, _ := cognition.Get[string](in, "message")
 			h.Problems = append(h.Problems, live.Problem{Code: c.Code, Path: c.Path, Message: msg, Fix: c.Fix})
@@ -394,7 +403,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("memoryOf", "Memory of", "string", "The user id whose Chronicle memory an agent's run may search (forge 15a); empty when none, and for every other principal"),
 			cognition.DataPin("owner", "Owner", "bool", "Whether the user holds the tenant's Owner role (or is the Super Administrator), as row rules' principal.owner says"),
 			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)"),
-			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take")}},
+			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take"),
+			cognition.DataPin("secondStep", "Second step", "bool", "Whether the user signs in with a second step, as row rules' principal.secondStep() says (forge 83b-1), so that a page can say why something is not shown; true for every principal that is no person")}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			p := x.Principal
 			user, agent := "", ""
@@ -428,7 +438,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				memoryOf = strconv.FormatUint(p.MemoryOf, 10)
 			}
 			return cognition.Values{"user": user, "tenant": strconv.FormatUint(p.TenantID, 10), "kind": string(p.Kind), "agent": agent, "agentRecord": record, "reach": reach,
-				"memoryOf": memoryOf, "owner": authz.IsOwner(x.Context(), p), "guest": p.Guest, "byChat": x.Meta.RoundID != 0}, "", nil
+				"memoryOf": memoryOf, "owner": authz.IsOwner(x.Context(), p), "guest": p.Guest, "byChat": x.Meta.RoundID != 0,
+				"secondStep": authz.HasSecondStep(x.Context(), p)}, "", nil
 		},
 	})
 	node(reg, 560, cognition.NodeType{

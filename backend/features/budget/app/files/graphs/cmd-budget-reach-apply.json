@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "plan == nil ? {where: {plan: target}, limit: 160, fields: [\"plan\"]} : {filter: {\"and\": [{field: \"plan\", op: \"eq\", value: target}, {field: \"reach\", op: \"ne\", value: plan.reach ?? 1}]}, limit: 160, fields: [\"plan\"]}"
+        "expr": "plan == nil ? {where: {plan: target}, limit: 110, fields: [\"plan\"]} : {filter: {\"and\": [{field: \"plan\", op: \"eq\", value: target}, {field: \"reach\", op: \"ne\", value: plan.reach ?? 1}]}, limit: 110, fields: [\"plan\"]}"
       }
     },
     {
@@ -260,6 +260,176 @@
       }
     },
     {
+      "id": "banks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "banksW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "banksSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "accounts",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "accountsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "accountsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "txns",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "txnsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "txnsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "rules",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "rulesW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "rulesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "sheets",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 2000
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
+      "id": "sheetsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "sheetsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
       "id": "set",
       "type": "data.expression",
       "position": {
@@ -276,11 +446,11 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 1200
+        "y": 2200
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) == 0 ? \"nothing is left to do\" : \"\""
+        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) + len(sheets ?? []) == 0 ? \"nothing is left to do\" : \"\""
       }
     },
     {
@@ -760,6 +930,306 @@
       },
       "to": {
         "node": "catsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "banks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "banksW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "banks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "banks"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banksW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "banksW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banksSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "catsSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "banksSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accounts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "accountsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "accounts"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accountsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "accountsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accountsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "banksSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "accountsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "txns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "txns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "txnsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "txns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "txns"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "txnsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "txnsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "txnsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "accountsSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "txnsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rules",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rules",
+        "pin": "records"
+      },
+      "to": {
+        "node": "rulesW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "rules",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "rules"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rulesW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "rulesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rulesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "txnsSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "rulesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sheets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sheetsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "sheets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "sheets"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheetsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "sheetsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheetsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "rulesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "sheetsSet",
         "pin": "then"
       }
     }

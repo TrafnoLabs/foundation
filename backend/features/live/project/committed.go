@@ -103,7 +103,8 @@ func (p *Projections) catchUp(ctx context.Context, l *listener, kv jetstream.Key
 	if key == "" {
 		return
 	}
-	if v, _, _, err := p.values.get(ctx, kv, key); err != nil || v.Seq >= last.seq {
+	folded := p.foldedTo(tenant, pr.ID, 0) // before the read, as WaitFor
+	if v, _, _, err := p.values.get(ctx, kv, key); err != nil || v.Seq >= last.seq || v.Seq == 0 && folded >= last.seq {
 		return
 	}
 	ctx, cancel := context.WithDeadline(ctx, last.at.Add(recentFor))

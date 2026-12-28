@@ -937,6 +937,24 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **The first block alone goes without space above it** (`firstBlockIn`), in a document, a callout and a column. The rule was `:first-of-type`, which also took the space from the first heading of each level, wherever it was.
 - **A heading in `chat.text`** and in the message editor stands 1.1 of its own size from what it follows, in place of the half line between paragraphs.
 
+## Changed in forge 83a-2
+
+For the Budget app, and for any page like it:
+
+- **`mui.yearCalendar`** (new) is a year as twelve small months, for picking days rather than times. `days` marks them (`{date, kind, title}`, the kinds `taken`, `paid` and `offered` told apart by shape as well as colour, called what `words` says). A press or a drag over a run of days, even past a month's end, sends one `select {from, to, one, date}`; the arrow keys move and Shift takes a run. Without a `select` handler it is only shown.
+- **`mui.chart`**: `x: "day"` or `"month"` places dates in time and writes them as the reader does; `step` draws what stays the same until it changes, such as a balance; `marks` points at moments of a line, those close together one above the other (forge 83e-1); `table` offers the same figures as a table, for whoever cannot read the drawing.
+- **`mui.editableGrid`**: `fixed` rows are the page's: their cells are typed in, but none is added, removed or moved. **Rows that arrive are merged cell by cell** (`arrive` in `gridRows.ts`): a cell typed in since the last send keeps what was typed; one just sent keeps it until the page answers, for 2 seconds at most; everything else, another person's cell or row too, is taken as it comes. Before, any change by somebody else replaced the whole list and took letters with it. A new row takes the cursor at once, so nothing typed after Enter is lost.
+- **`client.zone`**, beside `client.formFactor`, is the reader's time zone (an IANA name), for a page that must know which day it is for them before anything is saved. Read it in a prefab or with `Render.Client("zone")`; it is nothing when the browser did not say.
+
+## Changed in forge 83b-1
+
+- **`mui.metric`'s `amount` format** always shows the cents: what is in an account to the cent. `money` still leaves them out of a large figure.
+- **`connection.form`'s `brief`**: a new connection asks only for what its `start` does not give, with one button that saves it and opens its sign-in; one that exists shows only its sign-in. `signedIn` carries the connection's `id`.
+
+## Changed in forge 83b-2
+
+An `editor` column of `mui.table` over a field with one choice (`enum`) shows its choices at the first press, where it took two; closing them without choosing leaves the value as it was.
+
 ## Changed in forge 099-094: locked fields in a form
 `record.form` takes **`locked`**, the ids of fields it shows without letting them be changed, for a role that may change some fields of a record. The server's rules decide all the same (`Records.md` › *Changed in forge 099-094*).
 
