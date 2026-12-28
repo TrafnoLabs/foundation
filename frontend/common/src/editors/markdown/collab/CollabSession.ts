@@ -57,6 +57,9 @@ export interface CollabContent {
   restore?(doc: Record<string, unknown>): string | undefined
   // Whether views publish cursors y-codemirror and y-monaco both read
   bridgeCursors?: boolean
+  // How long after the last change the writer saves, in milliseconds; a
+  // second when left out (forge 80a-3: a large workbook waits longer)
+  saveDelay?(): number
 }
 
 export type ContentFactory = (doc: Y.Doc) => CollabContent
@@ -84,6 +87,7 @@ export class CollabSession {
   private synced = false
   private ready = false
   private lastSavedText?: string
+  private sentText?: string // the save the server has not answered yet
   // A writer handed a room with unsaved changes saves them once it has the
   // room's document: saving before the sync would save what it lacks
   private saveWhenSynced = false
@@ -165,7 +169,10 @@ export class CollabSession {
         this.updateStatus()
         break
       case 'saved':
-        if (control.code === 200) this.lastSavedText = this.content.text()
+        // What was sent is what the file holds: something typed since then is
+        // still to be saved (forge 80a-3). Another's save is not known here.
+        if (control.code === 200) this.lastSavedText = this.sentText
+        this.sentText = undefined
         this.update({
           saving: false,
           lastSavedAt: control.code === 200 ? control.at : this.state.lastSavedAt,
@@ -219,7 +226,7 @@ export class CollabSession {
   private readonly onDocUpdate = () => {
     if (!this.state.writer || !this.ready) return
     clearTimeout(this.saveTimer)
-    this.saveTimer = setTimeout(() => this.save(), saveDelayMs)
+    this.saveTimer = setTimeout(() => this.save(), this.content.saveDelay?.() ?? saveDelayMs)
     if (!this.state.pending) this.update({ pending: true })
   }
 
@@ -238,6 +245,7 @@ export class CollabSession {
       return // the room ignores a read-only save
     }
     logger.With('fileId', this.fileId).debug('saving %d characters', markdown.length)
+    this.sentText = markdown
     this.provider?.sendControl({ op: 'save', markdown })
     this.update({ saving: true, pending: false })
   }

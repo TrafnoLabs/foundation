@@ -33,8 +33,8 @@ func (s *service) CreateFile(args volumeservice.CreateFileArgs) volumeservice.Cr
 		failed = volumeservice.Check(sa, s.rootOf(parent), parent, "write")
 	}
 	content := []byte(args.Content)
-	if failed == nil && args.Type == "document" {
-		content, failed = volumeservice.DocumentFile(sa, content)
+	if failed == nil {
+		content, failed = volumeservice.StoredFile(sa, args.Type, content)
 	}
 	if failed != nil {
 		return volumeservice.CreateFileResponse{Common: *failed}
