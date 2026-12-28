@@ -50,7 +50,7 @@
         }
       ],
       "default": "writer",
-      "description": "Forge 68a-1: viewers read and react but never post; writers post; moderators also add and remove viewers and writers, make channels and moderate; the owner also makes moderators. A guest is at most a moderator. member, from before 68a, counts as writer. custom (forge 68x-2) names a role of the tenant in customRole"
+      "description": "Forge 68a-1: viewers read and react but never post; writers post; moderators also add and remove viewers and writers, make channels and moderate; the owner also makes moderators. A guest is at most a moderator; in the global tenant, where everyone who joined is a guest, only who is a member of no tenant is held to that. member, from before 68a, counts as writer. custom (forge 68x-2) names a role of the tenant in customRole"
     },
     {
       "id": "customRole",
