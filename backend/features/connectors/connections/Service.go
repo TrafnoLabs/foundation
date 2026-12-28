@@ -2,6 +2,8 @@ package connections
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -41,6 +43,23 @@ func (s Connections) TypeOf(args features.ServiceArgs, connection string) (strin
 		return "", connectors.Errorf(connectors.CodeUnavailable, "%s", why).NotRetryable()
 	}
 	return c.Type, nil
+}
+
+// Revision is what the connection's settings and secrets are now, sent
+// with each call so that adapters open a session again after a change.
+func (s Connections) Revision(args features.ServiceArgs, connection string) string {
+	c, ok, err := Get(args.Context(), s.Deps().Projections, args.Principal.TenantID, connection)
+	if err != nil || !ok {
+		return ""
+	}
+	return sessionRevision(c)
+}
+
+// sessionRevision changes with what a session is opened with.
+func sessionRevision(c Connection) string {
+	raw, _ := json.Marshal([]any{c.Type, c.Settings, c.Secrets})
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:8])
 }
 
 // Failed records a call's typed error: auth commits the error status,
@@ -144,7 +163,7 @@ func resolveReply(ctx context.Context, d Deps, m *nats.Msg) connectors.ResolveRe
 		log.With("connection", connection).Error(ctx, err, "the settings of connection %s cannot be resolved", connection)
 		return connectors.ResolveReply{Error: connectors.Errorf(connectors.CodeUnavailable, "the settings of connection %s cannot be read now", connection)}
 	}
-	return connectors.ResolveReply{Type: c.Type, Settings: settings}
+	return connectors.ResolveReply{Type: c.Type, Settings: settings, Revision: sessionRevision(c)}
 }
 
 // TestResult is connection.test's result.

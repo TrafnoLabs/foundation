@@ -56,7 +56,7 @@ The bus is plain NATS with JSON bodies, so an adapter could be written in any la
 |---|---|---|
 | `cx.call.<tenant>.<type>.<connection>.<operation>` | request/reply | A call. `_` is the connection of a type that needs none. |
 | `cx.event.<tenant>.<connection>.<contract>.<event>` | JetStream, `CX_<tenant>` | A connector event (7c), pushed or polled alike |
-| `cx.changed.<tenant>.<connection>` | plain | A connection changed: drop its sessions |
+| `cx.changed.<tenant>.<connection>` | plain | Drop the connection's sessions. Adapters obey it, but Foundation does not send it: a changed connection is told by `Cx-Revision` |
 | `cx.discovered.<tenant>.<connection>` | plain | A connection's discovered contract changed |
 | `cx.in.<tenant>.<exposure>.<method>`, `cx.in.notify.<session>` | reserved | The inbound gateway (75a). Nothing subscribes to `cx.in.>` yet. |
 
@@ -73,6 +73,7 @@ The bus is plain NATS with JSON bodies, so an adapter could be written in any la
 | `Cx-Trace` | The trace id |
 | `Cx-Deadline` | RFC 3339 with nanoseconds. An adapter drops a request past it unanswered. |
 | `Cx-Key` | The idempotency key, when the operation has one |
+| `Cx-Revision` | What the connection's settings and secrets are now. A session opened with others is opened again (forge 099-101). |
 
 The request body is the operation's args, a JSON object.
 
@@ -132,7 +133,7 @@ A call no adapter serves gets NATS's *no responders* at once and returns retryab
 - It refuses options where a described type has no `Impl`, or an `Impl` has no type.
 - It subscribes to each type's calls in its queue group and runs up to `MaxConcurrent` (64) calls at once.
 - It refuses a call for a contract the type does not implement (`notSupported`), and drops one past its deadline.
-- **Sessions.** It opens one session per tenant, type and connection with `Impl.Open(ctx, conn)` and keeps it until `cx.changed` names the connection or the adapter stops. `Options.Resolve` gives the connection's settings, secrets included; 7c's `cx.resolve` replaces it (07b question 4). `Connection.Settings` is never marshalled, and nothing logs it.
+- **Sessions.** It opens one session per tenant, type and connection with `Impl.Open(ctx, conn)` and keeps it until a call carries another `Cx-Revision`, `cx.changed` names the connection or the adapter stops. `Options.Resolve` gives the connection's settings, secrets included; 7c's `cx.resolve` replaces it (07b question 4). `Connection.Settings` is never marshalled, and nothing logs it.
 - **Calls.** `Session.Call(ctx, op, args)` runs one. A `*connectors.Error` is replied as it is; any other error, or a panic, is `unavailable`.
 - **`adapter.Context`** carries the caller's `ServiceArgs` (principal in the subject's tenant, Meta), the call id, contract, operation and key, and a logger carrying the trace. The tenant's file store and the ledger writer join it with 7c.
 - **Announcements** are written at once, then kept online by the instance's heartbeat every `AnnounceEvery`. A stop unsubscribes, waits for running calls, deletes its announcements and closes its sessions.
@@ -240,7 +241,7 @@ A connection is one configured use of a connector type, a **definition** on the 
 - The dispatcher's `Connections` is `connections.Connections`: `TypeOf` checks `use` as the run's principal (agents included) and refuses a disabled or errored connection (`unavailable`, not retryable; `connection.test` may call an errored one). Adapters trust this check.
 - **The ledger**: for an operation with a `key`, the dispatcher reads KV `cx_ledger_<tenant>` (`<connection>.<operation>.<sha256 of the key>`, TTL 30 days) before sending; a hit returns the stored result with no request. The adapter writes the entry through `Context.Accepted(result)` the moment the outside service accepts the request, and the runtime writes it after a successful call if the type did not.
 - **Status**: `Dispatcher.Failed` is told of each typed error a reply carries. `auth` commits the connection's `error` status (which stops its event source until it is updated); `unavailable` and `rateLimited` are kept as its last error. Only a change is committed.
-- **Sessions** live in the adapter instance that receives the call: one per connection, opened on demand with the settings from `cx.resolve` (or `Options.Resolve`), closed when idle (`Options.IdleTimeout`, 5 minutes) or on `cx.changed`.
+- **Sessions** live in the adapter instance that receives the call: one per connection, opened on demand with the settings from `cx.resolve` (or `Options.Resolve`), closed when idle (`Options.IdleTimeout`, 5 minutes) or when the connection was changed (`Cx-Revision`).
 - **Exclusive types** (`Type.Exclusive`, POP3 in 7h) run each call under the connection's lock in KV `cx_locks_<tenant>` (created only if absent, released by revision, gone after 2 minutes if its holder dies), on a session opened for it and closed after. A waiter wakes on the lock's release (a KV watch), else retries every 250 ms; one that cannot take it before its deadline is `unavailable`.
 
 ### Event sources
@@ -864,3 +865,9 @@ The session's cookies are `SameSite=Strict`, so a browser leaves them out when a
 `connection.form` also takes a refusal that names no connection from the window it opened, and lets go when that window is closed without an answer. `OAuthProvider.AppPageFor` takes the app's whole address as well as its name.
 
 Tested by `TestOAuthCallbackFromAnotherSite` and `TestAppPageForAnAddress`.
+
+## Changed in forge 099-101: a changed connection takes effect at once
+
+An adapter keeps a connection's session open between calls. Nothing told it that the connection had been changed, so a save took effect only once the connection had been left alone for five minutes, and *Test* answered from the old settings too. Each call now carries `Cx-Revision`, a hash of the connection's type, settings and secret versions (never a secret). `cx.resolve` answers with the one its settings were read at, and the adapter opens a session again when a call's differs from its session's. The old session closes once its running calls are done. The comparison is made on every call, so it holds with several processes and needs no message to arrive in time. Settings that name an item of the server's configuration (`ref`) are not part of it: a change to such an item still waits for the session to go idle.
+
+Tested by `TestAChangedConnectionTakesEffectAtOnce`.
