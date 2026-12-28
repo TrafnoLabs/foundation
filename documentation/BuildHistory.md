@@ -2995,3 +2995,7 @@ A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [Volu
 ### Forge 84c-3
 
 Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
+
+### Forge 84c-2
+
+The scanned pages of a PDF in a Volume are read by an AI model, after a person has seen what it may cost at most (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-2-scanned-pages-read-by-a-model)). For later parts: tell a person what paid work costs before it starts with `credits.Deps.Quote`; a passage read by a model carries `Location.Scan`, which every place that names a passage shows; and pictures for a model are drawn by `pdfread` to the bytes a call may carry.
