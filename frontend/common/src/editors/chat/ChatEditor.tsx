@@ -12,6 +12,7 @@ import { defaultLevel, useLevels } from '../../components/chat/levels.ts'
 import { useChatStream, type ChatRound } from '../../components/chat/useChatStream.ts'
 import { useContextSettings } from '../../components/chat/useContextSettings.ts'
 import { log } from '../../logging/index.ts'
+import { useMayAnswerFromGoogle } from '../../retrieval/google.ts'
 import { useSetting } from '../../settings/configStore.ts'
 import { clearChatFocus, historyViewId, setChatFocus } from '../../chronicle/chatFocus.ts'
 import { useWorkspace } from '../../workspace/workspaceStore.ts'
@@ -83,10 +84,12 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   const offered = useMemo(() => offeredModes(modes, editor), [modes, editor])
   const modeId = chosenModes[current.key] ?? current.conversation?.mode ?? startingMode(modes, editor)?.id
   const mode = modes.find((m) => m.id === modeId)
-  // The ⚙ shows only the context settings the mode's graph uses
+  // The ⚙ shows only the context settings the mode's graph uses, and Google
+  // answers, which replace the mode's own (forge 67d), where they may be used
+  const google = useMayAnswerFromGoogle(modeId)
   const shownSettings = useMemo(
-    () => (mode?.settings?.length ? contributions.filter((c) => mode.settings?.includes(c.id)) : contributions),
-    [contributions, mode],
+    () => contributions.filter((c) => (c.id === 'google' ? google : !mode?.settings?.length || mode.settings.includes(c.id))),
+    [contributions, mode, google],
   )
   // The conversation's settings over the defaults, for every control shown
   const settings = useMemo(
