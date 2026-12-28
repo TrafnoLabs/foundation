@@ -31,6 +31,7 @@ import { show } from '../../sheets/format.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
 import { CellInput } from './CellInput.tsx'
 import type { Colours } from './paint.ts'
+import { useShown } from './useShown.ts'
 
 const formats: { name: string; pattern?: string; sample: number }[] = [
   { name: 'Automatic', sample: 1234.5 },
@@ -70,7 +71,7 @@ function Tool({ title, active, disabled, onClick, children }: { title: string; a
 }
 
 export function SheetBar({ c, onFind, more }: { c: SheetController; onFind(): void; more?: ReactNode }) {
-  useSyncExternalStore(c.subscribe, c.snapshot)
+  useShown(c, () => [c.look, c.readOnly, c.selection.how, c.w.undo.canUndo(), c.w.undo.canRedo()])
   const [colour, setColour] = useState<{ what: 'c' | 'bg'; at: HTMLElement }>()
   const [lines, setLines] = useState<HTMLElement>()
   const [format, setFormat] = useState<HTMLElement>()

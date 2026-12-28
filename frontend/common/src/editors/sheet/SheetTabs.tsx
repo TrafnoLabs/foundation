@@ -1,6 +1,6 @@
 // The workbook's sheets along the foot, and what the selected cells come to.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, IconButton, InputBase, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -8,9 +8,10 @@ import type { SheetController } from '../../sheets/controller.ts'
 import { show } from '../../sheets/format.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
 import type { PeerPlace } from './paint.ts'
+import { useShown } from './useShown.ts'
 
 export function SheetTabs({ c, peers }: { c: SheetController; peers: PeerPlace[] }) {
-  useSyncExternalStore(c.subscribe, c.snapshot)
+  useShown(c, () => [c.sheet, c.readOnly, c.w.sheets().map((s) => [s.id, s.name])])
   const compact = useCompact()
   const [menu, setMenu] = useState<{ id: string; x: number; y: number }>()
   const [all, setAll] = useState<HTMLElement>()
@@ -97,6 +98,7 @@ export function SheetTabs({ c, peers }: { c: SheetController; peers: PeerPlace[]
 
 // The numbers among what is selected, added up
 function Sums({ c }: { c: SheetController }) {
+  useShown(c, () => (c.one || c.editing ? null : c.stats))
   const compact = useCompact()
   if (c.one || c.editing) return null
   const s = c.stats

@@ -2,7 +2,7 @@
 // view for a Volume's spreadsheet and a record's sheet field, over the
 // room's session.
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Box, CircularProgress, Divider, IconButton, InputBase, ListItemText, Menu, MenuItem, Paper, Stack, Typography, useTheme } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
@@ -67,7 +67,6 @@ function Loaded({ session, readOnly, label, toolbar = true, quiet, minHeight, ma
 
 function Sheet({ c, session, readOnly, label, toolbar, quiet, minHeight, maxHeight, onSelection }: SheetViewProps & { c: SheetController }) {
   c.readOnly = !!readOnly
-  useSyncExternalStore(c.subscribe, c.snapshot)
   const state = useCollabState(session)
   const theme = useTheme()
   const colours = useMemo(() => coloursOf(theme), [theme])
@@ -84,11 +83,31 @@ function Sheet({ c, session, readOnly, label, toolbar, quiet, minHeight, maxHeig
     return () => clearInterval(t)
   }, [c])
 
-  const sheet = c.w.sheetName(c.sheet) ?? ''
-  const cells = nameOf(c.range, c.selection.how)
+  // What is selected is told once somebody stays there, not at every step
   const tellSelection = useRef(onSelection)
-  tellSelection.current = onSelection
-  useEffect(() => tellSelection.current?.({ sheet, cells }), [sheet, cells])
+  useEffect(() => {
+    tellSelection.current = onSelection
+  })
+  useEffect(() => {
+    let before = ''
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tell = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const now = { sheet: c.w.sheetName(c.sheet) ?? '', cells: nameOf(c.range, c.selection.how) }
+        const key = JSON.stringify(now)
+        if (key === before) return
+        before = key
+        tellSelection.current?.(now)
+      }, 200)
+    }
+    tell()
+    const off = c.subscribe(tell)
+    return () => {
+      off()
+      clearTimeout(timer)
+    }
+  }, [c])
 
   return (
     <Stack aria-label={label} data-sheet sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
@@ -134,6 +153,7 @@ function GridMenus({ c, menu, onClose }: { c: SheetController; menu?: GridMenu; 
   // the menu keeps what it held while it goes away
   const last = useRef(menu)
   if (menu) last.current = menu
+  if (!last.current) return null
   const kind = (menu ?? last.current)?.kind ?? 'cells'
   const e = c.range
   const info = c.w.sheets().find((s) => s.id === c.sheet)
