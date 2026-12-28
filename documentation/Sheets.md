@@ -45,4 +45,4 @@ Built 2026-12-28.
 - Forge's `documentation/walks/080a.cjs`: two people in two browsers.
 
 ### Not built
-Sorting and filters, merged cells, conditional formats, a list to choose from in a cell, comments, version history, several separate selections, moving a sheet's tab with the mouse, copying a sheet, `RAND`, printing.
+Rows that grow shorter again when their wrapped text is gone, sorting and filters, merged cells, conditional formats, a list to choose from in a cell, comments, version history, several separate selections, moving a sheet's tab with the mouse, copying a sheet, `RAND`, printing.
