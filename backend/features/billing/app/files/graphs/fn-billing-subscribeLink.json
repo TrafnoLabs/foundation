@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-subscribeLink",
   "name": "Make a subscribe link",
-  "description": "Makes a Stripe Checkout link starting a customer's subscription to a recurring item (forge 55d), as the caller: Checkout in subscription mode on the item's Stripe price, with the quantity (seats) and an optional free trial, on the business settings' Stripe connection, keyed by the customer, item, price, quantity, trial and day so asking again the same day gives the same link. The session carries the CRM company and the item as metadata, which the subscription keeps, so the subscription appears in billing by itself once the customer pays. Answers {url, session} or {error}.",
+  "description": "Makes a Stripe Checkout link starting a customer's subscription to a recurring item (forge 55d), as the caller: Checkout in subscription mode on the item's Stripe price, with the quantity (seats) and an optional free trial, on the business settings' Stripe connection, keyed by the customer, item, price, quantity, trial and day so asking again the same day gives the same link. The session carries the CRM company and the item as metadata, which the subscription keeps, so the subscription appears in billing by itself once the customer pays. A discount offered to new subscribers now (forge 88m-2, billingDiscount) is taken off by itself for a customer that never subscribed to the item, the largest when several are, on items billed monthly. Answers {url, session, discount (what is taken off, in words, or empty)} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -115,6 +115,54 @@
       }
     },
     {
+      "id": "offersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true, offered: true}, limit: 100}"
+      }
+    },
+    {
+      "id": "offers",
+      "type": "records.query",
+      "title": "Discounts offered to new subscribers",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingDiscount"
+      }
+    },
+    {
+      "id": "beforeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {customer: string(customer ?? \"\") == \"\" ? \"none\" : string(customer), item: string(item ?? \"\") == \"\" ? \"none\" : string(item)}, limit: 100}"
+      }
+    },
+    {
+      "id": "before",
+      "type": "records.query",
+      "title": "Has the customer had it before",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSubscription"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -123,7 +171,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let q = int(qty ?? 0) > 0 ? int(qty) : 1;\nlet t = int(trial ?? 0) > 0 ? int(trial) : 0;\nlet ret = trim(string(s?.payReturnUrl ?? \"\"));\nlet price = string(i?.stripePrice ?? \"\");\n{error: c == nil ? \"there is no customer \" + string(cid ?? \"\")\n    : i == nil ? \"there is no item \" + string(iid ?? \"\")\n    : !(string(i?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]) ? \"the item \" + string(i.name) + \" is sold once, not billed every day, week, month or year\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : price == \"\" || decCmp(string(i?.stripeRate ?? \"0\"), string(i?.rate ?? \"0\")) != 0 || string(i?.stripeInterval ?? \"\") != string(i?.interval ?? \"\") ? \"the item's Stripe price is still being made; try again in a moment\"\n    : t > 730 ? \"a trial is at most 730 days\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"),\n key: \"billing-subl-\" + string(cid) + \"-\" + string(iid) + \"-\" + price + \"-\" + string(q) + \"-\" + string(t) + \"-\" + string(clock)[0:10],\n lines: [{price: price, quantity: q}],\n trial: t, ret: ret, ref: string(cid ?? \"\"),\n email: string(mail ?? \"\"),\n metadata: {company: string(cid ?? \"\"), item: string(iid ?? \"\")}}"
+        "expr": "let q = int(qty ?? 0) \u003e 0 ? int(qty) : 1;\nlet t = int(trial ?? 0) \u003e 0 ? int(trial) : 0;\nlet ret = trim(string(s?.payReturnUrl ?? \"\"));\nlet price = string(i?.stripePrice ?? \"\");\nlet today = date(string(clock));\nlet had = any(before ?? [], !(string(#?.status ?? \"\") in [\"incomplete\", \"incompleteExpired\"]));\nlet fit = had || string(i?.interval ?? \"\") != \"month\" ? [] : filter(offers ?? [], string(#?.coupon ?? \"\") != \"\"\n  \u0026\u0026 (len(#?.items ?? []) == 0 || string(iid ?? \"\") in (#?.items ?? []))\n  \u0026\u0026 (string(#?.from ?? \"\") == \"\" || date(string(#.from)) \u003c= today) \u0026\u0026 (string(#?.until ?? \"\") == \"\" || today \u003c date(string(#.until))));\nlet d = len(fit) == 0 ? {} : sortBy(fit, -(int(#.percent) * 100 + int(#.months)))[0];\nlet did = string(d?._id ?? \"\");\nlet off = did == \"\" ? \"\" : (int(d.percent) == 100 ? \"Free\" : string(int(d.percent)) + \"% off\") + \" for \" + (int(d.months) == 1 ? \"the first month\" : \"the first \" + string(int(d.months)) + \" months\") + \" (\" + string(d.name) + \")\";\n{error: c == nil ? \"there is no customer \" + string(cid ?? \"\")\n    : i == nil ? \"there is no item \" + string(iid ?? \"\")\n    : !(string(i?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]) ? \"the item \" + string(i.name) + \" is sold once, not billed every day, week, month or year\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : price == \"\" || decCmp(string(i?.stripeRate ?? \"0\"), string(i?.rate ?? \"0\")) != 0 || string(i?.stripeInterval ?? \"\") != string(i?.interval ?? \"\") ? \"the item's Stripe price is still being made; try again in a moment\"\n    : t \u003e 730 ? \"a trial is at most 730 days\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"),\n key: \"billing-subl-\" + string(cid) + \"-\" + string(iid) + \"-\" + price + \"-\" + string(q) + \"-\" + string(t) + \"-\" + string(clock)[0:10] + (did == \"\" ? \"\" : \"-\" + did),\n coupon: string(d?.coupon ?? \"\"), off: off,\n lines: [{price: price, quantity: q}],\n trial: t, ret: ret, ref: string(cid ?? \"\"),\n email: string(mail ?? \"\"),\n metadata: fromPairs(concat([[\"company\", string(cid ?? \"\")], [\"item\", string(iid ?? \"\")]],\n   did == \"\" ? [] : [[\"discount\", did], [\"discountName\", string(d.name)], [\"discountPercent\", string(int(d.percent))], [\"discountMonths\", string(int(d.months))]]))}"
       }
     },
     {
@@ -170,7 +218,7 @@
           {
             "id": "link",
             "type": "json",
-            "description": "{url, session}"
+            "description": "{url, session, discount}"
           },
           {
             "id": "error",
@@ -209,7 +257,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -261,7 +309,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "plan.trial > 0 ? plan.trial : nil"
+        "expr": "plan.trial \u003e 0 ? plan.trial : nil"
       }
     },
     {
@@ -286,6 +334,30 @@
       "config": {
         "type": "json",
         "expr": "plan.metadata"
+      }
+    },
+    {
+      "id": "pCoupon",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.coupon"
+      }
+    },
+    {
+      "id": "pOff",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.off"
       }
     },
     {
@@ -400,6 +472,13 @@
             "type": "bool",
             "optional": true,
             "description": "Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"
+          },
+          {
+            "id": "coupon",
+            "name": "Coupon",
+            "type": "string",
+            "optional": true,
+            "description": "In subscription mode, a coupon's id (coupon.create): its percentage is off the first bills"
           }
         ],
         "outputs": [
@@ -602,7 +681,7 @@
           {
             "id": "link",
             "type": "json",
-            "description": "{url, session}"
+            "description": "{url, session, discount}"
           },
           {
             "id": "error",
@@ -621,7 +700,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{url: string(url), session: string(sid)}"
+        "expr": "{url: string(url), session: string(sid), discount: string(off ?? \"\")}"
       }
     },
     {
@@ -636,7 +715,7 @@
           {
             "id": "link",
             "type": "json",
-            "description": "{url, session}"
+            "description": "{url, session, discount}"
           },
           {
             "id": "error",
@@ -676,6 +755,106 @@
       "to": {
         "node": "custId",
         "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "offersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "customer"
+      },
+      "to": {
+        "node": "beforeQ",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "item"
+      },
+      "to": {
+        "node": "beforeQ",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "beforeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "before",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "offers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "offers"
+      }
+    },
+    {
+      "from": {
+        "node": "before",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pCoupon",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pOff",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "pCoupon",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "coupon"
+      }
+    },
+    {
+      "from": {
+        "node": "pOff",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "off"
       }
     },
     {

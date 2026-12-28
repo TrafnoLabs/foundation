@@ -103,8 +103,10 @@ func (s *Sim) tell(cs map[string]any, b Buyer) error {
 			tax = ((sub+shipping)*TexasTax + 5000) / 10000
 		}
 	}
-	cs["total_details"] = map[string]any{"amount_discount": int64(0), "amount_shipping": shipping, "amount_tax": tax}
-	cs["amount_total"] = sub + shipping + tax
+	coupon, _ := cs["_coupon"].(map[string]any)
+	off := percentOf(sub, coupon)
+	cs["total_details"] = map[string]any{"amount_discount": off, "amount_shipping": shipping, "amount_tax": tax}
+	cs["amount_total"] = sub - off + shipping + tax
 	return nil
 }
 
@@ -159,7 +161,10 @@ func (s *Sim) PayAs(key, id string, b Buyer) error {
 			"current_period_start": start.Unix(), "current_period_end": end.Unix()})
 	}
 	sub := map[string]any{"id": sid, "object": "subscription", "status": status, "customer": cust, "items": map[string]any{"object": "list", "data": items},
-		"cancel_at_period_end": false, "trial_end": trialEnd, "metadata": meta, "created": now.Unix()}
+		"cancel_at_period_end": false, "trial_end": trialEnd, "metadata": meta, "created": now.Unix(), "discounts": []any{}}
+	if c, _ := cs["_coupon"].(map[string]any); c != nil {
+		s.discount(a, sub, c, now)
+	}
 	a.objects[sid] = sub
 	paid := total
 	if trial > 0 {
@@ -293,6 +298,14 @@ func (s *Sim) renew(key, id string, paid bool) error {
 			end = start.AddDate(0, n, 0)
 		}
 		it["current_period_start"], it["current_period_end"] = start.Unix(), end.Unix()
+	}
+	// a discount is off the bills made before its months are over
+	if c, _ := sub["_coupon"].(map[string]any); c != nil {
+		if start.Unix() < toInt(sub["_couponEnd"]) {
+			amount -= percentOf(amount, c)
+		} else {
+			sub["discounts"], sub["_coupon"], sub["_couponEnd"] = []any{}, nil, nil
+		}
 	}
 	inv := s.invoice(a, sub, sub["customer"].(string), cur, amount, start, end, paid)
 	if paid {

@@ -387,6 +387,71 @@ func Run(t *testing.T, c Caller, o Options) {
 		}
 	})
 
+	t.Run("discount", func(t *testing.T) {
+		half := call[payments.Coupon](t, c, "coupon.create", map[string]any{"key": k + "-half", "name": "Holidays", "percentOff": 50, "months": 2})
+		if again := call[payments.Coupon](t, c, "coupon.create", map[string]any{"key": k + "-half", "name": "Holidays", "percentOff": 50, "months": 2}); half.ID == "" || again != half || half.PercentOff != 50 || half.Months != 2 {
+			t.Fatalf("coupon: %+v, then %+v", half, again)
+		}
+		for _, bad := range []map[string]any{{"percentOff": 0, "months": 1}, {"percentOff": 101, "months": 1}, {"percentOff": 10, "months": 0}} {
+			bad["key"], bad["name"] = k+"-bad", "Bad"
+			if _, err := c("coupon.create", bad); Code(err) != connectors.CodeInvalid {
+				t.Fatalf("coupon %v: %v", bad, err)
+			}
+		}
+		free := call[payments.Coupon](t, c, "coupon.create", map[string]any{"key": k + "-free", "name": "First month free", "percentOff": 100, "months": 1})
+		s := call[payments.Session](t, c, "checkout.create", map[string]any{"key": k + "-dsub", "mode": "subscription", "customer": cust.ID, "coupon": free.ID,
+			"metadata": map[string]string{"company": "c-9", "discount": "launch"}, "lines": []map[string]any{{"price": price.ID, "quantity": 2}}, "successUrl": "https://ledgerly.test/welcome"})
+		if s.AmountTotal != 0 || s.AmountDiscount != 5800 {
+			t.Fatalf("a free first month: %+v", s)
+		}
+		if _, err := c("checkout.create", map[string]any{"key": k + "-dpay", "mode": "payment", "coupon": free.ID, "lines": []map[string]any{{"name": "x", "unitAmount": 100, "currency": "usd"}}, "successUrl": "https://ledgerly.test/"}); Code(err) != connectors.CodeInvalid {
+			t.Fatalf("a coupon on a payment: %v", err)
+		}
+		if o.Pay == nil {
+			return
+		}
+		if err := o.Pay(s.ID); err != nil {
+			t.Fatal(err)
+		}
+		sub := call[payments.Subscription](t, c, "subscription.get", map[string]any{"id": call[payments.Session](t, c, "checkout.get", map[string]any{"id": s.ID}).Subscription})
+		if sub.Status != "active" || sub.Metadata["discount"] != "launch" {
+			t.Fatalf("a free subscription: %+v", sub)
+		}
+		up := call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-dmeta", "id": sub.ID, "coupon": half.ID, "metadata": map[string]string{"discount": "", "until": "x"}})
+		if _, has := up.Metadata["discount"]; has || up.Metadata["until"] != "x" || up.Metadata["company"] != "c-9" {
+			t.Fatalf("metadata after a change: %v", up.Metadata)
+		}
+		if _, err := c("subscription.update", map[string]any{"key": k + "-dboth", "id": sub.ID, "coupon": half.ID, "removeDiscount": true}); Code(err) != connectors.CodeInvalid {
+			t.Fatalf("a coupon given and taken: %v", err)
+		}
+		if o.Renew == nil {
+			return
+		}
+		charged := func(amount int64) (n int) {
+			for _, b := range call[payments.BalancePage](t, c, "balance.list", map[string]any{"from": o.since()}).Transactions {
+				if b.Category == "charge" && b.Amount == amount {
+					n++
+				}
+			}
+			return n
+		}
+		// half off the next bill, then the whole price once it is taken away
+		was, full := charged(2900), charged(5800)
+		if err := o.Renew(sub.ID); err != nil {
+			t.Fatal(err)
+		}
+		if n := charged(2900); n != was+1 {
+			t.Fatalf("%d bills at half price, not %d", n, was+1)
+		}
+		call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-dnone", "id": sub.ID, "removeDiscount": true})
+		if err := o.Renew(sub.ID); err != nil {
+			t.Fatal(err)
+		}
+		if n := charged(5800); n != full+1 {
+			t.Fatalf("%d bills at the whole price, not %d", n, full+1)
+		}
+	})
+
 	t.Run("refusals", func(t *testing.T) {
 		if _, err := c("checkout.create", map[string]any{"key": k + "-x", "mode": "subscription", "lines": []map[string]any{{"name": "x", "unitAmount": 1, "currency": "usd"}}, "successUrl": "https://ledgerly.test/"}); Code(err) != connectors.CodeInvalid {
 			t.Fatalf("a priceless line in subscription mode: %v", err)
