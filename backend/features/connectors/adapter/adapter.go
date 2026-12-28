@@ -8,6 +8,7 @@
 package adapter
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -37,6 +38,7 @@ type Connection struct {
 	Type     string          `json:"type"`
 	Tenant   uint64          `json:"tenant,string"`
 	Settings json.RawMessage `json:"-"` // never marshalled
+	revision string          // what the settings and secrets were when they were read
 }
 
 // Context is what a type's code sees of a call or a session: the
@@ -60,6 +62,7 @@ type Context struct {
 	Log      logging.Builder
 	books    connectors.Books
 	accepted *bool
+	revision string // the connection's, as the caller saw it
 }
 
 // Accepted writes the call's result to the ledger the moment the outside
@@ -326,6 +329,16 @@ type entry struct {
 	// expires is when the access token the session was opened with
 	// expires (unix nanoseconds, 0 for none; forge 28j).
 	expires atomic.Int64
+	// revision is what the connection's settings and secrets were when the
+	// session was opened (forge 099-101).
+	revision atomic.Value
+}
+
+// outdated tells whether the connection was changed since the session was
+// opened, by the revision a call carries.
+func (e *entry) outdated(now string) bool {
+	was, _ := e.revision.Load().(string)
+	return now != "" && was != "" && was != now
 }
 
 // TokenMargin is how long before its access token expires a session is
@@ -660,7 +673,7 @@ func (s *server) handle(m *nats.Msg) {
 	ctx = logging.WithContext(ctx, b)
 	args := features.ServiceArgs{Ctx: ctx, Principal: h.Principal.In(call.Tenant), Meta: h.Meta}
 	accepted := false
-	x := Context{Context: ctx, Args: args, CallID: h.CallID, Contract: h.Contract, Operation: call.Operation, Key: h.Key, Connection: call.Connection, Files: h.Files, Log: b, books: s.books, accepted: &accepted}
+	x := Context{Context: ctx, Args: args, CallID: h.CallID, Contract: h.Contract, Operation: call.Operation, Key: h.Key, Connection: call.Connection, Files: h.Files, Log: b, revision: h.Revision, books: s.books, accepted: &accepted}
 	result, e := s.call(x, im, call, m.Data)
 	if e == nil && h.Key != "" && !accepted {
 		if err := x.Accepted(result); err != nil {
@@ -764,7 +777,7 @@ func ResolveOverBus(ctx context.Context, nc *nats.Conn, tenant uint64, typ, conn
 	if r.Error != nil {
 		return Connection{}, r.Error
 	}
-	return Connection{ID: connection, Type: typ, Tenant: tenant, Settings: r.Settings}, nil
+	return Connection{ID: connection, Type: typ, Tenant: tenant, Settings: r.Settings, revision: r.Revision}, nil
 }
 
 // closeIdle closes the sessions no call used for IdleTimeout.
@@ -795,6 +808,10 @@ func (s *server) session(x Context, im Impl, call connectors.ParsedCall) (*entry
 		retire(e)
 		ok = false
 	}
+	if ok && e.outdated(x.revision) {
+		retire(e)
+		ok = false
+	}
 	if !ok {
 		e = &entry{}
 		s.sessions[k] = e
@@ -814,6 +831,7 @@ func (s *server) session(x Context, im Impl, call connectors.ParsedCall) (*entry
 		return nil, err
 	}
 	e.sess = sess
+	e.revision.Store(cmp.Or(conn.revision, x.revision))
 	e.used.Store(time.Now().UnixNano())
 	if at := tokenExpiry(conn.Settings); !at.IsZero() {
 		e.expires.Store(at.UnixNano())
