@@ -3035,3 +3035,7 @@ A bank's file in a budget (2026-12-28; [Budget.md](Budget.md) › *Built in forg
 ### Forge 84d-1
 
 The last slice of PDF and Word files in Volumes (2026-12-28; [VolumeFiles.md](VolumeFiles.md)): its golden test and walk are forge's. Walking the demo showed that a short answer opened the right page without marking its sentence, so such an answer is now looked for with the question's words (`claimFor`). For later parts: a test that makes a whole server of its own indexes with `indeximpl.New(ctx, …)`, since `CreateService` is one for the process; it and `Reader.Start` give a `wait` that returns once nothing is written any more, to call before the files are removed (`TestFindAndCite` sometimes failed for the lack of it).
+
+### Forge 83b-3
+
+SimpleFIN, a second way to a person's bank (2026-12-28; [Bank.md](Bank.md) › *Built in forge 83b-3*): `Type.Link.Code` and `adapter.Impl.Claim` for a service whose person pastes something that works once ([Connectors.md](Connectors.md)), never stored; `accounts.list` gives `notes`, what the service says of one bank while the others are read. A type whose person pastes an address or a token checks its host against the service's own before it asks anything.

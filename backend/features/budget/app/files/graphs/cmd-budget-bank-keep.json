@@ -36,6 +36,10 @@
           "type": "string",
           "description": "The bank's name"
         },
+        "says": {
+          "type": "string",
+          "description": "What the service says its owner should know"
+        },
         "more": {
           "type": "boolean",
           "description": "Whether another page follows"
@@ -298,7 +302,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(concat([[\"cursor\", string(args?.cursor ?? \"\") == \"\" ? nil : args.cursor], [\"fetching\", args?.fetching == true]], string(args?.name ?? \"\") == \"\" ? [] : [[\"name\", args.name]], args?.more == true ? [] : [[\"state\", \"ok\"], [\"problem\", nil], [\"readAt\", time]]))"
+        "expr": "fromPairs(concat([[\"cursor\", string(args?.cursor ?? \"\") == \"\" ? nil : args.cursor], [\"fetching\", args?.fetching == true], [\"says\", string(args?.says ?? \"\") == \"\" ? nil : args.says]], string(args?.name ?? \"\") == \"\" ? [] : [[\"name\", args.name]], args?.more == true ? [] : [[\"state\", \"ok\"], [\"problem\", nil], [\"readAt\", time]]))"
       }
     },
     {

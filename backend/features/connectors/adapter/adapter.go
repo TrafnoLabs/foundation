@@ -129,6 +129,11 @@ type Impl struct {
 	// Link, for a type with a Link, signs a person in on a page the service
 	// makes (forge 83b-1): the runtime answers cx.link with it.
 	Link Linker
+	// Claim, for a type whose link has a Code (forge 83b-3), trades the
+	// code its person brought for the token that is kept: the token, and
+	// the account in words a person knows. A code may work only once, so
+	// whatever fails after the trade must still give the token.
+	Claim func(ctx Context, conn Connection, code string) (token, account string, err error)
 }
 
 // Session is an open connection to the outside service.

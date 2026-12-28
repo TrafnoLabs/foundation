@@ -111,6 +111,11 @@ func ControlContract() connectors.Contract {
 				Result: ok, Examples: []connectors.Example{{Args: raw(`{}`), Result: raw(`{"ok":true}`)}},
 			},
 			{
+				ID: "say", Title: "Say something", Description: "The service says something its person should know, beside the accounts, while everything is still read: a real one does when one of several banks wants them again. An empty text ends it.", Effect: connectors.EffectWrite,
+				Args:   obj(`"text":{"type":"string","description":"What it says"}`),
+				Result: ok, Examples: []connectors.Example{{Args: raw(`{"text":"First Test Bank: sign in again."}`), Result: raw(`{"ok":true}`)}},
+			},
+			{
 				ID: "forget", Title: "Forget the cursors", Description: "Every cursor given so far is refused from now on, as a real service does with one that is a year old.", Effect: connectors.EffectWrite,
 				Args: obj(``), Result: ok, Examples: []connectors.Example{{Args: raw(`{}`), Result: raw(`{"ok":true}`)}},
 			},
@@ -175,6 +180,7 @@ type pretend struct {
 	n         int
 	tokens    map[string]bool
 	signedOut bool
+	says      []string
 	preparing bool
 	reads     int
 	faults    map[string]*fault
@@ -356,7 +362,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	case "check":
 		return json.RawMessage(`{"ok":true}`), nil
 	case "accounts.list":
-		return json.Marshal(bank.Accounts{Bank: x.b.name, Accounts: x.b.accounts})
+		return json.Marshal(bank.Accounts{Bank: x.b.name, Accounts: x.b.accounts, Notes: x.b.says})
 	case "transactions.sync":
 		var in struct{ Cursor string }
 		_ = json.Unmarshal(args, &in)
@@ -410,9 +416,9 @@ func (x *session) control(op string, args json.RawMessage) (json.RawMessage, err
 	ok, b := json.RawMessage(`{"ok":true}`), x.b
 	var in struct {
 		bank.Line
-		Operation, Kind string
-		Times           int
-		On              *bool
+		Operation, Kind, Text string
+		Times                 int
+		On                    *bool
 	}
 	if err := json.Unmarshal(args, &in); err != nil {
 		return nil, errf(connectors.CodeInvalid, "the arguments cannot be read")
@@ -475,6 +481,12 @@ func (x *session) control(op string, args json.RawMessage) (json.RawMessage, err
 		return ok, nil
 	case "prepare":
 		b.preparing = on
+		return ok, nil
+	case "say":
+		b.says = nil
+		if in.Text != "" {
+			b.says = []string{in.Text}
+		}
 		return ok, nil
 	case "forget":
 		b.epoch++

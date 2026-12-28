@@ -105,6 +105,10 @@ Built 2026-12-28. For a bank no service reaches, or months from before the servi
 
 **Later parts**: the button that keeps something takes what was typed from the page's state, never from its own payload, which holds what was typed when the page was last drawn.
 
+## Built in forge 83b-3: what a bank's service says
+
+Built 2026-12-28, with SimpleFIN ([Bank.md](Bank.md#built-in-forge-83b-3-simplefin)). `budgetBank.says` holds the `notes` of the last reading, such as which of several banks waits for its person; `budget.bank` gives it, and one notice goes out when it changes, not each day. A bank that wants a new sign-in, or could not be read, now says so in its service's own words. An earlier problem stays until a reading goes well.
+
 ## Built in forge 83c-1: the budget in a spreadsheet
 
 Built 2026-12-28. The same budget, typed in a sheet by several people at once. Its cells are the budget's records, through the linked tables of [Sheets.md](Sheets.md#built-in-forge-80b-1-linked-tables); what the tables are and what typing in them does is Go (`budget/sheet`, pure), over the same forecast as the pages.
