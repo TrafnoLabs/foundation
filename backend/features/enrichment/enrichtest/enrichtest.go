@@ -63,6 +63,8 @@ const personArgs = `{"type":"object","properties":{
   "linkedinUrl":{"type":"string","description":"Their LinkedIn profile"},
   "location":{"type":"string","description":"Where they are"},
   "phone":{"type":"string","description":"A work phone"},
+  "xUrl":{"type":"string","description":"Their X profile"},
+  "githubUrl":{"type":"string","description":"Their GitHub profile"},
   "company":{"type":"object","description":"Their company, by domain: {name, domain}","properties":{"name":{"type":"string","description":"Its name"},"domain":{"type":"string","description":"Its domain"}}}},"required":["name","email"]}`
 
 // ControlContract is enrichtest.control@1.
@@ -159,7 +161,8 @@ type account struct {
 // Seed is the population every account starts with.
 func Seed() ([]enrichment.Company, []enrichment.Person) {
 	nw := enrichment.Company{Name: "Northwind Robotics", Domain: "northwind.test", Industry: "Industrial automation", Size: "51-200", Employees: 140, Location: "Austin, Texas, United States",
-		LinkedinURL: "https://www.linkedin.com/company/northwind-robotics", Description: "Warehouse picking robots for mid-size distributors.", Founded: 2016}
+		LinkedinURL: "https://www.linkedin.com/company/northwind-robotics", Description: "Warehouse picking robots for mid-size distributors.", Founded: 2016,
+		Profiles: enrichment.Profiles{XURL: "https://x.com/northwindbots", InstagramURL: "https://www.instagram.com/northwindrobotics"}}
 	bf := enrichment.Company{Name: "Blue Fern Café", Domain: "bluefern.test", Industry: "Food and beverage", Size: "11-50", Employees: 18, Location: "Portland, Oregon, United States",
 		Description: "A neighbourhood café and bakery with two locations.", Founded: 2019}
 	ca := enrichment.Company{Name: "Catchall Logistics", Domain: "catchall.test", Industry: "Logistics", Size: "201-500", Employees: 320, Location: "Rotterdam, Netherlands"}
@@ -167,7 +170,8 @@ func Seed() ([]enrichment.Company, []enrichment.Person) {
 		return &enrichment.Company{Name: c.Name, Domain: c.Domain}
 	}
 	return []enrichment.Company{nw, bf, ca}, []enrichment.Person{
-		{Name: "Ada Byron", Email: "ada@northwind.test", Title: "VP Operations", Seniority: "executive", Department: "operations", LinkedinURL: "https://www.linkedin.com/in/ada-byron-nw", Location: "Austin, Texas, United States", Company: short(nw)},
+		{Name: "Ada Byron", Email: "ada@northwind.test", Title: "VP Operations", Seniority: "executive", Department: "operations", LinkedinURL: "https://www.linkedin.com/in/ada-byron-nw", Location: "Austin, Texas, United States", Company: short(nw),
+			Profiles: enrichment.Profiles{XURL: "https://x.com/adabyron_nw", GithubURL: "https://github.com/adabyron"}},
 		{Name: "Grace Hopper", Email: "grace@northwind.test", Title: "Head of Engineering", Seniority: "director", Department: "engineering", LinkedinURL: "https://www.linkedin.com/in/grace-hopper-nw", Location: "Austin, Texas, United States", Phone: "+15125550142", Company: short(nw)},
 		{Name: "Alan Turing", Email: "alan.turing@northwind.test", Title: "Purchasing Manager", Seniority: "manager", Department: "operations", Location: "Dallas, Texas, United States", Company: short(nw)},
 		{Name: "Mia Santos", Email: "mia@bluefern.test", Title: "Owner", Seniority: "owner", Department: "management", LinkedinURL: "https://www.linkedin.com/in/mia-santos-cafe", Location: "Portland, Oregon, United States", Company: short(bf)},

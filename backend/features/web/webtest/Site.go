@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // Company is the test site's company, as research should find it.
@@ -24,9 +25,29 @@ const (
 	Headquarter = "Duluth, Minnesota"
 )
 
-// Releases are the newsroom's press releases, newest first.
+// Profiles are the company's own profiles, as research should find them:
+// two said in its structured data, the rest linked in its footer, beside a
+// link that shares the page and the site makers' own, which it must not take.
+var Profiles = map[string]string{
+	"linkedinUrl":   "https://www.linkedin.com/company/northwind-robotics",
+	"xUrl":          "https://x.com/northwindbots",
+	"githubUrl":     "https://github.com/northwind-robotics",
+	"hackerNewsUrl": "https://news.ycombinator.com/user?id=northwind",
+	"youtubeUrl":    "https://www.youtube.com/@NorthwindRobotics",
+}
+
+// People are the leaders' own profiles, linked beside their names on the
+// about page.
+var People = map[string]map[string]string{
+	"Ada Lindqvist": {"linkedinUrl": "https://www.linkedin.com/in/ada-l-4b21", "xUrl": "https://x.com/adalindq"},
+	"Marcus Bell":   {"linkedinUrl": "https://www.linkedin.com/in/marcus-bell-robotics", "githubUrl": "https://github.com/mbell"},
+}
+
+// Releases are the newsroom's press releases, newest first. The newest came
+// out ten days ago whenever it is read, since research tells an owner only of
+// recent news.
 var Releases = []struct{ Slug, Date, Title, Body string }{
-	{"2026-11-20-northwind-launches-pallet-mover-x2", "2026-11-20", "Northwind launches Pallet Mover X2", "The X2 lifts 1,500 kg pallets and charges itself between shifts. Shipping starts in January 2027."},
+	{"2026-11-20-northwind-launches-pallet-mover-x2", time.Now().UTC().AddDate(0, 0, -10).Format(time.DateOnly), "Northwind launches Pallet Mover X2", "The X2 lifts 1,500 kg pallets and charges itself between shifts. Shipping starts in January 2027."},
 	{"2026-10-02-northwind-raises-series-c", "2026-10-02", "Northwind raises a $40M Series C", "The round, led by Lakeshore Ventures, funds a second factory and a sales office in Rotterdam."},
 	{"2026-06-15-northwind-partners-with-fjord-logistics", "2026-06-15", "Northwind partners with Fjord Logistics", "Fjord Logistics will run 200 Northwind robots across its Nordic warehouses."},
 }
@@ -71,12 +92,17 @@ func page(title, desc, main string) string {
 <meta name="description" content="` + desc + `">
 <meta property="og:site_name" content="` + Company + `">
 <link rel="alternate" type="application/rss+xml" title="Northwind newsroom" href="/feed.xml">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"` + Company + `","url":"/","foundingDate":"` + Founded + `","address":{"@type":"PostalAddress","addressLocality":"Duluth","addressRegion":"MN"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"` + Company + `","url":"/","foundingDate":"` + Founded + `","address":{"@type":"PostalAddress","addressLocality":"Duluth","addressRegion":"MN"},"sameAs":["` + Profiles["linkedinUrl"] + `/","` + Profiles["hackerNewsUrl"] + `"]}</script>
 </head><body>
 <header><nav><a href="/">Home</a> <a href="/about">About us</a> <a href="/products">Products</a> <a href="/newsroom">Newsroom</a> <a href="/careers">Careers</a> <a href="/contact">Contact</a></nav></header>
 <div class="cookie-banner">We use cookies. Accept?</div>
 <main>` + main + `</main>
-<footer><a href="/privacy">Privacy</a> © 2026 ` + Company + `</footer>
+<footer><a href="/privacy">Privacy</a>
+<a href="https://twitter.com/northwindbots" aria-label="X"><svg><title>X</title></svg></a>
+<a href="https://github.com/northwind-robotics/fleet-sdk">GitHub</a>
+<a href="https://www.youtube.com/@NorthwindRobotics?sub_confirmation=1">Watch us on YouTube</a>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fnorthwind.example">Share on Facebook</a>
+<a href="https://www.instagram.com/studiofjord">Site by Studio Fjord</a> © 2026 ` + Company + `</footer>
 </body></html>`
 }
 
@@ -109,7 +135,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		html(page("Home", Summary, `<h1>Robots that move pallets</h1><p>`+Summary+` Warehouses in twelve countries run our fleet around the clock.</p>
 <section><h2>Latest news</h2><ul><li><a href="/newsroom/`+Releases[0].Slug+`">`+Releases[0].Title+`</a></li></ul></section>`))
 	case p == "/about":
-		html(page("About us", "Who we are", `<h1>About `+Company+`</h1><p>Founded in `+Founded+` in `+Headquarter+`, `+Company+` builds autonomous mobile robots for warehouses and factories. We employ 340 people in Duluth, Austin and Rotterdam.</p><h2>Leadership</h2><ul><li>Ada Lindqvist, CEO</li><li>Marcus Bell, CTO</li></ul>`))
+		html(page("About us", "Who we are", `<h1>About `+Company+`</h1><p>Founded in `+Founded+` in `+Headquarter+`, `+Company+` builds autonomous mobile robots for warehouses and factories. We employ 340 people in Duluth, Austin and Rotterdam.</p><h2>Leadership</h2><ul><li>Ada Lindqvist, CEO <a href="`+People["Ada Lindqvist"]["linkedinUrl"]+`" title="LinkedIn"></a> <a href="https://mobile.twitter.com/adalindq" title="X"></a></li><li>Marcus Bell, CTO <a href="`+People["Marcus Bell"]["linkedinUrl"]+`" title="LinkedIn"></a> <a href="`+People["Marcus Bell"]["githubUrl"]+`/robots" title="GitHub"></a></li></ul>`))
 	case p == "/products":
 		html(page("Products", "Our robots", `<h1>Products</h1><ul><li><a href="/products/pallet-mover-x2">Pallet Mover X2</a>: lifts 1,500 kg pallets</li><li>Fleet Manager: software that plans every robot's route</li></ul>`))
 	case p == "/products/pallet-mover-x2":

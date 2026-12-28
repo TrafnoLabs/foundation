@@ -1,7 +1,7 @@
 {
   "id": "crm-researchCompany",
   "name": "Research a company from its website",
-  "description": "The research job (forge 63l-2), run as the CRM app, keyed by company, day and run (crm.company.research enqueues it): finds the company's site pages (Find site pages), reads its home, about, products, services, customers and pricing pages and its press, news or blog index (at most 8 pages), its feed when it has one, and the dated news items of the last researchMonths months (at most 10, reading at most 4 that lack a date or text); then the researcher agent (crm-researcher) writes what the company does with a page behind each fact, and one command (crm.company.saveResearch) writes the company's fields and its new news items. A site that cannot be read marks the research failed with why.",
+  "description": "The research job (forge 63l-2), run as the CRM app, keyed by company, day and run (crm.company.research enqueues it): finds the company's site pages (Find site pages), reads its home, about, products, services, customers and pricing pages and its press, news or blog index (at most 8 pages), its feed when it has one, and the dated news items of the last researchMonths months (at most 10, reading at most 4 that lack a date or text); then the researcher agent (crm-researcher) writes what the company does with a page behind each fact, and its own social profiles, GitHub organization and Hacker News page are found among those pages' links without a model (Company's profiles, forge 099-086); one command (crm.company.saveResearch) writes the company's fields and its new news items. A site that cannot be read marks the research failed with why.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:crm",
@@ -19,6 +19,11 @@
     {
       "id": "extra",
       "name": "Items read",
+      "type": "json"
+    },
+    {
+      "id": "profiles",
+      "name": "Profiles found",
       "type": "json"
     }
   ],
@@ -329,6 +334,88 @@
       }
     },
     {
+      "id": "profilesV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "coName",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(co?.name ?? \"\")"
+      }
+    },
+    {
+      "id": "coDomain",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(co?.domain ?? \"\")) != \"\" ? lower(trim(string(co.domain))) : lower(split(split(site, \"://\")[-1], \"/\")[0])"
+      }
+    },
+    {
+      "id": "profilesNext",
+      "type": "web.companyProfiles",
+      "title": "Its profiles linked there",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "keepProfiles",
+      "type": "data.setVariable",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "profilesFinal",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "links",
+      "type": "data.expression",
+      "title": "Its profiles, by field",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{fields: fromPairs(map(keys(profiles ?? {}), [#, profiles[#].url])), sources: fromPairs(map(keys(profiles ?? {}), [#, profiles[#].from]))}"
+      }
+    },
+    {
       "id": "feedUrl",
       "type": "data.expression",
       "position": {
@@ -386,7 +473,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 1200
+        "y": 1600
       },
       "config": {
         "variable": "pages",
@@ -398,7 +485,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 1400
+        "y": 1800
       },
       "config": {
         "variable": "entries",
@@ -457,7 +544,7 @@
       "title": "Read the item",
       "position": {
         "x": 3740,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -465,7 +552,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 1600
+        "y": 2000
       },
       "config": {
         "variable": "extra",
@@ -489,7 +576,7 @@
       "type": "data.setVariable",
       "position": {
         "x": 4420,
-        "y": 0
+        "y": 200
       },
       "config": {
         "variable": "extra",
@@ -501,7 +588,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 1800
+        "y": 2200
       },
       "config": {
         "variable": "pages",
@@ -513,7 +600,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 2000
+        "y": 2400
       },
       "config": {
         "variable": "extra",
@@ -558,7 +645,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 2200
+        "y": 2600
       },
       "config": {
         "type": "json",
@@ -571,7 +658,7 @@
       "title": "Nothing read",
       "position": {
         "x": 3740,
-        "y": 400
+        "y": 600
       },
       "config": {
         "command": "crm.company.saveResearch"
@@ -583,7 +670,7 @@
       "title": "The researcher writes what it found",
       "position": {
         "x": 3740,
-        "y": 600
+        "y": 800
       },
       "config": {
         "graph": "crm-researcher",
@@ -637,7 +724,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{failed: true, note: \"The researcher could not finish: \" + string(error ?? \"it failed\")}"
+        "expr": "{failed: true, note: \"The researcher could not finish: \" + string(error ?? \"it failed\"), fields: links.fields, sources: links.sources}"
       }
     },
     {
@@ -646,7 +733,7 @@
       "title": "The researcher failed",
       "position": {
         "x": 4420,
-        "y": 200
+        "y": 400
       },
       "config": {
         "command": "crm.company.saveResearch"
@@ -661,7 +748,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{fields: fields ?? {}, sources: sources ?? {}, news: news ?? [], pages: len(facts.pages), note: len(dropped ?? []) \u003e 0 ? \"Left out: \" + join(dropped, \"; \") : \"\"}"
+        "expr": "{fields: fromPairs(concat(toPairs(fields ?? {}), toPairs(links.fields))), sources: fromPairs(concat(toPairs(sources ?? {}), toPairs(links.sources))), news: news ?? [], pages: len(facts.pages), note: len(dropped ?? []) \u003e 0 ? \"Left out: \" + join(dropped, \"; \") : \"\"}"
       }
     },
     {
@@ -670,7 +757,7 @@
       "title": "Save what it found",
       "position": {
         "x": 4420,
-        "y": 400
+        "y": 600
       },
       "config": {
         "command": "crm.company.saveResearch"
@@ -681,7 +768,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 2400
+        "y": 2800
       },
       "config": {
         "type": "string",
@@ -1136,6 +1223,126 @@
       "to": {
         "node": "keepPage",
         "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "getCo",
+        "pin": "record"
+      },
+      "to": {
+        "node": "coName",
+        "pin": "co"
+      }
+    },
+    {
+      "from": {
+        "node": "getCo",
+        "pin": "record"
+      },
+      "to": {
+        "node": "coDomain",
+        "pin": "co"
+      }
+    },
+    {
+      "from": {
+        "node": "siteOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coDomain",
+        "pin": "site"
+      }
+    },
+    {
+      "from": {
+        "node": "readPage",
+        "pin": "page"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "coName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "coDomain",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "domain"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "keepPage",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepProfiles",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesNext",
+        "pin": "profiles"
+      },
+      "to": {
+        "node": "keepProfiles",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesFinal",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "profiles"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "value"
+      },
+      "to": {
+        "node": "agentFailArgs",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveArgs",
+        "pin": "links"
       }
     },
     {

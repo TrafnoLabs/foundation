@@ -97,7 +97,71 @@
       "id": "linkedinUrl",
       "name": "LinkedIn",
       "type": "text",
+      "format": "url",
       "description": "Their LinkedIn profile"
+    },
+    {
+      "id": "xUrl",
+      "name": "X",
+      "type": "text",
+      "format": "url",
+      "description": "Their X (once Twitter) profile (forge 099-086)"
+    },
+    {
+      "id": "githubUrl",
+      "name": "GitHub",
+      "type": "text",
+      "format": "url",
+      "description": "Their GitHub profile (forge 099-086)"
+    },
+    {
+      "id": "hackerNewsUrl",
+      "name": "Hacker News",
+      "type": "text",
+      "format": "url",
+      "description": "Their Hacker News profile, https://news.ycombinator.com/user?id=<name> (forge 099-086)"
+    },
+    {
+      "id": "blueskyUrl",
+      "name": "Bluesky",
+      "type": "text",
+      "format": "url",
+      "description": "Their Bluesky profile (forge 099-086)"
+    },
+    {
+      "id": "mastodonUrl",
+      "name": "Mastodon",
+      "type": "text",
+      "format": "url",
+      "description": "Their Mastodon profile, on whichever server it is (forge 099-086)"
+    },
+    {
+      "id": "facebookUrl",
+      "name": "Facebook",
+      "type": "text",
+      "format": "url",
+      "description": "Their Facebook page (forge 099-086)"
+    },
+    {
+      "id": "instagramUrl",
+      "name": "Instagram",
+      "type": "text",
+      "format": "url",
+      "description": "Their Instagram profile (forge 099-086)"
+    },
+    {
+      "id": "youtubeUrl",
+      "name": "YouTube",
+      "type": "text",
+      "format": "url",
+      "description": "Their YouTube channel (forge 099-086)"
+    },
+    {
+      "id": "tiktokUrl",
+      "name": "TikTok",
+      "type": "text",
+      "format": "url",
+      "description": "Their TikTok profile (forge 099-086)"
     },
     {
       "id": "seniority",

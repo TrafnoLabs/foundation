@@ -200,7 +200,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let asked = map(args.people ?? [], ({name: trim(string(#.name ?? \"\")), email: lower(trim(string(#.email ?? \"\"))), source: #.source, ref: string(#.ref ?? \"\")}));\nlet bad = filter(asked, !(#.email matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\"));\nlet firsts = fromPairs(reverse(map(asked, [#.email, #index])));\nlet ppl = filter(map(asked, ({p: #, i: #index})), firsts[#.p.email] == #.i);\nlet known = fromPairs(reverse(map(byEmail ?? [], [lower(string(#.email)), #._id])));\nlet rows = map(ppl, ({email: #.p.email, ref: #.p.ref, make: !(#.p.email in known), id: #.p.email in known ? known[#.p.email] : fresh + \"-\" + string(#.i), name: #.p.name == \"\" ? split(#.p.email, \"@\")[0] : #.p.name, source: #.p.source}));\nlet have = fromPairs(map(byId ?? [], [#._id, true])); let gone = filter(uniq(args.contacts ?? []), !(# in have));\nlet within = fromPairs(map(members ?? [], [string(#.contact), true]));\nlet refOf = fromPairs(map(filter(rows, #.ref != \"\"), [#.id, #.ref]));\nlet refs = fromPairs(map(filter(rows, #.ref != \"\"), [#.ref, #.id]));\nlet chosen = uniq(concat(filter(args.contacts ?? [], # in have), map(rows, #.id))); let chosenSet = fromPairs(map(chosen, [#, true]));\nlet add = filter(chosen, !(# in within));\nlet out = concat(map(filter(elsewhere ?? [], string(#.contact) in chosenSet || string(#.ref ?? \"\") in refs), #._id),\n  map(filter(members ?? [], (#.ref ?? \"\") != \"\" \u0026\u0026 string(#.ref) in refs \u0026\u0026 refs[string(#.ref)] != string(#.contact)), #._id));\nlet making = filter(rows, #.make); let writes = len(making) + len(add) + len(out);\n{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" \u0026\u0026 kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : (state.kind ?? \"\") == \"rule\" ? \"its rule says who is in this group\"\n   : len(bad) \u003e 0 ? \"these are not email addresses: \" + join(map(bad[:min(len(bad), 5)], #.email == \"\" ? \"(none)\" : #.email), \", \")\n   : len(gone) \u003e 0 ? \"there is no contact \" + gone[0]\n   : writes \u003e 950 ? \"that is too many at once: send fewer people\"\n   : (state.keptBy ?? \"\") == \"\" \u0026\u0026 len(members ?? []) + len(add) \u003e 900 ? \"a group holds at most 900 people picked one by one; use a rule for more\" : \"\",\n groups: writes == 0 ? [] : [{id: target, set: {changedAt: clock}}],\n made: map(making, ({id: #.id, values: {name: #.name, email: #.email, source: #.source ?? \"group\", owner: (me ?? \"\") == \"\" ? nil : me}})),\n put: map(add, ({id: target + \"-\" + #, values: {group: target, contact: #, addedBy: (me ?? \"\") == \"\" ? nil : me, at: clock, ref: refOf[#], owner: state?.owner, shared: state?.shared ?? false}})),\n out: map(uniq(out), ({id: #}))}",
+        "expr": "let asked = map(args.people ?? [], ({name: trim(string(#.name ?? \"\")), email: lower(trim(string(#.email ?? \"\"))), source: #.source, ref: string(#.ref ?? \"\")}));\nlet bad = filter(asked, !(#.email matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\"));\nlet firsts = fromPairs(reverse(map(asked, [#.email, #index])));\nlet ppl = filter(map(asked, ({p: #, i: #index})), firsts[#.p.email] == #.i);\nlet known = fromPairs(reverse(map(byEmail ?? [], [lower(string(#.email)), #._id])));\nlet rows = map(ppl, ({email: #.p.email, ref: #.p.ref, make: !(#.p.email in known), id: #.p.email in known ? known[#.p.email] : fresh + \"-\" + string(#.i), name: #.p.name == \"\" ? split(#.p.email, \"@\")[0] : #.p.name, source: #.p.source}));\nlet have = fromPairs(map(byId ?? [], [#._id, true])); let gone = filter(uniq(args.contacts ?? []), !(# in have));\nlet within = fromPairs(map(members ?? [], [string(#.contact), true]));\nlet refOf = fromPairs(map(filter(rows, #.ref != \"\"), [#.id, #.ref]));\nlet refs = fromPairs(map(filter(rows, #.ref != \"\"), [#.ref, #.id]));\nlet chosen = uniq(concat(filter(args.contacts ?? [], # in have), map(rows, #.id))); let chosenSet = fromPairs(map(chosen, [#, true]));\nlet add = filter(chosen, !(# in within));\nlet out = concat(map(filter(elsewhere ?? [], string(#.contact) in chosenSet || string(#.ref ?? \"\") in refs), #._id),\n  map(filter(members ?? [], (#.ref ?? \"\") != \"\" && string(#.ref) in refs && refs[string(#.ref)] != string(#.contact)), #._id));\nlet making = filter(rows, #.make); let writes = len(making) + len(add) + len(out);\n{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" && kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : (state.kind ?? \"\") == \"rule\" ? \"its rule says who is in this group\"\n   : len(bad) > 0 ? \"these are not email addresses: \" + join(map(bad[:min(len(bad), 5)], #.email == \"\" ? \"(none)\" : #.email), \", \")\n   : len(gone) > 0 ? \"there is no contact \" + gone[0]\n   : writes > 950 ? \"that is too many at once: send fewer people\"\n   : (state.keptBy ?? \"\") == \"\" && len(members ?? []) + len(add) > 900 ? \"a group holds at most 900 people picked one by one; use a rule for more\" : \"\",\n groups: writes == 0 ? [] : [{id: target, set: {changedAt: clock}}],\n made: map(making, ({id: #.id, values: {name: #.name, email: #.email, source: #.source ?? \"group\", owner: (me ?? \"\") == \"\" ? nil : me}})),\n put: map(add, ({id: target + \"-\" + #, values: {group: target, contact: #, addedBy: (me ?? \"\") == \"\" ? nil : me, at: clock, ref: refOf[#], owner: state?.owner, shared: state?.shared ?? false}})),\n out: map(uniq(out), ({id: #}))}",
         "type": "json"
       }
     },
@@ -252,64 +252,20 @@
         "y": 400
       },
       "config": {
-        "expr": "plan.groups ?? []",
+        "expr": "map(plan.groups ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w0",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmGroup (groups)",
       "position": {
         "x": 2040,
         "y": 200
-      }
-    },
-    {
-      "id": "w0id",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w0w",
-      "type": "records.update",
-      "position": {
-        "x": 2720,
-        "y": 0
       },
       "config": {
         "entity": "crmGroup"
-      }
-    },
-    {
-      "id": "w0s",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 200
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w0x",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -320,52 +276,44 @@
         "y": 600
       },
       "config": {
-        "expr": "plan.out ?? []",
+        "expr": "map(take(plan.out ?? [], 500), ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w1",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmGroupMember (out)",
       "position": {
         "x": 2380,
-        "y": 600
-      }
-    },
-    {
-      "id": "w1id",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
         "y": 200
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w1w",
-      "type": "records.delete",
-      "position": {
-        "x": 3060,
-        "y": 0
       },
       "config": {
         "entity": "crmGroupMember"
       }
     },
     {
-      "id": "w1x",
+      "id": "w1blist",
       "type": "data.expression",
       "position": {
-        "x": 2720,
-        "y": 400
+        "x": 1360,
+        "y": 800
       },
       "config": {
-        "expr": "item.expect",
-        "type": "number"
+        "expr": "let l = plan.out ?? []; map(l[min(500, len(l)):], ({id: #.id, delete: true}))",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1b",
+      "type": "records.writeMany",
+      "title": "delete crmGroupMember (out), past 500",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
       }
     },
     {
@@ -373,55 +321,23 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 800
+        "y": 1000
       },
       "config": {
-        "expr": "plan.made ?? []",
+        "expr": "map(plan.made ?? [], ({id: #.id, values: #.values}))",
         "type": "json"
       }
     },
     {
       "id": "w2",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "create crmContact (made)",
-      "position": {
-        "x": 2720,
-        "y": 600
-      }
-    },
-    {
-      "id": "w2id",
-      "type": "data.expression",
       "position": {
         "x": 3060,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w2w",
-      "type": "records.create",
-      "position": {
-        "x": 3400,
-        "y": 0
-      },
-      "config": {
         "entity": "crmContact"
-      }
-    },
-    {
-      "id": "w2v",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.values",
-        "type": "json"
       }
     },
     {
@@ -429,55 +345,47 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 1000
+        "y": 1200
       },
       "config": {
-        "expr": "plan.put ?? []",
+        "expr": "map(take(plan.put ?? [], 500), ({id: #.id, values: #.values}))",
         "type": "json"
       }
     },
     {
       "id": "w3",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "create crmGroupMember (put)",
-      "position": {
-        "x": 3060,
-        "y": 600
-      }
-    },
-    {
-      "id": "w3id",
-      "type": "data.expression",
       "position": {
         "x": 3400,
         "y": 200
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w3w",
-      "type": "records.create",
-      "position": {
-        "x": 3740,
-        "y": 0
       },
       "config": {
         "entity": "crmGroupMember"
       }
     },
     {
-      "id": "w3v",
+      "id": "w3blist",
       "type": "data.expression",
       "position": {
-        "x": 3400,
-        "y": 400
+        "x": 1360,
+        "y": 1400
       },
       "config": {
-        "expr": "item.values",
+        "expr": "let l = plan.put ?? []; map(l[min(500, len(l)):], ({id: #.id, values: #.values}))",
         "type": "json"
+      }
+    },
+    {
+      "id": "w3b",
+      "type": "records.writeMany",
+      "title": "create crmGroupMember (put), past 500",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
       }
     }
   ],
@@ -769,77 +677,7 @@
       },
       "to": {
         "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -855,7 +693,7 @@
     {
       "from": {
         "node": "w0",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w1",
@@ -869,57 +707,37 @@
       },
       "to": {
         "node": "w1",
-        "pin": "list"
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1blist",
+        "pin": "plan"
       }
     },
     {
       "from": {
         "node": "w1",
-        "pin": "item"
+        "pin": "then"
       },
       "to": {
-        "node": "w1id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w1w",
+        "node": "w1b",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w1id",
+        "node": "w1blist",
         "pin": "value"
       },
       "to": {
-        "node": "w1w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "expect"
+        "node": "w1b",
+        "pin": "writes"
       }
     },
     {
@@ -934,8 +752,8 @@
     },
     {
       "from": {
-        "node": "w1",
-        "pin": "completed"
+        "node": "w1b",
+        "pin": "then"
       },
       "to": {
         "node": "w2",
@@ -949,57 +767,7 @@
       },
       "to": {
         "node": "w2",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w2id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w2id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w2v",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w2v",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "values"
+        "pin": "writes"
       }
     },
     {
@@ -1015,7 +783,7 @@
     {
       "from": {
         "node": "w2",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w3",
@@ -1029,57 +797,37 @@
       },
       "to": {
         "node": "w3",
-        "pin": "list"
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3blist",
+        "pin": "plan"
       }
     },
     {
       "from": {
         "node": "w3",
-        "pin": "item"
+        "pin": "then"
       },
       "to": {
-        "node": "w3id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w3",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w3w",
+        "node": "w3b",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w3id",
+        "node": "w3blist",
         "pin": "value"
       },
       "to": {
-        "node": "w3w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w3",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w3v",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w3v",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w3w",
-        "pin": "values"
+        "node": "w3b",
+        "pin": "writes"
       }
     }
   ]

@@ -1202,6 +1202,10 @@ export function MuiTabs(p: P) {
   const tabs = (p.props.tabs as { value: string; label?: string }[]) ?? []
   const [own, setOwn] = useState(tabs[0]?.value)
   const selected = (p.props.selected as string) ?? own
+  // With keep, a tab shown once stays, hidden, with what was typed in it (forge 099-088)
+  const [seen, setSeen] = useState<string[]>([])
+  if (p.props.keep && selected && !seen.includes(selected)) setSeen([...seen, selected])
+  const shown = p.props.keep ? tabs.map((t) => t.value).filter((v) => v === selected || seen.includes(v)) : selected ? [selected] : []
   return (
     // never wider than its place: a phone scrolls the tabs instead (forge 87a-2)
     <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
@@ -1210,7 +1214,13 @@ export function MuiTabs(p: P) {
           <Tab key={t.value} value={t.value} label={t.label ?? t.value} />
         ))}
       </Tabs>
-      <Box sx={{ pt: 1 }}>{selected ? p.renderChild(selected) : null}</Box>
+      <Box sx={{ pt: 1 }}>
+        {shown.map((v) => (
+          <Box key={v} sx={{ display: v === selected ? 'block' : 'none' }}>
+            {p.renderChild(v)}
+          </Box>
+        ))}
+      </Box>
     </Box>
   )
 }
