@@ -160,7 +160,7 @@ func TestAuthorsSpace(t *testing.T) {
 	until(t, "nexus.mine tells of it", func() bool { return mine() == want })
 
 	// books come from the writing app: no file, by an upload or a message
-	one.refused(bo, "au-books", "mine.epub", book, 403, "share them from the writing app")
+	one.refused(bo, "au-books", "mine.epub", book, 403, "share them from Story Desk")
 	one.must(bo, "au-books", "cover.png", pngHead)
 	s.ok(ana, "channel.create", "side", map[string]any{"name": "side"})
 	s.ok(bo, "channel.join", "side", nil)
@@ -171,7 +171,7 @@ func TestAuthorsSpace(t *testing.T) {
 	ref := one.must(bo, "au-books", "mine.epub", book)
 	s.ok(ana, "space.setAuthors", "au", map[string]any{"authors": true})
 	s.settle()
-	s.refused(bo, "message.post", "e1", map[string]any{"channel": "au-books", "text": "x", "subject": "x", "files": []any{ref}}, "share them from the writing app")
+	s.refused(bo, "message.post", "e1", map[string]any{"channel": "au-books", "text": "x", "subject": "x", "files": []any{ref}}, "share them from Story Desk")
 
 	// what it is for authors is its owner's and moderators' to say
 	s.refused(bo, "space.setAuthors", "au", map[string]any{"authors": false}, "does not let you")

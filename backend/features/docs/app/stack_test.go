@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -351,6 +352,20 @@ func (s *stack) page(id string) map[string]any {
 	return out
 }
 
+// pages are every page's record, those in the trash too.
+func (s *stack) pages() []map[string]any {
+	s.t.Helper()
+	_ = s.p.Settle(context.Background(), features.LocalTenantID, data.Projector)
+	res, err := data.Find(s.args(), s.data, data.Query{Entity: docs.EntityPage})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	b, _ := json.Marshal(res.Records)
+	var out []map[string]any
+	_ = json.Unmarshal(b, &out)
+	return out
+}
+
 // query reads one of the app's queries once.
 func (s *stack) query(name string, params any) []map[string]any {
 	s.t.Helper()
@@ -582,6 +597,70 @@ func TestTrashAndRestore(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(s.volume, "pages", a+".doc.json")); !os.IsNotExist(err) {
 		t.Errorf("A's file is still there: %v", err)
+	}
+}
+
+// A page with hundreds under it, such as a series of novels, goes to the
+// trash, comes back, moves and is deleted for good as one that has few does
+// (forge 81e-3): a loop over the pages ran past a command's 200 nodes.
+func TestALongTree(t *testing.T) {
+	s := newStack(t)
+	home, top := s.create("", "Shelf"), s.create("", "Series")
+	const n = 640 // more than one Write records takes
+	page := s.page(top)
+	for i := range n {
+		s.do("record.create", "", map[string]any{"entity": "docsPage", "values": map[string]any{"title": fmt.Sprint("Scene ", i), "volume": page["volume"], "parent": top, "ancestors": []any{top}}})
+	}
+	count := func(what string, ok func(map[string]any) bool) {
+		t.Helper()
+		got := 0
+		for _, p := range s.pages() {
+			if p["_id"] != top && p["_id"] != home && ok(p) {
+				got++
+			}
+		}
+		if got != n {
+			t.Errorf("%s: %d of %d", what, got, n)
+		}
+	}
+	s.pages() // the table of pages holds them all, however busy the machine is
+	s.do("docs.page.move", top, map[string]any{"parent": home})
+	count("moved", func(p map[string]any) bool { return fmt.Sprint(p["ancestors"]) == fmt.Sprint([]any{home, top}) })
+	s.do("docs.page.trash", top, map[string]any{})
+	count("in the trash", func(p map[string]any) bool { return p["trashedWith"] == top })
+	s.do("docs.page.restore", top, map[string]any{})
+	count("back", func(p map[string]any) bool { return p["trashedAt"] == nil })
+	s.do("docs.page.trash", top, map[string]any{})
+	if res := s.try("docs.page.purge", home, map[string]any{"pages": []any{home}}); res.Common.Code < 300 {
+		t.Errorf("a page outside the trash was deleted")
+	}
+	if out := s.call("fn-docs-purgePage", cognition.Values{"id": top}); fmt.Sprint(out["deleted"]) != fmt.Sprint(n+1) {
+		t.Errorf("deleted %v", out)
+	}
+	if left := s.pages(); len(left) != 1 || left[0]["_id"] != home {
+		t.Errorf("%d pages are left", len(left))
+	}
+}
+
+// A purge that is refused part of the way says so, and never that everything
+// is deleted; the page stays in the trash, so that a second one finishes.
+func TestPurgeStopped(t *testing.T) {
+	s := newStack(t)
+	top := s.create("", "Series")
+	scene := s.create(top, "Scene")
+	s.do("docs.page.trash", top, map[string]any{})
+	at := s.page(scene)["trashedAt"]
+	s.do("record.update", scene, map[string]any{"entity": "docsPage", "set": map[string]any{"trashedAt": nil}})
+	out := s.call("fn-docs-purgePage", cognition.Values{"id": top})
+	if msg, _ := out["error"].(string); !strings.Contains(msg, "not in the trash") || out["deleted"] != nil {
+		t.Errorf("a refused purge gives %v", out)
+	}
+	if s.page(top) == nil || s.page(top)["trashedAt"] == nil {
+		t.Errorf("the page left the trash")
+	}
+	s.do("record.update", scene, map[string]any{"entity": "docsPage", "set": map[string]any{"trashedAt": at}})
+	if out := s.call("fn-docs-purgePage", cognition.Values{"id": top}); fmt.Sprint(out["deleted"]) != "2" || len(s.pages()) != 0 {
+		t.Errorf("deleting it again gives %v, %d left", out, len(s.pages()))
 	}
 }
 

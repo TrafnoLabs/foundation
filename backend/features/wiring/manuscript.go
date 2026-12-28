@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
@@ -58,6 +59,15 @@ func storyDepsOf(env *Env) func() story.Deps {
 			// offered is its pages, not the library app beneath them
 			Offered: func(ctx context.Context, tenant uint64) (bool, error) {
 				return AppIncluded(ctx, tenant, "manuscriptapp")
+			},
+			TrashDays: func(args foundation.ServiceArgs) int {
+				set, err := config.Read[struct {
+					TrashDays int `json:"trashDays"`
+				}](env.Config, args, "app."+docs.AppID)
+				if err == nil && set.TrashDays > 0 {
+					return set.TrashDays
+				}
+				return 30
 			}}
 	}
 }

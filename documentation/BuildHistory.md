@@ -2911,3 +2911,7 @@ Deleting a contact, company or deal lets go of any number of records, and target
 ### Forge 099-090
 
 The Hello app is gone; the tests keep it as the demo app of `ui/livetest`. `apps/retired` hides what it left in each tenant, so that it can be restored, and its saved tabs close (2026-12-27; `Apps.md` › *Changed in forge 099-090*).
+
+### Forge 81e-2 and 81e-3: Story Desk, and a book or a series deleted
+
+Built 2026-12-28. The writing app is **Story Desk** where people see it. A book or a series can be put in Docs' trash, brought back and deleted for good with all that is kept about it (`story.withIt`, `manuscript.forget`, `Manuscript.md`). Found on the way: Docs could not move, trash or restore a page with more than about 40 under it. **Later parts**: a command that writes a list of records uses *Write records*, never a loop of single writes, which stops at a command's 200 nodes; a feature that keeps records about a book adds them to `story.Forget`.

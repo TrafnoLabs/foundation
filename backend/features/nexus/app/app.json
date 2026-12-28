@@ -573,7 +573,7 @@
       "graph": "cmd-nexus-space-setAuthors",
       "action": "entity:nexusSpace.read",
       "title": "Set a space for authors",
-      "description": "Sets a space for authors (forge 81n-3): args.authors whether it is one, where books come from the writing app only and everybody is offered Start writing; writeLink the web page (https) where somebody without the app reads how to begin; markAdult whether authors are asked to mark a book for adults. What is left out stays. Only those whose role holds space.manageAuthors (its owner and moderators), or a tenant administrator, set it."
+      "description": "Sets a space for authors (forge 81n-3): args.authors whether it is one, where books come from Story Desk only and everybody is offered Start writing; writeLink the web page (https) where somebody without the app reads how to begin; markAdult whether authors are asked to mark a book for adults. What is left out stays. Only those whose role holds space.manageAuthors (its owner and moderators), or a tenant administrator, set it."
     },
     {
       "type": "author.setAbout",

@@ -1,6 +1,6 @@
 # Manuscript: books, series and scenes
 
-The `manuscript` library app (`backend/features/manuscript`, forge 81a-1) is the writing app for books: novels, story collections and series. It requires `docs`, and uses `people` when it is installed (a person's time zone). Forge's starter seeds it after both; Forge holds its pages. Its nodes are registered from `wiring/manuscript.go`.
+The `manuscript` library app (`backend/features/manuscript`, forge 81a-1), called **Story Desk** wherever people see it (forge 81e-2; its ids stay `manuscript`), is the writing app for books: novels, story collections and series. It requires `docs`, and uses `people` when it is installed (a person's time zone). Forge's starter seeds it after both; Forge holds its pages. Its nodes are registered from `wiring/manuscript.go`.
 
 ## Built in forge 81a-1
 
@@ -510,3 +510,14 @@ Built 2026-12-27; the pages are Forge's.
 `whole_test.go` (`TestABookFromFileToReaders`) takes the planted book of 42 scenes from a Word file to a guest: brought in with every word, checked with every planted mistake found, one mended over the whole book and one meant, only the changed scene read again, sent out as Word and as an EPUB with the mended words, three chapters shared and read, and closed to AI at the end. The model is scripted; `TestPlantedBooksForReal` is the one that asks a real one.
 
 The same slice's walk showed that whoever had a page open was counted as writing in it, so that an author's words of the day were shared with a reader's. A browser now tells the room when it has nothing new ([MarkdownEditor.md](MarkdownEditor.md)).
+
+## Changed in forge 81e-3: a book or a series deleted
+
+Built 2026-12-28. A book or a series is renamed and deleted as the Docs page it is: `record.update` of the page's title, `docs.page.trash`, `docs.page.restore`, and `fn-docs-purgePage` to delete it for good. Nothing here has a trash of its own.
+
+- **What goes with it** (`story.withIt {page}`, a live query): its title, whether it is a series, its books, chapters, words, bible entries and maps, how many of the caller's shares channels have and how many of those send chapters by themselves, the caller's reading links that work, whether the caller may delete it, and the days it stays in the trash (Docs' `trashDays`).
+- **In the trash everything waits.** The pages are marked, and with them the book's own records (`trashed`), so no chapter goes to a channel by itself. Copies already shared and reading links go on working. `manuscript.books` gives `trash`, the newest first: `{id, title, series, at, until, books}`, one row for what was put there together. Bringing it back brings the whole of it.
+- **Deleted for good** (`story.Forget`, the node *Forget a book*, `manuscript.forget`): when the page of a book or a series is gone, by hand or by Docs' daily purge, the `onPage` trigger takes back what was shared of it, ends its links, and deletes its bible, maps, editions, replacements, goals, asked-for names and writing project. It may run again after a stop. It is Go and not a loop of the graph, since a long map has more changes than a run may have nodes.
+- **What stays**: the words written each day, which are the writer's; what was brought in; and the book's Volume, empty, since nothing deletes a Volume.
+
+`TestDeleteASeries` holds it; `docs/app`'s `TestALongTree` holds that a series of hundreds of scenes can be moved, trashed, restored and deleted.
