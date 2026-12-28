@@ -26,6 +26,7 @@ func (h *AppCatalogHandler) Register(router gin.IRouter, service appcatalogservi
 	group.POST("/set-offer", h.SetOffer)
 	group.POST("/offer-tenant", h.OfferTenant)
 	group.POST("/install", h.Install)
+	group.POST("/review-update", h.ReviewUpdate)
 	group.POST("/uninstall", h.Uninstall)
 	group.POST("/set-seller", h.SetSeller)
 	group.POST("/set-sale", h.SetSale)
@@ -85,11 +86,22 @@ func (h *AppCatalogHandler) Install(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: req.App, TenantID: req.TenantID, Update: req.Update})
+	resp := h.service.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: req.App, TenantID: req.TenantID, Update: req.Update, Picks: appcatalogdto.PicksOf(req.Picks), Reset: req.Reset})
 	if resp.Installed == nil {
 		resp.Installed = []string{}
 	}
 	c.JSON(int(resp.Common.Code), appcatalogdto.InstallResponse{Status: rest.StatusFrom(resp.Common), Installed: resp.Installed})
+}
+
+// ReviewUpdate handles POST /api/v1/apps/catalog/review-update.
+func (h *AppCatalogHandler) ReviewUpdate(c *gin.Context) {
+	var req appcatalogdto.ReviewUpdateRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.ReviewUpdate(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), appcatalogdto.ReviewUpdateResponseFrom(resp))
 }
 
 // Uninstall handles POST /api/v1/apps/catalog/uninstall.

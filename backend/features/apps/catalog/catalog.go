@@ -8,6 +8,8 @@
 package catalog
 
 import (
+	"encoding/json"
+
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/db"
@@ -44,6 +46,23 @@ type Package struct {
 	// takes the tenant's copy to the package's definitions. The apps it
 	// requires are installed already, and the caller has checked access.
 	Install func(args features.ServiceArgs, tenant uint64) error
+	// Shared puts in what the app uses that is no app's own, as Install
+	// does first. Without Shipped it is not asked for.
+	Shared func(args features.ServiceArgs, tenant uint64) error
+	// Shipped is the package's parts as the tenant's drafts of them would
+	// be, for an update that keeps what the tenant changed (forge 97a-1):
+	// worked out over base, the parts by type and id as the tenant last
+	// took them, null for one it has and never took, in the dry run args'
+	// context carries. Nil for a package that can only be put in anew,
+	// whose update replaces the tenant's changes.
+	Shipped func(args features.ServiceArgs, tenant uint64, base map[string]json.RawMessage) ([]Part, error)
+}
+
+// Part is one part of a package as a draft: its type (app, prefab, graph
+// or entity), id and state.
+type Part struct {
+	Type, ID string
+	State    json.RawMessage
 }
 
 // Offerable tells whether a Super Administrator offers the package.

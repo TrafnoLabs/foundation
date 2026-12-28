@@ -113,6 +113,11 @@ func definition(typ string, raw json.RawMessage) map[string]any {
 		if v["deleted"] == true {
 			return nil // a deleted prefab or app is gone, as a removed graph is
 		}
+		// The version a part was last published as says nothing about what it
+		// is (forge 97a-1), and its two sides may have been published apart
+		if typ != "gamePart" {
+			delete(inner, "version")
+		}
 		return inner
 	}
 	return v

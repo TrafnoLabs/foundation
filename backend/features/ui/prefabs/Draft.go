@@ -102,6 +102,9 @@ type Update struct {
 	Bind  map[string]*string `json:"bind,omitempty"`
 	On    map[string]*ui.On  `json:"on,omitempty"`
 	Key   string             `json:"key,omitempty"`
+	// Type draws the node as something else, keeping the rest of it (forge
+	// 97a-1: a page uses its app's own copy of a shared prefab).
+	Type string `json:"type,omitempty"`
 	// Variant picks an instance's variant; "" clears it (null in the
 	// command's args), and nil leaves it.
 	Variant *string `json:"variant,omitempty"`
@@ -490,6 +493,9 @@ func update(p *ui.Prefab, in Update) error {
 	}
 	if len(n.On) == 0 {
 		n.On = nil
+	}
+	if in.Type != "" {
+		n.Type = in.Type
 	}
 	if in.Key != "" {
 		n.Key = in.Key
