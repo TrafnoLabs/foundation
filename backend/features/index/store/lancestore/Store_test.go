@@ -2,6 +2,7 @@ package lancestore
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
@@ -56,6 +57,11 @@ func TestStore(t *testing.T) {
 	got, _ = s.VectorSearch(ctx, []float32{1, 0, 0}, 5, indexservice.Filter{ExceptVolumeIDs: []uint64{bigID}})
 	if len(got) != 3 || got[0].VolumeID != 2 {
 		t.Fatalf("excepted: %+v", got)
+	}
+	// But for files shared from them (forge 84a-1)
+	got, err = s.VectorSearch(ctx, []float32{1, 0, 0}, 5, indexservice.Filter{ExceptVolumeIDs: []uint64{bigID, 2}, AlsoPaths: []string{"w/c.md", "nowhere/it's.md"}})
+	if err != nil || len(got) == 0 || slices.ContainsFunc(got, func(m indexservice.Match) bool { return m.Path != "w/c.md" }) {
+		t.Fatalf("shared from an excepted Volume: %+v, %v", got, err)
 	}
 	got, _ = s.KeywordSearch(ctx, "zebra", 5, indexservice.Filter{VolumeIDs: []uint64{2}, ExceptVolumeIDs: []uint64{2}})
 	if len(got) != 0 {

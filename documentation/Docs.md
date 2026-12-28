@@ -377,3 +377,12 @@ A `volumeservice.FileEvent` of a save carries what the file held before (`Was`),
 A page with more than about 40 pages under it could not be moved, put in the trash or brought back: `docs.page.move`, `trash` and `restore` wrote each page in a loop, and a command graph runs at most 200 nodes. They now write with *Write records* (`records.writeMany`), up to 990 pages under one in one commit; beyond that they say to take the pages in it first. Deleting for good (`fn-docs-purgePage` and the daily purge) removes up to 500 files in one *Remove page file* (`files`) and then their records with the new command `docs.page.purge {pages}`, which refuses a page that is not in the trash; the page itself goes last, so a run that stopped can be run again. `TestALongTree` does it all with 640 pages.
 
 `purgePage` deletes in parts of 500, the page itself in the last one. When a part is refused (by a time limit on a busy server, say) it stops there and gives `error`, never `deleted`: the page is still in the trash, and deleting it again finishes (`TestPurgeStopped`).
+
+## Changed in forge 84a-1
+
+Chat and agents that search Volumes cite a page as a page (`docs.ContributeSearch`, [ContextRetrieval.md › Changed in forge 84a-1](ContextRetrieval.md#changed-in-forge-84a-1-files-that-are-a-features-own)):
+
+- A passage has the page's title, its `docsPage` record and the link `workbench:docsPage/<id>?quote=…`, which opens the page with the passage selected. Before, it had the document file's path and opened that file.
+- A page in the trash is not found, however well it matches. It stays in the index, so one restored is found again at once.
+- Somebody given a page by a page role, but not its Volume, finds that page and the pages under it, and nothing else of the Volume. Which pages those are is asked at each search that leaves a Volume out, from the person's own grants (`authz.HeldRecords`, the records of a type on which a person holds an app role), so it costs the same however many pages the Volume holds.
+- `docs.PageOfPath`, `docs.PageLink` and `docs.PageTitle` are what everything that cites a page uses.

@@ -26,7 +26,7 @@ func (f fixed) find(filter indexservice.Filter) []indexservice.Match {
 		if len(filter.VolumeIDs) > 0 && !slices.Contains(filter.VolumeIDs, m.VolumeID) {
 			continue
 		}
-		if slices.Contains(filter.ExceptVolumeIDs, m.VolumeID) {
+		if slices.Contains(filter.ExceptVolumeIDs, m.VolumeID) && !slices.Contains(filter.AlsoPaths, m.Path) {
 			continue
 		}
 		if slices.Contains(filter.ExceptPaths, m.Path) {
