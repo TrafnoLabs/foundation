@@ -518,6 +518,8 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Applications taken out of Axiom** (forge 099-090, `documentation/Apps.md` › *Changed in forge 099-090*): one written in Go that is removed gets its id in `retired.Apps` (`features/apps/retired`) and its editor kinds in `frontend/common/src/ui/retired.ts`, so that what it left in tenants is hidden once and can be restored, never erased.
 
+**Files of a feature in a Volume** (forge 84a-1, `documentation/ContextRetrieval.md` › *Changed in forge 84a-1*): a feature that keeps something of its own in Volume files says how passages of them are cited, which are hidden and which are shared through `library.file` (`indexsource.Files`), never by naming the feature in the `library` source.
+
 
 **Changes done again** (forge 97c-3, `documentation/Apps.md` › *Built in forge 97c-3 (replay)*): do a branch's change again on a newer version only with `replay.Capture` and `replay.Replay` (`features/apps/replay`), never by sending its operations yourself: it does all of it or nothing, and names what no longer fits. A new definition command that takes an index, replaces a whole value or chooses a node's key gets its line in `replay/Places.go` or `Rename.go`.
 
