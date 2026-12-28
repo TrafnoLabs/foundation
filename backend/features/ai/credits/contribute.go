@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/SgtFlame/foundation/backend/features/usage"
 )
@@ -174,7 +175,7 @@ func (d Deps) changes(ctx context.Context, tenant uint64) (<-chan struct{}, erro
 	if err != nil {
 		return nil, err
 	}
-	counted, err := d.Counts.follow(ctx, d)
+	counted, err := d.Counts.Follow(ctx, d.bucket)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +195,7 @@ func (d Deps) changes(ctx context.Context, tenant uint64) (<-chan struct{}, erro
 					records = nil
 				}
 			case k := <-counted:
-				if tenant != 0 && k != key && k != everybody {
+				if tenant != 0 && k != key && k != keywatch.All {
 					continue
 				}
 			case <-tenants:
