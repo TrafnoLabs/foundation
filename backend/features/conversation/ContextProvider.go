@@ -33,6 +33,11 @@ type ContextProvider struct {
 	// with the other providers a Gather context node names; an error skips
 	// this provider for the round.
 	Gather func(args GatherArgs) ([]ContextItem, error)
+	// Answers, for a provider whose enabled setting has the model answer
+	// from Google Search (forge 67d), says whether this round may: nil and
+	// no error is no, silently; an error is told to the person. settle is
+	// called once the reply ended, with the searches it made.
+	Answers func(args features.ServiceArgs) (settle func(searches int), err error)
 }
 
 // GatherArgs is what a provider sees of the round.

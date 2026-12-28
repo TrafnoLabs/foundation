@@ -205,6 +205,7 @@ var modelsSchema = `{
               "cachedInputPerMTok": ` + titled(price, "Cached input") + `,
               "outputPerMTok": ` + titled(price, "Output (and thinking)") + `,
               "embedPerMTok": ` + titled(price, "Embedding") + `,
+              "searchPer1K": {"type": "number", "title": "Google searches", "min": 0, "description": "The price of a thousand searches the model makes for answers from Google; 0 uses Google's list price of $14"},
               "tiers": {
                 "type": "array",
                 "title": "Long-prompt tiers",
@@ -281,7 +282,8 @@ var policySchema = `{
           "runsIn": {"type": "enum", "title": "Runs at least in", "options": ` + runsInOptions + `, "description": "Firm's network allows only models inside it; firm's cloud also allows the firm's cloud tenancy"},
           "noRetention": {"type": "boolean", "title": "Vendor keeps nothing"},
           "noTraining": {"type": "boolean", "title": "Vendor trains on nothing"},
-          "fallback": {"type": "string", "title": "Fallback model", "ref": "ai.models#models", "description": "Where a refused call goes instead; empty refuses it"}
+          "fallback": {"type": "string", "title": "Fallback model", "ref": "ai.models#models", "description": "Where a refused call goes instead; empty refuses it"},
+          "webSearch": {"type": "boolean", "title": "May search the web", "description": "Lets work that has read this class search the web, whose words leave the tenant. Public and internal data need no permission"}
         }
       }
     }

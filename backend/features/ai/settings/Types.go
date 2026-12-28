@@ -3,6 +3,8 @@ package aisettings
 import (
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 // Providers is the ai.providers section.
@@ -121,6 +123,9 @@ type Pricing struct {
 	EmbedPerMTok       float64 `json:"embedPerMTok"`
 	Tiers              []Tier  `json:"tiers"`
 	EffectiveFrom      string  `json:"effectiveFrom"`
+	// SearchPer1K is the price of a thousand searches the model makes of its
+	// own (Google Search, forge 67d); 0 is GoogleSearchPer1K
+	SearchPer1K float64 `json:"searchPer1K"`
 }
 
 // Tier replaces the prices of prompts above AboveInputTokens.
@@ -152,6 +157,27 @@ func (m Models) ByID(id string) (Model, bool) {
 // Tokens are what one call used. Input includes Cached, as providers count it.
 type Tokens struct {
 	Input, Cached, Output, Thinking, Embed int
+	// Searches are those the model made of its own (forge 67d)
+	Searches int
+}
+
+// GoogleSearchPer1K is Google's list price in USD of a thousand searches a
+// Gemini 3 model makes, from ai.google.dev/gemini-api/docs/pricing, checked
+// 2026-12-28. The 5,000 a month Google gives a project free are not known
+// here, so they are counted at this price.
+const GoogleSearchPer1K = 14
+
+// Googles tells whether a provider's model may answer from Google Search: a
+// chat model of Gemini 3 or later, which bills by the search (forge 67d).
+func Googles(provider, model string) bool {
+	if provider != "" && provider != ProviderGemini {
+		return false
+	}
+	rest, ok := strings.CutPrefix(strings.TrimPrefix(model, "models/"), "gemini-")
+	major, _, _ := strings.Cut(rest, "-")
+	major, _, _ = strings.Cut(major, ".")
+	n, err := strconv.Atoi(major)
+	return ok && err == nil && n >= 3 && !strings.Contains(rest, "image")
 }
 
 // CostMicros is the cost of t in millionths of the currency. A price per
@@ -173,6 +199,13 @@ func (p Pricing) CostMicros(t Tokens) int64 {
 	}
 	cost := float64(t.Input-t.Cached)*input + float64(t.Cached)*cached +
 		float64(t.Output+t.Thinking)*output + float64(t.Embed)*p.EmbedPerMTok
+	if t.Searches > 0 {
+		per := p.SearchPer1K
+		if per == 0 {
+			per = GoogleSearchPer1K
+		}
+		cost += float64(t.Searches) * per * 1000
+	}
 	return int64(math.Round(cost))
 }
 

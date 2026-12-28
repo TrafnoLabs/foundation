@@ -96,6 +96,31 @@ type CompleteArgs struct {
 	// back in the response's Message.ToolCalls, and tools.Loop runs them.
 	Tools      []ToolSpec
 	ToolChoice string // a ToolChoice constant
+	// GoogleSearch has a Gemini 3 model search Google as it answers (forge
+	// 67d). Google allows the reply to be shown to the person who asked and
+	// kept as their chat, and nothing else: only a chat round asks for it,
+	// and no tool or schema goes with it.
+	GoogleSearch bool
+}
+
+// Grounding is what a reply made with GoogleSearch rests on.
+type Grounding struct {
+	Queries int // the searches Google billed
+	// Suggestions is Google's HTML of Search Suggestions, which must be
+	// shown beside the reply, unchanged
+	Suggestions string
+	Sources     []GroundingSource
+	Marks       []GroundingMark
+}
+
+type GroundingSource struct{ Title, URL string }
+
+// GroundingMark says that the reply's text up to End, in bytes, rests on
+// Sources, by index.
+type GroundingMark struct {
+	End     int
+	Text    string // the words that rest on them, when Google says
+	Sources []int
 }
 
 // Usage counts a call's tokens as the provider reports them. InputTokens
@@ -105,6 +130,7 @@ type Usage struct {
 	CachedTokens   int
 	OutputTokens   int
 	ThinkingTokens int
+	Searches       int // that the model made of its own (forge 67d)
 	// ChargedMicros and Currency are what the call's tenant paid, set only
 	// where that is prepaid credits (usage.Credits, forge 250b-2): what the
 	// call cost the deployment is then not the tenant's to know.
@@ -119,6 +145,7 @@ type CompleteResponse struct {
 	Level        string // the level used, if any
 	FinishReason string // e.g. "stop", "length", "safety"; provider-specific values are passed through lower-cased
 	Usage        Usage
+	Grounding    *Grounding // of a call with GoogleSearch that searched
 }
 
 type StreamArgs = CompleteArgs
