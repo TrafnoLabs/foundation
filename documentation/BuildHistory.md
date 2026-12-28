@@ -3044,6 +3044,10 @@ One change to an app, used and taken back: `apps/changes` (*Capture change*, *Re
 
 SimpleFIN, a second way to a person's bank (2026-12-28; [Bank.md](Bank.md) › *Built in forge 83b-3*): `Type.Link.Code` and `adapter.Impl.Claim` for a service whose person pastes something that works once ([Connectors.md](Connectors.md)), never stored; `accounts.list` gives `notes`, what the service says of one bank while the others are read. A type whose person pastes an address or a token checks its host against the service's own before it asks anything.
 
+### Forge 83d-1
+
+Sharing a thing of an app by email with somebody outside the tenant (2026-12-28; [Budget.md](Budget.md) › *Built in forge 83d-1*): guests `via` `share` who stay while any app's role is theirs ([MultiTenant.md](MultiTenant.md)), rooms and presence a guest may be let into one by one ([MarkdownEditor.md](MarkdownEditor.md), [Live.md](Live.md)), and `principal.secondStep()` false for every guest. A new document kind or entity type stays closed to guests until it says otherwise; test it as a guest before it does.
+
 ### Forge 97c-3 (landing from two processes)
 
 `apps/changes` lands one change sent from two processes at once: the one that finds its branch closed or gone looks again and finds the change in, instead of failing (`Apps.md` › *Changed in forge 97c-3*). `TestLandAtOnce` now runs two processes over one JetStream (`process(t, srv)` in `apps/installs`' tests).
