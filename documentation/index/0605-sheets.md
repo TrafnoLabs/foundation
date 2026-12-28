@@ -1,1 +1,1 @@
-| [Sheets.md](Sheets.md) | Spreadsheets (forge iteration 80): the workbook several people type in at once, its formulas and functions, the grid, a Volume's `.sheet.json` file and a record's `sheet` field, `doc.sheet` |
+| [Sheets.md](Sheets.md) | Spreadsheets (forge iteration 80): the workbook several people type in at once, its formulas and functions, the grid, a Volume's `.sheet.json` file and a record's `sheet` field, `doc.sheet`; linked tables, an app's records typed in from a sheet (`sheets.Table`) |
