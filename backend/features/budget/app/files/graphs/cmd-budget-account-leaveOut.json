@@ -56,7 +56,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : (state.skipped ?? false) == (args?.leaveOut == true) ? \"it is so already\" : \"\""
+        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : state.outsideId == \"file\" ? \"it is known only from files: take those away instead\" : (state.skipped ?? false) == (args?.leaveOut == true) ? \"it is so already\" : \"\""
       }
     },
     {

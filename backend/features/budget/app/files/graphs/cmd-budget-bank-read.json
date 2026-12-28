@@ -51,7 +51,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : state.removing == true ? \"it is being taken away\" : \"\""
+        "expr": "kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no such bank\" : string(state.owner) != me ? \"only whose budget it is does this\" : state.removing == true ? \"it is being taken away\" : state.connection == nil ? \"it is known only from files: bring in a newer one\" : \"\""
       }
     },
     {

@@ -1,0 +1,161 @@
+{
+  "id": "budgetFile",
+  "owner": "app:budget",
+  "name": "Bank file",
+  "description": "A bank's file brought into a budget by hand (forge 83b-4): which days it is of and how many lines it had. Its lines are kept beside those a connected bank gives, each naming the files that hold it, so that one file can be taken away. The file itself is not kept.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "type": "text",
+      "description": "The connected bank it is from",
+      "required": true
+    },
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "text",
+      "description": "The account it is of",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "text",
+      "description": "The user id of who brought it in",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The file's name"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "date",
+      "description": "Its first line's day"
+    },
+    {
+      "id": "to",
+      "name": "To",
+      "type": "date",
+      "description": "Its last line's day"
+    },
+    {
+      "id": "count",
+      "name": "Lines",
+      "type": "number",
+      "description": "How many lines it had"
+    },
+    {
+      "id": "added",
+      "name": "New",
+      "type": "number",
+      "description": "How many of them were not kept already"
+    },
+    {
+      "id": "print",
+      "name": "Fingerprint",
+      "type": "text",
+      "description": "What tells it is the same file again: its days, its number of lines and their sums"
+    },
+    {
+      "id": "map",
+      "name": "Columns",
+      "type": "json",
+      "description": "Which of its columns held what, for the next file of the account"
+    },
+    {
+      "id": "closing",
+      "name": "Closing",
+      "type": "decimal",
+      "description": "What was in the account on its last day, when it is known",
+      "scale": 2
+    },
+    {
+      "id": "removing",
+      "name": "Being taken away",
+      "type": "bool",
+      "description": "Its lines are being erased, and then it"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    },
+    {
+      "id": "byAccount",
+      "fields": [
+        "account"
+      ]
+    },
+    {
+      "id": "byBank",
+      "fields": [
+        "bank"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && string(record.owner ?? '') == principal.user && principal.secondStep()",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && string(record.owner ?? '') == principal.user && principal.secondStep()",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget')",
+    "commands": [
+      "budget.file.keep",
+      "budget.file.remove",
+      "budget.file.clear",
+      "budget.bank.clear",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "name"
+}

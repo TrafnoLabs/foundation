@@ -63,13 +63,15 @@ type account struct {
 	ID, Name, Kind, Digits, Balance string
 	Skipped                         bool
 }
+type bankView struct {
+	ID, Name, State, Problem, ReadAt string
+	Fetching, ByFile                 bool
+	Accounts                         []account
+	Files                            []struct{ ID, Name, Account, From, To string }
+}
 type banks struct {
 	Mine, SecondStep bool
-	Banks            []struct {
-		ID, Name, State, Problem, ReadAt string
-		Fetching                         bool
-		Accounts                         []account
-	}
+	Banks            []bankView
 }
 type line struct {
 	ID, Account, AccountName, Day, Amount, Description, Merchant, Category string

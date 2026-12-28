@@ -1,0 +1,1197 @@
+{
+  "id": "cmd-budget-file-keep",
+  "name": "budget.file.keep",
+  "description": "Keeps lines of a bank's file in one of the sender's own budgets (forge 83b-4), some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "file.keep",
+    "title": "Keep lines of a bank's file",
+    "description": "Only the page sends it, for a file the person brought in.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget"
+        },
+        "account": {
+          "type": "string",
+          "description": "The account it is of, one of the budget's"
+        },
+        "fresh": {
+          "type": "string",
+          "description": "The id of a new account it is of, in place of account"
+        },
+        "name": {
+          "type": "string",
+          "description": "The new account's name"
+        },
+        "kind": {
+          "type": "string",
+          "description": "The new account's kind",
+          "enum": [
+            "checking",
+            "savings",
+            "creditCard",
+            "loan",
+            "investment",
+            "other"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "description": "The file's name"
+        },
+        "from": {
+          "type": "string",
+          "description": "Its first line's day"
+        },
+        "to": {
+          "type": "string",
+          "description": "Its last line's day"
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many lines it has"
+        },
+        "print": {
+          "type": "string",
+          "description": "What tells it is the same file again"
+        },
+        "map": {
+          "type": "object",
+          "description": "Which columns held what"
+        },
+        "closing": {
+          "type": "string",
+          "description": "What was in the account on its last day, when it is known"
+        },
+        "lines": {
+          "type": "array",
+          "description": "Some of its lines: {id, date, amount, description}",
+          "items": {
+            "type": "object",
+            "description": "A line"
+          },
+          "maxItems": 400
+        }
+      },
+      "required": [
+        "lines"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetFile",
+    "projection": "records.record",
+    "action": "entity:budgetFile.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.plan ?? state?.plan ?? \"\") == \"\" ? \"none\" : string(args?.plan ?? state.plan)"
+      }
+    },
+    {
+      "id": "budget",
+      "type": "records.get",
+      "title": "Its budget",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "accId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = string(state?.account ?? args?.account ?? \"\"); a matches \"^[A-Za-z0-9_-]+$\" ? a : \"none\""
+      }
+    },
+    {
+      "id": "acc",
+      "type": "records.get",
+      "title": "The account",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "bankQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: plan}, limit: 50}"
+      }
+    },
+    {
+      "id": "banks",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let b = find(banks ?? [], #.connection == nil \u0026\u0026 #.removing != true); let isNew = acc == nil; {isNew: isNew, account: isNew ? string(args?.fresh ?? \"\") : string(acc._id), bank: isNew ? (b != nil ? string(b._id) : \"files-\" + id) : string(acc.bank), makes: isNew \u0026\u0026 b == nil, byFile: isNew || acc.outsideId == \"file\", readAt: b?.readAt, had: acc?.at}"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let days = sort(filter(map(args?.lines ?? [], string(#.date ?? \"\")), # matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")); let some = len(days) \u003e 0 \u0026\u0026 at.isNew == false; {filter: {\"and\": concat([{field: \"plan\", op: \"eq\", value: some ? plan : \"none\"}, {field: \"account\", op: \"eq\", value: at.account}], some ? [{field: \"day\", op: \"gte\", value: date(days[0]).AddDate(0, 0, -5).Format(\"2006-01-02\")}, {field: \"day\", op: \"lte\", value: date(days[len(days) - 1]).AddDate(0, 0, 5).Format(\"2006-01-02\")}] : [])}, limit: 10000}"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.query",
+      "title": "What is kept of those days",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "atBank",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "at.bank"
+      }
+    },
+    {
+      "id": "atAcc",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "at.account"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "args?.lines ?? []"
+      }
+    },
+    {
+      "id": "fold",
+      "type": "budget.bankFile",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let day = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"; kind != \"user\" ? \"only a person brings a file in\" : p == nil || p.trashedAt != nil ? \"there is no such budget\" : string(p.owner) != me ? \"only whose budget it is does this\" : !stepped ? \"set up two-factor sign-in first, under your name, Account: what is in your bank is shown and kept only with it\" : state != nil \u0026\u0026 (string(state.plan) != string(p._id) || string(state.owner) != me || state.removing == true) ? \"that file is being taken away\" : !at.isNew \u0026\u0026 string(acc.plan) != string(p._id) ? \"there is no such account in the budget\" : acc?.skipped == true ? \"that account is left out of the budget: take it in first\" : at.isNew \u0026\u0026 string(args?.account ?? \"\") != \"\" ? \"there is no such account in the budget\" : at.isNew \u0026\u0026 (not (at.account matches \"^fa-[A-Za-z0-9_-]+$\") || trim(string(args?.name ?? \"\")) == \"\") ? \"say what the account is called\" : state == nil \u0026\u0026 not (string((args ?? {})[\"from\"] ?? \"\") matches day \u0026\u0026 string(args?.to ?? \"\") matches day) ? \"the file has no lines\" : string(args?.closing ?? \"\") != \"\" \u0026\u0026 not (string(args.closing) matches \"^-?[0-9]+([.][0-9]+)?$\") ? \"what was in the account is a number, such as 1250.40\" : string(wrong ?? \"\")"
+      }
+    },
+    {
+      "id": "isFirst",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state == nil"
+      }
+    },
+    {
+      "id": "first",
+      "type": "flow.branch",
+      "title": "Its first lines",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "noon",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "let d = string(args?.to ?? \"\"); d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? d + \"T12:00:00Z\" : \"\""
+      }
+    },
+    {
+      "id": "bankW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "at.makes ? [{id: at.bank, values: fromPairs([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"owner\", me], [\"name\", \"From files\"], [\"state\", \"ok\"], [\"readAt\", noon]])}] : at.byFile \u0026\u0026 noon != \"\" \u0026\u0026 (at.readAt == nil || date(string(at.readAt)) \u003c date(noon)) ? [{id: at.bank, set: {readAt: noon}}] : []"
+      }
+    },
+    {
+      "id": "bankSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "accW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let told = string(args?.closing ?? \"\"); at.isNew ? [{id: at.account, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"bank\", at.bank], [\"outsideId\", \"file\"], [\"owner\", me], [\"name\", trim(string(args.name))], [\"kind\", string(args?.kind ?? \"\") == \"\" ? \"checking\" : args.kind], [\"currency\", p?.currency]], told == \"\" ? [] : [[\"balance\", told], [\"at\", noon]]))}] : at.byFile \u0026\u0026 told != \"\" \u0026\u0026 (at.had == nil || date(string(at.had)) \u003c= date(noon)) ? [{id: at.account, set: {balance: told, at: noon}}] : []"
+      }
+    },
+    {
+      "id": "accSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "fileV",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"bank\", at.bank], [\"account\", at.account], [\"owner\", me], [\"name\", string(args?.file ?? \"\")], [\"from\", (args ?? {})[\"from\"]], [\"to\", args?.to], [\"count\", args?.count], [\"added\", n], [\"print\", string(args?.print ?? \"\")], [\"map\", args?.map]], string(args?.closing ?? \"\") == \"\" ? [] : [[\"closing\", args.closing]]))"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "fileS",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{added: int(state?.added ?? 0) + int(n)}"
+      }
+    },
+    {
+      "id": "more",
+      "type": "records.update",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "lineW",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(ws ?? [], #.values == nil ? # : ({id: #.id, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"bank\", at.bank]], toPairs(#.values)))}))"
+      }
+    },
+    {
+      "id": "lineSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "budget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bankQ",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "bankQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "banks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "at",
+        "pin": "banks"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "at",
+        "pin": "acc"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "at",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "at",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "atBank",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "atAcc",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "atBank",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "atAcc",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "keptLines"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "acc"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "stepped"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "isFirst",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "first",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isFirst",
+        "pin": "value"
+      },
+      "to": {
+        "node": "first",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "noon",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bankW",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "noon",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bankW",
+        "pin": "noon"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bankW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "bankW",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "noon",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "noon"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileV",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fileV",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "fileV",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fileV",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "added"
+      },
+      "to": {
+        "node": "fileV",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "true"
+      },
+      "to": {
+        "node": "bankSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bankW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bankSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "bankSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "accSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "accW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "accSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fileV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lineSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "false"
+      },
+      "to": {
+        "node": "more",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "more",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "fileS",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "added"
+      },
+      "to": {
+        "node": "fileS",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "fileS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lineSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "lines"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "ws"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "lineW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineSet",
+        "pin": "writes"
+      }
+    }
+  ]
+}

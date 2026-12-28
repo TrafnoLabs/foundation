@@ -1,0 +1,378 @@
+{
+  "id": "budget-fileClear",
+  "name": "Erase what a file gave",
+  "description": "For a bank's file that was taken away (forge 83b-4): removes what only it gave, some at a time, and then erases it from the history for good. It is given the file's id only.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The file"
+          }
+        ]
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "loop",
+      "type": "flow.loop",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "max": 100
+      }
+    },
+    {
+      "id": "apply",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "command": "budget.file.clear"
+      }
+    },
+    {
+      "id": "isDone",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(m ?? \"\") contains \"nothing is left\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "not",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "stop",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "e1",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "e4",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "e5",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "begin",
+        "pin": "then"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "loop",
+        "pin": "body"
+      },
+      "to": {
+        "node": "apply",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "apply",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "message"
+      },
+      "to": {
+        "node": "isDone",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "isDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "true"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "not",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "message"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "loop",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "e1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e4",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e5",
+        "pin": "then"
+      }
+    }
+  ]
+}

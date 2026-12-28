@@ -26,6 +26,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/bank"
 	"github.com/SgtFlame/foundation/backend/features/bank/banktest"
+	"github.com/SgtFlame/foundation/backend/features/billing/statement"
 	budgetapp "github.com/SgtFlame/foundation/backend/features/budget/app"
 	budgetnodes "github.com/SgtFlame/foundation/backend/features/budget/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
@@ -47,7 +48,12 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
+	"github.com/SgtFlame/foundation/backend/features/records/files"
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
+	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
+	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
+	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -70,6 +76,7 @@ type stack struct {
 	jobs   jobs.Deps
 	nats   *natsd.Server
 	conns  func() connections.Deps
+	files  *files.Store
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
 }
@@ -132,6 +139,7 @@ func newStack(t *testing.T) *stack {
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
 	budgetnodes.Contribute(reg)
+	statement.Contribute(reg) // the reader of banks' files, which Billing has too
 	bank.Contribute(reg)
 	banktest.Contribute(reg)
 	connectors.Contribute(reg, func() connectors.Deps { return cxDeps })
@@ -164,7 +172,11 @@ func newStack(t *testing.T) *stack {
 	}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
-	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, UseConnection: connections.UseConnection(func() connections.Deps { return connDeps })}
+	s.files = files.New(srv.JS())
+	fs := filesimpl.New(filesimpl.WithStore(s.files))
+	parse := parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return fs }))
+	recordsnodes.SetParse(func() recordsnodes.ParseDeps { return recordsnodes.ParseDeps{Parse: parse} })
+	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: s.files, UseConnection: connections.UseConnection(func() connections.Deps { return connDeps })}
 	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}
 	prefabDeps = prefabs.Deps{Projections: p, DB: gdb}
 	appDeps = manifests.Deps{Projections: p, DB: gdb}
@@ -203,6 +215,7 @@ func newStack(t *testing.T) *stack {
 	connectors.ContributeAccess(reg)
 	connections.ContributeAccess(reg)
 	notifications.ContributeAccess(reg)
+	parseservice.ContributeAccess(reg)
 	pol := authz.NewPolicy(appDB, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })
