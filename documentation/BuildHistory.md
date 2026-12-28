@@ -3024,6 +3024,12 @@ A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [Volu
 
 Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
 
+### Forge 097b-1
+
+`catalog.Package.Took` (2026-12-28; `Apps.md` › *Built in forge 97a-1*): what comes with a packaged application but is none of its parts, such as its requirement boards, is brought there after each install or update, as the server, and safe to run again. `TestUpdateBringsLibraries`.
+
+Two more: a prefab's query stays its instance's when it is bound to something else, so *On query changed* runs after that too (`Session.hold`, `TestOnQueryChangedRunsAfterAQueryIsBoundAgain`); and *Get record* takes `quiet`, as *Query* does (`Records.md`).
+
 ### Forge 84c-2
 
 The scanned pages of a PDF in a Volume are read by an AI model, after a person has seen what it may cost at most (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-2-scanned-pages-read-by-a-model)). For later parts: tell a person what paid work costs before it starts with `credits.Deps.Quote`; a passage read by a model carries `Location.Scan`, which every place that names a passage shows; and pictures for a model are drawn by `pdfread` to the bytes a call may carry.
