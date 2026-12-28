@@ -1,0 +1,494 @@
+{
+  "id": "cmd-budget-paycheck-set",
+  "name": "budget.paycheck.set",
+  "description": "Types over one paycheck of a budget (forge 83a-1): its hours, or what arrives; with neither, what is worked out counts again. The others are not touched.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "paycheck.set",
+    "title": "Type over a paycheck",
+    "description": "Types over one paycheck of the target budget: args {income, period (the first day of the period it pays for), hours?, amount?, note?, seen?}. Leave out both hours and amount for what is worked out again.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "income": {
+          "type": "string",
+          "description": "The income's id"
+        },
+        "period": {
+          "type": "string",
+          "description": "The first day of the period it pays for, YYYY-MM-DD"
+        },
+        "hours": {
+          "type": "string",
+          "description": "The hours worked in it"
+        },
+        "amount": {
+          "type": "string",
+          "description": "What arrives, after what is kept back"
+        },
+        "note": {
+          "type": "string",
+          "description": "Why it differs"
+        },
+        "seen": {
+          "type": "object",
+          "description": "What the sender saw typed there before, {hours?, amount?}, {} for nothing: refused when somebody changed it since",
+          "properties": {
+            "hours": {
+              "type": "string",
+              "description": "The hours"
+            },
+            "amount": {
+              "type": "string",
+              "description": "The amount"
+            }
+          }
+        }
+      },
+      "required": [
+        "income",
+        "period"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetPaycheck.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "incomeId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.income ?? \"\") == \"\" ? \"none\" : string(args.income)"
+      }
+    },
+    {
+      "id": "income",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "checkId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "income + \"_\" + string(args?.period ?? \"none\")"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.get",
+      "title": "What was typed there",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let h = trim(string(args?.hours ?? \"\")); let a = trim(string(args?.amount ?? \"\")); let n = trim(string(args?.note ?? \"\")); let clear = h == \"\" \u0026\u0026 a == \"\";\nlet sh = string(args?.seen?.hours ?? \"\"); let sa = string(args?.seen?.amount ?? \"\"); let wh = string(old?.hours ?? \"\"); let wa = string(old?.amount ?? \"\");\nlet same = args?.seen == nil || (sh == \"\" || wh == \"\" ? sh == wh : decCmp(sh, wh) == 0) \u0026\u0026 (sa == \"\" || wa == \"\" ? sa == wa : decCmp(sa, wa) == 0);\n{problem: kind != \"user\" ? \"only a person keeps a budget\" : p == nil || p.trashedAt != nil || not (me in (p.audience ?? [])) ? \"there is no such budget\" : not (me in (p.changers ?? [])) ? \"you may read this budget, not change it\" : inc == nil || string(inc.plan) != target ? \"there is no such income in the budget\" : not same ? \"somebody changed this paycheck since: look again\" : clear \u0026\u0026 old == nil ? \"it is as worked out already\" : \"\",\n  check: not clear, item: {period: string(args?.period ?? \"\"), hours: h == \"\" ? nil : h, amount: a == \"\" ? nil : a},\n  writes: clear ? [{id: id, delete: true}] : old != nil ? [{id: id, set: fromPairs(concat([[\"hours\", h == \"\" ? nil : h], [\"amount\", a == \"\" ? nil : a]], args?.note != nil ? [[\"note\", n == \"\" ? nil : n]] : []))}]\n    : [{id: id, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"income\", string(inc?._id ?? \"\")], [\"period\", args.period]], h == \"\" ? [] : [[\"hours\", h]], a == \"\" ? [] : [[\"amount\", a]], n == \"\" ? [] : [[\"note\", n]]))}]}"
+      }
+    },
+    {
+      "id": "item",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.item"
+      }
+    },
+    {
+      "id": "check",
+      "type": "budget.check",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "kind": "paycheck"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem != \"\" ? plan.problem : plan.check ? string(wrong ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "incomeId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "incomeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "income",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "incomeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checkId",
+        "pin": "income"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "checkId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "checkId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "checkId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "income",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inc"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "item",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "item",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "income",
+        "pin": "record"
+      },
+      "to": {
+        "node": "check",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    }
+  ]
+}

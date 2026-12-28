@@ -1,0 +1,418 @@
+{
+  "id": "fn-budget-forecast",
+  "name": "Look ahead in a budget",
+  "description": "Plays the person's own budget forward: what each paycheck will be and why, what each month brings in, sends out and leaves, and the lowest the account gets. For \"what will my next paycheck be\", \"can I afford this in March\", \"what does taking Friday off cost me\". Works only on a budget its owner opened to AI. Use its figures as they are, never your own sums.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plan",
+            "type": "string",
+            "description": "The budget's name or id; needed only when there are several",
+            "optional": true
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The first day, YYYY-MM-DD; the first of this month when left out",
+            "optional": true
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The last day; a year on when left out",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"audience\", op: \"contains\", value: user}, {field: \"closedToAi\", op: \"ne\", value: true}]}, fields: [\"name\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.query",
+      "title": "Budgets AI may read",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "which",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = filter(l ?? [], #.trashedAt == nil); let w = lower(trim(string(named ?? \"\"))); let fit = filter(ps, w == \"\" || string(#._id) == w || lower(string(#.name)) == w); {id: len(fit) == 1 ? string(fit[0]._id) : \"\", name: len(fit) == 1 ? fit[0].name : \"\", why: len(ps) == 0 ? \"No budget is open to AI. Its owner can open one in its settings; do not ask for its figures here.\" : len(fit) == 0 ? \"There is no such budget. They are: \" + join(map(ps, string(#.name)), \", \") : len(fit) \u003e 1 ? \"Say which budget: \" + join(map(fit, string(#.name) + \" (\" + string(#._id) + \")\"), \", \") : \"\"}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "w.id != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "w.why"
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"No budget\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"plan\", w.id]], string(from ?? \"\") == \"\" ? [] : [[\"from\", string(from)]], string(to ?? \"\") == \"\" ? [] : [[\"to\", string(to)]]))"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "query": "budget.forecast"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let f = d?.forecast; {budget: d?.name, currency: d?.currency, today: d?.today, problem: d?.problem, from: f?.from, to: f?.to, paydays: map(f?.paydays ?? [], ({name: #.name, day: #.day, amount: #.amount, usual: #.usual, typedOver: #.changed, working: #.working})), months: map(f?.months ?? [], ({month: #.month, \"in\": #[\"in\"], out: #.out, saved: #.saved, left: #.left, closing: #.closing, low: #.low, lowDay: #.lowDay})), lowest: f?.low, daysOff: f?.daysOff ?? [], daysOffCost: f?.offCost, atTheEnd: f?.closing}"
+      }
+    },
+    {
+      "id": "said",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d?.problem != \"\" ? string(d?.problem ?? \"\") : \"Looked ahead to \" + string(d?.forecast?.to ?? \"\")"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "forecast",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "openQ",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "records"
+      },
+      "to": {
+        "node": "which",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "which",
+        "pin": "named"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "params",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "params",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "params",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "said",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "forecast"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

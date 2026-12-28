@@ -1,0 +1,199 @@
+{
+  "id": "budgetIncome",
+  "owner": "app:budget",
+  "name": "Income",
+  "description": "One source of money coming in (forge 83a-1): a rate for the hours worked, the same amount every period, or one amount on one day. Its paychecks are worked out and never kept, but for those typed over.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called, such as the job",
+      "required": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "How it is worked out",
+      "required": true,
+      "options": [
+        {
+          "id": "hourly",
+          "name": "By the hour"
+        },
+        {
+          "id": "fixed",
+          "name": "The same every time"
+        },
+        {
+          "id": "once",
+          "name": "Once"
+        }
+      ]
+    },
+    {
+      "id": "rate",
+      "name": "Rate",
+      "type": "decimal",
+      "description": "What an hour, or a whole period, or the one time pays, before anything is kept back",
+      "scale": 4,
+      "required": true
+    },
+    {
+      "id": "hours",
+      "name": "Usual hours",
+      "type": "list",
+      "description": "The usual hours of each weekday, Monday first; eight on weekdays when empty",
+      "items": {
+        "id": "item",
+        "name": "Hours",
+        "type": "decimal",
+        "scale": 2,
+        "description": "The hours of one weekday"
+      }
+    },
+    {
+      "id": "every",
+      "name": "Paid",
+      "type": "enum",
+      "description": "How often it is paid",
+      "options": [
+        {
+          "id": "week",
+          "name": "Every week"
+        },
+        {
+          "id": "twoWeeks",
+          "name": "Every two weeks"
+        },
+        {
+          "id": "twiceMonth",
+          "name": "Twice a month"
+        },
+        {
+          "id": "month",
+          "name": "Every month"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "name": "Begins",
+      "type": "date",
+      "description": "The first day of any one of its pay periods, or the day it comes when it comes once",
+      "required": true
+    },
+    {
+      "id": "payLag",
+      "name": "Days until paid",
+      "type": "number",
+      "description": "How many days after a period's last day it arrives"
+    },
+    {
+      "id": "weekend",
+      "name": "On a weekend",
+      "type": "enum",
+      "description": "What happens when that is a weekend",
+      "options": [
+        {
+          "id": "before",
+          "name": "The Friday before"
+        },
+        {
+          "id": "same",
+          "name": "The same day"
+        }
+      ]
+    },
+    {
+      "id": "keptPercent",
+      "name": "Kept back, percent",
+      "type": "decimal",
+      "description": "What is kept back of each paycheck for tax and the like, in percent",
+      "scale": 2
+    },
+    {
+      "id": "keptAmount",
+      "name": "Kept back, amount",
+      "type": "decimal",
+      "description": "What is kept back of each paycheck besides",
+      "scale": 2
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "date",
+      "description": "Its first day; nothing is paid for the days before"
+    },
+    {
+      "id": "until",
+      "name": "Until",
+      "type": "date",
+      "description": "Its last day"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? [])",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "commands": [
+      "budget.income.set",
+      "budget.income.remove",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "name"
+}

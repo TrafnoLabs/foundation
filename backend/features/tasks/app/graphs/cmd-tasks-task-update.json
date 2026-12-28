@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-update",
   "name": "tasks.task.update",
-  "description": "Changes a task (the target): only the fields given, of its title, assignees (user ids), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone and labels; given a status of its project, it also moves there, last, setting or clearing when it was completed.",
+  "description": "Changes a task (the target): only the fields given, of its title, assignees (user ids), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone, labels, parent (the task it is part of), attachments, estimate in minutes and deadline (hard or soft); null clears a date, the parent, the estimate, the deadline, the kind and how it repeats. Given a status of its project, it also moves there, last, setting or clearing when it was completed.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.update",
     "title": "Change a task",
-    "description": "Changes a task (the target): only the fields given, of its title, assignees (user ids), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone and labels; given a status of its project, it also moves there, last, setting or clearing when it was completed.",
+    "description": "Changes a task (the target): only the fields given, of its title, assignees (user ids), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone, labels, parent (the task it is part of), attachments, estimate in minutes and deadline (hard or soft); null clears a date, the parent, the estimate, the deadline, the kind and how it repeats. Given a status of its project, it also moves there, last, setting or clearing when it was completed.",
     "args": {
       "type": "object",
       "properties": {
@@ -25,11 +25,11 @@
         },
         "due": {
           "type": "string",
-          "description": "When it is due, YYYY-MM-DD"
+          "description": "When it is due, YYYY-MM-DD; null for none"
         },
         "start": {
           "type": "string",
-          "description": "When work on it starts, YYYY-MM-DD"
+          "description": "When work on it starts, YYYY-MM-DD; null for none"
         },
         "priority": {
           "type": "string",
@@ -57,6 +57,25 @@
         "kind": {
           "type": "string",
           "description": "What a piece of feedback is: bug, idea or question; empty for none (forge 68n-1)"
+        },
+        "parent": {
+          "type": "string",
+          "description": "The task it is part of, another of its project's; null for none"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The files attached to it, as uploads gave them (replacing those it has)"
+        },
+        "estimateMinutes": {
+          "type": "number",
+          "description": "How many minutes it takes (whole minutes, at most 100000); null for no estimate"
+        },
+        "deadlineKind": {
+          "type": "string",
+          "description": "Whether its due date is hard (must be met) or soft (better met); null for neither said"
         }
       }
     },
@@ -137,6 +156,41 @@
       }
     },
     {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "expr": "trim(string(args.parent ?? \"\")) == \"\" ? \"none\" : trim(string(args.parent))",
+        "type": "string"
+      }
+    },
+    {
+      "id": "parent",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "above",
+      "type": "records.follow",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "taskItem",
+        "field": "parent"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -145,7 +199,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nlet t = state;\nlet asked = sid != \"none\";\nlet moving = st != nil \u0026\u0026 t != nil \u0026\u0026 string(st._id) != string(t.status ?? \"\");\nlet done = st?.category == \"done\";\nlet given = {title: a.title == nil ? nil : trim(a.title), assignees: a.assignees, due: a.due, start: a.start, priority: a.priority, kind: a.kind, milestone: a.milestone, labels: a.labels, recurrence: a.recurrence == nil ? nil : trim(a.recurrence)};\nlet changes = filter(toPairs(given), #[1] != nil);\nlet changed = fromPairs(moving ? concat(changes, [[\"status\", st._id], [\"completedAt\", done ? (t.completedAt ?? clock) : nil]]) : changes);\nlet tail = first(rows ?? []);\n{problem: t == nil ? \"there is no task \" + target\n   : asked \u0026\u0026 st == nil ? \"there is no status \" + sid\n   : st != nil \u0026\u0026 string(st.project) != string(t.project) ? \"that status is another project's\"\n   : a.title != nil \u0026\u0026 trim(a.title) == \"\" ? \"a task needs a title\"\n   : len(changed) == 0 \u0026\u0026 !asked ? \"give at least one change\" : \"\",\n moving: moving, empty: len(changed) == 0, after: tail == nil || tail._id == target ? \"\" : tail._id, changed: changed, expect: t?._seq}"
+        "expr": "let a = args;\nlet t = state;\nlet asked = sid != \"none\";\nlet moving = st != nil \u0026\u0026 t != nil \u0026\u0026 string(st._id) != string(t.status ?? \"\");\nlet done = st?.category == \"done\";\nlet minutes = a.estimateMinutes;\nlet okMinutes = minutes == nil || (type(minutes) in [\"int\", \"float\"] \u0026\u0026 minutes \u003e= 0 \u0026\u0026 minutes \u003c= 100000 \u0026\u0026 int(minutes) == minutes);\nlet value = {title: a.title == nil ? nil : trim(a.title), assignees: a.assignees, due: a.due, start: a.start, priority: a.priority, kind: a.kind, milestone: a.milestone, labels: a.labels, recurrence: a.recurrence == nil ? nil : trim(a.recurrence), parent: pid == \"none\" ? nil : pid, attachments: a.attachments, estimateMinutes: minutes == nil || !okMinutes ? nil : int(minutes), deadlineKind: a.deadlineKind};\nlet clears = filter([\"due\", \"start\", \"kind\", \"recurrence\", \"parent\", \"estimateMinutes\", \"deadlineKind\"], # in a);\nlet changes = filter(toPairs(value), #[1] != nil || #[0] in clears);\nlet changed = fromPairs(moving ? concat(changes, [[\"status\", st._id], [\"completedAt\", done ? (t.completedAt ?? clock) : nil]]) : changes);\nlet tail = first(rows ?? []);\n{problem: t == nil ? \"there is no task \" + target\n   : asked \u0026\u0026 st == nil ? \"there is no status \" + sid\n   : st != nil \u0026\u0026 string(st.project) != string(t.project) ? \"that status is another project's\"\n   : a.title != nil \u0026\u0026 trim(a.title) == \"\" ? \"a task needs a title\"\n   : !okMinutes ? \"an estimate is whole minutes from 0 to 100000\"\n   : a.deadlineKind != nil \u0026\u0026 !(a.deadlineKind in [\"hard\", \"soft\"]) ? \"a deadline is hard or soft\"\n   : pid == target ? \"a task cannot be part of itself\"\n   : pid != \"none\" \u0026\u0026 above == nil ? \"there is no task \" + pid\n   : pid != \"none\" \u0026\u0026 string(above.project) != string(t.project) ? \"that task is another project's\"\n   : pid != \"none\" \u0026\u0026 under ? \"'\" + string(above.title) + \"' is itself part of this task\"\n   : len(changed) == 0 \u0026\u0026 !asked ? \"give at least one change\" : \"\",\n moving: moving, empty: len(changed) == 0, after: tail == nil || tail._id == target ? \"\" : tail._id, changed: changed, expect: t?._seq}"
       }
     },
     {
@@ -651,6 +705,76 @@
       "to": {
         "node": "update",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parent",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "above",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "above",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "parent",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "above"
+      }
+    },
+    {
+      "from": {
+        "node": "above",
+        "pin": "reached"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "under"
       }
     }
   ]

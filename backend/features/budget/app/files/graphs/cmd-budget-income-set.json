@@ -1,0 +1,556 @@
+{
+  "id": "cmd-budget-income-set",
+  "name": "budget.income.set",
+  "description": "Adds a source of money coming in to a budget (forge 83a-1), or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "income.set",
+    "title": "Add or change income",
+    "description": "Adds an income, the target a new id, or changes only the fields given: args {plan, name, kind, rate, start (needed for a new one), hours?, every? (needed unless it comes once), payLag?, weekend?, keptPercent?, keptAmount?, from?, until?}. An empty text clears a field.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget it goes in, needed for a new one"
+        },
+        "name": {
+          "type": "string",
+          "description": "What it is called, such as the job"
+        },
+        "kind": {
+          "type": "string",
+          "description": "How it is worked out",
+          "enum": [
+            "hourly",
+            "fixed",
+            "once"
+          ]
+        },
+        "rate": {
+          "type": "string",
+          "description": "What an hour, a period or the one time pays, such as 50.00"
+        },
+        "hours": {
+          "type": "array",
+          "description": "The usual hours of each weekday, seven, Monday first; none for eight on weekdays",
+          "items": {
+            "type": "string"
+          }
+        },
+        "every": {
+          "type": "string",
+          "description": "How often it is paid",
+          "enum": [
+            "week",
+            "twoWeeks",
+            "twiceMonth",
+            "month"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "description": "The first day of any one pay period, or the day it comes, YYYY-MM-DD"
+        },
+        "payLag": {
+          "type": "integer",
+          "description": "Days from a period's last day until it arrives",
+          "minimum": 0,
+          "maximum": 92
+        },
+        "weekend": {
+          "type": "string",
+          "description": "When that is a weekend: the Friday before, or the same day",
+          "enum": [
+            "before",
+            "same"
+          ]
+        },
+        "keptPercent": {
+          "type": "string",
+          "description": "What is kept back of each, in percent"
+        },
+        "keptAmount": {
+          "type": "string",
+          "description": "What is kept back of each besides"
+        },
+        "from": {
+          "type": "string",
+          "description": "Its first day, YYYY-MM-DD"
+        },
+        "until": {
+          "type": "string",
+          "description": "Its last day, YYYY-MM-DD"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "budgetIncome",
+    "projection": "records.record",
+    "action": "entity:budgetIncome.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.plan ?? \"\") != \"\" ? string(state.plan) : string(args?.plan ?? \"\") != \"\" ? string(args.plan) : \"none\""
+      }
+    },
+    {
+      "id": "budget",
+      "type": "records.get",
+      "title": "Its budget",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let given = map(filter(toPairs(args ?? {}), #[0] in [\"name\", \"kind\", \"rate\", \"hours\", \"every\", \"start\", \"payLag\", \"weekend\", \"keptPercent\", \"keptAmount\", \"from\", \"until\"]), [#[0], type(#[1]) == \"string\" \u0026\u0026 trim(#[1]) == \"\" ? nil : type(#[1]) == \"string\" ? trim(#[1]) : #[1]]);\nlet kept = filter(toPairs(state ?? {}), { let k = #[0]; k in [\"name\", \"kind\", \"rate\", \"hours\", \"every\", \"start\", \"payLag\", \"weekend\", \"keptPercent\", \"keptAmount\", \"from\", \"until\"] \u0026\u0026 none(given, #[0] == k) });\n{problem: kind != \"user\" ? \"only a person keeps a budget\" : p == nil || p.trashedAt != nil || not (me in (p.audience ?? [])) ? \"there is no such budget\" : not (me in (p.changers ?? [])) ? \"you may read this budget, not change it\" : \"\",\n  item: fromPairs(concat([[\"id\", target]], kept, given)),\n  isNew: state == nil,\n  values: state != nil ? fromPairs(given) : fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach]], filter(given, #[1] != nil)))}"
+      }
+    },
+    {
+      "id": "item",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.item"
+      }
+    },
+    {
+      "id": "check",
+      "type": "budget.check",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "kind": "income"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem != \"\" ? plan.problem : string(wrong ?? \"\")"
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.isNew"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "title": "New or changed",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "budget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "item",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "item",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "wrong"
+      }
+    }
+  ]
+}
