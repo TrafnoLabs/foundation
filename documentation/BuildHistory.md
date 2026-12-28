@@ -2919,3 +2919,7 @@ Built 2026-12-28. The writing app is **Story Desk** where people see it. A book 
 ### Forge 099-091
 
 A stored document shown read-only has the editor's styles, so a post's headings have space above them (2026-12-28; `ServerUI.md` › *Changed in forge 099-091*).
+
+### Forge 26l-4: a day's working hours copied to the day beside it
+
+Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Account › Working time, each day copies its hours to the day before or after. Change a week of working hours in the browser with `withDay` (`people/status.ts`), which leaves a day off out as the profile keeps it.
