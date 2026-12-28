@@ -41,17 +41,9 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 		return identityservice.LoginResponse{Common: *badCredentials(args.ServiceArgs)}
 	}
 	try.Right(args.Context())
-	if u.Disabled {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
-			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))}
-	}
-	tenant, ok, err := identity.TenantFor(tx, u, args.TenantID)
-	if err != nil {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
-	}
-	if !ok {
-		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
-			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))}
+	tenant, f := s.startsIn(args.ServiceArgs, u, args.TenantID)
+	if f != nil {
+		return identityservice.LoginResponse{Common: *f}
 	}
 	session, step, err := s.sessions.Begin(args.Context(), u, tenant)
 	if err != nil {
@@ -62,6 +54,24 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 		return identityservice.LoginResponse{Common: features.OK(), Step: step}
 	}
 	return s.begun(args.ServiceArgs, u, tenant, session)
+}
+
+// startsIn is the tenant u's session starts in: the one asked for, else the
+// last used, else their first. It refuses somebody who may not sign in.
+func (s *service) startsIn(args features.ServiceArgs, u identity.User, asked uint64) (uint64, *features.ServiceResponse) {
+	if u.Disabled {
+		return 0, args.Fail(http.StatusForbidden,
+			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))
+	}
+	tenant, ok, err := identity.TenantFor(s.db.WithContext(args.Context()), u, asked)
+	if err != nil {
+		return 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if !ok {
+		return 0, args.Fail(http.StatusForbidden,
+			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))
+	}
+	return tenant, nil
 }
 
 // begun is a started session with its user's account.

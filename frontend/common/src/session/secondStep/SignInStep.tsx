@@ -1,12 +1,24 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material'
-import { Identity, ServiceError, type SessionResponse, type Step } from '../../services/Identity.ts'
+import { Alert, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material'
+import { Identity, ServiceError, type SessionResponse, type Step, type StepMethod } from '../../services/Identity.ts'
 import CodeField from './CodeField.tsx'
+import { getPasskey, usePasskeys } from './passkeys.ts'
 import RecoveryCodes from './RecoveryCodes.tsx'
 import SetUpApp from './SetUpApp.tsx'
 
-// The second page of signing in (forge 88l-3), after the password: a code
-// from the authenticator app or a recovery code, or setting up the method an
+const asks: Record<StepMethod, string> = {
+  passkey: 'Use your passkey or security key.',
+  app: 'Enter the code from your authenticator app.',
+  recovery: 'Enter one of the recovery codes you kept. It works once.',
+}
+const instead: Record<StepMethod, string> = {
+  passkey: 'Use your passkey instead',
+  app: 'Use your authenticator app instead',
+  recovery: 'Use a recovery code instead',
+}
+
+// The second page of signing in (forge 88l-3), after the password: a passkey,
+// a code from the authenticator app or a recovery code, or setting up the method an
 // account must have. onBack goes to the password, with why.
 export default function SignInStep({ step, username, onSignedIn, onBack }: {
   step: Step
@@ -14,12 +26,18 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
   onSignedIn: (resp: SessionResponse) => void
   onBack: (why?: string) => void
 }) {
-  const [recovery, setRecovery] = useState(!step.methods.includes('app'))
+  const passkeys = usePasskeys()
+  const [chosen, setChosen] = useState<StepMethod>()
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState<string>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<SessionResponse>() // signed in, with recovery codes to keep first
+
+  // A passkey that this page cannot use is left out
+  const methods = step.methods.filter((m) => m !== 'passkey' || passkeys)
+  const method = chosen ?? (['passkey', 'app', 'recovery'] as const).find((m) => methods.includes(m)) ?? 'recovery'
+  const recovery = method === 'recovery'
 
   const ended = (err: ServiceError) => {
     if (err.errorCode !== 'step_ended') return false
@@ -27,12 +45,12 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
     return true
   }
   const submit = async (given: string) => {
-    if (busy || !given.trim()) return
+    if (busy || (method !== 'passkey' && !given.trim())) return
     setBusy(true)
     setWrong(undefined)
     setError(undefined)
     try {
-      onSignedIn(await Identity.giveStep({ id: step.id, method: recovery ? 'recovery' : 'app', code: given }))
+      onSignedIn(await Identity.giveStep({ id: step.id, method, ...(method === 'passkey' ? await getPasskey('step', step.id) : { code: given }) }))
     } catch (e) {
       const err = e as ServiceError
       if (err.errorCode === 'wrong_code') {
@@ -69,8 +87,9 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
       </Stack>
     )
   }
-  const other = (to: boolean) => {
-    setRecovery(to)
+  if (passkeys === undefined && step.methods.includes('passkey')) return <CircularProgress size={28} aria-label="Loading" />
+  const other = (to: StepMethod) => {
+    setChosen(to)
     setCode('')
     setWrong(undefined)
     setError(undefined)
@@ -78,18 +97,19 @@ export default function SignInStep({ step, username, onSignedIn, onBack }: {
   return (
     <Stack component="form" spacing={2} noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); void submit(code) }}>
       <Typography variant="h5" component="h1">Two-factor sign-in</Typography>
-      <Typography color="text.secondary">{recovery ? 'Enter one of the recovery codes you kept. It works once.' : 'Enter the code from your authenticator app.'}</Typography>
-      {recovery ? (
+      <Typography color="text.secondary">{asks[method]}</Typography>
+      {step.methods.includes('passkey') && !passkeys && <Alert severity="info">Your passkey cannot be used in this browser or at this address.</Alert>}
+      {method === 'passkey' ? null : recovery ? (
         <TextField key="recovery" label="Recovery code" required autoFocus autoComplete="off" value={code} error={!!wrong} helperText={wrong} onChange={(e) => setCode(e.target.value)}
           slotProps={{ htmlInput: { autoCapitalize: 'none', spellCheck: false }, formHelperText: { role: wrong ? 'alert' : undefined } }} />
       ) : (
         <CodeField key="app" value={code} onChange={setCode} onFull={(c) => void submit(c)} error={wrong} disabled={busy} />
       )}
       {error && <Alert severity="error">{error}</Alert>}
-      <Button type="submit" variant="contained" disabled={busy || !code.trim()}>Sign in</Button>
-      {recovery
-        ? step.methods.includes('app') && <Link component="button" type="button" variant="body2" onClick={() => other(false)}>Use your authenticator app instead</Link>
-        : step.methods.includes('recovery') && <Link component="button" type="button" variant="body2" onClick={() => other(true)}>Use a recovery code instead</Link>}
+      <Button type="submit" variant="contained" disabled={busy || (method !== 'passkey' && !code.trim())}>{method === 'passkey' ? 'Use your passkey' : 'Sign in'}</Button>
+      {methods.filter((m) => m !== method).map((m) => (
+        <Link key={m} component="button" type="button" variant="body2" disabled={busy} onClick={() => other(m)}>{instead[m]}</Link>
+      ))}
       <Link component="button" type="button" variant="body2" onClick={() => onBack()}>Back to the password</Link>
     </Stack>
   )

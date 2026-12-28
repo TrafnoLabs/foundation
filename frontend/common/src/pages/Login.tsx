@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { Alert, Box, Button, CircularProgress, Link, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, Divider, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { Identity, type SessionResponse, type StatusResponse, type Step } from '../services/Identity.ts'
+import { getPasskey, usePasskeys } from '../session/secondStep/passkeys.ts'
 import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
 
@@ -19,6 +20,7 @@ function Login({ setup = false }: { setup?: boolean }) {
   const [status, setStatus] = useState<StatusResponse>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const passkeys = usePasskeys()
   const [step, setStep] = useState<Step>()
   const [form, setForm] = useState({ tenantName: '', username: '', displayName: '', email: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
@@ -52,6 +54,17 @@ function Login({ setup = false }: { setup?: boolean }) {
       if (!resp.step) return signedIn(resp)
       setStep(resp.step)
       setBusy(false)
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+
+  const withPasskey = async () => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      signedIn(await Identity.passkeySignIn(await getPasskey('sign-in')))
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -125,6 +138,12 @@ function Login({ setup = false }: { setup?: boolean }) {
           <Button type="submit" variant="contained" disabled={busy || mismatch}>
             {settingUp ? 'Set up and sign in' : 'Sign in'}
           </Button>
+          {!settingUp && passkeys && (
+            <>
+              <Divider>or</Divider>
+              <Button variant="outlined" disabled={busy} onClick={() => void withPasskey()}>Use a passkey</Button>
+            </>
+          )}
           {status?.singleUser && (
             <Link href={next} variant="body2" sx={{ textAlign: 'center' }}>
               Continue without accounts

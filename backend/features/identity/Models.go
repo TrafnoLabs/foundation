@@ -125,21 +125,28 @@ type RefreshToken struct {
 type Factor struct {
 	db.Model
 	UserID uint64 `gorm:"index;not null"`
-	Kind   string `gorm:"not null"` // FactorApp
+	Kind   string `gorm:"not null"` // FactorApp, FactorPasskey
 	Name   string `gorm:"not null;default:''"`
 	// Sealed is an authenticator app's secret, sealed by config.Cipher as
 	// the signing key is.
 	Sealed string `gorm:"not null;default:''"`
 	// LastStep is the time step of the last code taken, so that each code
 	// works once.
-	LastStep    int64 `gorm:"not null;default:0"`
-	ConfirmedAt *time.Time
-	LastUsedAt  *time.Time
+	LastStep int64 `gorm:"not null;default:0"`
+	// CredentialID, Credential and Synced are a passkey's (forge 88l-5):
+	// what finds it, its public key and count (passkey.Key), and whether
+	// the person's other devices have it too.
+	CredentialID string `gorm:"index;not null;default:''"`
+	Credential   string `gorm:"not null;default:''"`
+	Synced       bool   `gorm:"not null;default:false"`
+	ConfirmedAt  *time.Time
+	LastUsedAt   *time.Time
 }
 
 // The methods of a second step.
 const (
 	FactorApp      = "app"      // an authenticator app's codes
+	FactorPasskey  = "passkey"  // a passkey or security key (forge 88l-5)
 	FactorRecovery = "recovery" // a recovery code: beside another, never alone
 )
 
@@ -166,6 +173,15 @@ type SignInStep struct {
 	ExpiresAt time.Time
 }
 
+// SpentQuestion is a question to a passkey that was answered (forge
+// 88l-5), kept as its hash until it would have expired, so that no answer
+// counts twice.
+type SpentQuestion struct {
+	db.Model
+	Hash      string `gorm:"uniqueIndex;not null"`
+	ExpiresAt time.Time
+}
+
 // SigningKey is the key tokens are signed with, sealed by config.Cipher,
 // whose key is Vault's server/db-key when the server uses Vault
 // (Secrets.md). There is one row.
@@ -176,7 +192,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

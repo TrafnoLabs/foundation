@@ -18,8 +18,12 @@ func (ih *IdentityHandler) GiveStep(c *gin.Context) {
 		return
 	}
 	in := req.ToArgs(args)
-	in.Visitor = rest.Visitor(c)
-	resp := ih.service.GiveStep(in)
+	in.Visitor, in.Passkey.Origin = rest.Visitor(c), c.GetHeader("Origin")
+	begun(c, ih.service.GiveStep(in))
+}
+
+// begun answers with a session that began, or why it did not.
+func begun(c *gin.Context, resp identityservice.LoginResponse) {
 	if resp.Common.Code >= 300 {
 		c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
 		return
@@ -53,7 +57,7 @@ func (ih *IdentityHandler) Confirm(c *gin.Context) {
 		return
 	}
 	in := req.ToArgs(args)
-	in.Token, in.Visitor = refreshToken(c), rest.Visitor(c)
+	in.Token, in.Visitor, in.Passkey.Origin = refreshToken(c), rest.Visitor(c), c.GetHeader("Origin")
 	resp := ih.service.Confirm(in)
 	RetryAfter(c, resp.RetryAfter)
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))

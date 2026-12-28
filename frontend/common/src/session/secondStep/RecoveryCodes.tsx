@@ -35,7 +35,7 @@ export default function RecoveryCodes({ codes, username, children, onDone }: { c
   return (
     <Stack spacing={2}>
       <Typography>
-        Each of these recovery codes signs you in once when you do not have your phone. Keep them somewhere other than your phone: they are shown only now.
+        Each of these recovery codes signs you in once when you do not have your phone or passkey. Keep them somewhere other than those: they are shown only now.
       </Typography>
       <Box component="ul" aria-label="Recovery codes" sx={{ m: 0, p: 2, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 1, border: 1, borderColor: 'divider', borderRadius: 1, fontFamily: 'monospace' }}>
         {codes.map((c) => <li key={c}>{c}</li>)}

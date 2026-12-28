@@ -87,6 +87,18 @@ func (p *Proxy) ConfirmFactor(args identityservice.ConfirmFactorArgs) identityse
 	return services.Call[identityservice.FactorsResponse](p.C, Service, "ConfirmFactor", args)
 }
 
+func (p *Proxy) AskPasskey(args identityservice.AskPasskeyArgs) identityservice.AskPasskeyResponse {
+	return services.Call[identityservice.AskPasskeyResponse](p.C, Service, "AskPasskey", args)
+}
+
+func (p *Proxy) AddPasskey(args identityservice.AddPasskeyArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "AddPasskey", args)
+}
+
+func (p *Proxy) PasskeySignIn(args identityservice.PasskeySignInArgs) identityservice.LoginResponse {
+	return services.Call[identityservice.LoginResponse](p.C, Service, "PasskeySignIn", args)
+}
+
 func (p *Proxy) RenameFactor(args identityservice.RenameFactorArgs) identityservice.FactorsResponse {
 	return services.Call[identityservice.FactorsResponse](p.C, Service, "RenameFactor", args)
 }

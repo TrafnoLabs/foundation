@@ -36,6 +36,7 @@ export interface StatusResponse extends ResponseStatus {
   singleUser: boolean // no accounts yet: no sign-in, and setup is available
   signedIn: boolean
   account?: Account
+  passkeyHost?: string // the host whose pages may use passkeys
 }
 
 export interface SessionResponse extends ResponseStatus {
@@ -45,7 +46,22 @@ export interface SessionResponse extends ResponseStatus {
   codes?: string[] // recovery codes just made, given this once
 }
 
-export type StepMethod = 'app' | 'recovery'
+export type StepMethod = 'app' | 'recovery' | 'passkey'
+
+// What a passkey is asked for (forge 88l-5)
+export type PasskeyFor = 'add' | 'step' | 'confirm' | 'sign-in'
+
+// An authenticator's answer to the question asked: a credential whose bytes
+// are base64url
+export interface PasskeyAnswer {
+  asked: string
+  answer: Record<string, unknown>
+}
+
+export interface AskPasskeyResponse extends ResponseStatus {
+  asked: string
+  options: Record<string, unknown> // for navigator.credentials
+}
 
 // A sign-in's second step (forge 88l-2). setUp is an account that must set
 // up a method before it opens.
@@ -58,7 +74,9 @@ export interface Step {
 export interface GiveStepRequest {
   id: string
   method?: StepMethod
-  code: string
+  code?: string
+  asked?: string // a passkey's answer
+  answer?: Record<string, unknown>
   factorId?: string // the method being set up
   name?: string
 }
@@ -66,10 +84,11 @@ export interface GiveStepRequest {
 // A way to pass the second step
 export interface Factor {
   id: string
-  kind: 'app'
+  kind: 'app' | 'passkey'
   name: string
   addedAt?: string
   lastUsedAt?: string
+  synced?: boolean // a passkey its maker copies to the person's other devices
 }
 
 export interface FactorsResponse extends ResponseStatus {
@@ -159,8 +178,22 @@ export const Identity = {
   },
 
   // Proves again who is signed in, for a while
-  async confirm(request: { password?: string; method?: StepMethod; code?: string }): Promise<ResponseStatus> {
+  async confirm(request: { password?: string; method?: StepMethod; code?: string } & Partial<PasskeyAnswer>): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/confirm', request, secret)).data
+  },
+
+  // The question for the browser's authenticator; stepId with 'step'
+  async askPasskey(about: PasskeyFor, stepId?: string): Promise<AskPasskeyResponse> {
+    return (await http.post<AskPasskeyResponse>('/identity/passkeys/ask', { for: about, stepId }, { ...(about === 'sign-in' || about === 'step' ? quiet : {}), ...secret })).data
+  },
+
+  // Signs in with a passkey alone, whose device checked the person
+  async passkeySignIn(key: PasskeyAnswer): Promise<SessionResponse> {
+    return (await http.post<SessionResponse>('/identity/passkeys/sign-in', key, { ...quiet, ...secret })).data
+  },
+
+  async addPasskey(name: string, key: PasskeyAnswer): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/passkeys/add', { name, ...key }, secret)).data
   },
 
   async factors(): Promise<FactorsResponse> {

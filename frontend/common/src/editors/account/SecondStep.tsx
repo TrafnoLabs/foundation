@@ -47,8 +47,8 @@ export default function SecondStep() {
       </Stack>
       <Typography variant="body2" color="text.secondary">
         {on
-          ? 'Signing in asks for your password, then for a code from your authenticator app.'
-          : 'Your password alone signs you in. With an authenticator app as the second step, somebody who learns your password still cannot get in.'}
+          ? 'Signing in asks for your password, then for one of these. A passkey can also sign you in alone.'
+          : 'Your password alone signs you in. With an authenticator app or a passkey as the second step, somebody who learns your password still cannot get in.'}
       </Typography>
       {!data && !error && <CircularProgress size={24} aria-label="Loading" />}
       {!on && !!data?.kept?.length && (
@@ -59,12 +59,13 @@ export default function SecondStep() {
         </Alert>
       )}
       {on && (
-        <List disablePadding aria-label="Your authenticator apps">
+        <List disablePadding aria-label="Your second steps">
           {data.factors.map((f) => (
             <ListItem key={f.id} disableGutters divider sx={{ flexWrap: 'wrap', gap: 1 }}>
               <ListItemText
                 primary={f.name}
-                secondary={<>Added {f.addedAt ? <TimeStamp value={f.addedAt} variant="body2" /> : ''}{f.lastUsedAt && <> · last used <TimeStamp value={f.lastUsedAt} variant="body2" /></>}</>}
+                sx={{ flex: '1 1 220px' }}
+                secondary={<>{f.kind === 'passkey' ? (f.synced ? 'Passkey, copied to your other devices' : 'Passkey on one device') : 'Authenticator app'} · added {f.addedAt ? <TimeStamp value={f.addedAt} variant="body2" /> : ''}{f.lastUsedAt && <> · last used <TimeStamp value={f.lastUsedAt} variant="body2" /></>}</>}
                 slotProps={{ secondary: { component: 'div' } }}
               />
               <Button size="small" aria-label={`Rename ${f.name}`} onClick={() => { setName(f.name); setRenaming(f) }}>Rename</Button>
@@ -72,6 +73,9 @@ export default function SecondStep() {
             </ListItem>
           ))}
         </List>
+      )}
+      {data?.factors.length === 1 && data.factors[0].kind === 'passkey' && (
+        <Alert severity="info">Add an authenticator app too: a passkey cannot sign you in everywhere, for example in Claude Code, and you may lose the device it is on.</Alert>
       )}
       {data && (
         <Box>
@@ -81,9 +85,9 @@ export default function SecondStep() {
       {on && (
         <Stack spacing={1}>
           <Typography variant="subtitle2" component="h3">Recovery codes</Typography>
-          {data.codesLeft <= 3 && <Alert severity="warning">{data.codesLeft === 0 ? 'You have no recovery codes left.' : `Only ${data.codesLeft} ${data.codesLeft === 1 ? 'is' : 'are'} left.`} Make new ones, so that you can still sign in without your phone.</Alert>}
+          {data.codesLeft <= 3 && <Alert severity="warning">{data.codesLeft === 0 ? 'You have no recovery codes left.' : `Only ${data.codesLeft} ${data.codesLeft === 1 ? 'is' : 'are'} left.`} Make new ones, so that you can still sign in without your phone or passkey.</Alert>}
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="body2">{data.codesLeft} left, each for one sign-in without your phone.</Typography>
+            <Typography variant="body2">{data.codesLeft} left, each for one sign-in without your phone or passkey.</Typography>
             <Button size="small" onClick={() => void change(Identity.newRecoveryCodes)}>Make new ones</Button>
           </Stack>
         </Stack>
@@ -116,7 +120,7 @@ export default function SecondStep() {
           <DialogTitle id="remove-method">Remove {removing.name}?</DialogTitle>
           <DialogContent>
             <DialogContentText>
-              {data!.factors.length > 1 ? 'Its codes stop signing you in. Your other authenticator apps go on working.' : 'It is your only one, so this turns two-factor sign-in off: your password alone signs you in, and your recovery codes are deleted.'}
+              {data!.factors.length > 1 ? 'It stops signing you in. Your others go on working.' : 'It is your only one, so this turns two-factor sign-in off: your password alone signs you in, and your recovery codes are deleted.'}
             </DialogContentText>
           </DialogContent>
           <DialogActions>

@@ -1,6 +1,7 @@
 package identityservice
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -48,6 +49,16 @@ type Service interface {
 	// ConfirmFactor puts a method in use. The account's first ends every
 	// other session of the person, and gives the recovery codes.
 	ConfirmFactor(args ConfirmFactorArgs) FactorsResponse
+	// AskPasskey makes a question for the browser's authenticator (forge
+	// 88l-5): to add a passkey, which needs Confirm first, or to answer a
+	// sign-in's second step, Confirm or PasskeySignIn with one. 409
+	// no_passkeys on a server without a public address.
+	AskPasskey(args AskPasskeyArgs) AskPasskeyResponse
+	// AddPasskey puts a new passkey in use, as ConfirmFactor does an app.
+	AddPasskey(args AddPasskeyArgs) FactorsResponse
+	// PasskeySignIn signs in with a passkey alone, whose device checked the
+	// person.
+	PasskeySignIn(args PasskeySignInArgs) LoginResponse
 	RenameFactor(args RenameFactorArgs) FactorsResponse
 	RemoveFactor(args RemoveFactorArgs) FactorsResponse
 	// RecoveryCodes makes new recovery codes; the old no longer work.
@@ -55,12 +66,13 @@ type Service interface {
 }
 
 // GiveStepArgs answers the step ID with a Code of the Method
-// (identity.FactorApp, FactorRecovery).
+// (identity.FactorApp, FactorRecovery), or a Passkey (FactorPasskey).
 type GiveStepArgs struct {
 	features.ServiceArgs
-	ID     string
-	Method string
-	Code   string
+	ID      string
+	Method  string
+	Code    string
+	Passkey PasskeyAnswer
 	// FactorID and Name are the method being set up, for a step that does.
 	FactorID uint64
 	Name     string
@@ -72,9 +84,55 @@ type SetUpStepArgs struct {
 	ID string
 }
 
-// ConfirmArgs has either the Password, or a Method and its Code.
+// PasskeyAnswer is what an authenticator said to the question ID of
+// AskPasskey, as the browser gives it, on a page of Origin (the request's
+// Origin header, which counts on localhost alone).
+type PasskeyAnswer struct {
+	ID     string
+	Answer json.RawMessage
+	Origin string
+}
+
+// What AskPasskey asks for.
+const (
+	PasskeyToAdd     = "add"
+	PasskeyToStep    = "step"    // the sign-in StepID's second step
+	PasskeyToConfirm = "confirm" // who is signed in, for Confirm
+	PasskeyToSignIn  = "sign-in"
+)
+
+type AskPasskeyArgs struct {
+	features.ServiceArgs
+	For    string
+	StepID string
+	Token  string // the refresh cookie
+	Origin string
+}
+
+type AskPasskeyResponse struct {
+	Common  features.ServiceResponse
+	ID      string
+	Options json.RawMessage // for navigator.credentials, as JSON
+}
+
+type AddPasskeyArgs struct {
+	features.ServiceArgs
+	Token   string // the refresh cookie
+	Name    string
+	Passkey PasskeyAnswer
+}
+
+type PasskeySignInArgs struct {
+	features.ServiceArgs
+	Passkey  PasskeyAnswer
+	TenantID uint64 // optional: where to start
+	Visitor  string // who asks (rest.Visitor)
+}
+
+// ConfirmArgs has either the Password, or a Method and its Code or Passkey.
 type ConfirmArgs struct {
 	features.ServiceArgs
+	Passkey  PasskeyAnswer
 	Password string
 	Method   string
 	Code     string
@@ -169,6 +227,8 @@ type StatusResponse struct {
 	SingleUser bool
 	SignedIn   bool
 	Account    *Account // when a user is signed in
+	// PasskeyHost is the host whose pages may use passkeys; none when empty.
+	PasskeyHost string
 }
 
 type SetupArgs struct {

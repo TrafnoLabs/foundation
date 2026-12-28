@@ -7,6 +7,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/factors"
+	"github.com/SgtFlame/foundation/backend/features/identity/passkey"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"gorm.io/gorm"
 )
@@ -40,7 +41,7 @@ func (s *service) GiveStep(args identityservice.GiveStepArgs) identityservice.Lo
 			}
 			return s.sessions.In(tx).SignOutEverywhere(tx, u.ID)
 		}
-	} else if err := s.factors.Verify(ctx, u, args.Method, args.Code); err != nil {
+	} else if err := s.verify(ctx, u, args.Method, args.Code, args.Passkey); err != nil {
 		return fail(s.stepFail(args.ServiceArgs, err))
 	}
 	session, err := s.sessions.Passed(ctx, row, u, first)
@@ -85,6 +86,12 @@ func (s *service) stepFail(args features.ServiceArgs, err error) *features.Servi
 		return args.Fail(status, log.Code(code).Public(public).Wrap(err))
 	}
 	switch {
+	case errors.Is(err, passkey.ErrWrong):
+		return refuse(http.StatusForbidden, "wrong_passkey", "That passkey did not work here. Try again, or use another way")
+	case errors.Is(err, factors.ErrAsked):
+		return refuse(http.StatusForbidden, "passkey_ended", "That took too long; try the passkey again")
+	case errors.Is(err, passkey.ErrNoHost):
+		return refuse(http.StatusConflict, "no_passkeys", "This server cannot use passkeys: it has no public address")
 	case errors.Is(err, identity.ErrStepEnded):
 		return refuse(http.StatusUnauthorized, "step_ended", "This sign-in has ended; start again with your password")
 	case errors.Is(err, factors.ErrWrong):

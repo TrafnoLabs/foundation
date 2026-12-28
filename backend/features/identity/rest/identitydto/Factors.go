@@ -17,10 +17,11 @@ type Factor struct {
 	Name       string     `json:"name"`
 	AddedAt    *time.Time `json:"addedAt,omitempty"`
 	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	Synced     bool       `json:"synced,omitempty"`
 }
 
 func FactorFrom(f identity.Factor) Factor {
-	return Factor{ID: f.ID, Kind: f.Kind, Name: f.Name, AddedAt: f.ConfirmedAt, LastUsedAt: f.LastUsedAt}
+	return Factor{ID: f.ID, Kind: f.Kind, Name: f.Name, AddedAt: f.ConfirmedAt, LastUsedAt: f.LastUsedAt, Synced: f.Synced}
 }
 
 type FactorsResponse struct {
@@ -77,10 +78,11 @@ type GiveStepRequest struct {
 	Code     string `json:"code"`
 	FactorID uint64 `json:"factorId,string,omitempty"`
 	Name     string `json:"name,omitempty"`
+	PasskeyAnswer
 }
 
 func (r GiveStepRequest) ToArgs(args features.ServiceArgs) identityservice.GiveStepArgs {
-	return identityservice.GiveStepArgs{ServiceArgs: args, ID: r.ID, Method: r.Method, Code: r.Code, FactorID: r.FactorID, Name: r.Name}
+	return identityservice.GiveStepArgs{ServiceArgs: args, ID: r.ID, Method: r.Method, Code: r.Code, FactorID: r.FactorID, Name: r.Name, Passkey: r.PasskeyAnswer.From("")}
 }
 
 type SetUpStepRequest struct {
@@ -95,10 +97,11 @@ type ConfirmRequest struct {
 	Password string `json:"password,omitempty"`
 	Method   string `json:"method,omitempty"`
 	Code     string `json:"code,omitempty"`
+	PasskeyAnswer
 }
 
 func (r ConfirmRequest) ToArgs(args features.ServiceArgs) identityservice.ConfirmArgs {
-	return identityservice.ConfirmArgs{ServiceArgs: args, Password: r.Password, Method: r.Method, Code: r.Code}
+	return identityservice.ConfirmArgs{ServiceArgs: args, Password: r.Password, Method: r.Method, Code: r.Code, Passkey: r.PasskeyAnswer.From("")}
 }
 
 // FactorRequest names a method, and what to do it with.

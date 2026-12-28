@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
+	"github.com/SgtFlame/foundation/backend/features/identity/passkey"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 )
@@ -26,6 +27,8 @@ func init() {
 			if env == nil {
 				return nil
 			}
+			// Passkeys belong to the host of the server's public address (88l-5)
+			passkey.SetPublicURL(func() string { return env.Connections().PublicBase })
 			factors.Install(func(ctx context.Context, u identity.User, n factors.Notice) {
 				ctx = context.WithoutCancel(ctx)
 				go func() {

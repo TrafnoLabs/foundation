@@ -8,5 +8,5 @@ export const grouped = (key: string) => key.match(/.{1,4}/g)?.join(' ') ?? ''
 
 // What the file and the print-out of recovery codes say
 export function codesText(codes: string[], site: string, username: string): string {
-  return `Recovery codes for ${username} at ${site}\n\nEach signs you in once, with your password, when you do not have your authenticator app.\n\n${codes.join('\n')}\n`
+  return `Recovery codes for ${username} at ${site}\n\nEach signs you in once, with your password, when you do not have your authenticator app or passkey.\n\n${codes.join('\n')}\n`
 }

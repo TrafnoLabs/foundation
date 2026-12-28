@@ -28,7 +28,7 @@ func (s *service) Confirm(args identityservice.ConfirmArgs) identityservice.Conf
 			return identityservice.ConfirmResponse{Common: *args.Fail(http.StatusForbidden, log.Code("bad_credentials").Public("That password is wrong").New("a wrong password to confirm with"))}
 		}
 		try.Right(ctx)
-	} else if err := s.factors.Verify(ctx, u, args.Method, args.Code); err != nil {
+	} else if err := s.verify(ctx, u, args.Method, args.Code, args.Passkey); err != nil {
 		return identityservice.ConfirmResponse{Common: *s.stepFail(args.ServiceArgs, err)}
 	}
 	if err := s.sessions.Confirm(ctx, args.Token); err != nil {
@@ -119,6 +119,14 @@ func (s *service) ConfirmFactor(args identityservice.ConfirmFactorArgs) identity
 	if f != nil {
 		return identityservice.FactorsResponse{Common: *f}
 	}
+	return s.adding(args.ServiceArgs, args.Token, u, func(tx *gorm.DB, u identity.User) (identity.Factor, []string, error) {
+		return s.factors.Confirm(tx, u, args.FactorID, args.Name, args.Code)
+	})
+}
+
+// adding puts the method that add makes in use. The account's first ends
+// every other session and starts one here.
+func (s *service) adding(args features.ServiceArgs, token string, u identity.User, add func(tx *gorm.DB, u identity.User) (identity.Factor, []string, error)) identityservice.FactorsResponse {
 	ctx := args.Context()
 	var added identity.Factor
 	var codes []string
@@ -127,7 +135,7 @@ func (s *service) ConfirmFactor(args identityservice.ConfirmFactorArgs) identity
 		if err := identity.LockUser(tx, &u); err != nil {
 			return err
 		}
-		if added, codes, err = s.factors.Confirm(tx, u, args.FactorID, args.Name, args.Code); err != nil || codes == nil {
+		if added, codes, err = add(tx, u); err != nil || codes == nil {
 			return err
 		}
 		in := s.sessions.In(tx)
@@ -142,14 +150,13 @@ func (s *service) ConfirmFactor(args identityservice.ConfirmFactorArgs) identity
 		return in.Confirm(ctx, started.Refresh)
 	})
 	if err != nil {
-		return identityservice.FactorsResponse{Common: *s.stepFail(args.ServiceArgs, err)}
+		return identityservice.FactorsResponse{Common: *s.stepFail(args, err)}
 	}
 	s.factors.ToldAdded(ctx, u, added.Name)
-	token := args.Token
 	if session != nil {
 		token = session.Refresh
 	}
-	out := s.factorsOf(args.ServiceArgs, token)
+	out := s.factorsOf(args, token)
 	out.Codes, out.Session = codes, session
 	return out
 }

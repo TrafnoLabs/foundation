@@ -70,6 +70,20 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 	return out, step, err
 }
 
+// Proved signs u in to tenant without a password, after a passkey that
+// checked the person, which is both steps (forge 88l-5).
+func (s Sessions) Proved(ctx context.Context, u User, tenant uint64) (out Session, err error) {
+	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := LockUser(tx, &u); err != nil {
+			return err
+		}
+		now := s.now()
+		out, err = s.issue(tx, u, tenant, features.NewTSID(), &now)
+		return err
+	})
+	return out, err
+}
+
 // Continue begins a session for somebody whose session here passed all that
 // signing in asks: another tenant, a new password, the first account.
 // Signing in is Begin.

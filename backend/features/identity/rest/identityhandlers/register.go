@@ -33,4 +33,7 @@ func (ih *IdentityHandler) Register(router gin.IRouter, service identityservice.
 	group.POST("/factors/rename", ih.RenameFactor)
 	group.POST("/factors/remove", ih.RemoveFactor)
 	group.POST("/factors/recovery-codes", ih.RecoveryCodes)
+	group.POST("/passkeys/ask", ih.AskPasskey)
+	group.POST("/passkeys/add", ih.AddPasskey)
+	group.POST("/passkeys/sign-in", ih.PasskeySignIn)
 }
