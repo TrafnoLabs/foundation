@@ -1,0 +1,644 @@
+{
+  "id": "fn-budget-addDayOff",
+  "name": "Take a day off in a budget",
+  "description": "Takes a day, or several in a row, off in the person's own budget, and says what it costs. Only when they said they will not work then. Works only on a budget its owner opened to AI.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "day",
+            "type": "string",
+            "description": "The day, or the first of several, YYYY-MM-DD"
+          },
+          {
+            "id": "until",
+            "type": "string",
+            "description": "The last of several days, at most 31",
+            "optional": true
+          },
+          {
+            "id": "hours",
+            "type": "string",
+            "description": "The hours not worked each day; the whole day when left out",
+            "optional": true
+          },
+          {
+            "id": "paid",
+            "type": "bool",
+            "description": "Whether it is paid all the same; no when left out",
+            "optional": true
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "description": "What it is, such as Thanksgiving",
+            "optional": true
+          },
+          {
+            "id": "plan",
+            "type": "string",
+            "description": "The budget's name or id; needed only when there are several",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"audience\", op: \"contains\", value: user}, {field: \"closedToAi\", op: \"ne\", value: true}]}, fields: [\"name\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.query",
+      "title": "Budgets AI may read",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "which",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = filter(l ?? [], #.trashedAt == nil); let w = lower(trim(string(named ?? \"\"))); let fit = filter(ps, w == \"\" || string(#._id) == w || lower(string(#.name)) == w); {id: len(fit) == 1 ? string(fit[0]._id) : \"\", name: len(fit) == 1 ? fit[0].name : \"\", why: len(ps) == 0 ? \"No budget is open to AI. Its owner can open one in its settings; do not ask for its figures here.\" : len(fit) == 0 ? \"There is no such budget. They are: \" + join(map(ps, string(#.name)), \", \") : len(fit) \u003e 1 ? \"Say which budget: \" + join(map(fit, string(#.name) + \" (\" + string(#._id) + \")\"), \", \") : \"\"}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "w.id != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "w.why"
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"No budget\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "days",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = string(day ?? \"\"); let good = a matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"; let b = string(until ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? string(until) : a; not good ? [a] : filter(map(0..30, date(a).AddDate(0, 0, #).Format(\"2006-01-02\")), # == a || # \u003c= b)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{days: map(days, fromPairs(concat([[\"day\", #], [\"paid\", paid == true]], string(hours ?? \"\") == \"\" ? [] : [[\"hours\", string(hours)]], string(name ?? \"\") == \"\" ? [] : [[\"name\", string(name)]])))}"
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "w.id"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "budget.dayOff.set"
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{plan: w.id, from: days[0], to: date(days[len(days) - 1]).AddDate(0, 0, 100).Format(\"2006-01-02\")}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "query": "budget.forecast"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = filter(d?.forecast?.daysOff ?? [], #.day in days); {days: days, currency: d?.currency, cost: decRound(decSum(mine, \"cost\"), 2), each: map(mine, ({day: #.day, hours: #.hours, cost: #.cost}))}"
+      }
+    },
+    {
+      "id": "said",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(days) == 1 ? \"Took \" + days[0] + \" off\" : \"Took \" + string(len(days)) + \" days off\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "taken",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failed",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The day was not taken off\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "openQ",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "records"
+      },
+      "to": {
+        "node": "which",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "which",
+        "pin": "named"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "day"
+      },
+      "to": {
+        "node": "days",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "until"
+      },
+      "to": {
+        "node": "days",
+        "pin": "until"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "hours"
+      },
+      "to": {
+        "node": "args",
+        "pin": "hours"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "paid"
+      },
+      "to": {
+        "node": "args",
+        "pin": "paid"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "args",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "params",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "value"
+      },
+      "to": {
+        "node": "params",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "taken"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "summary"
+      }
+    }
+  ]
+}

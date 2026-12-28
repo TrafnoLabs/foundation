@@ -1,0 +1,464 @@
+{
+  "id": "cmd-budget-month-set",
+  "name": "budget.month.set",
+  "description": "Types over what a line of a budget is in one month, or several at once (forge 83a-1), or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "month.set",
+    "title": "Change a line's months",
+    "description": "Changes lines of the target budget in single months: args {months: [{line, month, amount (empty for the usual again), note?, seen?}]}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "months": {
+          "type": "array",
+          "description": "The lines and months",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "string",
+                "description": "The line's id"
+              },
+              "month": {
+                "type": "string",
+                "description": "The month, such as 2027-06"
+              },
+              "amount": {
+                "type": "string",
+                "description": "What it is that month, such as 80.00; empty for the usual again"
+              },
+              "note": {
+                "type": "string",
+                "description": "Why it differs"
+              },
+              "seen": {
+                "type": "string",
+                "description": "What the sender saw typed there before, empty for the usual: refused when somebody changed it since"
+              }
+            },
+            "required": [
+              "line",
+              "month",
+              "amount"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "months"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetMonth.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "linesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"name\"]}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "thereQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"plan\", op: \"eq\", value: id}, {field: \"month\", op: \"in\", value: uniq(map(args?.months ?? [], string(#.month)))}]}, fields: [\"line\", \"month\", \"amount\"]}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = fromPairs(map(l ?? [], [string(#._id), string(#.amount ?? \"\")])); let known = map(lines ?? [], string(#._id));\nlet ms = map(args?.months ?? [], { let m = #; ({id: string(m.line) + \"_\" + string(m.month), line: string(m.line), month: string(m.month), amount: trim(string(m.amount)), note: trim(string(m.note ?? \"\")), noted: m.note != nil, seen: m.seen == nil ? nil : trim(string(m.seen))}) });\n{problem: kind != \"user\" ? \"only a person keeps a budget\" : p == nil || p.trashedAt != nil || not (me in (p.audience ?? [])) ? \"there is no such budget\" : not (me in (p.changers ?? [])) ? \"you may read this budget, not change it\" : any(ms, not (#.line in known)) ? \"there is no such line in the budget\" : len(uniq(map(ms, #.id))) \u003c len(ms) ? \"a month of a line is named twice\" : \"\",\n  ms: ms, had: had, checked: map(filter(ms, #.amount != \"\"), ({line: #.line, month: #.month, amount: #.amount})),\n  writes: concat(map(filter(ms, #.amount == \"\" \u0026\u0026 had[#.id] != nil), ({id: #.id, delete: true})),\n    map(filter(ms, #.amount != \"\"), { let m = #; had[m.id] != nil ? {id: m.id, set: fromPairs(concat([[\"amount\", m.amount]], m.noted ? [[\"note\", m.note == \"\" ? nil : m.note]] : []))} : {id: m.id, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"line\", m.line], [\"month\", m.month], [\"amount\", m.amount]], m.note == \"\" ? [] : [[\"note\", m.note]]))} }))}"
+      }
+    },
+    {
+      "id": "item",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.checked"
+      }
+    },
+    {
+      "id": "check",
+      "type": "budget.check",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "kind": "month"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let stale = plan.problem != \"\" || string(wrong ?? \"\") != \"\" ? [] : filter(plan.ms, { let m = #; let was = plan.had[m.id] ?? \"\"; m.seen != nil \u0026\u0026 !(m.seen == \"\" || was == \"\" ? m.seen == was : decCmp(m.seen, was) == 0) }); plan.problem != \"\" ? plan.problem : string(wrong ?? \"\") != \"\" ? wrong : len(stale) \u003e 0 ? \"somebody changed \" + stale[0].month + \" since: it is \" + (string(plan.had[stale[0].id] ?? \"\") == \"\" ? \"the usual\" : plan.had[stale[0].id]) + \" now\" : len(plan.writes) == 0 ? \"these months are as usual already\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "linesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "linesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "thereQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "thereQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "thereQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "item",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "item",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    }
+  ]
+}

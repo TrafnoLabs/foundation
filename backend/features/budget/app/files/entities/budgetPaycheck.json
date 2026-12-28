@@ -1,0 +1,111 @@
+{
+  "id": "budgetPaycheck",
+  "owner": "app:budget",
+  "name": "Paycheck",
+  "description": "One paycheck somebody typed over (forge 83a-1): its hours, or what arrives. The others are worked out.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "income",
+      "name": "Income",
+      "type": "text",
+      "description": "The income it is of",
+      "required": true
+    },
+    {
+      "id": "period",
+      "name": "Period",
+      "type": "date",
+      "description": "The first day of the period it pays for",
+      "required": true
+    },
+    {
+      "id": "hours",
+      "name": "Hours",
+      "type": "decimal",
+      "description": "The hours worked, in place of the usual ones less the days off",
+      "scale": 2
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "What arrives, in place of what is worked out",
+      "scale": 2
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "Why it differs"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    },
+    {
+      "id": "byIncome",
+      "fields": [
+        "income"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? [])",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "commands": [
+      "budget.paycheck.set",
+      "budget.income.remove",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "note"
+}
