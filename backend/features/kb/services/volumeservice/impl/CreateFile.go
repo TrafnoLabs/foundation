@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
@@ -16,7 +15,7 @@ import (
 // created inside a volume, in a folder that exists.
 func (s *service) CreateFile(args volumeservice.CreateFileArgs) volumeservice.CreateFileResponse {
 	sa := args.ServiceArgs
-	if !slices.Contains(volumeservice.FileTypes, args.Type) {
+	if t, ok := volumeservice.FileTypeOf(args.Type); !ok || !t.Make {
 		return volumeservice.CreateFileResponse{Common: *sa.Fail(http.StatusBadRequest, log.Code("unsupported_file_type").Errorf("unsupported file type %q", args.Type))}
 	}
 	path := args.Path

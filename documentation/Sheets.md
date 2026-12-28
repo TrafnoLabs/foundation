@@ -102,7 +102,7 @@ A file is brought in as sheets, and a spreadsheet is taken out as a file. What p
 
 ### On the screen
 - *Excel and .csv files* in the sheet's toolbar: *Download as an Excel file*, *Download this sheet as .csv*, *Add an Excel or .csv file…*. A reader has the two downloads. A file dropped on the sheet is added too.
-- *Spreadsheet from an Excel or .csv file* in a Volume's toolbar, or files dropped on its list, make a spreadsheet each; none is written over.
+- *Add PDF, Word, Excel and .csv files* in a Volume's toolbar, or files dropped on it: an Excel or .csv file becomes a spreadsheet of the folder and opens; none is written over.
 - *Not everything in the file came through* says what did not, and where.
 
 ### Tested by

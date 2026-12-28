@@ -24,7 +24,20 @@ type Files interface {
 	// Delete removes a file; one already gone is no error.
 	Delete(ctx context.Context, tenant uint64, id string) error
 	data.PieceFiles
+	Parts
 }
+
+// Parts reads an upload's parts back, for a file that is not kept here (a
+// Volume's, forge 84b-2).
+type Parts interface {
+	// GetPart reads one part of an upload; one that never came is ErrNoPart.
+	GetPart(ctx context.Context, tenant uint64, upload string, index int) ([]byte, error)
+	// DropParts removes an upload's parts; those already gone are no error.
+	DropParts(ctx context.Context, tenant uint64, upload string, parts int) error
+}
+
+// ErrNoPart is a part of an upload that never came, or is gone after a day.
+var ErrNoPart = errors.New("a part of this upload never came")
 
 var _ Files = (*Store)(nil)
 
@@ -99,4 +112,34 @@ func (s *Store) PutParts(ctx context.Context, tenant, user uint64, upload string
 	}()
 	defer pr.Close()
 	return s.Put(ctx, tenant, user, name, contentType, pr, max)
+}
+
+// GetPart reads one part of an upload back.
+func (s *Store) GetPart(ctx context.Context, tenant uint64, upload string, index int) ([]byte, error) {
+	b, err := s.uploads(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := b.GetBytes(ctx, partName(upload, index))
+	if errors.Is(err, jetstream.ErrObjectNotFound) {
+		return nil, ErrNoPart
+	}
+	if err != nil {
+		return nil, log.Wrap(err)
+	}
+	return raw, nil
+}
+
+// DropParts removes an upload's parts.
+func (s *Store) DropParts(ctx context.Context, tenant uint64, upload string, parts int) error {
+	b, err := s.uploads(ctx, tenant)
+	if err != nil {
+		return err
+	}
+	for i := 0; i < parts; i++ {
+		if err := b.Delete(ctx, partName(upload, i)); err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
+			return log.Wrap(err)
+		}
+	}
+	return nil
 }

@@ -12,6 +12,10 @@ const (
 	// must look at again: its Volume was closed to AI or opened (forge
 	// 81c-1).
 	FileAgain
+	// FileMoved is a file under another name (FileEvent.From), with the bytes
+	// it had; FileDeleted one that is gone (forge 84b-2).
+	FileMoved
+	FileDeleted
 )
 
 // FileEvent tells subscribers (such as the index) that a volume file was
@@ -19,6 +23,8 @@ const (
 type FileEvent struct {
 	Op   FileOp
 	File string // absolute path
+	// From is where a moved file was
+	From string
 	// By are the users whose edits a collaboration room's save holds
 	// (forge 35b-4), when known
 	By []uint64

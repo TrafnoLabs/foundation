@@ -7,6 +7,7 @@ import { Volume } from '../../services/Volume.ts'
 import { fromBook, toBook, type Left } from '../../sheets/book.ts'
 import { fromCsv, toCsv } from '../../sheets/csv.ts'
 import { sheetLabel, Workbook, type SheetFile } from '../../sheets/workbook.ts'
+import { cleanBase } from '../volume/adding.ts'
 import { arrive } from './arrivals.ts'
 import { openSheet } from './openSheet.ts'
 
@@ -18,7 +19,8 @@ const mostExcel = 10 << 20
 const mostWords = 30 << 20
 const mostFile = 5 << 20 // a Volume's file (backend volumeservice.MaxDocumentBytes)
 
-export const takes = (file: File) => excel.test(file.name) || words.test(file.name)
+// Whether a file dropped on a folder is to be a spreadsheet: a .txt may be anything
+export const takes = (file: File) => /\.(xlsx|xlsm|xltx|xltm|xls|xlsb|csv|tsv|tab)$/i.test(file.name)
 const stem = (name: string) => name.replace(/\.[^.]*$/, '')
 
 // A file as sheets, and what did not come through. Throws why it cannot be.
@@ -75,8 +77,7 @@ export async function newSheetFrom(registry: EditorRegistry, path: readonly stri
     w.destroy()
   }
   if (new Blob([content]).size > mostFile) throw new Error('This file has more in it than the 5 MB a spreadsheet takes')
-  // eslint-disable-next-line no-control-regex
-  const base = stem(file.name).replace(/[\\/:*?"<>|.\x00-\x1f]/g, ' ').trim() || 'Spreadsheet'
+  const base = cleanBase(stem(file.name).replace(/^\.+|[/\\]/g, ' ')) ?? 'Spreadsheet'
   for (let n = 1; ; n++) {
     const name = n === 1 ? base : `${base} (${n})`
     try {

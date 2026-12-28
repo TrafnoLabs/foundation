@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -20,7 +19,7 @@ import (
 // principal may read; without volume.write the file opens read-only.
 func (s *service) OpenFile(args collabservice.OpenFileArgs) collabservice.OpenFileResponse {
 	sa := args.ServiceArgs
-	if !slices.Contains(volumeservice.FileTypes, args.Type) {
+	if t, ok := volumeservice.FileTypeOf(args.Type); !ok || !t.Edit {
 		return collabservice.OpenFileResponse{Common: *sa.Fail(http.StatusBadRequest, log.Code("unsupported_file_type").Errorf("unsupported file type %q", args.Type))}
 	}
 	path := args.Path
