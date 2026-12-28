@@ -4,7 +4,16 @@
 import { http, ServiceError, type ResponseStatus } from './http/client.ts'
 import type { Book } from '../sheets/book.ts'
 
+let guest = false
+
 export const Sheets = {
+  // The guest client says so once, at start (forge 83d-1): its session
+  // reaches none of the members' routes, so there is no Excel, only .csv,
+  // which the browser reads and writes itself
+  configure(options: { guest: boolean }) {
+    guest = options.guest
+  },
+  excel: () => !guest,
   async readExcel(file: Blob): Promise<Book> {
     const response = await http.post<Book>('/sheets/excel/read', file, { headers: { 'Content-Type': 'application/octet-stream' }, capture: false })
     return response.data

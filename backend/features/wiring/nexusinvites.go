@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -120,11 +121,58 @@ func tenants(env *Env) tenantservice.Service {
 
 // leaveTenant takes a guest who joined by a space out of the tenant (forge
 // 68c-2: they left their last space); a member, or a guest added another
-// way, stays.
+// way, stays, and so does one something of another app is still shared with
+// (forge 83d-1), who is that thing's guest from then on.
 func leaveTenant(ctx context.Context, env *Env, tenant, user uint64) (bool, error) {
 	if env.Identity == nil || !identity.SpaceGuest(ctx, env.Identity.DB, tenant, user) {
 		return false, nil
 	}
+	more, err := holdsMore(tenant, user, invites.AppID)
+	if err != nil {
+		return false, err
+	}
+	if more {
+		return false, identity.KeepShared(ctx, env.Identity.DB, tenant, user)
+	}
+	return takeOut(ctx, env, tenant, user)
+}
+
+// leaveShared takes a guest something was shared with out of the tenant
+// (forge 83d-1) once nothing of any app is; others stay.
+func leaveShared(ctx context.Context, env *Env, tenant, user uint64) (bool, error) {
+	if env.Identity == nil || !identity.SharedGuest(ctx, env.Identity.DB, tenant, user) {
+		return false, nil
+	}
+	if more, err := holdsMore(tenant, user, ""); err != nil || more {
+		return false, err
+	}
+	return takeOut(ctx, env, tenant, user)
+}
+
+// holdsMore tells whether a person holds a role of an app, but for one, in
+// the tenant.
+func holdsMore(tenant, user uint64, but string) (bool, error) {
+	pol := authz.Installed()
+	if pol == nil {
+		return false, nil
+	}
+	roles, err := pol.Roles()
+	if err != nil {
+		return false, err
+	}
+	grants, err := pol.GrantsOf(user)
+	if err != nil {
+		return false, err
+	}
+	for _, g := range grants {
+		if app := roles[g.RoleID].App; app != "" && app != but && authz.TenantOf(g.Resource) == tenant {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func takeOut(ctx context.Context, env *Env, tenant, user uint64) (bool, error) {
 	svc := tenants(env)
 	if svc == nil {
 		return false, errors.New("no tenant service")

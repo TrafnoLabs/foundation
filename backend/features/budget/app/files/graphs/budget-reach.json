@@ -1,7 +1,7 @@
 {
   "id": "budget-reach",
   "name": "Bring a budget's readers in step",
-  "description": "For a budget that was shared, deleted or opened to AI (forge 83a-1): what is in it follows, some at a time until nothing is left. It is given the budget's id and reads nothing of it.",
+  "description": "For a budget that was shared, deleted or opened to AI (forge 83a-1): the guests it is shared with are let in and those it no longer is go (forge 83d-1), then what is in it follows, some at a time until nothing is left. It is given the budget's id and reads only who may read it.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",
@@ -25,11 +25,211 @@
       }
     },
     {
-      "id": "begin",
-      "type": "data.setVariable",
+      "id": "plan",
+      "type": "records.get",
+      "title": "Whom it is shared with",
       "position": {
         "x": 340,
         "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "entity",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budgetPlan\""
+      }
+    },
+    {
+      "id": "role",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"guest\""
+      }
+    },
+    {
+      "id": "held",
+      "type": "authz.grants",
+      "title": "Who was let in",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "steps",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let aud = p == nil ? [] : filter(map(p.audience ?? [], string(#)), # != string(p.owner)); let in0 = uniq(map(filter(grants ?? [], #.role == \"guest\" \u0026\u0026 string(#.user ?? \"\") != \"\"), string(#.user))); concat(map(filter(in0, not (# in aud)), ({user: #, add: false})), map(filter(aud, not (# in in0)), ({user: #, add: true})))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.user)"
+      }
+    },
+    {
+      "id": "coming",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.add == true"
+      }
+    },
+    {
+      "id": "comes",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "is",
+      "type": "authz.tenantRoles",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "isMember",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "grant",
+      "type": "authz.grantRole",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "noGrant",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "revoke",
+      "type": "authz.revokeRole",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "leave",
+      "type": "budget.leaveTenant",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "now",
+      "type": "authz.grants",
+      "title": "Who is let in now",
+      "position": {
+        "x": 340,
+        "y": 400
+      }
+    },
+    {
+      "id": "guests",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{guests: sort(uniq(map(filter(grants ?? [], #.role == \"guest\" \u0026\u0026 string(#.user ?? \"\") != \"\"), string(#.user))))}"
+      }
+    },
+    {
+      "id": "differ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil \u0026\u0026 list.guests != sort(map(p.guests ?? [], string(#)))"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 400
+      }
+    },
+    {
+      "id": "say",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "command": "budget.reach.guests"
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
+        "y": 400
       },
       "config": {
         "variable": "more",
@@ -41,7 +241,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 200
+        "y": 600
       },
       "config": {
         "type": "bool",
@@ -53,7 +253,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 400
+        "y": 800
       },
       "config": {
         "variable": "more",
@@ -64,8 +264,8 @@
       "id": "loop",
       "type": "flow.loop",
       "position": {
-        "x": 680,
-        "y": 0
+        "x": 2380,
+        "y": 400
       },
       "config": {
         "max": 100
@@ -75,8 +275,8 @@
       "id": "apply",
       "type": "live.sendCommand",
       "position": {
-        "x": 1020,
-        "y": 0
+        "x": 2720,
+        "y": 200
       },
       "config": {
         "command": "budget.reach.apply"
@@ -86,7 +286,7 @@
       "id": "isDone",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -98,7 +298,7 @@
       "id": "done",
       "type": "flow.branch",
       "position": {
-        "x": 1700,
+        "x": 3400,
         "y": 0
       }
     },
@@ -107,7 +307,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "bool",
@@ -118,7 +318,7 @@
       "id": "stop",
       "type": "data.setVariable",
       "position": {
-        "x": 2040,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -130,7 +330,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 2040,
+        "x": 3740,
         "y": 200
       },
       "config": {
@@ -142,7 +342,417 @@
     {
       "from": {
         "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "held",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "grants"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "grants"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
         "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "who",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "coming",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "comes",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "coming",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comes",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "comes",
+        "pin": "true"
+      },
+      "to": {
+        "node": "isMember",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "is",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "member"
+      },
+      "to": {
+        "node": "isMember",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isMember",
+        "pin": "false"
+      },
+      "to": {
+        "node": "grant",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "comes",
+        "pin": "false"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "revoke",
+        "pin": "then"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "revoke",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "grant",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "noGrant",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "grant",
+        "pin": "error"
+      },
+      "to": {
+        "node": "noGrant",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "grant",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "role",
+        "pin": "value"
+      },
+      "to": {
+        "node": "grant",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "grant",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "grant",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "role",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "now",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "now",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "grants"
+      },
+      "to": {
+        "node": "guests",
+        "pin": "grants"
+      }
+    },
+    {
+      "from": {
+        "node": "guests",
+        "pin": "value"
+      },
+      "to": {
+        "node": "differ",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "differ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "differ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "true"
+      },
+      "to": {
+        "node": "say",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "say",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "guests",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "false"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "say",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "say",
+        "pin": "rejected"
       },
       "to": {
         "node": "begin",

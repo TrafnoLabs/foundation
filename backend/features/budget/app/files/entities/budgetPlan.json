@@ -72,6 +72,18 @@
       }
     },
     {
+      "id": "guests",
+      "name": "Guests",
+      "type": "list",
+      "description": "Those of them who are guests, let in for this budget alone, by user id. Kept by the app once they are let in",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
       "id": "audience",
       "name": "Who sees it",
       "type": "list",
@@ -131,7 +143,8 @@
       "budget.plan.set",
       "budget.plan.share",
       "budget.plan.delete",
-      "budget.plan.restore"
+      "budget.plan.restore",
+      "budget.reach.guests"
     ]
   },
   "titleField": "name"

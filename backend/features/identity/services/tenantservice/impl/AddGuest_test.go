@@ -123,3 +123,51 @@ func TestGuestAllowance(t *testing.T) {
 		t.Fatalf("the guests' via: %q", via)
 	}
 }
+
+// TestSharedGuest (forge 83d-1): somebody a budget is shared with counts in
+// the other guests' cap; a member is answered as one; one who then joins a
+// space is a space's guest, and stays when the space goes but something is
+// still shared.
+func TestSharedGuest(t *testing.T) {
+	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "app.db")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(gdb, identity.Models()...); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []any{
+		&identity.Tenant{Model: db.Model{ID: 1}, Name: "Northwind"},
+		&identity.User{Model: db.Model{ID: 1}, Username: "ana", Email: "ana@example.com", PasswordHash: "x"},
+		&identity.Membership{TenantID: 1, UserID: 1},
+	} {
+		if err := gdb.Create(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := newService(WithDB(gdb), WithMaxGuests(1))
+	args := features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(1)}
+	add := func(a tenantservice.AddGuestArgs) tenantservice.AddGuestResponse {
+		a.ServiceArgs, a.TenantID = args, 1
+		return s.AddGuest(a)
+	}
+	if r := add(tenantservice.AddGuestArgs{Email: "ana@example.com", Share: true}); r.Common.Code != 200 || !r.Member || r.UserID != 1 {
+		t.Fatalf("a member: %+v", r)
+	}
+	lee := add(tenantservice.AddGuestArgs{Email: "lee@example.com", Share: true})
+	if lee.Common.Code != 200 || lee.Member || !identity.SharedGuest(t.Context(), gdb, 1, lee.UserID) {
+		t.Fatalf("lee: %+v", lee)
+	}
+	if r := add(tenantservice.AddGuestArgs{Email: "max@example.com", Share: true}); r.Common.ErrorCode != "too_many_guests" {
+		t.Fatalf("past the cap: %+v", r.Common)
+	}
+	if r := add(tenantservice.AddGuestArgs{Email: "lee@example.com", Space: true, Allowance: 1}); r.Common.Code != 200 || !identity.SpaceGuest(t.Context(), gdb, 1, lee.UserID) {
+		t.Fatalf("lee joining a space: %+v", r.Common)
+	}
+	if r := add(tenantservice.AddGuestArgs{Email: "lee@example.com", Share: true}); r.Common.Code != 200 || !identity.SpaceGuest(t.Context(), gdb, 1, lee.UserID) {
+		t.Fatalf("shared with a space's guest: %+v", r.Common)
+	}
+	if err := identity.KeepShared(t.Context(), gdb, 1, lee.UserID); err != nil || !identity.SharedGuest(t.Context(), gdb, 1, lee.UserID) {
+		t.Fatalf("out of the space: %v", err)
+	}
+}
