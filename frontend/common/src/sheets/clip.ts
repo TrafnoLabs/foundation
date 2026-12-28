@@ -38,6 +38,10 @@ export function filled(w: Workbook, e: Extent): CellId[] {
       if (at !== undefined && at >= e.row0 && at <= e.row1) out.push({ sheet: e.sheet, col: l.cols[c], row })
     }
   }
+  for (const at of w.linked?.cells(e.sheet) ?? []) {
+    const [c, r] = [l.colAt.get(at.col), l.rowAt.get(at.row)]
+    if (c !== undefined && r !== undefined && c >= e.col0 && c <= e.col1 && r >= e.row0 && r <= e.row1) out.push(at)
+  }
   return out
 }
 
@@ -88,16 +92,24 @@ export function stats(w: Workbook, e: Extent): Stats {
   return s
 }
 
+// Whether any of a block is a linked table's
+export function lends(w: Workbook, e: Extent): boolean {
+  if (!w.lent || !w.lends(e.sheet)) return false
+  return cellsOf(w, trimmed(w, e)).some((at) => w.lent!(at.sheet, at.col, at.row) !== undefined)
+}
+
 // Copying
 
 export function copy(w: Workbook, e: Extent, id: string, cut = false): Clip {
   e = trimmed(w, e)
+  // an app's table is copied and never moved out of its app
+  if (lends(w, e)) cut = false
   const l = w.layout(e.sheet)!
   const cells: Clip['cells'] = []
   for (let r = e.row0; r <= e.row1; r++) {
     cells.push(l.cols.slice(e.col0, e.col1 + 1).map((col) => {
       const at = { sheet: e.sheet, col, row: l.rows[r] }
-      const c = w.content(at)
+      const c = w.held(at)
       const look = w.look(at)
       return {
         ...(typeof c === 'object' ? { k: c.f, t: shown(c.f, e.sheet, w) } : c === undefined ? {} : { v: c }),
@@ -241,8 +253,10 @@ export function paste(w: Workbook, clip: Clip, to: Extent, what: PasteWhat = 'al
   if (clip.cut && sameBook) {
     const out = { sheet: to.sheet, col0: to.col0, row0: to.row0, col1: to.col0 + cols - 1, row1: to.row0 + rows - 1 }
     let ok = false
-    w.change(() => (ok = reach(w, to.sheet, out.col1, out.row1) && moveCells(w, clip.cut!, out)))
-    return ok ? out : undefined
+    if (!lends(w, out)) {
+      w.change(() => (ok = reach(w, to.sheet, out.col1, out.row1) && moveCells(w, clip.cut!, out)))
+      return ok ? out : undefined
+    }
   }
   const [down, across] = times(trimmedTo(to, rows, cols), rows, cols)
   const out = { sheet: to.sheet, col0: to.col0, row0: to.row0, col1: to.col0 + cols * across - 1, row1: to.row0 + rows * down - 1 }
@@ -440,7 +454,7 @@ export function fill(w: Workbook, from: Extent, to: Extent) {
   w.change(() => {
     for (let x = down ? from.col0 : from.row0; x <= (down ? from.col1 : from.row1); x++) {
       const source = Array.from({ length: size }, (_, i) => id(a0 + i, x))
-      const contents = source.map((at) => w.content(at))
+      const contents = source.map((at) => w.held(at))
       const looks = source.map((at) => w.look(at))
       const next = goOn(contents, isDatePattern(looks[0].n), isMonthPattern(looks[0].n))
       for (let i = b0; i <= b1; i++) {
