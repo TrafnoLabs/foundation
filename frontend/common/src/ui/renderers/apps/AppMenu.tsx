@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from '@mui/material'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
+import HistoryIcon from '@mui/icons-material/History'
 import TouchAppIcon from '@mui/icons-material/TouchApp'
 import { useUiHost } from '../../UiHostContext.ts'
 
@@ -31,6 +32,19 @@ export function AppMenu() {
           </ListItemIcon>
           <ListItemText primary="Change this app" secondary="Press a thing to see what it is for" />
         </MenuItem>
+        {changing.list && (
+          <MenuItem
+            onClick={() => {
+              setAnchor(null)
+              changing.list?.()
+            }}
+          >
+            <ListItemIcon>
+              <HistoryIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="Your changes" secondary="What was changed here, and by whom" />
+          </MenuItem>
+        )}
       </Menu>
     </>
   )

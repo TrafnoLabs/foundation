@@ -6,6 +6,13 @@ import { createContext, useContext } from 'react'
 import type { PresentUser } from '../live/usePresence.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 
+// AppPreviewOf is a branch of an app to look at
+export interface AppPreviewOf {
+  app: string
+  branch: string
+  route?: string
+}
+
 export interface UiHost {
   others: PresentUser[]
   setPresence(state: Record<string, unknown>): void
@@ -18,7 +25,14 @@ export interface UiHost {
   // what it holds (forge 74g-3); null until the tab is drawn
   corner?: HTMLElement | null
   // Change this app (forge 97c-1), where its viewer may: what app.menu shows
-  changing?: { on: boolean; set(on: boolean): void }
+  // and, when they can be listed, Your changes (forge 97c-2)
+  changing?: { on: boolean; set(on: boolean): void; list?(): void }
+  // Shows a branch of the app beside it, as app.preview asks (forge 97c-2);
+  // undefined ends it. A tab that cannot has none.
+  preview?(shown: AppPreviewOf | undefined): void
+  // The page only shows how an app will be (forge 97c-2): what acts by
+  // itself, without a handler of the page, does nothing in it
+  dry?: boolean
 }
 
 export const UiHostContext = createContext<UiHost>({ others: [], setPresence: () => {} })

@@ -122,7 +122,7 @@ export default function DocRichText(p: RendererProps) {
 export function RichTextField(p: RichTextFieldProps) {
   const { entity, id, field, page } = p
   const other = p.room ? JSON.stringify(p.room) : ''
-  const { tenant } = useUiHost()
+  const { tenant, dry } = useUiHost()
   const [room, setRoom] = useState<Room>()
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -142,7 +142,7 @@ export function RichTextField(p: RichTextFieldProps) {
   if (!room) return <Box sx={{ minHeight: p.minHeight ?? 160 }} />
   if ('error' in room) return <Alert severity="error" variant="outlined">{room.error}</Alert>
   return (
-    <RoomEditor key={room.fileId} fileId={room.fileId} readOnly={(room.readOnly && !room.suggestOnly) || !!p.disabled} suggestOnly={!!room.suggestOnly && !p.disabled} p={p}
+    <RoomEditor key={room.fileId} fileId={room.fileId} readOnly={(room.readOnly && !room.suggestOnly) || !!p.disabled || !!dry} suggestOnly={!!room.suggestOnly && !p.disabled && !dry} p={p}
       // A dropped room (the server restarted, or the room emptied) is opened again
       onClosed={() => setTimeout(() => setAttempt((a) => a + 1), 500)} />
   )
