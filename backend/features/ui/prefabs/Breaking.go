@@ -103,22 +103,40 @@ func (c *decision) usedBy(changes []Break) []Break {
 			break
 		}
 		var p ui.Prefab
-		if e.Deleted || json.Unmarshal(e.Value.Value, &p) != nil || p.ID == c.Target.ID {
+		if e.Deleted || json.Unmarshal(e.Value.Value, &p) != nil || p.ID == c.Target.ID || len(usesOf(p, typ, changes)) == 0 {
 			continue
 		}
-		for _, path := range Paths(p.Template) {
-			at, _ := find(p.Template, path)
-			if at.node == nil || at.node.Type != typ {
-				continue
-			}
-			for i := range changes {
-				if changes[i].uses(at.node) {
-					changes[i].UsedBy = append(changes[i].UsedBy, Use{Prefab: p.ID, Path: "template." + path})
-				}
+		// As this decision has it: one published together with the target
+		// counts as it will be (forge 97a-1)
+		p, ok := c.published(p.ID)
+		if !ok {
+			continue
+		}
+		for i, paths := range usesOf(p, typ, changes) {
+			for _, path := range paths {
+				changes[i].UsedBy = append(changes[i].UsedBy, Use{Prefab: p.ID, Path: "template." + path})
 			}
 		}
 	}
 	return slices.DeleteFunc(changes, func(b Break) bool { return len(b.UsedBy) == 0 })
+}
+
+// usesOf are the places in p's template, by the change's place in changes,
+// whose instances of type typ use what a change takes away.
+func usesOf(p ui.Prefab, typ string, changes []Break) map[int][]string {
+	out := map[int][]string{}
+	for _, path := range Paths(p.Template) {
+		at, _ := find(p.Template, path)
+		if at.node == nil || at.node.Type != typ {
+			continue
+		}
+		for i := range changes {
+			if changes[i].uses(at.node) {
+				out[i] = append(out[i], path)
+			}
+		}
+	}
+	return out
 }
 
 // appVersions is the projection of published app versions

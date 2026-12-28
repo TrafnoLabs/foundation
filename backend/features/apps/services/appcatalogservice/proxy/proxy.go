@@ -55,6 +55,10 @@ func (p *Proxy) Install(args appcatalogservice.InstallArgs) appcatalogservice.In
 	return services.Call[appcatalogservice.InstallResponse](p.C, Service, "Install", args)
 }
 
+func (p *Proxy) ReviewUpdate(args appcatalogservice.ReviewUpdateArgs) appcatalogservice.ReviewUpdateResponse {
+	return services.Call[appcatalogservice.ReviewUpdateResponse](p.C, Service, "ReviewUpdate", args, services.Idempotent())
+}
+
 func (p *Proxy) Uninstall(args appcatalogservice.UninstallArgs) appcatalogservice.UninstallResponse {
 	return services.Call[appcatalogservice.UninstallResponse](p.C, Service, "Uninstall", args)
 }

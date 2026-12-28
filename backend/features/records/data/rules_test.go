@@ -412,7 +412,7 @@ func TestActionsNeedTheirGrant(t *testing.T) {
 func TestRulesSeeChanges(t *testing.T) {
 	f := setup(t)
 	f.docs()
-	f.ok("entity.setAccess", "doc", map[string]any{"access": records.Access{Update: `record.owner == principal.user || all(changed, # in ['shared'])`}})
+	f.ok("entity.setAccess", "doc", map[string]any{"access": records.Access{Update: `record.owner == principal.user || all(record._changed ?? [], # in ['shared'])`}})
 	f.publish("doc", 5)
 	theirs := f.by(f.bus, 3, "record.create", "", map[string]any{"entity": "doc", "values": map[string]any{"title": "theirs", "owner": "3"}})
 	if theirs.Common.Code >= 300 {

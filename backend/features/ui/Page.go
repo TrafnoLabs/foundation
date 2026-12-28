@@ -165,6 +165,11 @@ type Page struct {
 	// Stale reports that the app was upgraded since the session opened:
 	// its next event reopens it (ui_page_changed).
 	Stale func() bool
+	// Upgraded reports that another version of the app is installed than
+	// the session opened with, and gives a channel closed when that may
+	// have changed: an open page follows an upgrade without waiting for
+	// its next event (forge 97a-1).
+	Upgraded func() (next <-chan struct{}, upgraded bool)
 	// Framed is drawn in its app's frame, which shows its title and
 	// presence: the tab shows no header of its own.
 	Framed bool

@@ -14,6 +14,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
+	"github.com/SgtFlame/foundation/backend/features/apps/branches"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -71,6 +72,9 @@ type decision struct {
 	reg    *extensions.Registry
 	draft  Draft
 	exists bool
+	// overlay is what the parts a publish publishes with the app are
+	// published as, by <projector>/<key>
+	overlay map[string]json.RawMessage
 }
 
 func (c *decision) manifest() *apps.Manifest { return &c.draft.Manifest }
@@ -259,7 +263,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return events, nil
 			},
 			Report: func(args features.ServiceArgs, t live.Target, seq uint64) any {
-				if s.id == "app.publish" {
+				if store, ok := deps().Projections.(branches.Projections); ok && s.id == "app.publish" {
+					// The draft's event is not the batch's last, so waiting for
+					// that one would wait in vain
+					ctx, cancel := context.WithTimeout(args.Context(), 2*time.Second)
+					defer cancel()
+					_ = store.Settle(ctx, args.Principal.TenantID, DraftProjector)
+					_ = store.Settle(ctx, args.Principal.TenantID, VersionProjector)
+					return report(args, deps(), t.ID, 0)
+				} else if s.id == "app.publish" {
 					// An install right after publishing finds the new version
 					if r, ok := report(args, deps(), t.ID, seq).(Report); ok {
 						key := VersionTargetType + "." + apps.VersionID(t.ID, r.Published)
@@ -284,6 +296,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	}
 	contributeQueries(reg, deps)
 	contributeVersions(reg, deps)
+	contributeCheck(reg, deps)
 }
 
 // check applies the events to a copy of the draft and checks the whole

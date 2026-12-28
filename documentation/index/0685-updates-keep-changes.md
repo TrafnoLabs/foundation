@@ -1,0 +1,1 @@
+| [Apps.md](Apps.md) › *Built in forge 97a-1* | Updates that keep what a tenant changed in a packaged application: the `axiom` branch, the review of an update in words with its choices, publishing a commit with its parts, open pages following an upgrade, an application's own copy of a shared prefab |

@@ -83,22 +83,32 @@ func (vh *VolumeHandler) FileSpace(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), volumedto.FileSpaceResponseFrom(resp))
 }
 
-// ReadFile handles GET /api/v1/kb/files/content?path=handbook/Lease.pdf, with
-// ranges: a download, unless inline=1 asks for a PDF to be shown.
-func (vh *VolumeHandler) ReadFile(c *gin.Context) {
-	args := rest.Args(c)
+// fileOf is the file ?path= names, with its extension; false when it has
+// answered that there is none.
+func fileOf(c *gin.Context) (kbservice.VolumePath, string, bool) {
 	folder, name := path.Split(strings.Trim(c.Query("path"), "/"))
 	base, typ, ok := kbservice.SplitFile(name)
 	if !ok {
 		c.JSON(http.StatusNotFound, rest.Status{Message: "there is no such file", ErrorCode: "file_not_found"})
-		return
+		return kbservice.VolumePath{}, "", false
 	}
 	file := kbservice.NewVolumePath()
 	if folder != "" {
 		file.Folder(strings.Split(strings.Trim(folder, "/"), "/")...)
 	}
 	file.Folder(base)
-	resp := vh.service.ReadFile(volumeservice.ReadFileArgs{ServiceArgs: args, Path: *file, Type: typ})
+	return *file, typ, true
+}
+
+// ReadFile handles GET /api/v1/kb/files/content?path=handbook/Lease.pdf, with
+// ranges: a download, unless inline=1 asks for a PDF to be shown.
+func (vh *VolumeHandler) ReadFile(c *gin.Context) {
+	args := rest.Args(c)
+	file, typ, ok := fileOf(c)
+	if !ok {
+		return
+	}
+	resp := vh.service.ReadFile(volumeservice.ReadFileArgs{ServiceArgs: args, Path: file, Type: typ})
 	if resp.Common.Code != http.StatusOK {
 		c.Header("Cache-Control", "no-store")
 		c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))

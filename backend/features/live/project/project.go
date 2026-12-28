@@ -453,26 +453,38 @@ func (p *Projections) History(ctx context.Context, tenant uint64, t live.Target,
 	if err != nil {
 		return log.Wrapf(err, "cannot read the history of %s", t.Key())
 	}
-	cons, err := stream.OrderedConsumer(ctx, jetstream.OrderedConsumerConfig{FilterSubjects: []string{t.Subjects(tenant)}})
-	if err != nil {
-		return log.Wrapf(err, "cannot read the history of %s", t.Key())
-	}
-	for {
-		msg, err := cons.Next(jetstream.FetchMaxWait(5 * time.Second))
+	// Message by message rather than with a consumer: histories are short,
+	// and reading an application's parts would leave a consumer of each
+	// behind for minutes, which NATS refuses past some thousands
+	for seq := uint64(1); ; seq++ {
+		msg, err := next(ctx, stream, seq, t.Subjects(tenant))
 		if err != nil {
 			return log.Wrapf(err, "cannot read the history of %s", t.Key())
 		}
-		meta, err := msg.Metadata()
-		if err != nil {
-			return err
-		}
+		seq = msg.Sequence
 		var e live.Event
-		if err := json.Unmarshal(msg.Data(), &e); err != nil {
+		if err := json.Unmarshal(msg.Data, &e); err != nil {
 			return log.Wrapf(err, "cannot read an event of %s", t.Key())
 		}
-		e.Stream, e.Seq = meta.Stream, meta.Sequence.Stream
-		if !fn(e) || e.Seq >= last.Sequence {
+		e.Stream, e.Seq = live.StreamName(tenant, t.Area), seq
+		if !fn(e) || seq >= last.Sequence {
 			return nil
+		}
+	}
+}
+
+// next is the first message on a subject from a sequence on. One that is
+// known to be there may be missing on a replica that is behind for a moment.
+func next(ctx context.Context, stream jetstream.Stream, seq uint64, subject string) (*jetstream.RawStreamMsg, error) {
+	for tries := 0; ; tries++ {
+		msg, err := stream.GetMsg(ctx, seq, jetstream.WithGetMsgSubject(subject))
+		if !errors.Is(err, jetstream.ErrMsgNotFound) || tries == 50 {
+			return msg, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(100 * time.Millisecond):
 		}
 	}
 }
