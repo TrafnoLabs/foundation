@@ -255,6 +255,15 @@ func TestChangingMethods(t *testing.T) {
 	l.refused("factors/remove", m{"factorId": id}, 404, "factor_not_found")
 
 	a.ok("factors/rename", m{"factorId": id, "name": "Old phone"}, &list)
+	// Not while they keep a password that needs it (forge 88l-4)
+	identity.InstallSecretRule(&identity.SecretRule{DB: s.db, Kept: func(context.Context) ([]identity.Kept, error) {
+		var u identity.User
+		s.db.First(&u, "username = ?", "dana")
+		return []identity.Kept{{UserID: u.ID, What: "the connection “Work”"}}, nil
+	}})
+	t.Cleanup(func() { identity.InstallSecretRule(nil) })
+	a.refused("factors/remove", m{"factorId": id}, 409, "second_factor_kept_for")
+	identity.InstallSecretRule(nil)
 	a.ok("factors/remove", m{"factorId": id}, &list)
 	if len(list.Factors) != 0 || list.CodesLeft != 0 {
 		t.Fatalf("after removing the last: %+v", list)

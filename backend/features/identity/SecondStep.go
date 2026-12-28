@@ -39,6 +39,7 @@ type Step struct {
 // that is left when the account has a method in use. The caller has checked
 // the password.
 func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session, step *Step, err error) {
+	must := s.mustForSecrets(ctx, u)
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := LockUser(tx, &u); err != nil {
 			return err
@@ -47,7 +48,7 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 		if err != nil {
 			return err
 		}
-		if len(methods) == 0 && !u.MustSetUp {
+		if len(methods) == 0 && !u.MustSetUp && !must {
 			now := s.now()
 			out, err = s.issue(tx, u, tenant, features.NewTSID(), &now)
 			return err

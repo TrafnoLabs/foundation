@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { Box, CircularProgress } from '@mui/material'
 import { session, useSession } from './session.ts'
+import { SecondStepHost } from './secondStep/SecondStepHost.tsx'
 import { startLogForwarding } from '../logging/forwarder.ts'
 import { startVitals } from '../logging/vitalsSender.ts'
 
@@ -34,7 +35,12 @@ function RequireSession({ children }: { children: ReactNode }) {
     const next = location.pathname + location.search
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
-  return children
+  return (
+    <>
+      {children}
+      <SecondStepHost />
+    </>
+  )
 }
 
 export default RequireSession

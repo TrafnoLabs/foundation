@@ -1,7 +1,10 @@
 package impl
 
 import (
+	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -66,10 +69,25 @@ func (s *service) changing(args features.ServiceArgs, token string) (identity.Us
 
 // Factors lists the person's methods.
 func (s *service) Factors(args identityservice.FactorsArgs) identityservice.FactorsResponse {
-	if _, f := s.mine(args.ServiceArgs); f != nil {
+	u, f := s.mine(args.ServiceArgs)
+	if f != nil {
 		return identityservice.FactorsResponse{Common: *f}
 	}
-	return s.factorsOf(args.ServiceArgs, args.Token)
+	resp := s.factorsOf(args.ServiceArgs, args.Token)
+	if resp.Common.Code != http.StatusOK {
+		return resp
+	}
+	ctx := args.Context()
+	resp.Needed = identity.NeedsStep(identity.MayKeepSecrets(ctx, args.Principal))
+	kept, err := identity.KeptBy(ctx, u.ID)
+	if err != nil { // the methods are shown all the same
+		log.With("userId", u.ID).Error(ctx, err, "what an account keeps cannot be read")
+	}
+	resp.Kept = kept
+	if resp.Needed && len(kept) > 0 {
+		resp.AskedFrom = identity.AskedFrom(u)
+	}
+	return resp
 }
 
 func (s *service) factorsOf(args features.ServiceArgs, token string) identityservice.FactorsResponse {
@@ -154,6 +172,9 @@ func (s *service) RemoveFactor(args identityservice.RemoveFactorArgs) identityse
 	if f != nil {
 		return identityservice.FactorsResponse{Common: *f}
 	}
+	if f := s.mayTurnOff(args.ServiceArgs, u, args.FactorID); f != nil {
+		return identityservice.FactorsResponse{Common: *f}
+	}
 	if _, err := s.factors.Remove(args.Context(), u, args.FactorID); err != nil {
 		return identityservice.FactorsResponse{Common: *s.stepFail(args.ServiceArgs, err)}
 	}
@@ -173,4 +194,30 @@ func (s *service) RecoveryCodes(args identityservice.RecoveryCodesArgs) identity
 	out := s.factorsOf(args.ServiceArgs, args.Token)
 	out.Codes = codes
 	return out
+}
+
+// mayTurnOff refuses taking away the last method while the person keeps
+// secrets that need one (forge 88l-4), and says which.
+func (s *service) mayTurnOff(args features.ServiceArgs, u identity.User, factor uint64) *features.ServiceResponse {
+	methods, _, err := s.factors.List(args.Context(), u.ID)
+	if err != nil {
+		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if len(methods) != 1 || methods[0].ID != factor {
+		return nil
+	}
+	kept, err := identity.KeptBy(args.Context(), u.ID)
+	if err != nil {
+		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if len(kept) == 0 {
+		return nil
+	}
+	const most = 5
+	what := kept
+	if len(kept) > most {
+		what = append(slices.Clone(kept[:most]), fmt.Sprintf("%d more", len(kept)-most))
+	}
+	return args.Fail(http.StatusConflict, log.Code("second_factor_kept_for").
+		Errorf("your account needs it while you keep: %s. Remove those first, or add another way before you remove this one", strings.Join(what, "; ")))
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/config/services/configservice"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"gorm.io/gorm"
 )
 
@@ -35,9 +36,13 @@ func (s *service) Set(args configservice.SetArgs) configservice.SetResponse {
 	scope := layers[len(layers)-1]
 	var errs []config.FieldError
 	secrets, plain := false, len(patch) == 0
+	given := false // a secret, and not only cleared
 	patchLeaves(sec.schema, patch, "", func(path string, leaf *config.Schema) {
 		secret := leaf != nil && leaf.Type == "secret"
 		secrets, plain = secrets || secret, plain || !secret
+		if v, ok := config.Get(patch, path); secret && ok && v != nil && v != "" {
+			given = true
+		}
 		switch {
 		case leaf == nil:
 			errs = append(errs, config.FieldError{Path: path, Message: "is not a known setting"})
@@ -53,6 +58,11 @@ func (s *service) Set(args configservice.SetArgs) configservice.SetResponse {
 	}
 	if f != nil {
 		return configservice.SetResponse{Common: *args.Fail(f.status, f.err)}
+	}
+	if given {
+		if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil { // forge 88l-4
+			return configservice.SetResponse{Common: *args.Fail(identity.SecretsStatus(err), err)}
+		}
 	}
 	if len(errs) > 0 {
 		return invalid(args, errs)

@@ -102,6 +102,13 @@ type FactorsResponse struct {
 	Confirmed bool
 	Codes     []string
 	Session   *identity.Session
+	// Needed: they must have one before Axiom keeps a password or key of
+	// another service for them, and have none.
+	Needed bool
+	// Kept is what Axiom keeps for them that needs one, in words, and
+	// AskedFrom when signing in asks them to set one up because of it.
+	Kept      []string
+	AskedFrom *time.Time
 }
 
 type BeginFactorArgs struct {

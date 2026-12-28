@@ -74,3 +74,7 @@ func (p *Proxy) Resolve(args configservice.ResolveArgs) configservice.ResolveRes
 func (p *Proxy) History(args configservice.HistoryArgs) configservice.HistoryResponse {
 	return services.Call[configservice.HistoryResponse](p.C, Service, "History", args, services.Idempotent())
 }
+
+func (p *Proxy) Keepers(args configservice.KeepersArgs) configservice.KeepersResponse {
+	return services.Call[configservice.KeepersResponse](p.C, Service, "Keepers", args, services.Idempotent())
+}

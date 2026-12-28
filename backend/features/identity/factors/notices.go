@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/identity"
 )
@@ -16,6 +17,7 @@ type Notice struct {
 	Method string // the method's name
 	Off    bool   // two-factor sign-in is off now
 	Left   int    // recovery codes left
+	By     string // the day signing in begins to ask (Needed)
 }
 
 // The notices' kinds.
@@ -26,6 +28,7 @@ const (
 	CodeUsed   = "codeUsed"
 	WrongCodes = "wrongCodes"
 	WasReset   = "reset"
+	Needed     = "needed" // for the secrets they keep (forge 88l-4)
 )
 
 // Text is the notice in words.
@@ -53,6 +56,9 @@ func (n Notice) Text() (subject, body string) {
 	case WasReset:
 		subject, said = "Two-factor sign-in was reset", "An administrator took away the second steps of your account and signed it out everywhere. Your next sign-in sets up a new one."
 		then = "If you did not ask for this, tell the administrator."
+	case Needed:
+		subject, said = "Set up two-factor sign-in", fmt.Sprintf("You keep a password, a key or a sign-in of another service in Axiom, so your account needs a second step for signing in. From %s, signing in asks you to set one up. Everything you connected goes on working.", n.By)
+		then = "You can do it now, in Account › Security: it takes an authenticator app on your phone and about a minute."
 	}
 	return subject, said + "\n\n" + then
 }
@@ -88,4 +94,10 @@ func (k Keeper) tell(ctx context.Context, u identity.User, n Notice) {
 // caller's transaction has ended.
 func (k Keeper) ToldAdded(ctx context.Context, u identity.User, name string) {
 	k.tell(ctx, u, Notice{Kind: Added, Method: strings.TrimSpace(name)})
+}
+
+// ToldNeeded tells somebody who keeps secrets without a second step that
+// signing in asks for one from by on.
+func (k Keeper) ToldNeeded(ctx context.Context, u identity.User, by time.Time) {
+	k.tell(ctx, u, Notice{Kind: Needed, By: by.Format("January 2")})
 }

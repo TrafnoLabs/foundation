@@ -13,6 +13,7 @@ import { sectionFooters, type ConfigurationContribution } from '../../settings/p
 import { getAt, leaves, patchFrom, rebase, setAt, type Schema, type Value } from '../../settings/schema.ts'
 import { useContributions } from '../../workbench/extensions/index.ts'
 import { SchemaField, type FieldContext } from './SchemaField.tsx'
+import { withSecondStep } from '../../session/secondStep/needed.ts'
 
 const settingsLog = log.In('settings')
 
@@ -92,7 +93,7 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
     setFailure(undefined)
     try {
       const secret = leaves(schema).some((l) => l.schema.type === 'secret' && typeof getAt(patch, l.path) === 'string')
-      const resp = await Config.set({ section: section.id, scope, patch, revision }, { secret })
+      const resp = await withSecondStep(() => Config.set({ section: section.id, scope, patch, revision }, { secret }))
       if (resp.errors?.length) {
         setErrors(resp.errors)
         return

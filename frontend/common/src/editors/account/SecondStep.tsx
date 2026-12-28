@@ -10,6 +10,8 @@ import RecoveryCodes from '../../session/secondStep/RecoveryCodes.tsx'
 import SecondStepSetup from '../../session/secondStep/SecondStepSetup.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
+const listed = (kept: string[]) => (kept.length > 3 ? `${kept.slice(0, 3).join(', ')} and ${kept.length - 3} more` : new Intl.ListFormat('en').format(kept))
+
 export default function SecondStep() {
   const { account } = useSession()
   const { run, dialog } = useConfirmIdentity()
@@ -49,6 +51,13 @@ export default function SecondStep() {
           : 'Your password alone signs you in. With an authenticator app as the second step, somebody who learns your password still cannot get in.'}
       </Typography>
       {!data && !error && <CircularProgress size={24} aria-label="Loading" />}
+      {!on && !!data?.kept?.length && (
+        <Alert severity="warning">
+          Axiom keeps {listed(data.kept)} for you, which needs two-factor sign-in.{' '}
+          {data.askedFrom && <>From <TimeStamp value={data.askedFrom} variant="body2" /> signing in asks you to set it up. </>}
+          Until then nothing of yours stops, but you cannot change those or add another.
+        </Alert>
+      )}
       {on && (
         <List disablePadding aria-label="Your authenticator apps">
           {data.factors.map((f) => (

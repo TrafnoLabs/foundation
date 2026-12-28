@@ -78,6 +78,11 @@ export interface FactorsResponse extends ResponseStatus {
   confirmed: boolean // the person proved who they are a moment ago
   codes?: string[]
   expiresAt?: string // of the new session, when turning it on ended the others
+  // Only from factors(): one is needed before Axiom keeps a password or key
+  // of another service, what it keeps already, and when signing in asks
+  needed?: boolean
+  kept?: string[]
+  askedFrom?: string
 }
 
 export interface BeginFactorResponse extends ResponseStatus {

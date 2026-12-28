@@ -284,6 +284,7 @@ var Services = []services.Spec{
 			{Name: "Watch", Stream: true},
 			{Name: "Resolve", Idempotent: true},
 			{Name: "History", Idempotent: true},
+			{Name: "Keepers", Idempotent: true},
 		},
 		Proxy: func(c *services.Client) any { return configproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

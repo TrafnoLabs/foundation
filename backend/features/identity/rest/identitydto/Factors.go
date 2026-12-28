@@ -32,11 +32,16 @@ type FactorsResponse struct {
 	Codes []string `json:"codes,omitempty"`
 	// ExpiresAt is the new session's access token's, when there is one.
 	ExpiresAt time.Time `json:"expiresAt,omitzero"`
+	// Needed: they must have one before Axiom keeps a password or key.
+	Needed    bool       `json:"needed,omitempty"`
+	Kept      []string   `json:"kept,omitempty"`
+	AskedFrom *time.Time `json:"askedFrom,omitempty"`
 }
 
 func FactorsResponseFrom(resp identityservice.FactorsResponse) FactorsResponse {
 	out := FactorsResponse{Status: rest.StatusFrom(resp.Common), Factors: make([]Factor, len(resp.Factors)),
-		CodesLeft: resp.CodesLeft, Confirmed: resp.Confirmed, Codes: resp.Codes}
+		CodesLeft: resp.CodesLeft, Confirmed: resp.Confirmed, Codes: resp.Codes,
+		Needed: resp.Needed, Kept: resp.Kept, AskedFrom: resp.AskedFrom}
 	for i, f := range resp.Factors {
 		out.Factors[i] = FactorFrom(f)
 	}

@@ -65,6 +65,9 @@ type User struct {
 	// MustSetUp makes setting up a second step part of the next sign-in
 	// (forge 88l-2: after an administrator's reset).
 	MustSetUp bool `gorm:"not null;default:false"`
+	// SecretsNoticeAt is when somebody who keeps secrets without a second
+	// step was told that signing in will ask for one (forge 88l-4).
+	SecretsNoticeAt *time.Time
 }
 
 // The guest sign-in methods (forge 68b-2).
