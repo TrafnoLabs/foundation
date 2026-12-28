@@ -1,7 +1,10 @@
 package volumehandlers
 
 import (
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
+	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 )
 
@@ -31,11 +34,10 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	files.POST("/delete", vh.DeleteFile)
 	files.POST("/read", vh.ReadAgain)
 	files.GET("/content", vh.ReadFile)
-	// A PDF by its pages (forge 84c-1, Pages.go)
-	files.GET("/pages", vh.OpenPages)
-	files.GET("/pages/:page", vh.ReadPage)
-	files.GET("/pages/:page/picture", vh.DrawPage)
-	files.GET("/find", vh.FindInPages)
-	files.POST("/passage", vh.MarkPassage)
+	// What a viewer shows of them (forge 84c-1, 84c-3, Pages.go)
+	FilePages{Service: service, File: func(c *gin.Context) (features.ServiceArgs, kbservice.VolumePath, string, bool) {
+		file, typ, ok := FileOf(c)
+		return rest.Args(c), file, typ, ok
+	}}.Register(files)
 	files.GET("/space", vh.FileSpace)
 }

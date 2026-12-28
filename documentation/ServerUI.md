@@ -952,3 +952,7 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 
 ## Changed in forge 099-098: a saved file is not a conflict
 `record.form` compares values without regard to the order of an object's keys (`same` in `renderers/record/fields.ts`). The server gives an uploaded file back with its keys in another order, and the form took its own save for somebody else's change and locked *Save*. `formMerge.test.ts`.
+
+## Changed in forge 84c-3
+
+- **`doc.file`** `{file: {space, volume, path}, highlight: {text, line}, height}` shows a PDF or Word file of a space's Library as the file viewer does, with contents, find and zoom, opened at `highlight` and marking it. It asks the Library's own routes, which check the reader's access each time. Event `select {text, context}` when words are selected, for a quote ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).

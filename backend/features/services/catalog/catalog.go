@@ -737,6 +737,7 @@ var Services = []services.Spec{
 			{Name: "ReadPage"},
 			{Name: "DrawPage"},
 			{Name: "FindInPages"},
+			{Name: "ReadDocument"},
 			{Name: "MarkPassage"},
 			{Name: "FileSpace"},
 		},

@@ -15,16 +15,34 @@ const maxQuery = 500
 
 // open opens a PDF by its pages for whoever may read its Volume.
 func (s *service) open(args features.ServiceArgs, path kbservice.VolumePath) (string, *pages.Opened, *features.ServiceResponse) {
-	file, failed := s.added(args, path, "pdf", "read")
+	file, v, failed := s.viewed(args, path, "pdf")
+	if failed != nil {
+		return "", nil, failed
+	}
+	o, failed := v.Open(args, file)
+	return file, o, failed
+}
+
+// viewed is a file to show, and what shows it, for whoever may read its
+// Volume.
+func (s *service) viewed(args features.ServiceArgs, path kbservice.VolumePath, typ string) (string, *pages.Viewer, *features.ServiceResponse) {
+	file, failed := s.added(args, path, typ, "read")
 	if failed != nil {
 		return "", nil, failed
 	}
 	v := s.pages()
 	if v == nil {
-		return "", nil, args.Fail(http.StatusServiceUnavailable, log.Code("pages_unavailable").Errorf("PDFs cannot be shown on this server"))
+		return "", nil, args.Fail(http.StatusServiceUnavailable, log.Code("pages_unavailable").Errorf("files cannot be shown on this server"))
 	}
-	o, failed := v.Open(args, file)
-	return file, o, failed
+	return file, v, nil
+}
+
+func (s *service) document(args features.ServiceArgs, path kbservice.VolumePath) (*pages.Document, *features.ServiceResponse) {
+	file, v, failed := s.viewed(args, path, "word")
+	if failed != nil {
+		return nil, failed
+	}
+	return v.OpenDocument(args, file)
 }
 
 func (s *service) openPage(args features.ServiceArgs, path kbservice.VolumePath, page int) (string, *pages.Opened, *features.ServiceResponse) {
@@ -93,7 +111,23 @@ func (s *service) FindInPages(args volumeservice.FindInPagesArgs) volumeservice.
 	return volumeservice.FindInPagesResponse{Common: features.OK(), Version: o.Version, Found: found, More: more}
 }
 
+func (s *service) ReadDocument(args volumeservice.ReadDocumentArgs) volumeservice.ReadDocumentResponse {
+	d, failed := s.document(args.ServiceArgs, args.Path)
+	if failed != nil {
+		return volumeservice.ReadDocumentResponse{Common: *failed}
+	}
+	return volumeservice.ReadDocumentResponse{Common: features.OK(), Version: d.Version, Title: d.Title, Doc: d.Doc, Tracked: d.Tracked}
+}
+
 func (s *service) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.MarkPassageResponse {
+	if args.Type == "word" {
+		d, failed := s.document(args.ServiceArgs, args.Path)
+		if failed != nil {
+			return volumeservice.MarkPassageResponse{Common: *failed}
+		}
+		blocks, says := d.Passage(args.StartLine, args.EndLine, args.Starts, args.Claim)
+		return volumeservice.MarkPassageResponse{Common: features.OK(), Version: d.Version, Blocks: blocks, Says: says}
+	}
 	_, o, failed := s.open(args.ServiceArgs, args.Path)
 	if failed != nil {
 		return volumeservice.MarkPassageResponse{Common: *failed}

@@ -49,7 +49,6 @@ import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
 import FileMenu, { type MenuAt } from './FileMenu.tsx'
 import ReadingState from './ReadingState.tsx'
-import { downloadFile } from './downloadFile.ts'
 import { openFile } from '../file/openFile.ts'
 import { useAddingFiles } from './useAddingFiles.ts'
 
@@ -245,8 +244,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                     if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
                     else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
                     else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
-                    else if (file.type === 'pdf') openFile(registry, [...path, file.name], file.type)
-                    else downloadFile([...path, file.name], file.type)
+                    else openFile(registry, [...path, file.name], file.type)
                   }}
                 >
                   <ListItemIcon>

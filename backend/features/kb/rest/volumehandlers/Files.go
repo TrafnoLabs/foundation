@@ -83,9 +83,9 @@ func (vh *VolumeHandler) FileSpace(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), volumedto.FileSpaceResponseFrom(resp))
 }
 
-// fileOf is the file ?path= names, with its extension; false when it has
+// FileOf is the file ?path= names, with its extension; false when it has
 // answered that there is none.
-func fileOf(c *gin.Context) (kbservice.VolumePath, string, bool) {
+func FileOf(c *gin.Context) (kbservice.VolumePath, string, bool) {
 	folder, name := path.Split(strings.Trim(c.Query("path"), "/"))
 	base, typ, ok := kbservice.SplitFile(name)
 	if !ok {
@@ -104,7 +104,7 @@ func fileOf(c *gin.Context) (kbservice.VolumePath, string, bool) {
 // ranges: a download, unless inline=1 asks for a PDF to be shown.
 func (vh *VolumeHandler) ReadFile(c *gin.Context) {
 	args := rest.Args(c)
-	file, typ, ok := fileOf(c)
+	file, typ, ok := FileOf(c)
 	if !ok {
 		return
 	}
