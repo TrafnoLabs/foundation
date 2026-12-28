@@ -11,6 +11,7 @@ import type { CellId } from '../../sheets/engine.ts'
 import type { Extent } from '../../sheets/formula.ts'
 import { useCompact } from '../../ui/compact.ts'
 import { CellInput } from './CellInput.tsx'
+import { SheetCharts } from './Charts.tsx'
 import { coloursOf, fontOf, headHeight, headWidth, paint, shownCell, widthOf, wrap, type PeerPlace, type Scene, type Shown } from './paint.ts'
 
 export interface GridMenu {
@@ -474,7 +475,10 @@ export function SheetGrid({ c, input, peers, onMenu, onFind }: SheetGridProps) {
         onPointerMove={hover} onContextMenu={menu} onDoubleClick={(ev) => kind.current !== 'touch' && doubled(ev)}
         onClick={(ev) => kind.current === 'touch' && tap(...local(ev))}>
         <div style={{ position: 'relative', width: hw + cols.total + 60, height: headHeight + rows.total + 60 }}>
-          <canvas ref={canvas} style={{ position: 'sticky', left: 0, top: 0, display: 'block', width: size.width, height: size.height }} />
+          <div style={{ position: 'sticky', left: 0, top: 0, width: size.width, height: size.height }}>
+            <canvas ref={canvas} style={{ display: 'block', width: size.width, height: size.height }} />
+            <SheetCharts c={c} scroll={scroll} size={size} left={hw} onLeave={focus} />
+          </div>
         </div>
       </Box>
       <Box sx={{

@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, IconButton, ListItemText, Menu, MenuItem, Snackbar, Tooltip, Typography } from '@mui/material'
 import ImportExportIcon from '@mui/icons-material/ImportExport'
+import { chartsOf } from '../../sheets/charts.ts'
 import type { SheetController } from '../../sheets/controller.ts'
 import { said } from '../../sheets/left.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
@@ -14,11 +15,12 @@ export function FilesButton({ c, files, name }: { c: SheetController; files: She
   const compact = useCompact()
   const picker = useRef<HTMLInputElement>(null)
   const [at, setAt] = useState<HTMLElement>()
-  const item = (text: string, f: () => void) => (
+  const charts = !!at && c.w.sheetIds().some((s) => chartsOf(c.w, s).length)
+  const item = (text: string, f: () => void, more?: string) => (
     <MenuItem dense={!compact} onClick={() => {
       setAt(undefined)
       f()
-    }}><ListItemText>{text}</ListItemText></MenuItem>
+    }}><ListItemText secondary={more}>{text}</ListItemText></MenuItem>
   )
   const sheet = () => {
     c.commit()
@@ -43,7 +45,7 @@ export function FilesButton({ c, files, name }: { c: SheetController; files: She
         {item('Download as an Excel file', () => files.run(() => {
           sheet()
           return downloadExcel(c.w, name)
-        }))}
+        }), charts ? 'Without the charts' : undefined)}
         {item('Download this sheet as .csv', () => files.run(() => downloadCsv(c.w, sheet(), name)))}
         {!c.readOnly && <Divider />}
         {!c.readOnly && item('Add an Excel or .csv file…', () => picker.current?.click())}
