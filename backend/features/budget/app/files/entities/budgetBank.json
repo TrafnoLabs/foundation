@@ -68,6 +68,12 @@
       "description": "Why it could not be read, in words"
     },
     {
+      "id": "says",
+      "name": "What its service says",
+      "type": "text",
+      "description": "What the service that reads it says its owner should know or do, while the rest is still read (forge 83b-3)"
+    },
+    {
       "id": "fetching",
       "name": "Older lines to come",
       "type": "bool",

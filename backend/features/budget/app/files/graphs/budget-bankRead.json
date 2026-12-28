@@ -106,6 +106,12 @@
             "name": "Accounts",
             "type": "json",
             "description": "The accounts"
+          },
+          {
+            "id": "notes",
+            "name": "Notes",
+            "type": "json",
+            "description": "What the service says the person should know or do, while everything else is still read: plain sentences to show them"
           }
         ],
         "connection": true,
@@ -128,10 +134,48 @@
       }
     },
     {
-      "id": "begin",
+      "id": "says",
+      "type": "data.expression",
+      "title": "What the service says",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let t = join(map(notes ?? [], string(#)), \" \"); len(t) \u003e 900 ? t[:900] + \"…\" : t"
+      }
+    },
+    {
+      "id": "said",
+      "type": "data.expression",
+      "title": "What it said the last time",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.says ?? \"\")"
+      }
+    },
+    {
+      "id": "keepSaid",
       "type": "data.setVariable",
       "position": {
         "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "variable": "said",
+        "type": "string"
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -167,7 +211,7 @@
       "id": "loop",
       "type": "flow.loop",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -191,7 +235,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -202,7 +246,7 @@
       "id": "sync",
       "type": "connector.call",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -286,19 +330,19 @@
       "id": "keepArgs",
       "type": "data.expression",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{was: was, cursor: cursor, page: {added: added, changed: changed, removed: removed}, accounts: accounts, name: name, more: more, fetching: preparing}"
+        "expr": "{was: was, cursor: cursor, page: {added: added, changed: changed, removed: removed}, accounts: accounts, name: name, says: says, more: more, fetching: preparing}"
       }
     },
     {
       "id": "keep",
       "type": "live.sendCommand",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -309,7 +353,7 @@
       "id": "next",
       "type": "data.setVariable",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -321,7 +365,7 @@
       "id": "older",
       "type": "data.setVariable",
       "position": {
-        "x": 3740,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -345,7 +389,7 @@
       "id": "halt",
       "type": "data.setVariable",
       "position": {
-        "x": 4760,
+        "x": 5100,
         "y": 0
       },
       "config": {
@@ -357,7 +401,7 @@
       "id": "halt2",
       "type": "data.setVariable",
       "position": {
-        "x": 5100,
+        "x": 5440,
         "y": 0
       },
       "config": {
@@ -381,7 +425,7 @@
       "id": "again",
       "type": "data.expression",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -394,7 +438,7 @@
       "type": "flow.branch",
       "title": "Begin again",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 200
       }
     },
@@ -414,7 +458,7 @@
       "id": "noteAgain",
       "type": "live.sendCommand",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 200
       },
       "config": {
@@ -427,7 +471,7 @@
       "title": "Asks to sign in, now or before",
       "position": {
         "x": 1700,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "bool",
@@ -447,7 +491,7 @@
       "type": "data.expression",
       "title": "Asks to sign in, now or before",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 400
       },
       "config": {
@@ -459,32 +503,34 @@
       "id": "isAuthS",
       "type": "flow.branch",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 400
       }
     },
     {
-      "id": "codeA",
+      "id": "whyA",
       "type": "data.expression",
+      "title": "Why, in words",
       "position": {
         "x": 1700,
-        "y": 400
-      },
-      "config": {
-        "type": "string",
-        "expr": "string(e?.code ?? \"\")"
-      }
-    },
-    {
-      "id": "codeS",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
         "y": 600
       },
       "config": {
         "type": "string",
-        "expr": "string(e?.code ?? \"\")"
+        "expr": "let m = string(e?.message ?? \"\"); let i = lastIndexOf(m, \" (\"); let t = hasSuffix(m, \")\") \u0026\u0026 i \u003e 0 ? m[:i] : m; e?.code == \"notFound\" ? \"The connection that read this bank was deleted. Take the bank away, and connect it again to go on.\" : e?.code == \"auth\" \u0026\u0026 t != \"\" ? upper(t[:1]) + t[1:] + \". What was read stays as it is.\" : string(b?.problem ?? \"\") != \"\" ? b.problem : \"Your bank asks you to sign in again. What was read stays as it is.\""
+      }
+    },
+    {
+      "id": "whyS",
+      "type": "data.expression",
+      "title": "Why, in words",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let m = string(e?.message ?? \"\"); let i = lastIndexOf(m, \" (\"); let t = hasSuffix(m, \")\") \u0026\u0026 i \u003e 0 ? m[:i] : m; e?.code == \"notFound\" ? \"The connection that read this bank was deleted. Take the bank away, and connect it again to go on.\" : e?.code == \"auth\" \u0026\u0026 t != \"\" ? upper(t[:1]) + t[1:] + \". What was read stays as it is.\" : string(b?.problem ?? \"\") != \"\" ? b.problem : \"Your bank asks you to sign in again. What was read stays as it is.\""
       }
     },
     {
@@ -495,7 +541,7 @@
         "y": 200
       },
       "config": {
-        "variable": "code",
+        "variable": "asks",
         "type": "string"
       }
     },
@@ -503,23 +549,35 @@
       "id": "setS",
       "type": "data.setVariable",
       "position": {
-        "x": 3740,
+        "x": 4080,
         "y": 200
       },
       "config": {
-        "variable": "code",
+        "variable": "asks",
         "type": "string"
       }
     },
     {
-      "id": "codeV",
+      "id": "asksV",
       "type": "data.getVariable",
       "position": {
         "x": 0,
         "y": 1200
       },
       "config": {
-        "variable": "code",
+        "variable": "asks",
+        "type": "string"
+      }
+    },
+    {
+      "id": "saidV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "variable": "said",
         "type": "string"
       }
     },
@@ -532,14 +590,14 @@
       },
       "config": {
         "type": "json",
-        "expr": "{state: \"signIn\", problem: code == \"notFound\" ? \"The connection that read this bank was deleted. Take the bank away, and connect it again to go on.\" : \"Your bank asks you to sign in again. What was read stays as it is.\"}"
+        "expr": "{state: \"signIn\", problem: why}"
       }
     },
     {
       "id": "noteSign",
       "type": "live.sendCommand",
       "position": {
-        "x": 4080,
+        "x": 4420,
         "y": 0
       },
       "config": {
@@ -551,7 +609,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -563,7 +621,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1400
+        "y": 1600
       },
       "config": {
         "type": "string",
@@ -575,7 +633,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "type": "string",
@@ -587,7 +645,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -599,7 +657,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -610,7 +668,7 @@
       "id": "tell",
       "type": "notify.send",
       "position": {
-        "x": 4420,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -618,23 +676,85 @@
       }
     },
     {
+      "id": "lateA",
+      "type": "data.expression",
+      "title": "Why, in words",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "let m = split(string(e?.message ?? \"\"), \": \")[0]; let i = lastIndexOf(m, \" (\"); let t = hasSuffix(m, \")\") \u0026\u0026 i \u003e 0 ? m[:i] : m; (t == \"\" ? \"Your bank could not be read just now\" : upper(t[:1]) + t[1:]) + \". Axiom tries again by itself.\""
+      }
+    },
+    {
+      "id": "lateS",
+      "type": "data.expression",
+      "title": "Why, in words",
+      "position": {
+        "x": 3060,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "let m = split(string(e?.message ?? \"\"), \": \")[0]; let i = lastIndexOf(m, \" (\"); let t = hasSuffix(m, \")\") \u0026\u0026 i \u003e 0 ? m[:i] : m; (t == \"\" ? \"Your bank could not be read just now\" : upper(t[:1]) + t[1:]) + \". Axiom tries again by itself.\""
+      }
+    },
+    {
+      "id": "setLA",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "variable": "late",
+        "type": "string"
+      }
+    },
+    {
+      "id": "setLS",
+      "type": "data.setVariable",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "variable": "late",
+        "type": "string"
+      }
+    },
+    {
+      "id": "lateV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "variable": "late",
+        "type": "string"
+      }
+    },
+    {
       "id": "lateArgs",
       "type": "data.expression",
       "position": {
-        "x": 0,
-        "y": 1800
+        "x": 340,
+        "y": 600
       },
       "config": {
         "type": "json",
-        "expr": "{\"state\": \"late\", \"problem\": \"Your bank could not be read just now. Axiom tries again by itself.\"}"
+        "expr": "{state: \"late\", problem: why}"
       }
     },
     {
       "id": "noteLate",
       "type": "live.sendCommand",
       "position": {
-        "x": 3740,
-        "y": 400
+        "x": 4420,
+        "y": 200
       },
       "config": {
         "command": "budget.bank.note"
@@ -645,7 +765,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 2000
+        "y": 2200
       },
       "config": {
         "type": "string",
@@ -656,7 +776,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 4080,
+        "x": 4760,
         "y": 200
       },
       "config": {
@@ -664,11 +784,67 @@
       }
     },
     {
+      "id": "news",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "says != \"\" \u0026\u0026 says != was"
+      }
+    },
+    {
+      "id": "isNews",
+      "type": "flow.branch",
+      "title": "Says something new",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "newsKey",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget:\" + string(b?._id ?? \"\") + \":says:\" + string(b?.readAt ?? \"\")"
+      }
+    },
+    {
+      "id": "newsTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"A bank of your budget needs you\""
+      }
+    },
+    {
+      "id": "tellNews",
+      "type": "notify.send",
+      "position": {
+        "x": 3060,
+        "y": 1000
+      },
+      "config": {
+        "kind": "signIn"
+      }
+    },
+    {
       "id": "ask",
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -679,7 +855,7 @@
       "id": "isOlder",
       "type": "flow.branch",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 400
       }
     },
@@ -688,8 +864,8 @@
       "type": "flow.return",
       "title": "Read",
       "position": {
-        "x": 2720,
-        "y": 800
+        "x": 3740,
+        "y": 600
       }
     },
     {
@@ -697,7 +873,7 @@
       "type": "data.now",
       "position": {
         "x": 0,
-        "y": 2200
+        "y": 2600
       }
     },
     {
@@ -705,7 +881,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -717,7 +893,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -729,7 +905,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1200
+        "y": 1400
       },
       "config": {
         "type": "json",
@@ -741,7 +917,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 2400
+        "y": 2800
       },
       "config": {
         "type": "string",
@@ -752,8 +928,8 @@
       "id": "job",
       "type": "jobs.enqueue",
       "position": {
-        "x": 2720,
-        "y": 1000
+        "x": 3740,
+        "y": 800
       },
       "config": {
         "graph": "budget-bankRead"
@@ -847,7 +1023,7 @@
         "pin": "then"
       },
       "to": {
-        "node": "begin",
+        "node": "keepSaid",
         "pin": "then"
       }
     },
@@ -1023,6 +1199,26 @@
     },
     {
       "from": {
+        "node": "accounts",
+        "pin": "notes"
+      },
+      "to": {
+        "node": "says",
+        "pin": "notes"
+      }
+    },
+    {
+      "from": {
+        "node": "says",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "says"
+      }
+    },
+    {
+      "from": {
         "node": "sync",
         "pin": "then"
       },
@@ -1173,12 +1369,92 @@
     },
     {
       "from": {
+        "node": "accounts",
+        "pin": "error"
+      },
+      "to": {
+        "node": "lateA",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
         "node": "isAuthA",
         "pin": "false"
       },
       "to": {
+        "node": "setLA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lateA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setLA",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "setLA",
+        "pin": "then"
+      },
+      "to": {
         "node": "noteLate",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "error"
+      },
+      "to": {
+        "node": "lateS",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "isAuthS",
+        "pin": "false"
+      },
+      "to": {
+        "node": "setLS",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lateS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setLS",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "setLS",
+        "pin": "then"
+      },
+      "to": {
+        "node": "noteLate",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lateV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lateArgs",
+        "pin": "why"
       }
     },
     {
@@ -1293,16 +1569,6 @@
     },
     {
       "from": {
-        "node": "isAuthS",
-        "pin": "false"
-      },
-      "to": {
-        "node": "noteLate",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "event",
         "pin": "id"
       },
@@ -1327,8 +1593,18 @@
         "pin": "error"
       },
       "to": {
-        "node": "codeA",
+        "node": "whyA",
         "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "whyA",
+        "pin": "b"
       }
     },
     {
@@ -1337,13 +1613,23 @@
         "pin": "error"
       },
       "to": {
-        "node": "codeS",
+        "node": "whyS",
         "pin": "e"
       }
     },
     {
       "from": {
-        "node": "codeA",
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "whyS",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "whyA",
         "pin": "value"
       },
       "to": {
@@ -1353,7 +1639,7 @@
     },
     {
       "from": {
-        "node": "codeS",
+        "node": "whyS",
         "pin": "value"
       },
       "to": {
@@ -1383,12 +1669,12 @@
     },
     {
       "from": {
-        "node": "codeV",
+        "node": "asksV",
         "pin": "value"
       },
       "to": {
         "node": "signArgs",
-        "pin": "code"
+        "pin": "why"
       }
     },
     {
@@ -1573,8 +1859,158 @@
     },
     {
       "from": {
+        "node": "says",
+        "pin": "value"
+      },
+      "to": {
+        "node": "news",
+        "pin": "says"
+      }
+    },
+    {
+      "from": {
+        "node": "saidV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "news",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "said",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepSaid",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "keepSaid",
+        "pin": "then"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
         "node": "loop",
         "pin": "completed"
+      },
+      "to": {
+        "node": "isNews",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "news",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNews",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isNews",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isOlder",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNews",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "newsTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "says",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "record"
+      },
+      "to": {
+        "node": "newsKey",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "newsKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNews",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "tellNews",
+        "pin": "then"
       },
       "to": {
         "node": "isOlder",

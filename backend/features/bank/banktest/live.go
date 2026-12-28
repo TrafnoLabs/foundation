@@ -68,7 +68,7 @@ const StateQuery = "banktest.state"
 func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: CallID, Source: TypeID}, Title: "Drive the Bank test server",
-		Description: "Runs one operation on a Bank test server connection: {connection, control, operation, args}, control choosing banktest.control@1 (post, change, settle, drop, signOut, prepare, forget, fail, state) over bank.accounts@1. Ends with one result event, the operation's result.",
+		Description: "Runs one operation on a Bank test server connection: {connection, control, operation, args}, control choosing banktest.control@1 (post, change, settle, drop, signOut, prepare, say, forget, fail, state) over bank.accounts@1. Ends with one result event, the operation's result.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a CallArgs
 			if err := json.Unmarshal(c.Args, &a); err != nil || a.Connection == "" || a.Operation == "" {
