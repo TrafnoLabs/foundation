@@ -355,7 +355,7 @@ export function SheetGrid({ c, input, peers, onMenu, onFind }: SheetGridProps) {
       // down as far as the column beside it goes on
       const r = c.range
       const l = c.w.layout(c.sheet)!
-      const has = (col: number, row: number) => col >= 0 && col < cols.count && row < rows.count && c.w.content({ sheet: c.sheet, col: l.cols[col], row: l.rows[row] }) !== undefined
+      const has = (col: number, row: number) => col >= 0 && col < cols.count && row < rows.count && c.w.held({ sheet: c.sheet, col: l.cols[col], row: l.rows[row] }) !== undefined
       const beside = has(r.col0 - 1, r.row1 + 1) ? r.col0 - 1 : r.col1 + 1
       let to = r.row1
       while (has(beside, to + 1)) to++

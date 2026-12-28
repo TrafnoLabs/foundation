@@ -114,6 +114,7 @@ export interface LentState {
   table: string
   name: string
   head?: boolean
+  first?: boolean // of the table's columns
   row?: TableRow['kind']
   kind?: TableCell['k']
   base?: string // as shown
@@ -309,7 +310,7 @@ export class LinkedTables {
     const p = t.pending.get(cellId(r.id, c.id))
     const base = this.read(c, cell?.base)
     return {
-      table, name, row: r.kind ?? 'line', editable: this.takes(t, r, c),
+      table, name, row: r.kind ?? 'line', editable: this.takes(t, r, c), ...(at.col === t.first ? { first: true } : {}),
       ...(cell?.k ? { kind: cell.k } : {}), ...(cell?.note ? { note: cell.note } : {}),
       ...(cell?.k === 'changed' && base !== null && !isError(base) ? { base: this.w.display(base, c.format) } : {}),
       ...(p?.waiting ? { waiting: true } : {}), ...(p?.held ? { needs: this.lacks(t, r) } : {}), ...(p?.refused ? { refused: { why: p.refused, again: this.again(t, r.id, c.id, p.tried) } } : {}),
@@ -352,8 +353,8 @@ export class LinkedTables {
 
   values(id: string): TableValues | undefined {
     const t = this.tables.get(id)
-    if (!t || t.state === 'denied' || t.state === 'failed') return undefined
-    if (t.state === 'loading') return { cell: () => this.unread(t), column: () => [this.unread(t)] }
+    if (!t) return undefined
+    if (t.state !== 'ready') return { cell: () => this.unread(t), column: () => [this.unread(t)] }
     const known = (col: string) => t.data!.columns.some((c) => c.id === col)
     const value = (r: TableRow, col: string): Value => {
       const p = t.pending.get(cellId(r.id, col))

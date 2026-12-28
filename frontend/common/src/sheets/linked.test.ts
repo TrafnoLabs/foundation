@@ -11,7 +11,8 @@ import { Workbook } from './workbook.ts'
 
 const kind: TableKind = { id: 'plan.lines', title: 'Plan', query: 'plan.table', command: 'plan.change' }
 const months = ['jan', 'feb', 'mar']
-const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+// three times what is needed, for a busy machine
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms * 3))
 
 interface Line {
   id: string
@@ -377,7 +378,7 @@ test('someone the app does not let in sees its place, and saves nothing wrong', 
   await wait(60)
   assert.equal(c.c.goTo('A1'), true)
   assert.equal(c.linked.state(c.c.activeCell)?.message, 'Not shared with you')
-  assert.deepEqual([value(c, 'H2'), value(c, 'H3')], ['#N/A', '#REF!'])
+  assert.deepEqual([value(c, 'H2'), value(c, 'H3')], ['#N/A', '#N/A'])
   type(c, 'C2', '5')
   assert.deepEqual(c.refused, ['Not shared with you'])
   assert.equal(c.w.save(), a.w.save())

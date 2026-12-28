@@ -7,6 +7,7 @@ import { cellName, columnName } from './address.ts'
 import { border, cellsOf, clear, copy, fill, filled, paste, pasteText, stats, style, type Clip, type Lines, type PasteWhat, type Reach, type Stats } from './clip.ts'
 import type { CellId } from './engine.ts'
 import { morePlaces } from './format.ts'
+import { laneId, type TableKind } from './linked.ts'
 import { keep, readKept, shownRef, tokens, writeKept, type Extent } from './formula.ts'
 import { newId, type Changed, type Look, type Workbook } from './workbook.ts'
 
@@ -640,13 +641,41 @@ export class SheetController {
 
   // Goes to the linked table's cell that was changed back
   private back(f: () => CellId | undefined) {
-    const at = f()
+    if (!this.show(f())) this.touch()
+  }
+
+  // Goes to a cell, wherever it now is
+  show(at: CellId | undefined): boolean {
     const l = at && this.w.layout(at.sheet)
     const [c, r] = [l?.colAt.get(at!.col), l?.rowAt.get(at!.row)]
-    if (at && c !== undefined && r !== undefined) {
-      this.open(at.sheet)
-      this.select(c, r)
-    } else this.touch()
+    if (!at || c === undefined || r === undefined) return false
+    this.open(at.sheet)
+    this.select(c, r)
+    return true
+  }
+
+  // Puts a linked table in at the selection
+  insertTable(kind: TableKind, name: string, params: Record<string, unknown>) {
+    const linked = this.w.linked
+    if (!this.may() || !linked) return
+    const x = newId()
+    const { col, row } = this.activeCell
+    linked.insert(this.sheet, kind, name, params, { col, row }, x)
+    this.show({ sheet: this.sheet, col, row: laneId(x, '_head') })
+  }
+
+  // The linked table one is in, and taking the whole of it out of the sheet;
+  // what is in it stays its app's
+  get tableHere(): string | undefined {
+    return this.w.linked?.state(this.activeCell)?.name
+  }
+
+  takeOutTable() {
+    const s = this.w.linked?.state(this.activeCell)
+    if (!this.may() || !s) return
+    this.w.linked!.removeRows(this.sheet, [laneId(s.table, '_head')])
+    const l = this.w.layout(this.sheet)!
+    this.select(Math.min(this.selection.active.c, l.cols.length - 1), Math.min(this.selection.active.r, l.rows.length - 1))
   }
 
   get look(): Look {
