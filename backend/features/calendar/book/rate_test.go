@@ -1,4 +1,4 @@
-package gtmbook
+package calendarbook
 
 import (
 	"context"
@@ -20,18 +20,18 @@ func TestTake(t *testing.T) {
 	}
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	for i := 0; i < 3; i++ {
-		if ok, _, err := take(ctx, kv, "book.p.ip", 0.1, 3, now); err != nil || !ok {
+		if ok, _, err := Take(ctx, kv, "book.p.ip", 0.1, 3, now); err != nil || !ok {
 			t.Fatalf("try %d within the burst: %v %v", i, ok, err)
 		}
 	}
-	ok, wait, err := take(ctx, kv, "book.p.ip", 0.1, 3, now)
+	ok, wait, err := Take(ctx, kv, "book.p.ip", 0.1, 3, now)
 	if err != nil || ok || wait <= 0 || wait > 10*time.Second {
 		t.Fatalf("past the burst: %v %v %v", ok, wait, err)
 	}
-	if ok, _, _ := take(ctx, kv, "book.p.other", 0.1, 3, now); !ok {
+	if ok, _, _ := Take(ctx, kv, "book.p.other", 0.1, 3, now); !ok {
 		t.Error("another visitor shares the bucket")
 	}
-	if ok, _, _ := take(ctx, kv, "book.p.ip", 0.1, 3, now.Add(11*time.Second)); !ok {
+	if ok, _, _ := Take(ctx, kv, "book.p.ip", 0.1, 3, now.Add(11*time.Second)); !ok {
 		t.Error("not refilled after 11 seconds")
 	}
 }

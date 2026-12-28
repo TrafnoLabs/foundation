@@ -1,0 +1,190 @@
+{
+  "id": "calBooking",
+  "name": "Booking",
+  "owner": "app:calendar",
+  "description": "A meeting somebody booked on a person's booking link (forge 28n-2): who, when, and what they answered. Its event on the owner's calendar has the id cb-<booking>. Only the owner reads it, whatever role anyone holds. Made, moved and cancelled by calendar.booking.make, move and cancel: by the owner, or by the app for the visitor whose secret it carries.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "page",
+      "name": "Booking link",
+      "type": "text",
+      "description": "The calBookingPage it was booked on",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "relation",
+      "description": "Whose meeting it is",
+      "required": true,
+      "relation": {
+        "entity": "user"
+      }
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The visitor's name",
+      "required": true
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "text",
+      "description": "The visitor's address",
+      "required": true
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "type": "text",
+      "description": "The number to call, when they meet by phone"
+    },
+    {
+      "id": "answers",
+      "name": "Answers",
+      "type": "json",
+      "description": "What they answered: [{question, answer}]"
+    },
+    {
+      "id": "zone",
+      "name": "Zone",
+      "type": "text",
+      "description": "The visitor's time zone"
+    },
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "dateTime",
+      "description": "When it starts (UTC)",
+      "required": true
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "type": "dateTime",
+      "description": "When it ends (UTC)",
+      "required": true
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "booked or cancelled",
+      "options": [
+        {
+          "id": "booked",
+          "name": "Booked"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled"
+        }
+      ],
+      "default": "booked"
+    },
+    {
+      "id": "event",
+      "name": "Event",
+      "type": "text",
+      "description": "The event on the owner's calendar"
+    },
+    {
+      "id": "secret",
+      "name": "Secret",
+      "type": "text",
+      "description": "The secret of the visitor's own link"
+    },
+    {
+      "id": "manageUrl",
+      "name": "Their link",
+      "type": "text",
+      "description": "Where the visitor moves or cancels it"
+    },
+    {
+      "id": "moves",
+      "name": "Moves",
+      "type": "number",
+      "description": "How often it was moved",
+      "default": 0
+    },
+    {
+      "id": "changedBy",
+      "name": "Changed by",
+      "type": "enum",
+      "description": "Who moved or cancelled it last",
+      "options": [
+        {
+          "id": "visitor",
+          "name": "The visitor"
+        },
+        {
+          "id": "owner",
+          "name": "The owner"
+        }
+      ]
+    },
+    {
+      "id": "confirmedAt",
+      "name": "Confirmed",
+      "type": "dateTime",
+      "description": "When the confirmation was mailed"
+    },
+    {
+      "id": "remindedAt",
+      "name": "Reminded",
+      "type": "dateTime",
+      "description": "When the reminder was mailed"
+    },
+    {
+      "id": "cancelledAt",
+      "name": "Cancelled",
+      "type": "dateTime",
+      "description": "When it was cancelled"
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "text",
+      "description": "A word about why it was cancelled"
+    },
+    {
+      "id": "problem",
+      "name": "Problem",
+      "type": "text",
+      "description": "What went wrong in telling people, or nothing"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_page_start",
+      "fields": [
+        "page",
+        "start"
+      ]
+    },
+    {
+      "id": "by_owner_start",
+      "fields": [
+        "owner",
+        "start"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "create": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "update": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "delete": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "commands": [
+      "calendar.booking.make",
+      "calendar.booking.move",
+      "calendar.booking.cancel",
+      "calendar.booking.keep",
+      "calendar.bookingPage.delete",
+      "calendar.bookingPage.purge"
+    ]
+  }
+}

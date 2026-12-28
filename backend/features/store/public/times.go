@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/decimal"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -120,7 +121,7 @@ func zonesWith(l *time.Location) []storehtml.Link {
 func (v *visit) zoned() *time.Location {
 	kept, _ := v.c.Cookie(zoneCookie)
 	for _, s := range []string{v.c.Query("zone"), v.c.PostForm("zone"), kept, v.zone} {
-		if l := gtmbook.Zone(s); l != nil {
+		if l := calendarbook.Zone(s); l != nil {
 			return l
 		}
 	}
@@ -164,7 +165,7 @@ func (v *visit) free(p product, at pick, own *order) (bool, error) {
 
 func (v *visit) offered(d gtmbook.Deps, page *gtmbook.Page, at pick) (bool, error) {
 	l, err := gtmbook.Times(v.args.Context(), d, v.tenant, page.ID, at.rep, at.start.Add(-time.Second), at.start.Add(time.Duration(page.Minutes+1)*time.Minute), 50)
-	return slices.ContainsFunc(l, func(f gtmbook.Free) bool { return f.Rep == at.rep && f.Start.Equal(at.start) }), err
+	return slices.ContainsFunc(l, func(f gtmbook.Free) bool { return f.Person == at.rep && f.Start.Equal(at.start) }), err
 }
 
 const goneTime = "That time was just taken. Choose another: nothing was charged."
@@ -292,7 +293,7 @@ func (v *visit) choose(t *storehtml.Times, page *gtmbook.Page, rep, here string)
 		}
 		seen = f.Start
 		x := &t.Days[len(t.Days)-1]
-		x.Times = append(x.Times, storehtml.Link{Title: at.Format("3:04 PM"), Href: pick{f.Start, f.Rep}.String()})
+		x.Times = append(x.Times, storehtml.Link{Title: at.Format("3:04 PM"), Href: pick{f.Start, f.Person}.String()})
 	}
 	if after != "" {
 		t.Earlier = link("")
@@ -312,7 +313,7 @@ func (v *visit) drawTimes(t storehtml.Times) {
 
 func (v *visit) keepZone() {
 	for _, s := range []string{v.c.Query("zone"), v.c.PostForm("zone")} {
-		if l := gtmbook.Zone(s); l != nil {
+		if l := calendarbook.Zone(s); l != nil {
 			v.keep(zoneCookie, l.String(), 365*24*time.Hour)
 			return
 		}

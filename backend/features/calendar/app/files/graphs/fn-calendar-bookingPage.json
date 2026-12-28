@@ -1,0 +1,790 @@
+{
+  "id": "fn-calendar-bookingPage",
+  "name": "Make or change my booking link",
+  "description": "Makes or changes one of the caller's own booking links (forge 28n-2), through calendar.bookingPage.save, and gives it with its public address. Only what is given changes. Somebody with no calendar gets one, so that a booking has a place to go.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:calendar",
+  "variables": [
+    {
+      "id": "made",
+      "name": "Made",
+      "type": "string"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "optional": true,
+            "description": "The booking link to change; a new one is made when left out"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "optional": true,
+            "description": "What it is called, e.g. Coffee with Dana"
+          },
+          {
+            "id": "intro",
+            "type": "string",
+            "optional": true,
+            "description": "A line above the times"
+          },
+          {
+            "id": "minutes",
+            "type": "number",
+            "optional": true,
+            "description": "How long, 15 to 480 (30)"
+          },
+          {
+            "id": "where",
+            "type": "string",
+            "optional": true,
+            "description": "link (an online meeting), phone (the visitor gives a number), place, or later"
+          },
+          {
+            "id": "whereText",
+            "type": "string",
+            "optional": true,
+            "description": "The meeting link, or the address"
+          },
+          {
+            "id": "hours",
+            "type": "json",
+            "optional": true,
+            "description": "Hours for this link alone, {zone?, days: {tue: [{start: \"13:00\", end: \"16:00\"}]}}; {} for Working time"
+          },
+          {
+            "id": "calendar",
+            "type": "string",
+            "optional": true,
+            "description": "The calendar meetings go on, one of the sender's own; empty for their first"
+          },
+          {
+            "id": "before",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free before a meeting (0)"
+          },
+          {
+            "id": "after",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free after a meeting (0)"
+          },
+          {
+            "id": "noticeHours",
+            "type": "number",
+            "optional": true,
+            "description": "Hours from now the first time is away at least (4)"
+          },
+          {
+            "id": "daysAhead",
+            "type": "number",
+            "optional": true,
+            "description": "How many days ahead times are offered (21)"
+          },
+          {
+            "id": "dayLimit",
+            "type": "number",
+            "optional": true,
+            "description": "Bookings a day at most, 0 for no limit"
+          },
+          {
+            "id": "questions",
+            "type": "json",
+            "optional": true,
+            "description": "At most 6: [{label, kind: text, longText or choice, options?, required?, id?}]; keep the ids of those that stay"
+          },
+          {
+            "id": "connection",
+            "type": "string",
+            "optional": true,
+            "description": "The outgoing mail connection confirmations go through; empty to send none"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The address they come from"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "optional": true,
+            "description": "active, or paused to take no bookings"
+          },
+          {
+            "id": "newLink",
+            "type": "bool",
+            "optional": true,
+            "description": "Stop the old link and make a new one"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "calsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: string(me ?? \"\") == \"\" ? \"none\" : string(me)}, limit: 50}"
+      }
+    },
+    {
+      "id": "cals",
+      "type": "records.query",
+      "title": "The caller's calendars",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "needCal",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(filter(cals ?? [], string(#.kind ?? \"calendar\") != \"planner\")) == 0"
+      }
+    },
+    {
+      "id": "calIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "calArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"calCalendar\", values: {name: \"Calendar\", owner: string(me)}}"
+      }
+    },
+    {
+      "id": "makeCal",
+      "type": "live.sendCommand",
+      "title": "A calendar to put bookings on",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p ?? \"\") != \"\" ? string(p) : string(n)"
+      }
+    },
+    {
+      "id": "setId",
+      "type": "data.setVariable",
+      "title": "Keep the id",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "made",
+        "type": "string"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "made",
+        "type": "string"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "title": "What is given",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"name\", vname], [\"intro\", vintro], [\"minutes\", vminutes], [\"where\", vwhere], [\"whereText\", vwhereText], [\"hours\", vhours], [\"calendar\", vcalendar], [\"before\", vbefore], [\"after\", vafter], [\"noticeHours\", vnoticeHours], [\"daysAhead\", vdaysAhead], [\"dayLimit\", vdayLimit], [\"questions\", vquestions], [\"connection\", vconnection], [\"from\", vfrom], [\"status\", vstatus], [\"newLink\", vnewLink]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "title": "Save it",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "calendar.bookingPage.save"
+      }
+    },
+    {
+      "id": "get",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "link",
+      "type": "calendar.bookingLink",
+      "title": "Its address",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "page",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "r == nil ? nil : {id: r._id, name: r.name, minutes: r.minutes, where: r.where, whereText: r.whereText, hours: r.hours, status: r.status, noticeHours: r.noticeHours, daysAhead: r.daysAhead, questions: r.questions, mails: string(r.connection ?? \"\") != \"\"}"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "title": "The link",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "json"
+          },
+          {
+            "id": "link",
+            "type": "string"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "title": "Refused",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "calsQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "calsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "needCal",
+        "pin": "cals"
+      }
+    },
+    {
+      "from": {
+        "node": "needCal",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "calIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "calArgs",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "calIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeCal",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "calArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeCal",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "given",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "given",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "makeCal",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "setId",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "calIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "setId",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeCal",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "setId",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setId",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vname"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "intro"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vintro"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "minutes"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vminutes"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "where"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vwhere"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "whereText"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vwhereText"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "hours"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vhours"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vcalendar"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "before"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vbefore"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vafter"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "noticeHours"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vnoticeHours"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "daysAhead"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vdaysAhead"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "dayLimit"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vdayLimit"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "questions"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vquestions"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vconnection"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vfrom"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "status"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vstatus"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "newLink"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vnewLink"
+      }
+    },
+    {
+      "from": {
+        "node": "setId",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "get",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "link",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "page",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "url"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    }
+  ]
+}

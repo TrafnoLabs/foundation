@@ -1,0 +1,266 @@
+{
+  "id": "fn-calendar-bookingLinks",
+  "name": "My booking links",
+  "description": "The caller's own booking links (forge 28n-2), each with its public address, whether it takes bookings, and who has booked: the meetings ahead first. Nobody reads another person's.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "past",
+            "type": "bool",
+            "optional": true,
+            "description": "Also the meetings that are over, the latest first"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "pagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: string(me ?? \"\") == \"\" ? \"none\" : string(me)}, limit: 200}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "title": "The links",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "booksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = date(clock).UTC().Format(\"2006-01-02T15:04:05Z\"); {filter: {\"and\": [{field: \"owner\", op: \"eq\", value: string(me ?? \"\") == \"\" ? \"none\" : string(me)}, {field: \"end\", op: past == true ? \"lte\" : \"gt\", value: n}]}, sort: [{field: \"start\", desc: past == true}], limit: 200}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "title": "The bookings",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "link",
+      "type": "calendar.bookingLink",
+      "title": "Their addresses",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(pages ?? [], string(#.status ?? \"\") != \"closed\"), let p = #; ({id: p._id, name: p.name, minutes: p.minutes, where: p.where, status: p.status, link: links[string(p._id)] ?? \"\",\n bookings: map(filter(books ?? [], string(#.page) == string(p._id)), ({id: #._id, name: #.name, email: #.email, start: #.start, end: #.end, status: #.status, problem: #.problem}))}))"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "title": "The links",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "links",
+            "type": "json"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "pagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "booksQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "booksQ",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "past"
+      },
+      "to": {
+        "node": "booksQ",
+        "pin": "past"
+      }
+    },
+    {
+      "from": {
+        "node": "booksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "link",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "links"
+      },
+      "to": {
+        "node": "out",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "problem"
+      }
+    }
+  ]
+}

@@ -82,6 +82,7 @@
       "calendar.booking.move",
       "calendar.booking.cancel",
       "calendar.bookingPage.delete",
+      "calendar.bookingPage.purge",
       "calendar.slot.hold",
       "calendar.slot.release",
       "gtm.booking.make",

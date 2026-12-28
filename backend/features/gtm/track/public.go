@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -340,7 +340,7 @@ func (s *Server) allow(c *gin.Context, d Deps, tenant uint64, visitor string) bo
 	if err != nil {
 		return true
 	}
-	kv, err := gtmbook.RateBucket(ctx, js, fmt.Sprintf("gtm_track_rate_%d", tenant), "Tracking's rate limits (forge 62f-2)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_track_rate_%d", tenant), "Tracking's rate limits (forge 62f-2)")
 	if err != nil {
 		return true
 	}
@@ -348,8 +348,8 @@ func (s *Server) allow(c *gin.Context, d Deps, tenant uint64, visitor string) bo
 	for _, b := range []struct {
 		id          string
 		rate, burst float64
-	}{{"visitor." + visitor, 1, 30}, {"addr." + gtmbook.ClientKey(c), 3, 120}, {"site", 50, 2000}} {
-		ok, _, err := gtmbook.Take(ctx, kv, b.id, b.rate, b.burst, now)
+	}{{"visitor." + visitor, 1, 30}, {"addr." + calendarbook.ClientKey(c), 3, 120}, {"site", 50, 2000}} {
+		ok, _, err := calendarbook.Take(ctx, kv, b.id, b.rate, b.burst, now)
 		if err == nil && !ok {
 			c.Status(http.StatusTooManyRequests)
 			return false

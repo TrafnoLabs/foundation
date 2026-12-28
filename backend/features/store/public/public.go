@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
@@ -363,11 +364,11 @@ func allow(c *gin.Context, d Deps, tenant uint64, kind string, rate, burst float
 	if err != nil {
 		return true
 	}
-	kv, err := gtmbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits (forge 74a-2)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits (forge 74a-2)")
 	if err != nil {
 		return true
 	}
-	ok, wait, err := gtmbook.Take(ctx, kv, kind+"."+gtmbook.ClientKey(c), rate, burst, d.now())
+	ok, wait, err := calendarbook.Take(ctx, kv, kind+"."+calendarbook.ClientKey(c), rate, burst, d.now())
 	if err != nil || ok {
 		return true
 	}
