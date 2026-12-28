@@ -450,7 +450,7 @@ func TestTwoRunnersWriteEachGestureOnce(t *testing.T) {
 }
 
 func TestHandlerWords(t *testing.T) {
-	for in, want := range map[string]string{"hello-onSelect": "select", "onAdd": "add", "mail-onRunAgent": "run agent", "label": "label", "prefab:root/rows#onToggle": "toggle"} {
+	for in, want := range map[string]string{"board-onSelect": "select", "onAdd": "add", "mail-onRunAgent": "run agent", "label": "label", "prefab:root/rows#onToggle": "toggle"} {
 		if got := handlerWords(in); got != want {
 			t.Errorf("handlerWords(%q) = %q, want %q", in, got, want)
 		}

@@ -59,7 +59,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "live.query", Source: "live"}, Title: "Read a query", Effect: tools.EffectRead,
 		Description: "Reads a query's current result once. List the queries and their parameters with live.listQueries.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","description":"The query, e.g. hello.counter"},"params":{"type":"object","description":"Its parameters"}},"required":["query"]}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","description":"The query, e.g. records.list"},"params":{"type":"object","description":"Its parameters"}},"required":["query"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct {
 				Query  string

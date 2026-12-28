@@ -14,9 +14,11 @@ import { canIn } from '../session/permissions.ts'
 import { Ui, type AppInfo, type EditorKindInfo } from '../services/Ui.ts'
 import { extensions } from '../workbench/extensions/index.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
+import type { LayoutNode } from '../workspace/layout.ts'
 import { openWorkbenchLink } from '../workbench/links.ts'
 import { commands, editors, type EditorProps } from '../workbench/points.ts'
 import { AppEditorObject } from './AppEditorObject.ts'
+import { retiredKinds, withoutKinds } from './retired.ts'
 import { iconComponent } from './renderers/mui/iconMap.ts'
 
 const logger = log.In('ui').Tags('kinds')
@@ -41,6 +43,12 @@ export function onKindsRemoved(listener: (kinds: string[]) => void): () => void 
   return () => {
     removedListeners.delete(listener)
   }
+}
+
+// A saved layout without the tabs of applications Axiom no longer has;
+// until the apps are known it is as it was, and onKindsRemoved closes them
+export function withoutRetired(row: LayoutNode): LayoutNode {
+  return installed.loaded ? withoutKinds(row, retiredKinds(installed.kinds)) : row
 }
 
 interface Registry {
@@ -130,7 +138,8 @@ function apply(apps: AppInfo[], kinds: EditorKindInfo[]) {
       }),
     )
   }
-  const removed = installed.loaded ? installed.kinds.filter((k) => !kinds.some((n) => n.id === k.id)).map((k) => k.id) : []
+  // The first time, saved tabs of applications Axiom no longer has
+  const removed = installed.loaded ? installed.kinds.filter((k) => !kinds.some((n) => n.id === k.id)).map((k) => k.id) : retiredKinds(kinds)
   installed = { apps, kinds, loaded: true }
   for (const l of listeners) l()
   if (removed.length) for (const l of removedListeners) l(removed)

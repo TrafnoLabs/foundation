@@ -1,0 +1,106 @@
+{
+  "id": "cmd-demo-increment",
+  "name": "demo.increment",
+  "description": "Decides an increment of a demo counter: one, or args.by.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:demo",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "by",
+            "type": "any",
+            "description": "How much to add; 1 when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "by",
+      "type": "data.expression",
+      "position": {
+        "x": 300,
+        "y": 200
+      },
+      "config": {
+        "expr": "{by: by ?? 1}",
+        "type": "json"
+      },
+      "title": "Add 1"
+    },
+    {
+      "id": "emit",
+      "type": "live.emit",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "config": {
+        "event": "incremented"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "emit",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "by"
+      },
+      "to": {
+        "node": "by",
+        "pin": "by"
+      }
+    },
+    {
+      "from": {
+        "node": "by",
+        "pin": "value"
+      },
+      "to": {
+        "node": "emit",
+        "pin": "data"
+      }
+    }
+  ],
+  "spec": {
+    "command": "demo.increment",
+    "title": "Increment the counter",
+    "description": "Adds one (or args.by) to a demo counter; everyone viewing it sees the new value.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "How much to add; 1 when left out"
+        }
+      }
+    },
+    "area": "app_demo",
+    "targetType": "counter",
+    "projection": "demo.counter",
+    "action": "demo.write",
+    "events": [
+      "incremented"
+    ]
+  }
+}

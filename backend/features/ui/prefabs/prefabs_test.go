@@ -156,7 +156,7 @@ func (f *fixture) base() {
 // taskRow builds Task row by commands alone.
 func (f *fixture) taskRow() {
 	f.t.Helper()
-	res := f.ok("prefab.create", "", map[string]any{"name": "Task row", "description": "One task with a checkbox", "owner": "app:hello"})
+	res := f.ok("prefab.create", "", map[string]any{"name": "Task row", "description": "One task with a checkbox", "owner": "app:demo"})
 	if res.Target != "taskRow" {
 		f.t.Fatalf("the id made from the name is %q", res.Target)
 	}
@@ -242,7 +242,7 @@ func TestTaskRowIsBuiltByCommands(t *testing.T) {
 	if got := strings.Join(prefabs.Paths(v.Prefab.Template), " "); got != "root root/checkbox root/title root/due root/actions" {
 		t.Errorf("Task row's nodes: %s", got)
 	}
-	if v.Prefab.Owner != "app:hello" || v.Prefab.Props["task"].Entity != "task" || v.Prefab.Graphs["onToggle"] != "taskRow-onToggle" {
+	if v.Prefab.Owner != "app:demo" || v.Prefab.Props["task"].Entity != "task" || v.Prefab.Graphs["onToggle"] != "taskRow-onToggle" {
 		t.Errorf("Task row: %+v", v.Prefab)
 	}
 
@@ -429,8 +429,8 @@ func TestListFindsTheLibrary(t *testing.T) {
 	if got := fmt.Sprint(list(`{}`)); got != "[prefab.pageHeader prefab.taskRow]" {
 		t.Errorf("all: %s", got)
 	}
-	if got := fmt.Sprint(list(`{"owner":"app:hello"}`)); got != "[prefab.taskRow]" {
-		t.Errorf("app:hello's: %s", got)
+	if got := fmt.Sprint(list(`{"owner":"app:demo"}`)); got != "[prefab.taskRow]" {
+		t.Errorf("app:demo's: %s", got)
 	}
 	if got := fmt.Sprint(list(`{"owner":"tenant"}`)); got != "[prefab.pageHeader]" {
 		t.Errorf("the tenant library: %s", got)

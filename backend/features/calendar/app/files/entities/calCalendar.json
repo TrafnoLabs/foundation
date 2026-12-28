@@ -143,6 +143,6 @@
   "access": {
     "read": "principal.kind == 'app' || principal.owner || record.owner == principal.user || principal.hasRole('calWriter', record._id) || principal.hasRole('calReader', record._id) || principal.hasRole('calFreeBusy', record._id)",
     "update": "principal.kind == 'app' || record.owner == principal.user || principal.hasRole('calWriter', record._id)",
-    "delete": "principal.kind == 'app' || record.owner == principal.user || principal.hasRole('calWriter', record._id)"
+    "delete": "principal.kind == 'app' || (string(record.kind ?? 'calendar') != 'planner' && (string(record.owner ?? '') == '' ? string(record._createdBy ?? '') == principal.user || principal.owner : record.owner == principal.user))"
   }
 }

@@ -1,0 +1,988 @@
+{
+  "id": "calendar-clear",
+  "name": "Clear a deleted calendar",
+  "description": "Deletes what was on a calendar that is gone (forge 099-089), as a job: first takes back every role held on it, so nobody sees what is left, then deletes its occurrences, its holds and its events, at most 250 in one commit, and enqueues itself for the rest. When nothing is left it plans its owner's time again if they auto-plan. Nothing is sent to an outside calendar: the app's own deletions are never pushed. Does nothing while the calendar is there.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "calendar",
+            "type": "string",
+            "description": "The deleted calendar's id"
+          },
+          {
+            "id": "owner",
+            "type": "string",
+            "description": "Whose it was, a user id; empty for a team calendar"
+          },
+          {
+            "id": "run",
+            "type": "number",
+            "description": "Which run this is, from 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal",
+      "type": "records.get",
+      "title": "The calendar, gone",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "flow.branch",
+      "title": "Gone?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "isGone",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!exists \u0026\u0026 calendar != \"\""
+      }
+    },
+    {
+      "id": "stay",
+      "type": "flow.return",
+      "title": "Still there",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "deleted",
+            "type": "number",
+            "description": "How many records this run deleted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zero",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "0"
+      }
+    },
+    {
+      "id": "entity",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calCalendar\""
+      }
+    },
+    {
+      "id": "held",
+      "type": "authz.grants",
+      "title": "Who holds a role on it",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "holders",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "grants ?? []"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each role on it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "user",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.user ?? \"\")"
+      }
+    },
+    {
+      "id": "agent",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.agent ?? \"\")"
+      }
+    },
+    {
+      "id": "role",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.role)"
+      }
+    },
+    {
+      "id": "revoke",
+      "type": "authz.revokeRole",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "title": "What is on it",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {calendar: calendar}, limit: 250}"
+      }
+    },
+    {
+      "id": "occs",
+      "type": "records.query",
+      "title": "Its occurrences",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "calOccurrence"
+      }
+    },
+    {
+      "id": "holds",
+      "type": "records.query",
+      "title": "Its holds",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "calHold"
+      }
+    },
+    {
+      "id": "events",
+      "type": "records.query",
+      "title": "Its events",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "calEvent"
+      }
+    },
+    {
+      "id": "commands",
+      "type": "data.expression",
+      "title": "The next to delete, occurrences first",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let left = concat(map(occs ?? [], ({entity: \"calOccurrence\", id: #._id})), map(holds ?? [], ({entity: \"calHold\", id: #._id})), map(events ?? [], ({entity: \"calEvent\", id: #._id})));\nmap(take(left, 250), ({command: \"record.delete\", target: string(#.id), args: {entity: #.entity}}))"
+      }
+    },
+    {
+      "id": "any",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(commands) \u003e 0"
+      }
+    },
+    {
+      "id": "more",
+      "type": "flow.branch",
+      "title": "Anything left?",
+      "position": {
+        "x": 1700,
+        "y": 600
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommands",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "retry",
+      "type": "jobs.fail",
+      "title": "Something changed under it, try again",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "nextInputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{calendar: calendar, owner: owner, run: int(run ?? 0) + 1}"
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"clear_\" + calendar + \"_\" + string(int(run ?? 0) + 1)"
+      }
+    },
+    {
+      "id": "next",
+      "type": "jobs.enqueue",
+      "title": "The rest",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "graph": "calendar-clear"
+      }
+    },
+    {
+      "id": "cleared",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "deleted",
+            "type": "number",
+            "description": "How many records this run deleted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "len(commands)"
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "owner == \"\" ? \"none\" : owner"
+      }
+    },
+    {
+      "id": "profile",
+      "type": "records.get",
+      "title": "The owner's planner profile",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "calPlanner"
+      }
+    },
+    {
+      "id": "users",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "owner != \"\" \u0026\u0026 (p?.autoPlan ?? false) ? [owner] : []"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "flow.callGraph",
+      "title": "Plan their time again",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "graph": "calendar-queuePlan",
+        "inputs": [
+          {
+            "id": "users",
+            "name": "users",
+            "type": "json",
+            "description": "The people's user ids"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "count",
+            "name": "count",
+            "type": "number",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Nothing left",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "deleted",
+            "type": "number",
+            "description": "How many records this run deleted"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "cal",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "cal",
+        "pin": "exists"
+      },
+      "to": {
+        "node": "isGone",
+        "pin": "exists"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "isGone",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isGone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "false"
+      },
+      "to": {
+        "node": "stay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "zero",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stay",
+        "pin": "deleted"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "held",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "grants"
+      },
+      "to": {
+        "node": "holders",
+        "pin": "grants"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "holders",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "user",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "agent",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "role",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "user",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "agent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "role",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "revoke",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "on",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "events",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "occs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "commands",
+        "pin": "occs"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "commands",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "events",
+        "pin": "records"
+      },
+      "to": {
+        "node": "commands",
+        "pin": "events"
+      }
+    },
+    {
+      "from": {
+        "node": "commands",
+        "pin": "value"
+      },
+      "to": {
+        "node": "any",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "more",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "any",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "true"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "commands",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "message"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "nextInputs",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "nextInputs",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextInputs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "nextInputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "next",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "then"
+      },
+      "to": {
+        "node": "cleared",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "commands",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cleared",
+        "pin": "deleted"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "who",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profile",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "users",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "profile",
+        "pin": "record"
+      },
+      "to": {
+        "node": "users",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "false"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "users",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "users"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "zero",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "deleted"
+      }
+    }
+  ]
+}

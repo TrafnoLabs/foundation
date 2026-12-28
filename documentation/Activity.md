@@ -70,7 +70,7 @@ Only **people's** gestures. `activity.Person` takes users only, and events count
 2. **No searches outside app pages** (question 12): the user's answer, 2026-11-24, on the proposal. `activity.note` is left for later.
 3. **Calls, not live commands.** The plan said `activity.focus` was a live command, but a command commits to an area stream kept forever.
 4. **The settings' limits are enforced per person** by the message TTL and a purge-keep after each write. The stream's limits are only the maximums.
-5. **The `rec` and `def` streams only.** An app's own area (`app_<appId>`, such as the Hello counter's `hello.increment`) is not followed. Its click is recorded, but its command is not.
+5. **The `rec` and `def` streams only.** An app's own area (`app_<appId>`, such as the demo counter's `demo.increment`) is not followed. Its click is recorded, but its command is not.
 6. **The follower starts at the stream's end** (`FollowNew`): what happened before it was first made is nobody's recent activity.
 7. **Field values that are content are named, not copied**, by field type, to keep the plan's rule that no body or attachment is ever copied.
 8. **The graph renderer no longer sends an empty `select`** each time React Flow mounts or shows its canvas ([ServerUI.md › Changed in forge 15c](ServerUI.md#changed-in-forge-15c)). It was a click no one made, and filled the history.
@@ -86,13 +86,13 @@ Only **people's** gestures. `activity.Person` takes users only, and events count
 - The packages these changes touch pass: `live/...`, `ui/...`, `apps/ops`, and `apps/tools`' `TestMetadata`. The full suite had two known parallel-load flakes, recorded again in forge's `plans/099-Cleanup.md`. `frontend/common` `yarn build` passes.
 - Forge: `go test ./features/starter/mail -run TestAnasActivityInMail`, the Mail fixture. Ana opens a thread (the page marks it read), labels it Billing, starts a reply and sends it. Her history holds five gestures in plain words, with the thread's subject and the reply's subject, and no message or reply body. Bo has none.
 - In the browser (forge `documentation/walks/15c.json`, `forge serve` and Vite, made multi-user with `forge users`: maya the administrator, ana and ben):
-  - Ana's history had four gestures: Hello's *Increment* and *Open task list* clicks, *Add* on the task list as one gesture with its `record.create`, and the focus on *Hello tasks*, as `forge activity --username ana` printed them.
+  - Ana's history had four gestures: the demo app's *Increment* and *Open task list* clicks, *Add* on the task list as one gesture with its `record.create`, and the focus on *the demo app tasks*, as `forge activity --username ana` printed them.
   - Ben's history was empty, and Maya's (the administrator's) held none of Ana's.
   - `activity.mine` with `{user}` was refused. A `record.create` sent for Maya with actor `chat` left no gesture.
   - `--dismiss` hid the *Add* gesture from `--sendable`.
   - Turning *Record my recent activity* off in Settings (user scope) showed `recording is off`. Turning it on again showed an empty history: what was kept had been purged.
   - No console errors.
-  - Before the graph renderer's fix, every click on the Hello page brought six to eight phantom `select` gestures. After it, none.
+  - Before the graph renderer's fix, every click on the demo page brought six to eight phantom `select` gestures. After it, none.
 
 ### Decisions to review after seeing it
 - A crafted parameter (`{user}`) is refused by the query's own strict decoding, so it comes back as `500 invalid_params`: the shared params check (`tools.CheckArgs`) does not enforce `additionalProperties`.

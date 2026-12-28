@@ -149,7 +149,7 @@ func (c *decision) env(owner string) ui.PrefabEnv {
 }
 
 // graphKind is a graph's kind, from its draft, its published version or
-// the built-in graph of that id (an app's graphs, such as Hello's).
+// the built-in graph of that id (such as an app's written in Go).
 func (c *decision) graphKind(id string) (string, bool) {
 	if !live.ValidToken(id) {
 		return "", false
@@ -313,8 +313,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				if problems != nil || len(events) == 0 {
 					return nil, problems
 				}
-				if problems := c.check(events); len(problems) > 0 {
-					return nil, problems
+				// Hiding a prefab or bringing it back changes nothing in it, so
+				// one left invalid by something that is gone can be deleted too
+				// (forge 099-090)
+				if s.id != "prefab.delete" && s.id != "prefab.restore" {
+					if problems := c.check(events); len(problems) > 0 {
+						return nil, problems
+					}
 				}
 				c.undo(s.id, events)
 				return events, nil
@@ -440,7 +445,7 @@ func commandSpecs() []spec {
 			id: "prefab.create", title: "Create a prefab", create: true, events: []string{EventCreated},
 			description: "Makes a new prefab (a reusable component: a tree of components with props, events, slots, state, queries and the graphs behind it). Its id is the target, or made from the name when left out (Task row is taskRow). owner app:<appId> puts it in an app; without one it is in the tenant's library. Then declare its interface with prefab.setInterface and build its tree with prefab.insertNode.",
 			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it, e.g. Task row"},"description":{"type":"string","description":"What it shows and when to use it rather than the others, for a model"},"tags":{"type":"array","items":{"type":"string"},"description":"Words forge.catalog finds it by, e.g. [\"list\", \"task\"]"},"owner":{"type":"string","description":"app:<appId>, or none for the tenant's library"}},"required":["name"]}`,
-			example:     `{"name":"Task row","description":"One task with a checkbox and its title","tags":["task","row"],"owner":"app:hello"}`,
+			example:     `{"name":"Task row","description":"One task with a checkbox and its title","tags":["task","row"],"owner":"app:tasks"}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				if c.exists {
 					return nil, problem("target", fmt.Sprintf("there is already a prefab %q", c.Target.ID), "choose another id, or change it with the other prefab.* commands")

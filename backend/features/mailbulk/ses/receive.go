@@ -174,24 +174,35 @@ func (r receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapt
 	if err != nil {
 		return nil, err
 	}
-	var m SNSMessage
-	if err := json.Unmarshal(cb.Body, &m); err != nil {
-		return nil, connectors.Errorf(connectors.CodeInvalid, "the body is not an SNS message")
-	}
-	if err := r.o.VerifySNS(ctx, m); err != nil {
+	m, err := r.o.Accept(ctx, st.TopicArn, cb.Body)
+	if err != nil || m == nil {
 		return nil, err
 	}
-	if st.TopicArn != "" && m.TopicArn != st.TopicArn {
+	return EventsOf(conn.ID, *m)
+}
+
+// Accept verifies one SNS delivery from topic (any when empty) and gives
+// its notification: nil for one about the subscription itself, which is
+// confirmed by visiting its link.
+func (o Options) Accept(ctx adapter.Context, topic string, body []byte) (*SNSMessage, error) {
+	var m SNSMessage
+	if err := json.Unmarshal(body, &m); err != nil {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "the body is not an SNS message")
+	}
+	if err := o.VerifySNS(ctx, m); err != nil {
+		return nil, err
+	}
+	if topic != "" && m.TopicArn != topic {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "the message is from topic %s, not the connection's", m.TopicArn)
 	}
 	switch m.Type {
 	case "SubscriptionConfirmation":
-		u, err := r.o.snsURL(m.SubscribeURL)
+		u, err := o.snsURL(m.SubscribeURL)
 		if err != nil {
 			return nil, err
 		}
 		req, _ := http.NewRequestWithContext(ctx, "GET", u.String(), nil)
-		resp, err := r.o.client().Do(req)
+		resp, err := o.client().Do(req)
 		if err != nil {
 			return nil, connectors.Errorf(connectors.CodeUnavailable, "the SNS subscription cannot be confirmed: %v", err)
 		}
@@ -203,9 +214,27 @@ func (r receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapt
 	case "UnsubscribeConfirmation":
 		return nil, nil
 	case "Notification":
-		return EventsOf(conn.ID, m)
+		return &m, nil
 	}
 	return nil, connectors.Errorf(connectors.CodeInvalid, "SNS message type %q is not known", m.Type)
+}
+
+// TagsOf are the tags of the message a notification is about, as Send
+// gave them.
+func TagsOf(m SNSMessage) map[string]string {
+	var e struct {
+		Mail struct {
+			Tags map[string][]string `json:"tags"`
+		} `json:"mail"`
+	}
+	_ = json.Unmarshal([]byte(m.Message), &e)
+	out := map[string]string{}
+	for k, v := range e.Mail.Tags {
+		if len(v) > 0 {
+			out[k] = v[0]
+		}
+	}
+	return out
 }
 
 // sesEvent is an SES event (event publishing) or notification (feedback
