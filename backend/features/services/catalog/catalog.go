@@ -547,6 +547,8 @@ var Services = []services.Spec{
 		Ops: []services.OpSpec{
 			{Name: "ParseCSV", Idempotent: true},
 			{Name: "ParseDocx", Idempotent: true},
+			{Name: "ParsePDF", Idempotent: true},
+			{Name: "DrawPDF", Idempotent: true},
 			{Name: "ParseText", Idempotent: true},
 			{Name: "ParseArchive"},
 		},
