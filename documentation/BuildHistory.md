@@ -2928,6 +2928,10 @@ Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Accoun
 
 Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
 
+### Forge 26l-5: the tenant's holidays
+
+Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-5*): days off for everybody in a tenant, left out of free times, booking pages and plans. Pass `daysOff` of `people.hours` on wherever a person's hours are used. A manifest role may say `apps: true` (`RBAC.md`), which every installed app holds.
+
 ### Forge 80a-1 to 80a-3
 
 Spreadsheets several people type in at once: a workbook whose rows and columns have ids, a formula engine of our own with 122 functions, the grid, a Volume's `.sheet.json` file, a record's `sheet` field and the `doc.sheet` primitive (2026-12-28; [Sheets.md](Sheets.md)). For later parts: a room's content may say how long to wait before a save (`CollabContent.saveDelay`), and a room's log is compacted when it has doubled, not whenever it is over 1 MB.

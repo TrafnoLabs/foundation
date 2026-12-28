@@ -2,10 +2,11 @@
   "id": "people",
   "name": "People",
   "icon": "people",
-  "description": "Who the tenant's people are and whether they are around (forge 26l): each member's profile (time zone, working hours, pronouns, title, phone, avatar and status, such as Do not disturb until 5 PM) and the times they are away, read by every member and changed only by their person; a library app the Nexus, the Calendar and others read.",
+  "description": "Who the tenant's people are and whether they are around (forge 26l): each member's profile (time zone, working hours, pronouns, title, phone, avatar and status, such as Do not disturb until 5 PM) and the times they are away, read by every member and changed only by their person, and the holidays everybody has; a library app the Nexus, the Calendar and others read.",
   "entities": [
     "peopleProfile",
-    "peopleAway"
+    "peopleAway",
+    "peopleHoliday"
   ],
   "commands": [
     {
@@ -56,6 +57,27 @@
       "action": "entity:peopleProfile.read",
       "title": "Set your time zone",
       "description": "Sets the caller's time zone (forge 26l-2a), its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked."
+    },
+    {
+      "type": "holiday.add",
+      "graph": "cmd-people-holiday-add",
+      "action": "entity:peopleHoliday.create",
+      "title": "Add a holiday",
+      "description": "Adds a day off everybody in the tenant has (forge 26l-5), its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add."
+    },
+    {
+      "type": "holiday.remove",
+      "graph": "cmd-people-holiday-remove",
+      "action": "entity:peopleHoliday.delete",
+      "title": "Remove a holiday",
+      "description": "Removes one of the tenant's holidays (forge 26l-5), the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year."
+    },
+    {
+      "type": "holiday.update",
+      "graph": "cmd-people-holiday-update",
+      "action": "entity:peopleHoliday.update",
+      "title": "Change a holiday",
+      "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts."
     }
   ],
   "roles": [
@@ -63,10 +85,11 @@
       "id": "manager",
       "title": "People manager",
       "installer": true,
-      "description": "Sees every profile and away period; given to the tenant's service principal at install",
+      "description": "Sees every profile and away period, and keeps the tenant's holidays; given to the tenant's service principal at install",
       "actions": [
         "entity:peopleProfile.*",
-        "entity:peopleAway.*"
+        "entity:peopleAway.*",
+        "entity:peopleHoliday.*"
       ]
     },
     {
@@ -74,7 +97,7 @@
       "title": "Member",
       "members": true,
       "guests": true,
-      "description": "Held by every member of the tenant, guests included, without a grant: reads everyone's profile and away periods, and changes their own (the types' access rules keep each to its person)",
+      "description": "Held by every member of the tenant, guests included, without a grant: reads everyone's profile and away periods and the tenant's holidays, and changes their own (the types' access rules keep each to its person)",
       "actions": [
         "entity:peopleProfile.read",
         "entity:peopleProfile.create",
@@ -82,7 +105,20 @@
         "entity:peopleAway.read",
         "entity:peopleAway.create",
         "entity:peopleAway.update",
-        "entity:peopleAway.delete"
+        "entity:peopleAway.delete",
+        "entity:peopleHoliday.read"
+      ]
+    },
+    {
+      "id": "reader",
+      "title": "People reader",
+      "apps": true,
+      "byApp": true,
+      "description": "Held by every app installed in the tenant, so that what an app does by itself (planning somebody's time, offering times on a booking page) goes by people's working hours, their time away and the holidays; grant it to no one",
+      "actions": [
+        "entity:peopleProfile.read",
+        "entity:peopleAway.read",
+        "entity:peopleHoliday.read"
       ]
     }
   ],
@@ -114,6 +150,34 @@
       "title": "Who is around",
       "effect": "read",
       "description": "Whether people are around now (people.availability): for each user id, away (with when they are back and who covers), do not disturb, outside working hours (with when they are back, in their own time), in a meeting (until when), or available, with their local time and zone. For \"is Mei around?\" or \"when is Ken back?\"; find a user id from a name with findPeople first."
+    },
+    {
+      "name": "holidays",
+      "graph": "fn-people-holidays",
+      "title": "Holidays",
+      "effect": "read",
+      "description": "The days off everybody in the tenant has (people.holidays): every date off between two dates with its name, and each holiday with its id, which changing or removing one needs. For \"when is the next holiday?\" or \"are we closed on Friday?\"."
+    },
+    {
+      "name": "addHoliday",
+      "graph": "fn-people-addHoliday",
+      "title": "Add a holiday",
+      "effect": "write",
+      "description": "Adds a day off everybody in the tenant has, a public holiday or a day the business is closed (people.holiday.add): name, date, until (the last day of several), repeats (once, yearly, weekday, lastWeekday or easter) and observed (same, nearest or monday). For the person's own time off use addAway."
+    },
+    {
+      "name": "changeHoliday",
+      "graph": "fn-people-changeHoliday",
+      "title": "Change a holiday",
+      "effect": "write",
+      "description": "Changes one of the tenant's holidays (people.holiday.update), by its id from holidays: any of name, date, until, repeats and observed."
+    },
+    {
+      "name": "removeHoliday",
+      "graph": "fn-people-removeHoliday",
+      "title": "Remove a holiday",
+      "effect": "write",
+      "description": "Removes one of the tenant's holidays, every year it comes back (people.holiday.remove), by its id from holidays."
     }
   ],
   "requires": {
@@ -134,7 +198,12 @@
     {
       "name": "hours",
       "graph": "qry-people-hours",
-      "description": "People's zones, working hours and away periods in a window, for planning around them (Calendar's free time reads it first). params {users, from?, to?}"
+      "description": "People's zones, working hours and away periods in a window, and the days off everybody has, for planning around them (Calendar's free time reads it first). params {users, from?, to?}"
+    },
+    {
+      "name": "holidays",
+      "graph": "qry-people-holidays",
+      "description": "The tenant's holidays: every date off in a range with its name and its holiday's id, and each holiday as it is kept. params {from?, to?}, dates; from today for a year when left out"
     }
   ]
 }
