@@ -23,6 +23,8 @@ export const messageTextSx = (theme: Theme) => {
     overflowWrap: 'anywhere',
     '& p, & ul, & ol, & pre, & blockquote, & table, & h1, & h2, & h3, & h4, & h5, & h6': { m: 0 },
     '& > * + *, & blockquote > * + *': { mt: '0.5em !important' },
+    // a heading stands apart from what it follows, as in a document
+    '& > * + :is(h1, h2, h3, h4, h5, h6)': { mt: '1.1em !important' },
     '& ul, & ol': { pl: '1.6em' },
     '& li > input, & li > span.MuiCheckbox-root': { ml: '-1.4em' },
     '& h1, & h2, & h3, & h4, & h5, & h6': { letterSpacing: theme.typography.h6.letterSpacing },

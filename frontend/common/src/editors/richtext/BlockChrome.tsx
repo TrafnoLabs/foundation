@@ -11,6 +11,7 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import AddIcon from '@mui/icons-material/Add'
 import { NamedIcon } from '../../ui/renderers/mui/icons.tsx'
 import { filterItems, moveBlocks, posOfBlock, selectedBlocks, slashQuery, type SlashItem } from './blockOps.ts'
+import { firstBlockIn } from './styles.ts'
 
 export interface BlockCommand {
   id: string
@@ -290,9 +291,11 @@ export const blockCss = {
   '& .rt-callout[data-color="error"]': { borderColor: 'error.main' },
   '& .rt-callout[data-color="neutral"]': { borderColor: 'divider' },
   '& .rt-callout-icon': { border: 0, bgcolor: 'transparent', fontSize: 20, lineHeight: 1.4, p: 0, cursor: 'pointer', alignSelf: 'flex-start' },
-  '& .rt-callout-content': { flex: 1, minWidth: 0, '& > *:first-of-type': { mt: 0 }, '& > *:last-child': { mb: 0 } },
+  '& .rt-callout-content': { flex: 1, minWidth: 0, '& > *:last-child': { mb: 0 } },
+  [firstBlockIn('.rt-callout-content')]: { mt: 0 },
   '& .rt-columns': { display: 'flex', gap: 3, my: 1 },
-  '& .rt-column': { flex: 1, minWidth: 0, '& > *:first-of-type': { mt: 0 } },
+  '& .rt-column': { flex: 1, minWidth: 0 },
+  [firstBlockIn('.rt-column')]: { mt: 0 },
   '& .rt-card': {
     display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, my: 0.5, border: 1, borderColor: 'divider', borderRadius: 1, cursor: 'pointer',
     '&:hover': { bgcolor: 'action.hover' }, '&.ProseMirror-selectednode': { outline: 2, outlineColor: 'primary.main' },
