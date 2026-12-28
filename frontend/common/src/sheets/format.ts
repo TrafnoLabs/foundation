@@ -105,6 +105,11 @@ function sections(pattern: string): Section[] {
   return out
 }
 
+// Whether a pattern shows a month and no day, so that one goes on to the next
+export function isMonthPattern(pattern?: string): boolean {
+  return isDatePattern(pattern) && !sections(pattern!)[0].parts.some((p) => p.kind === 'date' && !/^[ym]/.test(p.text))
+}
+
 export function isDatePattern(pattern?: string): boolean {
   return !!pattern && sections(pattern)[0].date
 }

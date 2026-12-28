@@ -38,6 +38,7 @@ const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
 
 // A saved record's markdown field is edited together (forge 07l)
 const MarkdownField = lazy(() => import('../doc/DocMarkdown.tsx').then((m) => ({ default: m.MarkdownField })))
+const SheetField = lazy(() => import('../doc/DocSheet.tsx').then((m) => ({ default: m.SheetField })))
 const RichTextField = lazy(() => import('../doc/DocRichText.tsx').then((m) => ({ default: m.RichTextField })))
 
 export interface FieldInputProps {
@@ -296,6 +297,15 @@ export function FieldInput(props: FieldInputProps) {
         <Suspense fallback={null}>
           <MarkdownField entity={props.entity} id={props.record} field={field.id} label={label} disabled={disabled} />
         </Suspense>
+      )
+    case 'sheet':
+      return (
+        <Box>
+          <Typography variant="caption" color="text.secondary">{label}</Typography>
+          <Suspense fallback={null}>
+            <SheetField entity={props.entity ?? ''} id={props.record ?? ''} field={field.id} label={label} disabled={disabled} height={420} quiet />
+          </Suspense>
+        </Box>
       )
     case 'number':
       return <NumberInput {...p} decimal={false} />

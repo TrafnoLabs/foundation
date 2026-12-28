@@ -82,6 +82,12 @@ function readDay(text: string, monthFirst: boolean, year: number): Typed | undef
   m = /^(\d{1,2})[ -]([a-z]{3,9})\.?(?:[ ,-]+(\d{4}|\d{2}))?$/i.exec(text)
   const n = m ? undefined : /^([a-z]{3,9})\.? (\d{1,2})(?:,? (\d{4}))?$/i.exec(text)
   const [name, d, y] = m ? [m[2], m[1], m[3]] : n ? [n[1], n[2], n[3]] : []
+  // Jan 2027 is its first day, shown as the month it was typed as
+  const month = name ? null : /^([a-z]{3,9})\.? (\d{4})$/i.exec(text)
+  if (month) {
+    const first = readDay(`1 ${month[1]} ${month[2]}`, monthFirst, year)
+    return first && { value: first.value, format: month[1].length > 3 && month[1].toLowerCase() !== 'sept' ? 'mmmm yyyy' : 'mmm yyyy' }
+  }
   if (!name) return undefined
   const mo = months.indexOf(name.slice(0, 3).toLowerCase())
   const full = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][mo]

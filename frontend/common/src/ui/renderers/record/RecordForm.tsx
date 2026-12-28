@@ -13,7 +13,7 @@ import { valueText } from './FieldValue.tsx'
 import { changes, conflicts, edit, follow, keepMine, takeTheirs, type Edits } from './formMerge.ts'
 
 // Fields that take the form's whole width when it has columns
-const wide = new Set(['longText', 'markdown', 'richText', 'json', 'list', 'object', 'file', 'volumeFile'])
+const wide = new Set(['longText', 'markdown', 'richText', 'sheet', 'json', 'list', 'object', 'file', 'volumeFile'])
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
 

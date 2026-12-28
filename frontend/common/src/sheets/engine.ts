@@ -150,13 +150,18 @@ export class Engine {
     if (tables.size) for (const f of this.each()) if (f.tables.some((t) => tables.has(t))) dirty.add(f)
     // what reads a changed cell, and what reads that
     const todo: CellId[] = [...cells, ...dirty]
-    for (const b of blocks) for (const f of b.readers) if (!dirty.has(f)) (dirty.add(f), todo.push(f))
+    const late = (f: Formula) => {
+      if (dirty.has(f)) return
+      dirty.add(f)
+      todo.push(f)
+    }
+    for (const b of blocks) for (const f of b.readers) late(f)
     for (let c = todo.pop(); c; c = todo.pop()) {
-      for (const f of this.readers.get(cellKey(c)) ?? []) if (!dirty.has(f)) (dirty.add(f), todo.push(f))
+      for (const f of this.readers.get(cellKey(c)) ?? []) late(f)
       for (const b of this.over(c)) {
         if (blocks.has(b)) continue
         blocks.add(b)
-        for (const f of b.readers) if (!dirty.has(f)) (dirty.add(f), todo.push(f))
+        for (const f of b.readers) late(f)
       }
     }
     this.work(dirty, blocks)

@@ -196,6 +196,11 @@ export class Workbook implements Source, Places {
     return c || r ? without({ ...c, ...r, ...own }) : (own ?? {})
   }
 
+  // Cells that have a look of their own
+  ownLooks(sheet: string): CellId[] {
+    return [...(this.open.get(sheet)?.looks.keys() ?? [])].map((key) => ({ sheet, col: key.slice(0, key.indexOf('.')), row: key.slice(key.indexOf('.') + 1) }))
+  }
+
   lane(sheet: string, kind: Lanes, id: string): Lane {
     const map = this.open.get(sheet)?.[kind]
     const size = map?.get(`${id}/size`)
@@ -384,6 +389,7 @@ export class Workbook implements Source, Places {
     const places = this.room(s[kind], ranks, at, n)
     this.change(() => {
       ids.forEach((id, i) => s[kind].set(id, places[i]))
+      s.layout = undefined // read anew by what else is in this change
     })
     return ids
   }
@@ -409,6 +415,7 @@ export class Workbook implements Source, Places {
     if (gone.length >= l[kind].length) gone.shift()
     this.change(() => {
       for (const id of gone) s[kind].set(`${id}/x`, 1)
+      s.layout = undefined
     })
   }
 
@@ -424,6 +431,7 @@ export class Workbook implements Source, Places {
     const places = this.room(s[kind], ranks, Math.max(0, Math.min(at, ranks.length)), order.length)
     this.change(() => {
       order.forEach((id, i) => s[kind].set(id, places[i]))
+      s.layout = undefined
     })
   }
 
