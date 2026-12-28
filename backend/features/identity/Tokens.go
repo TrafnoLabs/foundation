@@ -38,6 +38,8 @@ type Claims struct {
 	// Kind is guest for a guest session (forge 68b-1), which has no
 	// tenant; empty for a member's.
 	Kind string `json:"knd,omitempty"`
+	// Program is the connection of a program's token (forge 077e-1).
+	Program string `json:"pid,omitempty"`
 }
 
 // KindGuestSession is a guest session's token kind (forge 68b-1).

@@ -1,0 +1,232 @@
+package identity
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features"
+	"gorm.io/gorm"
+)
+
+const (
+	testClient   = "https://claude.example/client"
+	testBack     = "https://claude.example/callback"
+	testResource = "https://axiom.example/mcp"
+	testVerifier = "a-verifier-of-at-least-forty-three-characters"
+)
+
+func testPrograms(t *testing.T) (Programs, Sessions, *time.Time) {
+	s, now, _ := testSessions(t)
+	return Programs{DB: s.DB, Signer: s.Signer, Now: s.Now}, s, now
+}
+
+func approve(t *testing.T, p Programs, tenant uint64) string {
+	t.Helper()
+	sum := sha256.Sum256([]byte(testVerifier))
+	code, err := p.Approve(context.Background(), ProgramGrant{UserID: 1, TenantID: tenant, Client: testClient, Name: "Claude", Resource: testResource,
+		Challenge: base64.RawURLEncoding.EncodeToString(sum[:]), RedirectURI: testBack})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code
+}
+
+func connect(t *testing.T, p Programs, tenant uint64) ProgramTokens {
+	t.Helper()
+	got, err := p.Exchange(context.Background(), testClient, approve(t, p, tenant), testVerifier, testBack, testResource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
+func TestProgramCode(t *testing.T) {
+	ctx := context.Background()
+	p, _, now := testPrograms(t)
+	for name, try := range map[string]func(code string) error{
+		"another program": func(c string) error {
+			_, err := p.Exchange(ctx, "https://other.example", c, testVerifier, testBack, "")
+			return err
+		},
+		"a wrong verifier": func(c string) error {
+			_, err := p.Exchange(ctx, testClient, c, "guess", testBack, "")
+			return err
+		},
+		"another address back": func(c string) error {
+			_, err := p.Exchange(ctx, testClient, c, testVerifier, testBack+"/x", "")
+			return err
+		},
+		"another resource": func(c string) error {
+			_, err := p.Exchange(ctx, testClient, c, testVerifier, testBack, "https://axiom.example/other")
+			return err
+		},
+	} {
+		code := approve(t, p, 1)
+		if err := try(code); !errors.Is(err, ErrBadGrant) {
+			t.Errorf("%s: %v", name, err)
+		}
+		// Somebody else's try does not spend the code
+		if _, err := p.Exchange(ctx, testClient, code, testVerifier, testBack, ""); err != nil {
+			t.Errorf("after %s: %v", name, err)
+		}
+	}
+	late := approve(t, p, 1)
+	*now = now.Add(ProgramCodeLifetime + time.Second)
+	if _, err := p.Exchange(ctx, testClient, late, testVerifier, testBack, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("a late code: %v", err)
+	}
+
+	// A code used twice ends the connection
+	code := approve(t, p, 1)
+	got, err := p.Exchange(ctx, testClient, code, testVerifier, testBack, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Exchange(ctx, testClient, code, testVerifier, testBack, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("a used code: %v", err)
+	}
+	if _, _, err := p.Verify(ctx, got.Access, testResource); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("its token afterwards: %v", err)
+	}
+}
+
+func TestProgramTokens(t *testing.T) {
+	ctx := context.Background()
+	p, s, now := testPrograms(t)
+	got := connect(t, p, 2)
+	row, _, err := p.Verify(ctx, got.Access, testResource)
+	if err != nil || row.UserID != 1 || row.TenantID != 2 {
+		t.Fatalf("verify: %+v, %v", row, err)
+	}
+	if _, _, err := p.Verify(ctx, got.Access, "https://axiom.example/other"); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("at another address: %v", err)
+	}
+	// The two kinds of token are never taken for each other
+	if _, err := s.Signer.Verify(got.Access); err == nil {
+		t.Error("a program's token opens a session")
+	}
+	member, _, err := s.Signer.Issue(User{Model: got.Program.Model}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.Verify(ctx, member, testResource); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("a session's token as a program's: %v", err)
+	}
+
+	next, err := p.Refresh(ctx, testClient, got.Refresh, testResource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Refresh(ctx, testClient, got.Refresh, ""); err != nil {
+		t.Errorf("again within the grace, the answer having been lost: %v", err)
+	}
+	if _, err := p.Refresh(ctx, "https://other.example", next.Refresh, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("another program's refresh: %v", err)
+	}
+	*now = now.Add(programGrace + time.Second)
+	if _, err := p.Refresh(ctx, testClient, got.Refresh, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("a stolen token: %v", err)
+	}
+	if _, err := p.Refresh(ctx, testClient, next.Refresh, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("the connection after one: %v", err)
+	}
+	if list, err := p.List(ctx, 1); err != nil || len(list) != 0 {
+		t.Errorf("listed: %v, %v", list, err)
+	}
+
+	*now = now.Add(time.Hour)
+	other := connect(t, p, 1)
+	*now = now.Add(AccessLifetime + time.Second)
+	if _, _, err := p.Verify(ctx, other.Access, testResource); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("an old access token: %v", err)
+	}
+	*now = now.Add(RefreshLifetime)
+	if _, err := p.Refresh(ctx, testClient, other.Refresh, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("an old refresh token: %v", err)
+	}
+}
+
+// What ends a person's sessions ends the programs that work as them, at
+// once.
+func TestProgramsEnd(t *testing.T) {
+	ctx := context.Background()
+	p, s, _ := testPrograms(t)
+	works := func(got ProgramTokens) bool {
+		_, _, err := p.Verify(ctx, got.Access, testResource)
+		if err != nil && !errors.Is(err, ErrBadGrant) {
+			t.Fatal(err)
+		}
+		return err == nil
+	}
+	revoke := func(tenant uint64) {
+		t.Helper()
+		if err := s.DB.Transaction(func(tx *gorm.DB) error { return s.RevokeUser(tx, 1, tenant) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	one, two := connect(t, p, 1), connect(t, p, 2)
+	if done, err := p.Disconnect(ctx, 9, one.Program.ID); done || err != nil || !works(one) {
+		t.Fatalf("somebody else disconnected it: %v, %v", done, err)
+	}
+	revoke(2)
+	if !works(one) || works(two) {
+		t.Error("leaving tenant 2 should end the program there alone")
+	}
+	revoke(0)
+	if works(one) {
+		t.Error("a new password should end every program")
+	}
+
+	three := connect(t, p, 1)
+	if err := p.DisconnectToken(ctx, "https://other.example", three.Refresh); err != nil || !works(three) {
+		t.Errorf("another program ended it: %v", err)
+	}
+	if err := p.DisconnectToken(ctx, testClient, three.Refresh); err != nil || works(three) {
+		t.Errorf("its program could not end it: %v", err)
+	}
+
+	four := connect(t, p, 1)
+	if err := s.DB.Where("tenant_id = 1 AND user_id = 1").Delete(&Membership{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if works(four) {
+		t.Error("it works where its person is no member")
+	}
+	five := connect(t, p, 2)
+	if err := s.DB.Model(&User{}).Where("id = 1").Update("disabled", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if works(five) {
+		t.Error("it works for a disabled account")
+	}
+}
+
+func TestProgramsNeverInRoot(t *testing.T) {
+	ctx := context.Background()
+	p, s, _ := testPrograms(t)
+	if err := s.DB.Create(&Membership{TenantID: features.RootTenantID, UserID: 1}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []uint64{1, 2, features.RootTenantID} {
+		if err := s.DB.Save(&Tenant{ID: id, Name: "T"}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := p.Approve(ctx, ProgramGrant{UserID: 1, TenantID: features.RootTenantID}); !errors.Is(err, ErrTenantNotForPrograms) {
+		t.Errorf("approved: %v", err)
+	}
+	got := connect(t, p, 1)
+	if _, err := p.Access(ctx, got.Program, features.RootTenantID); !errors.Is(err, ErrTenantNotForPrograms) {
+		t.Errorf("moved there: %v", err)
+	}
+	if list, err := p.Tenants(ctx, 1); err != nil || len(list) != 2 {
+		t.Errorf("offered: %v, %v", list, err)
+	}
+	if token, err := p.Access(ctx, got.Program, 2); err != nil || token == "" {
+		t.Errorf("their other tenant: %v", err)
+	}
+}
