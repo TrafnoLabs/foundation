@@ -14,6 +14,20 @@ export type Day = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 export const days: Day[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 export const dayNames: Record<Day, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 
+// neighbour is the day before (-1) or after (1) a day in the week as listed,
+// Monday to Sunday; none before Monday or after Sunday
+export function neighbour(day: Day, step: -1 | 1): Day | undefined {
+  return days[days.indexOf(day) + step]
+}
+
+// withDay is the week with one day's spans replaced; a day off is left out
+export function withDay(hours: WorkingHours, day: Day, spans: Span[]): WorkingHours {
+  const next = { ...hours }
+  if (spans.length) next[day] = spans.map((s) => ({ ...s }))
+  else delete next[day]
+  return next
+}
+
 // instant is an RFC 3339 instant in UTC without milliseconds
 export function instant(ms: number): string {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
