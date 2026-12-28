@@ -1,0 +1,995 @@
+{
+  "id": "fn-calendar-bookingTimes",
+  "name": "Free times to book",
+  "description": "The times people can be booked (forge 28n-1), as the caller: the one place that says when somebody is free, for a person's own booking pages, Go to market's and the shop. Each person's busy time is what is on the calendars they own (never a Planner one), what is already claimed or held for somebody (Booking slots), any busy times given, and their time away; inside the hours given, else their People profile's, else their Availability, else the calendar section's defaults, and never on one of the tenant's days off. From the notice to the days ahead, narrowed by from and to, every half hour somebody is free is given to the free person with the least load. except leaves out one booking, to find it another time.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "people",
+            "type": "json",
+            "description": "[{user, hours?: {zone?, days?}, busy?: [{start, end}]}] in the order ties go"
+          },
+          {
+            "id": "minutes",
+            "type": "number",
+            "description": "How long the booking lasts"
+          },
+          {
+            "id": "before",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free before it"
+          },
+          {
+            "id": "after",
+            "type": "number",
+            "optional": true,
+            "description": "Minutes kept free after it"
+          },
+          {
+            "id": "noticeHours",
+            "type": "number",
+            "optional": true,
+            "description": "Hours from now the first time is away at least"
+          },
+          {
+            "id": "daysAhead",
+            "type": "number",
+            "optional": true,
+            "description": "Days from now the last time is away at most; 21 when left out"
+          },
+          {
+            "id": "dayLimit",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many bookings a person a day; 0 for none"
+          },
+          {
+            "id": "load",
+            "type": "json",
+            "optional": true,
+            "description": "{user: bookings already}, for sharing them out"
+          },
+          {
+            "id": "booked",
+            "type": "json",
+            "optional": true,
+            "description": "[{person, start}] counted against the daily limit"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "Look from this instant, when it is later than the notice"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "Look until this instant, when it is before the last day"
+          },
+          {
+            "id": "count",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many times (200 when left out, 500 at most)"
+          },
+          {
+            "id": "except",
+            "type": "string",
+            "optional": true,
+            "description": "A booking whose own claims and event do not count as busy"
+          },
+          {
+            "id": "exceptEvent",
+            "type": "string",
+            "optional": true,
+            "description": "That booking's calendar event"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "span",
+      "type": "data.expression",
+      "title": "The window and the people",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = date(clock);\nlet earliest = n.Add(duration(string(int(float(notice ?? 0) * 60)) + \"m\"));\nlet latest = n.Add(duration(string(int(float(ahead ?? 21) * 24)) + \"h\"));\nlet f = string(from ?? \"\") != \"\" \u0026\u0026 date(from).After(earliest) ? date(from) : earliest;\nlet t = string(to ?? \"\") != \"\" \u0026\u0026 date(to).Before(latest) ? date(to) : latest;\nlet ids = map(people ?? [], string(#.user));\n{from: f.UTC().Format(\"2006-01-02T15:04:05Z\"), to: t.UTC().Format(\"2006-01-02T15:04:05Z\"), now: n.UTC().Format(\"2006-01-02T15:04:05Z\"), ids: len(ids) \u003e 0 ? ids : [\"none\"],\n problem: len(ids) == 0 ? \"nobody takes bookings here\" : !t.After(f) ? \"no time is left in the window\" : \"\"}"
+      }
+    },
+    {
+      "id": "calsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"in\", value: span.ids}, limit: 500}"
+      }
+    },
+    {
+      "id": "cals",
+      "type": "records.query",
+      "title": "The people's calendars",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "calIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(records ?? [], string(#.kind ?? \"calendar\") != \"planner\"), string(#._id)); len(ids) \u003e 0 ? ids : [\"none\"]"
+      }
+    },
+    {
+      "id": "occQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"calendar\", op: \"in\", value: calIds}, {field: \"start\", op: \"lt\", value: span.to}, {field: \"end\", op: \"gt\", value: span.from}]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "occ",
+      "type": "records.query",
+      "title": "Their events in the window",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "calOccurrence"
+      }
+    },
+    {
+      "id": "claimsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"person\", op: \"in\", value: span.ids}, {field: \"start\", op: \"lt\", value: span.to}, {field: \"end\", op: \"gt\", value: span.from}]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "claims",
+      "type": "records.query",
+      "title": "What is claimed or held in the window",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "availQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"in\", value: span.ids}, limit: 500}"
+      }
+    },
+    {
+      "id": "avail",
+      "type": "records.query",
+      "title": "Their Availability",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "calAvailability"
+      }
+    },
+    {
+      "id": "hoursQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{users: span.ids, from: span.from, to: span.to}"
+      }
+    },
+    {
+      "id": "profiles",
+      "type": "live.runQuery",
+      "title": "Their zones, hours, time away and the days off from People",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "query": "people.hours",
+        "quiet": true
+      }
+    },
+    {
+      "id": "defaults",
+      "type": "data.setting",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "path": "workingHours",
+        "section": "calendar",
+        "type": "json"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "Each person's busy time and hours",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let owners = fromPairs(map(cals ?? [], [string(#._id), string(#.owner ?? \"\")]));\nlet events = filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 (string(notEvent ?? \"\") == \"\" || string(#.event ?? \"\") != string(notEvent)));\nlet taken = filter(claims ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != string(notBooking ?? \"\") : string(#.until ?? \"\") \u003e span.now);\nlet availOf = fromPairs(map(avail ?? [], [string(#.user), #]));\nlet profOf = fromPairs(map(profiles?.people ?? [], [string(#.user), #]));\nmap(people ?? [], let w = #; let p = string(w.user); let pr = profOf[p]; let av = availOf[p];\n  let zone = string(w.hours?.zone ?? \"\") != \"\" ? w.hours.zone : string(pr?.zone ?? \"\") != \"\" ? pr.zone : av != nil ? (av.zone ?? \"UTC\") : nil;\n  let days = w.hours?.days != nil ? w.hours.days : pr?.workingHours != nil ? pr.workingHours : av != nil ? (av.workingHours ?? {}) : nil;\n  ({id: p,\n    busy: concat(map(filter(events, owners[string(#.calendar)] == p), ({start: #.start, end: #.end})),\n                 map(filter(taken, string(#.person) == p), ({start: #.start, end: #.end})), w.busy ?? [], pr?.away ?? []),\n    hours: {zone: zone ?? defaults?.zone ?? \"\", days: days ?? defaults?.days ?? {}, off: profiles?.daysOff ?? []}}))"
+      }
+    },
+    {
+      "id": "window",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{from: span.from, to: span.to}"
+      }
+    },
+    {
+      "id": "mins",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(v ?? 0)"
+      }
+    },
+    {
+      "id": "pre",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(v ?? 0)"
+      }
+    },
+    {
+      "id": "post",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(v ?? 0)"
+      }
+    },
+    {
+      "id": "limit",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(v ?? 0)"
+      }
+    },
+    {
+      "id": "many",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(v ?? 0)"
+      }
+    },
+    {
+      "id": "open",
+      "type": "time.openSlots",
+      "title": "The times somebody is free",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "span.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 800
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "[]"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "span.problem"
+      }
+    },
+    {
+      "id": "blank",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "noneOut",
+      "type": "flow.return",
+      "title": "No times",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "slots",
+            "type": "json"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "title": "Times",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "slots",
+            "type": "json"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "span",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "noticeHours"
+      },
+      "to": {
+        "node": "span",
+        "pin": "notice"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "daysAhead"
+      },
+      "to": {
+        "node": "span",
+        "pin": "ahead"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "span",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "span",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "people"
+      },
+      "to": {
+        "node": "span",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calsQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "calsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "calIds",
+        "pin": "records"
+      }
+    },
+    {
+      "from": {
+        "node": "calIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "calIds"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "occQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occ",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claimsQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "claimsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "availQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "availQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "avail",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hoursQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "hoursQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profiles",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cals"
+      }
+    },
+    {
+      "from": {
+        "node": "occ",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "occ"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "claims"
+      }
+    },
+    {
+      "from": {
+        "node": "avail",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "avail"
+      }
+    },
+    {
+      "from": {
+        "node": "profiles",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "profiles"
+      }
+    },
+    {
+      "from": {
+        "node": "defaults",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "defaults"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "people"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "except"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "notBooking"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "exceptEvent"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "notEvent"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "window",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "minutes"
+      },
+      "to": {
+        "node": "mins",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "before"
+      },
+      "to": {
+        "node": "pre",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "post",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "dayLimit"
+      },
+      "to": {
+        "node": "limit",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "count"
+      },
+      "to": {
+        "node": "many",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "mins",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "durationMinutes"
+      }
+    },
+    {
+      "from": {
+        "node": "window",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "window"
+      }
+    },
+    {
+      "from": {
+        "node": "pre",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "bufferBefore"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "bufferAfter"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "load"
+      },
+      "to": {
+        "node": "open",
+        "pin": "load"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "booked"
+      },
+      "to": {
+        "node": "open",
+        "pin": "booked"
+      }
+    },
+    {
+      "from": {
+        "node": "limit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "dayLimit"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noneOut",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "slots"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "blank",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "problem"
+      }
+    }
+  ]
+}

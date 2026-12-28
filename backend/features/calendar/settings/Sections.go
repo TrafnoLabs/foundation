@@ -23,6 +23,7 @@ type Settings struct {
 	FutureDays        int            `json:"futureDays"`
 	HoldDays          int            `json:"holdDays"`
 	CalDAVPollSeconds int            `json:"caldavPollSeconds"`
+	BookingLinks      bool           `json:"bookingLinks"`
 }
 
 // Defaults are the section's defaults.
@@ -35,7 +36,7 @@ var Defaults = Settings{
 		"thu": []any{map[string]any{"start": "09:00", "end": "17:00"}},
 		"fri": []any{map[string]any{"start": "09:00", "end": "17:00"}},
 	}},
-	PastDays: 90, FutureDays: 365, HoldDays: 5, CalDAVPollSeconds: 60,
+	PastDays: 90, FutureDays: 365, HoldDays: 5, CalDAVPollSeconds: 60, BookingLinks: true,
 }
 
 const schema = `{
@@ -46,7 +47,8 @@ const schema = `{
     "pastDays": {"type": "integer", "title": "Mirror past days", "description": "How many days back a connected calendar's events are copied in.", "min": 0, "max": 3650},
     "futureDays": {"type": "integer", "title": "Mirror future days", "description": "How many days ahead a connected calendar's events are copied in, and occurrences of recurring events written.", "min": 1, "max": 3650},
     "holdDays": {"type": "integer", "title": "Holds last (days)", "description": "How long proposed meeting times stay held on the calendar before they are released.", "min": 1, "max": 60},
-    "caldavPollSeconds": {"type": "integer", "title": "CalDAV poll (s)", "description": "How often a CalDAV calendar is asked for changes.", "min": 15, "max": 86400}
+    "caldavPollSeconds": {"type": "integer", "title": "CalDAV poll (s)", "description": "How often a CalDAV calendar is asked for changes.", "min": 15, "max": 86400},
+    "bookingLinks": {"type": "boolean", "title": "Booking links", "description": "Lets people share a link where somebody without an account sees when they are free and books a time. Turned off, no booking link works, and nobody can make one.", "scopes": ["tenant"]}
   }
 }`
 
@@ -56,7 +58,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: SectionID, Order: 760, Source: "calendar"},
 		Title:       "Calendar",
-		Description: "How calendars behave: how far recurring events are expanded, default working hours, how much of a connected calendar is copied in, how long proposed times are held and how often CalDAV is polled.",
+		Description: "How calendars behave: how far recurring events are expanded, default working hours, how much of a connected calendar is copied in, how long proposed times are held, how often CalDAV is polled and whether people may have booking links.",
 		Category:    []string{"Applications", "Calendar"},
 		Scopes:      []string{"app", "tenant", "user"},
 		Schema:      json.RawMessage(schema),

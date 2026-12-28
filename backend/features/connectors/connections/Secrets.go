@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"slices"
 	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -89,6 +90,15 @@ func seal(deps func() Deps, create, given bool) func(s live.Sealing) (json.RawMe
 		var a map[string]json.RawMessage
 		if err := json.Unmarshal(s.Args, &a); err != nil {
 			return nil, &live.Problem{Path: "args", Message: err.Error()}
+		}
+		if create && given && len(a["secretsFrom"]) > 0 { // another connection's own keys (forge 83b-1)
+			more, p := secretsFrom(s, deps(), a)
+			if p != nil {
+				return nil, p
+			}
+			a["secrets"] = more
+			delete(a, "secretsFrom")
+			s.Args, _ = json.Marshal(a)
 		}
 		raw, ok := a["secrets"]
 		if !ok {
@@ -300,4 +310,55 @@ func mayKeep(args features.ServiceArgs, asked bool) *live.Problem {
 		return &live.Problem{Message: "that could not be checked; try again"}
 	}
 	return &live.Problem{Code: identity.NeedsSecondStep, Path: "secrets", Message: identity.NeedsSecondStepText}
+}
+
+// secretsFrom are a create's secrets with those of the connection it names
+// under them: the keys a person gave once, for the second bank or account
+// at the same service (forge 83b-1). It must be theirs to manage and of
+// the same type, and what the server keeps for it (a sign-in, a hook) is
+// never copied.
+func secretsFrom(s live.Sealing, d Deps, a map[string]json.RawMessage) (json.RawMessage, *live.Problem) {
+	bad := func(format string, args ...any) *live.Problem {
+		return &live.Problem{Path: "secretsFrom", Message: fmt.Sprintf(format, args...)}
+	}
+	var id, typ string
+	if json.Unmarshal(a["secretsFrom"], &id) != nil || id == "" {
+		return nil, bad("must name a connection")
+	}
+	_ = json.Unmarshal(a["type"], &typ)
+	ctx, tenant := s.Context(), s.Principal.TenantID
+	c, ok, err := Get(ctx, d.Projections, tenant, id)
+	if err != nil {
+		return nil, bad("connection %s cannot be read", id)
+	}
+	if !ok || CheckAccess(s.ServiceArgs, c, "manage") != nil {
+		return nil, bad("there is no connection %s of yours", id)
+	}
+	if c.Type != typ {
+		return nil, bad("connection %s is of another type", c.Name)
+	}
+	// Before anything is read: the values never leave this function but to
+	// be sealed again
+	if p := mayKeep(s.ServiceArgs, true); p != nil {
+		return nil, p
+	}
+	given := map[string]json.RawMessage{}
+	if raw := a["secrets"]; len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &given); err != nil {
+			return nil, &live.Problem{Path: "secrets", Message: "secrets must be an object of field → value"}
+		}
+	}
+	for field, version := range c.Secrets {
+		if _, ok := given[field]; ok || slices.Contains(SystemSecrets, field) {
+			continue
+		}
+		v, err := secretValue(ctx, d, tenant, c.ID, field, version)
+		if err != nil {
+			log.With("connection", c.ID).Error(ctx, err, "a connection's secret could not be read to be copied")
+			return nil, bad("the keys of connection %s cannot be read", c.Name)
+		}
+		given[field], _ = json.Marshal(v)
+	}
+	out, _ := json.Marshal(given)
+	return out, nil
 }

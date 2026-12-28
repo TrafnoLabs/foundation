@@ -30,7 +30,8 @@ import (
 //     on the tenant, and member, whether they are a member and not a
 //     guest (forge 68a-2); and may(action, id), whether they hold an
 //     action on one resource, such as space.invite on a Nexus space
-//     (forge 68x-1).
+//     (forge 68x-1); and secondStep(), whether they sign in with a second
+//     step (forge 83b-1).
 //   - record._changed is the ids of the fields the command changes,
 //     computed ones left out (forge 099-094): all(record._changed ?? [],
 //     # in ['status', 'rank']) allows changing those alone, asked of the
@@ -51,7 +52,7 @@ import (
 var ruleEnv = map[string]any{"record": map[string]any{}, "principal": map[string]any{
 	"hasRole": func(role string, record any) bool { return false }, "owner": false,
 	"holdsRole": func(role string) bool { return false }, "member": false,
-	"may": func(action string, id any) bool { return false },
+	"may": func(action string, id any) bool { return false }, "secondStep": func() bool { return false },
 }}
 
 var rules sync.Map // source → *vm.Program
@@ -115,6 +116,9 @@ func RuleEnv(record map[string]json.RawMessage, p features.Principal, changed ..
 			s, _ := id.(string)
 			return authz.May(context.Background(), p, action, s)
 		},
+		// forge 83b-1: whether a person signs in with a second step, for
+		// what only those who do may read; true for every other principal
+		"secondStep": func() bool { return authz.HasSecondStep(context.Background(), p) },
 	}}
 }
 

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 	"github.com/gin-gonic/gin"
@@ -265,7 +265,7 @@ func (l link) goesOn(f soldFile, who string, now time.Time) bool {
 // visitorOf is a word that is the same for a visitor of one link and tells
 // nothing about them.
 func visitorOf(c *gin.Context, token string) string {
-	sum := sha256.Sum256([]byte(token + " " + gtmbook.ClientKey(c)))
+	sum := sha256.Sum256([]byte(token + " " + calendarbook.ClientKey(c)))
 	return base64.RawURLEncoding.EncodeToString(sum[:9])
 }
 

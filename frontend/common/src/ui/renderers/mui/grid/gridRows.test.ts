@@ -60,10 +60,42 @@ test('own edits coming back keep what is typed since, and bring the amounts', ()
   const first: GridRow[] = [{ id: 'a', quantity: '2', rate: '10' }]
   const own: GridRow[] = [{ id: 'a', quantity: '23', rate: '10' }]
   const back = arrive(own, [{ id: 'a', quantity: '2', rate: '10', amount: '20.00' }], cols, [keyOf(first, cols)])
-  assert.deepEqual(back, { rows: [{ id: 'a', quantity: '23', rate: '10', amount: '20.00' }], echo: true })
+  assert.deepEqual([back.rows, back.echo], [[{ id: 'a', quantity: '23', rate: '10', amount: '20.00' }], true])
   // rows nobody here sent are the page's own change
   const other: GridRow[] = [{ id: 'z', quantity: '9' }]
-  assert.deepEqual(arrive(own, other, cols, [keyOf(first, cols)]), { rows: other, echo: false })
+  assert.deepEqual(arrive(own, other, cols, [keyOf(first, cols)]), { rows: other, echo: false, sent: other })
+})
+
+test("the page's own change never takes what is typed since", () => {
+  const a = (rate: string, more = {}): GridRow => ({ id: 'a', description: 'Rent', rate, ...more })
+  const known = (page: GridRow[], sent: GridRow[], waiting = false) => ({ page, sent, waiting })
+  // 150 is kept as 150.00 while the next row is typed in, which the page has as it was added
+  const b: GridRow = { id: 'b', description: '' }
+  const typing: GridRow = { id: 'b', description: 'Car in' }
+  let got = arrive([a('150'), typing], [a('150.00'), b], cols, [], known([a('150'), b], [a('150'), b]))
+  assert.deepEqual(got.rows, [a('150.00'), typing])
+  assert.deepEqual(got.sent, [a('150.00'), b])
+  // or does not have at all yet
+  got = arrive([a('150'), typing], [a('150.00')], cols, [], known([a('150')], [a('150'), b], true))
+  assert.deepEqual(got.rows, [a('150.00'), typing])
+  // a row sent long ago that the page left out is gone, and so is one it removed
+  assert.deepEqual(arrive([a('150'), b], [a('150.00')], cols, [], known([a('150')], [a('150'), b])).rows, [a('150.00')])
+  assert.deepEqual(arrive([a('150'), b], [a('150.00')], cols, [], known([a('150'), b], [a('150'), b], true)).rows, [a('150.00')])
+  // one removed here stays removed, and another person's comes in where it is
+  const c: GridRow = { id: 'c', description: 'Phone' }
+  got = arrive([a('150')], [c, a('150'), b], cols, [], known([a('150'), b], [a('150'), b]))
+  assert.deepEqual(got.rows.map((r) => r.id), ['c', 'a'])
+  // the first the page shows of a row is its answer, but for cells it lacks
+  got = arrive([a('150'), typing], [a('150.00', { description: '' }), typing], cols, [], known([typing], [a('150'), typing], true))
+  assert.deepEqual(got.rows, [a('150.00'), typing])
+  // somebody else's change of another cell, before the page has this one's
+  got = arrive([a('160')], [a('150', { description: 'Rent, flat' })], cols, [], known([a('150')], [a('160')], true))
+  assert.deepEqual(got.rows, [a('160', { description: 'Rent, flat' })])
+  // the page's answer to what was sent wins: an amount it cut
+  assert.deepEqual(arrive([a('900')], [a('500')], cols, [], known([a('150')], [a('900')], true)).rows, [a('500')])
+  // rows moved here keep their places until the page has them
+  got = arrive([c, a('150')], [a('150.00'), c], cols, [], known([a('150'), c], [c, a('150')], true))
+  assert.deepEqual(got.rows.map((r) => r.id), ['c', 'a'])
 })
 
 test('what is sent leaves the worked out cells to the page', () => {

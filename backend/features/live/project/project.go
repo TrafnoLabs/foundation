@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -42,6 +43,7 @@ type Projections struct {
 	running  map[string]jetstream.ConsumeContext
 	noted    sync.Map // resolved projectors written down (NoteResolved)
 	settled  sync.Map // "<tenant>/<resolved id>" a read waited for once (SettleOnce)
+	upTo     sync.Map // "<tenant>/<resolved id>" → *atomic.Uint64, how far Settle last saw it folded
 	ctx      context.Context
 	cancel   context.CancelFunc
 	stopping bool
@@ -592,7 +594,9 @@ func (p *Projections) fold(pr live.Projector, kv jetstream.KeyValue, msg jetstre
 	case len(writes) > 1:
 		var js jetstream.JetStream
 		if js, err = p.JetStreamFor(ctx, e.TenantID); err == nil {
-			err = writeBatch(ctx, js.Conn(), kv.Bucket(), writes)
+			if err = writeBatch(ctx, js.Conn(), kv.Bucket(), writes); errors.Is(err, jetstream.ErrKeyExists) && overPurged(ctx, js, kv.Bucket(), writes) {
+				err = writeBatch(ctx, js.Conn(), kv.Bucket(), writes)
+			}
 		}
 	}
 	if err != nil {
@@ -637,6 +641,9 @@ func (p *Projections) batchFrom(ctx context.Context, pr live.Projector, e live.E
 	events := []live.Event{e}
 	for seq := e.Seq + 1; seq <= last; seq++ {
 		m, err := stream.GetMsg(ctx, seq)
+		if errors.Is(err, jetstream.ErrMsgNotFound) {
+			continue // erased for good (EraseDeleted, forge 83b-1)
+		}
 		if err != nil {
 			return nil, log.Wrap(err)
 		}
@@ -768,6 +775,7 @@ func (p *Projections) Settle(ctx context.Context, tenant uint64, projector strin
 			return log.Wrap(err)
 		}
 		if ci.AckFloor.Stream >= last {
+			p.foldedTo(tenant, pr.ID, last)
 			return nil
 		}
 		// Nothing pending below the last event: the rest is not this
@@ -775,6 +783,7 @@ func (p *Projections) Settle(ctx context.Context, tenant uint64, projector strin
 		// the stream holds it, so it must say so twice.
 		wait := 20 * time.Millisecond
 		if now := ci.NumPending == 0 && ci.NumAckPending == 0; now && idle {
+			p.foldedTo(tenant, pr.ID, last)
 			return nil
 		} else if idle = now; now {
 			wait = 5 * time.Millisecond
@@ -783,6 +792,22 @@ func (p *Projections) Settle(ctx context.Context, tenant uint64, projector strin
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(wait):
+		}
+	}
+}
+
+// foldedTo notes that a projector has folded its stream up to seq, and
+// gives the furthest noted.
+func (p *Projections) foldedTo(tenant uint64, projector string, seq uint64) uint64 {
+	v, _ := p.upTo.LoadOrStore(strconv.FormatUint(tenant, 10)+"/"+projector, new(atomic.Uint64))
+	at := v.(*atomic.Uint64)
+	for {
+		was := at.Load()
+		if was >= seq {
+			return was
+		}
+		if at.CompareAndSwap(was, seq) {
+			return seq
 		}
 	}
 }
@@ -914,12 +939,20 @@ func (p *Projections) get(ctx context.Context, tenant uint64, projector, key str
 	return v, ok, nil
 }
 
+// erasedAfter is how long WaitFor waits for a target that is not there
+// before it asks whether it was erased.
+const erasedAfter = 100 * time.Millisecond
+
 // WaitFor waits until the projected value reflects seq, or timeout, and
 // returns it as it is then.
 func (p *Projections) WaitFor(ctx context.Context, tenant uint64, projector, key string, seq uint64, timeout time.Duration) (live.Projected, error) {
+	folded := uint64(0) // read before the value: what the projection held then
+	if pr, err := p.resolve(ctx, tenant, projector); err == nil {
+		folded = p.foldedTo(tenant, pr.ID, 0)
+	}
 	v, _, err := p.get(ctx, tenant, projector, key)
-	if err != nil || v.Seq >= seq {
-		return v, err
+	if err != nil || v.Seq >= seq || v.Seq == 0 && folded >= seq {
+		return v, err // the last: erased since (EraseDeleted), with nothing to wait for
 	}
 	kv, _ := p.Bucket(ctx, tenant, projector)
 	ctx, cancel := context.WithTimeout(ctx, timeout)
@@ -933,10 +966,28 @@ func (p *Projections) WaitFor(ctx context.Context, tenant uint64, projector, key
 	if v, _, err = p.get(ctx, tenant, projector, key); err != nil || v.Seq >= seq {
 		return v, err
 	}
+	settled := false
 	waiting := time.Now()
 	defer func() { metrics.Note(ctx, metrics.KindWait, "projection "+projector, waiting, "ok") }()
 	for {
-		c, ok := l.next(ctx)
+		until, stop := ctx, func() {}
+		if v.Seq == 0 && !settled {
+			until, stop = context.WithTimeout(ctx, erasedAfter)
+		}
+		c, ok := l.next(until)
+		stop()
+		if !ok && until != ctx && ctx.Err() == nil {
+			// A target erased since (EraseDeleted) never reaches seq: with
+			// nothing there although its events were folded, there is
+			// nothing to wait for
+			settled = true
+			if p.Settle(ctx, tenant, projector) == nil {
+				if now, _, err := p.get(ctx, tenant, projector, key); err != nil || now.Seq == 0 || now.Seq >= seq {
+					return now, err
+				}
+			}
+			continue
+		}
 		if !ok {
 			return v, nil
 		}

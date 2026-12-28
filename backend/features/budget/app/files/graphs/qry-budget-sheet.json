@@ -1,0 +1,214 @@
+{
+  "id": "qry-budget-sheet",
+  "name": "sheet",
+  "description": "Whether a budget has its own spreadsheet (forge 83a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "query": "sheet",
+    "title": "A budget's spreadsheet",
+    "description": "Whether a budget has its own spreadsheet: {id (of its budgetSheet record, empty when it has none yet), changes (whether the caller may change it)}, or null when there is no such budget for the caller. params {plan}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget's id"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.plan ?? \"\") == \"\" ? \"none\" : string(params.plan)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 1, fields: [\"plan\"]}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "p == nil || p.trashedAt != nil ? nil : {id: len(l ?? []) \u003e 0 ? string(l[0]._id) : \"\", changes: me in (p.changers ?? [])}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

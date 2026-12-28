@@ -22,7 +22,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -107,11 +107,11 @@ func serve(c *gin.Context, d Deps) {
 		js, err := d.JetStream(ctx, tenant)
 		if err == nil {
 			var kv jetstream.KeyValue
-			kv, err = gtmbook.RateBucket(ctx, js, fmt.Sprintf("wf_hook_rate_%d", tenant), "workflow webhooks' rate limits (forge 50a-3)")
+			kv, err = calendarbook.RateBucket(ctx, js, fmt.Sprintf("wf_hook_rate_%d", tenant), "workflow webhooks' rate limits (forge 50a-3)")
 			if err == nil {
 				var allowed bool
 				var wait time.Duration
-				allowed, wait, err = gtmbook.Take(ctx, kv, id, 5, 50, now())
+				allowed, wait, err = calendarbook.Take(ctx, kv, id, 5, 50, now())
 				if err == nil && !allowed {
 					c.Header("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
 					c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many calls; try again later"})

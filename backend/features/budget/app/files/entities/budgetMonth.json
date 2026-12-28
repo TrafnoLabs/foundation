@@ -105,7 +105,8 @@
     "commands": [
       "budget.month.set",
       "budget.line.remove",
-      "budget.reach.apply"
+      "budget.reach.apply",
+      "budget.sheet.plan"
     ]
   },
   "titleField": "note"

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 	"github.com/gin-gonic/gin"
 )
@@ -154,7 +154,7 @@ func TestMoves(t *testing.T) {
 		t.Errorf("half of 3.33 is %s", got.FloatString(4))
 	}
 	for _, z := range zones {
-		if gtmbook.Zone(z.Href) == nil {
+		if calendarbook.Zone(z.Href) == nil {
 			t.Errorf("there is no zone %s", z.Href)
 		}
 	}

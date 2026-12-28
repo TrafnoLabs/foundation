@@ -294,7 +294,7 @@ export class LinkedTables {
     const c = t?.columns.get(at.col)
     if (!t || !c || t.state !== 'ready') return undefined
     if (at.row === laneId(t.x, head)) return { b: true, ...(['number', 'date'].includes(this.typeOf(c) ?? '') ? { al: 'right' as const } : {}) }
-    return { ...(c.format ? { n: c.format } : {}), ...(t.rows.get(at.row)?.kind === 'total' ? { b: true as const } : {}) }
+    return { ...(c.format ? { n: c.format } : c.type === 'date' ? { n: 'yyyy-mm-dd' } : {}), ...(t.rows.get(at.row)?.kind === 'total' ? { b: true as const } : {}) }
   }
 
   state(at: CellId): LentState | undefined {

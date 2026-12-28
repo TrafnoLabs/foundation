@@ -63,8 +63,10 @@ func TestFindAndCite(t *testing.T) {
 	kbtools.Contribute(reg, func() kbtools.Deps {
 		return kbtools.Deps{Root: d.base, Retrieval: retrievaltest.Service(reg, nil)}
 	})
-	indeximpl.CreateService(indeximpl.WithRoot(d.base), indeximpl.WithEmbedder(letters{}), indeximpl.WithStore(store),
+	ctx, cancel := context.WithCancel(context.Background())
+	_, wait := indeximpl.New(ctx, indeximpl.WithRoot(d.base), indeximpl.WithEmbedder(letters{}), indeximpl.WithStore(store),
 		indeximpl.WithFileEvents(d.bus), indeximpl.WithDebounce(20*time.Millisecond))
+	t.Cleanup(func() { cancel(); wait() }) // before the files are removed
 	d.start(parseimpl.New())
 
 	search := func(query string) []retrieval.Scored {

@@ -47,6 +47,8 @@ export interface FieldInputProps {
   onChange(value: unknown): void
   // Text-like inputs call it when the user leaves them or presses Enter
   onCommit?(): void
+  /** Show the choices of a field with one at once, as a table's cell does; closing them commits */
+  open?: boolean
   label?: string
   problem?: string
   disabled?: boolean
@@ -338,6 +340,7 @@ export function FieldInput(props: FieldInputProps) {
         <FormControl size="small" fullWidth error={!!problem} disabled={disabled}>
           <InputLabel id={id}>{label}</InputLabel>
           <Select labelId={id} label={label} multiple={many} value={many ? ((value as string[]) ?? []) : str(value)}
+            defaultOpen={!many && props.open} onClose={!many && props.open ? onCommit : undefined}
             onChange={(e) => onChange(many ? e.target.value : e.target.value || null)}>
             {!many && <MenuItem value=""><em>None</em></MenuItem>}
             {(field.options ?? []).map((o) => <MenuItem key={o.id} value={o.id}>{o.name}</MenuItem>)}

@@ -1,0 +1,1009 @@
+{
+  "id": "cmd-calendar-booking-make",
+  "name": "calendar.booking.make",
+  "description": "Books a time on a person's booking link (forge 28n-2) at the target id: checks the link takes bookings, the time (Check booking time: on the half hour, after the notice, inside the days ahead; the owner needs no notice), a name, an address, a number when they meet by phone, and the answers required. Refuses with slot_taken when the time is claimed or held in Booking slots, or busy on one of the owner's calendars, with the link's gaps. Makes the booking and the claims in one commit, so of two visitors only one gets a time. Whether it is inside the hours is checked by whoever offers the times.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:calendar",
+  "spec": {
+    "command": "booking.make",
+    "title": "Book a time with somebody",
+    "description": "Books a time on a booking link; the target is the new booking's id. By the app for a visitor, with the secret of their own link, or by the link's owner for somebody. Refused with slot_taken when the time is no longer free.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "The booking link's id"
+        },
+        "start": {
+          "type": "string",
+          "description": "When, an RFC 3339 instant on the half hour"
+        },
+        "name": {
+          "type": "string",
+          "description": "The visitor's name"
+        },
+        "email": {
+          "type": "string",
+          "description": "The visitor's address"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Their number, when they meet by phone"
+        },
+        "zone": {
+          "type": "string",
+          "description": "Their IANA time zone"
+        },
+        "answers": {
+          "type": "object",
+          "description": "{questionId: answer}"
+        },
+        "secret": {
+          "type": "string",
+          "description": "The secret of the visitor's own link"
+        },
+        "manageUrl": {
+          "type": "string",
+          "description": "That link (https)"
+        },
+        "heldFor": {
+          "type": "string",
+          "description": "Of a time sold in the shop: what its hold (calendar.slot.hold) is for"
+        },
+        "order": {
+          "type": "string",
+          "description": "Of a time sold in the shop: its order"
+        },
+        "line": {
+          "type": "number",
+          "description": "and which thing of it"
+        }
+      },
+      "required": [
+        "page",
+        "start",
+        "name",
+        "email"
+      ]
+    },
+    "area": "rec",
+    "targetType": "calBooking",
+    "projection": "records.record",
+    "action": "entity:calBooking.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.page ?? \"\") == \"\" ? \"none\" : string(args.page)"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The booking link",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "mins",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.minutes ?? 30)"
+      }
+    },
+    {
+      "id": "person",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.owner ?? \"\") == \"\" ? \"none\" : string(p.owner)"
+      }
+    },
+    {
+      "id": "startAt",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.start ?? \"\")"
+      }
+    },
+    {
+      "id": "pre",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.before ?? 0)"
+      }
+    },
+    {
+      "id": "post",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(p?.after ?? 0)"
+      }
+    },
+    {
+      "id": "notice",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "kind == \"app\" \u0026\u0026 string(args?.heldFor ?? \"\") == \"\" ? float(p?.noticeHours ?? 4) : 0.0"
+      }
+    },
+    {
+      "id": "far",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "kind == \"app\" \u0026\u0026 string(args?.heldFor ?? \"\") == \"\" ? float(p?.daysAhead ?? 21) : 0.0"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "time.bookingTime",
+      "title": "The time asked for",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "when",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(b), [[\"person\", person]]))"
+      }
+    },
+    {
+      "id": "slotsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"person\", op: \"eq\", value: when.person}, {field: \"start\", op: \"lt\", value: when.to}, {field: \"end\", op: \"gt\", value: when.from}]}, limit: 200}"
+      }
+    },
+    {
+      "id": "slots",
+      "type": "records.query",
+      "title": "Who has claimed it",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    },
+    {
+      "id": "calsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: when.person}, limit: 100}"
+      }
+    },
+    {
+      "id": "cals",
+      "type": "records.query",
+      "title": "The owner's calendars",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "occQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(records ?? [], string(#.kind ?? \"calendar\") != \"planner\"), string(#._id));\n{filter: {\"and\": [{field: \"calendar\", op: \"in\", value: len(ids) \u003e 0 ? ids : [\"none\"]}, {field: \"start\", op: \"lt\", value: when.to}, {field: \"end\", op: \"gt\", value: when.from}]}, limit: 100}"
+      }
+    },
+    {
+      "id": "occ",
+      "type": "records.query",
+      "title": "Their events then",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "calOccurrence"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "Whether it can be, and what is made",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let em = lower(trim(string(args?.email ?? \"\"))); let nm = trim(string(args?.name ?? \"\")); let ph = trim(string(args?.phone ?? \"\")); let given = args?.answers ?? {};\nlet hf = kind == \"app\" ? string(args?.heldFor ?? \"\") : \"\"; let kept = hf != \"\" \u0026\u0026 len(when.claims) \u003e 0 \u0026\u0026 all(when.claims, { let c = #; any(slots ?? [], string(#._id) == c.id \u0026\u0026 string(#.booking ?? \"\") == \"\" \u0026\u0026 string(#.heldFor ?? \"\") == hf) });\nlet qs = page?.questions ?? []; let missing = filter(qs, #?.required == true \u0026\u0026 trim(string(given[string(#?.id ?? \"\")] ?? \"\")) == \"\");\n{problem: state != nil ? \"there is already a booking \" + target : page == nil ? \"there is no booking link \" + string(args?.page ?? \"\") : kind != \"app\" \u0026\u0026 string(page.owner) != string(me) ? \"only its owner books on a booking link for somebody\"\n   : string(page.status ?? \"\") == \"closed\" || hf == \"\" \u0026\u0026 string(page.status ?? \"active\") != \"active\" ? \"this link takes no bookings right now\" : kind == \"app\" \u0026\u0026 hf == \"\" \u0026\u0026 page.forShop == true ? \"these times are sold in the shop: book one there\" : kind == \"app\" \u0026\u0026 len(string(args?.secret ?? \"\")) \u003c 20 ? \"a visitor's booking needs its secret\" : !when.ok ? when.problem\n   : nm == \"\" ? \"give your name\" : !(em matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"give a valid email address\" : hf == \"\" \u0026\u0026 string(page.where ?? \"\") == \"phone\" \u0026\u0026 len(ph) \u003c 5 ? \"give a phone number to call\" : kind == \"app\" \u0026\u0026 hf == \"\" \u0026\u0026 len(missing) \u003e 0 ? \"answer: \" + string(missing[0]?.label ?? \"\") : \"\",\n taken: any(slots ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != target : string(#.until ?? \"\") \u003e when.now \u0026\u0026 (hf == \"\" || string(#.heldFor ?? \"\") != hf)) || !kept \u0026\u0026 len(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 string(#.event ?? \"\") != \"cb-\" + target)) \u003e 0,\n booking: fromPairs(filter([[\"page\", string(args?.page ?? \"\")], [\"owner\", when.person], [\"name\", nm], [\"email\", em], [\"phone\", ph], [\"zone\", string(args?.zone ?? \"\")], [\"start\", when.start], [\"end\", when.end], [\"status\", \"booked\"], [\"moves\", 0],\n   [\"answers\", map(filter(qs, trim(string(given[string(#?.id ?? \"\")] ?? \"\")) != \"\"), ({question: string(#.label), answer: trim(string(given[string(#.id)]))}))],\n   [\"secret\", string(args?.secret ?? \"\")], [\"manageUrl\", string(args?.manageUrl ?? \"\") matches \"^https?://[^\\\\s]+$\" ? string(args.manageUrl) : \"\"], [\"order\", hf == \"\" ? \"\" : string(args?.order ?? \"\")], [\"line\", hf == \"\" || args?.line == nil ? \"\" : int(args.line)], [\"changedBy\", kind == \"app\" ? \"visitor\" : \"owner\"]], type(#[1]) != \"string\" || #[1] != \"\")),\n claims: map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, of: \"calBooking\", person: when.person, start: c.start, end: c.end};\n   was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} })}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 4420,
+        "y": 0
+      }
+    },
+    {
+      "id": "isTaken",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.taken"
+      }
+    },
+    {
+      "id": "takenIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 200
+      }
+    },
+    {
+      "id": "goneWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"that time was just taken: choose another\""
+      }
+    },
+    {
+      "id": "gone",
+      "type": "live.reject",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "code": "slot_taken",
+        "fix": "Choose another time"
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.booking"
+      }
+    },
+    {
+      "id": "claimList",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.claims"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "The booking",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "claim",
+      "type": "records.writeMany",
+      "title": "The claimed time",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingSlot"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mins",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "person",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "startAt",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pre",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "post",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "far",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "far",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "far",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "startAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "mins",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "minutes"
+      }
+    },
+    {
+      "from": {
+        "node": "pre",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "notice",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "noticeHours"
+      }
+    },
+    {
+      "from": {
+        "node": "far",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "daysAhead"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "booking"
+      },
+      "to": {
+        "node": "when",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "value"
+      },
+      "to": {
+        "node": "when",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "slotsQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "slotsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "slots",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calsQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "calsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "records"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "occQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occ",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "slots",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "occ",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "occ"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTaken",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "isTaken",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takenIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "takenIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "takenIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claimList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "takenIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "claimList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "writes"
+      }
+    }
+  ]
+}
