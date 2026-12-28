@@ -166,3 +166,11 @@ Built 2026-12-28. A model reads a sheet's cells with the formulas behind them, a
 
 ### Not built
 A record's `sheet` field in these tools (Volume files only); making a new sheet, a chart or a format alone from the chat; proposals in a file taken out as Excel or .csv. What is typed in an open sheet is read once it is saved, a second or so later.
+
+## Changed in forge 83c-1: the first application's tables
+
+- **A gesture's command has a target of its own**, a new record id: an application's command must have one. Its params, not its target, say what the table is of.
+- A column of type `date` without a format is shown as `2027-01-31`.
+- **Refusals from a command graph reach their cells** through *Reject*'s **Problems** ([Live.md](Live.md)).
+- **Compare `seen` with records read by id**, with *Get records* ([Records.md](Records.md)), never with a query's: a query may not have what somebody else typed a moment before, and the later of two people would be told nothing, or something that means nothing to them.
+- Budget is the first application with tables ([Budget.md](Budget.md)); start from its `wiring/budget.go`, `budget/sheet` and the graphs `cmd-budget-sheet-plan` and `qry-budget-sheetPlan`.

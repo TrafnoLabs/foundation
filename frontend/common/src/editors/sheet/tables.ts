@@ -29,7 +29,7 @@ export function liveTables(tenant?: string): TableHost {
         (e) => (e.status === 403 ? failed(e.message, true) : failed('This table could not be read', false))),
     send: async (kind, params, write) => {
       try {
-        await live.command(kind.command!, '', { ...params, ...write }, { tenant })
+        await live.command(kind.command!, newRecordId(), { ...params, ...write }, { tenant })
       } catch (e) {
         if (e instanceof CommandRejected) throw new TableRefused(e.message, e.problems)
         const status = (e as Partial<ServiceError>).status

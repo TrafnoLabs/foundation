@@ -184,9 +184,15 @@ func registration(args features.ServiceArgs, cd connections.Deps, p connectors.O
 // single-use state, and the provider's authorize URL to open.
 func Start(args features.ServiceArgs, d Deps, id, returnTo string) (string, error) {
 	cd := d.Connections()
-	s, err := lookup(args, cd, id)
+	linked, isLink, err := linkOf(args, cd, id) // on a page of the service (forge 83b-1)
 	if err != nil {
 		return "", err
+	}
+	var s signInOf
+	if !isLink {
+		if s, err = lookup(args, cd, id); err != nil {
+			return "", err
+		}
 	}
 	if args.Principal.Kind != features.PrincipalUser {
 		return "", log.Code("oauth_person_only").Errorf("only a person signs in")
@@ -194,6 +200,9 @@ func Start(args features.ServiceArgs, d Deps, id, returnTo string) (string, erro
 	// Before the browser leaves for the provider (forge 88l-4)
 	if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil {
 		return "", err
+	}
+	if isLink {
+		return d.startLink(args, cd, linked, returnTo)
 	}
 	return d.begin(args, cd, s, state{Connection: id, Tenant: args.Principal.TenantID, User: args.Principal.UserID}, returnTo, stateKey())
 }
@@ -315,6 +324,9 @@ type Done struct {
 // the principal's own, trades the code for tokens and keeps them on the
 // connection. providerError is the provider's error parameter, if any.
 func Finish(args features.ServiceArgs, d Deps, key, code, providerError string) (Done, error) {
+	if strings.HasPrefix(key, LinkPrefix) {
+		return finishLink(args, d, key)
+	}
 	return finish(args, d, key, code, providerError, "")
 }
 

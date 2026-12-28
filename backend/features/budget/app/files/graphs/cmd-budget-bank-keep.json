@@ -1,0 +1,710 @@
+{
+  "id": "cmd-budget-bank-keep",
+  "name": "budget.bank.keep",
+  "description": "Keeps one page of what a connected bank gave (forge 83b-1), with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "bank.keep",
+    "title": "Keep what a bank gave",
+    "description": "Only the app sends it, while it reads a bank.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "was": {
+          "type": "string",
+          "description": "How far the bank had been read when the page was asked for"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "How far it is read with this page"
+        },
+        "page": {
+          "type": "object",
+          "description": "What transactions.sync gave: {added, changed, removed}"
+        },
+        "accounts": {
+          "type": "array",
+          "description": "What accounts.list gave",
+          "items": {
+            "type": "object",
+            "description": "A line"
+          }
+        },
+        "name": {
+          "type": "string",
+          "description": "The bank's name"
+        },
+        "more": {
+          "type": "boolean",
+          "description": "Whether another page follows"
+        },
+        "fetching": {
+          "type": "boolean",
+          "description": "Whether the bank is still sending what came before"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "budgetBank",
+    "projection": "records.record",
+    "action": "entity:budgetBank.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.plan ?? \"none\")"
+      }
+    },
+    {
+      "id": "budget",
+      "type": "records.get",
+      "title": "Its budget",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "page",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "args?.page ?? {}"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "budget.bankAsked",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "accQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {bank: id}, limit: 200}"
+      }
+    },
+    {
+      "id": "accs",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"bank\", op: \"eq\", value: id}, {field: \"outsideId\", op: \"in\", value: len(ids ?? []) == 0 ? [\"-\"] : ids}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "args?.accounts ?? []"
+      }
+    },
+    {
+      "id": "fold",
+      "type": "budget.bankPage",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the app does this\" : state == nil || state.removing == true || p == nil || p.trashedAt != nil ? \"the bank is not read any more\" : string(state.cursor ?? \"\") != string(args?.was ?? \"\") ? \"the bank was read further meanwhile\" : string(wrong ?? \"\")"
+      }
+    },
+    {
+      "id": "accW",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(ws ?? [], #.values == nil ? # : ({id: #.id, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"bank\", string(bank?._id ?? \"\")], [\"owner\", bank?.owner]], toPairs(#.values)))}))"
+      }
+    },
+    {
+      "id": "accWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "lineW",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(ws ?? [], #.values == nil ? # : ({id: #.id, values: fromPairs(concat([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach], [\"bank\", string(bank?._id ?? \"\")]], toPairs(#.values)))}))"
+      }
+    },
+    {
+      "id": "lineWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"cursor\", string(args?.cursor ?? \"\") == \"\" ? nil : args.cursor], [\"fetching\", args?.fetching == true]], string(args?.name ?? \"\") == \"\" ? [] : [[\"name\", args.name]], args?.more == true ? [] : [[\"state\", \"ok\"], [\"problem\", nil], [\"readAt\", time]]))"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "budget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "page",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "accQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "ids"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "given",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "accounts"
+      }
+    },
+    {
+      "from": {
+        "node": "accs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "keptAccounts"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fold",
+        "pin": "keptLines"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "accounts"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "ws"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "accW",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "fold",
+        "pin": "lines"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "ws"
+      }
+    },
+    {
+      "from": {
+        "node": "budget",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "lineW",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "accWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "accW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "accWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lineWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lineW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "lineWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

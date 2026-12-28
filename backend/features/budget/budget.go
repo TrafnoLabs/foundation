@@ -29,6 +29,9 @@ type Plan struct {
 	Paychecks  []Paycheck `json:"paychecks"`
 	Lines      []Line     `json:"lines"`
 	Months     []Month    `json:"months"`
+	// Actual is what the budget's banks gave (forge 83b-2): what is in the
+	// account is then theirs, and Opening is not used.
+	Actual *Actual `json:"actual"`
 }
 
 // The kinds of income.
@@ -129,6 +132,8 @@ type Payday struct {
 	Note       string `json:"note,omitempty"` // of whoever typed it over
 	DaysOff    int    `json:"daysOff"`
 	Working    string `json:"working"`
+	Came       string `json:"came,omitempty"` // what arrived, once it is known (forge 83b-2)
+	CameDay    string `json:"cameDay,omitempty"`
 	cents      int64
 	usual      int64
 	day        time.Time
@@ -159,7 +164,11 @@ type LineMonth struct {
 	Usual   string `json:"usual"`
 	Changed bool   `json:"changed"`
 	Note    string `json:"note,omitempty"`
-	cents   int64
+	// Whole and WholeUsual are of the whole month, also where the plan
+	// begins or ends in it (forge 83c-1).
+	Whole      string `json:"-"`
+	WholeUsual string `json:"-"`
+	cents      int64
 }
 
 // IncomeMonth is what one source brings in one month.
@@ -178,13 +187,14 @@ type MonthSum struct {
 	Out     string        `json:"out"` // bills and spending
 	Saved   string        `json:"saved"`
 	Left    string        `json:"left"`
+	Moved   string        `json:"moved,omitempty"` // in and out that is neither, from the bank
 	Closing string        `json:"closing"`
 	Low     string        `json:"low"` // the least on any day of it
 	LowDay  string        `json:"lowDay"`
 	Incomes []IncomeMonth `json:"incomes"`
 	Lines   []LineMonth   `json:"lines"`
 
-	opening, in, out, saved, closing, low int64
+	opening, in, out, saved, moved, closing, low int64
 }
 
 // Low is the lowest day, and what brings the balance there.
@@ -222,7 +232,15 @@ type Forecast struct {
 	Out      string     `json:"out"`
 	Saved    string     `json:"saved"`
 	Closing  string     `json:"closing"`
+	// With a bank connected (forge 83b-2): the last day that is the bank's,
+	// what was in the account at its end, and the days before it.
+	AsOf    string `json:"asOf,omitempty"`
+	Balance string `json:"balance,omitempty"`
+	Past    []Day  `json:"past,omitempty"`
 }
+
+// pastDays is how many days gone by a forecast shows.
+const pastDays = 60
 
 // MaxDays is the longest forecast.
 const MaxDays = 3 * 366
@@ -285,8 +303,23 @@ func Make(p Plan, first, last string) (Forecast, error) {
 	if err != nil {
 		return Forecast{}, fmt.Errorf("what is in the account: %w", err)
 	}
+	b, err := m.books()
+	if err != nil {
+		return Forecast{}, err
+	}
 	start := from // the first day that moves the balance
-	if p.OpeningDay != "" {
+	if b != nil {
+		if next := b.asOf.AddDate(0, 0, 1); next.Before(start) {
+			start = next
+		}
+		if days(start, to) > MaxDays {
+			return Forecast{}, ErrRange
+		}
+		opening = b.balance
+		if start.Before(b.asOf.AddDate(0, 0, 1)) {
+			opening = b.ends(start.AddDate(0, 0, -1))[0]
+		}
+	} else if p.OpeningDay != "" {
 		open, err := ParseDay(p.OpeningDay)
 		if err != nil {
 			return Forecast{}, err
@@ -310,7 +343,17 @@ func Make(p Plan, first, last string) (Forecast, error) {
 	at := func(d time.Time) int { return days(start, d) }
 	months, index := m.monthsOf(start, to)
 	var moves []Move
-	for _, pd := range pays {
+	for i, pd := range pays {
+		if b != nil {
+			if e := b.byRef[payRef(pd.ID)]; e != nil && len(e.lines) > 0 {
+				came, on := e.came()
+				pays[i].cents, pays[i].Came, pays[i].CameDay = came, m.text(came), on
+				continue // among the bank's lines
+			}
+			if e := b.byRef[payRef(pd.ID)]; !pd.day.After(b.asOf) || e != nil && e.offered {
+				continue // over, or it looks as if it came early
+			}
+		}
 		change[at(pd.day)] += pd.cents
 		moves = append(moves, Move{Day: pd.Day, Kind: "pay", ID: pd.ID, Name: pd.Name, cents: pd.cents})
 		months[index[pd.Day[:7]]].in += pd.cents
@@ -329,6 +372,9 @@ func Make(p Plan, first, last string) (Forecast, error) {
 	}
 	for _, l := range p.Lines {
 		if err := m.line(l, start, to, func(d time.Time, c int64, paid bool) {
+			if b != nil && b.has(l, d, paid) {
+				return
+			}
 			change[at(d)] -= c
 			if paid {
 				moves = append(moves, Move{Day: day(d), Kind: l.Kind, ID: l.ID, Name: l.Name, cents: -c})
@@ -342,6 +388,29 @@ func Make(p Plan, first, last string) (Forecast, error) {
 			months[index[month]].Lines = append(months[index[month]].Lines, lm)
 		}); err != nil {
 			return Forecast{}, fmt.Errorf("%s: %w", l.Name, err)
+		}
+	}
+	if b != nil {
+		if err := m.happened(b, start, to, func(d time.Time, part int, c int64, mv *Move) {
+			ms := &months[index[day(d)[:7]]]
+			switch part {
+			case partIn:
+				ms.in += c
+			case partOut:
+				ms.out += c
+				c = -c
+			case partSaved:
+				ms.saved += c
+				c = -c
+			default:
+				ms.moved += c
+			}
+			change[at(d)] += c
+			if mv != nil {
+				moves = append(moves, *mv)
+			}
+		}); err != nil {
+			return Forecast{}, err
 		}
 	}
 	slices.SortStableFunc(moves, func(a, b Move) int {
@@ -368,7 +437,7 @@ func Make(p Plan, first, last string) (Forecast, error) {
 		if i < shown {
 			continue
 		}
-		if lowAt < 0 || balance < low {
+		if ahead := b == nil || d.After(b.asOf) || !to.After(b.asOf); ahead && (lowAt < 0 || balance < low) {
 			low, lowAt = balance, i
 		}
 		f.Days = append(f.Days, Day{Day: day(d), Balance: m.text(balance), Change: m.text(c), cents: balance})
@@ -384,6 +453,9 @@ func Make(p Plan, first, last string) (Forecast, error) {
 			continue
 		}
 		ms.Opening, ms.In, ms.Out, ms.Saved = m.text(ms.opening), m.text(ms.in), m.text(ms.out), m.text(ms.saved)
+		if b != nil {
+			ms.Moved = m.text(ms.moved)
+		}
 		ms.Left, ms.Closing, ms.Low = m.text(ms.in-ms.out-ms.saved), m.text(ms.closing), m.text(ms.low)
 		in, out, saved = in+ms.in, out+ms.out, saved+ms.saved
 		f.Months = append(f.Months, ms)
@@ -398,6 +470,21 @@ func Make(p Plan, first, last string) (Forecast, error) {
 	for _, pd := range pays {
 		if pd.Day >= f.From {
 			f.Paydays = append(f.Paydays, pd)
+		}
+	}
+	if b != nil {
+		f.AsOf, f.Balance = day(b.asOf), m.text(b.balance)
+		first := b.asOf.AddDate(0, 0, 1-pastDays)
+		if first.Before(b.first) {
+			first = b.first
+		}
+		was := int64(0)
+		for i, c := range b.ends(first) {
+			d := Day{Day: day(first.AddDate(0, 0, i)), Balance: m.text(c), Change: m.text(c - was), cents: c}
+			if i == 0 {
+				d.Change = m.text(0)
+			}
+			f.Past, was = append(f.Past, d), c
 		}
 	}
 	f.DaysOff, f.OffCost, err = m.offCosts(f.From[:4]+"-01-01", day(to))
