@@ -103,6 +103,7 @@ var Allow = []Row{
 	{Package: "features/gtm/prefs", Owner: "gtm", Storage: "preference links' signing key (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/hold", Owner: "hold", Storage: "whether a restored deployment's work is held (services KV work_hold)", Imports: []string{jsImp}},
 	{Package: "features/identity/guest", Owner: "identity", Storage: "application DB; guests' codes, keys and rates (services KV)", Imports: []string{gormImp, jsImp}},
+	{Package: "features/identity/factors", Owner: "identity", Storage: "application DB: second steps and recovery codes", Imports: []string{gormImp}},
 	{Package: "features/identity/limits", Owner: "identity", Storage: "the sign-in limits' counts and familiar addresses (services KV)", Imports: []string{jsImp}},
 	{Package: "features/mailbulk/pace", Owner: "mailbulk", Storage: "daily caps and pace per connection (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/live/changes", Owner: "live", Storage: "previews of changes, 30 minutes (tenant KV change_previews_<tenant>)", Imports: []string{jsImp}},

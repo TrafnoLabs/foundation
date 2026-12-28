@@ -230,3 +230,62 @@ func TestProgramsNeverInRoot(t *testing.T) {
 		t.Errorf("their other tenant: %v", err)
 	}
 }
+
+// A program enters no tenant that its person may not for want of a second
+// step, and the first method ends those connected with the password alone
+// (forge 88l).
+func TestProgramsAndSecondStep(t *testing.T) {
+	ctx := context.Background()
+	p, s, now := testPrograms(t)
+	since := now.Add(-time.Hour)
+	if err := s.DB.Create(&[]Tenant{{ID: 1, Name: "Home"}, {ID: 2, Name: "Bank", SecondFactor: AsksMembers, SecondFactorSince: &since}}).Error; err != nil {
+		t.Fatal(err)
+	}
+	home, bank := connect(t, p, 1), connect(t, p, 2)
+	*now = since.AddDate(0, 0, NoticeDays()).Add(-time.Minute)
+	bank, err := p.Refresh(ctx, testClient, bank.Refresh, "")
+	if err != nil {
+		t.Fatalf("during the notice: %v", err)
+	}
+	*now = now.Add(2 * time.Minute)
+	if _, _, err := p.Verify(ctx, bank.Access, testResource); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("after the notice: %v", err)
+	}
+	if _, err := p.Refresh(ctx, testClient, bank.Refresh, ""); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("refreshed after the notice: %v", err)
+	}
+	if _, err := p.Access(ctx, home.Program, 2); !errors.Is(err, ErrTenantAsksProgram) {
+		t.Errorf("moved there from the other tenant: %v", err)
+	}
+	if _, err := p.Approve(ctx, ProgramGrant{UserID: 1, TenantID: 2}); !errors.Is(err, ErrTenantAsksProgram) {
+		t.Errorf("approved: %v", err)
+	}
+	home, err = p.Refresh(ctx, testClient, home.Refresh, "")
+	if err != nil {
+		t.Fatalf("the tenant that asks for nothing: %v", err)
+	}
+
+	// The first method, as identityservice puts it in use
+	before := now.UnixMilli()
+	*now = now.Add(time.Second)
+	if err := s.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&Factor{UserID: 1, Kind: FactorApp, ConfirmedAt: now}).Error; err != nil {
+			return err
+		}
+		return s.In(tx).SignOutEverywhere(tx, 1)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.Verify(ctx, home.Access, testResource); !errors.Is(err, ErrBadGrant) {
+		t.Errorf("a program connected with the password alone: %v", err)
+	}
+	if _, err := p.Approve(ctx, ProgramGrant{UserID: 1, TenantID: 1, Since: before}); !errors.Is(err, ErrTenantNotForPrograms) {
+		t.Errorf("approved by a session that had ended: %v", err)
+	}
+	if _, err := p.Approve(ctx, ProgramGrant{UserID: 1, TenantID: 1, Since: now.UnixMilli()}); err != nil {
+		t.Errorf("approved by the session begun then: %v", err)
+	}
+	if _, _, err := p.Verify(ctx, connect(t, p, 2).Access, testResource); err != nil {
+		t.Errorf("the tenant that asks, once they have it: %v", err)
+	}
+}

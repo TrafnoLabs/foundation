@@ -19,6 +19,9 @@ type Service interface {
 	// tenant database and its LanceDB directory for now.
 	Delete(args DeleteArgs) DeleteResponse
 	Members(args MembersArgs) MembersResponse
+	// SecondFactor reads whom the tenant asks for two-factor sign-in, and sets
+	// it for its Owner, who must have it themselves (forge 88l-6).
+	SecondFactor(args SecondFactorArgs) SecondFactorResponse
 	// AddMember adds a member, or makes a guest a member (forge 26j-4a:
 	// keeping their grants), with identity.DefaultMemberRole.
 	AddMember(args AddMemberArgs) AddMemberResponse
@@ -102,6 +105,22 @@ type MembersResponse struct {
 	Roles  map[uint64][]string  // the role names each member holds on the tenant
 	Guests map[uint64]bool      // the users who are guests there (forge 26j-4a)
 	Until  map[uint64]time.Time // the users who help there, and until when (forge 77b-4)
+}
+
+type SecondFactorArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	For      *string // identity.AsksNobody and so on; nil only reads
+}
+
+type SecondFactorResponse struct {
+	Common features.ServiceResponse
+	For    string
+	From   *time.Time // when signing in begins to ask
+	Owner  bool       // the caller may change it
+	// Without are those who sign in to the tenant without a second step, for
+	// its Owner.
+	Without []uint64
 }
 
 type AddMemberArgs struct {

@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -67,6 +68,11 @@ var ErrBadGrant = errors.New("identity: the program's grant is not valid")
 // and those that are not the person's.
 var ErrTenantNotForPrograms = errors.New("identity: programs cannot work in that tenant")
 
+// ErrTenantAsksProgram is a tenant that asks its people for two-factor
+// sign-in, which this one has not set up: a program enters no tenant that its
+// person may not (forge 88l-6). It is an ErrTenantNotForPrograms too.
+var ErrTenantAsksProgram = fmt.Errorf("%w: it asks for two-factor sign-in", ErrTenantNotForPrograms)
+
 // Programs keeps the connected programs, in the application database.
 type Programs struct {
 	DB     *gorm.DB
@@ -89,6 +95,8 @@ type ProgramGrant struct {
 	Changes          bool
 	Challenge        string
 	RedirectURI      string
+	// Since is when the approving session's token was made (Principal.Since).
+	Since int64
 }
 
 // ProgramTokens is what a program gets for a code or a refresh token.
@@ -99,30 +107,48 @@ type ProgramTokens struct {
 	Refresh string
 }
 
-// mayWork is the person, if a program may work as them in tenant.
-func (p Programs) mayWork(tx *gorm.DB, user, tenant uint64) (User, error) {
+// mayWork is the person, if a program may work as them in tenant. Call it
+// outside a transaction, as MustFor.
+func (p Programs) mayWork(ctx context.Context, user, tenant uint64) (User, error) {
 	if tenant == 0 || tenant == features.RootTenantID {
 		return User{}, ErrTenantNotForPrograms
 	}
-	u, err := usable(tx, user, tenant)
+	u, err := usable(p.DB.WithContext(ctx), user, tenant)
 	if errors.Is(err, ErrBadRefresh) {
 		return User{}, ErrTenantNotForPrograms
+	}
+	if err != nil {
+		return User{}, err
+	}
+	asks, err := Sessions{DB: p.DB, Now: p.Now}.MustFor(ctx, tenant, user)
+	if err == nil && asks {
+		err = ErrTenantAsksProgram
 	}
 	return u, err
 }
 
 // Approve keeps a connection and gives the code its program exchanges.
 func (p Programs) Approve(ctx context.Context, g ProgramGrant) (string, error) {
-	tx := p.DB.WithContext(ctx)
-	if _, err := p.mayWork(tx, g.UserID, g.TenantID); err != nil {
+	u, err := p.mayWork(ctx, g.UserID, g.TenantID)
+	if err != nil {
 		return "", err
 	}
 	code, hash, err := NewRefreshToken()
 	if err != nil {
 		return "", err
 	}
-	return code, tx.Create(&ConnectedProgram{UserID: g.UserID, TenantID: g.TenantID, Client: g.Client, Name: g.Name, Resource: g.Resource,
-		Changes: g.Changes, CodeHash: hash, CodeExpires: p.now().Add(ProgramCodeLifetime), Challenge: g.Challenge, RedirectURI: g.RedirectURI}).Error
+	return code, p.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Signing out everywhere ends the connections there are, so none may
+		// be made by a session it ended
+		if err := LockUser(tx, &u); err != nil {
+			return err
+		}
+		if EndedSince(u, features.Principal{Since: g.Since}) {
+			return ErrTenantNotForPrograms
+		}
+		return tx.Create(&ConnectedProgram{UserID: g.UserID, TenantID: g.TenantID, Client: g.Client, Name: g.Name, Resource: g.Resource,
+			Changes: g.Changes, CodeHash: hash, CodeExpires: p.now().Add(ProgramCodeLifetime), Challenge: g.Challenge, RedirectURI: g.RedirectURI}).Error
+	})
 }
 
 // Exchange gives a code's tokens, once. A code used again may have been
@@ -152,7 +178,7 @@ func (p Programs) Exchange(ctx context.Context, client, code, verifier, redirect
 		}
 		return ProgramTokens{}, ErrBadGrant
 	}
-	return p.issue(tx, row)
+	return p.issue(ctx, row)
 }
 
 // Refresh replaces a refresh token. One used again after the grace is taken
@@ -176,7 +202,7 @@ func (p Programs) Refresh(ctx context.Context, client, token, resource string) (
 	if err := tx.Model(&ConnectedProgramToken{}).Where("id = ? AND replaced_at IS NULL", t.ID).Update("replaced_at", now).Error; err != nil {
 		return ProgramTokens{}, err
 	}
-	return p.issue(tx, row)
+	return p.issue(ctx, row)
 }
 
 func (p Programs) byToken(tx *gorm.DB, token string) (ConnectedProgram, ConnectedProgramToken, error) {
@@ -198,8 +224,9 @@ func badGrant(err error) error {
 	return err
 }
 
-func (p Programs) issue(tx *gorm.DB, row ConnectedProgram) (ProgramTokens, error) {
-	if _, err := p.mayWork(tx, row.UserID, row.TenantID); err != nil {
+func (p Programs) issue(ctx context.Context, row ConnectedProgram) (ProgramTokens, error) {
+	tx := p.DB.WithContext(ctx)
+	if _, err := p.mayWork(ctx, row.UserID, row.TenantID); err != nil {
 		return ProgramTokens{}, badGrant(err)
 	}
 	access, expires, err := p.Signer.issueProgram(row, p.now())
@@ -256,7 +283,7 @@ func (p Programs) Verify(ctx context.Context, token, resource string) (Connected
 	if row.RevokedAt != nil || row.Resource != resource {
 		return row, time.Time{}, ErrBadGrant
 	}
-	if _, err := p.mayWork(tx, row.UserID, row.TenantID); err != nil {
+	if _, err := p.mayWork(ctx, row.UserID, row.TenantID); err != nil {
 		return row, time.Time{}, badGrant(err)
 	}
 	if now := p.now(); row.LastUsedAt == nil || now.Sub(*row.LastUsedAt) > time.Minute {
@@ -280,7 +307,7 @@ func (p Programs) Tenants(ctx context.Context, user uint64) ([]Tenant, error) {
 // connection's behalf, in one of the person's tenants. It is never given to
 // the program.
 func (p Programs) Access(ctx context.Context, row ConnectedProgram, tenant uint64) (string, error) {
-	u, err := p.mayWork(p.DB.WithContext(ctx), row.UserID, tenant)
+	u, err := p.mayWork(ctx, row.UserID, tenant)
 	if err != nil {
 		return "", err
 	}

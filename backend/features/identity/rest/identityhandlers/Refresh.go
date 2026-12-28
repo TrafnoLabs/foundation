@@ -16,5 +16,7 @@ func (ih *IdentityHandler) Refresh(c *gin.Context) {
 	} else {
 		clearSession(c)
 	}
-	c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
+	out := identitydto.SessionResponseFrom(resp.Common, resp.Session, nil)
+	out.LostUntil = resp.LostUntil
+	c.JSON(int(resp.Common.Code), out)
 }

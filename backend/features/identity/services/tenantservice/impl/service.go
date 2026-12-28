@@ -57,6 +57,8 @@ func (s *service) findUser(args features.ServiceArgs, id uint64) (identity.User,
 	return u, nil
 }
 
+var errAsks = errors.New("a tenant asks nobody, its administrators or its members")
+
 // invalid is a 400 invalid_tenant with err's text.
 func invalid(args features.ServiceArgs, err error) *features.ServiceResponse {
 	return args.Fail(http.StatusBadRequest, log.Code("invalid_tenant").Public(err.Error()).Wrap(err))

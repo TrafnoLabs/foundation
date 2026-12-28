@@ -146,3 +146,7 @@ Also: unit tests against an in-memory Vault (`secrets/vault/vaulttest`) for unse
 - The server listens before startup is done, answering 503 `server_starting`.
 - A degraded server recovers by itself when its token renews.
 - Settings' secret writes are logged but not in `SecretAudit`.
+
+## Changed in forge 88l-4: who may give one
+
+A person puts a secret into a `SecretStore`, the Secrets page or a setting only when their account has two-factor sign-in: call `identity.MayKeepSecrets` before anything is stored (`MultiTenant.md` › *Needed to keep passwords and keys*). Clearing one needs nothing.

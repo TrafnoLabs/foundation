@@ -27,6 +27,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -189,6 +190,10 @@ func Start(args features.ServiceArgs, d Deps, id, returnTo string) (string, erro
 	}
 	if args.Principal.Kind != features.PrincipalUser {
 		return "", log.Code("oauth_person_only").Errorf("only a person signs in")
+	}
+	// Before the browser leaves for the provider (forge 88l-4)
+	if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil {
+		return "", err
 	}
 	return d.begin(args, cd, s, state{Connection: id, Tenant: args.Principal.TenantID, User: args.Principal.UserID}, returnTo, stateKey())
 }

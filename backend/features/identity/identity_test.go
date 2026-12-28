@@ -37,7 +37,7 @@ func TestTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (features.Principal{Kind: features.PrincipalUser, UserID: 7, TenantID: 3}); p != want {
+	if want := (features.Principal{Kind: features.PrincipalUser, UserID: 7, TenantID: 3, Since: now.UnixMilli()}); p != want {
 		t.Errorf("principal = %+v, want %+v", p, want)
 	}
 	if _, err := NewSigner([]byte("another key, another key, abcdef")).Verify(token); err == nil || errors.Is(err, ErrExpired) {
@@ -73,7 +73,7 @@ func testSessions(t *testing.T) (Sessions, *time.Time, User) {
 func TestRotate(t *testing.T) {
 	ctx := context.Background()
 	s, now, u := testSessions(t)
-	first, err := s.Start(ctx, u, 2)
+	first, err := s.Continue(ctx, u, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestRotate(t *testing.T) {
 func TestEndAndMembership(t *testing.T) {
 	ctx := context.Background()
 	s, now, u := testSessions(t)
-	a, _ := s.Start(ctx, u, 1)
+	a, _ := s.Continue(ctx, u, 1)
 	b, _ := s.Rotate(ctx, a.Refresh)
 	if err := s.End(ctx, b.Refresh); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestEndAndMembership(t *testing.T) {
 	}
 
 	// Leaving the tenant ends refreshing there
-	c, _ := s.Start(ctx, u, 2)
+	c, _ := s.Continue(ctx, u, 2)
 	if err := s.DB.Where("tenant_id = 2").Delete(&Membership{}).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestEndAndMembership(t *testing.T) {
 	}
 
 	// Expired
-	d, _ := s.Start(ctx, u, 1)
+	d, _ := s.Continue(ctx, u, 1)
 	*now = now.Add(RefreshLifetime + time.Hour)
 	if _, err := s.Rotate(ctx, d.Refresh); !errors.Is(err, ErrBadRefresh) {
 		t.Errorf("an expired token: %v", err)
@@ -175,7 +175,7 @@ func TestGuestMemberships(t *testing.T) {
 		t.Error("a guest's password verifies")
 	}
 	// A session made by hand in the guest tenant does not refresh
-	sess, err := s.Start(ctx, u, 3)
+	sess, err := s.Continue(ctx, u, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,8 +202,10 @@ func TestAccessEnded(t *testing.T) {
 	if err := s.DB.First(&m, "user_id = ?", u.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-	ended := func(tenant, user uint64) string { return AccessEnded(ctx, s.DB, tenant, user) }
-	if ended(m.TenantID, u.ID) != "" || ended(0, u.ID) != "" || ended(1, 99) != "" || AccessEnded(ctx, nil, 1, u.ID) != "" {
+	ended := func(tenant, user uint64) string {
+		return AccessEnded(ctx, s.DB, features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant})
+	}
+	if ended(m.TenantID, u.ID) != "" || ended(0, u.ID) != "" || ended(1, 99) != "" || AccessEnded(ctx, nil, features.Principal{UserID: u.ID, TenantID: 1}) != "" {
 		t.Error("nobody's access has ended yet")
 	}
 	if got := ended(777, u.ID); got != "this account is no longer in this tenant" {

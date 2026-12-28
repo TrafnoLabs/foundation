@@ -17,6 +17,10 @@ import (
 type Tenant struct {
 	db.Model
 	Name string `gorm:"not null"`
+	// SecondFactor is whom the tenant asks for two-factor sign-in (forge
+	// 88l-6, TenantAsks.go), and SecondFactorSince when it began to.
+	SecondFactor      string `gorm:"not null;default:''"`
+	SecondFactorSince *time.Time
 }
 
 // User is a person who signs in. The first one, made by setup, has the
@@ -57,6 +61,20 @@ type User struct {
 	Digest string `gorm:"not null;default:'daily'"`
 	// DigestDay is a weekly digest's day, 0 Sunday to 6 Saturday (1).
 	DigestDay int `gorm:"not null;default:1"`
+	// SignedOutBefore ends every session whose token was made before it, in
+	// milliseconds since 1970 (forge 88l-2, SignOutEverywhere).
+	SignedOutBefore int64 `gorm:"not null;default:0"`
+	// WrongCodes counts the second steps failed in a row (forge 88l-2).
+	WrongCodes int `gorm:"not null;default:0"`
+	// MustSetUp makes setting up a second step part of the next sign-in
+	// (forge 88l-2: after an administrator's reset).
+	MustSetUp bool `gorm:"not null;default:false"`
+	// SecretsNoticeAt is when somebody who keeps secrets without a second
+	// step was told that signing in will ask for one (forge 88l-4).
+	SecretsNoticeAt *time.Time
+	// EmailSince is when Email became the account's (forge 88l-6); nil when
+	// it is as old as the account.
+	EmailSince *time.Time
 }
 
 // The guest sign-in methods (forge 68b-2).
@@ -104,6 +122,90 @@ type RefreshToken struct {
 	ExpiresAt  time.Time
 	RevokedAt  *time.Time
 	ReplacedAt *time.Time // when it was rotated, for the grace period
+	// ConfirmedAt is when the person last proved in this session's family
+	// who they are (forge 88l-2, Sessions.Confirmed).
+	ConfirmedAt *time.Time
+}
+
+// Factor is a method of an account's second step (forge 88l-2). It counts
+// once ConfirmedAt is set.
+type Factor struct {
+	db.Model
+	UserID uint64 `gorm:"index;not null"`
+	Kind   string `gorm:"not null"` // FactorApp, FactorPasskey
+	Name   string `gorm:"not null;default:''"`
+	// Sealed is an authenticator app's secret, sealed by config.Cipher as
+	// the signing key is.
+	Sealed string `gorm:"not null;default:''"`
+	// LastStep is the time step of the last code taken, so that each code
+	// works once.
+	LastStep int64 `gorm:"not null;default:0"`
+	// CredentialID, Credential and Synced are a passkey's (forge 88l-5):
+	// what finds it, its public key and count (passkey.Key), and whether
+	// the person's other devices have it too.
+	CredentialID string `gorm:"index;not null;default:''"`
+	Credential   string `gorm:"not null;default:''"`
+	Synced       bool   `gorm:"not null;default:false"`
+	ConfirmedAt  *time.Time
+	LastUsedAt   *time.Time
+}
+
+// The methods of a second step.
+const (
+	FactorApp      = "app"      // an authenticator app's codes
+	FactorPasskey  = "passkey"  // a passkey or security key (forge 88l-5)
+	FactorRecovery = "recovery" // a recovery code: beside another, never alone
+)
+
+// RecoveryCode is one of an account's codes for a lost method (forge
+// 88l-2), stored only as its hash. Each works once.
+type RecoveryCode struct {
+	db.Model
+	UserID uint64 `gorm:"index;not null"`
+	Hash   string `gorm:"uniqueIndex;not null"`
+	UsedAt *time.Time
+}
+
+// SignInStep is a sign-in whose password was right and that waits for its
+// second step (forge 88l-2), stored under its id's hash and deleted when it
+// is taken.
+type SignInStep struct {
+	db.Model
+	Hash     string `gorm:"uniqueIndex;not null"`
+	UserID   uint64 `gorm:"index;not null"`
+	TenantID uint64 `gorm:"not null"`
+	// SetUp: the account has no method, and must set one up to go on.
+	SetUp     bool `gorm:"not null;default:false"`
+	Wrong     int  `gorm:"not null;default:0"`
+	ExpiresAt time.Time
+}
+
+// SpentQuestion is a question to a passkey that was answered (forge
+// 88l-5), kept as its hash until it would have expired, so that no answer
+// counts twice.
+type SpentQuestion struct {
+	db.Model
+	Hash      string `gorm:"uniqueIndex;not null"`
+	ExpiresAt time.Time
+}
+
+// LostFactor is somebody getting back in to their account without its
+// second step (forge 88l-6, factors.Keeper.Lose); each account has at most
+// one.
+type LostFactor struct {
+	db.Model
+	UserID  uint64 `gorm:"uniqueIndex;not null"`
+	Address string `gorm:"not null"` // where its letters go
+	// Hash is the last mailed link's, and MailedAt when it was mailed.
+	Hash     string `gorm:"index;not null;default:''"`
+	MailedAt time.Time
+	// OpensAt is when the wait ends; nil until the first link is used.
+	OpensAt *time.Time
+	// TellAt is when the person is told next.
+	TellAt *time.Time `gorm:"index"`
+	// StoppedAt: the person said that it was not them. It stays until the
+	// password changes.
+	StoppedAt *time.Time
 }
 
 // SigningKey is the key tokens are signed with, sealed by config.Cipher,
@@ -116,7 +218,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &ConnectedProgram{}, &ConnectedProgramToken{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

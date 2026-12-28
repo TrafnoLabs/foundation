@@ -16,6 +16,11 @@ type Service interface {
 	// Administrator cannot demote or disable themselves, and one enabled
 	// Super Administrator always remains.
 	Update(args UpdateArgs) UpdateResponse
+	// ResetFactors takes a person's second steps away when they lost them
+	// (forge 88l-2), ends their sessions and makes their next sign-in set
+	// one up. Only a Super Administrator may, since an account is its
+	// person's in every tenant.
+	ResetFactors(args ResetFactorsArgs) ResetFactorsResponse
 	// Names gives the names of those of IDs who are members of the
 	// principal's tenant, for a relation to user (records' expansions,
 	// forge 21d-1). Only Go code calls it.
@@ -45,6 +50,18 @@ type NamesResponse struct {
 type Summary struct {
 	identity.User
 	TenantIDs []uint64
+	// SecondStep: they have two-factor sign-in on (forge 88l-2).
+	SecondStep bool
+}
+
+type ResetFactorsArgs struct {
+	features.ServiceArgs
+	UserID uint64
+}
+
+type ResetFactorsResponse struct {
+	Common features.ServiceResponse
+	User   Summary
 }
 
 type ListArgs struct {

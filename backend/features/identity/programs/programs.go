@@ -312,7 +312,12 @@ func (s server) approve(c *gin.Context) {
 	if req.Allow {
 		ctx := c.Request.Context()
 		code, err := d.Programs.Approve(ctx, identity.ProgramGrant{UserID: args.Principal.UserID, TenantID: req.TenantID, Client: k.Client, Name: k.Name,
-			Resource: d.Resource(c.Request), Changes: req.Changes, Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI})
+			Resource: d.Resource(c.Request), Changes: req.Changes, Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI,
+			Since: args.Principal.Since})
+		if errors.Is(err, identity.ErrTenantAsksProgram) {
+			refuse(c, http.StatusForbidden, identity.NeedsSecondStep, "That tenant asks for two-factor sign-in. Set it up first, in Account › Security.")
+			return
+		}
 		if errors.Is(err, identity.ErrTenantNotForPrograms) {
 			refuse(c, http.StatusForbidden, "tenant_not_for_programs", "This account cannot connect a program to that tenant.")
 			return

@@ -38,6 +38,9 @@ type Claims struct {
 	// Kind is guest for a guest session (forge 68b-1), which has no
 	// tenant; empty for a member's.
 	Kind string `json:"knd,omitempty"`
+	// At is when it was made, in milliseconds (forge 88l-2): iat has only
+	// seconds.
+	At int64 `json:"at,omitempty"`
 	// Program is the connection of a program's token (forge 077e-1).
 	Program string `json:"pid,omitempty"`
 }
@@ -47,14 +50,21 @@ const KindGuestSession = "guest"
 
 // Signer signs and verifies access tokens with HMAC-SHA256.
 type Signer struct {
-	key []byte
-	now func() time.Time
+	key    []byte
+	now    func() time.Time
+	cipher *config.Cipher
 }
 
 // NewSigner signs with key.
 func NewSigner(key []byte) *Signer {
-	return &Signer{key: key, now: time.Now}
+	sum := sha256.Sum256(append([]byte("identity cipher"), key...))
+	cipher, _ := config.NewCipher(sum[:]) // 32 bytes always do
+	return &Signer{key: key, now: time.Now, cipher: cipher}
 }
+
+// Cipher seals what else identity keeps (forge 88l-2: authenticator apps'
+// secrets): the one the signing key was loaded with.
+func (s *Signer) Cipher() *config.Cipher { return s.cipher }
 
 // LoadSigner reads the signing key from the application database, sealed
 // by cipher, making one on first use.
@@ -73,7 +83,7 @@ func LoadSigner(gdb *gorm.DB, cipher *config.Cipher) (*Signer, error) {
 		if err := gdb.Create(&SigningKey{Sealed: sealed}).Error; err != nil {
 			return nil, err
 		}
-		return NewSigner(key), nil
+		return sealing(key, cipher), nil
 	}
 	if err != nil {
 		return nil, err
@@ -86,14 +96,23 @@ func LoadSigner(gdb *gorm.DB, cipher *config.Cipher) (*Signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewSigner(key), nil
+	return sealing(key, cipher), nil
+}
+
+func sealing(key []byte, cipher *config.Cipher) *Signer {
+	s := NewSigner(key)
+	s.cipher = cipher
+	return s
 }
 
 // Issue makes an access token for u in tenant, and its expiry. Tenant 0
 // is a guest session (forge 68b-1): a guest token, which only
 // VerifyGuest accepts.
 func (s *Signer) Issue(u User, tenant uint64) (string, time.Time, error) {
-	now := s.now()
+	return s.issueAt(s.now(), u, tenant)
+}
+
+func (s *Signer) issueAt(now time.Time, u User, tenant uint64) (string, time.Time, error) {
 	expires := now.Add(AccessLifetime)
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -104,6 +123,7 @@ func (s *Signer) Issue(u User, tenant uint64) (string, time.Time, error) {
 		},
 		TenantID:      strconv.FormatUint(tenant, 10),
 		PolicyVersion: u.PolicyVersion,
+		At:            now.UnixMilli(),
 	}
 	if tenant == 0 {
 		claims.Kind = KindGuestSession
@@ -164,7 +184,11 @@ func (s *Signer) verify(token string) (features.Principal, string, error) {
 	if (tenant == 0) != (claims.Kind == KindGuestSession) {
 		return features.Principal{}, "", ErrWrongKind
 	}
-	return features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant}, claims.Kind, nil
+	since := claims.At
+	if since == 0 && claims.IssuedAt != nil { // made before forge 88l-2
+		since = claims.IssuedAt.UnixMilli()
+	}
+	return features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant, Since: since}, claims.Kind, nil
 }
 
 // NewRefreshToken makes a random refresh token: what the cookie holds, and

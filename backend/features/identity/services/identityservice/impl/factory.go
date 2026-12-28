@@ -1,9 +1,12 @@
 package impl
 
 import (
+	"context"
 	"sync"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"gorm.io/gorm"
@@ -35,6 +38,21 @@ func WithLimits(l *limits.Limiter) Option {
 	}
 }
 
+// WithNotices sets who tells people about their account, for tests; the
+// installed one (factors.Install) otherwise.
+func WithNotices(tell func(ctx context.Context, u identity.User, n factors.Notice)) Option {
+	return func(s *service) {
+		s.factors.Tell = tell
+	}
+}
+
+// WithNow sets the clock, for tests.
+func WithNow(now func() time.Time) Option {
+	return func(s *service) {
+		s.now = now
+	}
+}
+
 var (
 	instance *service
 	once     sync.Once
@@ -55,5 +73,7 @@ func newService(opts ...Option) *service {
 		opt(s)
 	}
 	s.sessions = identity.Sessions{DB: s.db, Signer: s.auth.Signer()}
+	s.sessions.Now, s.factors.Now = s.now, s.now
+	s.factors.DB, s.factors.Cipher = s.db, s.auth.Signer().Cipher()
 	return s
 }
