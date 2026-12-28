@@ -1,8 +1,9 @@
-// Theme ▸ in the account menu: the app's themes a click away, and More… for
+// Theme ▸ in the account menu: the app's themes a click away for the
+// workspace this tab shows (forge 82j), and More… for
 // tabs, canvases and the team's in Settings.
 
 import { useState } from 'react'
-import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, Typography } from '@mui/material'
+import { Box, Divider, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem, Typography } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'
@@ -11,6 +12,7 @@ import { log } from '../logging/index.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 import { configuration } from '../settings/points.ts'
 import { useContributions } from '../workbench/extensions/index.ts'
+import { useWorkspace } from '../workspace/workspaceStore.ts'
 import { useDrawnThemes } from './context.ts'
 import { appThemes } from './points.ts'
 import { systemTheme } from './resolve.ts'
@@ -23,6 +25,7 @@ export function useThemeMenu(registry: EditorRegistry, closeAll: () => void) {
   const section = useContributions(configuration).find((s) => s.id === themeSection)
   const { choice } = useThemeState()
   const drawn = useDrawnThemes()
+  const { current } = useWorkspace()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   // Left open, so a person can look at one and then another
@@ -56,6 +59,7 @@ export function useThemeMenu(registry: EditorRegistry, closeAll: () => void) {
       transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       slotProps={{ list: { 'aria-label': 'Theme' } }}
     >
+      {current && <ListSubheader disableSticky sx={{ lineHeight: 2.5, bgcolor: 'transparent' }}>For the workspace {current.name}</ListSubheader>}
       {option(systemTheme, 'System', system)}
       {themes.map((t) => option(t.id, t.title, choice.app === t.id, t.tokens))}
       <Divider />

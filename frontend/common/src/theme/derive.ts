@@ -3,7 +3,7 @@
 
 import type { ThemeOptions } from '@mui/material'
 import { alphaOf, contrastRatio, mix, readable } from './color.ts'
-import { fontFamily } from './fonts.ts'
+import { fontFamily, headingSpacing } from './fonts.ts'
 import type { ThemeTokens } from './tokens.ts'
 
 export type Vars = Record<string, string>
@@ -28,7 +28,8 @@ export function muiOptions(tokens: ThemeTokens): ThemeOptions {
   const body = fontFamily(t.bodyFont)
   const heading = fontFamily(t.headingFont)
   const compact = t.density === 'compact'
-  const headings = t.headingFont === t.bodyFont ? {} : Object.fromEntries((['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((h) => [h, { fontFamily: heading }]))
+  // Named even for the body's own font: MUI spaces only its standard one, and a page's h1 and h2 are drawn tighter (index.css)
+  const headings = t.headingFont === 'standard' && t.bodyFont === 'standard' ? {} : Object.fromEntries((['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((h, i) => [h, { fontFamily: heading, letterSpacing: headingSpacing(t.headingFont, i < 4) }]))
   return {
     palette: {
       mode: t.mode,

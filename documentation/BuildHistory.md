@@ -2923,3 +2923,7 @@ A stored document shown read-only has the editor's styles, so a post's headings 
 ### Forge 26l-4: a day's working hours copied to the day beside it
 
 Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Account › Working time, each day copies its hours to the day before or after. Change a week of working hours in the browser with `withDay` (`people/status.ts`), which leaves a day off out as the profile keeps it.
+
+### Forge 82j and 099-091
+
+Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
