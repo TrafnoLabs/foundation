@@ -37,6 +37,13 @@ type Sale struct {
 	Item     string `gorm:"uniqueIndex:app_sale;not null"`
 	AppID    string `gorm:"not null"`
 	SetBy    uint64
+	// Seats is how many people a subscription to it includes of the
+	// applications that have named users; 0 is as many as there are (forge
+	// 88j-5).
+	Seats int `gorm:"not null;default:0"`
+	// Extra is an item that only adds people to another subscription to the
+	// same application, one for each it is taken for; it opens nothing.
+	Extra bool `gorm:"not null;default:false"`
 }
 
 // TableName names the table after the feature.
@@ -61,10 +68,26 @@ type Entitlement struct {
 	StoppedAt    *time.Time // when it last stopped paying; nil while it pays
 	Told         string     // the last step of stopping its tenant was told of (Tell…)
 	Seq          uint64     // the last event applied
+	Quantity     int        `gorm:"not null;default:1"` // how many times it is subscribed to
 }
 
 // TableName names the table after the feature.
 func (Entitlement) TableName() string { return "app_entitlements" }
+
+// Seat is a person a tenant named for an application that has named users,
+// such as App Builder (authz.Action.Seat, forge 88j-5). Where a
+// subscription includes fewer people than are named, the ones named first
+// have it.
+type Seat struct {
+	db.Model
+	AppID    string `gorm:"uniqueIndex:app_seat;not null"`
+	TenantID uint64 `gorm:"uniqueIndex:app_seat;not null"`
+	UserID   uint64 `gorm:"uniqueIndex:app_seat;not null"`
+	GivenBy  uint64
+}
+
+// TableName names the table after the feature.
+func (Seat) TableName() string { return "app_seats" }
 
 // Grace is how long an application goes on as before after its
 // subscription stops being paid (forge 88j-3).

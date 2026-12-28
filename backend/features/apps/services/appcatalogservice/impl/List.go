@@ -107,6 +107,13 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 		if p.Kind == catalog.KindBundle {
 			it.Contains = names(p.Requires)
 		}
+		if s.hasSeats(p.ID) {
+			seats, err := s.seats(ctx, o, tenant, p.ID)
+			if err != nil {
+				return nil, err
+			}
+			it.Seats = &seats
+		}
 		switch {
 		case installed(p.ID):
 			running(&it)

@@ -338,3 +338,138 @@ func TestIncludes(t *testing.T) {
 		t.Error("a person's offer of the bundle does not include its app")
 	}
 }
+
+// A subscription includes so many named users of an application; an extra
+// item adds to them, and those named first keep it when it includes fewer.
+func TestSeats(t *testing.T) {
+	h := newShop(t)
+	members := []uint64{2, 3, 4, 6, 7}
+	s := h.s.(*service)
+	d := s.deps()
+	d.Member = func(_ context.Context, tenant, user uint64) (bool, error) {
+		return tenant == 10 && slices.Contains(members, user), nil
+	}
+	s.deps = func() Deps { return d }
+	authz.ResourceTypes.Register(d.Registry, authz.ResourceType{Descriptor: extensions.Descriptor{ID: "novel"}, Parent: "tenant",
+		Actions: []authz.Action{{Name: "write", Class: authz.ClassWrite, Seat: "words"}}})
+	name := func(by, user uint64, given bool) features.ServiceResponse {
+		return h.s.SetSeat(appcatalogservice.SetSeatArgs{ServiceArgs: h.as(by, 10), App: "words", TenantID: 10, UserID: user, Given: given}).Common
+	}
+	seated := func() []uint64 {
+		t.Helper()
+		r := h.s.Holds(appcatalogservice.HoldsArgs{ServiceArgs: h.server()})
+		h.ok(r.Common)
+		if len(r.Seats) == 0 {
+			return nil
+		}
+		if len(r.Seats) != 1 || r.Seats[0].App != "words" || r.Seats[0].TenantID != 10 {
+			t.Fatalf("seats %+v", r.Seats)
+		}
+		return r.Seats[0].Users
+	}
+	item := func() appcatalogservice.Seats {
+		t.Helper()
+		r := h.s.List(appcatalogservice.ListArgs{ServiceArgs: h.as(2, 10), TenantID: 10})
+		h.ok(r.Common)
+		var out *appcatalogservice.Seats
+		for _, it := range r.Apps {
+			if (it.Seats != nil) != (it.App == "words") {
+				t.Errorf("%s has seats %v", it.App, it.Seats)
+			}
+			if it.App == "words" {
+				out = it.Seats
+			}
+		}
+		return *out
+	}
+	if r := h.s.Offers(appcatalogservice.OffersArgs{ServiceArgs: h.as(1, 5)}); r.Common.Code >= 300 || slices.ContainsFunc(r.Apps, func(a appcatalogservice.OfferItem) bool {
+		return a.Named != (a.App == "words" || a.App == "write")
+	}) {
+		t.Errorf("which are only for named people: %+v", r.Apps)
+	}
+	h.sells()
+	sale := func(item, app string, seats int, extra bool) {
+		t.Helper()
+		h.ok(h.s.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: h.as(1, 5), Item: item, App: app, Seats: seats, Extra: extra}).Common)
+	}
+	sale("i-write", "write", 2, false)
+	sale("i-more", "write", 9, true)
+	until := h.now.AddDate(0, 1, 0)
+	h.send("sub-1", active("acme", "i-write", until))
+	h.join("sub-1", 10)
+
+	if r := name(3, 3, true); r.Code != 403 {
+		t.Errorf("a viewer named somebody: %+v", r)
+	}
+	if r := name(2, 9, true); r.ErrorCode != "not_a_member" {
+		t.Errorf("a stranger was named: %+v", r)
+	}
+	if r := h.s.SetSeat(appcatalogservice.SetSeatArgs{ServiceArgs: h.as(2, 10), App: "docs", TenantID: 10, UserID: 3, Given: true}).Common; r.ErrorCode != "no_seats" {
+		t.Errorf("a user was named for an app everyone may use: %+v", r)
+	}
+	h.ok(name(2, 3, true))
+	h.ok(name(2, 3, true)) // twice is once
+	h.ok(name(2, 2, true))
+	if r := name(2, 4, true); r.ErrorCode != "no_seat_left" {
+		t.Errorf("a third was named of two: %+v", r)
+	}
+	if got := item(); got.Limit != 2 || len(got.Users) != 2 || got.Users[0] != (appcatalogservice.SeatUser{UserID: 3, Covered: true}) {
+		t.Errorf("listed %+v", got)
+	}
+
+	// Two more, by the item that only adds people; it opens nothing alone
+	extra := active("acme", "i-more", until)
+	extra["quantity"] = 2
+	h.send("sub-2", extra)
+	h.ok(name(2, 4, true))
+	h.ok(name(2, 6, true))
+	if r := name(2, 7, true); r.ErrorCode != "no_seat_left" {
+		t.Errorf("a fifth was named of four: %+v", r)
+	}
+	if got := seated(); !slices.Equal(got, []uint64{3, 2, 4, 6}) {
+		t.Errorf("seated %v", got)
+	}
+	h.join("sub-2", 11)
+	if h.offered("write", 11) {
+		t.Error("the item that adds people opened the bundle")
+	}
+	h.join("sub-2", 10)
+
+	// Fewer again: those named first keep it, and one who left makes room
+	extra["quantity"] = 1
+	h.send("sub-2", extra)
+	if got := seated(); !slices.Equal(got, []uint64{3, 2, 4}) {
+		t.Errorf("seated of three %v", got)
+	}
+	if got := item(); got.Limit != 3 || len(got.Users) != 4 || got.Users[3].Covered {
+		t.Errorf("listed %+v", got)
+	}
+	members = []uint64{2, 4, 6, 7}
+	if got := seated(); !slices.Equal(got, []uint64{2, 4, 6}) {
+		t.Errorf("seated once one left %v", got)
+	}
+	h.ok(name(2, 2, false))
+	if got := seated(); !slices.Equal(got, []uint64{4, 6}) {
+		t.Errorf("seated once one was taken off %v", got)
+	}
+
+	// Offered by a person, there is no limit
+	h.ok(h.s.OfferTenant(appcatalogservice.OfferTenantArgs{ServiceArgs: h.as(1, 5), App: "write", TenantID: 10, Offered: true}).Common)
+	for _, u := range []uint64{2, 7} {
+		h.ok(name(2, u, true))
+	}
+	if got := item(); got.Limit != 0 || len(got.Users) != 4 {
+		t.Errorf("offered by hand: %+v", got)
+	}
+
+	// Installing it names whoever does, while nobody is
+	if err := s.db.Where("1 = 1").Delete(&catalog.Seat{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	s.firstSeat(h.as(2, 10), 10, "words")
+	s.firstSeat(h.as(4, 10), 10, "words")
+	s.firstSeat(h.as(2, 10), 10, "docs")
+	if got := seated(); !slices.Equal(got, []uint64{2}) {
+		t.Errorf("seated after installing %v", got)
+	}
+}

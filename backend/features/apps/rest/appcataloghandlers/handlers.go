@@ -30,6 +30,7 @@ func (h *AppCatalogHandler) Register(router gin.IRouter, service appcatalogservi
 	group.POST("/uninstall", h.Uninstall)
 	group.POST("/set-seller", h.SetSeller)
 	group.POST("/set-sale", h.SetSale)
+	group.POST("/set-seat", h.SetSeat)
 	group.POST("/join-subscription", h.JoinSubscription)
 	group.POST("/pay-link", h.PayLink)
 }

@@ -1,0 +1,2 @@
+
+**Who may build** (forge 88j-5, `documentation/Apps.md` › *Built in forge 88j-5*): an action that makes or changes a definition (an app, graph, entity type or prefab) sets `Seat: authz.Builder`, which only the people a tenant names for *App Builder* hold beside their role; never check for that app in a command. What a person makes while using an app needs no seat: use an entity type a page defines, or `authz.WithoutSeat(ctx)` where the feature itself decides what is made. A graph shows why not with *May*'s `reason`.

@@ -75,13 +75,15 @@ type offers struct {
 	tenants  map[string][]uint64
 	within   map[string][]catalog.Package // app → the bundles that hold it
 	sales    []sold
+	extra    []sold // those that only add people
 }
 
 // sold is a subscription joined to a tenant and an application.
 type sold struct {
 	catalog.Entitlement
-	app  string
-	paid appcatalogservice.Paid
+	app    string
+	paid   appcatalogservice.Paid
+	people int // how many it includes, 0 for as many as there are
 }
 
 // live tells whether the subscription gives its application: paid, or
@@ -111,7 +113,7 @@ func (o offers) paying(app string, tenant uint64) *sold {
 	order := []string{catalog.StandingPaid, catalog.StandingGrace, catalog.StandingStopped}
 	var best *sold
 	for i, s := range o.sales {
-		if s.TenantID != tenant || s.app != app && !slices.ContainsFunc(o.within[app], func(b catalog.Package) bool { return b.ID == s.app }) {
+		if s.TenantID != tenant || !o.covers(s, app) {
 			continue
 		}
 		if best == nil {
@@ -124,6 +126,40 @@ func (o offers) paying(app string, tenant uint64) *sold {
 		}
 	}
 	return best
+}
+
+// covers tells whether what the subscription is for is the app or a bundle
+// that holds it.
+func (o offers) covers(s sold, app string) bool {
+	return s.app == app || slices.ContainsFunc(o.within[app], func(b catalog.Package) bool { return b.ID == s.app })
+}
+
+// people is how many people the tenant's subscriptions include of an app, 0
+// for as many as there are: one a person offered, or one no subscription
+// that is live says otherwise of.
+func (o offers) people(app string, tenant uint64) int {
+	if o.byHand(app, tenant) {
+		return 0
+	}
+	n := 0
+	for _, s := range o.sales {
+		if s.TenantID != tenant || !s.live() || !o.covers(s, app) {
+			continue
+		}
+		if s.people == 0 {
+			return 0
+		}
+		n += s.people
+	}
+	if n == 0 {
+		return 0
+	}
+	for _, s := range o.extra {
+		if s.TenantID == tenant && s.live() && o.covers(s, app) {
+			n += s.people
+		}
+	}
+	return n
 }
 
 // with is the name of a bundle offered to the tenant that holds the
@@ -171,7 +207,7 @@ func (s *service) offers(ctx context.Context) (offers, error) {
 		o.tenants[r.AppID] = append(o.tenants[r.AppID], r.TenantID)
 	}
 	var err error
-	o.sales, err = s.sold(ctx)
+	o.sales, o.extra, err = s.sold(ctx)
 	return o, err
 }
 

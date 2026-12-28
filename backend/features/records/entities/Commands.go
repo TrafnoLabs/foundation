@@ -285,6 +285,9 @@ func commandSpecs() []spec {
 				if strings.HasPrefix(c.Target.ID, "_") {
 					return nil, problem("target", fmt.Sprintf("%q starts with '_', which the records keep for their own data (such as autoNumber counters)", c.Target.ID), "choose an id starting with a letter or digit")
 				}
+				if strings.HasPrefix(c.Target.ID, records.UserDefinedPrefix) {
+					return nil, problem("target", fmt.Sprintf("%q starts with %q, which entity types people define in an app have", c.Target.ID, records.UserDefinedPrefix), "choose another id")
+				}
 				a, problems := args[struct {
 					Name, Description, Owner, TitleField string
 					Fields                               []records.Field
@@ -312,7 +315,7 @@ func commandSpecs() []spec {
 		},
 		{
 			id: "entity.createUserDefined", title: "Create a user-defined entity type", create: true, events: []string{EventCreated},
-			newTarget:   func() string { return "ud_" + strconv.FormatUint(features.NewTSID(), 10) },
+			newTarget:   func() string { return records.UserDefinedPrefix + strconv.FormatUint(features.NewTSID(), 10) },
 			description: "Makes an entity type a running app defines for its users after install (forge 35c-1), such as a Docs database's properties: owned by the app but part of no app version, held by a parent record, and changed only by those who may define that record's types (record.define on it). Send it without a target to get a new id (ud_<tsid>). Change its fields with entity.addField, updateField and removeField, and publish each change with entity.publish.",
 			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it, e.g. Projects"},"description":{"type":"string","description":"What a record of it is, for a model"},"owner":{"type":"string","description":"app:<appId>, the app that defines it"},"parent":{"type":"object","description":"The record that holds it, e.g. a Database record","properties":{"entity":{"type":"string","description":"The parent record's entity type"},"id":{"type":"string","description":"The parent record's id"}},"required":["entity","id"]},"titleField":{"type":"string","description":"The field shown as a record's title, by id"},"fields":{"type":"array","items":` + fieldSchema + `,"description":"Its fields, as entity.addField takes them"}},"required":["name","owner","parent"]}`,
 			example:     `{"name":"Projects","owner":"app:docs","parent":{"entity":"database","id":"7"},"fields":[{"name":"Name","type":"text","required":true},{"name":"Status","type":"enum","options":[{"id":"todo","name":"To do"},{"id":"done","name":"Done"}]}]}`,
@@ -393,6 +396,9 @@ func commandSpecs() []spec {
 					e.UserDefined, e.Parent, e.Owner = true, c.entity().Parent, c.entity().Owner
 				} else if e.UserDefined || e.Parent != nil {
 					return nil, problem("args.entity.userDefined", "an import cannot make a user-defined type", "make it with entity.createUserDefined")
+				}
+				if !c.exists && strings.HasPrefix(c.Target.ID, records.UserDefinedPrefix) {
+					return nil, problem("target", fmt.Sprintf("%q starts with %q, which entity types people define in an app have", c.Target.ID, records.UserDefinedPrefix), "choose another id")
 				}
 				if c.exists {
 					cur := *c.entity()

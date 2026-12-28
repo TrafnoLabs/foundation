@@ -117,8 +117,8 @@ func (pol *Policy) compare() {
 }
 
 // accessPrint is everything a principal's access comes from, as text to
-// compare: its grants with their roles, its groups, and the types it lacks
-// for want of their app.
+// compare: its grants with their roles, its groups, and what it lacks for
+// want of an app or a seat.
 func (pol *Policy) accessPrint(p features.Principal) (string, error) {
 	roles, err := pol.Roles()
 	if err != nil {
@@ -141,8 +141,8 @@ func (pol *Policy) accessPrint(p features.Principal) (string, error) {
 		Expires            *time.Time
 		Role               Role
 	}
-	parts := make([]string, 0, len(grants)+1)
-	parts = append(parts, strings.Join(pol.missingTypes(p.TenantID), " "))
+	parts := make([]string, 0, len(grants)+2)
+	parts = append(parts, strings.Join(pol.missingTypes(p.TenantID), " "), "seats "+strings.Join(pol.lacking(p), " "))
 	for _, g := range grants {
 		raw, err := json.Marshal(part{Resource: g.Resource, Group: g.GroupID, GroupRoleID: g.GroupRoleID, Expires: g.ExpiresAt, Role: roles[g.RoleID]})
 		if err != nil {

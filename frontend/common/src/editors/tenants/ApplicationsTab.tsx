@@ -31,7 +31,8 @@ import type { TenantSummary } from '../../services/Tenants.ts'
 import { useSession } from '../../session/session.ts'
 import UpdateDialog from './UpdateDialog.tsx'
 import { PayButton } from './PayButton.tsx'
-import { paidLine, stoppedLine } from './subscriptionText.ts'
+import PeopleDialog from './PeopleDialog.tsx'
+import { paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import { useCan } from '../../session/permissions.ts'
 import { iconComponent } from '../../ui/renderers/mui/iconMap.ts'
@@ -100,6 +101,7 @@ function status(a: TenantApp, zone?: string): string[] {
   if (a.paid && !a.byHand) out.push(paidLine(a.paid, zone))
   else if (a.state === 'installed' && !a.included && !a.offered && !a.neededBy.length) out.push('No longer offered')
   if (a.offeredWith && (a.byHand || !a.paid)) out.push(`Offered with ${a.offeredWith}`)
+  if (a.seats && a.state === 'installed') out.push(seatsLine(a.seats))
   if (a.contains.length) out.push(`Contains ${a.contains.join(', ')}`)
   if (a.neededBy.length) out.push(`Needed by ${a.neededBy.join(', ')}`)
   return out
@@ -120,6 +122,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
   const [action, setAction] = useState<Action>()
   const [updating, setUpdating] = useState<Updating>()
   const [more, setMore] = useState<{ app: TenantApp; at: HTMLElement }>()
+  const [people, setPeople] = useState<string>() // the app whose people are chosen
   const [busy, setBusy] = useState<string>()
   const [failed, setFailed] = useState<string>()
 
@@ -134,6 +137,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       setBusy(undefined)
     }
   }
+  const chosen = data?.apps.find((a) => a.app === people)
   const { shown: apps, searching, box } = useListSearch((data?.apps ?? []).filter(filters[filter].has).sort(bundlesFirst), (a) => ({ id: a.app, title: a.name, keywords: a.app, text: `${a.description} ${a.contains.join(' ')}` }))
 
   return (
@@ -203,6 +207,11 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                 </Tooltip>
               )}
               {busy === a.app && <CircularProgress size={20} aria-label={`Changing ${a.name}`} />}
+              {a.seats && a.state === 'installed' && (
+                <Button size="small" onClick={() => setPeople(a.app)}>
+                  People…
+                </Button>
+              )}
               {a.update && (
                 <Button size="small" disabled={!!busy} onClick={() => setUpdating({ app: a, reset: false })}>
                   Update
@@ -263,6 +272,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           }}
         />
       )}
+      {chosen?.seats && <PeopleDialog app={chosen} seats={chosen.seats} tenant={tenant} onClose={() => setPeople(undefined)} />}
       {action && (
         <ActionDialog
           action={action}

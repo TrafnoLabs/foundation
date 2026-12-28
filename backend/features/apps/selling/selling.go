@@ -1,7 +1,7 @@
 // Package selling keeps what tenants pay for in step with the seller's
 // Billing (forge 88j-2 and 88j-3, documentation/Apps.md › Built in forge
 // 88j-2): it follows the seller's subscriptions, remembers in every
-// process which applications are held, and tells a tenant's owners when a
+// process which applications are held and who has a seat of one (88j-5), and tells a tenant's owners when a
 // subscription stops.
 package selling
 
@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"strconv"
 	"sync/atomic"
@@ -135,10 +136,14 @@ type Deps struct {
 // held is what is held, by tenant and app, with why.
 type held map[uint64]map[string]string
 
+// seats are who has one, by tenant and app.
+type seats map[uint64]map[string][]uint64
+
 // Keeper is one process's part: Start it once.
 type Keeper struct {
-	d    Deps
-	held atomic.Pointer[held]
+	d     Deps
+	held  atomic.Pointer[held]
+	seats atomic.Pointer[seats]
 	// following is the seller whose subscriptions this process follows
 	following map[uint64]bool
 }
@@ -166,6 +171,13 @@ func (k *Keeper) Why(tenant uint64, app string) string {
 		return ""
 	}
 	return (*h)[tenant][app]
+}
+
+// Seated tells whether a person has a seat of an app in a tenant (forge
+// 88j-5). Until the seats could be read once it says yes, as Why says no.
+func (k *Keeper) Seated(tenant, user uint64, app string) bool {
+	s := k.seats.Load()
+	return s == nil || slices.Contains((*s)[tenant][app], user)
 }
 
 func (k *Keeper) keep(ctx context.Context) {
@@ -203,7 +215,17 @@ func (k *Keeper) look(ctx, on context.Context) {
 		}
 		next[h.TenantID][h.App] = Sentence(h)
 	}
-	k.held.Store(&next)
+	sits := seats{}
+	for _, s := range resp.Seats {
+		if sits[s.TenantID] == nil {
+			sits[s.TenantID] = map[string][]uint64{}
+		}
+		sits[s.TenantID][s.App] = s.Users
+	}
+	was, sat := k.held.Swap(&next), k.seats.Swap(&sits)
+	if was == nil || sat == nil || !reflect.DeepEqual(*was, next) || !reflect.DeepEqual(*sat, sits) {
+		authz.AppsChanged()
+	}
 	if k.d.Working != nil && !k.d.Working() {
 		return
 	}
