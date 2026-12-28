@@ -38,6 +38,7 @@ const AppID = "people"
 const (
 	EntityProfile = "peopleProfile"
 	EntityAway    = "peopleAway"
+	EntityHoliday = "peopleHoliday"
 )
 
 //go:embed app

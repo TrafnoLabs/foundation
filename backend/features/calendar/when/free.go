@@ -81,12 +81,26 @@ type Span struct {
 type WorkingHours struct {
 	Zone string            `json:"zone"`
 	Days map[string][]Span `json:"days"`
+	// Off are local dates nobody works, such as the tenant's holidays,
+	// whatever their weekday's spans.
+	Off []string `json:"off,omitempty"`
 }
 
 // DefaultWorkingHours is 09:00 to 17:00, Monday to Friday, in zone.
 func DefaultWorkingHours(zone string) WorkingHours {
 	d := []Span{{Start: "09:00", End: "17:00"}}
 	return WorkingHours{Zone: zone, Days: map[string][]Span{"mon": d, "tue": d, "wed": d, "thu": d, "fri": d}}
+}
+
+// orDefault is wh, or the default hours when nothing is known of them; the
+// days off stay.
+func (wh WorkingHours) orDefault() WorkingHours {
+	if wh.Zone != "" || len(wh.Days) > 0 {
+		return wh
+	}
+	d := DefaultWorkingHours("UTC")
+	d.Off = wh.Off
+	return d
 }
 
 var dayKeys = []string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
@@ -105,10 +119,18 @@ func (wh WorkingHours) Within(w Window) ([]Interval, error) {
 	if err != nil {
 		return nil, err
 	}
+	off := map[string]bool{}
+	for _, d := range wh.Off {
+		off[d] = true
+	}
 	var out []Interval
 	day := w.From.In(loc)
 	day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -1)
 	for n := 0; !day.After(w.To) && n < 800; n++ {
+		if off[day.Format(DateLayout)] {
+			day = day.AddDate(0, 0, 1)
+			continue
+		}
 		for _, sp := range wh.Days[dayKeys[day.Weekday()]] {
 			a, err := clock(sp.Start)
 			if err != nil {
@@ -204,9 +226,7 @@ func FreeSlots(a SlotArgs) ([]Slot, error) {
 	}
 	ps := make([]person, len(a.People))
 	for i, p := range a.People {
-		if p.Hours.Zone == "" && len(p.Hours.Days) == 0 {
-			p.Hours = DefaultWorkingHours("UTC")
-		}
+		p.Hours = p.Hours.orDefault()
 		hours, err := p.Hours.Within(a.Window)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %v", p.ID, err)
