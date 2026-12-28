@@ -524,7 +524,7 @@ export class SheetController {
         return true
       case 'End': {
         const row = this.w.layout(this.sheet)!.rows[from.r]
-        const at = this.w.layout(this.sheet)!.cols.findLastIndex((col) => this.w.content({ sheet: this.sheet, col, row }) !== undefined)
+        const at = this.w.layout(this.sheet)!.cols.findLastIndex((col) => this.w.held({ sheet: this.sheet, col, row }) !== undefined)
         this.select(cols.shown(at < 0 ? 0 : at), from.r, k.shift)
         return true
       }
@@ -566,7 +566,7 @@ export class SheetController {
   private edge(c: number, r: number, by: [number, number]) {
     const has = (p: { c: number; r: number }) => {
       const l = this.w.layout(this.sheet)!
-      return this.w.content({ sheet: this.sheet, col: l.cols[p.c], row: l.rows[p.r] }) !== undefined
+      return this.w.held({ sheet: this.sheet, col: l.cols[p.c], row: l.rows[p.r] }) !== undefined
     }
     let at = { c, r }
     let next = this.stepped(c, r, by)
@@ -623,11 +623,30 @@ export class SheetController {
   }
 
   undo() {
-    if (this.may()) this.w.undo.undo()
+    if (this.may()) this.back(() => (this.w.linked ? this.w.linked.undo() : void this.w.undo.undo()))
   }
 
   redo() {
-    if (this.may()) this.w.undo.redo()
+    if (this.may()) this.back(() => (this.w.linked ? this.w.linked.redo() : void this.w.undo.redo()))
+  }
+
+  get canUndo(): boolean {
+    return this.w.linked?.canUndo ?? this.w.undo.canUndo()
+  }
+
+  get canRedo(): boolean {
+    return this.w.linked?.canRedo ?? this.w.undo.canRedo()
+  }
+
+  // Goes to the linked table's cell that was changed back
+  private back(f: () => CellId | undefined) {
+    const at = f()
+    const l = at && this.w.layout(at.sheet)
+    const [c, r] = [l?.colAt.get(at!.col), l?.rowAt.get(at!.row)]
+    if (at && c !== undefined && r !== undefined) {
+      this.open(at.sheet)
+      this.select(c, r)
+    } else this.touch()
   }
 
   get look(): Look {
@@ -681,7 +700,8 @@ export class SheetController {
     if (!this.may()) return
     const e = this.range
     const l = this.w.layout(this.sheet)!
-    this.w.remove(this.sheet, kind, kind === 'rows' ? l.rows.slice(e.row0, e.row1 + 1) : l.cols.slice(e.col0, e.col1 + 1))
+    const ids = kind === 'rows' ? l.rows.slice(e.row0, e.row1 + 1) : l.cols.slice(e.col0, e.col1 + 1)
+    this.w.remove(this.sheet, kind, kind === 'rows' && this.w.linked ? this.w.linked.removeRows(this.sheet, ids) : ids)
     this.select(kind === 'rows' ? this.selection.active.c : e.col0, kind === 'rows' ? e.row0 : this.selection.active.r)
   }
 
@@ -711,6 +731,7 @@ export class SheetController {
     const l = this.w.layout(this.sheet)!
     const [from, to] = kind === 'rows' ? [e.row0, e.row1] : [e.col0, e.col1]
     if (at >= from && at <= to + 1) return
+    if (kind === 'rows' && this.w.linked && !this.w.linked.movable(this.sheet, l.rows.slice(from, to + 1))) return this.w.linked.onRefused?.(this.activeCell, 'The app keeps this table’s lines in their order')
     this.w.move(this.sheet, kind, l[kind].slice(from, to + 1), at)
   }
 
@@ -780,6 +801,11 @@ export class SheetController {
 
   paste(clip: Clip, what: PasteWhat = 'all') {
     if (!this.may()) return
+    const lines = what === 'looks' ? undefined : this.newLines()
+    if (lines) {
+      lines(clip.cells.map((r) => r.map((x) => (x.k === undefined ? x.v : { f: x.k || keep(x.t ?? '', this.sheet, this.w) }))))
+      return
+    }
     const own = clip.id === this.clip?.id ? this.clip : undefined
     // what was copied here may have moved or changed since; its ids say so
     const out = paste(this.w, own ?? clip, this.range, what, !!own)
@@ -792,8 +818,22 @@ export class SheetController {
 
   pasteText(rows: string[][]) {
     if (!this.may()) return
+    const lines = this.newLines()
+    if (lines) {
+      const l = this.w.layout(this.sheet)!
+      const { active } = this.selection
+      lines(rows.map((r) => r.map((text, i) => this.w.read({ sheet: this.sheet, col: l.cols[active.c + i], row: active.row }, text).content)))
+      return
+    }
     const out = pasteText(this.w, rows, this.range)
     if (out) this.selectRange(out)
+  }
+
+  // Where a linked table takes new lines
+  private newLines() {
+    const l = this.w.layout(this.sheet)!
+    const e = this.range
+    return this.w.linked?.newLines({ sheet: this.sheet, col: l.cols[e.col0], row: l.rows[e.row0] })
   }
 
   // Fills what is selected on to a larger block
@@ -828,7 +868,7 @@ export class SheetController {
       const s = this.stats
       if (s.numbers) {
         // under the block, or in its last row when that is empty
-        const free = e.row1 > e.row0 && cellsOf(this.w, { ...e, row0: e.row1 }).every((at) => this.w.content(at) === undefined)
+        const free = e.row1 > e.row0 && cellsOf(this.w, { ...e, row0: e.row1 }).every((at) => this.w.held(at) === undefined && this.w.lent?.(at.sheet, at.col, at.row) === undefined)
         const row = free ? e.row1 : e.row1 + 1
         if (row >= l.rows.length) this.w.insert(this.sheet, 'rows', l.rows.length, 1)
         const rows = this.w.layout(this.sheet)!.rows
