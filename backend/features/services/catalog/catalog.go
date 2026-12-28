@@ -669,6 +669,7 @@ var Services = []services.Spec{
 			{Name: "EditorKinds"},
 			{Name: "Open", Local: true},
 			{Name: "Event", Local: true},
+			{Name: "Inspect", Local: true},
 			{Name: "Close", Local: true},
 		},
 		Proxy: func(c *services.Client) any { return uiproxy.New(c) },

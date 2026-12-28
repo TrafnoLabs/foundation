@@ -12,12 +12,14 @@ import (
 type Service interface {
 	Components(args ComponentsArgs) ComponentsResponse
 	EditorKinds(args EditorKindsArgs) EditorKindsResponse
-	// Open, Event and Close are Go-only: the ui.* frames of the live
+	// Open, Event, Inspect and Close are Go-only: the ui.* frames of the live
 	// connection call them (uihandlers.ContributeLive).
 	//svc:local
 	Open(args OpenArgs) OpenResponse
 	//svc:local
 	Event(args EventArgs)
+	//svc:local
+	Inspect(args InspectArgs) InspectResponse
 	//svc:local
 	Close(args CloseArgs)
 }
@@ -57,7 +59,10 @@ type OpenArgs struct {
 	// Client is what the browser says about itself: its form factor
 	// (forge 87a-1).
 	Client ui.Client
-	Send   func(frame any)
+	// Inspect opens the page inspected (forge 97c-1), as it was before its
+	// connection was lost; it is ignored where the caller may not.
+	Inspect bool
+	Send    func(frame any)
 }
 
 type OpenResponse struct {
@@ -71,6 +76,19 @@ type EventArgs struct {
 	Handler string
 	Path    []string
 	Payload map[string]any
+}
+
+// InspectArgs begins or ends inspecting an open session (forge 97c-1):
+// while it lasts, each node says which prefab, version and template node it
+// came from. It needs app.write on the page's app, checked again here.
+type InspectArgs struct {
+	features.ServiceArgs
+	Session *ui.Session
+	On      bool
+}
+
+type InspectResponse struct {
+	Common features.ServiceResponse
 }
 
 // CloseArgs ends a session; Forget removes its record too (its tab was

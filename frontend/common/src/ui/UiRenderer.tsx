@@ -7,12 +7,13 @@
 // are not sent.
 
 import { Alert, Box } from '@mui/material'
-import { Component, memo, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { Component, Fragment, memo, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useContributions } from '../workbench/extensions/index.ts'
 import { renderers, type RendererContribution } from './points.ts'
 import type { UiNode } from './types.ts'
 import type { UiSession } from './UiSession.ts'
 import { FormFactorContext } from './compact.ts'
+import { drawnBy } from './inspect/drawn.ts'
 import { notLoaded } from '../maintenance/staleBuild.ts'
 
 // How a design session's tree is drawn: 'select' wraps nodes and sends no
@@ -78,7 +79,18 @@ const NodeView = memo(function NodeView({ node, path, session, byType, design }:
       {view}
     </div>
   ) : view
-  if (!design || !node.src) return guided
+  // While the page is inspected (forge 97c-1) the elements it drew are known
+  // as its own; the fragment is always there, so asking draws nothing anew
+  const at = path.join('/')
+  const inspected = !design && !!node.src
+  const drawn = useMemo(() => (inspected ? drawnBy(session, at ? at.split('/') : []) : undefined), [inspected, session, at])
+  if (!design || !node.src) {
+    return (
+      <Fragment key="node" ref={drawn}>
+        {guided}
+      </Fragment>
+    )
+  }
   return (
     <div data-src={node.src} style={{ display: 'contents' }}>
       {guided}

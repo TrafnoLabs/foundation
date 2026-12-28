@@ -20,7 +20,10 @@ type OpenFrame struct {
 	Page   string          `json:"page"`
 	Params json.RawMessage `json:"params,omitempty"`
 	Client ui.Client       `json:"client,omitempty"`
-	Trace  string          `json:"trace,omitempty"`
+	// Inspect opens the page inspected, as it was before the connection
+	// was lost (forge 97c-1).
+	Inspect bool   `json:"inspect,omitempty"`
+	Trace   string `json:"trace,omitempty"`
 	// Tenant is the tenant a guest's session opens in (forge 68d-1); the
 	// session's later frames run there too.
 	Tenant string `json:"tenant,omitempty"`
@@ -31,6 +34,15 @@ type OpenFrame struct {
 type ClientFrame struct {
 	Session string    `json:"session"`
 	Client  ui.Client `json:"client"`
+}
+
+// InspectFrame → ui.inspect: the person begins or ends changing the
+// page's app: while they do, each node says where it came from (forge
+// 97c-1).
+type InspectFrame struct {
+	Session string `json:"session"`
+	On      bool   `json:"on"`
+	Trace   string `json:"trace,omitempty"`
 }
 
 // EventFrame → ui.event: a component event on the node at Path.
