@@ -621,6 +621,15 @@ func (s *Server) method(c *gin.Context) {
 		after := d.now().Add(30 * 24 * time.Hour)
 		err = d.DB.WithContext(ctx).Model(&u).Update("ask_method_after", after).Error
 	case identity.SignInPassword:
+		// With two-factor sign-in the password changes where that was given
+		if methods, merr := identity.MethodsOf(d.DB.WithContext(ctx), u.ID); merr != nil || len(methods) > 0 {
+			if merr != nil {
+				fail(c, http.StatusServiceUnavailable, "unavailable", "try again in a minute")
+				return
+			}
+			fail(c, http.StatusConflict, "second_step_on", "Your account has two-factor sign-in. Change its password in Axiom, in Account › Security")
+			return
+		}
 		if perr := identity.CheckPassword(req.Password); perr != nil {
 			fail(c, http.StatusBadRequest, "weak_password", perr.Error())
 			return

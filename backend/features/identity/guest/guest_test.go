@@ -366,5 +366,17 @@ func TestGuestPassword(t *testing.T) {
 	}
 
 	// Email me a code instead still works
-	f.signIn(4)
+	v = f.signIn(4)
+
+	// With two-factor sign-in the password is changed in Axiom, not here
+	var gil identity.User
+	if err := f.deps.DB.Where("email LIKE ?", "gil@%").First(&gil).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.deps.DB.Create(&identity.Factor{UserID: gil.ID, Kind: identity.FactorApp, Name: "Phone", ConfirmedAt: &now}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if m := f.post(0, guestHost, "method", map[string]any{"method": "password", "password": "another horse battery"}, cookie(v, guest.AccessCookie)); m.status != 409 || m.code() != "second_step_on" {
+		t.Fatalf("a password with a second step on: %d %v", m.status, m.body)
+	}
 }

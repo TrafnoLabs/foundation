@@ -122,6 +122,14 @@ func (c *Client) signed(ctx context.Context, ask func() ([]byte, error)) ([]byte
 // server's message as the error. A kept session is neither ended nor moved
 // to another tenant this way.
 func (c *Client) Post(ctx context.Context, path string, body any) ([]byte, error) {
+	if to, ok := body.(map[string]string); ok && c.Kept != nil && path == "/identity/switch-tenant" {
+		if err := c.SignIn(ctx); err != nil {
+			return nil, err
+		}
+		if to["tenantId"] == c.session().Tenant() {
+			return nil, nil // it is there already
+		}
+	}
 	if c.Kept != nil && (path == "/identity/switch-tenant" || path == "/identity/logout") {
 		// Either ends the session everyone who shares it uses
 		return nil, fmt.Errorf("a kept sign-in stays in its tenant: sign in again for another")

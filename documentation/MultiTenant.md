@@ -292,3 +292,55 @@ New code that asks who is in a tenant decides which it means: `kind <> guest` is
 - Names and addresses are kept only as hashes. The metric `axiom_signin_limited_total` says which count was full, and refusals count in the alert *Many sign-ins are refused*.
 
 The settings are under Settings › System › Sign-in, for whoever may change the server's. New code that checks a member's password calls `limits.Installed().Try(ctx, username, visitor)`, returns its `Refusal` if there is one, and calls `Right` when the password was right. The guest pages' own limits use the same counter (`limits.Take`).
+
+## Two-factor sign-in
+
+Built in forge 88l-2 to 88l-6. An account may have a **second step**: an authenticator app, passkeys and security keys, and ten recovery codes beside them. Nobody has to have one until they give Axiom a password or a key of another service to keep, or a tenant of theirs asks for it.
+
+**The rule everything else stands on**: an account with a method in use has only sessions that passed the second step. So other code asks about the *account* (`identity.MethodsOf`), never about how strong a session is.
+
+### Signing in
+
+`identityservice.Login` with the right password of an account with a method answers `{step: {id, methods, expiresAt}}` and sets no cookie. `POST /identity/step {id, method, code}` (or a passkey's answer) gives the session.
+
+- A step (`SignInStep`, found by the SHA-256 of its id) lasts 5 minutes, works once and ends after 5 wrong codes.
+- **Every session of a member starts through `identity.Sessions`' `Begin`, `Proved`, `Continue` or `Passed`**: `Begin` gives a session or a step, and a new way to sign in calls it. `TestWhoBeginsSessions` fails when another file starts one.
+- A step with `setUp` asks for a method to be set up before there is a session: after an administrator's reset, and where one of the rules below asks for it.
+- `forge login` asks for the code on the terminal. `liveclient` with a username and password alone fails with `ErrSecondStep` unless its `SecondStep` can ask somebody.
+- **A passkey alone** (`/identity/passkeys/sign-in`) signs in without the password when the device checked the person (`userVerification`); one that did not is a second step only.
+
+### Methods
+
+| Method | How |
+|---|---|
+| Authenticator app | `identity/totp`: RFC 6238, SHA-1, six digits, 30 seconds, the step before and after accepted; a code works once. The key is sealed with `config.Cipher`, and `cli secrets rekey` seals it again |
+| Passkey, security key | `identity/passkey` over `go-webauthn`. The host is the server's public address (`--public-url`), never the request's; `localhost` when it has none, and none on a bare IP address. **Moving a server to another host ends its passkeys** |
+| Recovery codes | Ten of 80 bits, shown once, kept hashed, each works once |
+
+`identity/factors` (`Keeper`) is the only code that reads or changes them. The routes are `/identity/factors/list|begin|confirm|rename|remove|recovery-codes` and `/identity/passkeys/ask|add`; each but `list` needs the session to have confirmed who it is lately (`POST /identity/confirm`, or having just signed in).
+
+- **Turning on the first method signs the account out everywhere else** (`Sessions.SignOutEverywhere`), Claude Code's sign-in included, as a new password, a disabled account and a reset do. Live connections end with it: `User.SignedOutBefore` is compared with when each one's token was made (`identity.AccessEnded`).
+- The person is told by mail and in the bell when a method is added or removed, a recovery code is used, a method is reset, or five wrong codes were given after the right password. After 50 in a row, app codes stop until a recovery code, a passkey or a reset.
+- **An administrator's reset** (`userservice.ResetFactors`) is a *Super Administrator*'s, never a tenant's Owner's, since the account is the person's in every tenant. For the last administrator: `cli identity reset-second-step <username>` on the server's own machine.
+
+### Needed to keep passwords and keys
+
+Whatever keeps a password, key or token of another service for a person first asks `identity.MayKeepSecrets(ctx, principal)`. It refuses with `second_factor_needed` a person whose account has no method. It asks nothing of apps, services and agents, nor while a server has no accounts.
+
+- It is asked by `connection.create` and `connection.update` (with secrets, or of a connection that holds one), `connection.signIn`, `configservice.Set` of a `secret` field, `secretsservice.Put` and `mailbox.addPassword`. A guard test fails when another package puts something in the `config.SecretStore`: ask there too, and add it.
+- In the browser, wrap the work in `withSecondStep(work, why?)`: on that refusal it opens the dialog over the page and does the work again, with nothing typed twice.
+- The last method cannot be removed while Axiom keeps something of the person's (409 `second_factor_kept_for`). What that is comes from `identity.KeptBy`, worked out when it is asked; a feature that keeps secrets of its own is added to `keptSecrets` (`wiring/keepsecrets.go`).
+- **People who had such things before** go on as they were, and nothing of theirs stops. They are told, and after 14 days setting up a method is part of signing in. `$FOUNDATION_SECOND_FACTOR_NOTICE_DAYS` changes the days.
+- `$FOUNDATION_SECOND_FACTOR_FOR_SECRETS=off` switches the rule off for a server that is only a test. There is no page for it.
+
+### A tenant that asks for it
+
+A tenant's Owner may ask it of its administrators or of all members (`Tenant.SecondFactor`; `POST /identity/tenants/second-factor`; Administration › Tenants › Members), once they have a method themselves. People without one are told and have the same 14 days. After that they set one up when they enter that tenant; their other tenants stay open to them. Guests are never asked, and a guest's session asks for no second step, since it reaches only the spaces they are a guest of; but a guest whose account has two-factor sign-in changes its password in Axiom alone (409 `second_step_on` on the guest page). While a tenant asks, the last method cannot be removed.
+
+### Getting back in
+
+Somebody who has lost every method and code presses *I have lost all of these* after their password. A link is mailed to the account's address; opening it and pressing the button begins **a wait of 3 days**. Every day of it they are told by mail, in the bell and wherever they are signed in, each with a way to stop it. After it, a last mailed link lets them set up a new method.
+
+- The address must have been the account's for 30 days, and the server needs `identity.mail` and a public address; else 409 `no_way_back`, and an administrator's reset is the way.
+- Stopped once, nobody can ask again until the password changes. Giving the second step ends the wait.
+- The waits are `LostFactor` rows, swept every minute from `wiring/accountnotices.go`; `LostUntil` is in the account the browser reads.

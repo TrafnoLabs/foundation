@@ -287,11 +287,16 @@ func TestSharesAKeptSession(t *testing.T) {
 	if s.ended || s.logins != 0 || s.renewed != 160 {
 		t.Errorf("ended %v, %d logins, %d renewals", s.ended, s.logins, s.renewed)
 	}
+	c := New(url, "", "")
+	c.Kept = keep
+	for tenant, stays := range map[string]bool{"7": true, "3": false} { // the one it is in, and another
+		if _, err := c.Post(ctx, "/identity/switch-tenant", map[string]string{"tenantId": tenant}); (err == nil) != stays {
+			t.Errorf("a kept session asked to go to tenant %s: %v", tenant, err)
+		}
+	}
 	s.mu.Lock()
 	s.ended = true
 	s.mu.Unlock()
-	c := New(url, "", "")
-	c.Kept = keep
 	if _, err := c.Get(ctx, "/x"); !errors.Is(err, ErrSignedOut) {
 		t.Errorf("after its end: %v", err)
 	}

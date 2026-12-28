@@ -305,10 +305,13 @@ Run again it changes nothing and plans nothing.`,
 			if spec.Pool == "" || spec.Size == "" || spec.Region == "" {
 				return fmt.Errorf("--pool, --size and --region are needed")
 			}
-			lc := liveclient.New(server, username, line)
-			defer lc.Close()
 			ctx, cancel := context.WithTimeout(cmd.Context(), wait+5*time.Minute)
 			defer cancel()
+			lc, err := open(ctx, server, username, line)
+			if err != nil {
+				return err
+			}
+			defer lc.Close()
 			if err := lc.SignIn(ctx); err != nil {
 				return err
 			}
