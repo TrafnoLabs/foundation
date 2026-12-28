@@ -17,21 +17,38 @@ const MaxText = 20 << 20
 // TextOf is a PDF's text as Markdown, a line for each of its lines: what is
 // a heading is one here, an empty line stands between paragraphs, and between
 // two pages unless a sentence goes on from one to the other. It also gives
-// how reading it stands.
-func TextOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
-	kept, state, _ := textOf(d)
+// how reading it stands. scans is what an AI model read on pages that are
+// pictures, by page from 1 (forge 84c-2).
+func TextOf(d pdfread.Doc, scans map[int]string) (volumeservice.KeptText, volumeservice.KeptState) {
+	kept, state, _ := textOf(d, scans)
 	return kept, state
 }
 
+// ForModel are the pages of a file, from 1, that only a model that sees
+// pictures can read.
+func ForModel(d pdfread.Doc) (out []int) {
+	for n, p := range d.Pages {
+		if forModel(p) {
+			out = append(out, n+1)
+		}
+	}
+	return out
+}
+
+func forModel(p pdfread.Page) bool {
+	return p.Kind == pdfread.Scan || p.Kind == pdfread.Unreadable
+}
+
 // origin is which lines of the file, from and to, both counted from 0 on
-// their page, a line of its text was made of; the zero one is an empty line's.
+// their page, a line of its text was made of; the zero one is an empty line's,
+// or one a model read, whose place on the page nobody knows.
 type origin struct {
 	page     int // from 1
 	from, to int
 }
 
 // textOf also gives where each line of the text comes from.
-func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState, []origin) {
+func textOf(d pdfread.Doc, scans map[int]string) (volumeservice.KeptText, volumeservice.KeptState, []origin) {
 	state := volumeservice.KeptState{Pages: d.Count}
 	kept := volumeservice.KeptText{Pages: make([]int, 0, len(d.Pages))}
 	var b strings.Builder
@@ -54,9 +71,27 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState, []o
 	var pictures, broken int
 	for n, p := range d.Pages {
 		full := b.Len() >= MaxText
+		scan, scanned := scans[n+1]
+		if scanned = scanned && forModel(p); scanned {
+			state.Scans = append(state.Scans, n+1)
+		}
 		switch {
-		case full && len(p.Lines) > 0:
+		case full && (len(p.Lines) > 0 || scan != ""):
 			state.Unread = append(state.Unread, n+1)
+		case scanned:
+			if scan == "" {
+				continue // a blank page
+			}
+			if b.Len() > 0 {
+				write("", origin{})
+			}
+			starts(n + 1)
+			for _, l := range scanLines(scan) {
+				write(l, origin{})
+			}
+			kept.Scans = append(kept.Scans, n+1)
+			gap = true
+			continue
 		case p.Kind == pdfread.Scan:
 			pictures++
 			state.Unread = append(state.Unread, n+1)
@@ -126,6 +161,31 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState, []o
 		state.State = volumeservice.Empty
 	}
 	return kept, state, origins
+}
+
+// scanLines are the lines of a page's Markdown as a model wrote it, so that
+// nothing in it reaches the pages after it or fetches a picture.
+func scanLines(text string) []string {
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	fence := ""
+	for i, l := range lines {
+		lines[i] = strings.ReplaceAll(strings.TrimRight(l, " \t\r"), "![", `!\[`)
+		for _, f := range []string{"```", "~~~"} {
+			switch bare := strings.TrimSpace(l); {
+			case fence == "" && strings.HasPrefix(bare, f):
+				fence = f
+			case fence == f && strings.HasPrefix(bare, f):
+				fence = ""
+			default:
+				continue
+			}
+			break
+		}
+	}
+	if fence != "" {
+		lines = append(lines, fence)
+	}
+	return lines
 }
 
 // ends tells whether a page's last line ends a sentence, rather than going on

@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -22,6 +23,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 )
@@ -99,7 +101,14 @@ func (r *Reader) scan(ctx context.Context) {
 // that it cannot.
 func settled(file string, info fs.FileInfo) bool {
 	s, ok := volumeservice.ReadKept(file)
-	return ok && s.Fits(info) && s.Reader >= Version && s.State != volumeservice.Reading
+	return ok && s.Fits(info) && s.Reader >= Version && s.State != volumeservice.Reading && taken(file, s)
+}
+
+// taken tells whether the text holds every page an AI model has read of the
+// file (volumeservice/ScanLog.go, forge 84c-2).
+func taken(file string, s volumeservice.KeptState) bool {
+	read := volumeservice.ReadScans(file, s.Hash).Read()
+	return slices.Equal(slices.DeleteFunc(read, func(p int) bool { return p > s.Pages }), s.Scans)
 }
 
 func added(file string) bool {
@@ -134,7 +143,11 @@ func (r *Reader) read(ctx context.Context, file string) {
 	}
 	state := volumeservice.KeptState{Hash: hash(content), Size: info.Size(), Modified: info.ModTime(), Reader: Version}
 	old, had := volumeservice.ReadKept(file)
-	if had && old.Hash == state.Hash && old.Reader >= Version && old.State != volumeservice.Reading {
+	if had && old.Hash != state.Hash {
+		_ = volumeservice.DropScans(file) // another file's
+	}
+	current := had && old.Hash == state.Hash && old.Reader >= Version && old.State != volumeservice.Reading
+	if current && taken(file, old) {
 		// The same file under another time, such as one restored
 		old.Size, old.Modified = state.Size, state.Modified
 		if err := volumeservice.KeepState(file, old); err != nil {
@@ -143,7 +156,7 @@ func (r *Reader) read(ctx context.Context, file string) {
 		r.tell(file)
 		return
 	}
-	if !had || old.Hash != state.Hash || !old.HasText() {
+	if !current && (!had || old.Hash != state.Hash || !old.HasText()) {
 		now := state
 		now.State = volumeservice.Reading
 		if err := volumeservice.KeepState(file, now); err != nil {
@@ -163,7 +176,7 @@ func (r *Reader) read(ctx context.Context, file string) {
 	}()
 	began := time.Now()
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(tenant, "kb-reader")}
-	text, words, retry := r.parsed(args, file, content, &state)
+	text, words, retry := r.parsed(args, file, content, current, &state)
 	if ctx.Err() != nil {
 		return // it is read when the server starts again
 	}
@@ -199,8 +212,9 @@ func (r *Reader) tell(file string) {
 }
 
 // parsed is what a file says, nil when it has no text, with how reading it
-// went in state; retry is that what reads files is out of reach.
-func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, state *volumeservice.KeptState) (text *volumeservice.KeptText, words []byte, retry bool) {
+// went in state. current is that this version of the reader read this very file
+// before, so its words are beside it; retry is that what reads files is out of reach.
+func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, current bool, state *volumeservice.KeptState) (text *volumeservice.KeptText, words []byte, retry bool) {
 	failed := func(resp features.ServiceResponse) bool {
 		if resp.Code < 300 {
 			return false
@@ -239,6 +253,15 @@ func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, 
 		state.State = volumeservice.Ready
 		return &volumeservice.KeptText{Text: md}, nil, false
 	}
+	// With what a model read of its pages the file itself need not be opened
+	// again
+	if current {
+		if packed, err := os.ReadFile(volumeservice.WordsFile(file)); err == nil {
+			if doc, err := pdfread.Unpack(packed); err == nil && len(doc.Pages) > 0 {
+				return r.pdf(file, doc, packed, state)
+			}
+		}
+	}
 	resp := r.parse().ParsePDF(parseservice.ParsePDFArgs{ServiceArgs: args, Content: content})
 	if failed(resp.Common) {
 		return nil, nil, retry
@@ -248,13 +271,18 @@ func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, 
 		state.State, state.Message = volumeservice.Failed, "what it holds makes no document"
 		return nil, nil, false
 	}
-	kept, how := pages.TextOf(doc)
-	state.State, state.Message, state.Pages, state.Unread = how.State, how.Message, how.Pages, how.Unread
+	return r.pdf(file, doc, resp.Packed, state)
+}
+
+// pdf is what a PDF's pages say, those a model read among them.
+func (r *Reader) pdf(file string, doc pdfread.Doc, packed []byte, state *volumeservice.KeptState) (text *volumeservice.KeptText, words []byte, retry bool) {
+	kept, how := pages.TextOf(doc, volumeservice.ReadScans(file, state.Hash).Texts)
+	state.State, state.Message, state.Pages, state.Unread, state.Scans = how.State, how.Message, how.Pages, how.Unread, how.Scans
 	switch {
 	case state.State == volumeservice.Scan:
-		return nil, resp.Packed, false // its pages are shown (forge 84c-1)
+		return nil, packed, false // its pages are shown (forge 84c-1)
 	case !state.HasText():
 		return nil, nil, false
 	}
-	return &kept, resp.Packed, false
+	return &kept, packed, false
 }

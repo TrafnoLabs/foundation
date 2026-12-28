@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/SgtFlame/foundation/backend/features/config"
@@ -200,7 +201,7 @@ func entryOf(file, base, t string, info fs.FileInfo) FileEntry {
 	e := FileEntry{Name: base, Type: t, Size: info.Size(), Modified: info.ModTime()}
 	if isAdded(info.Name()) {
 		s := StateOf(file, info)
-		e.Reading = &s
+		e.Reading, e.Scan = &s, progressOf(file, s)
 	}
 	return e
 }
@@ -231,4 +232,28 @@ func ContributeSettings(reg *extensions.Registry) {
 		Defaults: defaults,
 		Version:  1,
 	})
+}
+
+// progressOf is how a model reads a file's scanned pages, nil when nobody
+// asked, or all of them are read.
+func progressOf(file string, state KeptState) *ScanProgress {
+	if state.Hash == "" {
+		return nil
+	}
+	s := ReadScans(file, state.Hash)
+	p := &ScanProgress{Of: len(s.Ask.Pages), Active: s.Active(time.Now()), Message: s.Why}
+	for _, page := range s.Ask.Pages {
+		if _, ok := s.Texts[page]; ok {
+			p.Done++
+		} else if why, ok := s.Missed[page]; ok {
+			p.Missed = append(p.Missed, page)
+			if s.Why == "" {
+				p.Message = why
+			}
+		}
+	}
+	if p.Done == p.Of {
+		return nil
+	}
+	return p
 }

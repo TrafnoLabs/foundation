@@ -27,6 +27,7 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/experimental"
+	scale "golang.org/x/image/draw"
 )
 
 // cacheEnv names the directory the compiled engine is kept in, for a child
@@ -320,17 +321,82 @@ func (InProcess) Read(_ context.Context, raw []byte, o Options) (d Doc, err erro
 func (InProcess) Draw(_ context.Context, raw []byte, d Drawing) (out []byte, err error) {
 	err = process.with(raw, func(f *file) error {
 		return f.draw(d, func(img image.Image) error {
-			var b bytes.Buffer
-			if d.JPEG {
-				err = jpeg.Encode(&b, img, &jpeg.Options{Quality: 82})
-			} else {
-				err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&b, img)
+			if img, err = d.cut(img); err != nil {
+				return err
 			}
+			if d.JPEG {
+				out, err = d.jpeg(img)
+				return err
+			}
+			var b bytes.Buffer
+			err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&b, img)
 			out = b.Bytes()
 			return err
 		})
 	})
 	return out, err
+}
+
+// overlap is how much of a part's length its neighbour shows too.
+const overlap = 0.06
+
+// cut is the part of the page to show.
+func (d Drawing) cut(img image.Image) (image.Image, error) {
+	if d.Parts <= 1 {
+		return img, nil
+	}
+	sub, ok := img.(interface {
+		SubImage(image.Rectangle) image.Image
+	})
+	if !ok || d.Parts > MaxParts || d.Part < 0 || d.Part >= d.Parts {
+		return nil, ErrNoPage
+	}
+	r := img.Bounds()
+	span := func(from, length int) (int, int) {
+		one := float64(length) / float64(d.Parts)
+		over := one * overlap
+		return from + max(0, int(one*float64(d.Part)-over)), from + min(length, int(math.Ceil(one*float64(d.Part+1)+over)))
+	}
+	if r.Dy() >= r.Dx() {
+		r.Min.Y, r.Max.Y = span(r.Min.Y, r.Dy())
+	} else {
+		r.Min.X, r.Max.X = span(r.Min.X, r.Dx())
+	}
+	return sub.SubImage(r), nil
+}
+
+// jpeg is the picture within Most: letters stay sharper in a grey picture
+// than in a colored one of the same size, so grey comes before smaller.
+func (d Drawing) jpeg(img image.Image) ([]byte, error) {
+	encode := func(img image.Image, quality int) ([]byte, error) {
+		var b bytes.Buffer
+		err := jpeg.Encode(&b, img, &jpeg.Options{Quality: quality})
+		return b.Bytes(), err
+	}
+	out, err := encode(img, 82)
+	if err != nil || d.Most <= 0 || len(out) <= d.Most {
+		return out, err
+	}
+	if out, err = encode(img, 65); err != nil || len(out) <= d.Most {
+		return out, err
+	}
+	grey := image.NewGray(image.Rect(0, 0, img.Bounds().Dx(), img.Bounds().Dy()))
+	draw.Draw(grey, grey.Bounds(), img, img.Bounds().Min, draw.Src)
+	for {
+		for _, quality := range []int{75, 60, 45} {
+			if out, err = encode(grey, quality); err != nil || len(out) <= d.Most {
+				return out, err
+			}
+		}
+		b := grey.Bounds()
+		w, h := b.Dx()*4/5, b.Dy()*4/5
+		if w < 16 || h < 16 {
+			return nil, fmt.Errorf("pdfread: no picture of the page fits %d bytes", d.Most)
+		}
+		small := image.NewGray(image.Rect(0, 0, w, h))
+		scale.ApproxBiLinear.Scale(small, small.Bounds(), grey, b, scale.Src, nil)
+		grey = small
+	}
 }
 
 func (e *engine) images(_ context.Context, raw []byte, pages, side int) (out []image.Image, err error) {
