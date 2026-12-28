@@ -41,6 +41,11 @@ type Service interface {
 	DeleteType(args DeleteTypeArgs) DeleteTypeResponse
 	CopyStarter(args CopyStarterArgs) TypesResponse
 	Reindex(args ReindexArgs) ReindexResponse
+	// ForgetProject deletes a project's entries, links and types for good
+	// (forge 81e-3), once the page it belonged to is deleted for good. Only
+	// a service principal may, so only Go code calls it.
+	//svc:idempotent
+	ForgetProject(args ForgetProjectArgs) ForgetProjectResponse
 	// Share shares one of the principal's entries with Target: "tenant" at
 	// once, "global" as a request for moderators, "" to stop sharing (which
 	// withdraws a request and removes an approved global copy).
@@ -356,6 +361,18 @@ type ReindexResponse struct {
 	Common  features.ServiceResponse
 	Indexed int    // entries written to the table
 	Problem string // why some of them could not be embedded, when trying again may help
+}
+
+// ForgetProjectArgs names a project, project:<page>, of the principal's
+// tenant.
+type ForgetProjectArgs struct {
+	features.ServiceArgs
+	Scope string
+}
+
+type ForgetProjectResponse struct {
+	Common  features.ServiceResponse
+	Entries int // how many were deleted
 }
 
 // ReindexAll embeds every tenant's entries that are missing or were embedded

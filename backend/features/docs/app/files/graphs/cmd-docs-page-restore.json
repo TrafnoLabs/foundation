@@ -120,7 +120,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let back = {trashedAt: nil, trashedWith: nil};\nlet p = string(state?.parent ?? \"\");\nlet home = p != \"\" \u0026\u0026 parent != nil \u0026\u0026 parent.trashedAt == nil;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt == nil ? \"the page is not in the trash\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\") : \"\",\n home: home,\n top: {parent: nil, ancestors: [], trashedAt: nil, trashedWith: nil},\n updates: concat(home ? [{id: target, set: back}] : [],\n   map(group ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#));\n     ({id: string(d._id), set: home ? back : {trashedAt: nil, trashedWith: nil, ancestors: a[findIndex(a, # == target):]}}) }),\n   home ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
+        "expr": "let back = {trashedAt: nil, trashedWith: nil};\nlet p = string(state?.parent ?? \"\");\nlet home = p != \"\" && parent != nil && parent.trashedAt == nil;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt == nil ? \"the page is not in the trash\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\") : \"\",\n home: home,\n top: {parent: nil, ancestors: [], trashedAt: nil, trashedWith: nil},\n updates: concat(home ? [{id: target, set: back}] : [],\n   map(group ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#));\n     ({id: string(d._id), set: home ? back : {trashedAt: nil, trashedWith: nil, ancestors: a[findIndex(a, # == target):]}}) }),\n   home ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
         "type": "json"
       }
     },
@@ -211,115 +211,99 @@
       }
     },
     {
-      "id": "w0list",
+      "id": "wa",
       "type": "data.expression",
-      "position": {
-        "x": 1360,
-        "y": 800
-      },
-      "config": {
-        "expr": "plan.updates ?? []",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w0",
-      "type": "flow.forEach",
-      "title": "back where it was",
       "position": {
         "x": 2380,
-        "y": 200
-      }
-    },
-    {
-      "id": "w0id",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 0
+        "y": 360
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w0w",
-      "type": "records.update",
-      "position": {
-        "x": 3060,
-        "y": 0
-      },
-      "config": {
-        "entity": "docsPage"
-      }
-    },
-    {
-      "id": "w0s",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 200
-      },
-      "config": {
-        "expr": "item.set",
+        "expr": "let ups = plan.updates ?? []; ups[:min(len(ups), 500)]",
         "type": "json"
       }
     },
     {
-      "id": "w0x",
+      "id": "wb",
       "type": "data.expression",
       "position": {
         "x": 2720,
-        "y": 400
+        "y": 360
       },
       "config": {
-        "expr": "item.expect",
-        "type": "number"
+        "expr": "let ups = plan.updates ?? []; ups[min(len(ups), 500):]",
+        "type": "json"
       }
     },
     {
       "id": "w1",
-      "type": "flow.forEach",
-      "title": "its subpages, after it went to the top",
+      "type": "records.writeMany",
+      "title": "back where it was",
       "position": {
         "x": 2720,
-        "y": 600
-      }
-    },
-    {
-      "id": "w1id",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
         "y": 200
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w1w",
-      "type": "records.update",
-      "position": {
-        "x": 3400,
-        "y": 0
       },
       "config": {
         "entity": "docsPage"
       }
     },
     {
-      "id": "w1s",
+      "id": "w2",
+      "type": "records.writeMany",
+      "title": "those past 500",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "va",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1160
+      },
+      "config": {
+        "expr": "let ups = plan.updates ?? []; ups[:min(len(ups), 500)]",
+        "type": "json"
+      }
+    },
+    {
+      "id": "vb",
       "type": "data.expression",
       "position": {
         "x": 3060,
-        "y": 400
+        "y": 1160
       },
       "config": {
-        "expr": "item.set",
+        "expr": "let ups = plan.updates ?? []; ups[min(len(ups), 500):]",
         "type": "json"
+      }
+    },
+    {
+      "id": "v1",
+      "type": "records.writeMany",
+      "title": "its subpages, after it went to the top",
+      "position": {
+        "x": 3060,
+        "y": 1000
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "records.writeMany",
+      "title": "those past 500",
+      "position": {
+        "x": 3400,
+        "y": 1000
+      },
+      "config": {
+        "entity": "docsPage"
       }
     }
   ],
@@ -560,106 +544,6 @@
         "pin": "value"
       },
       "to": {
-        "node": "w0list",
-        "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "where",
-        "pin": "true"
-      },
-      "to": {
-        "node": "w0",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0list",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
-      }
-    },
-    {
-      "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
         "node": "topSet",
         "pin": "plan"
       }
@@ -696,72 +580,122 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wa",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wb",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "true"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wa",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "wb",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "va",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vb",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
         "node": "mv",
         "pin": "then"
       },
       "to": {
-        "node": "w1",
+        "node": "v1",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w0list",
-        "pin": "value"
+        "node": "v1",
+        "pin": "then"
       },
       "to": {
-        "node": "w1",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w1w",
+        "node": "v2",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w1id",
+        "node": "va",
         "pin": "value"
       },
       "to": {
-        "node": "w1w",
-        "pin": "id"
+        "node": "v1",
+        "pin": "writes"
       }
     },
     {
       "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1s",
+        "node": "vb",
         "pin": "value"
       },
       "to": {
-        "node": "w1w",
-        "pin": "set"
+        "node": "v2",
+        "pin": "writes"
       }
     }
   ]

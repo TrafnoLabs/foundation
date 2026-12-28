@@ -1,6 +1,6 @@
 {
   "id": "manuscript",
-  "name": "Writing",
+  "name": "Story Desk",
   "icon": "auto_stories",
   "description": "Books, from the first idea to the last draft (forge 81a): novels, story collections and series, each a Docs page whose subpages are its parts, chapters and scenes, with what the author keeps about each (synopsis, status, point of view, place, when it happens), word counts and targets, the days' writing, and scenes split and merged without losing anything. Who may read or change a book is who may read or change its page in Docs.",
   "entities": [
@@ -401,7 +401,7 @@
     {
       "name": "books",
       "graph": "qry-manuscript-books",
-      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, years, synopsis, status, target, due, cover, front (the cover its shelf shows: the first edition's, else its own, as {entity, id, file}), last (the page the caller last added words to: {id, title}), volume, words, outside, counts, savedAt}]}; params {volume?}"
+      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, years, synopsis, status, target, due, cover, front (the cover its shelf shows: the first edition's, else its own, as {entity, id, file}), last (the page the caller last added words to: {id, title}), volume, words, outside, counts, savedAt}], trash: [{id, title, series (whether it is one), at, until (when it is deleted for good), books (that went with it)}], the newest first, put back with docs.page.restore}; params {volume?}"
     },
     {
       "name": "outline",
@@ -437,9 +437,9 @@
   "roles": [
     {
       "id": "editor",
-      "title": "Writing admin",
+      "title": "Story Desk admin",
       "installer": true,
-      "description": "Uses the writing app on every book whose pages they may reach in Docs",
+      "description": "Uses Story Desk on every book whose pages they may reach in Docs",
       "actions": [
         "entity:msSeries.*",
         "entity:msBook.*",
@@ -647,7 +647,7 @@
     {
       "id": "onPage",
       "title": "A page changed",
-      "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; counts the words a save added toward the day of whoever wrote them, in their own time zone, once; and keeps how much of a text an AI wrote and somebody accepted.",
+      "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it, a book or a series with its bible, its maps and what was shared of it; counts the words a save added toward the day of whoever wrote them, in their own time zone, once; and keeps how much of a text an AI wrote and somebody accepted.",
       "graph": "manuscript-onPage"
     },
     {

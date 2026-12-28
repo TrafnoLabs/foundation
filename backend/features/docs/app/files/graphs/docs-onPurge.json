@@ -55,66 +55,81 @@
       }
     },
     {
-      "id": "each",
-      "type": "flow.forEach",
-      "position": {
-        "x": 1020,
-        "y": 0
-      }
-    },
-    {
-      "id": "file",
-      "type": "data.expression",
-      "position": {
-        "x": 1360,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.file",
-        "type": "json"
-      }
-    },
-    {
-      "id": "rm",
-      "type": "docs.removePageFile",
-      "position": {
-        "x": 1700,
-        "y": 0
-      }
-    },
-    {
-      "id": "id",
+      "id": "parts",
       "type": "data.expression",
       "position": {
         "x": 1360,
         "y": 200
       },
       "config": {
-        "expr": "string(item._id)",
+        "expr": "len(old ?? []) == 0 ? [] : [old]",
+        "type": "json"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "500 at a time",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "expr": "map(item, #.file)",
+        "type": "json"
+      }
+    },
+    {
+      "id": "rm",
+      "type": "docs.removePageFile",
+      "title": "Their files",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "first",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "string(item[len(item) - 1]._id)",
         "type": "string"
       }
     },
     {
-      "id": "delArgs",
+      "id": "args",
       "type": "data.expression",
       "position": {
-        "x": 0,
-        "y": 400
+        "x": 2380,
+        "y": 360
       },
       "config": {
-        "expr": "{entity: \"docsPage\"}",
+        "expr": "{pages: map(item, string(#._id))}",
         "type": "json"
       }
     },
     {
       "id": "del",
       "type": "live.sendCommand",
+      "title": "Then their records",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
-        "command": "record.delete"
+        "command": "docs.page.purge"
       }
     }
   ],
@@ -151,6 +166,16 @@
     },
     {
       "from": {
+        "node": "old",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "then"
       },
@@ -161,8 +186,8 @@
     },
     {
       "from": {
-        "node": "old",
-        "pin": "records"
+        "node": "parts",
+        "pin": "value"
       },
       "to": {
         "node": "each",
@@ -175,7 +200,7 @@
         "pin": "item"
       },
       "to": {
-        "node": "file",
+        "node": "files",
         "pin": "item"
       }
     },
@@ -191,12 +216,12 @@
     },
     {
       "from": {
-        "node": "file",
+        "node": "files",
         "pin": "value"
       },
       "to": {
         "node": "rm",
-        "pin": "file"
+        "pin": "files"
       }
     },
     {
@@ -215,13 +240,13 @@
         "pin": "item"
       },
       "to": {
-        "node": "id",
+        "node": "first",
         "pin": "item"
       }
     },
     {
       "from": {
-        "node": "id",
+        "node": "first",
         "pin": "value"
       },
       "to": {
@@ -231,7 +256,17 @@
     },
     {
       "from": {
-        "node": "delArgs",
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
         "pin": "value"
       },
       "to": {

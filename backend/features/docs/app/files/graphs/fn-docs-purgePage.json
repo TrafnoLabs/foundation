@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-purgePage",
   "name": "Delete a page forever",
-  "description": "Deletes a page in the trash for good, as the caller, with the subpages that went to the trash with it: each one's document file, then its record. The caller needs volume.write on the Volume. Refused for a page not in the trash.",
+  "description": "Deletes a page in the trash for good, as the caller, with the subpages that went to the trash with it: their document files, then their records, the page itself last, so that a run cut short can be run again. The caller needs volume.write on the Volume. Refused for a page not in the trash.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",
@@ -66,7 +66,7 @@
         "y": 0
       },
       "config": {
-        "expr": "{problem: page == nil ? \"there is no page \" + id : page.trashedAt == nil ? \"the page is not in the trash: put it there first\" : \"\",\n pages: concat([page], filter(group ?? [], string(#._id) != id \u0026\u0026 id in map(#.ancestors ?? [], string(#))))}",
+        "expr": "{problem: page == nil ? \"there is no page \" + id : page.trashedAt == nil ? \"the page is not in the trash: put it there first\" : \"\",\n pages: concat(filter(group ?? [], string(#._id) != id && id in map(#.ancestors ?? [], string(#))), [page])}",
         "type": "json"
       }
     },
@@ -120,81 +120,6 @@
       }
     },
     {
-      "id": "list",
-      "type": "data.expression",
-      "position": {
-        "x": 1700,
-        "y": 400
-      },
-      "config": {
-        "expr": "plan.pages",
-        "type": "json"
-      }
-    },
-    {
-      "id": "each",
-      "type": "flow.forEach",
-      "position": {
-        "x": 2380,
-        "y": 200
-      }
-    },
-    {
-      "id": "file",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.file",
-        "type": "json"
-      }
-    },
-    {
-      "id": "rm",
-      "type": "docs.removePageFile",
-      "position": {
-        "x": 3060,
-        "y": 0
-      }
-    },
-    {
-      "id": "pid",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 200
-      },
-      "config": {
-        "expr": "string(item._id)",
-        "type": "string"
-      }
-    },
-    {
-      "id": "delArgs",
-      "type": "data.expression",
-      "position": {
-        "x": 0,
-        "y": 200
-      },
-      "config": {
-        "expr": "{entity: \"docsPage\"}",
-        "type": "json"
-      }
-    },
-    {
-      "id": "del",
-      "type": "live.sendCommand",
-      "position": {
-        "x": 3400,
-        "y": 0
-      },
-      "config": {
-        "command": "record.delete"
-      }
-    },
-    {
       "id": "count",
       "type": "data.expression",
       "position": {
@@ -220,6 +145,84 @@
             "type": "number"
           }
         ]
+      }
+    },
+    {
+      "id": "parts",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "expr": "let ups = plan.pages; map(0..int((len(ups) - 1) / 500), { let i = #; ups[i * 500:min(len(ups), (i + 1) * 500)] })",
+        "type": "json"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "500 at a time",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "expr": "map(item, #.file)",
+        "type": "json"
+      }
+    },
+    {
+      "id": "rm",
+      "type": "docs.removePageFile",
+      "title": "Their files",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "first",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "string(item[len(item) - 1]._id)",
+        "type": "string"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 360
+      },
+      "config": {
+        "expr": "{pages: map(item, string(#._id))}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "del",
+      "type": "live.sendCommand",
+      "title": "Then their records",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.page.purge"
       }
     }
   ],
@@ -350,7 +353,27 @@
         "pin": "value"
       },
       "to": {
-        "node": "list",
+        "node": "count",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "deleted"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parts",
         "pin": "plan"
       }
     },
@@ -366,7 +389,7 @@
     },
     {
       "from": {
-        "node": "list",
+        "node": "parts",
         "pin": "value"
       },
       "to": {
@@ -380,7 +403,7 @@
         "pin": "item"
       },
       "to": {
-        "node": "file",
+        "node": "files",
         "pin": "item"
       }
     },
@@ -396,12 +419,12 @@
     },
     {
       "from": {
-        "node": "file",
+        "node": "files",
         "pin": "value"
       },
       "to": {
         "node": "rm",
-        "pin": "file"
+        "pin": "files"
       }
     },
     {
@@ -420,13 +443,13 @@
         "pin": "item"
       },
       "to": {
-        "node": "pid",
+        "node": "first",
         "pin": "item"
       }
     },
     {
       "from": {
-        "node": "pid",
+        "node": "first",
         "pin": "value"
       },
       "to": {
@@ -436,22 +459,22 @@
     },
     {
       "from": {
-        "node": "delArgs",
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
         "pin": "value"
       },
       "to": {
         "node": "del",
         "pin": "args"
-      }
-    },
-    {
-      "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
-        "node": "count",
-        "pin": "plan"
       }
     },
     {
@@ -462,16 +485,6 @@
       "to": {
         "node": "ok",
         "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "count",
-        "pin": "value"
-      },
-      "to": {
-        "node": "ok",
-        "pin": "deleted"
       }
     }
   ]
