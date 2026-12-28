@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	"github.com/SgtFlame/foundation/backend/features/apps/updates"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
@@ -119,32 +120,32 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	case args.Update && !isPackage:
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "app_not_packaged", "the tenant made this application: upgrade it in the Applications editor"))
 	}
-	behind, err := s.behind(ctx, args.TenantID, find)
+	order, updated, err := s.order(ctx, args.TenantID, args.App, args.Update, all)
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))
 	}
-	// Its definitions may name what only the newest libraries have, so those
-	// the tenant has an older copy of are updated first
-	first := needs(args.App, find, func(id string) bool { return all[id].Installed() })
-	updates := map[string]bool{args.App: args.Update}
-	for _, id := range libraries(args.App, find) {
-		updates[id] = all[id].Installed() && behind(id)
-		if !all[id].Installed() && !slices.Contains(first, id) {
-			first = append(first, id) // what an installed app has come to need
+	as := asTenant(args.ServiceArgs, args.TenantID)
+	// Where the tenant and the new definitions changed one thing, nothing
+	// is touched until it is chosen which stays
+	if !args.Reset {
+		reviews, err := s.review(as, args.App, order, updated, args.Picks, true)
+		if err != nil {
+			return refuse(fail(args.ServiceArgs, http.StatusConflict, "install_failed", "the update could not be worked out: %v", err))
+		}
+		for _, r := range reviews {
+			if len(r.Clashes) > 0 {
+				return refuse(fail(args.ServiceArgs, http.StatusConflict, "update_clashes", "%s: you and the update changed the same thing (%s, %s): choose which stays", r.Name, r.Clashes[0].Part, r.Clashes[0].What))
+			}
 		}
 	}
-	order := append(slices.DeleteFunc(needs(args.App, find, func(string) bool { return false }), func(id string) bool {
-		return !updates[id] && !slices.Contains(first, id)
-	}), args.App)
-	as := asTenant(args.ServiceArgs, args.TenantID)
 	done := []string{}
 	for _, id := range order {
-		if err := s.install(as, id, updates[id]); err != nil {
+		if err := s.install(as, id, updated[id], args.Reset, args.Picks); err != nil {
 			return appcatalogservice.InstallResponse{Common: *fail(args.ServiceArgs, http.StatusConflict, "install_failed", "%s could not be installed: %v", id, err), Installed: done}
 		}
 		done = append(done, id)
 		kind := "install"
-		if updates[id] {
+		if updated[id] {
 			kind = "update"
 		}
 		s.audit(args.ServiceArgs, kind, args.TenantID, id, "")
@@ -154,10 +155,34 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	return appcatalogservice.InstallResponse{Common: features.OK(), Installed: done}
 }
 
+// order is what installing or updating app puts in, in order, and which of
+// them are updates.
+func (s *service) order(ctx context.Context, tenant uint64, app string, update bool, all map[string]apps.Install) ([]string, map[string]bool, error) {
+	find := func(id string) (catalog.Package, bool) { return catalog.Find(s.deps().Registry, id) }
+	behind, err := s.behind(ctx, tenant, find)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Its definitions may name what only the newest libraries have, so those
+	// the tenant has an older copy of are updated first
+	first := needs(app, find, func(id string) bool { return all[id].Installed() })
+	updated := map[string]bool{app: update}
+	for _, id := range libraries(app, find) {
+		updated[id] = all[id].Installed() && behind(id)
+		if !all[id].Installed() && !slices.Contains(first, id) {
+			first = append(first, id) // what an installed app has come to need
+		}
+	}
+	return append(slices.DeleteFunc(needs(app, find, func(string) bool { return false }), func(id string) bool {
+		return !updated[id] && !slices.Contains(first, id)
+	}), app), updated, nil
+}
+
 // install puts one app into the tenant: a version the tenant published
 // already is installed again as it is, keeping what the tenant changed,
-// and anything else comes from the package.
-func (s *service) install(as features.ServiceArgs, app string, update bool) error {
+// and anything else comes from the package, an update merged with what the
+// tenant changed.
+func (s *service) install(as features.ServiceArgs, app string, update, reset bool, picks []updates.Pick) error {
 	d := s.deps()
 	p, isPackage := catalog.Find(d.Registry, app)
 	_, published := manifests.GetVersion(as, d.Projections, app, 0)
@@ -167,8 +192,12 @@ func (s *service) install(as features.ServiceArgs, app string, update bool) erro
 	if !isPackage || p.Install == nil {
 		return fmt.Errorf("the deployment has no such application")
 	}
-	if err := p.Install(as, as.Principal.TenantID); err != nil {
+	if kept, err := s.keep(as, p, update, reset, picks); err != nil {
 		return err
+	} else if !kept {
+		if err := p.Install(as, as.Principal.TenantID); err != nil {
+			return err
+		}
 	}
 	return copied(s.db.WithContext(as.Context()), app, as.Principal.TenantID, p.Digest)
 }

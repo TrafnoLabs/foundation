@@ -135,6 +135,7 @@ var Services = []services.Spec{
 			{Name: "SetOffer"},
 			{Name: "OfferTenant"},
 			{Name: "Install"},
+			{Name: "ReviewUpdate", Idempotent: true},
 			{Name: "Uninstall"},
 			{Name: "Offered", Idempotent: true},
 			{Name: "Seeded"},
