@@ -1,12 +1,16 @@
 package ui
 
+import "time"
+
 // Client is what the browser tells a session about itself (forge 87a-1):
-// its form factor, from the window's width and pointer, sent on ui.open
-// and again by ui.client when it changes. Render functions read it with
+// its form factor, from the window's width and pointer, and the time zone
+// its reader sees times in (forge 83a-2), sent on ui.open and again by
+// ui.client when one changes. Render functions read it with
 // Render.Client, prefabs as client.<field> bindings and in = expressions;
 // queries never see it.
 type Client struct {
 	FormFactor string `json:"formFactor,omitempty"` // phone, tablet or desktop
+	Zone       string `json:"zone,omitempty"`       // an IANA time zone, such as America/Chicago
 }
 
 // The form factors a browser may send.
@@ -27,6 +31,9 @@ func (c Client) Normal() Client {
 	default:
 		c.FormFactor = ""
 	}
+	if _, err := time.LoadLocation(c.Zone); err != nil || c.Zone == "Local" {
+		c.Zone = ""
+	}
 	return c
 }
 
@@ -35,11 +42,14 @@ func (c Client) value() map[string]any {
 	if c.FormFactor != "" {
 		out["formFactor"] = c.FormFactor
 	}
+	if c.Zone != "" {
+		out["zone"] = c.Zone
+	}
 	return out
 }
 
 // Client reads what the browser said about itself at a dotted path
-// (formFactor); nil when it said nothing.
+// (formFactor, zone); nil when it said nothing.
 func (r *Render) Client(path string) any {
 	if path == "" {
 		return r.State(clientState)

@@ -19,6 +19,7 @@ const source = "budget"
 const (
 	ForecastID = "budget.forecast"
 	CheckID    = "budget.check"
+	CompareID  = "budget.compare"
 )
 
 // Contribute registers the nodes.
@@ -40,24 +41,20 @@ func Contribute(reg *extensions.Registry) {
 				in("paychecks", "Paychecks", "Paychecks typed over: [{income, period (its first day), hours or amount, note}]"),
 				in("lines", "Lines", "Money going out or put aside: [{id, name, category, kind (bill, spending or saving), amount, every (once, week, twoWeeks, fourWeeks, month, twoMonths, quarter, halfYear or year), start, until}]"),
 				in("months", "Months", "Lines in one month where they differ: [{line, month (2027-06), amount, note}]"),
+				in("actual", "Actual", actualPin),
 				{ID: "from", Name: "From", Type: "string", Description: "The first day, YYYY-MM-DD"},
 				{ID: "to", Name: "To", Type: "string", Description: "The last day, at most three years later"},
 			},
 			Out: []cognition.Pin{
-				cognition.DataPin("forecast", "Forecast", "json", "{from, to, currency, days: [{day, balance, change}], months: [{month, partial, opening, in, out, saved, left, closing, low, lowDay, incomes, lines}], paydays: [{id, income, name, day, from, to, usualHours, hoursOff, hours, rate, gross, kept, amount, usual, changed, note, working}], moves: [{day, kind, id, name, amount}], low: {day, balance, because, below}, daysOff: [{id, day, name, hours, paid, cost}], offCost, in, out, saved, closing}; empty with a problem"),
+				cognition.DataPin("forecast", "Forecast", "json", "{from, to, currency, days: [{day, balance, change}], months: [{month, partial, opening, in, out, saved, left, closing, low, lowDay, incomes, lines}], paydays: [{id, income, name, day, from, to, usualHours, hoursOff, hours, rate, gross, kept, amount, usual, changed, note, working}], moves: [{day, kind, id, name, amount}], low: {day, balance, because, below}, daysOff: [{id, day, name, hours, paid, cost}], offCost, in, out, saved, closing}; with Actual also asOf (the last day that is the bank's), balance (at its end), past: [{day, balance, change}] (up to 60 days before), and came and cameDay on a payday that came; empty with a problem"),
 				cognition.DataPin("problem", "Problem", "string", "What is wrong with the budget; empty when nothing is"),
 			},
 		},
 		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			var p budget.Plan
 			var first, last string
-			for _, read := range []struct {
-				pin  string
-				into any
-			}{{"plan", &p}, {"incomes", &p.Incomes}, {"daysOff", &p.DaysOff}, {"paychecks", &p.Paychecks}, {"lines", &p.Lines}, {"months", &p.Months}, {"from", &first}, {"to", &last}} {
-				if err := decode(in[read.pin], read.into); err != nil {
-					return nil, "", fmt.Errorf("%s: %w", read.pin, err)
-				}
+			if err := planOf(in, &p, pinned{"from", &first}, pinned{"to", &last}); err != nil {
+				return nil, "", err
 			}
 			f, err := budget.Make(p, first, last)
 			if err != nil {
@@ -97,6 +94,36 @@ func Contribute(reg *extensions.Registry) {
 			return cognition.Values{"problem": ""}, "", nil
 		},
 	})
+	contributeBank(reg)
+	contributeCompare(reg)
+	contributeSheet(reg)
+}
+
+const actualPin = "What the budget's banks gave, in place of what the plan says is in the account: {asOf (the last day they were read), accounts: [{id, kind, balance, apart, skipped}], lines: [{id, account, day, amount, description, merchant, category, pending, said (the category a person gave it, or - for not counted), planned (what a person said it was planned as, or -)}], rules: [{says, category, since}], categories: [{id, name, colour}]}. Without an account whose balance is known the plan stands alone"
+
+type pinned struct {
+	pin  string
+	into any
+}
+
+// planOf reads a plan's pins.
+func planOf(in cognition.Values, p *budget.Plan, more ...pinned) error {
+	for _, read := range append([]pinned{{"plan", p}, {"incomes", &p.Incomes}, {"daysOff", &p.DaysOff}, {"paychecks", &p.Paychecks}, {"lines", &p.Lines}, {"months", &p.Months}}, more...) {
+		if err := decode(in[read.pin], read.into); err != nil {
+			return fmt.Errorf("%s: %w", read.pin, err)
+		}
+	}
+	given, _ := in["actual"].(map[string]any)
+	if given == nil {
+		return nil
+	}
+	p.Actual = &budget.Actual{AsOf: fmt.Sprint(given["asOf"])}
+	for _, read := range []pinned{{"accounts", &p.Actual.Accounts}, {"lines", &p.Actual.Lines}, {"rules", &p.Actual.Rules}, {"categories", &p.Actual.Categories}} {
+		if err := decode(given[read.pin], read.into); err != nil {
+			return fmt.Errorf("actual %s: %w", read.pin, err)
+		}
+	}
+	return nil
 }
 
 func check(kind string, item, of any) error {

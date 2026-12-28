@@ -1,0 +1,76 @@
+{
+  "id": "budgetSheet",
+  "owner": "app:budget",
+  "name": "Spreadsheet",
+  "description": "A budget's own spreadsheet (forge 83c-1), kept with the budget and read by nobody else: its tables Plan and Paydays are the budget's own records and hold no figure here, and beside them are the cells, formulas and sheets people add. Its id is the budget's, so a budget has one.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Workbook",
+      "type": "sheet",
+      "description": "What people put beside the budget's tables. Never searched"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? [])",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && all(record._changed ?? [], # == 'book')",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget')",
+    "commands": [
+      "budget.sheet.make",
+      "budget.reach.apply",
+      "record.update"
+    ]
+  }
+}

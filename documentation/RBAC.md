@@ -402,3 +402,7 @@ A resource type may name the application it belongs to (`authz.ResourceType.App`
 - `tools.Tool.App` does the same for a tool: `tools.Available` leaves it out. A command's tool takes it from the command's action.
 
 Tests: `TestTypeOfAnApp`; Forge's `TestGameBuilder`.
+
+## Changed in forge 83b-1: shown only after a second step
+
+A row rule may ask **`principal.secondStep()`**: whether this person signs in with a second step (`MultiTenant.md` › *Two-factor sign-in*), for what is too private for a password alone, such as the lines of a bank account. It asks the rule about keeping secrets (`identity.MayKeepSecrets`), so a deployment that turned that rule off asks nobody for one. It is true of every principal that is no person (an app's jobs), and false when it cannot be read. An answer may be five seconds old. *Current user* gives the same as `secondStep`, for a page to say what is missing and where to set it up, rather than show an empty list.

@@ -985,7 +985,7 @@ function EditorCell({ column, field, row, rowKey, emit }: { column: Column; fiel
     <Box onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null) }}>
       <FieldInput field={field} value={editing.value} label={column.title ?? field.name} entity={str(row._entity) || undefined} record={rowKey}
-        problem={changedBy ? `Changed by ${changedBy}` : undefined}
+        problem={changedBy ? `Changed by ${changedBy}` : undefined} open
         onChange={(v) => (textual ? setEditing({ ...editing, value: v }) : send(v))}
         onCommit={() => send(editing.value)} />
     </Box>

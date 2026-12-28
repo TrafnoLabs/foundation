@@ -241,6 +241,10 @@ type Type struct {
 	// tokens are the connection's oauth secret, and the adapter is given
 	// accessToken and expiresAt in its settings.
 	OAuth *OAuth `json:"oauth,omitempty"`
+	// Link signs a connection in on a page its service makes for one
+	// person (forge 83b-1): the token is kept as an OAuth sign-in's is, and
+	// the adapter is given it as accessToken.
+	Link *Link `json:"link,omitempty"`
 }
 
 // AdapterServices are the services a type may declare its adapter calls.

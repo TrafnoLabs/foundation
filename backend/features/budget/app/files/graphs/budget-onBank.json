@@ -1,0 +1,446 @@
+{
+  "id": "budget-onBank",
+  "name": "A bank was connected, asked for or taken away",
+  "description": "Reads a bank when somebody asked for it, and erases what one gave when it was taken away (forge 83b-1): as the app, which alone keeps and removes bank lines.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "does",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let was = old ?? {}; let is = values ?? {}; is.removing == true \u0026\u0026 was.removing != true ? \"clear\" : is.askedAt != nil \u0026\u0026 string(is.askedAt) != string(was.askedAt ?? \"\") ? \"read\" : \"\""
+      }
+    },
+    {
+      "id": "isRead",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "does == \"read\""
+      }
+    },
+    {
+      "id": "read",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "isClear",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "does == \"clear\""
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bankRead-\" + id + \"-\" + string(seq)"
+      }
+    },
+    {
+      "id": "jobKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bank-\" + id"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "graph": "budget-bankRead"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "clearId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bankClear-\" + id + \"-\" + account + \"-\" + string(seq)"
+      }
+    },
+    {
+      "id": "clearKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bank-\" + id"
+      }
+    },
+    {
+      "id": "clearIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id, account: account}"
+      }
+    },
+    {
+      "id": "clear",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "budget-bankClear"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "does",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "does",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isRead",
+        "pin": "does"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isClear",
+        "pin": "does"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isRead",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "false"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isClear",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "true"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clearKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clearIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearIn",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "clearIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "clearId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clearKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "key"
+      }
+    }
+  ]
+}

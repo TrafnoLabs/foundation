@@ -1,0 +1,1360 @@
+{
+  "id": "cmd-budget-sheet-plan",
+  "name": "budget.sheet.plan",
+  "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet (forge 83c-1): a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "sheet.plan",
+    "title": "Type in the table Plan",
+    "description": "Changes the budget named plan as its table Plan was typed in: args {plan, changes: [{row (a line's id), column (name, every, or a month such as m2027-06), value (null for the usual again), seen}], add: [{key, cells: {name, every}}], remove: [line ids]}. To change a budget yourself use budget.line.set and budget.month.set.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget's id"
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 5000,
+          "description": "Cells typed in: seen is what stood there, and a change over anything else is refused; a null value puts a cell back to what is worked out",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row": {
+                "type": "string",
+                "description": "The row's id"
+              },
+              "column": {
+                "type": "string",
+                "description": "The column's id"
+              },
+              "value": {
+                "description": "What was typed: text, a number (exact ones as text), or null"
+              },
+              "seen": {
+                "description": "What stood there"
+              }
+            },
+            "required": [
+              "row",
+              "column",
+              "value"
+            ]
+          }
+        },
+        "add": {
+          "type": "array",
+          "maxItems": 500,
+          "description": "New lines",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The new line's id"
+              },
+              "row": {
+                "type": "string",
+                "description": "The new row it was typed in"
+              },
+              "cells": {
+                "type": "object",
+                "description": "Its values by column id"
+              }
+            },
+            "required": [
+              "key",
+              "cells"
+            ]
+          }
+        },
+        "remove": {
+          "type": "array",
+          "maxItems": 500,
+          "description": "Ids of lines to take out",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restore": {
+          "type": "array",
+          "maxItems": 500,
+          "description": "Not taken: a line taken out is typed again",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetLine.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.plan ?? \"\") == \"\" ? \"none\" : string(args.plan)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "title": "Nothing of one deleted or not theirs",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "p == nil || p.trashedAt != nil ? \"none\" : string(p._id)"
+      }
+    },
+    {
+      "id": "incomesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"name\", \"kind\", \"rate\", \"hours\", \"every\", \"start\", \"payLag\", \"weekend\", \"keptPercent\", \"keptAmount\", \"from\", \"until\"]}"
+      }
+    },
+    {
+      "id": "incomes",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "offQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"day\"}], fields: [\"day\", \"hours\", \"paid\", \"name\", \"holiday\"]}"
+      }
+    },
+    {
+      "id": "off",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetDayOff"
+      }
+    },
+    {
+      "id": "checksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"income\", \"period\", \"hours\", \"amount\", \"note\"]}"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "linesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"rank\"}], fields: [\"name\", \"category\", \"kind\", \"amount\", \"every\", \"start\", \"until\", \"rank\"]}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "monthsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"line\", \"month\", \"amount\", \"note\"]}"
+      }
+    },
+    {
+      "id": "months",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"rank\"}], fields: [\"name\", \"colour\", \"rank\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "entity": "budgetCategory"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(time).In(timezone(string(p?.zone ?? \"UTC\"))).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "base",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{currency: p?.currency ?? \"USD\", opening: p?.opening ?? \"0\", openingDay: string(p?.openingDay ?? \"\")}"
+      }
+    },
+    {
+      "id": "incomesIds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(args?.changes ?? [], string(#.row)), map(args?.remove ?? [], string(#))) | uniq() | take(1000)"
+      }
+    },
+    {
+      "id": "incomesGot",
+      "type": "records.getMany",
+      "title": "Those typed over, as they are now",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "incomesNow",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = filter(got ?? [], string(#.plan) == id); concat(filter(l ?? [], not (string(#._id) in ids)), g)"
+      }
+    },
+    {
+      "id": "linesIds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(args?.changes ?? [], string(#.row)), map(args?.remove ?? [], string(#))) | uniq() | take(1000)"
+      }
+    },
+    {
+      "id": "linesGot",
+      "type": "records.getMany",
+      "title": "Those typed over, as they are now",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "linesNow",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = filter(got ?? [], string(#.plan) == id); sortBy(concat(filter(l ?? [], not (string(#._id) in ids)), g), string(#.rank ?? \"\"))"
+      }
+    },
+    {
+      "id": "monthsIds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(args?.changes ?? [], string(#.column) matches \"^m[0-9]{4}-[0-9]{2}$\"), string(#.row) + \"_\" + string(#.column)[1:]) | uniq() | take(1000)"
+      }
+    },
+    {
+      "id": "monthsGot",
+      "type": "records.getMany",
+      "title": "Those typed over, as they are now",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "monthsNow",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = filter(got ?? [], string(#.plan) == id); concat(filter(l ?? [], not (string(#._id) in ids)), g)"
+      }
+    },
+    {
+      "id": "stamp",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs([[\"plan\", string(p?._id ?? \"\")], [\"audience\", p?.audience], [\"changers\", p?.changers], [\"closedToAi\", p?.closedToAi], [\"reach\", p?.reach]])"
+      }
+    },
+    {
+      "id": "take",
+      "type": "budget.sheetWrite",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "table": "plan"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"user\" ? \"only a person keeps a budget\" : p == nil || p.trashedAt != nil || not (me in (p.audience ?? [])) ? \"there is no such budget\" : not (me in (p.changers ?? [])) ? \"you may read this budget, not change it\" : \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "may != \"\" ? [] : list ?? []"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "may != \"\" ? may : len(bad) \u003e 0 ? string(bad[0].message) : \"\""
+      }
+    },
+    {
+      "id": "end",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"rank\", desc: true}], limit: 1, fields: [\"rank\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "tail",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(l ?? []) == 0 ? \"\" : string(l[0].rank ?? \"\")"
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(args?.add ?? []))"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "incomesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "linesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "monthsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 4420,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "known",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "offQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checksQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "checksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "linesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "months",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "incomesIds",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesGot",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesNow",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesGot",
+        "pin": "records"
+      },
+      "to": {
+        "node": "incomesNow",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "incomesNow",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesNow",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "linesIds",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "linesIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesGot",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "linesIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesNow",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "linesGot",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linesNow",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linesNow",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesNow",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "monthsIds",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsGot",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsNow",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsGot",
+        "pin": "records"
+      },
+      "to": {
+        "node": "monthsNow",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "months",
+        "pin": "records"
+      },
+      "to": {
+        "node": "monthsNow",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsNow",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "today",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "base",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "base",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "incomes"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "records"
+      },
+      "to": {
+        "node": "take",
+        "pin": "daysOff"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "take",
+        "pin": "paychecks"
+      }
+    },
+    {
+      "from": {
+        "node": "linesNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "take",
+        "pin": "write"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "stamp",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "stamp",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "stamp"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "may",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "may",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tail",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "tail",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "count",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "take",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "incomesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "incomes"
+      },
+      "to": {
+        "node": "incomesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "linesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "lines"
+      },
+      "to": {
+        "node": "linesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "linesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "monthsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "months"
+      },
+      "to": {
+        "node": "monthsSet",
+        "pin": "writes"
+      }
+    }
+  ]
+}
