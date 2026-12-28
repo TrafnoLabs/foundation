@@ -18,6 +18,7 @@ import {
 } from '@mui/material'
 import { Programs, type LookResponse, type ProgramAsk } from '../services/Programs.ts'
 import { Identity } from '../services/Identity.ts'
+import { withSecondStep } from '../session/secondStep/needed.ts'
 import { useSession } from '../session/session.ts'
 
 // Where a program such as Claude sends the person who is connecting it
@@ -56,7 +57,11 @@ function Connect() {
     setBusy(true)
     setError(undefined)
     try {
-      window.location.assign((await Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes })).redirect)
+      const { redirect } = await withSecondStep(
+        () => Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes }),
+        'That tenant asks for two-factor sign-in, of the programs you connect too. The program is connected once this is done.',
+      )
+      window.location.assign(redirect)
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -152,7 +157,7 @@ function Connect() {
               <Button type="submit" variant="contained" disabled={busy || !tenantId}>Connect</Button>
             </Stack>
             <Typography variant="caption" color="text.secondary">
-              You can disconnect it at any time in Account › Security. A new password disconnects it too.
+              You can disconnect it at any time in Account › Security. A new password, or turning two-factor sign-in on or off, disconnects it too.
             </Typography>
           </Stack>
         )}

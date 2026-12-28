@@ -15,6 +15,7 @@ import {
   TextField,
 } from '@mui/material'
 import type { TenantSummary } from '../../services/Tenants.ts'
+import { useSession } from '../../session/session.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
 
 interface Draft {
@@ -51,6 +52,7 @@ export default function UserDialog({
     user ? { ...empty, username: user.username, displayName: user.displayName, email: user.email ?? '', superAdmin: user.superAdmin, disabled: !!user.disabled, tenantIds: user.tenantIds } : { ...empty, tenantIds },
   )
   const [error, setError] = useState<string>()
+  const { account: me } = useSession()
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const valid = user ? true : draft.username.trim() !== '' && draft.password !== '' && draft.tenantIds.length > 0
 
@@ -117,6 +119,7 @@ export default function UserDialog({
               label="Disabled: cannot sign in"
             />
           )}
+          {user?.secondStep && !self && me?.user.superAdmin && <ResetSecondStep user={user} onReset={onSaved} />}
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
@@ -127,5 +130,25 @@ export default function UserDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+// For somebody who lost their phone and their recovery codes (forge 88l-3).
+// The username is typed, since whoever asks may not be who they say.
+function ResetSecondStep({ user, onReset }: { user: UserSummary; onReset: () => void }) {
+  const [asking, setAsking] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [error, setError] = useState<string>()
+  const reset = () => Users.resetFactors(user.id).then(onReset, (err: Error) => setError(err.message))
+  if (!asking) return <Button color="error" sx={{ alignSelf: 'flex-start' }} onClick={() => setAsking(true)}>Reset two-factor sign-in…</Button>
+  return (
+    <Stack spacing={1}>
+      <Alert severity="warning">
+        Be sure that it is {user.displayName || user.username} who asked. Their authenticator apps and recovery codes stop working, they are signed out everywhere, and their next sign-in with their password sets up a new one.
+      </Alert>
+      <TextField label={`Type ${user.username} to reset it`} value={typed} autoFocus autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+      {error && <Alert severity="error">{error}</Alert>}
+      <Button color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} disabled={typed.trim() !== user.username} onClick={() => void reset()}>Reset two-factor sign-in</Button>
+    </Stack>
   )
 }

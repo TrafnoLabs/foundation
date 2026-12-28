@@ -11,6 +11,7 @@
 package connections
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -70,7 +71,21 @@ type Connection struct {
 	Hook      *HookState `json:"hook,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`
 	CreatedBy uint64     `json:"createdBy,string,omitempty"`
-	UpdatedAt time.Time  `json:"updatedAt"`
+	// SecretBy is who last gave it a secret, unless it was who made it
+	// (forge 88l-4).
+	SecretBy  uint64    `json:"secretBy,string,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// KeptBy is whose secret the connection holds: who gave it, or signed it
+// in. 0 when it holds none, or nobody's.
+func (c Connection) KeptBy() uint64 {
+	for k := range c.Secrets {
+		if k != HookSecret { // the server's own
+			return cmp.Or(c.SecretBy, c.CreatedBy)
+		}
+	}
+	return 0
 }
 
 // Options are a connection's event source options.

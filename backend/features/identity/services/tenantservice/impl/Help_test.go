@@ -120,7 +120,7 @@ func TestHelp(t *testing.T) {
 	if p := as(claude, 1).Principal; !authz.IsMember(p) || authz.Helping(p) {
 		t.Error("a helper elsewhere is no longer a member at home")
 	}
-	if identity.AccessEnded(ctx, gdb, 4, claude) != "" {
+	if identity.AccessEnded(ctx, gdb, features.Principal{UserID: claude, TenantID: 4}) != "" {
 		t.Error("a helper has no session")
 	}
 	if again := help(tony, 4, claude, 0); again.Common.ErrorCode != "already_there" {
@@ -183,10 +183,10 @@ func TestHelp(t *testing.T) {
 	if a, b := one.SweepHelp(tenantservice.SweepHelpArgs{ServiceArgs: server}), two.SweepHelp(tenantservice.SweepHelpArgs{ServiceArgs: server}); a.Ended != 1 || b.Ended != 0 {
 		t.Errorf("ended %d and %d", a.Ended, b.Ended)
 	}
-	if identity.AccessEnded(ctx, gdb, 4, claude) == "" {
+	if identity.AccessEnded(ctx, gdb, features.Principal{UserID: claude, TenantID: 4}) == "" {
 		t.Error("a session outlasts the help")
 	}
-	if identity.AccessEnded(ctx, gdb, 1, claude) != "" {
+	if identity.AccessEnded(ctx, gdb, features.Principal{UserID: claude, TenantID: 1}) != "" {
 		t.Error("ending help took more than the one tenant")
 	}
 	var row identity.Help
@@ -204,7 +204,7 @@ func TestHelp(t *testing.T) {
 	if r := end(member); r.Common.ErrorCode != "not_helping" {
 		t.Errorf("ending a member: %+v", r.Common)
 	}
-	if r := end(claude); r.Common.Code != 200 || may(claude, 4, "logs.read") || identity.AccessEnded(ctx, gdb, 4, claude) == "" {
+	if r := end(claude); r.Common.Code != 200 || may(claude, 4, "logs.read") || identity.AccessEnded(ctx, gdb, features.Principal{UserID: claude, TenantID: 4}) == "" {
 		t.Errorf("ending help: %+v", r.Common)
 	}
 	var last identity.Help

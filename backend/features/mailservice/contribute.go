@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -300,6 +301,9 @@ func passwordCall(deps func() Deps) live.Call {
 			}
 			d := deps()
 			p, text, err := AddPassword(c.ServiceArgs, d, a.Address, a.Name)
+			if identity.NeedsStep(err) {
+				return c.Fail(http.StatusForbidden, err)
+			}
 			if err != nil {
 				return c.Fail(http.StatusBadRequest, err)
 			}

@@ -3,6 +3,7 @@ package infracli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -152,12 +153,44 @@ func SignedIn(ctx context.Context, server, username string) (*liveclient.Client,
 	if err != nil {
 		return nil, err
 	}
-	lc := liveclient.New(server, username, line)
+	lc, err := open(ctx, server, username, line)
+	if err != nil {
+		return nil, err
+	}
 	if err := rootTenant(ctx, lc); err != nil {
 		lc.Close()
 		return nil, err
 	}
 	return lc, nil
+}
+
+// KeptSignIn gives the sign-in to a server's root tenant that this machine
+// keeps for an account, nil when it keeps none; Forge sets it to those of
+// forge login (forge 88l-4). A password alone does not sign in to an
+// account with two-factor sign-in, and a code works once, which is too few
+// for a script that signs in several times.
+var KeptSignIn func(ctx context.Context, server, username string) (*liveclient.Client, error)
+
+// open signs in to the server with the password, or, when the account has
+// two-factor sign-in and the password is right, with the sign-in kept here.
+func open(ctx context.Context, server, username, password string) (*liveclient.Client, error) {
+	lc := liveclient.New(server, username, password)
+	err := lc.SignIn(ctx)
+	if err == nil {
+		return lc, nil
+	}
+	lc.Close()
+	if !errors.Is(err, liveclient.ErrSecondStep) || KeptSignIn == nil {
+		return nil, err
+	}
+	kept, keptErr := KeptSignIn(ctx, lc.Server, username)
+	if keptErr != nil {
+		return nil, keptErr
+	}
+	if kept == nil {
+		return nil, fmt.Errorf("%s has two-factor sign-in, so a password is not enough here: run \"forge login production --server %s --username %s\" once, which asks for the code, then this again", username, lc.Server, username)
+	}
+	return kept, nil
 }
 
 // rootTenant signs in and switches to the root tenant.

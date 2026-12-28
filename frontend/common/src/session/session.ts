@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { Identity, type Account, type SessionResponse } from '../services/Identity.ts'
+import { withSecondStep } from './secondStep/needed.ts'
 import { setUnauthorizedHandler } from '../services/http/client.ts'
 import { log } from '../logging/Logger.ts'
 
@@ -52,7 +53,7 @@ async function refresh(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const resp = await Identity.refresh()
-      set({ ...state, status: 'signedIn', expiresAt: expiryOf(resp) })
+      set({ ...state, status: 'signedIn', account: state.account && { ...state.account, lostUntil: resp.lostUntil }, expiresAt: expiryOf(resp) })
       return true
     } catch (err) {
       sessionLog.fromError(err).info('the session has ended')
@@ -129,10 +130,15 @@ export const session = {
   // loads that tenant's data. arrived runs in between, once the session is
   // the other tenant's
   async switchTenant(tenantId: string, arrived?: () => void) {
-    const resp = await Identity.switchTenant(tenantId)
+    const resp = await withSecondStep(() => Identity.switchTenant(tenantId), 'That tenant asks for two-factor sign-in. It opens once this is done.')
     session.started(resp)
     arrived?.()
     location.reload()
+  },
+
+  // Whether somebody is getting in without the second step, once stopped
+  lost(lostUntil: string | undefined) {
+    set({ ...state, account: state.account && { ...state.account, lostUntil } })
   },
 
   // The account after the user changed it

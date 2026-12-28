@@ -9,6 +9,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
@@ -45,7 +46,7 @@ func statusOf(err error) uint16 {
 	switch code {
 	case "connection_not_found":
 		return http.StatusNotFound
-	case "forbidden", "oauth_state_other", "oauth_person_only", "oauth_handoff_owner":
+	case "forbidden", identity.NeedsSecondStep, "oauth_state_other", "oauth_person_only", "oauth_handoff_owner":
 		return http.StatusForbidden
 	case "oauth_not_supported", "oauth_not_registered", "oauth_no_redirect", "oauth_state_unknown", "oauth_denied", "oauth_provider_changed", "invalid_args":
 		return http.StatusBadRequest
