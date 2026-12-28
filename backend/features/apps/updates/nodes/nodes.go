@@ -100,7 +100,7 @@ func Contribute(reg *extensions.Registry, service func() appcatalogservice.Servi
 		opt("back", "Take back", "bool", "Take the last update back, keeping what was changed here since"),
 	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: ReviewID, Source: "apps", Order: 494}, Title: "Review update", Category: "Apps", Kinds: kinds, Volatile: true,
+		Descriptor: extensions.Descriptor{ID: ReviewID, Source: "apps", Order: 494}, Title: "Review update", Category: "Apps", Kinds: kinds,
 		Description: "What updating an installed application to the version this server has would do, as the run's person, who needs app.install: the places it changes, what is new in words, what was changed here and is kept, and where both changed one thing. Given the update's Changes and those Declined it is worked out without them, naming in Along the others that cannot stand without one that is left out. Nothing anyone uses changes; with Show on, the application as it would be is put on a branch of its own for a preview.",
 		Example:     "Review update of Tasks each time a person accepts or declines one of its changes, shown beside the page as it is",
 		Tags:        []string{"app", "update", "upgrade", "review", "decline", "merge", "requirement"},

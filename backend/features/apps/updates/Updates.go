@@ -44,8 +44,10 @@ type Package struct {
 	Digest string
 	Parts  []branches.ShippedPart
 
-	left   []branches.LeftPlace // what the tenant left of it (Without)
-	isBack bool                 // it takes an update back (Back)
+	left   []branches.LeftPlace      // what the tenant left of it (Without)
+	isBack bool                      // it takes an update back (Back)
+	undoes map[string]branches.Draft // taking back: the parts as the update left them
+	before []branches.ShippedPart    // and as they were before it
 }
 
 // Pick is what a person chose where they and the package changed one thing.
@@ -149,6 +151,16 @@ func keep(app string, picks []Pick) map[string]map[string]diff.Resolution {
 	return out
 }
 
+// update merges the package over the app. One that takes an update back
+// undoes what that did, rather than bringing the version before it.
+func (p Package) update(a branches.App, whole bool, keep map[string]map[string]diff.Resolution) ([]branches.MergePart, error) {
+	if whole || p.undoes == nil {
+		return a.Update(p.Parts, whole, keep)
+	}
+	a.Taken.Parts = p.undoes
+	return a.Update(p.before, false, keep)
+}
+
 // Changed reads an app and tells whether its tenant changed it, so that an
 // update has something to keep: that they left some of the last one is such
 // a thing too.
@@ -212,7 +224,7 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 			out.Yours = append(out.Yours, g)
 		}
 	}
-	parts, err := a.Update(p.Parts, false, keep(p.App, picks))
+	parts, err := p.update(a, false, keep(p.App, picks))
 	if err != nil {
 		return out, log.Wrap(err)
 	}
@@ -343,7 +355,7 @@ func (t *taking) take(whole bool, picks []Pick) error {
 		return log.Wrap(err)
 	}
 	chosen := keep(app, picks)
-	parts, err := a.Update(t.p.Parts, whole, chosen)
+	parts, err := t.p.update(a, whole, chosen)
 	if err != nil {
 		return log.Wrap(err)
 	}

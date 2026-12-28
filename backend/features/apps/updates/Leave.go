@@ -231,7 +231,7 @@ func (p Package) along(args features.ServiceArgs, d Deps, a branches.App, all []
 // stands tells what would keep the app from being published with the
 // package taken.
 func (p Package) stands(args features.ServiceArgs, d Deps, a branches.App, picks []Pick) ([]string, error) {
-	parts, err := a.Update(p.Parts, false, keep(p.App, picks))
+	parts, err := p.update(a, false, keep(p.App, picks))
 	if err != nil {
 		return nil, log.Wrap(err)
 	}
@@ -273,7 +273,7 @@ func Stage(args features.ServiceArgs, d Deps, a branches.App, p Package, picks [
 			return err
 		}
 	}
-	merged, err := a.Update(some.Parts, false, keep(p.App, picks))
+	merged, err := some.update(a, false, keep(p.App, picks))
 	if err != nil {
 		return log.Wrap(err)
 	}
@@ -300,21 +300,23 @@ func Stage(args features.ServiceArgs, d Deps, a branches.App, p Package, picks [
 	return err
 }
 
-// back begins the digest of a package that takes an update back.
-const back = "back-"
-
 // Back is what takes the last update of an app back (forge 97d-1): what
-// the tenant had taken before it, as a package. Taking that merges the
-// way back into the app, so what the tenant changed since stays, and where
-// it stands on the update it is a clash. Nil when there is none to take
+// the tenant had taken before it, as a package. Taking that undoes what the
+// update did to the app, so what stood there comes back, the tenant's own
+// too where they had taken Axiom's instead, what they changed since stays,
+// and where that stands on the update it is a clash. Nil when there is none to take
 // back.
 func Back(args features.ServiceArgs, d Deps, a branches.App, title string) (*Package, error) {
-	if a.Vendor.Name == "" || a.Vendor.Shipped == "" || strings.HasPrefix(a.Vendor.Shipped, back) {
+	if a.Vendor.Name == "" || a.Vendor.Shipped == "" || strings.HasPrefix(a.Vendor.Shipped, branches.BackDigest) {
 		return nil, nil
 	}
 	parts, commit, err := branches.VendorBefore(args.Context(), d.Projections, args.Principal.TenantID, a.Vendor)
 	if err != nil || commit == "" {
 		return nil, log.Wrap(err)
 	}
-	return &Package{App: a.Vendor.App, Title: title, Digest: back + hash([]string{commit, a.Vendor.Head}), Parts: parts, isBack: true}, nil
+	left, before, err := branches.Undoing(args.Context(), d.Projections, args.Principal.TenantID, a)
+	if err != nil {
+		return nil, log.Wrap(err)
+	}
+	return &Package{App: a.Vendor.App, Title: title, undoes: left, before: before, Digest: branches.BackDigest + hash([]string{commit, a.Vendor.Head}), Parts: parts, isBack: true}, nil
 }

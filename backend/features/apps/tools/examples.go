@@ -51,6 +51,9 @@ func (x Example) Try(call tools.Call, reg *extensions.Registry, d ForgeDeps, b l
 	args.Ctx = live.WithBranch(args.Context(), b)
 	page := ui.PrefabPage(x.Prefab, x.Variant, x.Props)
 	page.Descriptor, page.Title, page.Drafts = extensions.Descriptor{ID: "example/" + x.Prefab}, x.Prefab, true
+	if !b.IsMain() {
+		page.Branch = b
+	}
 	var tree *ui.Node
 	o := ui.Options{Catalog: ui.Catalog(reg), Subs: d.Subscriptions, Send: func(f any) {
 		if t, ok := f.(ui.TreeFrame); ok {

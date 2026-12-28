@@ -349,3 +349,44 @@ func TestChangeOverAnUpdate(t *testing.T) {
 	}
 	f.shows("after another", map[string]string{"title": "Theirs and ours", "note": "Theirs too"})
 }
+
+// What the tenant gave up for Axiom's when they took an update comes back
+// with it, and what they changed again since stays (forge 97d-2).
+func TestTakeBackWhatWasGivenUp(t *testing.T) {
+	f := setup(t)
+	one := f.ship()
+	f.say("title", "Ours")
+	f.say("note", "Ours too")
+	two := later(one, "two", func(k string, s map[string]any) {
+		if k == "prefab.myTasks" {
+			text(s, "title", "Theirs")
+			text(s, "note", "Theirs too")
+		}
+	})
+	axioms := func(place string) updates.Pick {
+		return updates.Pick{App: "tasks", Type: "prefab", ID: "myTasks", Path: onPage(place).Path}
+	}
+	if err := f.take(two, false, axioms("title].props.text"), axioms("note].props.text")); err != nil {
+		t.Fatal(err)
+	}
+	f.shows("taken", map[string]string{"title": "Theirs", "note": "Theirs too"})
+	f.say("note", "Ours again")
+	back, err := updates.Back(served(), f.updateDeps(), f.app(), "Tasks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := f.review(*back)
+	if len(r.Clashes) != 1 || r.Clashes[0].Yours != "“Ours again”" {
+		t.Fatalf("what stands on it: %+v", r.Clashes)
+	}
+	mine := axioms("note].props.text")
+	mine.Yours = true
+	if err := f.take(*back, false, mine); err != nil {
+		t.Fatal(err)
+	}
+	f.shows("taken back", map[string]string{"title": "Ours", "note": "Ours again"})
+	// The next one is held to what they had taken before it
+	if r := f.review(two); len(r.Clashes) != 2 {
+		t.Fatalf("the same again: %+v", r.Clashes)
+	}
+}

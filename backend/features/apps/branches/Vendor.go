@@ -365,6 +365,40 @@ func VendorBefore(ctx context.Context, p Projections, tenant uint64, vendor Reco
 	return out, head.Parent, nil
 }
 
+// BackDigest begins the digest of a package that takes an update back.
+const BackDigest = "back-"
+
+// Undoing is what taking an app's last update back is worked out from: the
+// app's parts as the update left them, by key, and as they were before it.
+// Nil when main never merged it.
+func Undoing(ctx context.Context, p Projections, tenant uint64, a App) (map[string]Draft, []ShippedPart, error) {
+	r := newReader(p.Registry(), func() Deps { return Deps{Projections: p} })
+	was, before, err := r.merged(ctx, tenant, a.Vendor.Head, a.Main.Head)
+	if err != nil || was == "" {
+		return nil, nil, err
+	}
+	left, there := map[string]Draft{}, []ShippedPart{}
+	for _, commit := range []string{was, before} {
+		parts, err := r.partsAt(ctx, tenant, commit)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, k := range slices.Sorted(maps.Keys(parts)) {
+			ref := parts[k]
+			state, err := r.at(ctx, tenant, live.Target{Area: live.AreaDefinitions, Type: ref.Type, ID: ref.Target}, ref.Seq)
+			if err != nil {
+				return nil, nil, err
+			}
+			if commit == was {
+				left[k] = Draft{PartRef: ref, Value: state}
+			} else if diff.Definition(ref.Type, state) != nil {
+				there = append(there, ShippedPart{Type: ref.Type, ID: ref.ID, State: state})
+			}
+		}
+	}
+	return left, there, nil
+}
+
 // Taken is an app as its tenant last took it from the deployment.
 type Taken struct {
 	// Parts are the parts then, by key, with their states.
