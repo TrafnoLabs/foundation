@@ -375,3 +375,5 @@ A `volumeservice.FileEvent` of a save carries what the file held before (`Was`),
 ## Changed in forge 81e-3: a page with hundreds under it
 
 A page with more than about 40 pages under it could not be moved, put in the trash or brought back: `docs.page.move`, `trash` and `restore` wrote each page in a loop, and a command graph runs at most 200 nodes. They now write with *Write records* (`records.writeMany`), up to 990 pages under one in one commit; beyond that they say to take the pages in it first. Deleting for good (`fn-docs-purgePage` and the daily purge) removes up to 500 files in one *Remove page file* (`files`) and then their records with the new command `docs.page.purge {pages}`, which refuses a page that is not in the trash; the page itself goes last, so a run that stopped can be run again. `TestALongTree` does it all with 640 pages.
+
+`purgePage` deletes in parts of 500, the page itself in the last one. When a part is refused (by a time limit on a busy server, say) it stops there and gives `error`, never `deleted`: the page is still in the trash, and deleting it again finishes (`TestPurgeStopped`).

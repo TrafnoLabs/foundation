@@ -123,8 +123,8 @@
       "id": "count",
       "type": "data.expression",
       "position": {
-        "x": 1700,
-        "y": 600
+        "x": 3060,
+        "y": 900
       },
       "config": {
         "expr": "len(plan.pages)",
@@ -135,8 +135,8 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 2720,
-        "y": 400
+        "x": 3400,
+        "y": 900
       },
       "config": {
         "outputs": [
@@ -151,8 +151,8 @@
       "id": "parts",
       "type": "data.expression",
       "position": {
-        "x": 1360,
-        "y": 200
+        "x": 2040,
+        "y": 400
       },
       "config": {
         "expr": "let ups = plan.pages; map(0..int((len(ups) - 1) / 500), { let i = #; ups[i * 500:min(len(ups), (i + 1) * 500)] })",
@@ -164,16 +164,16 @@
       "type": "flow.forEach",
       "title": "500 at a time",
       "position": {
-        "x": 1700,
-        "y": 0
+        "x": 2380,
+        "y": 200
       }
     },
     {
       "id": "files",
       "type": "data.expression",
       "position": {
-        "x": 2040,
-        "y": 200
+        "x": 3060,
+        "y": 340
       },
       "config": {
         "expr": "map(item, #.file)",
@@ -185,16 +185,16 @@
       "type": "docs.removePageFile",
       "title": "Their files",
       "position": {
-        "x": 2040,
-        "y": 0
+        "x": 3400,
+        "y": 200
       }
     },
     {
       "id": "first",
       "type": "data.expression",
       "position": {
-        "x": 2380,
-        "y": 200
+        "x": 3400,
+        "y": 400
       },
       "config": {
         "expr": "string(item[len(item) - 1]._id)",
@@ -205,8 +205,8 @@
       "id": "args",
       "type": "data.expression",
       "position": {
-        "x": 2380,
-        "y": 360
+        "x": 3400,
+        "y": 560
       },
       "config": {
         "expr": "{pages: map(item, string(#._id))}",
@@ -218,11 +218,122 @@
       "type": "live.sendCommand",
       "title": "Then their records",
       "position": {
-        "x": 2380,
-        "y": 0
+        "x": 3740,
+        "y": 200
       },
       "config": {
         "command": "docs.page.purge"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.getVariable",
+      "title": "What stopped it",
+      "position": {
+        "x": 2720,
+        "y": 460
+      },
+      "config": {
+        "variable": "stopped",
+        "type": "string"
+      }
+    },
+    {
+      "id": "goOn",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 460
+      },
+      "config": {
+        "expr": "(was ?? \"\") == \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "more",
+      "type": "flow.branch",
+      "title": "Go on?",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "why2",
+      "type": "data.expression",
+      "title": "What is left",
+      "position": {
+        "x": 4080,
+        "y": 460
+      },
+      "config": {
+        "expr": "\"not every page could be deleted: \" + string(message ?? \"\") + \". Delete it again to finish\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "stop",
+      "type": "data.setVariable",
+      "title": "Stopped",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "variable": "stopped",
+        "type": "string"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.branch",
+      "title": "All deleted?",
+      "position": {
+        "x": 3060,
+        "y": 620
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.getVariable",
+      "title": "What stopped it",
+      "position": {
+        "x": 2720,
+        "y": 760
+      },
+      "config": {
+        "variable": "stopped",
+        "type": "string"
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 760
+      },
+      "config": {
+        "expr": "(halted ?? \"\") == \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "half",
+      "type": "flow.return",
+      "title": "Stopped",
+      "position": {
+        "x": 3400,
+        "y": 760
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
       }
     }
   ],
@@ -409,16 +520,6 @@
     },
     {
       "from": {
-        "node": "each",
-        "pin": "body"
-      },
-      "to": {
-        "node": "rm",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "files",
         "pin": "value"
       },
@@ -479,12 +580,132 @@
     },
     {
       "from": {
+        "node": "was",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goOn",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "goOn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "more",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "true"
+      },
+      "to": {
+        "node": "rm",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "message"
+      },
+      "to": {
+        "node": "why2",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "halted"
+      }
+    },
+    {
+      "from": {
         "node": "each",
         "pin": "completed"
       },
       "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "end",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "true"
+      },
+      "to": {
         "node": "ok",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "false"
+      },
+      "to": {
+        "node": "half",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "value"
+      },
+      "to": {
+        "node": "half",
+        "pin": "error"
       }
     }
   ]

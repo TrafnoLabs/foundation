@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -622,6 +623,7 @@ func TestALongTree(t *testing.T) {
 			t.Errorf("%s: %d of %d", what, got, n)
 		}
 	}
+	s.pages() // the table of pages holds them all, however busy the machine is
 	s.do("docs.page.move", top, map[string]any{"parent": home})
 	count("moved", func(p map[string]any) bool { return fmt.Sprint(p["ancestors"]) == fmt.Sprint([]any{home, top}) })
 	s.do("docs.page.trash", top, map[string]any{})
@@ -637,6 +639,28 @@ func TestALongTree(t *testing.T) {
 	}
 	if left := s.pages(); len(left) != 1 || left[0]["_id"] != home {
 		t.Errorf("%d pages are left", len(left))
+	}
+}
+
+// A purge that is refused part of the way says so, and never that everything
+// is deleted; the page stays in the trash, so that a second one finishes.
+func TestPurgeStopped(t *testing.T) {
+	s := newStack(t)
+	top := s.create("", "Series")
+	scene := s.create(top, "Scene")
+	s.do("docs.page.trash", top, map[string]any{})
+	at := s.page(scene)["trashedAt"]
+	s.do("record.update", scene, map[string]any{"entity": "docsPage", "set": map[string]any{"trashedAt": nil}})
+	out := s.call("fn-docs-purgePage", cognition.Values{"id": top})
+	if msg, _ := out["error"].(string); !strings.Contains(msg, "not in the trash") || out["deleted"] != nil {
+		t.Errorf("a refused purge gives %v", out)
+	}
+	if s.page(top) == nil || s.page(top)["trashedAt"] == nil {
+		t.Errorf("the page left the trash")
+	}
+	s.do("record.update", scene, map[string]any{"entity": "docsPage", "set": map[string]any{"trashedAt": at}})
+	if out := s.call("fn-docs-purgePage", cognition.Values{"id": top}); fmt.Sprint(out["deleted"]) != "2" || len(s.pages()) != 0 {
+		t.Errorf("deleting it again gives %v, %d left", out, len(s.pages()))
 	}
 }
 
