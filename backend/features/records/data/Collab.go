@@ -96,6 +96,11 @@ func (f *fieldDoc) Access(args features.ServiceArgs) (bool, *features.ServiceRes
 	return !records.Allows(first(e.RuleFor(args.Context(), args.Principal, "update")), r, args.Principal, f.field), nil
 }
 
+// Guests: a guest who may read the record edits a spreadsheet of it with
+// the others (forge 83d-1), a budget's. Text fields stay closed to guests:
+// what they write goes by the app's own commands.
+func (f *fieldDoc) Guests() bool { return f.sheet }
+
 // Load is the field's text; none is empty. A richText field's document is
 // put in the envelope a document file holds, so one editor seeds both.
 func (f *fieldDoc) Load(args features.ServiceArgs) (string, error) {
@@ -159,7 +164,7 @@ func (f *fieldDoc) Save(args features.ServiceArgs, text string) error {
 		}
 		a, _ = json.Marshal(map[string]any{"entity": f.entity, "set": map[string]json.RawMessage{f.field: value}})
 	}
-	res := f.deps.Bus.Execute(bus.Request{ServiceArgs: args, ID: "collab-" + strconv.FormatUint(features.NewTSID(), 10), Type: command, Target: f.id, Args: a})
+	res := f.deps.Bus.Execute(bus.Request{ServiceArgs: args, ID: "collab-" + strconv.FormatUint(features.NewTSID(), 10), Type: command, Target: f.id, Args: a, GuestMay: f.Guests()})
 	if len(res.Problems) > 0 {
 		return log.Code("save_refused").Errorf("%s", res.Problems[0].Message)
 	}

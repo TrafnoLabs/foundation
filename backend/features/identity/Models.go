@@ -95,7 +95,8 @@ type Membership struct {
 	Kind string `gorm:"not null;default:''"`
 	// Via is space for a guest whose only access is space membership
 	// (forge 68c-2): such guests count against the tenant's space guests
-	// allowance, not the cap on other guests.
+	// allowance, not the cap on other guests. It is share for one whom
+	// something was shared with by email (forge 83d-1), and nothing else.
 	Via string `gorm:"not null;default:''"`
 }
 
@@ -108,6 +109,9 @@ const (
 	KindHelper = "helper"
 	// ViaSpace marks a guest who joined a space (forge 68c-2).
 	ViaSpace = "space"
+	// ViaShare marks a guest somebody shared a thing of an app with
+	// (forge 83d-1): they are a guest for as long as anything is shared.
+	ViaShare = "share"
 )
 
 // RefreshToken is a session's refresh token, stored only as its SHA-256.

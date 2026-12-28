@@ -93,6 +93,12 @@ func (s *service) OpenDoc(args collabservice.OpenDocArgs) collabservice.OpenFile
 	if failed != nil {
 		return collabservice.OpenFileResponse{Common: *failed}
 	}
+	_, isFile := d.(collabservice.FileDocument)
+	fg, ok := d.(collabservice.ForGuests)
+	guests := ok && fg.Guests() && !isFile
+	if sa.Principal.Guest && !guests {
+		return collabservice.OpenFileResponse{Common: *notForGuests(sa)}
+	}
 	readOnly, failed := d.Access(sa)
 	if failed != nil {
 		return collabservice.OpenFileResponse{Common: *failed}
@@ -108,7 +114,7 @@ func (s *service) OpenDoc(args collabservice.OpenDocArgs) collabservice.OpenFile
 	r, ok := s.byPath[doc.key()]
 	if !ok {
 		r = newRoom(s, features.NewTSID(), doc, d.Access)
-		r.tenant = sa.Principal.TenantID
+		r.tenant, r.guests = sa.Principal.TenantID, guests
 		if suggester != nil {
 			r.suggesters = append(r.suggesters, suggester)
 		}
