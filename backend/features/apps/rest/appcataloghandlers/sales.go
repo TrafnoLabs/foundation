@@ -25,7 +25,18 @@ func (h *AppCatalogHandler) SetSale(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App})
+	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App, Seats: req.Seats, Extra: req.Extra})
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
+// SetSeat handles POST /api/v1/apps/catalog/set-seat.
+func (h *AppCatalogHandler) SetSeat(c *gin.Context) {
+	var req appcatalogdto.SetSeatRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.SetSeat(req.ToArgs(args))
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
 

@@ -26,6 +26,7 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"Sales":            services.Unary(svc.Sales),
 		"SetSeller":        services.Unary(svc.SetSeller),
 		"SetSale":          services.Unary(svc.SetSale),
+		"SetSeat":          services.Unary(svc.SetSeat),
 		"JoinSubscription": services.Unary(svc.JoinSubscription),
 		"Subscribed":       services.Unary(svc.Subscribed),
 		"Holds":            services.Unary(svc.Holds),

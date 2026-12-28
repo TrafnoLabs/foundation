@@ -26,7 +26,8 @@ func (s *service) Offers(args appcatalogservice.OffersArgs) appcatalogservice.Of
 		if !p.Offerable() {
 			continue
 		}
-		item := appcatalogservice.OfferItem{App: p.ID, Name: p.Title, Description: p.Description, Icon: p.Icon, Kind: p.Kind, Audience: catalog.OfferNone, Tenants: []uint64{}, Paying: []uint64{}}
+		item := appcatalogservice.OfferItem{App: p.ID, Name: p.Title, Description: p.Description, Icon: p.Icon, Kind: p.Kind, Audience: catalog.OfferNone, Tenants: []uint64{}, Paying: []uint64{},
+			Named: s.hasNamed(p.ID)}
 		if a := o.audience[p.ID]; a != "" {
 			item.Audience = a
 		}

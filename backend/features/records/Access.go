@@ -14,10 +14,13 @@ func ContributeAccess(reg *extensions.Registry) {
 	ContributeRecordAccess(reg)
 	authz.ResourceTypes.Register(reg, authz.ResourceType{
 		Descriptor: extensions.Descriptor{ID: "records", Source: "records", Order: 85}, Title: "Data model", Parent: "tenant",
+		// a type people define on a page of an app, such as a database's, is
+		// that app's use, not its making
+		SeatFree: "entity:" + UserDefinedPrefix,
 		Actions: []authz.Action{
 			{Name: "read", Title: "See entity types", Class: authz.ClassRead},
-			{Name: "write", Title: "Edit entity type drafts", Class: authz.ClassWrite},
-			{Name: "publish", Title: "Publish entity types, so records follow their new version", Class: authz.ClassWrite},
+			{Name: "write", Title: "Edit entity type drafts", Class: authz.ClassWrite, Seat: authz.Builder},
+			{Name: "publish", Title: "Publish entity types, so records follow their new version", Class: authz.ClassWrite, Seat: authz.Builder},
 		},
 	})
 }
@@ -74,3 +77,7 @@ func SetPlacement(fn Placement) {
 func ParentResource(p features.Principal, parent Parent) string {
 	return authz.RecordResource(Resource(p, parent.Entity), parent.ID)
 }
+
+// UserDefinedPrefix begins the id of every entity type a running app
+// defines for its users (EntityType.UserDefined), and of no other.
+const UserDefinedPrefix = "ud_"

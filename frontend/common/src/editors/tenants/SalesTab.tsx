@@ -4,11 +4,11 @@
 // says who paid; nothing here is typed by hand but these three.
 
 import { useState } from 'react'
-import { Alert, Autocomplete, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Autocomplete, Checkbox, Chip, CircularProgress, FormControlLabel, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useQuery } from '../../live/useQuery.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
-import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type Paid } from '../../services/AppCatalog.ts'
+import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type Paid, type SaleItem } from '../../services/AppCatalog.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
 import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
@@ -25,6 +25,34 @@ function TenantField({ label, tenants, value, onChange }: { label: string; tenan
       onChange={(_, t) => onChange(t?.id ?? '')}
       renderInput={(params) => <TextField {...params} label={label} />}
     />
+  )
+}
+
+// How many people an item includes of what only named people may use, or
+// that it adds people, one for each it is taken for (forge 88j-5)
+function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seats?: number; extra?: boolean }) => void }) {
+  const [typed, setTyped] = useState<string>()
+  const save = () => {
+    const n = Math.max(0, Math.floor(Number(typed)))
+    if (typed !== undefined && Number.isFinite(n) && n !== item.seats) onChange({ seats: n })
+    setTyped(undefined)
+  }
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap' }}>
+      <TextField
+        size="small"
+        label="People included"
+        placeholder="No limit"
+        disabled={item.extra}
+        value={typed ?? (item.seats || '')}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+        slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `People ${item.name} includes` }, inputLabel: { shrink: true } }}
+        sx={{ width: 130 }}
+      />
+      <FormControlLabel control={<Checkbox size="small" checked={item.extra} onChange={(e) => onChange({ extra: e.target.checked })} />} label="Only adds people, one each" />
+    </Stack>
   )
 }
 
@@ -110,6 +138,7 @@ function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
                         onChange={(_, a) => run(AppCatalog.setSale(it.item, a?.app ?? ''))}
                         renderInput={(params) => <TextField {...params} label={`What ${it.name} pays for`} placeholder="Nothing" />}
                       />
+                      {apps.find((a) => a.app === it.app)?.named && <PeopleField item={it} onChange={(to) => run(AppCatalog.setSale(it.item, it.app, to))} />}
                     </TableCell>
                   </TableRow>
                 ))}

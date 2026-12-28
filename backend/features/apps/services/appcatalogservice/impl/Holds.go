@@ -56,6 +56,9 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 		return refuse(err)
 	}
 	out := appcatalogservice.HoldsResponse{Common: features.OK(), Seller: seller}
+	if out.Seats, err = s.seatsOfAll(ctx, o); err != nil {
+		return refuse(err)
+	}
 	now := s.now()
 	held := map[uint64]map[string]bool{}
 	for _, sub := range o.sales {

@@ -27,6 +27,13 @@ export interface TenantApp {
   grants: number // role grants uninstalling it removes
   byHand: boolean // offered by a person, whatever is paid for
   paid?: Paid // the subscription that includes it, or did
+  seats?: AppSeats // for one that only the people named for it may use
+}
+
+// The people named for an application, the first named first (forge 88j-5)
+export interface AppSeats {
+  limit: number // how many the subscriptions include; 0 is as many as there are
+  users: { userId: string; covered: boolean }[] // not covered: more than they include
 }
 
 // A subscription as it includes an application (forge 88j-2): paid until
@@ -48,6 +55,7 @@ export interface AppOffer {
   audience: Audience
   tenants: string[]
   paying: string[] // the tenants that have it by a subscription
+  named: boolean // it, or an application it holds, is only for the people a tenant names
 }
 
 // What the seller's Billing sells of the deployment's applications, for a
@@ -55,8 +63,17 @@ export interface AppOffer {
 export interface AppSales {
   seller: string // a tenant's id, or ''
   problem?: string
-  items: { item: string; name: string; price: string; app: string }[]
+  items: SaleItem[]
   subscriptions: AppSubscription[]
+}
+
+export interface SaleItem {
+  item: string
+  name: string
+  price: string
+  app: string
+  seats: number // the people it includes; 0 is as many as there are
+  extra: boolean // it only adds people, one for each it is taken for
 }
 
 export interface AppSubscription {
@@ -134,9 +151,15 @@ export const AppCatalog = {
     return (await http.post<ResponseStatus>('/apps/catalog/set-seller', { tenantId: tenantId || '0' })).data
   },
 
-  // The application or bundle a subscription item pays for; '' for none
-  async setSale(item: string, app: string): Promise<ResponseStatus> {
-    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app })).data
+  // The application or bundle a subscription item pays for, '' for none, and
+  // how many people it includes, or that it only adds people
+  async setSale(item: string, app: string, { seats = 0, extra = false }: { seats?: number; extra?: boolean } = {}): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra })).data
+  },
+
+  // Names a member of a tenant for an application, or no longer
+  async setSeat(app: string, tenantId: string, userId: string, given: boolean): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-seat', { app, tenantId, userId, given })).data
   },
 
   // The tenant a subscription is for; '' for none

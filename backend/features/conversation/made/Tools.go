@@ -374,6 +374,9 @@ func creating(reg *extensions.Registry, deps func() Deps) func(call tools.Call, 
 			live.OpOf("bp.publish", id, map[string]any{"rev": 1}),
 			live.OpOf("chat.mode.add", id, entry),
 		}
+		// A person's own mode is theirs to make, whoever builds the
+		// business's applications (forge 88j-5)
+		args.Ctx = authz.WithoutSeat(args.Context())
 		t := d.Bus.Transact(bus.Request{ServiceArgs: args, ID: fmt.Sprintf("tool-%d", features.NewTSID()), RequestID: livetools.RequestOf(call),
 			Actor: livetools.ActorOf(call)}, ops, false)
 		if t.Common.Code >= 300 {

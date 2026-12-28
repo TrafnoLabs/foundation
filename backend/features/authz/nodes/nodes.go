@@ -65,7 +65,10 @@ func Contribute(reg *extensions.Registry) {
 				cognition.DataPin("action", "Action", "string", "The action, <type>.<action>, e.g. cognition.publish"),
 				{ID: "resource", Name: "Resource", Type: "string", Optional: true, Description: "A resource path, e.g. tenant:1/app:mail; the tenant when empty"},
 			},
-			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it")},
+			Out: []cognition.Pin{
+				cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it"),
+				cognition.DataPin("reason", "Reason", "string", "What a person can do about it, when their roles allow it and something else refuses: an application they are not named for, or one whose subscription stopped; else empty"),
+			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			action, _ := cognition.Get[string](in, "action")
@@ -74,9 +77,10 @@ func Contribute(reg *extensions.Registry) {
 				resource = authz.Tenant(x.Principal)
 			}
 			if strings.TrimSpace(action) == "" {
-				return cognition.Values{"allowed": false}, "", nil
+				return cognition.Values{"allowed": false, "reason": ""}, "", nil
 			}
-			return cognition.Values{"allowed": authz.Check(x.Context(), x.Principal, action, resource).Err(action, resource) == nil}, "", nil
+			d := authz.Check(x.Context(), x.Principal, action, resource)
+			return cognition.Values{"allowed": d.Allowed, "reason": d.Held}, "", nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{

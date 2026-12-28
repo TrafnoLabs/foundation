@@ -30,8 +30,11 @@ type Decision struct {
 	GrantID uint64
 	RoleID  uint64
 	// Held is why it is refused though the principal's roles allow it: the
-	// app it changes is held (Holds), as text its people read
+	// app it changes is held (Holds) or they have no seat (Seats), as text
+	// its people read
 	Held string
+	// Seat is set when it is held for want of a seat
+	Seat bool
 }
 
 var installed atomic.Pointer[Policy]
@@ -54,12 +57,16 @@ func Installed() *Policy { return installed.Load() }
 // one is allowed. A context made WithAs decides what its role covers.
 //
 // What it allows is refused all the same when it would change something of
-// an app that is held in the tenant (Holds).
+// an app that is held in the tenant (Holds), or is only for the named users
+// of an app and they are none (Seats).
 func Check(ctx context.Context, p features.Principal, action, resource string) Decision {
 	d := decided(ctx, p, action, resource)
 	if d.Allowed {
 		if why := heldBack(ctx, p, action, resource); why != "" {
 			return Decision{Reason: "the app is held", Held: why}
+		}
+		if why := unseated(ctx, p, action, resource); why != "" {
+			return Decision{Reason: "it needs a seat", Held: why, Seat: true}
 		}
 	}
 	return d
@@ -92,6 +99,9 @@ func decided(ctx context.Context, p features.Principal, action, resource string)
 func (d Decision) Err(action, resource string) error {
 	if d.Allowed {
 		return nil
+	}
+	if d.Seat {
+		return log.Code(SeatCode).With("action", action, "resource", resource).Public(d.Held).Errorf("%s on %s refused: it needs a seat", action, resource)
 	}
 	if d.Held != "" {
 		return log.Code(HeldCode).With("action", action, "resource", resource).Public(d.Held).Errorf("%s on %s refused: the app is held", action, resource)

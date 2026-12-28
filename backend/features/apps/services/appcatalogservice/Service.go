@@ -73,6 +73,11 @@ type Service interface {
 	// SetSale joins one of the seller's subscription items to the
 	// application it pays for, or to none.
 	SetSale(args SetSaleArgs) SetSaleResponse
+	// SetSeat names a member of a tenant as a user of an application that
+	// has named users, or no longer (forge 88j-5). It needs app.install on
+	// the tenant; 409 no_seat_left when its subscription includes no more
+	// people.
+	SetSeat(args SetSeatArgs) SetSeatResponse
 	// JoinSubscription says which tenant a subscription is for, or none.
 	// The customer's other subscriptions joined to none go with it, and so
 	// do those it makes later.
@@ -83,7 +88,7 @@ type Service interface {
 	//svc:idempotent
 	Subscribed(args SubscribedArgs) SubscribedResponse
 	// Holds is what the server needs to know of every tenant at once: the
-	// seller, the applications held because the subscription that included
+	// seller, who has a seat of what (forge 88j-5), the applications held because the subscription that included
 	// them stopped (forge 88j-3), and what tenants are yet to be told.
 	//svc:idempotent
 	Holds(args HoldsArgs) HoldsResponse
@@ -128,9 +133,22 @@ type Item struct {
 	NeededBy    []string // the installed apps that require it, by name
 	Update      bool     // the deployment has newer definitions
 	Version     int
-	Grants      int   // the role grants uninstalling it would remove
-	ByHand      bool  // offered by a person, itself or with a bundle, whatever is paid for
-	Paid        *Paid // the subscription that includes it, or did
+	Grants      int    // the role grants uninstalling it would remove
+	ByHand      bool   // offered by a person, itself or with a bundle, whatever is paid for
+	Paid        *Paid  // the subscription that includes it, or did
+	Seats       *Seats // its named users, for an app that has them
+}
+
+// Seats are the people a tenant named for an application (forge 88j-5).
+type Seats struct {
+	Limit int // how many its subscriptions include; 0 is as many as there are
+	Users []SeatUser
+}
+
+// SeatUser is a person named, the first named first.
+type SeatUser struct {
+	UserID  uint64
+	Covered bool // false for one more than the subscriptions include
 }
 
 // Paid is a subscription as it includes an application in a tenant.
@@ -151,6 +169,7 @@ type OfferItem struct {
 	Audience    string // none, all or selected
 	Tenants     []uint64
 	Paying      []uint64 // the tenants that have it by a subscription
+	Named       bool     // it, or an app it holds, is only for those a tenant names (forge 88j-5)
 }
 
 type ListArgs struct {
@@ -298,6 +317,8 @@ type SaleItem struct {
 	Name  string
 	Price string // as people read it, such as 12.00 USD a month
 	App   string // what it pays for, or ""
+	Seats int    // the people it includes; 0 is as many as there are
+	Extra bool   // it only adds people to another subscription to App
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -330,8 +351,22 @@ type SetSellerResponse struct {
 
 type SetSaleArgs struct {
 	features.ServiceArgs
-	Item string
-	App  string // "" for none
+	Item  string
+	App   string // "" for none
+	Seats int    // the people it includes; 0 is as many as there are
+	Extra bool   // it only adds people, one for each it is taken for
+}
+
+type SetSeatArgs struct {
+	features.ServiceArgs
+	App      string
+	TenantID uint64
+	UserID   uint64
+	Given    bool
+}
+
+type SetSeatResponse struct {
+	Common features.ServiceResponse
 }
 
 type SetSaleResponse struct {
@@ -391,6 +426,15 @@ type HoldsResponse struct {
 	Seller uint64
 	Holds  []Hold
 	Tell   []Tell
+	Seats  []SeatsOf
+}
+
+// SeatsOf are the people who have the use of an application that has named
+// users in a tenant.
+type SeatsOf struct {
+	TenantID uint64
+	App      string
+	Users    []uint64
 }
 
 type ToldArgs struct {

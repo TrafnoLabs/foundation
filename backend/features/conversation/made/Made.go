@@ -38,8 +38,14 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 )
+
+var log = logging.In("conversation").Tags("modes")
+
+// idPrefix begins the id of a mode, and of the graph, made together.
+const idPrefix = "mode-"
 
 // TargetType is a made mode's target type, and Projector its projection.
 const (
@@ -81,6 +87,31 @@ func (m Mode) Setting(p features.Principal) conversationsettings.Mode {
 // the tenant once it is shared.
 func (m Mode) visibleTo(p features.Principal) bool {
 	return m.Shared || (p.Kind == features.PrincipalUser && m.Owner == p.UserID)
+}
+
+// OwnGraphs are the graphs of a person's own chat modes, as resources: they
+// change them without a seat of App Builder (authz.SeatFree, forge 88j-5).
+// Only the graph made with a mode is one, so that adding a mode over
+// another graph opens nothing.
+func OwnGraphs(deps func() Deps) authz.SeatFree {
+	return func(ctx context.Context, p features.Principal) []string {
+		store := deps().Store
+		if store == nil {
+			return nil
+		}
+		modes, err := All(ctx, store, p.TenantID)
+		if err != nil {
+			log.Error(ctx, err, "a person's own chat modes cannot be read")
+			return nil
+		}
+		var out []string
+		for _, m := range modes {
+			if m.Owner == p.UserID && m.GraphRef == m.ID && strings.HasPrefix(m.ID, idPrefix) {
+				out = append(out, drafts.Resource(p, m.GraphRef))
+			}
+		}
+		return out
+	}
 }
 
 // App is an app with tabs, where a mode may be offered.
@@ -592,7 +623,7 @@ func same(a, b Mode) bool {
 }
 
 // NewID is a new made mode's id, also its graph's: mode-<tsid>.
-func NewID() string { return "mode-" + strconv.FormatUint(features.NewTSID(), 10) }
+func NewID() string { return idPrefix + strconv.FormatUint(features.NewTSID(), 10) }
 
 // AppsOf is the apps with tabs ui's editor kinds list, for Deps.Apps.
 func AppsOf(apps []ui.App, kinds []ui.EditorKind) []App {
