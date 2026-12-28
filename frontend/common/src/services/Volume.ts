@@ -80,6 +80,32 @@ export interface FileReading {
   message?: string // why it could not be read
   pages?: number
   unread?: string // the pages no text was read on: "3, 7 to 9"
+  scan?: ScanProgress
+}
+
+// How an AI model reads a PDF's scanned pages (forge 84c-2)
+export interface ScanProgress {
+  active: boolean
+  of: number // the pages asked for
+  done: number
+  missed?: string // the pages it gave up: "3, 7 to 9"
+  message?: string // why it stopped by itself, or gave up the last of them
+}
+
+// What reading them may cost whoever asks
+export interface QuoteScanResponse extends ResponseStatus {
+  pages: number
+  rest?: number // pages past the most that are read at once
+  model?: string
+  most?: string // as they pay: "$0.42", "42 credits"
+  refused?: string // why it cannot be done
+  short?: boolean // the credits left may not be enough for all
+}
+
+// A Volume's rule to have scans read as they arrive
+export interface ScanRule {
+  pages: number // at most, in a month
+  read: number // this month
 }
 
 // The kinds of file a Volume holds, mirroring volumeservice.FileTypes.
@@ -103,6 +129,8 @@ export interface ListFolderResponse extends ResponseStatus {
   readOnly?: boolean // in a mirrored or managed Volume, which nobody changes here
   writes: boolean // whether this person may add to it and change what it holds
   class: DataClass // the data class of the Volume holding the folder
+  closed?: boolean // whether that Volume is closed to AI
+  scans?: ScanRule
   folders: FolderEntry[]
   files: FileEntry[]
 }
@@ -193,6 +221,7 @@ export interface OpenPagesResponse extends ResponseStatus {
   sizes: [number, number][] // each page's width and height in points
   outline: PagesOutline[]
   unread: number[] | null // the pages no text could be read on
+  scans: number[] | null // those an AI model read from their picture
 }
 
 export interface PageLine {
@@ -297,6 +326,27 @@ export const Volume = {
   // Reads a PDF or Word file's text again (forge 84b-3)
   async readAgain(request: DeleteFileRequest): Promise<ResponseStatus> {
     const response = await http.post<ResponseStatus>('/kb/files/read', request)
+    return response.data
+  },
+
+  async quoteScan(path: readonly string[]): Promise<QuoteScanResponse> {
+    const response = await http.post<QuoteScanResponse>('/kb/files/scan/quote', { path: { folders: path } })
+    return response.data
+  },
+
+  async startScan(path: readonly string[]): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/files/scan/start', { path: { folders: path } })
+    return response.data
+  },
+
+  async stopScan(path: readonly string[]): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/files/scan/stop', { path: { folders: path } })
+    return response.data
+  },
+
+  // Has a Volume's scans read as they arrive, or no longer without pages
+  async setScanRule(path: readonly string[], pages?: number): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/volumes/scans', { path: { folders: path }, on: pages !== undefined, pages })
     return response.data
   },
 

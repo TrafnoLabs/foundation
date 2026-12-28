@@ -155,6 +155,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			sum := sha256.Sum256([]byte(text))
 			span := fmt.Sprintf("lines %d–%d", first, last)
 			loc := retrieval.Location{Path: rel, StartLine: first, EndLine: last, Page: pages.At(first), PageEnd: pages.At(max(first, last))}
+			loc.Scan = volumeservice.ScansOf(typ, content).Has(loc.Page, loc.PageEnd)
 			name := titleOf(rel) + " › " + span
 			if p := loc.PageSpan(); p != "" {
 				span, name = p, rel+", "+p
@@ -168,6 +169,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if len(pages) > 0 {
 				total = len(pages)
 				out["pages"], out["page"], out["pageEnd"] = total, loc.Page, loc.PageEnd
+				if loc.Scan {
+					out["scan"] = "An AI model read this from pictures of the pages, so a word or a number may be wrong."
+				}
 				if s, ok := volumeservice.ReadKept(file); ok && len(s.Unread) > 0 {
 					out["note"] = "No text could be read on page " + volumeservice.PageList(s.Unread) + ": what is there is not known."
 				}

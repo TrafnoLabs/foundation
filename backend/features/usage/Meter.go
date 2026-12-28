@@ -96,18 +96,7 @@ const (
 // reserveChat holds a chat call, and gives it as it may be made: with no
 // more output than the tenant can pay.
 func (r *Recorder) reserveChat(ctx context.Context, provider string, in chatservice.ChatInput) (chatservice.ChatInput, Hold, error) {
-	want := defaultOutput
-	if in.MaxTokens != nil && *in.MaxTokens > 0 {
-		want = *in.MaxTokens
-	}
-	if b := in.ThinkingBudget; b != nil && provider == aisettings.ProviderAnthropic {
-		// It is given room to think beyond a smaller limit
-		if *b < 0 {
-			want = max(want, 8192+4096)
-		} else if *b > 0 {
-			want = max(want, *b+4096)
-		}
-	}
+	want := mostOutput(provider, in)
 	h, err := r.reserve(ctx, Call{Provider: provider, Model: in.Model, Input: most(in), Output: want, Least: min(want, leastOutput)})
 	if err != nil || h.KeySource != KeyCredits {
 		return in, h, err
@@ -120,6 +109,29 @@ func (r *Recorder) reserveChat(ctx context.Context, provider string, in chatserv
 	}
 	in.MaxTokens = &h.Output
 	return in, h, nil
+}
+
+// mostOutput is the most a call may answer, thinking included.
+func mostOutput(provider string, in chatservice.ChatInput) int {
+	want := defaultOutput
+	if in.MaxTokens != nil && *in.MaxTokens > 0 {
+		want = *in.MaxTokens
+	}
+	if b := in.ThinkingBudget; b != nil && provider == aisettings.ProviderAnthropic {
+		// It is given room to think beyond a smaller limit
+		if *b < 0 {
+			want = max(want, 8192+4096)
+		} else if *b > 0 {
+			want = max(want, *b+4096)
+		}
+	}
+	return want
+}
+
+// Most is the most tokens a call can use, as its credits are held, so that a
+// person can be told what it may cost before it is made (forge 84c-2).
+func Most(provider string, in chatservice.ChatInput) aisettings.Tokens {
+	return aisettings.Tokens{Input: most(in), Output: mostOutput(provider, in)}
 }
 
 // most is more tokens than a call's input can be: no model makes more

@@ -23,6 +23,7 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	group.POST("/create", vh.CreateVolume)
 	group.POST("/files/create", vh.CreateFile)
 	group.POST("/class", vh.SetClass)
+	group.POST("/scans", vh.SetScanRule)
 	group.POST("/deploy", vh.Deploy)
 	group.GET("/pictures/*path", vh.ReadPicture)
 
@@ -33,6 +34,10 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	files.POST("/rename", vh.RenameFile)
 	files.POST("/delete", vh.DeleteFile)
 	files.POST("/read", vh.ReadAgain)
+	// Scanned pages read by an AI model (forge 84c-2, Scans.go)
+	files.POST("/scan/quote", vh.QuoteScan)
+	files.POST("/scan/start", vh.StartScan)
+	files.POST("/scan/stop", vh.StopScan)
 	files.GET("/content", vh.ReadFile)
 	// What a viewer shows of them (forge 84c-1, 84c-3, Pages.go)
 	FilePages{Service: service, File: func(c *gin.Context) (features.ServiceArgs, kbservice.VolumePath, string, bool) {

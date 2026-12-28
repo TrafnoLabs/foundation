@@ -32,6 +32,12 @@ func Ops(svc volumeservice.Service) map[string]services.Handler {
 		"FindInPages":  services.Unary(svc.FindInPages),
 		"ReadDocument": services.Unary(svc.ReadDocument),
 		"MarkPassage":  services.Unary(svc.MarkPassage),
+		"QuoteScan":    services.Unary(svc.QuoteScan),
+		"StartScan":    services.Unary(svc.StartScan),
+		"StopScan":     services.Unary(svc.StopScan),
+		"SetScanRule":  services.Unary(svc.SetScanRule),
+		"TakeScan":     services.Unary(svc.TakeScan),
+		"KeepScan":     services.Unary(svc.KeepScan),
 		"FileSpace":    services.Unary(svc.FileSpace),
 	}
 }

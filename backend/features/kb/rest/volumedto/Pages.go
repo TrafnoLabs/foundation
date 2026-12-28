@@ -19,6 +19,7 @@ type OpenPagesResponse struct {
 	Sizes   [][2]int       `json:"sizes"`
 	Outline []PagesOutline `json:"outline"`
 	Unread  []int          `json:"unread"`
+	Scans   []int          `json:"scans"`
 }
 
 type PagesOutline struct {
@@ -28,7 +29,7 @@ type PagesOutline struct {
 }
 
 func OpenPagesResponseFrom(r volumeservice.OpenPagesResponse) OpenPagesResponse {
-	out := OpenPagesResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Title: r.Title, Sizes: r.Sizes, Outline: []PagesOutline{}, Unread: r.Unread}
+	out := OpenPagesResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Title: r.Title, Sizes: r.Sizes, Outline: []PagesOutline{}, Unread: r.Unread, Scans: r.Scans}
 	for _, o := range r.Outline {
 		out.Outline = append(out.Outline, PagesOutline(o))
 	}
