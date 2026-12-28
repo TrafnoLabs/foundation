@@ -111,6 +111,15 @@ func CreateService(opts ...Option) indexservice.Service {
 	return instance
 }
 
+// New returns a service of its own, which indexes what file events tell of
+// until ctx ends, for a test that makes a whole server of its own (forge
+// 84d-1). A server uses CreateService.
+func New(ctx context.Context, opts ...Option) indexservice.Service {
+	s := newService(opts...)
+	s.start(ctx)
+	return s
+}
+
 func newService(opts ...Option) *service {
 	s := &service{
 		root:     defaultRoot(),

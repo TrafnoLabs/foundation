@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { claimBefore } from './claim.ts'
+import { claimBefore, claimFor } from './claim.ts'
 
 const claim = (text: string, n = 1) => claimBefore(text, text.indexOf(`⟦${n}⟧`))
 
@@ -29,4 +29,12 @@ test('a list item and a paragraph are their own', () => {
   assert.equal(claim('Here is what it says:\n- Term: five years\n- Notice: 90 days ⟦1⟧'), 'Notice: 90 days')
   assert.equal(claim('A heading\n\nThe [deposit](https://x.test/a) is `two` months ⟦1⟧'), 'The deposit is two months')
   assert.equal(claim('⟦1⟧ first'), '')
+})
+
+test('a short answer is looked for with its question', () => {
+  assert.equal(claimFor('How much **notice** do we give?', 'Ninety days'), 'How much notice do we give? Ninety days')
+  const long = 'Either side may end it with ninety days of notice'
+  assert.equal(claimFor('How does it end?', long), long)
+  assert.equal(claimFor('How does it end?', undefined), undefined)
+  assert.equal(claimFor('How does it end?', ''), '')
 })
