@@ -295,3 +295,7 @@ A room saves a second after the last key, so a button pressed at once read the t
 - **The last words are kept.** Whoever closes a document sends its last save as they leave. That save is now stored whether or not their connection is still there, and what had arrived when a channel is left is read before it ends.
 
 `TestSettleDoc` holds both.
+
+## Changed in forge 83c-1: a room looks again
+
+A room asks every five seconds whether each person in it may still be there (`keepLooking`, `collabservice/impl/Collaborate.go`). Somebody a document is shared with no more is put out of its room and gets nothing further of it, whatever their browser does. Somebody who may do more or less than when they came is put out too, and their editor opens the room again as they may now. When the answer cannot be had, they stay and it is asked again.

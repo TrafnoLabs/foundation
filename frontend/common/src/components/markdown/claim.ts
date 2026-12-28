@@ -19,6 +19,13 @@ export function claimBefore(text: string, at: number): string {
   return (since.split(' ').length > 3 ? since : sentence).slice(-MAX)
 }
 
+// A short answer says little of what it answers: "Ninety days [1]." is
+// looked for with the question's words too (forge 84d-1).
+export function claimFor(question: string, claim: string | undefined): string | undefined {
+  if (!claim || claim.split(/\s+/).length > 7) return claim
+  return `${plain(question).slice(0, MAX / 2)} ${claim}`.trim()
+}
+
 function plain(text: string): string {
   return text
     .replace(cite, ' ')

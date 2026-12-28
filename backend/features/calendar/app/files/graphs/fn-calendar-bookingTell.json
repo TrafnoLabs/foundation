@@ -1,0 +1,1604 @@
+{
+  "id": "fn-calendar-bookingTell",
+  "name": "Tell people about a booking",
+  "description": "Tells the two people about one booking (forge 28n-1), as the app whose booking it is: puts the meeting on the person's calendar, moves it there or cancels it (the event's id is key, so a retry makes nothing twice), notifies the person, and mails the visitor in their own time zone with the invitation (.ics, REQUEST or CANCEL), or the reminder without one. Gives the event, whether the mail went and why it did not, and remindAt: when to remind the visitor, a day before, empty when that is less than an hour away.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "step",
+            "type": "string",
+            "description": "booked, moved, cancelled or remind"
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "description": "The event's id, and its invitation's"
+          },
+          {
+            "id": "person",
+            "type": "string",
+            "description": "Whose meeting it is, a user id"
+          },
+          {
+            "id": "calendar",
+            "type": "string",
+            "optional": true,
+            "description": "The calendar it goes on; their first when left out"
+          },
+          {
+            "id": "title",
+            "type": "string",
+            "description": "What it is called on the calendar"
+          },
+          {
+            "id": "what",
+            "type": "string",
+            "description": "What the visitor booked, for the mail"
+          },
+          {
+            "id": "start",
+            "type": "string",
+            "description": "When it starts (UTC)"
+          },
+          {
+            "id": "end",
+            "type": "string",
+            "description": "When it ends (UTC)"
+          },
+          {
+            "id": "zone",
+            "type": "string",
+            "optional": true,
+            "description": "The visitor's time zone"
+          },
+          {
+            "id": "personZone",
+            "type": "string",
+            "optional": true,
+            "description": "The person's time zone, for what they are told; the visitor's when left out"
+          },
+          {
+            "id": "visitor",
+            "type": "json",
+            "description": "{name, email}"
+          },
+          {
+            "id": "where",
+            "type": "string",
+            "optional": true,
+            "description": "A link to join, or where it is"
+          },
+          {
+            "id": "description",
+            "type": "string",
+            "optional": true,
+            "description": "What stands on the event"
+          },
+          {
+            "id": "mail",
+            "type": "bool",
+            "description": "Whether to mail the visitor"
+          },
+          {
+            "id": "connection",
+            "type": "string",
+            "optional": true,
+            "description": "The mail connection it goes through"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The address it comes from"
+          },
+          {
+            "id": "fromName",
+            "type": "string",
+            "optional": true,
+            "description": "And the name"
+          },
+          {
+            "id": "footer",
+            "type": "string",
+            "optional": true,
+            "description": "What the mail says about moving or cancelling, Markdown"
+          },
+          {
+            "id": "goodbye",
+            "type": "string",
+            "optional": true,
+            "description": "What the mail of a cancelled one ends with, Markdown"
+          },
+          {
+            "id": "sequence",
+            "type": "number",
+            "optional": true,
+            "description": "How often the invitation changed before"
+          },
+          {
+            "id": "notify",
+            "type": "json",
+            "optional": true,
+            "description": "{body?, key, link?} for the person; nobody is told when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "zones",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "[string(zone ?? \"\"), string(pz ?? \"\")]"
+      }
+    },
+    {
+      "id": "zi",
+      "type": "time.zoneInfo",
+      "title": "The visitor's zone, UTC when it is not one",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "event",
+      "type": "records.get",
+      "title": "The event, when it is there",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "calEvent"
+      }
+    },
+    {
+      "id": "calsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"in\", value: [string(person) == \"\" ? \"-\" : string(person)]}, limit: 50}"
+      }
+    },
+    {
+      "id": "cals",
+      "type": "records.query",
+      "title": "The person's calendars",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What to do and say",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let act = string(step ?? \"\") in [\"booked\", \"moved\", \"cancelled\", \"remind\"] ? string(step) : \"\";\nlet email = trim(string(visitor?.email ?? \"\")); let name = trim(string(visitor?.name ?? \"\"));\nlet z = string(zinfo?.[string(zone ?? \"\")]?.zone ?? \"UTC\"); let loc = timezone(z);\nlet mine = string(personZone ?? \"\") == \"\" ? z : string(zinfo?.[string(personZone)]?.zone ?? z);\nlet s = date(string(start)); let e = date(string(end)); let ls = s.In(loc); let le = e.In(loc);\nlet whenText = ls.Format(\"Monday, January 2, 2006 at 3:04 PM\") + \" (\" + z + \")\";\nlet whenMine = s.In(timezone(mine)).Format(\"Monday, January 2, 2006 at 3:04 PM\") + \" (\" + mine + \")\";\nlet place = trim(string(where ?? \"\")); let link = place matches \"^https?://[^\\\\s]+$\" ? place : \"\";\nlet cal = string(calendar ?? \"\") != \"\" ? string(calendar) : string(first(filter(cals ?? [], string(#.kind ?? \"calendar\") != \"planner\"))?._id ?? \"\");\nlet from = trim(string(sender ?? \"\")); let desc = string(description ?? \"\");\nlet organizer = {email: from, name: string(senderName ?? \"\")};\nlet attendees = [{email: email, name: name, response: \"accepted\"}];\nlet make = act in [\"booked\", \"moved\"] \u0026\u0026 event == nil \u0026\u0026 cal != \"\";\nlet remindAt = s.Add(duration(\"-24h\")); let given = split(name, \" \")[0];\nlet hi = \"Hi \" + (given == \"\" ? \"there\" : given) + \",\\n\\n\"; let mins = string(int(e.Sub(s).Minutes()));\nlet at = link != \"\" ? \"\\n\\nJoin here: \" + link : place != \"\" ? \"\\n\\nWhere: \" + place : \"\"; let foot = string(footer ?? \"\") == \"\" ? \"\" : \"\\n\\n\" + string(footer);\nlet bye = string(goodbye ?? \"\") == \"\" ? \"\" : \"\\n\\n\" + string(goodbye);\n{act: act, make: make, change: act in [\"cancelled\", \"moved\"] \u0026\u0026 event != nil \u0026\u0026 string(event.status ?? \"\") != \"cancelled\",\n event: event != nil || make ? key : \"\",\n makeArgs: {entity: \"calEvent\", values: {calendar: cal, title: title, start: string(start), end: string(end), zone: z, status: \"confirmed\", transparency: \"opaque\", location: place, videoLink: link,\n   organizer: organizer, attendees: attendees, description: desc, iCalUID: key + \"@axiom\"}},\n changeArgs: {entity: \"calEvent\", set: act == \"moved\" ? {start: string(start), end: string(end)} : {status: \"cancelled\"}},\n mail: act != \"\" \u0026\u0026 mail == true \u0026\u0026 string(connection ?? \"\") != \"\" \u0026\u0026 from matches \"^[^@ ]+@[^@ ]+\\\\.[^@ ]+$\" \u0026\u0026 email matches \"^[^@ ]+@[^@ ]+\\\\.[^@ ]+$\",\n method: act == \"cancelled\" ? \"CANCEL\" : \"REQUEST\",\n ics: [{id: key, iCalUID: key + \"@axiom\", title: title, start: {local: ls.Format(\"2006-01-02T15:04:05\"), zone: z}, end: {local: le.Format(\"2006-01-02T15:04:05\"), zone: z},\n   status: act == \"cancelled\" ? \"cancelled\" : \"confirmed\", location: place, videoLink: link, organizer: organizer, attendees: attendees, description: desc, sequence: int(sequence ?? 0) + (act == \"cancelled\" ? 1 : 0)}],\n message: {from: {address: from, name: string(senderName ?? \"\")}, to: [{name: name, address: email}], format: \"markdown\",\n   subject: ({booked: \"Confirmed: \", moved: \"Moved: \", cancelled: \"Cancelled: \", remind: \"Reminder: \"}[act] ?? \"\") + title + \", \" + whenText,\n   body: act == \"cancelled\" ? hi + \"Your \" + what + \" on **\" + whenText + \"** is cancelled. The calendar invitation attached removes it from your calendar.\" + bye\n     : act == \"moved\" ? hi + \"Your \" + what + \" is moved to **\" + whenText + \"** (\" + mins + \" minutes).\" + at + \"\\n\\nThe invitation is attached again, and puts it right in your calendar.\" + foot + \"\\n\\nSee you then!\"\n     : act == \"remind\" ? hi + \"A reminder that your \" + what + \" is on **\" + whenText + \"** (\" + mins + \" minutes).\" + at + foot + \"\\n\\nSee you then!\"\n     : hi + \"Your \" + what + \" is booked for **\" + whenText + \"** (\" + mins + \" minutes).\" + at + \"\\n\\nThe invitation is attached, so you can add it to your calendar.\" + foot + \"\\n\\nSee you then!\"},\n remindAt: act in [\"booked\", \"moved\"] \u0026\u0026 remindAt.After(date(clock).Add(duration(\"1h\"))) ? remindAt.UTC().Format(\"2006-01-02T15:04:05Z\") : \"\",\n notify: act in [\"booked\", \"moved\", \"cancelled\"] \u0026\u0026 string(person) != \"\" \u0026\u0026 string(notify?.key ?? \"\") != \"\",\n notifyTitle: name + (act == \"moved\" ? \" moved \" + what + \" to \" : act == \"cancelled\" ? \" cancelled \" + what + \" on \" : \" booked \" + what + \" for \") + whenMine,\n notifyBody: string(notify?.body ?? \"\"), notifyKey: string(notify?.key ?? \"\"), notifyLink: string(notify?.link ?? \"\") != \"\" ? string(notify.link) : \"workbench:calEvent/\" + key}"
+      }
+    },
+    {
+      "id": "makeE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.make"
+      }
+    },
+    {
+      "id": "makeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "makeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.makeArgs"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Put it on the person's calendar",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "changeE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.change"
+      }
+    },
+    {
+      "id": "changeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "changeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.changeArgs"
+      }
+    },
+    {
+      "id": "change",
+      "type": "live.sendCommand",
+      "title": "Move or cancel it there",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "tellE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.notify"
+      }
+    },
+    {
+      "id": "tellIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "nTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.notifyTitle"
+      }
+    },
+    {
+      "id": "nBody",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.notifyBody"
+      }
+    },
+    {
+      "id": "nLink",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.notifyLink"
+      }
+    },
+    {
+      "id": "nKey",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.notifyKey"
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "title": "Tell the person",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "kind": "booking"
+      }
+    },
+    {
+      "id": "mailE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.mail"
+      }
+    },
+    {
+      "id": "mailIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "icsEvents",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.ics"
+      }
+    },
+    {
+      "id": "icsMethod",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.method"
+      }
+    },
+    {
+      "id": "ics",
+      "type": "calendar.composeIcs",
+      "title": "The invitation",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "title": "The mail",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.act == \"remind\" ? plan.message : fromPairs(concat(toPairs(plan.message), [[\"calendar\", {method: plan.method, text: text}]]))"
+      }
+    },
+    {
+      "id": "mail",
+      "type": "connector.call",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "contract": "mail.transport@1",
+        "operation": "send",
+        "inputs": [
+          {
+            "id": "message",
+            "name": "Message",
+            "type": "json",
+            "description": "The message to send"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "accepted",
+            "name": "Accepted",
+            "type": "json",
+            "description": "The addresses the server accepted"
+          },
+          {
+            "id": "messageId",
+            "name": "MessageId",
+            "type": "string",
+            "description": "The sent message's Message-ID"
+          },
+          {
+            "id": "raw",
+            "name": "Raw",
+            "type": "json",
+            "description": "The MIME sent, in the tenant's file store, uploaded as the caller (for a Sent folder)"
+          },
+          {
+            "id": "rejected",
+            "name": "Rejected",
+            "type": "json",
+            "description": "The addresses it refused, each with the server's reason"
+          }
+        ],
+        "connection": true,
+        "effect": "send",
+        "sample": {
+          "accepted": [
+            "ana@example.com"
+          ],
+          "messageId": "r1.7f3a@example.org",
+          "raw": {
+            "contentType": "message/rfc822",
+            "id": "7340040",
+            "name": "message.eml",
+            "size": 2210
+          },
+          "rejected": []
+        },
+        "title": "Send a message"
+      }
+    },
+    {
+      "id": "evt",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.event"
+      }
+    },
+    {
+      "id": "remindAt",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.remindAt"
+      }
+    },
+    {
+      "id": "blank",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nope",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "failWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The \" + ({booked: \"confirmation\", moved: \"new invitation\", remind: \"reminder\", cancelled: \"cancellation\"}[plan.act] ?? \"\") + \" email was refused: \" + string(error?.message ?? \"an error\")"
+      }
+    },
+    {
+      "id": "sent",
+      "type": "flow.return",
+      "title": "Told",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "event",
+            "type": "string"
+          },
+          {
+            "id": "mailed",
+            "type": "bool"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          },
+          {
+            "id": "remindAt",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quiet",
+      "type": "flow.return",
+      "title": "Told, without a mail",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "event",
+            "type": "string"
+          },
+          {
+            "id": "mailed",
+            "type": "bool"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          },
+          {
+            "id": "remindAt",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "The mail was refused",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "event",
+            "type": "string"
+          },
+          {
+            "id": "mailed",
+            "type": "bool"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          },
+          {
+            "id": "remindAt",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "zones",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "personZone"
+      },
+      "to": {
+        "node": "zones",
+        "pin": "pz"
+      }
+    },
+    {
+      "from": {
+        "node": "zones",
+        "pin": "value"
+      },
+      "to": {
+        "node": "zi",
+        "pin": "zones"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "start"
+      },
+      "to": {
+        "node": "zi",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "key"
+      },
+      "to": {
+        "node": "event",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "calsQ",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "calsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "key"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "calendar"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "what"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "start"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "end"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "end"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "personZone"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "personZone"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "visitor"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "visitor"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "where"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "where"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "description"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "description"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "mail"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mail"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sender"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "fromName"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "senderName"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "footer"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "footer"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "goodbye"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "goodbye"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sequence"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sequence"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "notify"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "notify"
+      }
+    },
+    {
+      "from": {
+        "node": "zi",
+        "pin": "info"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "zinfo"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cals"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "makeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "makeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "makeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "key"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "changeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "changeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "changeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "changeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "key"
+      },
+      "to": {
+        "node": "change",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "changeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "tellE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nTitle",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nBody",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nLink",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nKey",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "nTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "nBody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "nLink",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "nKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mailE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "mailE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mailIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "notify",
+        "pin": "then"
+      },
+      "to": {
+        "node": "mailIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "mailIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "icsEvents",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "icsMethod",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "icsEvents",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ics",
+        "pin": "events"
+      }
+    },
+    {
+      "from": {
+        "node": "icsMethod",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ics",
+        "pin": "method"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ics",
+        "pin": "text"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "mailIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "evt",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remindAt",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failWhy",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "then"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "evt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "mailed"
+      }
+    },
+    {
+      "from": {
+        "node": "blank",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "remindAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "remindAt"
+      }
+    },
+    {
+      "from": {
+        "node": "mailIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "quiet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "evt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "quiet",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "quiet",
+        "pin": "mailed"
+      }
+    },
+    {
+      "from": {
+        "node": "blank",
+        "pin": "value"
+      },
+      "to": {
+        "node": "quiet",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "remindAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "quiet",
+        "pin": "remindAt"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "evt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "mailed"
+      }
+    },
+    {
+      "from": {
+        "node": "failWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "remindAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "remindAt"
+      }
+    }
+  ]
+}

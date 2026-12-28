@@ -222,7 +222,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Args: json.RawMessage(`{"type":"object","properties":{
   "type":{"type":"string","description":"The connector type, such as mail.imap (connectors.types)"},
   "name":{"type":"string","description":"A name people know it by, such as Support inbox"},
-  "owner":{"type":"string","enum":["me","tenant"],"description":"me (yours alone, the default) or tenant"},` + argsDescriptions + `},"required":["type","name"]}`),
+  "owner":{"type":"string","enum":["me","tenant"],"description":"me (yours alone, the default) or tenant"},
+  "secretsFrom":{"type":"string","description":"The id of another connection of the same type that is yours: its keys are used for this one too, but never its sign-in"},` + argsDescriptions + `},"required":["type","name"]}`),
 		Examples:  []json.RawMessage{json.RawMessage(`{"type":"test.secure","name":"Support","settings":{"user":"support"},"secrets":{"password":"…"}}`)},
 		Events:    []string{EventCreated},
 		NewTarget: func() string { return strconv.FormatUint(features.NewTSID(), 10) },

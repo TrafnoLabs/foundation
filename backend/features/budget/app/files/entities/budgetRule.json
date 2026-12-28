@@ -1,0 +1,92 @@
+{
+  "id": "budgetRule",
+  "owner": "app:budget",
+  "name": "Rule",
+  "description": "What bank lines that say something belong to (forge 83b-2), such as a shop's name and a category. It holds words from a bank, so only those who sign in with a second step read it. It stays when the bank is taken away.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "says",
+      "name": "A line that says",
+      "type": "text",
+      "description": "The words a line has, whatever numbers and marks stand between",
+      "required": true
+    },
+    {
+      "id": "category",
+      "name": "Goes to",
+      "type": "text",
+      "description": "The category's id, or - for not counted",
+      "required": true
+    },
+    {
+      "id": "since",
+      "name": "From",
+      "type": "date",
+      "description": "The first day it is for; every line when empty"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
+    "commands": [
+      "budget.actual.say",
+      "budget.rule.set",
+      "budget.rule.remove",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "says"
+}

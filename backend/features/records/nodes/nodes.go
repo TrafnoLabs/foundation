@@ -55,6 +55,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeFiles(reg, deps)
 	contributeCopyFiles(reg, deps)
 	contributeZipFiles(reg, deps)
+	contributeErase(reg, deps)   // Erase deleted records (forge 83b-1)
 	contributePrepare(reg, deps) // Prepare rows (forge 40c)
 	contributeParseCSV(reg)      // Parse CSV (forge 40c), its deps from SetParse
 	contributeFormatCSV(reg)     // Format CSV (forge 45e)
@@ -363,6 +364,9 @@ func mayRead(x *cognition.Exec, entity string) error {
 	return authz.Check(x.Context(), x.Principal, "record.read", resource).Err("record.read", resource)
 }
 
+// maxGets is the most records one Get records reads.
+const maxGets = 1000
+
 func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 	node(reg, 650, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.get"}, Title: "Get record", Volatile: true,
@@ -421,6 +425,71 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			}
 			data.NoteRead(x.ServiceArgs, d, c.Entity, []data.Record{r})
 			return cognition.Values{"record": plain(r), "exists": true}, "", nil
+		},
+	})
+	node(reg, 655, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "records.getMany"}, Title: "Get records", Volatile: true,
+		Description: "Reads several records of one entity type by their ids, leaving out those that do not exist or that a row rule hides (forge 83c-1). In a command that writes records each is read as Get record reads it, waiting for what was just committed, and the command is decided again when one of them, or one that was not there, is changed before it commits: so a command that compares what its sender saw reads what it compares with this, not with Query.",
+		Example:     "Get records budgetMonth by the ids of the months somebody typed over, to refuse one another person changed meanwhile",
+		Examples:    cognition.ConfigExample("records.getMany", `{"entity":"task"}`),
+		Tags:        []string{"bulk", "batch", "many", "read"},
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `},"required":["entity"]}`),
+		Pins: cognition.Pins{
+			In:  []cognition.Pin{cognition.DataPin("ids", "IDs", "json", "The records' ids, at most 1000")},
+			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "Those there are, in the order asked, each with its values by field id, and _id, _seq and its other own data")},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var c struct{ Entity string }
+			if err := x.Config(&c); err != nil {
+				return nil, "", err
+			}
+			var ids []string
+			raw, _ := json.Marshal(in["ids"])
+			if err := json.Unmarshal(raw, &ids); err != nil {
+				return nil, "", fmt.Errorf("the ids are not a list of texts: %v", err)
+			}
+			if len(ids) > maxGets {
+				return nil, "", fmt.Errorf("at most %d records are read at a time, not %d", maxGets, len(ids))
+			}
+			if err := mayRead(x, c.Entity); err != nil {
+				return nil, "", err
+			}
+			d := deps().For(x.ServiceArgs)
+			q, _ := x.Host.(*livenodes.QueryHost)
+			if q != nil {
+				q.Reads = append(q.Reads, livenodes.Read{Projector: entities.PublishedProjector, Key: entities.TargetType + "." + c.Entity})
+			}
+			h, _ := x.Host.(*livenodes.CommandHost)
+			deciding := h != nil && h.Decision != nil && h.Decision.Read != nil && h.Decision.Target.Area == live.AreaRecords
+			got := []data.Record{}
+			for _, id := range ids {
+				var r data.Record
+				var err error
+				if deciding {
+					r, err = data.GetFor(*h.Decision, d, c.Entity, id)
+				} else {
+					var pos live.Position
+					r, pos, err = data.Get(x.ServiceArgs, d, c.Entity, id)
+					if q != nil {
+						q.Reads = append(q.Reads, livenodes.Read{Projector: data.Projector, Key: data.Key(c.Entity, id)})
+						q.Pos = q.Pos.Merge(pos)
+					}
+				}
+				if err != nil {
+					return nil, "", err
+				}
+				if r != nil {
+					got = append(got, r)
+				}
+			}
+			if !deciding {
+				data.NoteRead(x.ServiceArgs, d, c.Entity, got)
+			}
+			rows := plain(got)
+			if rows == nil {
+				rows = []any{}
+			}
+			return cognition.Values{"records": rows}, "", nil
 		},
 	})
 	node(reg, 660, cognition.NodeType{

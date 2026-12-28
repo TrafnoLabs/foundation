@@ -37,7 +37,12 @@
     "storePrint",
     "storeImport",
     "storeProposal",
-    "storeSide"
+    "storeSide",
+    "calBookingPage",
+    "calBooking",
+    "calBookingSlot",
+    "calCalendar",
+    "calOccurrence"
   ],
   "commands": [
     {
@@ -559,7 +564,7 @@
       "id": "keeper",
       "title": "Shop keeper",
       "byApp": true,
-      "description": "Held by the app itself (not given to people): takes orders, posts them in Billing's books, and keeps prices the same as Billing's",
+      "description": "Held by the app itself (not given to people): takes orders, posts them in Billing's books, keeps prices the same as Billing's, and books the times it sells on people's booking links",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -606,7 +611,12 @@
         "entity:storeStock.create",
         "entity:storeStock.read",
         "entity:storeImport.*",
-        "entity:storeProposal.*"
+        "entity:storeProposal.*",
+        "entity:calBookingPage.read",
+        "entity:calBooking.*",
+        "entity:calBookingSlot.*",
+        "entity:calCalendar.read",
+        "entity:calOccurrence.read"
       ]
     }
   ],
@@ -841,6 +851,18 @@
       "title": "Go Live was pressed",
       "description": "Starts carrying what is on sale in the sandbox to the live shop (forge 74g-2).",
       "graph": "store-onGoLive"
+    },
+    {
+      "id": "onTimes",
+      "title": "A time of a booking link was bought",
+      "description": "Books, holds longer, frees or cancels the times bought from people's booking links as their orders are (forge 28n-5).",
+      "graph": "store-onTimes"
+    },
+    {
+      "id": "onBooking",
+      "title": "A booking of the shop changed",
+      "description": "Tells the order what became of a time it bought: booked, moved or cancelled, whoever did it (forge 28n-5).",
+      "graph": "store-onBooking"
     }
   ],
   "requires": {
@@ -850,7 +872,8 @@
       "crm"
     ],
     "optionalApps": [
-      "tasks"
+      "tasks",
+      "calendar"
     ]
   }
 }

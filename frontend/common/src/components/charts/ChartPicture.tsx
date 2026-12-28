@@ -17,13 +17,15 @@ import {
   LineChart,
   Pie,
   PieChart,
+  ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 import { otherColor, seriesColors } from './palette.ts'
-import { otherKey } from './chartData.ts'
+import { dayTicks, otherKey, placeMarks } from './chartData.ts'
 
 export type PictureKind = 'bar' | 'stackedBar' | 'line' | 'area' | 'pie' | 'funnel'
 
@@ -38,7 +40,10 @@ export interface ChartPictureProps {
   series: PictureSeries[]
   data: Record<string, string | number | null>[] // a row per x, with s0, s1…
   slices: { x: string; y: number; other?: boolean }[] // of a pie or a funnel
-  xLabel(x: string): string
+  xLabel(x: string, full?: boolean): string // full: in the tooltip
+  days?: boolean // x are days: of many, the axis names the first of each month
+  step?: boolean // a line that stays until it changes, as a balance does
+  marks?: { x?: unknown; label?: unknown }[] // points of the first series said in words
   fmt(v: number, series?: string): string // series: its key
   axisFmt?(v: number): string // else fmt
   // In a sheet: the axis as wide as what it says, a small legend, and the
@@ -52,7 +57,7 @@ export interface ChartPictureProps {
 
 const maxOf = (xs: { v: number }[]) => Math.max(0, ...xs.map((x) => x.v))
 
-export default function ChartPicture({ kind, series, data, slices: given, xLabel, fmt, axisFmt, small, legend, onSelect, still, ...p }: ChartPictureProps) {
+export default function ChartPicture({ kind, series, data, slices: given, xLabel, fmt, axisFmt, small, legend, onSelect, still, days, step, marks: wanted, ...p }: ChartPictureProps) {
   const theme = useTheme()
   const mode = theme.palette.mode
   const colors = seriesColors(mode, theme.look?.tokens.chart)
@@ -73,7 +78,7 @@ export default function ChartPicture({ kind, series, data, slices: given, xLabel
   const tooltip = (
     <Tooltip
       formatter={said as never}
-      labelFormatter={(l) => xLabel(String(l))}
+      labelFormatter={(l) => xLabel(String(l), true)}
       contentStyle={{ background: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}`, borderRadius: 8, color: theme.palette.text.primary, ...(small ? { fontSize: 12, padding: '6px 8px' } : {}) }}
       // Recharts paints its values dark and its hover band light grey
       // whatever the theme: both follow it here
@@ -122,11 +127,12 @@ export default function ChartPicture({ kind, series, data, slices: given, xLabel
         </BarChart>
       )
   } else {
+    const xs = data.map((row) => String(row.x))
     const stacked = kind === 'stackedBar' || p.stacked === true
     const common = (
       <>
         <CartesianGrid stroke={theme.palette.divider} vertical={false} />
-        <XAxis dataKey="x" tickFormatter={(x) => xLabel(String(x))} tick={axis} stroke={theme.palette.divider} />
+        <XAxis dataKey="x" tickFormatter={(x) => xLabel(String(x))} tick={axis} stroke={theme.palette.divider} ticks={days ? dayTicks(xs) : undefined} />
         <YAxis tickFormatter={(v) => (axisFmt ?? fmt)(num(v))} tick={axis} stroke={theme.palette.divider} width={small ? 'auto' : 64} />
         {tooltip}
         {legend && <Legend itemSorter={null} formatter={legendText} iconSize={small ? 10 : undefined} wrapperStyle={legendStyle} />}
@@ -135,14 +141,26 @@ export default function ChartPicture({ kind, series, data, slices: given, xLabel
     const onPoint = (key: string) => (d: { payload?: { x?: string } }) => select(key, String(d?.payload?.x ?? ''))
     // a point each only while they stand apart
     const dot = data.length <= 60 ? { r: 3 } : false
+    const curve = step ? 'stepAfter' : 'monotone'
+    const low = Math.min(0, ...data.flatMap((row) => series.map((_, i) => num(row[`s${i}`]))))
+    const extras = (
+      <>
+        {!small && low < 0 && <ReferenceLine y={0} stroke={theme.palette.text.secondary} />}
+        {placeMarks(wanted ?? [], xs, (at) => num(data[at].s0)).map((m) => (
+          <ReferenceDot key={m.x} x={m.x} y={m.y} r={6} fill={theme.palette.background.paper} stroke={theme.palette.text.primary} strokeWidth={2} ifOverflow="extendDomain"
+            label={{ value: m.label, position: 'top', offset: 5 + 16 * m.lift, textAnchor: m.anchor, fill: theme.palette.text.primary, fontSize: 12, stroke: theme.palette.background.default, strokeWidth: 4, paintOrder: 'stroke' }} />
+        ))}
+      </>
+    )
     if (kind === 'line') {
       chart = (
         <LineChart accessibilityLayer={!small} data={data}>
           {common}
           {series.map((s, i) => (
-            <Line key={s.key} type="monotone" dataKey={`s${i}`} name={s.label} stroke={colorAt(i, s.other)} strokeWidth={2} dot={dot} {...moves}
+            <Line key={s.key} type={curve} dataKey={`s${i}`} name={s.label} stroke={colorAt(i, s.other)} strokeWidth={2} dot={dot} {...moves}
               activeDot={{ r: 5, onClick: (_e: unknown, d: unknown) => onPoint(s.key)(d as { payload?: { x?: string } }), style: { cursor: clickable } }} />
           ))}
+          {extras}
         </LineChart>
       )
     } else if (kind === 'area') {
@@ -150,9 +168,10 @@ export default function ChartPicture({ kind, series, data, slices: given, xLabel
         <AreaChart accessibilityLayer={!small} data={data}>
           {common}
           {series.map((s, i) => (
-            <Area key={s.key} type="monotone" dataKey={`s${i}`} name={s.label} stackId={stacked ? 'a' : undefined} stroke={colorAt(i, s.other)} fill={colorAt(i, s.other)} fillOpacity={0.25} {...moves}
+            <Area key={s.key} type={curve} dataKey={`s${i}`} name={s.label} stackId={stacked ? 'a' : undefined} stroke={colorAt(i, s.other)} fill={colorAt(i, s.other)} fillOpacity={0.25} {...moves}
               activeDot={{ r: 5, onClick: (_e: unknown, d: unknown) => onPoint(s.key)(d as { payload?: { x?: string } }), style: { cursor: clickable } }} />
           ))}
+          {extras}
         </AreaChart>
       )
     } else {

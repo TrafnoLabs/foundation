@@ -116,12 +116,12 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"plan\", op: \"eq\", value: id}, {field: \"month\", op: \"in\", value: uniq(map(args?.months ?? [], string(#.month)))}]}, fields: [\"line\", \"month\", \"amount\"]}"
+        "expr": "map(args?.months ?? [], string(#.line) + \"_\" + string(#.month))"
       }
     },
     {
       "id": "there",
-      "type": "records.query",
+      "type": "records.getMany",
       "position": {
         "x": 680,
         "y": 200
@@ -343,16 +343,6 @@
     {
       "from": {
         "node": "event",
-        "pin": "target"
-      },
-      "to": {
-        "node": "thereQ",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
         "pin": "args"
       },
       "to": {
@@ -367,7 +357,7 @@
       },
       "to": {
         "node": "there",
-        "pin": "query"
+        "pin": "ids"
       }
     },
     {

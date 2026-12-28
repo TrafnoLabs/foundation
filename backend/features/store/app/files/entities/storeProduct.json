@@ -181,7 +181,7 @@
       "id": "bookingPage",
       "name": "Booking page",
       "type": "text",
-      "description": "For a service with a time: the id of the booking page it is picked on"
+      "description": "For a service with a time: whose times it is picked from, a person's booking link as calendar:<its id>, or the id of a booking page of Go to market"
     },
     {
       "id": "length",

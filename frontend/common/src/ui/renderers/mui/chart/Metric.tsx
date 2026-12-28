@@ -10,7 +10,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import type { RendererProps } from '../../../points.ts'
 import { deltaOf, formatValue, num, type Format } from '../../../../components/charts/chartData.ts'
 
-const FORMATS: Format[] = ['number', 'money', 'percent', 'duration']
+const FORMATS: Format[] = ['number', 'money', 'amount', 'percent', 'duration']
 const VARIANT = { small: 'h6', medium: 'h4', large: 'h3' } as const
 
 // The value shown, eased towards the target over 400 ms

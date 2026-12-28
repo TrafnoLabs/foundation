@@ -1,0 +1,183 @@
+{
+  "id": "budgetAccount",
+  "owner": "app:budget",
+  "name": "Bank account",
+  "description": "An account at a connected bank (forge 83b-1), with its balance as the bank last gave it and at most the last four digits of its number. Read only by those who sign in with a second step.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "type": "text",
+      "description": "The connected bank it is from",
+      "required": true
+    },
+    {
+      "id": "outsideId",
+      "name": "The service's id",
+      "type": "text",
+      "description": "What the service that reads the bank calls it",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "text",
+      "description": "The user id of whose bank it is",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the bank calls it",
+      "required": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What kind it is",
+      "options": [
+        {
+          "id": "checking",
+          "name": "Checking"
+        },
+        {
+          "id": "savings",
+          "name": "Savings"
+        },
+        {
+          "id": "creditCard",
+          "name": "Credit card"
+        },
+        {
+          "id": "loan",
+          "name": "Loan"
+        },
+        {
+          "id": "investment",
+          "name": "Investment"
+        },
+        {
+          "id": "other",
+          "name": "Other"
+        }
+      ]
+    },
+    {
+      "id": "digits",
+      "name": "Last digits",
+      "type": "text",
+      "description": "The last digits of its number, four at most"
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "Its currency"
+    },
+    {
+      "id": "balance",
+      "name": "Balance",
+      "type": "decimal",
+      "description": "What is in it; what is owed is below zero",
+      "scale": 2
+    },
+    {
+      "id": "available",
+      "name": "Available",
+      "type": "decimal",
+      "description": "What can be spent now, when the bank says",
+      "scale": 2
+    },
+    {
+      "id": "at",
+      "name": "As of",
+      "type": "dateTime",
+      "description": "When the bank gave the balance"
+    },
+    {
+      "id": "skipped",
+      "name": "Left out",
+      "type": "bool",
+      "description": "Whether its lines are not kept"
+    },
+    {
+      "id": "apart",
+      "name": "Put aside",
+      "type": "bool",
+      "description": "Whether what is in it is put aside, and not what the budget lives on; by its kind when nobody said (forge 83b-2)"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    },
+    {
+      "id": "byBank",
+      "fields": [
+        "bank"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
+    "create": "(principal.kind == 'app' && principal.app == 'budget')",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget')",
+    "commands": [
+      "budget.bank.keep",
+      "budget.bank.clear",
+      "budget.account.leaveOut",
+      "budget.account.use",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "name"
+}

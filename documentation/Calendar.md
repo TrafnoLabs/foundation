@@ -244,3 +244,34 @@ Built 2026-12-27. Deleting a `calCalendar` takes what is on it: the trigger `onC
 
 ## Changed in forge 26l-5: holidays
 Built 2026-12-28 (`People.md` › *Built in forge 26l-5*). `when.Holidays(list, from, to)`, the node *Holidays* (`time.holidays`: holidays, from, to → days `[{date, name, holiday, moved}]`, dates), gives the dates off of a list of holidays, at most ten years at once. `when.WorkingHours.Off` are dates left out of a week of hours, in that person's zone; *Free slots* and *Open slots* take them as `hours.off`, and `calendar.findFreeTime` and `gtm.bookingSlots` pass on `daysOff` of `people.hours`. Tests: `when/holidays_test.go`; Forge's `features/starter/calendar -run Holidays`.
+
+## Built in forge 28n-1: one booking engine
+
+Built 2026-12-28. Outside people book times through one engine, which is Calendar's. Go to market's booking pages (`GTM.md`), people's own links (28n-2) and the Store (`Store.md`) are on top of it.
+
+- **`time.bookingTime`** (*Check booking time*, pure, `when.BookingTime`) says whether a time may be booked (on the half hour, not too soon, not too far ahead) and gives its start, end and the claims it needs, one for each half hour.
+- **`calBookingSlot`** (id `<person>-<YYYYMMDDHHMM UTC>`, written by apps only) is a claimed half hour. Every kind of booking writes its claims in its own commit, so of two visitors, whichever page they are on, one gets the time. A claim with `until` in the past counts as free.
+- **`fn-calendar-bookingTimes`** gives free times of one or more people: the events on calendars they own (Planner ones left out), claims, Working time, time away and days off, breaks around a meeting, notice, days ahead and a limit a day, through *Open slots*.
+- **`fn-calendar-bookingTell`** makes, moves or cancels the calendar event, writes to the visitor in their zone with an invitation, and notifies the person.
+- **`features/calendar/book`** serves the public pages under `/book/`: the page, its times, cancelling, moving, embedding and the limits on tries. A `Kind` says how one sort of page is read and booked, and which letter its tokens start with: `b` is Go to market's, `m` a person's own.
+
+A new way to book a person's time is another `Kind`, claims `calBookingSlot`s in the commit that books, and calls these two functions; it never works out free times itself.
+
+## Built in forge 28n-2: a person's booking link
+
+Built 2026-12-28. Anyone with Calendar makes a link; whoever has it books a free time without an account. No contact, deal or campaign comes of it.
+
+- **`calBookingPage`**: `owner` (always the sender), `name`, `intro`, `minutes` (15 to 480), `where` (`later`, `link`, `phone`, `place`) and `whereText`, `hours` (empty is Working time), `calendar`, `before`, `after`, `noticeHours` (4), `daysAhead` (21), `dayLimit`, `questions` (at most 6), `connection` and `from`, `status` (`active`, `paused`, `closed`), `linkVersion`, `forShop`.
+- **`calBooking`**: who booked, when, their answers, `status`, `secret`, `moves`, `problem`, and for a time sold in the shop its `order` and `line`. Its event is `cb-<booking>`.
+- **Only the owner and the app read either**, whatever role anyone holds; both are written only by these commands.
+- **Commands**: `calendar.bookingPage.save` makes or changes a link (only what is given changes; `status` pauses and resumes; `newLink` stops the old address), `bookingPage.delete {cancelAhead?, reason?}` (refused while meetings are ahead unless they are cancelled with it), `calendar.booking.make`, `move` and `cancel`. A visitor's come from the page, sent by the app with the booking's secret. `booking.keep` and `bookingPage.purge` are the app's own.
+- **The page** `/book/m<tenant>.<page>.<mac>` shows days and times in the visitor's zone, takes a name, an email, a phone number when the meeting is by phone, and the answers, then offers the event as a file and a link to move or cancel. It never says why a time is not free. It is closed when the link was replaced or deleted, its owner may no longer sign in, or the switch is off; a visitor may still cancel.
+- **The job** `calendar-bookingFollow`, keyed by booking and step, calls `fn-calendar-bookingTell`, and a reminder goes out a day before. A link sends at most 50 confirmations a day, so that it cannot be used to send strangers mail. Without a mail account the booking stands, and the page says no mail was sent.
+- **The switch**: `calendar` settings, `bookingLinks`, on by default, for the tenant.
+- **Tools**: `calendar.bookingPage`, `calendar.bookingLinks`, `calendar.bookingTimes`, `calendar.changeBooking`. The node *Booking link* (`calendar.bookingLink`) gives the addresses.
+
+Tested by `when/booking_test.go`, `go test ./features/calendar/...` and forge's `starter/crm` `TestPersonalBookingLink`.
+
+## Built in forge 28n-5: a booking link's times in the shop
+
+Built 2026-12-28 (`Store.md`). `calendar.slot.hold {page, start, until}` keeps a time for a buyer who is paying (target what it is held for) and `calendar.slot.release` lets it go; `calendar.booking.make` takes `heldFor`, `order` and `line`, and a held time is booked even when the link's notice has begun, or it was paused, meanwhile. A link with `forShop` books nothing on its own page and shows no times there, and a booking with an `order` moves by the shop's notice, not the link's. Calendar knows nothing of the shop: the Store sends these itself.

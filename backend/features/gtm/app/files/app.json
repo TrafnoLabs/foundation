@@ -38,6 +38,7 @@
     "calOccurrence",
     "calAvailability",
     "calEvent",
+    "calBookingSlot",
     "gtmLandingPage",
     "gtmLandingSlug",
     "gtmTouch",
@@ -316,6 +317,7 @@
         "entity:gtmBookingPage.*",
         "entity:gtmBooking.*",
         "entity:gtmBookingSlot.*",
+        "entity:calBookingSlot.*",
         "entity:gtmLandingPage.*",
         "entity:gtmLandingSlug.*",
         "entity:gtmTouch.*",
@@ -456,6 +458,7 @@
         "entity:gtmBookingPage.read",
         "entity:gtmBooking.*",
         "entity:gtmBookingSlot.*",
+        "entity:calBookingSlot.*",
         "entity:storeOrder.read",
         "entity:storeOrder.update"
       ],

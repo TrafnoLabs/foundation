@@ -236,7 +236,7 @@ func CheckType(t Type, contract func(ref string) (Contract, bool)) []Problem {
 	if t.Receives != "" && !slices.Contains(Receivers, t.Receives) {
 		c.add("receives", "%q is not a callback scheme: use one of %s", t.Receives, strings.Join(Receivers, ", "))
 	}
-	return c.out
+	return append(c.out, CheckLink(t)...)
 }
 
 // CheckSurface checks a surface's metadata.

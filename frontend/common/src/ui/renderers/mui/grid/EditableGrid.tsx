@@ -3,6 +3,7 @@
 // whole a moment later, and the page's answer brings the cells it works out.
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Alert, Autocomplete, Box, Button, Checkbox, IconButton, InputBase, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import type { RendererProps } from '../../../points.ts'
 import { newRecordId } from '../../../../services/Records.ts'
@@ -12,6 +13,7 @@ import { arrive, cellsOf, clean, isBlock, keyOf, moved, paste, rowsFrom, setCell
 
 const WAIT = 300 // ms after the last key before the rows are sent
 const KEPT = 50 // rows sent that may still come back
+const ANSWER = 2000 // ms within which the page's rows may be from before what was sent
 
 type Act = 'above' | 'copy' | 'up' | 'down' | 'remove'
 const ACTS: { id: Act; label: string; icon: string }[] = [
@@ -73,8 +75,9 @@ export default function MuiEditableGrid(p: RendererProps) {
   const compact = useCompact()
   const columnsKey = JSON.stringify(p.props.columns ?? [])
   const cols = useMemo(() => (JSON.parse(columnsKey) as GridColumn[]).filter((c) => c && c.field), [columnsKey])
-  const max = typeof p.props.maxRows === 'number' ? p.props.maxRows : 200
   const readOnly = !!p.props.readOnly
+  // The page's own rows: their cells are typed in, but none comes or goes
+  const fixed = readOnly || !!p.props.fixed
   const label = String(p.props.label ?? 'Rows')
   const problems = (p.props.problems ?? {}) as Record<string, string>
   const serverKey = JSON.stringify(p.props.rows ?? [])
@@ -82,7 +85,10 @@ export default function MuiEditableGrid(p: RendererProps) {
 
   const [rows, setRows] = useState<GridRow[]>(server)
   const own = useRef(rows) // what is shown, for the handlers
+  // No pasted row goes past the last when the rows are the page's
+  const max = fixed ? rows.length : typeof p.props.maxRows === 'number' ? p.props.maxRows : 200
   const sent = useRef<string[]>([])
+  const last = useRef<{ rows: GridRow[]; at: number }>({ rows, at: 0 }) // sent last, or taken from the page
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const focus = useRef<string | undefined>(undefined) // the cell to go to once drawn
   const root = useRef<HTMLDivElement | null>(null)
@@ -103,6 +109,7 @@ export default function MuiEditableGrid(p: RendererProps) {
     const key = keyOf(out, cols)
     if (sent.current[sent.current.length - 1] === key) return
     sent.current = [...sent.current, key].slice(-KEPT)
+    last.current = { rows: out, at: Date.now() }
     emit.current('change', { rows: out })
   }, [cols, tidy])
   const show = useCallback((next: GridRow[]) => {
@@ -117,23 +124,25 @@ export default function MuiEditableGrid(p: RendererProps) {
   // What was typed last is sent even when the grid closes
   useEffect(() => () => flush(), [flush])
 
-  const known = useRef(serverKey)
+  const known = useRef({ key: serverKey, rows: server })
   useEffect(() => {
-    if (known.current === serverKey) return
-    known.current = serverKey
-    const { rows: next, echo } = arrive(own.current, server, cols, sent.current)
-    if (!echo) {
+    if (known.current.key === serverKey) return
+    const got = arrive(own.current, server, cols, sent.current, { page: known.current.rows, sent: last.current.rows, waiting: Date.now() - last.current.at < ANSWER })
+    known.current = { key: serverKey, rows: server }
+    last.current = { ...last.current, rows: got.sent }
+    if (got.rows === server) {
+      // Other rows than those typed in: nothing of them is sent any more
       clearTimeout(timer.current)
       timer.current = undefined
-      sent.current = []
     }
-    show(next)
+    if (!got.echo) sent.current = []
+    show(got.rows)
   }, [serverKey, server, cols, show])
 
   const go = (id: string, field: string) => {
     focus.current = `${id}/${field}`
   }
-  useEffect(() => {
+  const arriveAt = useCallback(() => {
     const to = focus.current
     if (!to) return
     const cell = root.current?.querySelector<HTMLInputElement>(`[data-cell="${CSS.escape(to)}"]`)
@@ -141,7 +150,8 @@ export default function MuiEditableGrid(p: RendererProps) {
     focus.current = undefined
     cell.focus()
     if (cell.type === 'text') cell.select()
-  })
+  }, [])
+  useEffect(arriveAt)
 
   const typed = cols.filter((c) => !c.readOnly)
   const fresh = useCallback((): GridRow => ({ ...((p.props.newRow as object) ?? {}), id: `r${newRecordId()}` }), [p.props.newRow])
@@ -151,8 +161,11 @@ export default function MuiEditableGrid(p: RendererProps) {
 
   const add = (at = own.current.length, row = fresh()) => {
     if (own.current.length >= max || !typed.length) return
-    change([...own.current.slice(0, at), row, ...own.current.slice(at)], true)
     go(row.id, typed[0].field)
+    // Drawn and gone to before the next key, which would else be typed into
+    // the cell left
+    flushSync(() => change([...own.current.slice(0, at), row, ...own.current.slice(at)], true))
+    arriveAt()
   }
   const act = (id: string, what: Act) => {
     const list = own.current
@@ -184,11 +197,11 @@ export default function MuiEditableGrid(p: RendererProps) {
     const id = own.current[at.row].id
     // An open list of choices takes the keys itself
     if ((e.target as HTMLElement).getAttribute('aria-expanded') === 'true') return
-    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+    if (!fixed && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) {
       e.preventDefault()
       return setMenu({ id, at: e.target as HTMLElement })
     }
-    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    if (!fixed && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault()
       e.stopPropagation()
       const by = e.key === 'ArrowUp' ? -1 : 1
@@ -201,7 +214,7 @@ export default function MuiEditableGrid(p: RendererProps) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       to = own.current[at.row + 1]
-      if (!to) return add()
+      if (!to) return fixed ? undefined : add()
     } else if (e.key === 'ArrowDown' && !select) to = own.current[at.row + 1]
     else if ((e.key === 'ArrowUp' && !select) || (e.key === 'Enter' && e.shiftKey)) to = own.current[at.row - 1]
     if (!to) return
@@ -242,7 +255,7 @@ export default function MuiEditableGrid(p: RendererProps) {
             <Paper key={row.id} variant="outlined" sx={{ p: 1 }}>
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="caption" color="text.secondary">{i + 1}</Typography>
-                {!readOnly && more(row, i)}
+                {!fixed && more(row, i)}
               </Stack>
               <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(80px, 1fr) minmax(0, 2.4fr)', alignItems: 'center', rowGap: 0.5 }}>
                 {cols.map((col) => (
@@ -262,14 +275,14 @@ export default function MuiEditableGrid(p: RendererProps) {
             <TableHead>
               <TableRow>
                 {cols.map((c) => <TableCell key={c.field} sx={{ width: c.width, color: 'text.secondary' }}><Box sx={{ px: 1, textAlign: c.type === 'decimal' ? 'right' : 'left' }}>{c.title ?? c.field}</Box></TableCell>)}
-                {!readOnly && <TableCell sx={{ width: 40 }} aria-label="More" />}
+                {!fixed && <TableCell sx={{ width: 40 }} aria-label="More" />}
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map((row, i) => (
                 <TableRow key={row.id} hover={!readOnly}>
                   {cols.map((c, n) => <TableCell key={c.field}>{editor(row, i, c)}{n === 0 && problem(row)}</TableCell>)}
-                  {!readOnly && <TableCell>{more(row, i)}</TableCell>}
+                  {!fixed && <TableCell>{more(row, i)}</TableCell>}
                 </TableRow>
               ))}
             </TableBody>
@@ -277,7 +290,7 @@ export default function MuiEditableGrid(p: RendererProps) {
         </Box>
       )}
       {left > 0 && <Alert severity="warning" onClose={() => setLeft(0)}>{`${left} pasted ${left === 1 ? 'row was' : 'rows were'} left out: there is room for ${max}.`}</Alert>}
-      {!readOnly && (
+      {!fixed && (
         <Button size="small" startIcon={<NamedIcon name="add" />} disabled={rows.length >= max} onClick={() => add()} sx={{ mt: 0.5, ...(compact ? { minHeight: TOUCH } : {}) }}>
           {String(p.props.addLabel ?? 'Add a row')}
         </Button>

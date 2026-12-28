@@ -1,0 +1,1698 @@
+{
+  "id": "calendar-bookingFollow",
+  "name": "Tell people about a booking on a booking link",
+  "description": "The job that follows one booking on a booking link (forge 28n-2), as the app, keyed by the booking and the step: booked, moved, cancelled or remind. Calendar's fn-calendar-bookingTell does the event (cb-\u003cbooking\u003e), the mails and the notification; this gathers what it says, keeps what came of it on the booking and schedules the reminder. A link mails at most 50 confirmations a day: past that a booking is made and shown, without a mail. The owner is told of what a visitor did, not of what they did themselves.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:calendar",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "booking",
+            "type": "string",
+            "description": "The booking's id"
+          },
+          {
+            "id": "step",
+            "type": "string",
+            "description": "booked, moved, cancelled or remind"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v ?? \"\") == \"\" ? \"none\" : string(v)"
+      }
+    },
+    {
+      "id": "bk",
+      "type": "records.get",
+      "title": "The booking",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.page ?? \"\") == \"\" ? \"none\" : string(b.page)"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "Its booking link",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBookingPage"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "sentTodayQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"page\", op: \"eq\", value: page}, {field: \"confirmedAt\", op: \"gt\", value: date(clock).Add(duration(\"-24h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}]}, limit: 51}"
+      }
+    },
+    {
+      "id": "sentToday",
+      "type": "records.query",
+      "title": "What it mailed today",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "calBooking"
+      }
+    },
+    {
+      "id": "hoursQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = date(string(b?.start ?? clock)); {users: [string(b?.owner ?? \"\")], from: s.UTC().Format(\"2006-01-02T15:04:05Z\"), to: s.Add(duration(\"1h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "profile",
+      "type": "live.runQuery",
+      "title": "The owner's zone",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "query": "people.hours",
+        "quiet": true
+      }
+    },
+    {
+      "id": "availQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {user: string(b?.owner ?? \"\")}, limit: 1}"
+      }
+    },
+    {
+      "id": "avail",
+      "type": "records.query",
+      "title": "Their zone, without a People profile",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "calAvailability"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What to say",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = string(step ?? \"\"); let st = string(b?.status ?? \"\");\nlet act = b == nil || p == nil ? \"\" : s == \"booked\" \u0026\u0026 st == \"booked\" ? \"booked\" : s == \"cancelled\" \u0026\u0026 st == \"cancelled\" ? \"cancelled\" : s == \"moved\" \u0026\u0026 st == \"booked\" ? \"moved\" : s == \"remind\" \u0026\u0026 st == \"booked\" \u0026\u0026 string(b.remindedAt ?? \"\") == \"\" \u0026\u0026 date(string(b.start)).Before(date(clock).Add(duration(\"25h\"))) ? \"remind\" : \"\";\nlet name = string(b?.name ?? \"\"); let what = string(p?.name ?? \"Meeting\"); let w = string(p?.where ?? \"later\"); let text = string(p?.whereText ?? \"\"); let url = string(b?.manageUrl ?? \"\"); let moves = int(b?.moves ?? 0);\nlet asked = join(map(b?.answers ?? [], string(#.question) + \": \" + string(#.answer)), \"\\n\"); let reason = string(b?.reason ?? \"\"); let mine = string(b?.changedBy ?? \"\") == \"owner\"; let full = len(sent ?? []) \u003e= 50;\nlet conn = string(p?.connection ?? \"\");\n{act: act, key: \"cb-\" + id, person: string(b?.owner ?? \"\"), calendar: string(p?.calendar ?? \"\"), what: what, title: what + \": \" + name, start: string(b?.start ?? \"\"), end: string(b?.end ?? \"\"), zone: string(b?.zone ?? \"\"),\n personZone: string(first(who?.people ?? [])?.zone ?? \"\") != \"\" ? string(first(who.people).zone) : string(first(avail ?? [])?.zone ?? \"\"), visitor: {name: name, email: string(b?.email ?? \"\")}, where: w in [\"link\", \"place\"] ? text : w == \"phone\" ? \"a call to \" + string(b?.phone ?? \"\") : \"\",\n description: (string(b?.order ?? \"\") != \"\" ? \"Sold in your shop from your link \" : \"Booked on your link \") + what + \"\\n\" + name + \" \u003c\" + string(b?.email ?? \"\") + \"\u003e\" + (string(b?.phone ?? \"\") != \"\" ? \", \" + string(b.phone) : \"\") + (asked != \"\" ? \"\\n\\n\" + asked : \"\"),\n mail: conn != \"\" \u0026\u0026 (act != \"booked\" || string(b?.confirmedAt ?? \"\") == \"\" \u0026\u0026 !full), connection: conn, from: string(p?.from ?? \"\"), fromName: what,\n footer: url == \"\" ? \"\" : \"Need another time? [Move or cancel it](\" + url + \")\" + (string(b?.order ?? \"\") != \"\" ? \" on your order's page.\" : \".\"), goodbye: string(b?.order ?? \"\") != \"\" ? (mine \u0026\u0026 reason != \"\" ? reason + \"\\n\\n\" : \"\") + (url == \"\" ? \"\" : \"What happens with your money is on [your order's page](\" + url + \").\") : mine \u0026\u0026 reason != \"\" ? reason : \"You are welcome to book another time.\", sequence: moves,\n notify: mine || act == \"remind\" ? nil : {body: string(b?.email ?? \"\") + (act == \"cancelled\" ? (reason != \"\" ? \"\\n\" + reason : \"\") : asked != \"\" ? \"\\n\" + asked : \"\"), key: \"calendar:booking:\" + id + \":\" + act + (act == \"moved\" ? \"-\" + string(moves) : \"\"), link: \"workbench:calEvent/cb-\" + id},\n full: act == \"booked\" \u0026\u0026 conn != \"\" \u0026\u0026 full, remindId: \"calendar-booking-\" + id + \"-remind\" + (moves \u003e 0 ? \"-\" + string(moves) : \"\"), remindInputs: {booking: id, step: \"remind\"}}"
+      }
+    },
+    {
+      "id": "skip",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.act == \"\""
+      }
+    },
+    {
+      "id": "skipIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "skipWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing to do: the booking is gone, or no longer \" + string(step ?? \"\")"
+      }
+    },
+    {
+      "id": "skipOut",
+      "type": "flow.return",
+      "title": "Nothing to do",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tStep",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.act"
+      }
+    },
+    {
+      "id": "tKey",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.key"
+      }
+    },
+    {
+      "id": "tPerson",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.person"
+      }
+    },
+    {
+      "id": "tCalendar",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.calendar"
+      }
+    },
+    {
+      "id": "tTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.title"
+      }
+    },
+    {
+      "id": "tWhat",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.what"
+      }
+    },
+    {
+      "id": "tStart",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.start"
+      }
+    },
+    {
+      "id": "tEnd",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.end"
+      }
+    },
+    {
+      "id": "tZone",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.zone"
+      }
+    },
+    {
+      "id": "tPersonZone",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.personZone"
+      }
+    },
+    {
+      "id": "tVisitor",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.visitor"
+      }
+    },
+    {
+      "id": "tWhere",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.where"
+      }
+    },
+    {
+      "id": "tDescription",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.description"
+      }
+    },
+    {
+      "id": "tMail",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.mail"
+      }
+    },
+    {
+      "id": "tConnection",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.connection"
+      }
+    },
+    {
+      "id": "tFrom",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.from"
+      }
+    },
+    {
+      "id": "tFromName",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.fromName"
+      }
+    },
+    {
+      "id": "tFooter",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.footer"
+      }
+    },
+    {
+      "id": "tGoodbye",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.goodbye"
+      }
+    },
+    {
+      "id": "tSequence",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4000
+      },
+      "config": {
+        "type": "number",
+        "expr": "plan.sequence"
+      }
+    },
+    {
+      "id": "tNotify",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.notify"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "flow.callGraph",
+      "title": "The calendar, the visitor and the owner",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-calendar-bookingTell",
+        "inputs": [
+          {
+            "id": "step",
+            "name": "step",
+            "type": "string",
+            "description": "booked, moved, cancelled or remind"
+          },
+          {
+            "id": "key",
+            "name": "key",
+            "type": "string",
+            "description": "The event's id, and its invitation's"
+          },
+          {
+            "id": "person",
+            "name": "person",
+            "type": "string",
+            "description": "Whose meeting it is, a user id"
+          },
+          {
+            "id": "calendar",
+            "name": "calendar",
+            "type": "string",
+            "optional": true,
+            "description": "The calendar it goes on; their first when left out"
+          },
+          {
+            "id": "title",
+            "name": "title",
+            "type": "string",
+            "description": "What it is called on the calendar"
+          },
+          {
+            "id": "what",
+            "name": "what",
+            "type": "string",
+            "description": "What the visitor booked, for the mail"
+          },
+          {
+            "id": "start",
+            "name": "start",
+            "type": "string",
+            "description": "When it starts (UTC)"
+          },
+          {
+            "id": "end",
+            "name": "end",
+            "type": "string",
+            "description": "When it ends (UTC)"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string",
+            "optional": true,
+            "description": "The visitor's time zone"
+          },
+          {
+            "id": "personZone",
+            "name": "personZone",
+            "type": "string",
+            "optional": true,
+            "description": "The person's time zone, for what they are told; the visitor's when left out"
+          },
+          {
+            "id": "visitor",
+            "name": "visitor",
+            "type": "json",
+            "description": "{name, email}"
+          },
+          {
+            "id": "where",
+            "name": "where",
+            "type": "string",
+            "optional": true,
+            "description": "A link to join, or where it is"
+          },
+          {
+            "id": "description",
+            "name": "description",
+            "type": "string",
+            "optional": true,
+            "description": "What stands on the event"
+          },
+          {
+            "id": "mail",
+            "name": "mail",
+            "type": "bool",
+            "description": "Whether to mail the visitor"
+          },
+          {
+            "id": "connection",
+            "name": "connection",
+            "type": "string",
+            "optional": true,
+            "description": "The mail connection it goes through"
+          },
+          {
+            "id": "from",
+            "name": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The address it comes from"
+          },
+          {
+            "id": "fromName",
+            "name": "fromName",
+            "type": "string",
+            "optional": true,
+            "description": "And the name"
+          },
+          {
+            "id": "footer",
+            "name": "footer",
+            "type": "string",
+            "optional": true,
+            "description": "What the mail says about moving or cancelling, Markdown"
+          },
+          {
+            "id": "goodbye",
+            "name": "goodbye",
+            "type": "string",
+            "optional": true,
+            "description": "What the mail of a cancelled one ends with, Markdown"
+          },
+          {
+            "id": "sequence",
+            "name": "sequence",
+            "type": "number",
+            "optional": true,
+            "description": "How often the invitation changed before"
+          },
+          {
+            "id": "notify",
+            "name": "notify",
+            "type": "json",
+            "optional": true,
+            "description": "{body?, key, link?} for the person; nobody is told when left out"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "event",
+            "name": "event",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "mailed",
+            "name": "mailed",
+            "type": "bool",
+            "optional": true
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "remindAt",
+            "name": "remindAt",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "kept",
+      "type": "data.expression",
+      "title": "What came of it",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let at = date(clock).UTC().Format(\"2006-01-02T15:04:05Z\"); let act = plan.act;\nlet bad = string(wrong ?? \"\") != \"\" ? string(wrong) : string(event ?? \"\") == \"\" \u0026\u0026 act == \"booked\" ? \"it is on no calendar, because you have none\" : plan.full ? \"no mail was sent: this link sent 50 confirmations today\" : \"\";\nlet set = fromPairs(concat(string(event ?? \"\") != \"\" \u0026\u0026 string(b?.event ?? \"\") != string(event) ? [[\"event\", string(event)]] : [], mailed == true \u0026\u0026 act == \"remind\" ? [[\"remindedAt\", at]] : [], mailed == true \u0026\u0026 act == \"booked\" ? [[\"confirmedAt\", at]] : [],\n  bad != \"\" ? [[\"problem\", bad]] : string(b?.problem ?? \"\") != \"\" \u0026\u0026 act != \"remind\" ? [[\"problem\", nil]] : []));\n{any: len(keys(set)) \u003e 0, args: {set: set}}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "kept.any"
+      }
+    },
+    {
+      "id": "keepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "kept.args"
+      }
+    },
+    {
+      "id": "keepIt",
+      "type": "live.sendCommand",
+      "title": "Keep it on the booking",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "command": "calendar.booking.keep"
+      }
+    },
+    {
+      "id": "doRemind",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(at ?? \"\") != \"\" \u0026\u0026 plan.connection != \"\""
+      }
+    },
+    {
+      "id": "remindIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4760,
+        "y": 0
+      }
+    },
+    {
+      "id": "remindId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.remindId"
+      }
+    },
+    {
+      "id": "remindInputs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.remindInputs"
+      }
+    },
+    {
+      "id": "remind",
+      "type": "jobs.enqueue",
+      "title": "Remind the visitor a day before",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "graph": "calendar-bookingFollow"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "booking"
+      },
+      "to": {
+        "node": "bid",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "bid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bk",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sentTodayQ",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "sentTodayQ",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "sentTodayQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sentToday",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "bk",
+        "pin": "record"
+      },
+      "to": {
+        "node": "hoursQ",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "hoursQ",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "hoursQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profile",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "bk",
+        "pin": "record"
+      },
+      "to": {
+        "node": "availQ",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "availQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "avail",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "bk",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "sentToday",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sent"
+      }
+    },
+    {
+      "from": {
+        "node": "profile",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "avail",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "avail"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skip",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "skip",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "skipIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "skipWhy",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skipWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tStep",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tKey",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tPerson",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tCalendar",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tTitle",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tWhat",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tStart",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tEnd",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tZone",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tPersonZone",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tVisitor",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tWhere",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tDescription",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tMail",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tConnection",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tFrom",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tFromName",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tFooter",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tGoodbye",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tSequence",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tNotify",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "skipIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tStep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "tKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "tPerson",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "tCalendar",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "calendar"
+      }
+    },
+    {
+      "from": {
+        "node": "tTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "tWhat",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "tStart",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "tEnd",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "end"
+      }
+    },
+    {
+      "from": {
+        "node": "tZone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "tPersonZone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "personZone"
+      }
+    },
+    {
+      "from": {
+        "node": "tVisitor",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "visitor"
+      }
+    },
+    {
+      "from": {
+        "node": "tWhere",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "where"
+      }
+    },
+    {
+      "from": {
+        "node": "tDescription",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "description"
+      }
+    },
+    {
+      "from": {
+        "node": "tMail",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "mail"
+      }
+    },
+    {
+      "from": {
+        "node": "tConnection",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "tFrom",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "tFromName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "fromName"
+      }
+    },
+    {
+      "from": {
+        "node": "tFooter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "footer"
+      }
+    },
+    {
+      "from": {
+        "node": "tGoodbye",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "goodbye"
+      }
+    },
+    {
+      "from": {
+        "node": "tSequence",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "sequence"
+      }
+    },
+    {
+      "from": {
+        "node": "tNotify",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "notify"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "event"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "mailed"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "mailed"
+      }
+    },
+    {
+      "from": {
+        "node": "bk",
+        "pin": "record"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "keepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keepIt",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepIt",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepIt",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "remindAt"
+      },
+      "to": {
+        "node": "doRemind",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doRemind",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "doRemind",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remindIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "keepIt",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "remindIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "remindIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remindId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remindInputs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "remindIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "remind",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "remindId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remind",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "remindAt"
+      },
+      "to": {
+        "node": "remind",
+        "pin": "runAt"
+      }
+    },
+    {
+      "from": {
+        "node": "remindInputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "remind",
+        "pin": "inputs"
+      }
+    }
+  ]
+}
