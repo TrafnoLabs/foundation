@@ -11,10 +11,11 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-var counts = &credits.Counts{} // one per process
+var counts = &keywatch.Watch{} // one per process
 
 // Prepaid AI credits (forge 250b-1): each call on the deployment's own AI
 // keys is asked of the meter first.
