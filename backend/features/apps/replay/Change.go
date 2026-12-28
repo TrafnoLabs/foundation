@@ -72,6 +72,8 @@ type Op struct {
 	Was map[string]json.RawMessage `json:"was,omitempty"`
 	// Beside is where it put something in a list, when it named an index.
 	Beside *Beside `json:"beside,omitempty"`
+
+	adopts bool // it made the app's own copy of a shared prefab (Adopt.go)
 }
 
 // Beside is a place in a list by the items around it, "" for none.
@@ -87,6 +89,10 @@ type Part struct {
 	ID   string          `json:"id"`
 	Base json.RawMessage `json:"base,omitempty"`
 	End  json.RawMessage `json:"end,omitempty"`
+	// Copied is the definition as app.adopt made it, for a part that is the
+	// app's own copy of a shared prefab: the change is what was done to the
+	// copy since (forge 97c-2).
+	Copied json.RawMessage `json:"copied,omitempty"`
 	// Unexplained is the event that changed it with no operation, such as a
 	// merge that landed: such a part cannot be replayed.
 	Unexplained string `json:"unexplained,omitempty"`
@@ -209,6 +215,9 @@ func history(ctx context.Context, p Projections, tenant uint64, pr live.Projecto
 		if open {
 			d := &ops[len(ops)-1]
 			d.Paths, _ = touched(part.Type, part.ID, before, define(state))
+			if d.Command == "prefab.import" && before == nil && branches.CopyOf(part.Type, state) != nil {
+				out.Copied = marshal(define(state))
+			}
 			open = false
 		}
 	}
@@ -329,4 +338,18 @@ func object(raw json.RawMessage) map[string]any {
 	var v map[string]any
 	_ = json.Unmarshal(raw, &v)
 	return v
+}
+
+// Touches reports whether the change did something at a path of a part, in
+// it or around it.
+func (c Change) Touches(typ, id, path string) bool {
+	return slices.ContainsFunc(c.Ops, func(o Op) bool {
+		return o.Type == typ && o.Target == id && slices.ContainsFunc(o.Paths, func(p string) bool { return within(p, path) || within(path, p) })
+	})
+}
+
+// within reports whether path a is b or something in it.
+func within(a, b string) bool {
+	rest, ok := strings.CutPrefix(a, b)
+	return ok && (rest == "" || rest[0] == '.' || rest[0] == '[' || rest[0] == '/')
 }

@@ -44,7 +44,9 @@ export interface InspectorProps {
   app: string
   // The app's name
   name: string
-  pointed: PointedThing
+  // What was pressed; none while its viewer looks at their changes (forge
+  // 97c-2)
+  pointed?: PointedThing
   registry: EditorRegistry
   // Performs the client actions its own pages return, as the app's tab does
   perform(session: UiSession, actions: UiAction[]): void

@@ -25,7 +25,10 @@ func (m *memDoc) Load(features.ServiceArgs) (string, error) {
 	defer m.mu.Unlock()
 	return m.text, nil
 }
-func (m *memDoc) Save(_ features.ServiceArgs, text string) error {
+func (m *memDoc) Save(args features.ServiceArgs, text string) error {
+	if err := args.Context().Err(); err != nil {
+		return err
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.text = text
@@ -96,5 +99,74 @@ func TestEditDoc(t *testing.T) {
 	conn.in <- controlMessage(control{Op: "edited", ID: asked.ID, Code: 200})
 	if resp := <-answered; resp.Common.Code != 200 || !resp.Live {
 		t.Fatalf("live EditDoc = %+v", resp)
+	}
+}
+
+// What was typed the moment before is waited for (forge 97c-2).
+func TestSettleDoc(t *testing.T) {
+	doc := &memDoc{text: "A card shows its title."}
+	kinds := func(string) (collabservice.DocumentKind, bool) {
+		return collabservice.DocumentKind{Open: func(features.ServiceArgs, json.RawMessage) (collabservice.Document, *features.ServiceResponse) {
+			return doc, nil
+		}}, true
+	}
+	s := newService(WithGracePeriod(time.Hour), WithDocumentKinds(kinds))
+	as := features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: 1, TenantID: 1}}
+	settle := func(within time.Duration) bool {
+		t.Helper()
+		resp := s.SettleDoc(collabservice.SettleDocArgs{ServiceArgs: as, Kind: "mem", Ref: json.RawMessage(`{}`), Within: within})
+		if resp.Common.Code != 200 {
+			t.Fatalf("SettleDoc = %+v", resp)
+		}
+		return resp.Settled
+	}
+	if !settle(time.Second) {
+		t.Fatal("a document nobody has open is not settled")
+	}
+	id := s.OpenDoc(collabservice.OpenDocArgs{ServiceArgs: as, Kind: "mem", Ref: json.RawMessage(`{}`)}).FileID
+	conn := newFakeConn()
+	go s.Collaborate(collabservice.CollaborateArgs{ServiceArgs: as, FileID: id, Conn: conn})
+	conn.expectControl(t, "writer role", func(c control) bool { return c.Op == "role" && c.Writer })
+	conn.in <- controlMessage(control{Op: "seeded"})
+	conn.expectControl(t, "ready", func(c control) bool { return c.Op == "ready" })
+	if !settle(time.Second) {
+		t.Fatal("an open document nobody changed is not settled")
+	}
+	conn.in <- syncMessage(syncUpdate, []byte("typed"))
+	conn.in <- controlMessage(control{Op: "noop"}) // the update is in once the next is read
+	time.Sleep(50 * time.Millisecond)
+	if settle(120 * time.Millisecond) {
+		t.Fatal("settled before what was typed is saved")
+	}
+	done := make(chan bool, 1)
+	go func() { done <- settle(5 * time.Second) }()
+	time.Sleep(100 * time.Millisecond)
+	conn.in <- controlMessage(control{Op: "save", Markdown: "A card shows its title and who has it."})
+	if !<-done {
+		t.Fatal("not settled once saved")
+	}
+	if text, _ := doc.Load(as); text != "A card shows its title and who has it." {
+		t.Fatalf("read %q", text)
+	}
+
+	// The last words go in as their writer closes the document
+	ctx, leave := context.WithCancel(context.Background())
+	going := as
+	going.Ctx = ctx
+	last := newFakeConn()
+	id = s.OpenDoc(collabservice.OpenDocArgs{ServiceArgs: as, Kind: "mem", Ref: json.RawMessage(`{}`)}).FileID
+	close(conn.in)
+	time.Sleep(50 * time.Millisecond)
+	go s.Collaborate(collabservice.CollaborateArgs{ServiceArgs: going, FileID: id, Conn: last})
+	last.expectControl(t, "writer role", func(c control) bool { return c.Op == "role" && c.Writer })
+	last.in <- syncMessage(syncUpdate, []byte("more"))
+	last.in <- controlMessage(control{Op: "save", Markdown: "Said on leaving."})
+	leave()
+	time.Sleep(50 * time.Millisecond)
+	if !settle(5 * time.Second) {
+		t.Fatal("not settled once its writer left")
+	}
+	if text, _ := doc.Load(as); text != "Said on leaving." {
+		t.Fatalf("what was said on leaving is lost: %q", text)
 	}
 }

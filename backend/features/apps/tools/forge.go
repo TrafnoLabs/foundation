@@ -444,7 +444,7 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "forge.read", Source: "apps"}, Title: "Read a part", Effect: tools.EffectRead,
-		Description: "Reads one part of an app in full, as its draft is now: prefab:<id> (its interface, variants, template with key paths, graphs and preview data), graph:<id> (its nodes with their config, edges, variables, each node's pins and its problems) or entity:<id> (its fields, title field, indexes and row rules); with its rev, the published version, and the position (stream → sequence) it was read at. forge.app lists an app's parts.",
+		Description: "Reads one part of an app in full, as its draft is now: prefab:<id> (its interface, variants, template with key paths, graphs and preview data, and under uses what the prefabs in it are and what their props mean), graph:<id> (its nodes with their config, edges, variables, each node's pins and its problems) or entity:<id> (its fields, title field, indexes and row rules); with its rev, the published version, and the position (stream → sequence) it was read at. forge.app lists an app's parts.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"ref":{"type":"string","description":"prefab:<id>, graph:<id> or entity:<id>, e.g. graph:cmd-tasks-task-reassign"},"appId":{"type":"string","description":"The app whose branch to read it on, with branch"},"branch":{"type":"string","description":"The app's branch: the part as the branch has it; main when left out"}},"required":["ref"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[struct{ Ref, AppID, Branch string }](call)
@@ -467,9 +467,52 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 			if err != nil {
 				return tools.Result{}, err
 			}
-			return tools.Result{Content: map[string]any{"ref": a.Ref, "part": data, "position": pos}, Summary: "Read " + a.Ref}, nil
+			out := map[string]any{"ref": a.Ref, "part": data, "position": pos}
+			if kind == "prefab" {
+				if uses := usedBy(call, data, prefabOf); len(uses) > 0 {
+					out["uses"] = uses
+				}
+			}
+			return tools.Result{Content: out, Summary: "Read " + a.Ref}, nil
 		},
 	})
+}
+
+// usedBy is what a prefab's template draws with: each prefab in it with what
+// it is and what its props mean, so that whoever changes the template sets
+// the props there are and not ones it guessed (forge 97c-2: a card that
+// showed a person's number, for want of the board's expand).
+func usedBy(call tools.Call, described any, prefabOf func(tools.Call, string) (ui.Prefab, int, error)) map[string]any {
+	raw, err := json.Marshal(described)
+	if err != nil {
+		return nil
+	}
+	var d struct {
+		Prefab struct {
+			Template *ui.Node `json:"template"`
+		} `json:"prefab"`
+	}
+	if json.Unmarshal(raw, &d) != nil || d.Prefab.Template == nil {
+		return nil
+	}
+	out := map[string]any{}
+	ui.WalkTemplate(d.Prefab.Template, func(_ []string, n *ui.Node) {
+		id, ok := strings.CutPrefix(n.Type, "prefab.")
+		if !ok || out[id] != nil {
+			return
+		}
+		id, _, _ = strings.Cut(id, "@")
+		p, _, err := prefabOf(call, id)
+		if err != nil {
+			return // not published yet: forge.read gives its draft
+		}
+		props := map[string]string{}
+		for name, v := range p.Props {
+			props[name] = v.Description
+		}
+		out[id] = map[string]any{"description": p.Description, "props": props}
+	})
+	return out
 }
 
 // prefabRow is one prefab of the prefab.list query.

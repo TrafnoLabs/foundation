@@ -5,6 +5,7 @@
 // writer) a second after typing pauses. The view is Foundation's Live
 // Preview (CodeMirror 6) with a formatting toolbar.
 
+import { useUiHost } from '../../UiHostContext.ts'
 import { live } from '../../../live/LiveConnection.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultKeymap, indentWithTab } from '@codemirror/commands'
@@ -94,6 +95,7 @@ export function MarkdownField(p: MarkdownFieldProps) {
   const { entity, id, field } = p
   const [room, setRoom] = useState<Room>()
   const [attempt, setAttempt] = useState(0)
+  const { dry } = useUiHost()
   useEffect(() => {
     if (!entity || !id || !field) return
     let alive = true
@@ -108,7 +110,7 @@ export function MarkdownField(p: MarkdownFieldProps) {
   if (!room) return <Box sx={{ minHeight: p.minHeight ?? 120 }} />
   if ('error' in room) return <Alert severity="error" variant="outlined">{room.error}</Alert>
   return (
-    <DocEditor key={room.fileId} fileId={room.fileId} readOnly={room.readOnly || !!p.disabled} p={p}
+    <DocEditor key={room.fileId} fileId={room.fileId} readOnly={room.readOnly || !!p.disabled || !!dry} p={p}
       // A dropped room (the server restarted, or the room emptied) is opened again
       onClosed={() => setTimeout(() => setAttempt((a) => a + 1), 500)} />
   )

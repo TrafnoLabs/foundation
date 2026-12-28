@@ -72,6 +72,7 @@ export interface UiSubject {
   label: string
   object?: string // the presence object its viewers are in, "<type>.<id>"
   details?: Record<string, string> // more of what it shows, from the editor kind's subject details (forge 7p-6)
+  route?: string // the app's page it is on, such as /project/42 (forge 97c-2)
 }
 
 // Applies one patch, copying only the nodes on its path, so unchanged

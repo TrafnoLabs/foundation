@@ -224,6 +224,10 @@ func (t *taking) send(typ, target string, a any) (bus.Result, error) {
 // update is worked out again from what is there now.
 var again = []string{"vendor_moved", "merge_stale", "merge_not_found", "app_uncommitted", "conflict", "app_commit_not_head"}
 
+// Moved reports whether an error of Publish says that the app was changed
+// meanwhile, so that it may be tried again.
+func Moved(err error) bool { return is(err, again...) }
+
 func is(err error, codes ...string) bool {
 	r, ok := err.(*refused)
 	return ok && slices.Contains(codes, r.code())
@@ -354,6 +358,13 @@ func (t *taking) commit(merge string) error {
 		return nil // by another process
 	}
 	return err
+}
+
+// Publish publishes what is committed on an app's main, unless the last
+// version is it, and takes the install to it, as whoever args are (forge
+// 97c-2). Done again, it does what is left to do.
+func Publish(args features.ServiceArgs, d Deps, app string) error {
+	return (&taking{args: args, d: d, p: Package{App: app}, run: features.NewTSID()}).publish()
 }
 
 // publish publishes main's head, unless the last version is it, and takes

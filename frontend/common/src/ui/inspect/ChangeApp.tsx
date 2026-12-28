@@ -60,7 +60,7 @@ export function PointingBar({ onDone }: { onDone(): void }) {
 }
 
 // Beside the app, or a sheet over it on a phone
-export function Beside({ compact, onClose, children }: { compact: boolean; onClose(): void; children: ReactNode }) {
+export function Beside({ compact, narrow, onClose, children }: { compact: boolean; narrow?: boolean; onClose(): void; children: ReactNode }) {
   if (compact) {
     return (
       <Drawer anchor="bottom" open onClose={onClose} data-inspect="outside" slotProps={{ paper: { sx: { height: '80%' } } }}>
@@ -69,7 +69,7 @@ export function Beside({ compact, onClose, children }: { compact: boolean; onClo
     )
   }
   return (
-    <Box data-inspect="outside" sx={{ width: 'clamp(320px, 40%, 560px)', flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', bgcolor: 'background.default' }}>
+    <Box data-inspect="outside" sx={{ width: narrow ? 'clamp(280px, 26%, 420px)' : 'clamp(320px, 40%, 560px)', flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', bgcolor: 'background.default' }}>
       {children}
     </Box>
   )

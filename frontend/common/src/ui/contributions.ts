@@ -17,6 +17,7 @@ import { ChatAttachments } from './renderers/doc/ChatAttachments.tsx'
 import { ChatText, ChatTextField } from './renderers/doc/ChatText.tsx'
 import { ChatComposerView } from './renderers/doc/Composer.tsx'
 import { TimeStampView } from './renderers/doc/TimeStampView.tsx'
+import { AppPreview } from './renderers/apps/AppPreview.tsx'
 import { FormFill } from './renderers/forms/FormFill.tsx'
 import { FeedbackAction, FeedbackCrm, FeedbackStatusChip, FeedbackTriageCard } from './renderers/feedback/Feedback.tsx'
 import { MailDevices } from './renderers/mail/MailDevices.tsx'
@@ -40,6 +41,7 @@ extensions.contribute(renderers, { id: 'guide.lesson', source: 'ui', component: 
 extensions.contribute(renderers, { id: 'doc.blocks', source: 'ui', component: lazy(() => import('./renderers/doc/DocBlocks.tsx')) })
 extensions.contribute(renderers, { id: 'app.panels', source: 'ui', component: lazy(() => import('./renderers/apps/AppPanels.tsx')) })
 extensions.contribute(renderers, { id: 'app.menu', source: 'ui', component: AppMenu })
+extensions.contribute(renderers, { id: 'app.preview', source: 'ui', component: AppPreview })
 extensions.contribute(renderers, { id: 'graph.canvas', source: 'ui', component: lazy(() => import('./renderers/graph/GraphCanvas.tsx')) })
 
 // The apps' editor kinds, followed once there is a session
