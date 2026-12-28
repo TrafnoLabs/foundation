@@ -25,6 +25,7 @@ import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts
 import type { EditorProps } from '../../workbench/points.ts'
 import { Volume, fileTypes, type FileEntry, type FolderEntry } from '../../services/Volume.ts'
 import { openMarkdown } from '../markdown/openMarkdown.ts'
+import { openSheet } from '../sheet/openSheet.ts'
 import { openDocument } from '../richtext/openDocument.ts'
 import { openVolume } from './openVolume.ts'
 import type { VolumeObject } from './VolumeObject.ts'
@@ -152,6 +153,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                   onDoubleClick={() => {
                     if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
                     else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
+                    else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
                   }}
                 >
                   <ListItemIcon>

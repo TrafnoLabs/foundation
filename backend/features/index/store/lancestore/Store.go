@@ -310,7 +310,15 @@ func where(filter indexservice.Filter) string {
 		conds = append(conds, "volume_id IN ("+quotedIDs(filter.VolumeIDs)+")")
 	}
 	if len(filter.ExceptVolumeIDs) > 0 {
-		conds = append(conds, "volume_id NOT IN ("+quotedIDs(filter.ExceptVolumeIDs)+")")
+		cond := "volume_id NOT IN (" + quotedIDs(filter.ExceptVolumeIDs) + ")"
+		if len(filter.AlsoPaths) > 0 {
+			also := make([]string, len(filter.AlsoPaths))
+			for i, p := range filter.AlsoPaths {
+				also[i] = quote(p)
+			}
+			cond = "(" + cond + " OR path IN (" + strings.Join(also, ", ") + "))"
+		}
+		conds = append(conds, cond)
 	}
 	var files []string
 	for _, p := range filter.ExceptPaths {

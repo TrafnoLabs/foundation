@@ -26,10 +26,13 @@ const themeSchema = `{
 // default.
 var themeID = regexp.MustCompile(`^[a-z0-9][a-z0-9:-]{0,63}$`)
 
+// IsThemeID says whether id could name a theme.
+func IsThemeID(id string) bool { return themeID.MatchString(id) }
+
 func checkTheme(value map[string]any) []config.FieldError {
 	var errs []config.FieldError
 	for _, field := range []string{"app", "layout", "flow"} {
-		if id, ok := value[field].(string); ok && !themeID.MatchString(id) {
+		if id, ok := value[field].(string); ok && !IsThemeID(id) {
 			errs = append(errs, config.FieldError{Path: field, Message: "is not a theme's id"})
 		}
 	}
@@ -40,7 +43,7 @@ func contributeTheme(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: ThemeID, Order: 5, Source: "ui"},
 		Title:       "Theme",
-		Description: "How the app looks. Tabs and blueprints follow the app's theme unless you choose another for them.",
+		Description: "How the app looks. Each of your workspaces can have a theme of its own. Tabs and blueprints follow the app's theme unless you choose another for them.",
 		Category:    []string{"Appearance", "Theme"},
 		Scopes:      []string{"tenant", "user"},
 		Schema:      json.RawMessage(themeSchema),

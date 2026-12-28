@@ -930,3 +930,9 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 ## Changed in forge 81e-3
 
 `mui.menu` takes `title`: the tooltip and accessible name of a menu that shows only an icon (a ⋮ on a card), so that several on one page can be told apart (*More for The Weir*).
+
+## Changed in forge 099-091: a document reads as it was written
+
+- **`doc.richText` given a `value`** (a post, a lesson, a committed version) is drawn with the editor's own content styles, `contentSx` in `editors/richtext/contentSx.ts`. Before, it had none and fell back on the page's `h1` and `h2` from `index.css`. Change how a document's content looks there, never in one of the two views.
+- **The first block alone goes without space above it** (`firstBlockIn`), in a document, a callout and a column. The rule was `:first-of-type`, which also took the space from the first heading of each level, wherever it was.
+- **A heading in `chat.text`** and in the message editor stands 1.1 of its own size from what it follows, in place of the half line between paragraphs.

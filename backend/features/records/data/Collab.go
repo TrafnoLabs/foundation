@@ -26,7 +26,7 @@ const DocumentKind = "record"
 func ContributeCollab(reg *extensions.Registry, deps func() Deps) {
 	collabservice.DocumentKinds.Register(reg, collabservice.DocumentKind{
 		Descriptor:  extensions.Descriptor{ID: DocumentKind, Source: "records"},
-		Description: "A record's markdown, text or richText field: {entity, id, field}; a richText field's room holds the document as a document file does, {format: 1, doc}",
+		Description: "A record's markdown, text, richText or sheet field: {entity, id, field}; a richText field's room holds the document as a document file does, {format: 1, doc}, and a sheet field's the workbook as a spreadsheet file does",
 		Open: func(args features.ServiceArgs, ref json.RawMessage) (collabservice.Document, *features.ServiceResponse) {
 			return openFieldDoc(args, deps(), ref)
 		},
@@ -39,6 +39,7 @@ type fieldDoc struct {
 	tenant              uint64
 	entityName, fieldNm string
 	rich                bool // a richText field (forge 35b-1): the room's text is {format: 1, doc}
+	sheet               bool // a sheet field (forge 80a-3): the room's text is the value's own JSON
 }
 
 func openFieldDoc(args features.ServiceArgs, d Deps, raw json.RawMessage) (collabservice.Document, *features.ServiceResponse) {
@@ -55,10 +56,10 @@ func openFieldDoc(args features.ServiceArgs, d Deps, raw json.RawMessage) (colla
 		return nil, args.Fail(http.StatusNotFound, log.Code("field_not_found").Errorf("%s has no field %q", e.Name, ref.Field))
 	}
 	// a text field is edited as plain text, as doc.code does (forge 23e-4b)
-	if f.Type != "markdown" && f.Type != "richText" && f.Type != "text" {
-		return nil, args.Fail(http.StatusBadRequest, log.Code("not_markdown").Errorf("%s is a %s field, not text, markdown or rich text", f.Name, f.Type))
+	if f.Type != "markdown" && f.Type != "richText" && f.Type != "text" && f.Type != "sheet" {
+		return nil, args.Fail(http.StatusBadRequest, log.Code("not_markdown").Errorf("%s is a %s field, not text, markdown, rich text or a spreadsheet", f.Name, f.Type))
 	}
-	return &fieldDoc{deps: d, entity: ref.Entity, id: ref.ID, field: ref.Field, tenant: args.Principal.TenantID, entityName: e.Name, fieldNm: f.Name, rich: f.Type == "richText"}, nil
+	return &fieldDoc{deps: d, entity: ref.Entity, id: ref.ID, field: ref.Field, tenant: args.Principal.TenantID, entityName: e.Name, fieldNm: f.Name, rich: f.Type == "richText", sheet: f.Type == "sheet"}, nil
 }
 
 // Key is per tenant, so two tenants never share a room.
@@ -113,6 +114,12 @@ func (f *fieldDoc) Load(args features.ServiceArgs) (string, error) {
 		out, _ := json.Marshal(richEnvelope{Format: 1, Doc: raw})
 		return string(out), nil
 	}
+	if f.sheet {
+		if records.IsNull(raw) {
+			return "", nil
+		}
+		return string(raw), nil
+	}
 	var s string
 	if !records.IsNull(raw) {
 		_ = json.Unmarshal(raw, &s)
@@ -145,6 +152,11 @@ func (f *fieldDoc) Save(args features.ServiceArgs, text string) error {
 		a, _ = json.Marshal(map[string]any{"entity": f.entity, "field": f.field, "content": env.Doc})
 	} else {
 		value, _ := json.Marshal(text)
+		if f.sheet {
+			if value = []byte(text); !json.Valid(value) {
+				return log.Code("bad_document").Errorf("a spreadsheet room saves a workbook")
+			}
+		}
 		a, _ = json.Marshal(map[string]any{"entity": f.entity, "set": map[string]json.RawMessage{f.field: value}})
 	}
 	res := f.deps.Bus.Execute(bus.Request{ServiceArgs: args, ID: "collab-" + strconv.FormatUint(features.NewTSID(), 10), Type: command, Target: f.id, Args: a})
