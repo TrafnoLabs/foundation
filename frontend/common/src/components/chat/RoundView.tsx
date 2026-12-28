@@ -4,6 +4,7 @@ import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined'
 import CallSplitIcon from '@mui/icons-material/CallSplit'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import { roundStopped, type ChatMode, type RoundFeedback, type RoundSegment } from '../../services/Conversation.ts'
+import { claimFor } from '../markdown/claim.ts'
 import MarkdownText from '../markdown/MarkdownText.tsx'
 import FeedbackButtons from './FeedbackButtons.tsx'
 import { formatCost, formatTokens, type ChatLevel } from './levels.ts'
@@ -91,7 +92,7 @@ function RoundView({
   const failed = round.status >= 300 && round.status !== roundStopped
   const failure = round.error || `The reply failed (${round.status}).`
   const segments = round.segments ?? []
-  const citations = segments.length > 0 ? { titles: segments.map((s) => s.title), onCite: (n: number, claim?: string) => onOpenSegment?.(segments[n - 1], claim) } : undefined
+  const citations = segments.length > 0 ? { titles: segments.map((s) => s.title), onCite: (n: number, claim?: string) => onOpenSegment?.(segments[n - 1], claimFor(round.text, claim)) } : undefined
   const ignored = round.feedback === 'ignore'
   const roundMode = modes?.find((m) => m.id === round.mode)
   const modeName = roundMode ? modeTitle(roundMode) : round.mode

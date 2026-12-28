@@ -111,6 +111,16 @@ func CreateService(opts ...Option) indexservice.Service {
 	return instance
 }
 
+// New returns a service of its own, which indexes what file events tell of
+// until ctx ends, for a test that makes a whole server of its own (forge
+// 84d-1). The wait it gives returns once ctx has ended and nothing is being
+// indexed any more, before the test removes its files. A server uses
+// CreateService.
+func New(ctx context.Context, opts ...Option) (s indexservice.Service, wait func()) {
+	svc := newService(opts...)
+	return svc, svc.start(ctx)
+}
+
 func newService(opts ...Option) *service {
 	s := &service{
 		root:     defaultRoot(),
