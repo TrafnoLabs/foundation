@@ -8,7 +8,7 @@ How an app looks is a person's choice (forge iteration 82). Three things are cho
 | Tabs and borders | flexlayout, in the workbench and in every layout nested in an editor or app | `layout`, default `match` |
 | Blueprints and diagrams | React Flow's canvases | `flow`, default `match` |
 
-The section has the scopes `tenant` and `user`: a tenant's choice is what its people see until they choose for themselves. The server keeps theme ids without knowing which exist, and the browser draws one it does not know as the default. An older release ignores the section.
+**Each workspace may have themes of its own** (forge 82j), so a person can tell at a glance which one they are in. From the nearest to the widest, field by field: the workspace's own choice, the person's default, their tenant's, the shipped default. A workspace belongs to one person in one tenant, so its choice does too. It is kept on the workspace (`workspace.theme`, [Workspaces.md](Workspaces.md#changed-in-forge-82j)); the section holds the other two in its scopes `tenant` and `user`, the second the same in every tenant of theirs. The server keeps theme ids without knowing which exist, and the browser draws one it does not know as the default. An older release ignores the section.
 
 ## A theme is tokens
 `ThemeTokens` (`frontend/common/src/theme/tokens.ts`; `features/ui/themes/tokens.go` in Go) is a mode, colours by what they are for, a corner size, a density and two fonts by id. It holds no CSS and nothing that runs, so a theme somebody sends can be used without looking inside it first.
@@ -28,6 +28,8 @@ The section has the scopes `tenant` and `user`: a tenant's choice is what its pe
 
 `theme/derive.ts` works out MUI's options, flexlayout's `--flexlayout-*` variables and React Flow's `--xy-*` variables from them.
 
+**Headings** are spaced by their font (forge 099-091): `ThemeFont.spacing`, in em, is what a narrow face such as Instrument Serif needs at the size of a page's or a pane's title (`h5`, `h6`); `h1` to `h4` need less. `headingSpacing` gives it to MUI's headings and, as `--heading-spacing`, to a page's own `h1` and `h2`; what draws headings itself (messages, documents, notes) takes `theme.typography.h6.letterSpacing` with the font. Never give a heading a letter spacing in pixels: it stays when the size changes.
+
 ## Adding a theme to an app
 ```ts
 contributeTheme({ id: 'morgan', source: 'forge', order: 40, title: 'Morgan', description: '…', tokens, tweak }, { layout, flow })
@@ -35,7 +37,7 @@ contributeTheme({ id: 'morgan', source: 'forge', order: 40, title: 'Morgan', des
 It is put on the three points `theme.app`, `theme.layout` and `theme.flow`. `tweak` is `ThemeOptions` merged over the derived ones, and `layout` and `flow` are variables over the derived ones. A font a theme names is loaded with `loadFont(id, () => import(…))`, only when a theme that uses it is drawn, and never from outside. Hold every theme to `checkTheme` in a test (`contrast.test.ts` is the model): 4.5:1 for text, 3:1 for icons, large text and lines to follow. A theme that fails does not ship.
 
 ## Drawing
-`ThemeHost` goes once around an app (`frontend/example/src/App.tsx`). It resolves the three choices (`resolve.ts`), waits for the fonts, gives MUI its theme and sets `data-mode`, `data-theme`, `data-layout-theme`, `data-flow-theme` and the variables on `<html>`. The last theme drawn is remembered in the browser: `boot.ts`, put into `index.html` by the `foundation()` Vite plugin, colours the page before the bundle has loaded, and sign-in uses it, having no session.
+`ThemeHost` goes once around an app (`frontend/example/src/App.tsx`). It resolves the three choices (`resolve.ts`), waits for the fonts, gives MUI its theme and sets `data-mode`, `data-theme`, `data-layout-theme`, `data-flow-theme` and the variables on `<html>`. `ThemeHost` waits for the workspaces before it takes the setting, so a reload never shows another workspace's look first. The last theme drawn is remembered, by the tab for itself and by the browser for a new tab: `boot.ts`, put into `index.html` by the `foundation()` Vite plugin, colours the page before the bundle has loaded, and sign-in uses it, having no session.
 
 Rules for anything that draws:
 
@@ -44,7 +46,7 @@ Rules for anything that draws:
 - `ThemePreview` draws its children in one theme while the page around keeps its own.
 
 ## Choosing
-Settings › Appearance › Theme (`ThemeSettings.tsx`) shows a card per theme, drawn in that theme; a click saves at once. The account menu's *Theme ▸* has the app themes, and *More…* for the rest.
+Settings › Appearance › Theme (`ThemeSettings.tsx`) shows a card per theme, drawn in that theme; a click saves at once, for *This workspace* or as *My default*, by the switch above them. *Use my default* gives a workspace's choice back. The account menu's *Theme ▸* has the app themes, for the workspace the tab shows, and *More…* for the rest. In code, `chooseThemes(patch, place)` saves for the workspace unless told `user` or `tenant`.
 
 *Try it on* (`themeStore.tryOn`) draws a theme without saving it, behind a bar in fixed colours with *Keep* and *Go back*. It goes back by itself after 30 seconds, so a theme nobody can read traps no one.
 
