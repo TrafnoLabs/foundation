@@ -116,7 +116,7 @@ func TestSecondStep(t *testing.T) {
 	key, codes := a.turnOn()
 
 	// Every other session ended, and its access token begins no other
-	other.refused("switch-tenant", m{"tenantId": "1"}, 401, "session_ended")
+	other.refused("switch-tenant", m{"tenantId": "1"}, 403, "access_denied")
 	other.refused("refresh", m{}, 401, "session_ended")
 	p, err := identity.NewSigner([]byte("0123456789abcdef0123456789abcdef")).Verify(access.Value)
 	if err != nil || identity.AccessEnded(context.Background(), s.db, p) == "" {

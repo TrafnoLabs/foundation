@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { Alert, Box, Button, CircularProgress, Link, Paper, Stack, TextField, Typography } from '@mui/material'
-import { Identity, type StatusResponse } from '../services/Identity.ts'
+import { Identity, type SessionResponse, type StatusResponse, type Step } from '../services/Identity.ts'
+import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
 
 // Where to go after signing in: a path on this site only
@@ -18,6 +19,7 @@ function Login({ setup = false }: { setup?: boolean }) {
   const [status, setStatus] = useState<StatusResponse>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<Step>()
   const [form, setForm] = useState({ tenantName: '', username: '', displayName: '', email: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -33,6 +35,11 @@ function Login({ setup = false }: { setup?: boolean }) {
   const settingUp = status?.singleUser ?? setup
   const mismatch = settingUp && form.confirm !== '' && form.confirm !== form.password
 
+  const signedIn = (resp: SessionResponse) => {
+    session.started(resp)
+    location.assign(next)
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (mismatch) return
@@ -42,8 +49,9 @@ function Login({ setup = false }: { setup?: boolean }) {
       const resp = settingUp
         ? await Identity.setup({ tenantName: form.tenantName, username: form.username, displayName: form.displayName, email: form.email, password: form.password })
         : await Identity.login({ username: form.username, password: form.password })
-      session.started(resp)
-      location.assign(next)
+      if (!resp.step) return signedIn(resp)
+      setStep(resp.step)
+      setBusy(false)
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -54,6 +62,25 @@ function Login({ setup = false }: { setup?: boolean }) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', height: '100vh' }}>
         <CircularProgress aria-label="Loading" />
+      </Box>
+    )
+  }
+
+  if (step) {
+    return (
+      <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+        <Paper variant="outlined" sx={{ width: '100%', maxWidth: step.setUp ? 480 : 400, p: 3 }}>
+          <SignInStep
+            step={step}
+            username={form.username}
+            onSignedIn={signedIn}
+            onBack={(why) => {
+              setStep(undefined)
+              setForm((f) => ({ ...f, password: '' }))
+              setError(why)
+            }}
+          />
+        </Paper>
       </Box>
     )
   }

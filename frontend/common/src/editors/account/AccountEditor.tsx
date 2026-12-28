@@ -4,9 +4,11 @@ import { Alert, Box, Button, Chip, List, ListItem, ListItemText, Stack, Tab, Tab
 import { Identity } from '../../services/Identity.ts'
 import { session, useSession } from '../../session/session.ts'
 import { useMyProfile } from '../../people/usePeople.ts'
+import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
 import type { EditorProps } from '../../workbench/points.ts'
 import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
+import SecondStep from './SecondStep.tsx'
 import { TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
 type Notice = { severity: 'success' | 'error'; text: string } | undefined
@@ -16,12 +18,15 @@ function Profile() {
   const [displayName, setDisplayName] = useState(account?.user.displayName ?? '')
   const [email, setEmail] = useState(account?.user.email ?? '')
   const [notice, setNotice] = useState<Notice>()
+  const { run, dialog } = useConfirmIdentity() // a new email is confirmed
   const changed = displayName !== account?.user.displayName || email !== (account?.user.email ?? '')
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
     try {
-      session.updated(await Identity.updateAccount({ displayName, email }))
+      const saved = await run(() => Identity.updateAccount({ displayName, email }))
+      if (!saved) return
+      session.updated(saved)
       setNotice({ severity: 'success', text: 'Saved' })
     } catch (err) {
       setNotice({ severity: 'error', text: (err as Error).message })
@@ -38,6 +43,7 @@ function Profile() {
       <Box>
         <Button type="submit" variant="contained" disabled={!changed}>Save</Button>
       </Box>
+      {dialog}
     </Stack>
   )
 }
@@ -136,7 +142,7 @@ function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const tabs: { id: AccountTab; label: string; body: ReactNode }[] = [
     { id: 'profile', label: 'Profile', body: <Profile /> },
     ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /></Stack> }]),
-    { id: 'security', label: 'Security', body: <Password /> },
+    { id: 'security', label: 'Security', body: <Stack spacing={5}><SecondStep /><Password /></Stack> },
     { id: 'tenants', label: 'Tenants', body: <MyTenants /> },
     { id: 'ai', label: 'AI', body: <AITab registry={registry} /> },
   ]
