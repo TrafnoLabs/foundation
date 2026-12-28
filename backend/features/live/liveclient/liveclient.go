@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"sort"
@@ -67,6 +68,17 @@ func New(server, username, password string) *Client {
 		http:    &http.Client{Jar: jar, Timeout: 5 * time.Minute},
 		waiting: map[string]chan frame{}, lasting: map[string]func(frame, []byte){}, rooms: map[uint32]func([]byte){},
 		run: fmt.Sprintf("%x", time.Now().UnixNano()),
+	}
+}
+
+// Through makes the client reach its server over the connections dial gives,
+// in place of the network (forge 077e-2): a server working for a program as
+// one of its own clients. Server still names the host it is asked as. Call
+// it before the client is used.
+func (c *Client) Through(dial func(ctx context.Context) (net.Conn, error)) {
+	c.http.Transport = &http.Transport{
+		DisableKeepAlives: true, // nothing is left open behind the client
+		DialContext:       func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) },
 	}
 }
 
@@ -225,7 +237,7 @@ func (c *Client) open(ctx context.Context) (*websocket.Conn, error) {
 	url := "ws" + strings.TrimPrefix(c.Server, "http") + "/api/v1" + path
 	dial, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	conn, resp, err := websocket.Dial(dial, url, &websocket.DialOptions{HTTPClient: &http.Client{Jar: c.http.Jar}})
+	conn, resp, err := websocket.Dial(dial, url, &websocket.DialOptions{HTTPClient: &http.Client{Jar: c.http.Jar, Transport: c.http.Transport}})
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
 			return nil, &StatusError{Status: resp.StatusCode, Message: "opening the live connection: the server does not take this sign-in"}

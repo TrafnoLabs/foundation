@@ -199,13 +199,17 @@ func (s Sessions) revokeFamilyOf(ctx context.Context, token string) error {
 }
 
 // RevokeUser revokes the user's sessions: in one tenant, or in all of them
-// when tenant is 0. Their access tokens still work until they expire.
+// when tenant is 0, and the programs connected as them there. Their access
+// tokens still work until they expire; a program's do not.
 func (s Sessions) RevokeUser(tx *gorm.DB, userID, tenant uint64) error {
 	q := tx.Model(&RefreshToken{}).Where("user_id = ? AND revoked_at IS NULL", userID)
 	if tenant != 0 {
 		q = q.Where("tenant_id = ?", tenant)
 	}
-	return q.Update("revoked_at", s.now()).Error
+	if err := q.Update("revoked_at", s.now()).Error; err != nil {
+		return err
+	}
+	return revokePrograms(tx, userID, tenant, s.now())
 }
 
 // TenantFor is where u's session starts: want if u is a member there, else
