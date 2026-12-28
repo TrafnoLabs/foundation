@@ -200,10 +200,59 @@ func (c *decision) rules(action string, events []live.NewEvent) []live.Problem {
 		}
 		after = next
 	}
-	if after != nil && !records.Allows(rule, after, c.Principal) {
-		return refused("change")
+	if after == nil {
+		return nil
 	}
-	return nil
+	fields := c.changed(after)
+	// The rule holds for the change on the record as it was and as it will
+	// be: a value that would give someone more rights cannot bring along
+	// what they may not change now
+	may := func(fields ...string) bool {
+		return records.Allows(rule, after, c.Principal, fields...) && (c.record == nil || records.Allows(rule, c.record, c.Principal, fields...))
+	}
+	if may(fieldIDs(fields)...) {
+		return nil
+	}
+	if c.record != nil && may() {
+		// The record is theirs to change, but not these fields of it
+		var not []string
+		for _, f := range fields {
+			if !may(f.ID) {
+				not = append(not, f.Name)
+			}
+		}
+		if len(not) > 0 {
+			return []live.Problem{{Code: "row_rule", Path: "args.set", Message: fmt.Sprintf("you may not change the %s of this %s", strings.Join(not, ", "), c.entity.Name),
+				Fix: "leave those fields out, or ask someone who may change them"}}
+		}
+	}
+	return refused("change")
+}
+
+// changed is the fields whose values differ in after, computed ones left
+// out: what a rule sees as changed (forge 099-094).
+func (c *decision) changed(after Record) []records.Field {
+	null := func(v json.RawMessage) string {
+		if len(v) == 0 {
+			return "null"
+		}
+		return string(v)
+	}
+	var out []records.Field
+	for _, f := range c.entity.Fields {
+		if !records.IsComputed(f) && null(c.record[f.ID]) != null(after[f.ID]) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func fieldIDs(fields []records.Field) []string {
+	out := make([]string, len(fields))
+	for i, f := range fields {
+		out[i] = f.ID
+	}
+	return out
 }
 
 func decode[T any](raw json.RawMessage) (T, []live.Problem) {

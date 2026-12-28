@@ -51,6 +51,10 @@ func (s *service) input(args *chatservice.CompleteArgs) (context.Context, chatse
 		return nil, chatservice.ChatInput{}, args.Fail(http.StatusBadRequest, log.Code("invalid_json_schema").New("jsonSchema is not valid JSON"))
 	}
 
+	if args.GoogleSearch && (len(args.Tools) > 0 || len(args.JSONSchema) > 0) {
+		return nil, chatservice.ChatInput{}, args.Fail(http.StatusBadRequest, log.Code("google_alone").New("an answer from Google Search takes no tools and no schema"))
+	}
+
 	in := chatservice.ChatInput{
 		Model:          args.Model,
 		System:         args.System,
@@ -61,6 +65,7 @@ func (s *service) input(args *chatservice.CompleteArgs) (context.Context, chatse
 		JSONSchema:     args.JSONSchema,
 		Tools:          args.Tools,
 		ToolChoice:     args.ToolChoice,
+		GoogleSearch:   args.GoogleSearch,
 	}
 	if in.Model == "" && args.ModelRef != "" {
 		if failed := s.applyModelRef(args, &in); failed != nil {
@@ -158,6 +163,7 @@ func response(args chatservice.CompleteArgs, in chatservice.ChatInput, out chats
 		Level:        args.Meta.Level,
 		FinishReason: out.FinishReason,
 		Usage:        out.Usage,
+		Grounding:    out.Grounding,
 	}
 }
 

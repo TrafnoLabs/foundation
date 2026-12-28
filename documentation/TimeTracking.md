@@ -65,3 +65,7 @@ Built 2026-12-08: the pages, in Forge's Tasks app, and what they needed here.
 - **`workbench.sideBarItem`** (`frontend/common/src/workbench/points.ts`, `sideBarItems`): small items at the foot of the side bar, above the notification bell, each `{ component }` given `{ registry }` and drawing nothing when it has nothing to show. Forge's running timer is the first.
 - The server-driven UI's icons gain `timer` and `chevron_left`.
 - The pages themselves (My time, Approvals, the task tab's timer, *Log this block*, the side bar timer) are described in Forge's `TaskboardApp.md` › *Built in part 47c-4*.
+
+## Changed in forge 099-095: the person's own week
+- `timetrack.start`, `timetrack.log`, `timetrack.summary` and *Submit week* work out days and weeks in the zone of the person's profile (`peopleProfile`, UTC without one). Entries made before keep the week they have.
+- **`timetrack.today`** gives `{zone, today, week}` for whoever asks (`week` its Monday), and runs again at their midnight. A page takes the day from it and never works it out from `now()`.

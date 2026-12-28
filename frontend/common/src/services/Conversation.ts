@@ -47,6 +47,8 @@ export interface SegmentLocation {
   end?: number
   startLine?: number
   endLine?: number
+  page?: number // the pages of a PDF it is on, from 1 (forge 84b-3)
+  pageEnd?: number
   heading?: string
   entity?: string // a record: its entity type and id
   recordId?: string
@@ -103,6 +105,8 @@ export interface Round {
   thinkingTokens: number
   costMicros: number // millionths of currency; 10 000 to a credit when it is 'credits'
   currency?: string
+  grounded?: 'google' // the reply rests on Google Search: it is shown here and used nowhere else (forge 67d)
+  suggestions?: string // Google's HTML to show with it, unchanged
   latencyMs: number
   feedback?: RoundFeedback
   segments?: RoundSegment[] // what the round injected, [1] first

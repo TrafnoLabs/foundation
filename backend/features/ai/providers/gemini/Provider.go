@@ -228,6 +228,7 @@ func (p *Provider) Complete(ctx context.Context, in chatservice.ChatInput) (chat
 	out := chatservice.ChatOutput{Content: resp.Text()}
 	collect(&out, resp)
 	out.ToolCalls = toolCalls(resp)
+	place(out.Grounding, out.Content)
 	debugReply(ctx, in.Model, start, out)
 	return out, nil
 }
@@ -260,6 +261,7 @@ func (p *Provider) Stream(ctx context.Context, in chatservice.ChatInput, onDelta
 		out.ToolCalls = append(out.ToolCalls, toolCalls(resp)...)
 	}
 	out.Content = text.String()
+	place(out.Grounding, out.Content)
 	debugReply(ctx, in.Model, start, out)
 	return out, nil
 }
@@ -323,6 +325,9 @@ func request(in chatservice.ChatInput) ([]*genai.Content, *genai.GenerateContent
 		}
 		config.ResponseMIMEType = "application/json"
 		config.ResponseJsonSchema = schema
+	}
+	if in.GoogleSearch {
+		config.Tools = []*genai.Tool{{GoogleSearch: &genai.GoogleSearch{}}}
 	}
 	if len(in.Tools) > 0 {
 		decls := make([]*genai.FunctionDeclaration, len(in.Tools))
@@ -400,6 +405,9 @@ func toolCalls(resp *genai.GenerateContentResponse) []chatservice.ToolCall {
 func collect(out *chatservice.ChatOutput, resp *genai.GenerateContentResponse) {
 	if len(resp.Candidates) > 0 && resp.Candidates[0].FinishReason != "" {
 		out.FinishReason = finishReason(resp.Candidates[0].FinishReason)
+	}
+	if len(resp.Candidates) > 0 && resp.Candidates[0].GroundingMetadata != nil {
+		ground(out, resp.Candidates[0].GroundingMetadata)
 	}
 	if u := resp.UsageMetadata; u != nil {
 		out.Usage = chatservice.Usage{

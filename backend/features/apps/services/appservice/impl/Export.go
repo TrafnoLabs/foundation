@@ -86,6 +86,7 @@ func (x *exporter) document(seed bool) (apps.Document, error) {
 		if err != nil {
 			return x.doc, err
 		}
+		p.From = nil // a version of this tenant's, which another's are not (forge 97a-1)
 		x.group(p.Owner).Prefabs = append(x.group(p.Owner).Prefabs, apps.PrefabPart{ID: id, Version: row.Version, PublishedAt: row.PublishedAt, Prefab: p})
 	}
 	for _, id := range slices.Sorted(maps.Keys(v.Graphs)) {

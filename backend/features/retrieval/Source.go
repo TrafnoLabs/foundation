@@ -6,6 +6,7 @@ package retrieval
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -28,7 +29,8 @@ const (
 // Source searches one kind of content both ways. Its searches get the
 // call's context (features.CallFrom reads the principal back), and return
 // at most k segments, best first. A source that fails is skipped for the
-// retrieval.
+// retrieval, with a Told error said to whoever asked. One without a vector
+// search is searched by words wherever the dial stands.
 type Source struct {
 	extensions.Descriptor
 	Title string
@@ -44,6 +46,13 @@ type Source struct {
 	VectorSearch  func(ctx context.Context, vector []float32, k int, filter Filter) ([]Segment, error)
 	KeywordSearch func(ctx context.Context, query string, k int, filter Filter) ([]Segment, error)
 }
+
+// Told is a source's failure that the person ought to know of (forge 67c),
+// such as a web search over the day's budget: retrieval goes on without the
+// source and gives the text in its notes.
+type Told struct{ Text string }
+
+func (t *Told) Error() string { return t.Text }
 
 // Filter narrows a search; the zero Filter searches everything.
 type Filter struct {
@@ -90,14 +99,30 @@ type Location struct {
 	StartLine int    `json:"startLine,omitempty"`
 	EndLine   int    `json:"endLine,omitempty"`
 	Heading   string `json:"heading,omitempty"`
-	Entity    string `json:"entity,omitempty"` // a record: its entity type and id
-	RecordID  string `json:"recordId,omitempty"`
+	// Page and PageEnd are the pages of a PDF the passage is on, from 1
+	// (forge 84b-3); 0 for a file without pages.
+	Page     int    `json:"page,omitempty"`
+	PageEnd  int    `json:"pageEnd,omitempty"`
+	Entity   string `json:"entity,omitempty"` // a record: its entity type and id
+	RecordID string `json:"recordId,omitempty"`
 	// Board and Version are a Blackboards section's board and version
 	// (forge 18f), and Link the workbench: link a citation opens, at the
 	// section, for a source whose content no other field locates.
 	Board   string `json:"board,omitempty"`
 	Version string `json:"version,omitempty"`
 	Link    string `json:"link,omitempty"`
+}
+
+// PageSpan is how a citation names a passage's pages: "page 14" or "pages
+// 14 to 15"; "" without pages.
+func (l Location) PageSpan() string {
+	switch {
+	case l.Page == 0:
+		return ""
+	case l.PageEnd > l.Page:
+		return fmt.Sprintf("pages %d to %d", l.Page, l.PageEnd)
+	}
+	return fmt.Sprintf("page %d", l.Page)
 }
 
 // Scored is a segment as retrieval selected it, with every number that

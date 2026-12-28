@@ -726,3 +726,15 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 ## Changed in forge 099-086: web addresses
 
 A `text` field may have `format: "url"`, for the address of a web page; no other type takes a format, and changing the type drops it. The value is any text, checked no further. An older release ignores the format, so it is an attribute and not a type.
+
+## Changed in forge 099-094: rules see what changes
+A row rule sees **`changed`** beside `record` and `principal`: the ids of the fields a command changes. So a role can be given some fields of a record and not the rest: `all(changed, # in ['status', 'rank'])`.
+
+- `changed` holds only fields whose value is another after the command, and no computed ones. A field sent as it was is not in it.
+- The rule must hold for the change on the record **as it was and as it will be**, so a value that would give someone more rights (moving a task to a project they are a member of) cannot bring along what they may not change now.
+- It is **empty** when a record is read or deleted, and when it is only asked whether anything of the record may be changed (a page's *May on record* without a field). Write a rule so that an empty list passes: with `all(changed, …)` it does.
+- When the record as a whole may be changed but not these fields, the command is refused with code `row_rule` at `args.set`: *you may not change the Title of this Task*.
+- ***May on record*** (`records.can`) takes an optional **Field**, for a page to ask before it offers one.
+- The room of a record's `markdown` or `richText` field asks for that field, so someone who may not change it reads it there.
+
+A rule in a role limits that role only: roles add up, so someone who holds another role that may change the field still may.

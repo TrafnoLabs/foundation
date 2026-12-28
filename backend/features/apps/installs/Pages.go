@@ -213,6 +213,11 @@ func pageOf(args features.ServiceArgs, d Deps, id string) (ui.Page, bool, error)
 			cur, ok := c.installed(tenant)[app]
 			return !ok || cur.Version.Version != v.Version
 		},
+		Upgraded: func() (<-chan struct{}, bool) {
+			next := c.next(tenant)
+			cur, ok := c.installed(tenant)[app]
+			return next, ok && cur.Version.Version != v.Version
+		},
 	}
 	for _, cmd := range m.Commands {
 		page.AppCommands[cmd.Type] = apps.Scoped(app, cmd.Type)
@@ -354,10 +359,10 @@ func kindPage(page ui.Page, v apps.Version, k apps.EditorKind) ui.Page {
 	m := v.Manifest
 	pg, _, _ := m.FindPage(k.Page)
 	out := ui.AppPage(func(r *ui.Render) *ui.Node {
-		return &ui.Node{Type: ui.PrefabPrefix + pg.Prefab, Key: "root", Props: routeParams(k.Page, r.Params(), k.Params...)}
+		return &ui.Node{Type: ui.PrefabPrefix + pg.Prefab, Key: "root", Props: routeParams(k.Page, r.Params(), k.Params...), Src: pagePlace(r, pg)}
 	})
 	out.Descriptor, out.App, out.Description = page.Descriptor, page.App, page.Description
-	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale
+	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale, out.Upgraded = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale, page.Upgraded
 	out.Title = firstOf(pg.Title, k.Kind)
 	out.Queries = func(raw json.RawMessage) map[string]ui.QueryRef {
 		params := routeParams(k.Page, raw)
@@ -425,9 +430,28 @@ func panelPage(page ui.Page, pn apps.Panel) ui.Page {
 		return &ui.Node{Type: ui.PrefabPrefix + pn.Prefab, Key: "root", Props: props}
 	})
 	out.Descriptor, out.App, out.Description = page.Descriptor, page.App, firstOf(pn.Description, page.Description)
-	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale
+	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale, out.Upgraded = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale, page.Upgraded
 	out.Title = firstOf(pn.Title, page.Title)
 	return out
+}
+
+// pagePlace is where the page's own nodes and its frame's say they are
+// while the app is inspected (forge 97c-1).
+func pagePlace(r *ui.Render, pg apps.Page) string {
+	if !r.Inspecting() {
+		return ""
+	}
+	return ui.PagePlace + pg.Route
+}
+
+// framePlace is where what the frame draws around a page says it is: the
+// page, then the prefab the page draws as a whole, so that its title leads
+// to what the page is for even where only the prefab was described
+func framePlace(r *ui.Render, pg, drawn apps.Page) string {
+	if at := pagePlace(r, pg); at != "" {
+		return at + " " + drawn.Prefab + ":"
+	}
+	return ""
 }
 
 // manifestOf is the manifest a main page follows: an installed version's,
@@ -505,7 +529,7 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 			frame, declared, nav = fr.phone, fr.phoneProps, m.PhoneNav()
 			drawn, variant = m.OnPhone(pg)
 		}
-		content := &ui.Node{Type: ui.PrefabPrefix + drawn.Prefab, Key: "page_" + pathKey(route), Props: props, Variant: variant,
+		content := &ui.Node{Type: ui.PrefabPrefix + drawn.Prefab, Key: "page_" + pathKey(route), Props: props, Variant: variant, Src: pagePlace(r, pg),
 			On: map[string]ui.On{"navigate": {Handler: handlerNavigate}}}
 		if frame == "" {
 			content.Key = "root"
@@ -537,12 +561,12 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 				given[p] = all[p]
 			}
 		}
-		return &ui.Node{Type: ui.PrefabPrefix + frame, Key: "root", Props: given,
+		return &ui.Node{Type: ui.PrefabPrefix + frame, Key: "root", Props: given, Src: framePlace(r, pg, drawn),
 			On:    map[string]ui.On{"navigate": {Handler: handlerNavigate}, "back": {Handler: handlerBack}, "forward": {Handler: handlerForward}},
 			Slots: map[string][]*ui.Node{apps.FrameSlot: {content}}}
 	})
 	out.Descriptor, out.App, out.Description, out.Title = page.Descriptor, page.App, page.Description, page.Title
-	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale
+	out.Reach, out.Pins, out.Graph, out.AppCommands, out.AppQueries, out.Stale, out.Upgraded = page.Reach, page.Pins, page.Graph, page.AppCommands, page.AppQueries, page.Stale, page.Upgraded
 	out.Drafts, out.Branch, out.Queries = page.Drafts, page.Branch, page.Queries
 	out.Framed = fr.desk != ""
 	out.OnOpen = func(h *ui.Handle) error {

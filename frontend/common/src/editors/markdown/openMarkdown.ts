@@ -3,7 +3,10 @@ import { Collab } from '../../services/Collab.ts'
 import { fileTypes } from '../../services/Volume.ts'
 import { MarkdownObject } from './MarkdownObject.ts'
 import { openDocument } from '../richtext/openDocument.ts'
+import { arrive } from '../sheet/arrivals.ts'
 import { openSheet } from '../sheet/openSheet.ts'
+import { downloadFile } from '../volume/downloadFile.ts'
+import { openFile } from '../file/openFile.ts'
 import { revealLines } from './reveal.ts'
 
 // Opens the file at path (folders from the knowledge base root, then the
@@ -19,8 +22,11 @@ export async function openMarkdown(registry: EditorRegistry, path: readonly stri
 // Opens a file named by its path from the knowledge base root with its
 // extension ("veritas/notes.md"), selecting lines from…to when given; a
 // document file opens in the rich-text editor (its lines are its derived
-// Markdown's, not yet mapped to blocks), and a spreadsheet in its own
-export async function openMarkdownAt(registry: EditorRegistry, path: string, lines?: [number, number]) {
+// Markdown's, not yet mapped to blocks), a spreadsheet in its own, at the
+// rows the lines tell of, and a PDF in its viewer, at the page or with the
+// lines marked (forge 84c-1). about tells more of a cited passage: how it
+// starts, and what it was cited for.
+export async function openMarkdownAt(registry: EditorRegistry, path: string, lines?: [number, number], about: { page?: number; starts?: string; claim?: string } = {}) {
   const parts = path.split('/')
   const name = parts.pop() ?? ''
   const fileType = fileTypes.find((t) => name.endsWith(t.extension))
@@ -31,7 +37,17 @@ export async function openMarkdownAt(registry: EditorRegistry, path: string, lin
     return
   }
   if (fileType.type === 'sheet') {
-    await openSheet(registry, stem)
+    const fileId = await openSheet(registry, stem)
+    if (fileId && lines) arrive(fileId, { lines })
+    return
+  }
+  if (fileType.type === 'pdf') {
+    const { page, starts, claim } = about
+    openFile(registry, stem, fileType.type, lines || page ? { page, passage: lines && { lines, starts, claim } } : undefined)
+    return
+  }
+  if (!fileType.editable) {
+    downloadFile(stem, fileType.type)
     return
   }
   const fileId = await openMarkdown(registry, stem, fileType.type)

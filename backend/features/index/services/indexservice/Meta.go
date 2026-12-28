@@ -43,6 +43,8 @@ type MetaChunk struct {
 	StartLine int    `json:"startLine"`
 	EndLine   int    `json:"endLine"`
 	Heading   string `json:"heading,omitempty"`
+	Page      int    `json:"page,omitempty"`    // of a PDF, from 1 (forge 84b-3)
+	PageEnd   int    `json:"pageEnd,omitempty"` // the page it ends on
 	Head      string `json:"head"`
 	Tail      string `json:"tail"`
 }

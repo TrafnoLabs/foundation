@@ -49,6 +49,7 @@ type page struct {
 	title  string
 	sub    *ui.Subject
 	errs   []ui.ErrorFrame
+	last   ui.TreeFrame // the last whole tree sent
 	// actions are what the browser was told to do, in order
 	actions []ui.Action
 }
@@ -95,7 +96,7 @@ func (p *page) until(what string, ok func(p *page) bool) {
 				var tree *ui.Node
 				raw, _ := json.Marshal(fr.Tree)
 				_ = json.Unmarshal(raw, &tree)
-				p.tree, p.title, p.sub = tree, fr.Title, fr.Subject
+				p.tree, p.title, p.sub, p.last = tree, fr.Title, fr.Subject, fr
 			case ui.PatchFrame:
 				p.actions = append(p.actions, fr.Actions...)
 				// A copy: the session's tree shares the patches' nodes

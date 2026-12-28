@@ -46,6 +46,7 @@ func (l *librarySearch) Retrieve(args retrievalservice.RetrieveArgs) retrievalse
 	l.mu.Unlock()
 	return retrievalservice.RetrieveResponse{Common: features.OK(), Segments: []retrieval.Scored{
 		{Segment: retrieval.Segment{Text: "Be kind.", Location: retrieval.Location{VolumeID: 9001, Path: "handbook/guides/welcome.md", StartLine: 10, EndLine: 10, Heading: "Rules"}}},
+		{Segment: retrieval.Segment{Text: "A year.", Location: retrieval.Location{VolumeID: 9001, Path: "handbook/guides/Lease.pdf", StartLine: 3, EndLine: 3, Page: 2, PageEnd: 3}}},
 		{Segment: retrieval.Segment{Text: "The plan.", Location: retrieval.Location{VolumeID: 9002, Path: "secret/plan.md", StartLine: 1, EndLine: 1}}},
 	}}
 }
@@ -237,6 +238,23 @@ func TestSpaceLibrary(t *testing.T) {
 		if file(guest, bad)["refused"] == nil {
 			t.Fatalf("%s was shown", bad)
 		}
+	}
+
+	// A PDF is read as what it says, once it was read (forge 84b-3)
+	pdf := filepath.Join(root, "handbook", "guides", "Lease.pdf")
+	if err := os.WriteFile(pdf, []byte("%PDF-1.7"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if f := file(guest, "guides/Lease.pdf"); !strings.Contains(fmt.Sprint(f["refused"]), "not been read yet") {
+		t.Fatalf("a PDF not read yet: %v", f)
+	}
+	sum, _ := volumeservice.HashFile(pdf)
+	st, _ := os.Stat(pdf)
+	if err := volumeservice.Keep(pdf, volumeservice.KeptState{Hash: sum, Size: st.Size(), Modified: st.ModTime(), State: volumeservice.Ready}, &volumeservice.KeptText{Pages: []int{1}, Text: "# Lease\n\nA year.\n"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if f := file(guest, "guides/Lease.pdf"); f["text"] != "# Lease\n\nA year.\n" || f["type"] != "pdf" {
+		t.Fatalf("a PDF: %v", f)
 	}
 
 	// Its pages' pictures, for the same readers (forge 170j-11)

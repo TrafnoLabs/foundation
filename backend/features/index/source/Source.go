@@ -244,8 +244,9 @@ func (s source) segments(matches []indexservice.Match, described map[string]Desc
 		if m.Ordinal < len(meta.Chunks) && meta.Chunks[m.Ordinal].Hash == m.Hash {
 			c := meta.Chunks[m.Ordinal]
 			loc.Start, loc.End, loc.StartLine, loc.EndLine, loc.Heading = c.Start, c.End, c.StartLine, c.EndLine, c.Heading
+			loc.Page, loc.PageEnd = c.Page, c.PageEnd
 		}
-		name := title(m.Path, loc.Heading)
+		name := title(m.Path, loc)
 		if d, ok := described[m.Path]; ok {
 			name = headed(d.Title, loc.Heading)
 			loc.Entity, loc.RecordID, loc.Link = d.Entity, d.RecordID, linkAt(d.Link, m.Text)
@@ -264,16 +265,22 @@ func (s source) segments(matches []indexservice.Match, described map[string]Desc
 }
 
 // title is the file's folders and name without its extension, then its
-// heading: "veritas/notes › Install".
-func title(path, heading string) string {
+// heading: "veritas/notes › Install". A PDF or Word file keeps its extension,
+// as people know it, and a PDF is cited by its page: "legal/Lease.pdf, page 14".
+func title(path string, loc retrieval.Location) string {
 	dir, base := "", path
 	if i := strings.LastIndex(path, "/"); i >= 0 {
 		dir, base = path[:i+1], path[i+1:]
 	}
-	if name, _, ok := kbservice.SplitFile(base); ok {
-		base = name
+	if span := loc.PageSpan(); span != "" {
+		return path + ", " + span
 	}
-	return headed(dir+base, heading)
+	if name, typ, ok := kbservice.SplitFile(base); ok {
+		if t, _ := volumeservice.FileTypeOf(typ); !t.Upload {
+			base = name
+		}
+	}
+	return headed(dir+base, loc.Heading)
 }
 
 // headed is a file's name, then the heading a passage is under.

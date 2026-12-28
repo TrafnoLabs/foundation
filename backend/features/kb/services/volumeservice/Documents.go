@@ -16,14 +16,17 @@ const MaxDocumentBytes = 5 << 20
 
 // IsText reports whether a file type is text the index, retrieval and
 // kb.read take: markdown as it is, a document and a workbook through
-// their derived Markdown (TextOf).
+// their derived Markdown, a PDF and a Word file through the text kept beside
+// them (TextOf).
 func IsText(fileType string) bool {
-	return fileType == "markdown" || fileType == "document" || fileType == "sheet"
+	_, ok := FileTypeOf(fileType)
+	return ok
 }
 
-// TextOf is the Markdown of a file's content: a markdown file's own text,
+// TextOf is the Markdown of what ReadSource gives for a file: a markdown file's own text,
 // a document's derived Markdown (prosemirror.Markdown), whose lines are
-// what citations of a document name, and a workbook's rows as tables.
+// what citations of a document name, a workbook's rows as tables, and what a
+// PDF or Word file was read to say.
 func TextOf(fileType string, content []byte) (string, error) {
 	switch fileType {
 	case "markdown":
@@ -44,6 +47,9 @@ func TextOf(fileType string, content []byte) (string, error) {
 		}
 		text, _ := book.Markdown()
 		return text, nil
+	case "pdf", "word":
+		kept, err := keptText(content)
+		return kept.Text, err
 	}
 	return "", fmt.Errorf("volumeservice: %q files have no text", fileType)
 }

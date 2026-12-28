@@ -112,6 +112,22 @@ type Outcome struct {
 	Steps    int                 // model calls made
 }
 
+type grantedKey struct{}
+
+// WithGranted lets the runs a tool starts on ctx call the named tools
+// without asking (forge 67e): what the person agreed to by approving the
+// tool itself, which says it makes those calls. Each still checks the
+// principal's rights, and a plan still holds them. Only a tool's own code
+// gives it, never a graph.
+func WithGranted(ctx context.Context, tools ...string) context.Context {
+	return context.WithValue(ctx, grantedKey{}, tools)
+}
+
+func grantedFrom(ctx context.Context) []string {
+	granted, _ := ctx.Value(grantedKey{}).([]string)
+	return granted
+}
+
 // Run calls the model, runs the tools it asks for, and calls it again with
 // their results, until it answers without calls. After Settings.MaxSteps
 // steps with calls it must answer.
@@ -120,6 +136,12 @@ func (l Loop) Run(args RunArgs) Outcome {
 	offer := offer(args.Tools)
 	if args.Allowed == nil {
 		args.Allowed = map[string]bool{}
+	}
+	if granted := grantedFrom(ctx); len(granted) > 0 {
+		args.Allowed = maps.Clone(args.Allowed) // a run's leave is not the conversation's
+		for _, id := range granted {
+			args.Allowed[id] = true
+		}
 	}
 	maxSteps := args.Settings.MaxSteps
 	if maxSteps <= 0 {
@@ -397,7 +419,7 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 	defer cancel()
 	// What a tool read is held by the run only once it is given to the
 	// model: what is closed to AI never is (forge 81c-1), and the run goes on
-	held, read := dataclass.With(ctx)
+	held, read := dataclass.With(dataclass.Around(ctx, dataclass.Held(ctx)))
 	sa := args.ServiceArgs
 	sa.Ctx = held
 	sa.Meta.Feature = "tool." + tool.ID
@@ -512,6 +534,9 @@ func withPassages(content map[string]any, segments []retrieval.Scored) map[strin
 		if s.Location.StartLine > 0 {
 			p["lines"] = fmt.Sprintf("%d-%d", s.Location.StartLine, s.Location.EndLine)
 			p["startLine"], p["endLine"] = s.Location.StartLine, s.Location.EndLine
+		}
+		if s.Location.Page > 0 { // of a PDF (forge 84b-3)
+			p["page"], p["pageEnd"] = s.Location.Page, s.Location.PageEnd
 		}
 		if s.Location.EntryID != 0 {
 			p["entryId"] = strconv.FormatUint(s.Location.EntryID, 10)

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -327,11 +328,15 @@ func File(ctx context.Context, d Deps, p features.Principal, space, volume, file
 		out.Refused = "there is no such file"
 		return out
 	}
-	if st.Size() > MaxFileBytes {
+	content, err := volumeservice.ReadSource(at) // what a PDF or Word file was read to say (forge 84b-3)
+	if unread := (*volumeservice.NotRead)(nil); errors.As(err, &unread) {
+		out.Name, out.Type, out.Refused = base, t, unread.Error()
+		return out
+	}
+	if len(content) > MaxFileBytes {
 		out.Refused = "the file is too large to show"
 		return out
 	}
-	content, err := os.ReadFile(at)
 	if err != nil {
 		out.Refused = "there is no such file"
 		return out

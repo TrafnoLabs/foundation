@@ -13,8 +13,10 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	"github.com/SgtFlame/foundation/backend/features/text/receipt"
+	"github.com/SgtFlame/foundation/backend/features/text/xlsx"
 	"github.com/SgtFlame/foundation/backend/features/web/read"
 )
 
@@ -65,6 +67,11 @@ func main() {
 		epub.ServeChild()
 		return
 	}
+	// A child started to read one PDF, or draw a page of it (forge 84b-1)
+	if pdfread.ChildRequested() {
+		pdfread.ServeChild()
+		return
+	}
 	// A child started to open one receipt, a photo or a PDF (forge 55f-2)
 	if receipt.ChildRequested() {
 		receipt.ServeChild()
@@ -76,5 +83,10 @@ func main() {
 		return
 	}
 
+	// A child started to read or write one Excel file (forge 80a-4)
+	if xlsx.ChildRequested() {
+		xlsx.ServeChild()
+		return
+	}
 	cmd.Execute()
 }

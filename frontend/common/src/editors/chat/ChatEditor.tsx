@@ -12,6 +12,7 @@ import { defaultLevel, useLevels } from '../../components/chat/levels.ts'
 import { useChatStream, type ChatRound } from '../../components/chat/useChatStream.ts'
 import { useContextSettings } from '../../components/chat/useContextSettings.ts'
 import { log } from '../../logging/index.ts'
+import { useMayAnswerFromGoogle } from '../../retrieval/google.ts'
 import { useSetting } from '../../settings/configStore.ts'
 import { clearChatFocus, historyViewId, setChatFocus } from '../../chronicle/chatFocus.ts'
 import { useWorkspace } from '../../workspace/workspaceStore.ts'
@@ -83,10 +84,12 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   const offered = useMemo(() => offeredModes(modes, editor), [modes, editor])
   const modeId = chosenModes[current.key] ?? current.conversation?.mode ?? startingMode(modes, editor)?.id
   const mode = modes.find((m) => m.id === modeId)
-  // The ⚙ shows only the context settings the mode's graph uses
+  // The ⚙ shows only the context settings the mode's graph uses, and Google
+  // answers, which replace the mode's own (forge 67d), where they may be used
+  const google = useMayAnswerFromGoogle(modeId)
   const shownSettings = useMemo(
-    () => (mode?.settings?.length ? contributions.filter((c) => mode.settings?.includes(c.id)) : contributions),
-    [contributions, mode],
+    () => contributions.filter((c) => (c.id === 'google' ? google : !mode?.settings?.length || mode.settings.includes(c.id))),
+    [contributions, mode, google],
   )
   // The conversation's settings over the defaults, for every control shown
   const settings = useMemo(
@@ -293,7 +296,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
           openWorkbenchLink(registry, href).catch((err: unknown) => log.In('chat').fromError(err).With('href', href).warn('cannot open the link'))
           return true
         }}
-        onOpenSegment={(segment) => void openSegment(registry, segment)}
+        onOpenSegment={(segment, claim) => void openSegment(registry, segment, claim)}
         tail={sendsActivity && !chat.pending ? <PendingActivity after={activityAfter} /> : undefined}
         places={places}
         empty={
@@ -341,7 +344,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
               }}
             />
             <LevelToggle levels={levels} models={models} value={level?.id} onChange={setLevelId} contextTokens={contextTokens} />
-            <ChatSettingsPopover contributions={shownSettings} values={settings} onChange={chat.setContextSetting} />
+            <ChatSettingsPopover contributions={shownSettings} values={settings} onChange={chat.setContextSetting} mode={modeId} />
             {sendsActivity && <ActivityIndicator />}
             <Tooltip title="Chat history (/history)">
               <IconButton size="small" data-guide="composer-history" aria-label="Chat history" onClick={() => openSideView(historyViewId)} sx={{ ml: 'auto !important' }}>

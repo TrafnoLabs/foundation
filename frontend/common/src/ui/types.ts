@@ -21,7 +21,8 @@ export interface UiNode {
   // A prefab instance's variant: its props are the variant's, under its own
   variant?: string
   // In a design session, the key path of the template node it was drawn
-  // from (the Prefab Editor's Canvas selects by it)
+  // from (the Prefab Editor's Canvas selects by it); while an app is
+  // inspected, its places (inspect/places.ts)
   src?: string
   // guide is the node's anchor name: it is drawn marked data-guide="ui:<guide>" (forge 170k-1)
   guide?: string
