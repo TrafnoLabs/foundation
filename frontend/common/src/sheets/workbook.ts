@@ -60,7 +60,7 @@ interface Sheet {
   cols: Y.Map<unknown>
   cells: Y.Map<unknown>
   looks: Y.Map<unknown>
-  extras: Y.Map<unknown> // linked tables and charts, by id
+  extras: Y.Map<unknown> // linked tables, charts and proposals, by id
   // the cells as the engine reads them: column, then row
   columns: Map<string, Map<string, Content>>
   layout?: Layout & { rowRanks: string[]; colRanks: string[] }
@@ -335,14 +335,16 @@ export class Workbook implements Source, Places {
     if (this.lent?.(at.sheet, at.col, at.row) !== undefined) return this.setContent(at, t.content)
     this.change(() => {
       this.setContent(at, t.content)
-      if (t.format && !this.look(at).n) this.setLook([at], { n: t.format })
-      const f = t.content
-      // a formula over dates or money is shown as they are
-      if (typeof f === 'object' && !this.look(at).n) {
-        const n = this.borrowed(at.sheet, f.f)
-        if (n) this.setLook([at], { n })
-      }
+      const n = this.formatFor(at, t)
+      if (n) this.setLook([at], { n })
     })
+  }
+
+  // How what was typed is to be shown in a cell that does not say: a formula
+  // over dates or money as they are
+  formatFor(at: CellId, t: Typed): string | undefined {
+    if (this.look(at).n) return undefined
+    return t.format ?? (typeof t.content === 'object' ? this.borrowed(at.sheet, t.content.f) : undefined)
   }
 
   private borrowed(sheet: string, f: string): string | undefined {
@@ -764,7 +766,11 @@ export class Workbook implements Source, Places {
         return [all.map((a) => a.id), gone.sort()]
       }
       const [[rows, goneRows], [cols, goneCols]] = [withGone('rows'), withGone('cols')]
-      const extras = Object.fromEntries(this.extras(info.id))
+      // a proposal for a cell that is gone goes with it
+      const extras = Object.fromEntries(this.extras(info.id).filter(([x]) => {
+        const [col, row] = x.startsWith('~') ? x.slice(1).split('.') : []
+        return col === undefined || (l.colAt.has(col) && l.rowAt.has(row))
+      }))
       return {
         id: info.id, name: info.name,
         ...(info.freezeRows || info.freezeCols ? { freeze: { rows: info.freezeRows, cols: info.freezeCols } } : {}),
@@ -815,8 +821,10 @@ export class Workbook implements Source, Places {
         for (const [row, c] of rows) if (typeof c === 'object' && here.rowAt.has(row) && c.f.includes(':')) block(c.f, sheet)
       }
       for (const [id, x] of s.extras.entries()) {
-        const { of, col, row } = (x ?? {}) as Record<string, unknown>
+        const { of, to, col, row } = (x ?? {}) as Record<string, unknown>
         if (typeof of === 'string') block(of, sheet)
+        // a formula proposed (80b-3)
+        if (to && typeof to === 'object') block(String((to as { f?: unknown }).f ?? ''), sheet)
         if (!id.endsWith('/at')) continue
         if (typeof col === 'string') used(sheet, 'cols', col)
         if (typeof row === 'string') used(sheet, 'rows', row)

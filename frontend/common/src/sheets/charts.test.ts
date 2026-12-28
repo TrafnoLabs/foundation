@@ -205,3 +205,17 @@ test('what is drawn', () => {
   assert.equal(chartNumber(0.5, '0.0%', true), '50.0%')
   assert.equal(chartNumber(1500.5, undefined), (1500.5).toLocaleString())
 })
+
+test('shares after amounts are left out, and a line of totals has room under the block', () => {
+  const c = book(year.map((r, y) => [...r, ['Change', '', '-7.1%', '12.8%'][y]]))
+  c.view = { rows: 30, width: 500, height: 720 }
+  c.select(1, 2)
+  c.insertChart()
+  assert.equal(cellsText(c.w, c.sheet, only(c)), 'A1:C4')
+  assert.ok(boxOf(c.w, c.sheet, only(c).id, c.axes()).y >= c.axes().rows.starts[5])
+  // shares alone are drawn
+  const d = book([['Month', 'Change'], ['Jan 2027', '3%'], ['Feb 2027', '4%'], ['Mar 2027', '5%']])
+  d.select(1, 2)
+  d.insertChart()
+  assert.equal(cellsText(d.w, d.sheet, only(d)), 'A1:B4')
+})

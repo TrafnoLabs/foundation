@@ -52,6 +52,9 @@ export interface CollabContent {
   // Applies a tool's suggestions (forge 35b-5: docs.suggest), all or
   // none; why not when they cannot apply
   suggest?(control: Control): string | undefined
+  // Puts in the cells a tool proposes (forge 80b-3), all or none; answers why
+  // not
+  propose?(cells: NonNullable<Control['cells']>): string | undefined
   // Puts an earlier document in place of the shared one as one change
   // (forge 35b-4: restoring a version); why not when it cannot
   restore?(doc: Record<string, unknown>): string | undefined
@@ -202,6 +205,12 @@ export class CollabSession {
       const failed = this.content.suggest ? this.content.suggest(control) : 'this document does not take suggestions'
       this.provider?.sendControl({ op: 'edited', id: control.id, code: failed ? 409 : 200, message: failed })
       if (!failed) logger.With('fileId', this.fileId).info('applied %d suggestions from a tool', control.suggestions.length)
+      return
+    }
+    if (control.cells) {
+      const failed = this.content.propose ? this.content.propose(control.cells) : 'this document takes no proposed cells'
+      this.provider?.sendControl({ op: 'edited', id: control.id, code: failed ? 409 : 200, message: failed })
+      if (!failed) logger.With('fileId', this.fileId).info('put in cells a tool proposes')
       return
     }
     if (!this.content.edits) {
