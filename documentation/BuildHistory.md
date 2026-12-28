@@ -3057,3 +3057,11 @@ Sharing a thing of an app by email with somebody outside the tenant (2026-12-28;
 ### Forge 97c-3 (landing from two processes)
 
 `apps/changes` lands one change sent from two processes at once: the one that finds its branch closed or gone looks again and finds the change in, instead of failing (`Apps.md` › *Changed in forge 97c-3*). `TestLandAtOnce` now runs two processes over one JetStream (`process(t, srv)` in `apps/installs`' tests).
+
+### Forge 97d-1 (an update taken change by change)
+
+`apps/updates` takes a package without the places a tenant leaves (`Without`, `Choice`), says what must be left with them (`along`), shows the result on an `update-…` branch (`Stage`) and takes an update back (`Back`); `apps/diff/Some.go` names places and applies some of them; the nodes *Review update* and *Take update* in `apps/updates/nodes` (`Apps.md` › *Built in forge 97d-1*). Later parts: whatever takes an update asks `updates.Take` with a `Choice`, and a place is always written as `diff.Places` writes it.
+
+### Forge 97d-2 (building again over an update)
+
+*Review update* makes a branch to work on over an update nobody took yet (`work`), and `forge.example` tries what a sentence says on a branch's drafts with no model (`Apps.md` › *Built in forge 97d-2*). Part 97e-1 made every three-way merge keep the order and place of what one side moved or added (`diff.Merge3`, `TestMergeOrder`; *Changed in forge 97e-1*).
