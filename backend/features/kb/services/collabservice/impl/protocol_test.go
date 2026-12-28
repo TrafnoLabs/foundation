@@ -144,12 +144,14 @@ func TestRoomSeedRelaySaveHandover(t *testing.T) {
 
 	// The first client is the writer and seeds the document
 	a := connect()
-	a.in <- syncMessage(syncStep1, emptyStateVector)
-	a.expectSync(t, "step 2 for a", syncStep2, emptyUpdate)
-	a.expectSync(t, "step 1 for a", syncStep1, emptyStateVector)
+	// Its role is sent as it joins, before it asks for anything: a role and an
+	// answer that wait together may be written in either order
 	a.expectControl(t, "writer role with seed", func(c control) bool {
 		return c.Op == "role" && c.Writer && c.Seed != nil && *c.Seed == "hello"
 	})
+	a.in <- syncMessage(syncStep1, emptyStateVector)
+	a.expectSync(t, "step 2 for a", syncStep2, emptyUpdate)
+	a.expectSync(t, "step 1 for a", syncStep1, emptyStateVector)
 	a.in <- syncMessage(syncUpdate, []byte{1, 2, 3})
 	a.in <- controlMessage(control{Op: "seeded"})
 	a.expectControl(t, "ready", func(c control) bool { return c.Op == "ready" })
