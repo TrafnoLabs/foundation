@@ -729,6 +729,7 @@ var Services = []services.Spec{
 			{Name: "AddFile"},
 			{Name: "RenameFile"},
 			{Name: "DeleteFile"},
+			{Name: "ReadAgain"},
 			{Name: "ReadFile", Local: true},
 			{Name: "FileSpace"},
 		},

@@ -6,6 +6,7 @@ package retrieval
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -98,14 +99,30 @@ type Location struct {
 	StartLine int    `json:"startLine,omitempty"`
 	EndLine   int    `json:"endLine,omitempty"`
 	Heading   string `json:"heading,omitempty"`
-	Entity    string `json:"entity,omitempty"` // a record: its entity type and id
-	RecordID  string `json:"recordId,omitempty"`
+	// Page and PageEnd are the pages of a PDF the passage is on, from 1
+	// (forge 84b-3); 0 for a file without pages.
+	Page     int    `json:"page,omitempty"`
+	PageEnd  int    `json:"pageEnd,omitempty"`
+	Entity   string `json:"entity,omitempty"` // a record: its entity type and id
+	RecordID string `json:"recordId,omitempty"`
 	// Board and Version are a Blackboards section's board and version
 	// (forge 18f), and Link the workbench: link a citation opens, at the
 	// section, for a source whose content no other field locates.
 	Board   string `json:"board,omitempty"`
 	Version string `json:"version,omitempty"`
 	Link    string `json:"link,omitempty"`
+}
+
+// PageSpan is how a citation names a passage's pages: "page 14" or "pages
+// 14 to 15"; "" without pages.
+func (l Location) PageSpan() string {
+	switch {
+	case l.Page == 0:
+		return ""
+	case l.PageEnd > l.Page:
+		return fmt.Sprintf("pages %d to %d", l.Page, l.PageEnd)
+	}
+	return fmt.Sprintf("page %d", l.Page)
 }
 
 // Scored is a segment as retrieval selected it, with every number that

@@ -372,6 +372,9 @@ func (s *service) RenameFile(args volumeservice.RenameFileArgs) volumeservice.Re
 		if err != nil {
 			return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 		}
+		if err := volumeservice.MoveKept(from, to); err != nil {
+			log.Info(sa.Context(), "what was read of a renamed file could not be moved, so it is read again: %v", err)
+		}
 		s.publish(volumeservice.FileEvent{Op: volumeservice.FileMoved, File: to, From: from, By: by(sa)})
 	}
 	entry, err := volumeservice.Entry(to)
@@ -391,8 +394,26 @@ func (s *service) DeleteFile(args volumeservice.DeleteFileArgs) volumeservice.De
 	if err := os.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return volumeservice.DeleteFileResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	// Beside it too, so that its folder is empty when it was the last
+	if err := errors.Join(volumeservice.DropKept(file), volumeservice.DropIndexed(file)); err != nil {
+		log.Info(sa.Context(), "what was read of a deleted file could not be removed, and goes when the server next starts: %v", err)
+	}
 	s.publish(volumeservice.FileEvent{Op: volumeservice.FileDeleted, File: file, By: by(sa)})
 	return volumeservice.DeleteFileResponse{Common: features.OK()}
+}
+
+// ReadAgain forgets how reading a file went, so that it is read again.
+func (s *service) ReadAgain(args volumeservice.ReadAgainArgs) volumeservice.ReadAgainResponse {
+	sa := args.ServiceArgs
+	file, failed := s.added(sa, args.Path, args.Type, "write")
+	if failed != nil {
+		return volumeservice.ReadAgainResponse{Common: *failed}
+	}
+	if err := volumeservice.DropState(file); err != nil {
+		return volumeservice.ReadAgainResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	s.publish(volumeservice.FileEvent{Op: volumeservice.FileAgain, File: file, By: by(sa)})
+	return volumeservice.ReadAgainResponse{Common: features.OK()}
 }
 
 // ReadFile opens a file, a global managed Volume's from any tenant.

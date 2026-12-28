@@ -54,7 +54,16 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 		return 0, 0, args.Fail(http.StatusServiceUnavailable, errNotConfigured())
 	}
 	ctx := args.Context()
-	content, err := os.ReadFile(file)
+	// A PDF's and Word file's content is what they were read to say (forge 84b-3)
+	content, err := volumeservice.ReadSource(file)
+	if unread := (*volumeservice.NotRead)(nil); errors.As(err, &unread) {
+		// Not read yet, or with no text to find: what it said before is gone,
+		// and FileRead says when there is something new
+		if err := s.removeFile(ctx, file); err != nil {
+			return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+		}
+		return 0, 0, nil
+	}
 	if errors.Is(err, fs.ErrNotExist) {
 		if err := s.removeFile(ctx, file); err != nil {
 			return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
@@ -99,11 +108,19 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 	}
 
 	rel := s.rel(file)
-	cut := s.chunker.split(text)
+	cut := s.chunker.split(text, volumeservice.PagesOf(fileType(file), content))
 	vectors := map[string][]float32{}
 	if sameModel && !fresh && !closed {
 		if vectors, err = store.Vectors(ctx, rel); err != nil {
 			return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+		}
+	}
+	if from := s.movedFrom(file); from != "" && !fresh && !closed && metaErr != nil {
+		// The same text under another name keeps its vectors
+		if old, err := indexservice.ReadMeta(from); err == nil && old.Current() && old.Model == desc.Model && old.Dimensions == desc.Dimensions {
+			if vectors, err = store.Vectors(ctx, s.rel(from)); err != nil {
+				return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+			}
 		}
 	}
 	keywordOnly := closed
@@ -165,7 +182,7 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 		rows[i] = indexservice.Chunk{VolumeID: volumeID, Path: rel, Ordinal: i, Hash: c.Hash, Text: c.Text, Vector: vectors[c.Hash]}
 		metaChunks[i] = indexservice.MetaChunk{
 			Hash: c.Hash, Start: c.Start, End: c.End, StartLine: c.StartLine, EndLine: c.EndLine,
-			Heading: c.Heading, Head: c.Head, Tail: c.Tail,
+			Heading: c.Heading, Head: c.Head, Tail: c.Tail, Page: c.Page, PageEnd: c.PageEnd,
 		}
 	}
 	if err := store.Replace(ctx, rel, rows); err != nil {

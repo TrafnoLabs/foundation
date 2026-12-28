@@ -25,7 +25,7 @@ var EveryFolder = 2 * time.Second
 func ContributeFolder(reg *extensions.Registry, root func() string) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "kb.folder", Source: "kb"}, Title: "Changes of a folder",
-		Description: "Tells when a folder of the knowledge base changes: {state}, a text that is another one whenever a folder or file in it is added, renamed, removed or written; empty for a folder the person may not read or that is gone. List the folder again when it changes.",
+		Description: "Tells when a folder of the knowledge base changes: {state}, a text that is another one whenever a folder or file in it is added, renamed, removed, written or read; empty for a folder the person may not read or that is gone. List the folder again when it changes.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"array","items":{"type":"string"},"description":"The folders from the knowledge base root down to this one, such as [\"handbook\",\"contracts\"]; empty for the root."}},"required":["path"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"path":["handbook"]}`)},
 		Run: func(f live.Feed) error {
@@ -74,8 +74,8 @@ func folderState(args features.ServiceArgs, base string, folders []string) strin
 	}
 	sum := sha256.New()
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") && e.Name() != volumeservice.MarkerFile {
-			continue // sidecars and files on their way
+		if strings.HasPrefix(e.Name(), ".") && e.Name() != volumeservice.MarkerFile && !volumeservice.IsState(e.Name()) {
+			continue // sidecars and files on their way, but not how reading a file stands
 		}
 		if e.IsDir() {
 			fmt.Fprintf(sum, "%s/%t\n", e.Name(), volumeservice.IsVolume(dir+"/"+e.Name()))

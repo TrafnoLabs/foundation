@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -29,6 +31,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -122,7 +126,31 @@ const nosy = `{"id":"nosy","name":"Nosy","kind":"mode","spec":{"settings":["work
 // and its bible.
 type told struct {
 	book, scene, entry, edition string
+	pdf                         string // its path in the knowledge base
 	words                       []string
+}
+
+// pdfIn puts a PDF that says text in a Volume, as read, and gives its path.
+func (s *stack) pdfIn(volume uint64, name, text string) string {
+	s.t.Helper()
+	root := kbservice.TenantRoot(s.root, features.LocalTenantID)
+	var rel string
+	_ = filepath.WalkDir(root, func(at string, e fs.DirEntry, _ error) error {
+		if m, err := volumeservice.ReadMarker(at); err == nil && m.ID == volume {
+			rel, _ = filepath.Rel(root, at)
+		}
+		return nil
+	})
+	file := filepath.Join(root, rel, name+".pdf")
+	if err := os.WriteFile(file, []byte("%PDF-1.7 "+name), 0o644); err != nil || rel == "" {
+		s.t.Fatal(rel, err)
+	}
+	sum, _ := volumeservice.HashFile(file)
+	st, _ := os.Stat(file)
+	if err := volumeservice.Keep(file, volumeservice.KeptState{Hash: sum, Size: st.Size(), Modified: st.ModTime(), State: volumeservice.Ready}, &volumeservice.KeptText{Pages: []int{1}, Text: text + "\n"}, nil); err != nil {
+		s.t.Fatal(err)
+	}
+	return filepath.ToSlash(filepath.Join(rel, name+".pdf"))
 }
 
 // Not one word of a book that is off reaches a model, whatever asks (forge
@@ -176,6 +204,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		s.do("manuscript.matter.add", strconv.FormatUint(features.NewTSID(), 10), map[string]any{"edition": b.edition, "side": "front", "title": "To " + who})
 		n, _ := strconv.ParseUint(str(s.record("docsPage", b.book)["volume"]), 10, 64)
 		found.Library.Add(n, "Books/"+title+"/pages/"+b.scene+".doc", text)
+		// A PDF somebody put in the book's Volume, read (forge 84b-3)
+		b.pdf = s.pdfIn(n, title+" notes", text)
+		found.Library.Add(n, b.pdf, text)
 		return b
 	}
 	open := write("advise", "Lampwright", "Tallowmere", "Quenby lit every lamp by the harbour wall.", "Osterley")
@@ -191,6 +222,7 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		add("story_search", map[string]any{"query": "harbour lamp", "at": b.scene})
 		add("story_entry", map[string]any{"name": b.words[2], "at": b.scene})
 		add("kb_search", map[string]any{"query": "harbour lamp"})
+		add("kb_read", map[string]any{"path": b.pdf})
 		add("records_get", map[string]any{"entity": "docsPage", "id": b.scene})
 		add("records_query", map[string]any{"entity": "docsPage", "where": map[string]any{"_id": b.scene}})
 		add("records_query", map[string]any{"entity": "msEdition", "where": map[string]any{"_id": b.edition}})
@@ -322,6 +354,11 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		}
 		heard, _ := ear.take()
 		return heard
+	}
+	// A book is turned off alone only in a Volume that holds nothing else
+	pdf := filepath.Join(kbservice.TenantRoot(s.root, features.LocalTenantID), filepath.FromSlash(open.pdf))
+	if err := errors.Join(os.Remove(pdf), volumeservice.DropKept(pdf)); err != nil {
+		t.Fatal(err)
 	}
 	say(open, "Who is Quenby to the harbour?")
 	if out := s.call("fn-manuscript-setAi", cognition.Values{"page": open.book, "ai": "off"}); str(out["error"]) != "" {
