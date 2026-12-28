@@ -3073,3 +3073,6 @@ Built 2026-12-28 (`Apps.md` › *Built in forge 88j-5*). `authz.Action.Seat` and
 ### Forge part 88m: Subscribers and discounts
 
 Built 2026-12-28 (`Apps.md` › *Built in forge 88m*, `Billing.md` › *Built in forge 88m-2*, `Payments.md` › *Changed in forge 88m-2*). `impl/Manage.go` in `appcatalogservice`, `selling.Shop` and `selling.Run`, `billingDiscount`, `coupon.create`, and *Subscribers* and *Subscription* in Administration › Tenants. Later parts: change a subscription only in Stripe, through `billing.changeSubscription`, and wait for its event; what else a root tenant does in the seller's Billing goes through `selling.Run`, as its Billing.
+
+### Forge 97g-1
+What the first run of forge's iteration 97 with a real model showed (2026-12-28): merges that follow moves, clashes that name every change bound up with them (`Apps.md`), names for the fields a view shows (`titles`, `Records.md`), the default level for *Ask model* and one tool by its name (`Tools.md`). An extension point is now sorted when something is registered.
