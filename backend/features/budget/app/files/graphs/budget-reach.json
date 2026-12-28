@@ -1,0 +1,273 @@
+{
+  "id": "budget-reach",
+  "name": "Bring a budget's readers in step",
+  "description": "For a budget that was shared, deleted or opened to AI (forge 83a-1): what is in it follows, some at a time until nothing is left. It is given the budget's id and reads nothing of it.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The budget"
+          }
+        ]
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "loop",
+      "type": "flow.loop",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "max": 100
+      }
+    },
+    {
+      "id": "apply",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "command": "budget.reach.apply"
+      }
+    },
+    {
+      "id": "isDone",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(m ?? \"\") contains \"nothing is left\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "not",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "stop",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "more",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "begin",
+        "pin": "then"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "loop",
+        "pin": "body"
+      },
+      "to": {
+        "node": "apply",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "apply",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "message"
+      },
+      "to": {
+        "node": "isDone",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "isDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "true"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "not",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "apply",
+        "pin": "message"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    }
+  ]
+}

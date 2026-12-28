@@ -1,0 +1,153 @@
+{
+  "id": "qry-budget-plans",
+  "name": "plans",
+  "description": "The caller's budgets and those shared with them, by name (forge 83a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "query": "plans",
+    "title": "Budgets",
+    "description": "The caller's budgets and those shared with them, by name: {plans: [{id, name, currency, zone, mine, changes (may change it), shared, ai (whether AI may read it)}], deleted: [{id, name, at}] (their own, kept 30 days)}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"audience\", op: \"contains\", value: me}}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = sortBy(l ?? [], lower(string(#.name))); {plans: map(filter(ps, #.trashedAt == nil), ({id: string(#._id), name: #.name, currency: #.currency, zone: #.zone, mine: string(#.owner) == me, changes: me in (#.changers ?? []), shared: len(#.audience ?? []) \u003e 1, ai: #.closedToAi == false})), deleted: map(filter(ps, #.trashedAt != nil \u0026\u0026 string(#.owner) == me), ({id: string(#._id), name: #.name, at: #.trashedAt}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

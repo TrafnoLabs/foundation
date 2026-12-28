@@ -1,0 +1,236 @@
+{
+  "id": "budget",
+  "name": "Budget",
+  "icon": "savings",
+  "description": "A budget of one's own (forge 83): what each paycheck will be from an hourly rate and the days off, what goes out and when, and what is left on every day ahead. Nobody but its owner reads it, an administrator included, unless it is shared with them, and AI reads it only when its owner says so.",
+  "entities": [
+    "budgetPlan",
+    "budgetIncome",
+    "budgetDayOff",
+    "budgetPaycheck",
+    "budgetLine",
+    "budgetMonth",
+    "budgetCategory"
+  ],
+  "commands": [
+    {
+      "type": "plan.set",
+      "graph": "cmd-budget-plan-set",
+      "action": "entity:budgetPlan.update",
+      "title": "Make or change a budget",
+      "description": "Makes a budget of the sender's own (forge 83a-1), or changes its name, currency, time zone or what is in the account and since when. A new one is read by nobody else, is closed to AI and has a few categories to begin with. Those it is shared with to change may change it too; only its owner says whether AI may read it."
+    },
+    {
+      "type": "plan.share",
+      "graph": "cmd-budget-plan-share",
+      "action": "entity:budgetPlan.update",
+      "title": "Share a budget",
+      "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it (forge 83a-1). Only its owner may."
+    },
+    {
+      "type": "plan.delete",
+      "graph": "cmd-budget-plan-delete",
+      "action": "entity:budgetPlan.update",
+      "title": "Delete a budget",
+      "description": "Deletes one of the sender's budgets with all that is in it (forge 83a-1). Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was."
+    },
+    {
+      "type": "plan.restore",
+      "graph": "cmd-budget-plan-restore",
+      "action": "entity:budgetPlan.update",
+      "title": "Bring a budget back",
+      "description": "Brings back a budget its owner deleted (forge 83a-1), shared as it was."
+    },
+    {
+      "type": "income.set",
+      "graph": "cmd-budget-income-set",
+      "action": "entity:budgetIncome.update",
+      "title": "Add or change income",
+      "description": "Adds a source of money coming in to a budget (forge 83a-1), or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows."
+    },
+    {
+      "type": "line.set",
+      "graph": "cmd-budget-line-set",
+      "action": "entity:budgetLine.update",
+      "title": "Add or change a line",
+      "description": "Adds money that goes out or is put aside to a budget (forge 83a-1), after its other lines, or changes one: a bill on its day, spending spread over the days, or saving. Months typed over stay as they are."
+    },
+    {
+      "type": "category.set",
+      "graph": "cmd-budget-category-set",
+      "action": "entity:budgetCategory.update",
+      "title": "Add or change a category",
+      "description": "Adds a category to a budget (forge 83a-1), after its others, or changes its name or colour."
+    },
+    {
+      "type": "line.move",
+      "graph": "cmd-budget-line-move",
+      "action": "entity:budgetLine.update",
+      "title": "Arrange lines",
+      "description": "Moves a line among the others of its budget (forge 83a-1)."
+    },
+    {
+      "type": "category.move",
+      "graph": "cmd-budget-category-move",
+      "action": "entity:budgetCategory.update",
+      "title": "Arrange categories",
+      "description": "Moves a category among the others of its budget (forge 83a-1)."
+    },
+    {
+      "type": "income.remove",
+      "graph": "cmd-budget-income-remove",
+      "action": "entity:budgetIncome.delete",
+      "title": "Remove an income",
+      "description": "Removes an income from its budget (forge 83a-1), with the paychecks of it that were typed over."
+    },
+    {
+      "type": "line.remove",
+      "graph": "cmd-budget-line-remove",
+      "action": "entity:budgetLine.delete",
+      "title": "Remove a line",
+      "description": "Removes a line from its budget (forge 83a-1), with the months of it that were typed over."
+    },
+    {
+      "type": "category.remove",
+      "graph": "cmd-budget-category-remove",
+      "action": "entity:budgetCategory.delete",
+      "title": "Remove a category",
+      "description": "Removes a category from its budget (forge 83a-1). Its lines stay, in none."
+    },
+    {
+      "type": "dayOff.set",
+      "graph": "cmd-budget-dayOff-set",
+      "action": "entity:budgetDayOff.update",
+      "title": "Take days off",
+      "description": "Takes one or more days off in a budget (forge 83a-1), whole or in part, paid or not; a day taken already is replaced. The paychecks they fall in follow, unless somebody typed them over."
+    },
+    {
+      "type": "dayOff.remove",
+      "graph": "cmd-budget-dayOff-remove",
+      "action": "entity:budgetDayOff.update",
+      "title": "Work days after all",
+      "description": "Takes back days off in a budget (forge 83a-1): they are worked as usual."
+    },
+    {
+      "type": "month.set",
+      "graph": "cmd-budget-month-set",
+      "action": "entity:budgetMonth.update",
+      "title": "Change a line's months",
+      "description": "Types over what a line of a budget is in one month, or several at once (forge 83a-1), or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked."
+    },
+    {
+      "type": "paycheck.set",
+      "graph": "cmd-budget-paycheck-set",
+      "action": "entity:budgetPaycheck.update",
+      "title": "Type over a paycheck",
+      "description": "Types over one paycheck of a budget (forge 83a-1): its hours, or what arrives; with neither, what is worked out counts again. The others are not touched."
+    },
+    {
+      "type": "reach.apply",
+      "graph": "cmd-budget-reach-apply",
+      "action": "entity:budgetPlan.update",
+      "title": "Say who reads what is in a budget",
+      "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time."
+    }
+  ],
+  "queries": [
+    {
+      "name": "plans",
+      "graph": "qry-budget-plans",
+      "description": "The caller's budgets and those shared with them, by name: {plans: [{id, name, currency, zone, mine, changes (may change it), shared, ai (whether AI may read it)}], deleted: [{id, name, at}] (their own, kept 30 days)}."
+    },
+    {
+      "name": "plan",
+      "graph": "qry-budget-plan",
+      "description": "One budget and all that is in it: {plan: {id, name, currency, zone, opening, openingDay, owner, mine, changes, readers, editors, ai}, categories, lines (in order), incomes, daysOff, paychecks (those typed over), months (those typed over)}, or null when there is none the caller may read."
+    },
+    {
+      "name": "forecast",
+      "graph": "qry-budget-forecast",
+      "description": "A budget played forward: {id, name, currency, changes, today, problem (what is wrong with it, else empty), forecast: {from, to, days: [{day, balance, change}], months: [{month, in, out, saved, left, closing, low, incomes, lines}], paydays: [{id, name, day, hours, amount, usual, changed, working}], moves, low: {day, balance, because, below}, daysOff: [{day, name, cost}], offCost, in, out, saved, closing}}, or null when there is none the caller may read; params {plan, from? (the first of this month), to? (a year of it)}, at most three years."
+    }
+  ],
+  "roles": [
+    {
+      "id": "editor",
+      "title": "Budget user",
+      "installer": true,
+      "description": "Keeps budgets of their own, and sees those shared with them. It opens nobody's budget",
+      "actions": [
+        "entity:budgetPlan.*",
+        "entity:budgetIncome.*",
+        "entity:budgetDayOff.*",
+        "entity:budgetPaycheck.*",
+        "entity:budgetLine.*",
+        "entity:budgetMonth.*",
+        "entity:budgetCategory.*"
+      ]
+    },
+    {
+      "id": "budgeter",
+      "title": "Budgeter",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: keeps budgets of their own, and sees those shared with them",
+      "actions": [
+        "entity:budgetPlan.*",
+        "entity:budgetIncome.*",
+        "entity:budgetDayOff.*",
+        "entity:budgetPaycheck.*",
+        "entity:budgetLine.*",
+        "entity:budgetMonth.*",
+        "entity:budgetCategory.*"
+      ]
+    },
+    {
+      "id": "keeper",
+      "title": "Budget keeper",
+      "byApp": true,
+      "description": "Held by the app itself (not given to people): keeps who may read what is in a budget in step with whom it is shared with, and removes what was deleted 30 days ago",
+      "actions": [
+        "entity:budgetPlan.*",
+        "entity:budgetIncome.*",
+        "entity:budgetDayOff.*",
+        "entity:budgetPaycheck.*",
+        "entity:budgetLine.*",
+        "entity:budgetMonth.*",
+        "entity:budgetCategory.*"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "forecast",
+      "graph": "fn-budget-forecast",
+      "title": "Look ahead in a budget",
+      "effect": "read",
+      "description": "Plays the person's own budget forward: what each paycheck will be and why, what each month brings in, sends out and leaves, and the lowest the account gets. For \"what will my next paycheck be\", \"can I afford this in March\", \"what does taking Friday off cost me\". Works only on a budget its owner opened to AI. Use its figures as they are, never your own sums."
+    },
+    {
+      "name": "addDayOff",
+      "graph": "fn-budget-addDayOff",
+      "title": "Take a day off in a budget",
+      "effect": "write",
+      "description": "Takes a day, or several in a row, off in the person's own budget, and says what it costs. Only when they said they will not work then. Works only on a budget its owner opened to AI."
+    }
+  ],
+  "triggers": [
+    {
+      "id": "onReach",
+      "title": "Who reads a budget changed",
+      "description": "Lets what is in a budget follow when it was shared, deleted or opened to AI.",
+      "graph": "budget-onReach"
+    },
+    {
+      "id": "onNight",
+      "title": "What was deleted 30 days ago",
+      "description": "Removes for good, every night, the budgets deleted more than 30 days ago.",
+      "graph": "budget-onNight"
+    }
+  ],
+  "requires": {
+    "primitives": [
+      "mui",
+      "record"
+    ]
+  }
+}
