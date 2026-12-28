@@ -191,6 +191,9 @@ func (c *decision) updateInverse(u Update) map[string]any {
 		inv["key"] = n.Key
 	}
 	inv["path"] = path
+	if u.Type != "" {
+		inv["type"] = n.Type
+	}
 	if len(u.Props) > 0 {
 		props := map[string]any{}
 		for k := range u.Props {

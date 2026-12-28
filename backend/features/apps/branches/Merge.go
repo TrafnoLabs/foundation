@@ -306,6 +306,13 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 			if bState, err = r.state(ctx, tenant, base, ref.Type, ref.ID); err != nil {
 				return err
 			}
+			if m.Vendor {
+				if of, err := r.copyBase(ctx, tenant, ref.Type, tState); err != nil {
+					return err
+				} else if of != nil {
+					bState = of
+				}
+			}
 		}
 		part, err := mergePart(ref.Type, ref.ID, bState, tState, sState, both, keep[k])
 		if err != nil {

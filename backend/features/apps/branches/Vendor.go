@@ -360,6 +360,16 @@ func AppOf(ctx context.Context, p Projections, tenant uint64, app string) (App, 
 	if out.Taken, err = r.takenOf(ctx, tenant, app, out.Now); err != nil {
 		return out, err
 	}
+	for _, d := range out.Now {
+		base, err := r.copyBase(ctx, tenant, d.Type, d.Value)
+		if err != nil {
+			return out, err
+		}
+		if base != nil { // of no commit, so no reference to one
+			out.Taken.Parts[d.Key()] = Draft{PartRef: PartRef{Type: d.Type, ID: d.ID}, Value: base}
+			out.Taken.Unknown = slices.DeleteFunc(out.Taken.Unknown, func(k string) bool { return k == d.Key() })
+		}
+	}
 	now := map[string]json.RawMessage{}
 	keys := map[string]PartRef{}
 	for _, d := range out.Now {
@@ -382,7 +392,9 @@ func AppOf(ctx context.Context, p Projections, tenant uint64, app string) (App, 
 func (a App) BaseRefs() []PartRef {
 	out := []PartRef{}
 	for _, k := range slices.Sorted(maps.Keys(a.Taken.Parts)) {
-		out = append(out, a.Taken.Parts[k].PartRef)
+		if ref := a.Taken.Parts[k].PartRef; ref.Target != "" {
+			out = append(out, ref)
+		}
 	}
 	return out
 }

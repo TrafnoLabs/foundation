@@ -88,6 +88,9 @@ func group(typ, id string, changes []diff.Change, states ...json.RawMessage) Gro
 		if c.Kind == diff.Moved && typ == "graph" {
 			continue // where a step is drawn
 		}
+		if typ == "prefab" && strings.HasPrefix(c.Path, "prefab:"+id+".from") {
+			continue // which version of a shared prefab a copy has taken
+		}
 		if len(g.Lines) == maxLines {
 			g.More++
 			continue

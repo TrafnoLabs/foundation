@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -289,8 +290,11 @@ func (r *reader) Check(ctx context.Context, tenant uint64, b live.Branch, projec
 		if owner != "" {
 			who = owner
 		}
-		return &live.Problem{Code: "not_owned", Path: "target", Message: fmt.Sprintf("%s %s is %s's, not the app %s's, so a branch of the app does not change it", t.Type, t.ID, who, b.App),
-			Fix: fmt.Sprintf("copy it into the app (create a new %s owned by app:%s from it) and change the copy", t.Type, b.App)}
+		fix := fmt.Sprintf("copy it into the app (create a new %s owned by app:%s from it) and change the copy", t.Type, b.App)
+		if t.Type == prefabs.TargetType && owner == "" {
+			fix = fmt.Sprintf("give the app a copy of its own with app.adopt {app: %q, prefab: %q, branch: %q}, which its pages there then use, and change the copy", b.App, t.ID, b.Name)
+		}
+		return &live.Problem{Code: "not_owned", Path: "target", Message: fmt.Sprintf("%s %s is %s's, not the app %s's, so a branch of the app does not change it", t.Type, t.ID, who, b.App), Fix: fix}
 	}
 	return nil
 }
