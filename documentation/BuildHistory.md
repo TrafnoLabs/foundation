@@ -2927,3 +2927,7 @@ Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Accoun
 ### Forge 82j and 099-091
 
 Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
+
+### Forge 97c-3 (replay)
+
+A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.
