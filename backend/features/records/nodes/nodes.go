@@ -55,6 +55,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeFiles(reg, deps)
 	contributeCopyFiles(reg, deps)
 	contributeZipFiles(reg, deps)
+	contributeErase(reg, deps)   // Erase deleted records (forge 83b-1)
 	contributePrepare(reg, deps) // Prepare rows (forge 40c)
 	contributeParseCSV(reg)      // Parse CSV (forge 40c), its deps from SetParse
 	contributeFormatCSV(reg)     // Format CSV (forge 45e)

@@ -1,0 +1,152 @@
+{
+  "id": "budgetTransaction",
+  "owner": "app:budget",
+  "name": "Bank line",
+  "description": "What came into or went out of an account at a connected bank (forge 83b-1): money in above zero, money out below. A pending one keeps its record when it settles. Read only by those who sign in with a second step, and changed only by the app.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "type": "text",
+      "description": "The connected bank it is from",
+      "required": true
+    },
+    {
+      "id": "outsideId",
+      "name": "The service's id",
+      "type": "text",
+      "description": "What the service that reads the bank calls it",
+      "required": true
+    },
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "text",
+      "description": "The account it is on",
+      "required": true
+    },
+    {
+      "id": "day",
+      "name": "Day",
+      "type": "date",
+      "description": "The day it counts for",
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "Money in above zero, money out below",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "text",
+      "description": "What the bank says it is"
+    },
+    {
+      "id": "merchant",
+      "name": "Merchant",
+      "type": "text",
+      "description": "Who was paid, or paid, when the service knows"
+    },
+    {
+      "id": "category",
+      "name": "Taken for",
+      "type": "text",
+      "description": "What the service takes it for"
+    },
+    {
+      "id": "pending",
+      "name": "Pending",
+      "type": "bool",
+      "description": "Not settled: its amount may change and it may go again"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    },
+    {
+      "id": "byBankOutsideId",
+      "fields": [
+        "bank",
+        "outsideId"
+      ]
+    },
+    {
+      "id": "byBankAccount",
+      "fields": [
+        "bank",
+        "account"
+      ]
+    },
+    {
+      "id": "byPlanDay",
+      "fields": [
+        "plan",
+        "day"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
+    "create": "(principal.kind == 'app' && principal.app == 'budget')",
+    "update": "(principal.kind == 'app' && principal.app == 'budget')",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget')",
+    "commands": [
+      "budget.bank.keep",
+      "budget.bank.clear",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "description"
+}

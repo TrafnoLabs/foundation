@@ -104,6 +104,30 @@ func writeBatch(ctx context.Context, nc *nats.Conn, bucket string, writes []kvWr
 	return err
 }
 
+// overPurged gives the writes of keys that were erased (EraseDeleted) the
+// revision of the mark an erased key leaves, which a new value is written
+// over: kv.Create does so for one key. It tells whether there was any.
+func overPurged(ctx context.Context, js jetstream.JetStream, bucket string, writes []kvWrite) bool {
+	stream, err := js.Stream(ctx, "KV_"+bucket)
+	if err != nil {
+		return false
+	}
+	found := false
+	for i, w := range writes {
+		if w.rev != 0 {
+			continue
+		}
+		m, err := stream.GetLastMsgForSubject(ctx, "$KV."+bucket+"."+w.key)
+		if err != nil {
+			continue
+		}
+		if op := m.Header.Get("KV-Operation"); op == "PURGE" || op == "DEL" {
+			writes[i].rev, found = m.Sequence, true
+		}
+	}
+	return found
+}
+
 type kvWrite struct {
 	key string
 	raw []byte

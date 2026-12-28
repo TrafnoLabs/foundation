@@ -1,0 +1,256 @@
+{
+  "id": "budget-onAccount",
+  "name": "A bank account was left out",
+  "description": "Erases the lines of a bank account that was left out (forge 83b-1).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetAccount",
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "isOut",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "values?.skipped == true \u0026\u0026 (old?.skipped ?? false) != true"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "bankId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.bank ?? \"none\")"
+      }
+    },
+    {
+      "id": "clearId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bankClear-\" + id + \"-\" + account + \"-\" + string(seq)"
+      }
+    },
+    {
+      "id": "clearKey",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bank-\" + id"
+      }
+    },
+    {
+      "id": "clearIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id, account: account}"
+      }
+    },
+    {
+      "id": "clear",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "budget-bankClear"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "isOut",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "isOut",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bankId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isOut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "true"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "clearId",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clearIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clearIn",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "clearIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "clearId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clearKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "key"
+      }
+    }
+  ]
+}

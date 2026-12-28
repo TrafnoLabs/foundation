@@ -114,6 +114,39 @@
       "config": {
         "command": "budget.reach.apply"
       }
+    },
+    {
+      "id": "e1",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "e2",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "e3",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
     }
   ],
   "edges": [
@@ -245,6 +278,36 @@
       "to": {
         "node": "look",
         "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "e1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e3",
+        "pin": "then"
       }
     }
   ]

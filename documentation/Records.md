@@ -726,3 +726,11 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 ## Changed in forge 099-086: web addresses
 
 A `text` field may have `format: "url"`, for the address of a web page; no other type takes a format, and changing the type drops it. The value is any text, checked no further. An older release ignores the format, so it is an attribute and not a type.
+
+## Built in forge 83b-1: erased for good
+
+A deleted record is hidden, but its events stay in the stream, so what it held could be read again. ***Erase deleted records*** (`records.eraseDeleted`, `data.EraseDeleted`) removes every event of a type's deleted records, and their keys in the projection. Delete the records first, then run it; it may run again, or in several processes at once, and a record made again under the same id since is left alone.
+
+- Only the installed app that defines the type may, and only for one that nothing else keeps a copy of: not one kept in a table (`storage: sql`), nor one with searchable fields.
+- A copy of the server's data made before still holds what was erased, until that copy is itself deleted: say so where a person asks for something to be gone.
+- What such a type's commands say must not hold what is to be erased either: give a job ids only, and keep its graphs `private`.

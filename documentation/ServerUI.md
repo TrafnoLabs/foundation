@@ -945,3 +945,8 @@ For the Budget app, and for any page like it:
 - **`mui.chart`**: `x: "day"` or `"month"` places dates in time and writes them as the reader does; `step` draws what stays the same until it changes, such as a balance; `marks` points at moments of a line; `table` offers the same figures as a table, for whoever cannot read the drawing.
 - **`mui.editableGrid`**: `fixed` rows are the page's: their cells are typed in, but none is added, removed or moved. **Rows that arrive are merged cell by cell** (`arrive` in `gridRows.ts`): a cell typed in since the last send keeps what was typed; one just sent keeps it until the page answers, for 2 seconds at most; everything else, another person's cell or row too, is taken as it comes. Before, any change by somebody else replaced the whole list and took letters with it. A new row takes the cursor at once, so nothing typed after Enter is lost.
 - **`client.zone`**, beside `client.formFactor`, is the reader's time zone (an IANA name), for a page that must know which day it is for them before anything is saved. Read it in a prefab or with `Render.Client("zone")`; it is nothing when the browser did not say.
+
+## Changed in forge 83b-1
+
+- **`mui.metric`'s `amount` format** always shows the cents: what is in an account to the cent. `money` still leaves them out of a large figure.
+- **`connection.form`'s `brief`**: a new connection asks only for what its `start` does not give, with one button that saves it and opens its sign-in; one that exists shows only its sign-in. `signedIn` carries the connection's `id`.

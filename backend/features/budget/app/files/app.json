@@ -10,7 +10,10 @@
     "budgetPaycheck",
     "budgetLine",
     "budgetMonth",
-    "budgetCategory"
+    "budgetCategory",
+    "budgetBank",
+    "budgetAccount",
+    "budgetTransaction"
   ],
   "commands": [
     {
@@ -126,6 +129,55 @@
       "description": "Types over one paycheck of a budget (forge 83a-1): its hours, or what arrives; with neither, what is worked out counts again. The others are not touched."
     },
     {
+      "type": "bank.connect",
+      "graph": "cmd-budget-bank-connect",
+      "action": "entity:budgetBank.update",
+      "title": "Connect a bank",
+      "description": "Reads a bank into one of the sender's own budgets through a connection of theirs (forge 83b-1), which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background."
+    },
+    {
+      "type": "bank.read",
+      "graph": "cmd-budget-bank-read",
+      "action": "entity:budgetBank.update",
+      "title": "Read a bank now",
+      "description": "Reads one of the sender's connected banks now instead of tomorrow (forge 83b-1), in the background."
+    },
+    {
+      "type": "bank.remove",
+      "graph": "cmd-budget-bank-remove",
+      "action": "entity:budgetBank.update",
+      "title": "Take a bank away",
+      "description": "Takes one of the sender's connected banks out of its budget (forge 83b-1): its accounts and every line it gave are erased for good, also from the history, and cannot be brought back. The budget itself stays. The connection is deleted by itself."
+    },
+    {
+      "type": "account.leaveOut",
+      "graph": "cmd-budget-account-leaveOut",
+      "action": "entity:budgetAccount.update",
+      "title": "Leave a bank account out",
+      "description": "Leaves one account of a connected bank out of the budget (forge 83b-1): its lines are erased for good and no more are kept; or takes it in again, which reads the bank from the beginning."
+    },
+    {
+      "type": "bank.keep",
+      "graph": "cmd-budget-bank-keep",
+      "action": "entity:budgetBank.update",
+      "title": "Keep what a bank gave",
+      "description": "Keeps one page of what a connected bank gave (forge 83b-1), with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice."
+    },
+    {
+      "type": "bank.note",
+      "graph": "cmd-budget-bank-note",
+      "action": "entity:budgetBank.update",
+      "title": "Note how reading a bank went",
+      "description": "Notes that a connected bank asks its owner to sign in again, or could not be read, or has to be read from the beginning (forge 83b-1). The lines kept stay. The app sends it while it reads."
+    },
+    {
+      "type": "bank.clear",
+      "graph": "cmd-budget-bank-clear",
+      "action": "entity:budgetBank.update",
+      "title": "Take away what a bank gave",
+      "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself (forge 83b-1). The app sends it, and then erases what was removed from the history."
+    },
+    {
       "type": "reach.apply",
       "graph": "cmd-budget-reach-apply",
       "action": "entity:budgetPlan.update",
@@ -148,6 +200,16 @@
       "name": "forecast",
       "graph": "qry-budget-forecast",
       "description": "A budget played forward: {id, name, currency, changes, today, problem (what is wrong with it, else empty), forecast: {from, to, days: [{day, balance, change}], months: [{month, in, out, saved, left, closing, low, incomes, lines}], paydays: [{id, name, day, hours, amount, usual, changed, working}], moves, low: {day, balance, because, below}, daysOff: [{day, name, cost}], offCost, in, out, saved, closing}}, or null when there is none the caller may read; params {plan, from? (the first of this month), to? (a year of it)}, at most three years."
+    },
+    {
+      "name": "bank",
+      "graph": "qry-budget-bank",
+      "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), askedAt, readAt, accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out)}]}]}, or null when there is no such budget."
+    },
+    {
+      "name": "bankLines",
+      "graph": "qry-budget-bankLines",
+      "description": "What came into and went out of the accounts of a budget's banks in one month, newest first: {month, lines: [{id, account, accountName, day, amount (money out is below zero), description, merchant, category (what the service takes it for), pending}], in, out, count}, or null when there is no such budget; empty for a caller who signs in without a second step. params {plan, month (this one in the budget's zone when left out), account?}."
     }
   ],
   "roles": [
@@ -163,7 +225,10 @@
         "entity:budgetPaycheck.*",
         "entity:budgetLine.*",
         "entity:budgetMonth.*",
-        "entity:budgetCategory.*"
+        "entity:budgetCategory.*",
+        "entity:budgetBank.*",
+        "entity:budgetAccount.*",
+        "entity:budgetTransaction.*"
       ]
     },
     {
@@ -178,7 +243,10 @@
         "entity:budgetPaycheck.*",
         "entity:budgetLine.*",
         "entity:budgetMonth.*",
-        "entity:budgetCategory.*"
+        "entity:budgetCategory.*",
+        "entity:budgetBank.*",
+        "entity:budgetAccount.*",
+        "entity:budgetTransaction.*"
       ]
     },
     {
@@ -193,7 +261,10 @@
         "entity:budgetPaycheck.*",
         "entity:budgetLine.*",
         "entity:budgetMonth.*",
-        "entity:budgetCategory.*"
+        "entity:budgetCategory.*",
+        "entity:budgetBank.*",
+        "entity:budgetAccount.*",
+        "entity:budgetTransaction.*"
       ]
     }
   ],
@@ -225,6 +296,24 @@
       "title": "What was deleted 30 days ago",
       "description": "Removes for good, every night, the budgets deleted more than 30 days ago.",
       "graph": "budget-onNight"
+    },
+    {
+      "id": "onMorning",
+      "title": "Read the banks",
+      "description": "Reads what is new at every connected bank, once a day.",
+      "graph": "budget-onMorning"
+    },
+    {
+      "id": "onBank",
+      "title": "A bank was connected, asked for or taken away",
+      "description": "Reads a bank when somebody asked for it, and erases what one gave when it was taken away.",
+      "graph": "budget-onBank"
+    },
+    {
+      "id": "onAccount",
+      "title": "A bank account was left out",
+      "description": "Erases the lines of a bank account that was left out.",
+      "graph": "budget-onAccount"
     }
   ],
   "requires": {

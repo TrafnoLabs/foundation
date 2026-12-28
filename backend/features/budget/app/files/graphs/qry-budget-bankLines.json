@@ -1,0 +1,368 @@
+{
+  "id": "qry-budget-bankLines",
+  "name": "bankLines",
+  "description": "What came into and went out of the accounts of a budget's banks in one month, newest first (forge 83a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "query": "bankLines",
+    "title": "Bank lines of a month",
+    "description": "What came into and went out of the accounts of a budget's banks in one month, newest first: {month, lines: [{id, account, accountName, day, amount (money out is below zero), description, merchant, category (what the service takes it for), pending}], in, out, count}, or null when there is no such budget; empty for a caller who signs in without a second step. params {plan, month (this one in the budget's zone when left out), account?}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget's id"
+        },
+        "month": {
+          "type": "string",
+          "description": "The month, such as 2027-01"
+        },
+        "account": {
+          "type": "string",
+          "description": "Only this account"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.plan ?? \"\") == \"\" ? \"none\" : string(params.plan)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "title": "Nothing of one deleted or not theirs",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "p == nil || p.trashedAt != nil ? \"none\" : string(p._id)"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "month",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.month ?? \"\") matches \"^[0-9]{4}-[0-9]{2}$\" ? string(params.month) : date(time).In(timezone(string(p?.zone ?? \"UTC\"))).Format(\"2006-01\")"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": concat([{field: \"plan\", op: \"eq\", value: id}, {field: \"day\", op: \"gte\", value: month + \"-01\"}, {field: \"day\", op: \"lte\", value: date(month + \"-01\").AddDate(0, 1, -1).Format(\"2006-01-02\")}], string(params?.account ?? \"\") == \"\" ? [] : [{field: \"account\", op: \"eq\", value: string(params.account)}])}, sort: [{field: \"day\", desc: true}], limit: 1000}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "accQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 500, fields: [\"name\"]}"
+      }
+    },
+    {
+      "id": "accs",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let names = fromPairs(map(accs ?? [], [string(#._id), #.name])); let ls = lines ?? []; p == nil || p.trashedAt != nil ? nil : {month: month, lines: map(ls, ({id: string(#._id), account: #.account, accountName: names[#.account] ?? \"\", day: #.day, amount: #.amount, description: #.description, merchant: #.merchant, category: #.category, pending: #.pending == true})), \"in\": decRound(decSum(filter(ls, decCmp(#.amount, \"0\") \u003e 0), \"amount\"), 2), out: decRound(decSum(filter(ls, decCmp(#.amount, \"0\") \u003c 0), \"amount\"), 2), count: len(ls)}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "known",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "month",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "month",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "month",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "accs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "accs"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

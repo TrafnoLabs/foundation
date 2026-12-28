@@ -47,3 +47,24 @@ Two pure nodes reach it from graphs: *Forecast budget* (`budget.forecast`) and *
 A deleted budget is hidden from everyone else at once, kept 30 days, and then removed with all that was in it by `budget-onNight`.
 
 **Later parts**: public holidays are offered by the pages, from the tenant's own calendar of them, and kept as days off with the `holiday`'s id; a record that says something of a budget takes `plan`, `audience`, `changers`, `closedToAi` and `reach`, and joins `budget-reach`.
+
+## Built in forge 83b-1: the bank beside the plan
+
+Built 2026-12-28. What really came in and went out, read from a person's bank through `bank.accounts@1` ([Bank.md](Bank.md)); the plan against it is 83b-2.
+
+| Type | What it holds |
+|---|---|
+| `budgetBank` | a connected bank: its `connection`, its `owner`, how far it was read (`cursor`), how that went (`state`: `reading`, `ok`, `signIn`, `late`) and when |
+| `budgetAccount` | an account of it: name, kind, last digits, balance and when the bank said so, and `skipped` for one left out |
+| `budgetTransaction` | a line: its day, amount (in above zero), description, merchant, `pending` |
+
+- **Whose bank it is.** Only whoever connected a bank reads it anew, leaves an account out or takes it away, also in a budget shared with somebody: the connection is theirs, and never shared with the budget.
+- **Who sees it.** Accounts and lines are read by the people of the budget who sign in with a second step (`principal.secondStep()`); the others see the plan, and `budget.bank` tells the page why the rest is missing. They are closed to AI with the budget.
+- **Connecting**: `budget.bank.connect {plan}` on the connection, once it is signed in; it is read at once.
+- **Reading** is the keyed job `budget-bankRead`, given the bank's id only: page after page, each kept with its cursor in one commit (`budget.bank.keep`, refused when the bank was read further meanwhile), so a run begun again, two at once, or everything read again from the beginning keeps nothing twice. `budget-onMorning` asks for every bank once a day, and `budget.bank.read` at a press. While the service is still fetching older lines it asks again each minute, thirty times at most.
+- **What a page changes** is worked out only by *Fold bank page* (`budget.bankPage`, pure, `budget/bank.go`): a settled line takes the pending one's record over, a dropped one goes, one kept as it is changes nothing.
+- **When the bank asks its person to sign in again**, the bank is `signIn`, its owner is told once in the bell, and what was read stays. A bank that does not answer is `late` and tried again.
+- **Taking it away** (`budget.bank.remove`, `budget.account.leaveOut`) erases the lines for good, from the history too (*Erase deleted records*), in the job `budget-bankClear`; then the connection is deleted, which tells the service to forget the bank. A budget with a bank is not deleted until its bank is taken away: the budget can be brought back, and what the bank gave cannot.
+- `budget.bank {plan}` gives the banks with their accounts; `budget.bankLines {plan, month}` the lines of one month with what came in and went out.
+
+**Later parts**: read a line only through these queries, so that who may see it is decided once. A line's record id lasts while the bank has it, so what a person says about a line may name it; a line erased takes that with it, so add such a record to `budget.bank.clear`.

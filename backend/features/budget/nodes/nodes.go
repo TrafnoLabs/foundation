@@ -97,6 +97,7 @@ func Contribute(reg *extensions.Registry) {
 			return cognition.Values{"problem": ""}, "", nil
 		},
 	})
+	contributeBank(reg)
 }
 
 func check(kind string, item, of any) error {

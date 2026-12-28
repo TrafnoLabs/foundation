@@ -380,3 +380,9 @@ Whoever applied a change can take it back. Two more live calls beside `change.pr
 ## Changed in forge 74b-2: commands sent together
 
 *Send commands together* (`live.sendCommands`, in `server.action` graphs) sends a list of `{command, target, args}` through `bus.Transact` as the run's principal: one commit, all of them or none, each decided on what the ones before it leave, across apps as long as they are of one area. Its *Rejected* exit names the command that refused (`refused`). Use it where two records must agree, such as an order and its entry in the books. In a sandboxed run they are decided in turn. Tested by `go test ./features/jobs -run TestCommandsSentTogether`.
+
+## Changed in forge 83b-1: targets erased for good
+
+`Projections.EraseDeleted` removes the events of a type's deleted targets from the tenant's stream (`Records.md` › *Built in forge 83b-1*). So a stream no longer holds every event it ever had, and a reader that meets a sequence with no message passes over it.
+
+A target erased and then made again has nothing to wait for: `WaitFor` and the read before a decision answer at once when the projector had already folded past the position asked for (`foldedTo`, noted by `Settle`), in place of waiting for an event that never comes. A batch over keys that were erased is written again with their revisions read afresh (`overPurged`).

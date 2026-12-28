@@ -36,7 +36,7 @@ func init() {
 		props: `"value":{"description":"The number (or decimal string)"},` +
 			`"compare":{"description":"An earlier or target value; the change from it is shown"},` +
 			`"compareLabel":{"type":"string","description":"What compare is, e.g. vs last month"},` +
-			`"format":{"type":"string","enum":["number","money","percent","duration"],"description":"number when left out"},` +
+			`"format":{"type":"string","enum":["number","money","amount","percent","duration"],"description":"amount: money that always shows its cents (forge 83b-1); number when left out"},` +
 			`"currency":{"type":"string","description":"An ISO 4217 code for money, USD when left out"},` +
 			`"upIsBad":{"type":"boolean","description":"A rise is shown red (costs, open tickets)"},` +
 			`"size":{"type":"string","enum":["small","medium","large"],"description":"medium when left out"},` + sx,

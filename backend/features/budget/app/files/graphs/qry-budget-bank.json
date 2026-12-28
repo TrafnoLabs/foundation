@@ -1,0 +1,300 @@
+{
+  "id": "qry-budget-bank",
+  "name": "bank",
+  "description": "The banks connected to a budget (forge 83a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "query": "bank",
+    "title": "Bank of a budget",
+    "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), askedAt, readAt, accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out)}]}]}, or null when there is no such budget.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget's id"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.plan ?? \"\") == \"\" ? \"none\" : string(params.plan)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "title": "Nothing of one deleted or not theirs",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "p == nil || p.trashedAt != nil ? \"none\" : string(p._id)"
+      }
+    },
+    {
+      "id": "bankQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "banks",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "accQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, limit: 500, sort: [{field: \"name\"}]}"
+      }
+    },
+    {
+      "id": "accs",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let as = map(accs ?? [], ({id: string(#._id), bank: #.bank, name: #.name, kind: #.kind, digits: #.digits, currency: #.currency, balance: #.balance, available: #.available, at: #.at, skipped: #.skipped == true})); p == nil || p.trashedAt != nil ? nil : {mine: string(p.owner) == me, secondStep: stepped, banks: map(filter(banks ?? [], #.removing != true), { let b = #; ({id: string(b._id), name: string(b.name ?? \"\") == \"\" ? \"Your bank\" : b.name, state: b.state, problem: b.problem, fetching: b.fetching == true, askedAt: b.askedAt, readAt: b.readAt, accounts: filter(as, #.bank == string(b._id))}) })}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "known",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bankQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bankQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "banks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "banks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "banks"
+      }
+    },
+    {
+      "from": {
+        "node": "accs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "accs"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "secondStep"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "stepped"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -836,3 +836,15 @@ It is a rule about who decides, beside `destructive`, which says what the operat
 ## Changed in forge 88l-4: connections that hold a secret
 
 `connection.create` with secrets, any change to the settings or secrets of a connection that holds one, and `connection.signIn` need the person's account to have two-factor sign-in, else they are refused with `second_factor_needed` (`MultiTenant.md` › *Needed to keep passwords and keys*). Options alone, disabling, renaming and deleting do not, nor does `connection.setTokens`, `connection.setHook` or a client's hand-off sign-in. `Connection.SecretBy` is who gave the secret, when that is not whoever made the connection. A new connector type needs no code for it.
+
+## Built in forge 83b-1: signing in on a service's own page
+
+Some services do not speak OAuth but make a page for one person and one sign-in when asked with the connection's own keys, and are asked afterwards how it went (Plaid's hosted page). A type says so with **`Type.Link`** (`{title, note, leaving}`: what the button signs in to, what to know before, and what to know before deleting), in place of `OAuth`; it has one or the other, never both.
+
+- **The adapter's part** is `adapter.Impl.Link`, a `Linker`: `Start` gives the page's address and what a finish needs, `Finish` the token and the account in words (`notFound` while the person is not done), `Unlink` tells the service to forget it. They are asked over NATS, `cx.link.<tenant>.<type>.<connection>`, never called.
+- **Foundation's part** is what it does for OAuth: `connection.signIn` answers with the address, the person comes back to the same callback page, the token is the connection's `oauth` secret, kept by `connection.setTokens` alone, and an adapter gets it as `accessToken`. Two-factor sign-in is asked for before the browser leaves (*Changed in forge 88l-4*). Where a renewed sign-in keeps its token, starting again passes the old one.
+- **Deleting** a connection unlinks it first, once, then forgets its secrets.
+- **`connection.create {secretsFrom}`** takes the keys of another connection of the same type that is the sender's own, never its sign-in: a second bank needs no key typed again.
+- **`connection.form`'s `brief`** (`ServerUI.md`) is the form for a page of an app: only what is still missing, and one button that saves and opens the sign-in. Keep it mounted until its `signedIn` event (which names the connection's `id`), or the answer of its window is lost.
+
+A server needs `--public-url` for anyone to come back to it. Test a linked type with `connections/link_test.go`'s type as the model.
