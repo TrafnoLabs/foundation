@@ -2916,6 +2916,10 @@ The Hello app is gone; the tests keep it as the demo app of `ui/livetest`. `apps
 
 Built 2026-12-28. The writing app is **Story Desk** where people see it. A book or a series can be put in Docs' trash, brought back and deleted for good with all that is kept about it (`story.withIt`, `manuscript.forget`, `Manuscript.md`). Found on the way: Docs could not move, trash or restore a page with more than about 40 under it. **Later parts**: a command that writes a list of records uses *Write records*, never a loop of single writes, which stops at a command's 200 nodes; a feature that keeps records about a book adds them to `story.Forget`.
 
+### Forge 077e-1
+
+People may connect a program, such as Claude, to work in Axiom as them (2026-12-28; `MultiTenant.md` › *Changed in forge 077e-1*): an OAuth authorization server for known programs, the *Connect* page, and *Connected programs* in Account › Security. `liveclient.Client.Through` lets a server be its own client within its process.
+
 ### Forge 099-091
 
 A stored document shown read-only has the editor's styles, so a post's headings have space above them (2026-12-28; `ServerUI.md` › *Changed in forge 099-091*).
