@@ -1,0 +1,268 @@
+{
+  "id": "cmd-docs-page-purge",
+  "name": "docs.page.purge",
+  "description": "Deletes pages in the trash for good, as one batch: the last step of the app's purge, after their document files are removed. Refused for a page that is not in the trash. Pages already gone are passed over, so a purge sent again finishes.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:docs",
+  "spec": {
+    "command": "page.purge",
+    "title": "Delete pages forever",
+    "description": "Deletes the records of pages in the trash for good, the target among them (forge 81e-3); purgePage removes their files first and then sends it",
+    "args": {
+      "type": "object",
+      "properties": {
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The pages' ids, at most 500, the target among them"
+        }
+      },
+      "required": [
+        "pages"
+      ]
+    },
+    "area": "rec",
+    "targetType": "docsPage",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], args.pages ?? [])}, fields: [\"trashedAt\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "title": "The pages still there",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "expr": "let kept = filter(pages ?? [], #.trashedAt == nil); len(args.pages ?? []) > 500 ? \"at most 500 pages are deleted at a time\" : len(kept) > 0 ? \"page \" + string(kept[0]._id) + \" is not in the trash: put it there first\" : \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "expr": "why != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": -160
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 360
+      },
+      "config": {
+        "expr": "let there = map(pages ?? [], string(#._id)); map(filter(args.pages ?? [], # in there), ({id: #, delete: true}))",
+        "type": "json"
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.writeMany",
+      "title": "Delete them",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "list",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "writes"
+      }
+    }
+  ]
+}

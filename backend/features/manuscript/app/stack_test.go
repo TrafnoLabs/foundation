@@ -28,6 +28,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
 	"github.com/nats-io/nats.go/jetstream"
+	"gorm.io/gorm"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
@@ -135,6 +136,7 @@ type stack struct {
 	member   func(features.ServiceArgs, string) (features.ServiceArgs, *features.ServiceResponse)
 	lapsed   atomic.Bool // the author's tenant has the writing app no more
 	apps     appservice.Service
+	db       *gorm.DB
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -256,6 +258,7 @@ func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *s
 	if err := db.Migrate(gdb, slices.Concat(cognition.Models(), records.Models(), ui.Models(), apps.Models(), chronicle.Models())...); err != nil {
 		t.Fatal(err)
 	}
+	s.db = gdb
 	s.entries = chronicleimpl.New(chronicleimpl.WithDB(gdb), chronicleimpl.WithChanges(s.changes))
 	chronicle.SetProjectAccess(func(ctx context.Context, p features.Principal) []chronicle.ProjectGrant {
 		return docs.ProjectAccess(ctx, s.data, p)

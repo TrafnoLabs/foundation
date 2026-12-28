@@ -562,6 +562,7 @@ func runningHead(byline, title string) string {
 func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
 	contributeLinks(reg, deps)
 	contributeShares(reg, deps)
+	contributeForget(reg, deps)
 	contributeEditions(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: BookOutQuery, Source: manuscript.AppID},

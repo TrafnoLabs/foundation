@@ -1,7 +1,7 @@
 {
   "id": "manuscript-onPage",
   "name": "A page changed",
-  "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; counts the words a save added toward the day of whoever wrote them, in their own time zone, once; and keeps how much of a text an AI wrote and somebody accepted.",
+  "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it, a book or a series with its bible, its maps and what was shared of it; counts the words a save added toward the day of whoever wrote them, in their own time zone, once; and keeps how much of a text an AI wrote and somebody accepted.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:manuscript",
@@ -167,10 +167,40 @@
       }
     },
     {
+      "id": "whole",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "any(own, # != \"msSection\")"
+      }
+    },
+    {
+      "id": "ifWhole",
+      "type": "flow.branch",
+      "title": "A book or a series is gone",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "forget",
+      "type": "manuscript.forget",
+      "title": "Let go of its bible and what was shared of it",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
       "id": "eachGone",
       "type": "flow.forEach",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       }
     },
@@ -178,7 +208,7 @@
       "id": "goneArgs",
       "type": "data.expression",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -190,7 +220,7 @@
       "id": "del",
       "type": "live.sendCommand",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -222,18 +252,6 @@
       }
     },
     {
-      "id": "changes",
-      "type": "records.query",
-      "title": "The maps' changes",
-      "position": {
-        "x": 680,
-        "y": 1000
-      },
-      "config": {
-        "entity": "msMapChange"
-      }
-    },
-    {
       "id": "ofBookQ",
       "type": "data.expression",
       "position": {
@@ -251,7 +269,7 @@
       "title": "How it is published",
       "position": {
         "x": 680,
-        "y": 1200
+        "y": 1000
       },
       "config": {
         "entity": "msEdition"
@@ -263,7 +281,7 @@
       "title": "The pages around its text",
       "position": {
         "x": 680,
-        "y": 1400
+        "y": 1200
       },
       "config": {
         "entity": "msMatter"
@@ -275,22 +293,10 @@
       "title": "The files made of it",
       "position": {
         "x": 680,
-        "y": 1600
+        "y": 1400
       },
       "config": {
         "entity": "msEditionFile"
-      }
-    },
-    {
-      "id": "swaps",
-      "type": "records.query",
-      "title": "What was replaced in it",
-      "position": {
-        "x": 680,
-        "y": 1800
-      },
-      "config": {
-        "entity": "msReplace"
       }
     },
     {
@@ -298,7 +304,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -306,66 +312,11 @@
       }
     },
     {
-      "id": "mapsGone",
-      "type": "data.expression",
-      "position": {
-        "x": 1360,
-        "y": 200
-      },
-      "config": {
-        "type": "json",
-        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})), map(swaps ?? [], ({entity: \"msReplace\", id: string(#._id)})), more ?? [])"
-      }
-    },
-    {
-      "id": "eachMapGone",
-      "type": "flow.forEach",
-      "position": {
-        "x": 2720,
-        "y": 200
-      }
-    },
-    {
-      "id": "mapGoneId",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
-        "y": 200
-      },
-      "config": {
-        "type": "string",
-        "expr": "item.id"
-      }
-    },
-    {
-      "id": "mapGoneArgs",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
-        "y": 400
-      },
-      "config": {
-        "type": "json",
-        "expr": "{entity: item.entity}"
-      }
-    },
-    {
-      "id": "delMap",
-      "type": "live.sendCommand",
-      "position": {
-        "x": 3400,
-        "y": 0
-      },
-      "config": {
-        "command": "record.delete"
-      }
-    },
-    {
       "id": "place",
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 2000
+        "y": 1600
       },
       "config": {
         "type": "bool",
@@ -386,7 +337,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -398,7 +349,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 400
+        "y": 200
       },
       "config": {
         "type": "bool",
@@ -411,7 +362,7 @@
       "title": "A book or a series",
       "position": {
         "x": 2720,
-        "y": 400
+        "y": 200
       }
     },
     {
@@ -419,7 +370,7 @@
       "type": "flow.forEach",
       "position": {
         "x": 3060,
-        "y": 600
+        "y": 200
       }
     },
     {
@@ -439,7 +390,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 3740,
-        "y": 0
+        "y": 200
       },
       "config": {
         "command": "record.update"
@@ -450,7 +401,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 600
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -470,7 +421,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "string",
@@ -482,7 +433,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -518,7 +469,7 @@
       "title": "The books it is or is in",
       "position": {
         "x": 680,
-        "y": 2200
+        "y": 1800
       },
       "config": {
         "entity": "msBook"
@@ -529,7 +480,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -542,7 +493,7 @@
       "title": "In a book, or once in one",
       "position": {
         "x": 3060,
-        "y": 800
+        "y": 400
       }
     },
     {
@@ -574,7 +525,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -586,7 +537,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 800
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -599,7 +550,7 @@
       "title": "Each person who wrote",
       "position": {
         "x": 2720,
-        "y": 600
+        "y": 400
       }
     },
     {
@@ -608,7 +559,7 @@
       "title": "Their profile (People is optional, so the type is named here)",
       "position": {
         "x": 3060,
-        "y": 1000
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -631,7 +582,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -643,7 +594,7 @@
       "type": "data.expression",
       "position": {
         "x": 3060,
-        "y": 1200
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -699,7 +650,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 1000
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -712,7 +663,7 @@
       "title": "A merge brought words",
       "position": {
         "x": 3060,
-        "y": 1400
+        "y": 1000
       }
     },
     {
@@ -1012,8 +963,68 @@
     },
     {
       "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whole",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
         "node": "ifGone",
         "pin": "true"
+      },
+      "to": {
+        "node": "ifWhole",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "whole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifWhole",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWhole",
+        "pin": "true"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWhole",
+        "pin": "false"
+      },
+      "to": {
+        "node": "eachGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "forget",
+        "pin": "then"
       },
       "to": {
         "node": "eachGone",
@@ -1092,16 +1103,6 @@
     },
     {
       "from": {
-        "node": "mapsQ",
-        "pin": "value"
-      },
-      "to": {
-        "node": "changes",
-        "pin": "query"
-      }
-    },
-    {
-      "from": {
         "node": "event",
         "pin": "id"
       },
@@ -1142,16 +1143,6 @@
     },
     {
       "from": {
-        "node": "ofBookQ",
-        "pin": "value"
-      },
-      "to": {
-        "node": "swaps",
-        "pin": "query"
-      }
-    },
-    {
-      "from": {
         "node": "editions",
         "pin": "records"
       },
@@ -1178,116 +1169,6 @@
       "to": {
         "node": "ofBook",
         "pin": "files"
-      }
-    },
-    {
-      "from": {
-        "node": "maps",
-        "pin": "records"
-      },
-      "to": {
-        "node": "mapsGone",
-        "pin": "maps"
-      }
-    },
-    {
-      "from": {
-        "node": "changes",
-        "pin": "records"
-      },
-      "to": {
-        "node": "mapsGone",
-        "pin": "changes"
-      }
-    },
-    {
-      "from": {
-        "node": "swaps",
-        "pin": "records"
-      },
-      "to": {
-        "node": "mapsGone",
-        "pin": "swaps"
-      }
-    },
-    {
-      "from": {
-        "node": "ofBook",
-        "pin": "value"
-      },
-      "to": {
-        "node": "mapsGone",
-        "pin": "more"
-      }
-    },
-    {
-      "from": {
-        "node": "eachGone",
-        "pin": "completed"
-      },
-      "to": {
-        "node": "eachMapGone",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "mapsGone",
-        "pin": "value"
-      },
-      "to": {
-        "node": "eachMapGone",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "eachMapGone",
-        "pin": "item"
-      },
-      "to": {
-        "node": "mapGoneId",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "eachMapGone",
-        "pin": "item"
-      },
-      "to": {
-        "node": "mapGoneArgs",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "eachMapGone",
-        "pin": "body"
-      },
-      "to": {
-        "node": "delMap",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "mapGoneId",
-        "pin": "value"
-      },
-      "to": {
-        "node": "delMap",
-        "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "mapGoneArgs",
-        "pin": "value"
-      },
-      "to": {
-        "node": "delMap",
-        "pin": "args"
       }
     },
     {

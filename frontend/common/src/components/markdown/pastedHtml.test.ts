@@ -28,7 +28,7 @@ test('a note copied as it is drawn keeps its formatting', () => {
 <h2 style="font-weight: 600"><strong>New apps</strong></h2>
 <ul class="list-disc">
 <li><strong>Ideas</strong>: catch an <em>idea</em></li>
-<li><p><strong>Manuscript</strong>: write novels</p>
+<li><p><strong>Story Desk</strong>: write novels</p>
 <ul>
 <li>Bring in books</li>
 </ul>
@@ -36,7 +36,7 @@ test('a note copied as it is drawn keeps its formatting', () => {
 </ul>
 <hr>
 <ol start="3"><li>Go to <a href="https://example.com/a">the shop</a></li></ol>`),
-    "**What's new**\n\nHere's the quick list.\n\n## New apps\n\n- **Ideas**: catch an *idea*\n- **Manuscript**: write novels\n  - Bring in books\n\n---\n\n3. Go to [the shop](https://example.com/a)",
+    "**What's new**\n\nHere's the quick list.\n\n## New apps\n\n- **Ideas**: catch an *idea*\n- **Story Desk**: write novels\n  - Bring in books\n\n---\n\n3. Go to [the shop](https://example.com/a)",
   )
 })
 

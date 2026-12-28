@@ -46,6 +46,9 @@ type Deps struct {
 	// Offered tells whether a tenant has the writing app (forge 81n-3),
 	// which sharing more of a book needs; nil where every tenant has it
 	Offered func(ctx context.Context, tenant uint64) (bool, error)
+	// TrashDays is how long Docs keeps what is in its trash, in days
+	// (forge 81e-3); nil for its default
+	TrashDays func(args features.ServiceArgs) int
 }
 
 // ErrNone says that there is no such story for the reader.

@@ -18,7 +18,7 @@ const TakeBackID = "nexus.takeBackBook"
 func ContributeNodes(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TakeBackID, Source: "nexus"}, Title: "Take back shared book", Category: "Messaging", Effects: true,
-		Description: "Takes back a book the run's person shared in a channel (forge 81n-3), for good: the copy there is deleted at once and nobody can read it any more. Somebody else's book is refused. It works whether or not their own tenant still has the writing app. Continues by OK, or by Refused with why.",
+		Description: "Takes back a book the run's person shared in a channel (forge 81n-3), for good: the copy there is deleted at once and nobody can read it any more. Somebody else's book is refused. It works whether or not their own tenant still has Story Desk. Continues by OK, or by Refused with why.",
 		Example:     "Take back shared book with the nexusBook's id, after Take it back is confirmed on its card",
 		Tags:        []string{"book", "share", "channel", "messaging", "author", "delete"},
 		Kinds:       []string{"ui.handler"},
