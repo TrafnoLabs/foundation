@@ -13,6 +13,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/bank/banktest"
 	"github.com/SgtFlame/foundation/backend/features/bank/plaid"
 	"github.com/SgtFlame/foundation/backend/features/bank/plaid/plaidsim"
+	"github.com/SgtFlame/foundation/backend/features/bank/simplefin"
+	"github.com/SgtFlame/foundation/backend/features/bank/simplefin/simplefinsim"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
@@ -204,4 +206,66 @@ func keysOf(m map[string]string) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// A connection whose service gives its person a code is signed in with it:
+// by them alone, after their second step, once; no page is opened, and the
+// code and what it gave are in no event and shown to nobody (forge 83b-3).
+func TestLinkWithCode(t *testing.T) {
+	f := setup(t)
+	sim := simplefinsim.New(time.Now().UTC())
+	t.Cleanup(sim.Close)
+	bank.Contribute(f.reg)
+	od := oauth.Deps{Connections: func() connections.Deps { return *f.live }, PublicBase: "http://axiom.test/"}
+	f.live.Extensions = f.reg
+	f.live.Tokens = oauth.Tokens{Deps: od, Holder: "p1"}
+	f.deps = *f.live
+	f.serve(adapter.Options{Name: "bank", Types: []connectors.Type{simplefin.Type()}, Contracts: []connectors.Contract{bank.Contract()},
+		Impls: []adapter.Impl{simplefin.Impl(simplefin.Options{Host: sim.Host(), HTTP: sim.Server.Client()})}})
+	f.online(simplefin.TypeID)
+	c := f.create(map[string]any{"type": simplefin.TypeID, "name": "My bank", "settings": map[string]any{}})
+	if _, err := oauth.Start(args(), od, c.ID, ""); codeOf(err) != "invalid_args" {
+		t.Fatalf("a page of a service that has none: %v", err)
+	}
+	code := sim.Token()
+	if _, err := oauth.Claim(user(2), od, c.ID, code); err == nil {
+		t.Fatal("another person brought a code")
+	}
+	give := keeptest.Install(t, 1, nil)
+	if _, err := oauth.Claim(args(), od, c.ID, code); codeOf(err) != identity.NeedsSecondStep {
+		t.Fatalf("without a second step: %v", err)
+	}
+	give()
+	if account, err := oauth.Claim(args(), od, c.ID, code); err != nil || account != simplefinsim.Bank {
+		t.Fatal(account, err)
+	}
+	if _, err := oauth.Claim(args(), od, c.ID, code); codeOf(err) != "oauth_exchange_failed" || !strings.Contains(err.Error(), "used before") || strings.Contains(err.Error(), code) {
+		t.Fatalf("the same code again: %v", err)
+	}
+	eventually(t, "the lines read", 3*time.Second, func() bool { p, e := f.lines(args(), c.ID); return e == nil && len(p.Added) > 0 })
+	desc := f.query(args(), "connections.describe", map[string]any{"id": c.ID})
+	eventually(t, "the bank shown", 3*time.Second, func() bool { return strings.Contains(desc.json(), simplefinsim.Bank) })
+	shown := desc.json()
+	_ = f.p.History(context.Background(), 1, live.Target{Area: live.AreaDefinitions, Type: connections.TargetType, ID: c.ID}, func(e live.Event) bool {
+		raw, _ := json.Marshal(e)
+		shown += string(raw)
+		return true
+	})
+	if strings.Contains(shown, simplefinsim.Password) || strings.Contains(shown, code) {
+		t.Fatalf("shown: %s", shown)
+	}
+	// What the service no longer takes is an auth error, and another code
+	// mends it on the same connection
+	sim.Status(403)
+	if _, e := f.lines(args(), c.ID); e == nil || e.Code != connectors.CodeAuth {
+		t.Fatalf("taken back: %v", e)
+	}
+	sim.Status(0)
+	if _, err := oauth.Claim(args(), od, c.ID, sim.Token()); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the lines read again", 3*time.Second, func() bool { _, e := f.lines(args(), c.ID); return e == nil })
+	f.keep()
+	f.ok("connection.delete", c.ID, map[string]any{})
+	eventually(t, "its key forgotten", 5*time.Second, func() bool { return f.secrets.count() == 0 })
 }

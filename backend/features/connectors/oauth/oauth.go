@@ -202,6 +202,9 @@ func Start(args features.ServiceArgs, d Deps, id, returnTo string) (string, erro
 		return "", err
 	}
 	if isLink {
+		if t, ok, err := cd.Registry.Type(args.Context(), args.Principal.TenantID, linked.Type); err != nil || !ok || t.Type.Link.Code != nil {
+			return "", log.Code("invalid_args").Errorf("this sign-in needs the code %s gives you", linked.Name)
+		}
 		return d.startLink(args, cd, linked, returnTo)
 	}
 	return d.begin(args, cd, s, state{Connection: id, Tenant: args.Principal.TenantID, User: args.Principal.UserID}, returnTo, stateKey())

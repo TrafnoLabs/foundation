@@ -11,7 +11,9 @@
 // (Sign in again once its sign-in expired), which opens the provider in a
 // popup (the connection.signIn call) and hears the callback's result; with
 // popups blocked, the page itself goes and comes back. A type with a link
-// (forge 83b-1: a bank) is signed in the same way on a page its service makes. A type that
+// (forge 83b-1: a bank) is signed in the same way on a page its service makes,
+// or, when its link has a code (forge 83b-3), with what its person pastes
+// from the service: no page opens, and the code is sent once and not kept. A type that
 // receives callbacks shows its hook (forge 26b-2): registered, the URL to
 // paste into the service when the type registers nothing, or why not. Types
 // the page connects in a way of its own are left out with exclude, and
@@ -20,8 +22,8 @@
 // does not give, saved and signed in with one button; for one there is, only
 // its sign-in.
 
-import { useEffect, useMemo, useState } from 'react'
-import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { Alert, Box, Button, Chip, FormControl, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { live } from '../../../live/LiveConnection.ts'
 import { useQuery } from '../../../live/useQuery.ts'
@@ -34,6 +36,20 @@ import { getAt, setAt } from '../../../settings/schema.ts'
 import type { RendererProps } from '../../points.ts'
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
+
+// Why a sign-in was refused, by connection: a page may draw another form as
+// soon as the connection exists, and that one says it
+let refusals: Record<string, string> = {}
+const hearers = new Set<() => void>()
+const heed = (fn: () => void) => {
+  hearers.add(fn)
+  return () => void hearers.delete(fn)
+}
+function refuse(connection: string, why: string) {
+  if ((refusals[connection] ?? '') === why) return
+  refusals = { ...refusals, [connection]: why }
+  hearers.forEach((fn) => fn())
+}
 
 // splitSchema is the settings schema without its secret fields, and those
 function splitSchema(raw: unknown): { plain: Schema; secrets: [string, Schema][] } {
@@ -69,14 +85,17 @@ export function ConnectionForm(p: RendererProps) {
   const [name, setName] = useState<string | undefined>()
   const [settings, setSettings] = useState<Record<string, unknown> | undefined>()
   const [secrets, setSecrets] = useState<Record<string, string>>({})
+  const [code, setCode] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<{ severity: 'success' | 'error' | 'info'; text: string }>()
   const [busy, setBusy] = useState(false)
+  const refused = useSyncExternalStore(heed, () => refusals)[id]
 
   const exclude = Array.isArray(p.props.exclude) ? (p.props.exclude as unknown[]).map(str) : []
   const choices = (types.data?.types ?? []).filter((t) => !t.type.noConnection && !exclude.includes(t.type.id))
   const typeId = existing?.type ?? (type || (choices.length === 1 ? choices[0].type.id : ''))
   const info = choices.find((t) => t.type.id === typeId) ?? described.data?.type
+  const wants = info?.type.link?.code
   const { plain, secrets: secretFields } = useMemo(() => splitSchema(info?.type.settings), [info?.type.settings])
   // What a brief form leaves out: what start gives
   const asked: Schema = brief && !existing
@@ -160,17 +179,34 @@ export function ConnectionForm(p: RendererProps) {
       const r = e.data as OAuthResult
       if (e.origin !== window.location.origin || r?.type !== 'connector.oauth' || r.connection !== existing?.id) return
       setBusy(false)
-      setMessage(r.error ? { severity: 'error', text: r.message || r.error } : { severity: 'success', text: r.account ? `Signed in as ${r.account}` : 'Signed in' })
+      if (r.error) setMessage({ severity: 'error', text: r.message || r.error })
+      else signedInAs(str(r.account))
       p.emit('signedIn', { id: r.connection, ok: !r.error, account: r.account, error: r.error })
     }
     window.addEventListener('message', heard)
     return () => window.removeEventListener('message', heard)
   }, [existing?.id, p])
 
+  const signedInAs = (account: string) => setMessage({ severity: 'success', text: account ? `Signed in as ${account}` : 'Signed in' })
+
+  // With the code its person brought from the service: no page opens
+  const bring = async (connection: string) => {
+    let account = ''
+    await withSecondStep(() => live.call('connection.signIn', { id: connection, secrets: { code: code.trim() } }, (event, data) => {
+      if (event === 'result') account = str((data as { account?: string }).account)
+    }, undefined, undefined, true))
+    setCode('')
+    setBusy(false)
+    signedInAs(account)
+    p.emit('signedIn', { id: connection, ok: true, account })
+  }
+
   const signIn = async (connection: string) => {
     setBusy(true)
-    setMessage({ severity: 'info', text: 'Signing in…' })
+    refuse(connection, '')
+    setMessage({ severity: 'info', text: wants ? 'Connecting…' : 'Signing in…' })
     try {
+      if (wants) return await bring(connection)
       await withSecondStep(async () => {
         // Opened in the click, so no popup blocker takes it for an ad
         const popup = window.open('', 'connector-oauth', 'popup,width=520,height=680')
@@ -189,7 +225,9 @@ export function ConnectionForm(p: RendererProps) {
       })
     } catch (err) {
       setBusy(false)
-      setMessage({ severity: 'error', text: (err as Error).message })
+      setMessage(undefined)
+      const why = (err as Error).message
+      refuse(connection, why.charAt(0).toUpperCase() + why.slice(1))
     }
   }
 
@@ -210,6 +248,11 @@ export function ConnectionForm(p: RendererProps) {
       setBusy(false)
     }
   }
+
+  const codeField = wants && (
+    <TextField size="small" type="password" autoComplete="off" label={wants.title} disabled={disabled || busy} value={code} onChange={(e) => setCode(e.target.value)}
+      helperText={<>{wants.note} {wants.page && <Link component="button" type="button" variant="caption" sx={{ verticalAlign: 'baseline' }} onClick={() => openOutside(wants.page ?? '')}>Open {link?.title ?? info?.type.link?.title}</Link>}</>} />
+  )
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 560 }}>
@@ -238,10 +281,11 @@ export function ConnectionForm(p: RendererProps) {
           </Select>
         </FormControl>
       )}
+      {existing && sign && codeField}
       {existing && sign && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Button variant={existing.account && existing.status !== 'error' ? 'outlined' : 'contained'} disabled={disabled || busy} onClick={() => void signIn(existing.id)}>
-            {existing.account ? 'Sign in again' : link ? `Sign in to ${sign.title}` : `Sign in with ${sign.title}`}
+          <Button variant={existing.account && existing.status !== 'error' ? 'outlined' : 'contained'} disabled={disabled || busy || (!!wants && !code.trim())} onClick={() => void signIn(existing.id)}>
+            {wants ? (existing.account ? 'Connect again' : 'Connect') : existing.account ? 'Sign in again' : link ? `Sign in to ${sign.title}` : `Sign in with ${sign.title}`}
           </Button>
           <Typography variant="body2" color="text.secondary">
             {existing.account ? `Signed in as ${existing.account}` : 'Not signed in yet'}
@@ -273,6 +317,7 @@ export function ConnectionForm(p: RendererProps) {
         <>
           {!(brief && start.name) && <TextField size="small" label="Name" required value={shownName} disabled={disabled} onChange={(e) => setName(e.target.value)} />}
           <SchemaField schema={asked} path="" value={shownSettings} ctx={ctx} />
+          {brief && !existing && codeField}
           {secretFields.map(([k, s]) => {
             const set = existing?.secrets?.[k]?.set
             return (
@@ -281,10 +326,10 @@ export function ConnectionForm(p: RendererProps) {
                 error={!!errors['$' + k]} helperText={errors['$' + k] ?? (set ? 'Set: leave empty to keep it' : s.description)} />
             )
           })}
-          {!disabled && secretFields.length > 0 && !(existing && sign) && <SecondStepHint />}
+          {!disabled && (secretFields.length > 0 || (brief && !!wants)) && !(existing && sign) && <SecondStepHint />}
           <Box>
             <Stack direction="row" spacing={1}>
-              <Button variant="contained" disabled={disabled || busy || !shownName.trim()} onClick={() => void save()}>
+              <Button variant="contained" disabled={disabled || busy || !shownName.trim() || (brief && !existing && !!wants && !code.trim())} onClick={() => void save()}>
                 {str(p.props.saveLabel) || 'Save'}
               </Button>
               {!brief && (
@@ -296,7 +341,7 @@ export function ConnectionForm(p: RendererProps) {
           </Box>
         </>
       )}
-      {message && <Alert severity={message.severity}>{message.text}</Alert>}
+      {message ? <Alert severity={message.severity}>{message.text}</Alert> : refused && <Alert severity="error">{refused}</Alert>}
     </Stack>
   )
 }
