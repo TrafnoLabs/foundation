@@ -1,0 +1,767 @@
+{
+  "id": "cmd-budget-reach-apply",
+  "name": "budget.reach.apply",
+  "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "reach.apply",
+    "title": "Say who reads what is in a budget",
+    "description": "Only the app sends it: brings some of what is in the target budget in step with who may read it, and is refused when nothing is left to do.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetPlan.update",
+    "events": [
+      "updated",
+      "deleted"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan == nil ? {where: {plan: target}, limit: 160, fields: [\"plan\"]} : {filter: {\"and\": [{field: \"plan\", op: \"eq\", value: target}, {field: \"reach\", op: \"ne\", value: plan.reach ?? 1}]}, limit: 160, fields: [\"plan\"]}"
+      }
+    },
+    {
+      "id": "incomes",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "incomesW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "incomesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "off",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetDayOff"
+      }
+    },
+    {
+      "id": "offW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "offSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetDayOff"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "checksW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "checksSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "linesW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "linesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "months",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "monthsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "monthsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "budgetCategory"
+      }
+    },
+    {
+      "id": "catsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "catsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetCategory"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan == nil ? nil : {audience: plan.trashedAt != nil ? [string(plan.owner)] : plan.audience ?? [], changers: plan.trashedAt != nil ? [string(plan.owner)] : plan.changers ?? [], closedToAi: plan.closedToAi ?? true, reach: plan.reach ?? 1}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) == 0 ? \"nothing is left to do\" : \"\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "q",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "incomesW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "incomes"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "incomesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "records"
+      },
+      "to": {
+        "node": "offW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "off"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "offW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "offSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "checksW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "checks"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checksW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "checksW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checksSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "offSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "checksSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "linesW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "linesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "checksSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "linesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "months",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "months",
+        "pin": "records"
+      },
+      "to": {
+        "node": "monthsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "months",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "linesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "monthsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "catsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "catsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "catsSet",
+        "pin": "then"
+      }
+    }
+  ]
+}

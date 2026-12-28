@@ -1,0 +1,103 @@
+{
+  "id": "budgetDayOff",
+  "owner": "app:budget",
+  "name": "Day off",
+  "description": "A day, or part of one, that somebody does not work (forge 83a-1), and whether it is paid all the same.",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "day",
+      "name": "Day",
+      "type": "date",
+      "description": "The day",
+      "required": true
+    },
+    {
+      "id": "hours",
+      "name": "Hours",
+      "type": "decimal",
+      "description": "The hours not worked; the whole day when empty",
+      "scale": 2
+    },
+    {
+      "id": "paid",
+      "name": "Paid",
+      "type": "bool",
+      "description": "Whether it is paid all the same"
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is, such as a holiday's name"
+    },
+    {
+      "id": "holiday",
+      "name": "Holiday",
+      "type": "text",
+      "description": "The holiday of the tenant's calendar it is, if it is one"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? [])",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "commands": [
+      "budget.dayOff.set",
+      "budget.dayOff.remove",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "name"
+}
