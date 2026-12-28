@@ -856,3 +856,11 @@ Some services open no page for Axiom but give the person something to paste (Sim
 - **The adapter's part** is `adapter.Impl.Claim`, which trades the code for the token and the account in words, in place of `Start` and `Finish`.
 - **`connection.signIn {id, secrets: {code}}`** answers `{account}` and opens nothing. Two-factor sign-in is asked for as for any secret, and only a person may do it. **The code is stored nowhere**: not in the connection, a log, or DevTools (`live.call` with `secret`), since one that was not spent would still open the door.
 - `connection.form` draws it (`ServerUI.md`). Test one with `connections/link_test.go`'s `TestLinkWithCode`.
+
+## Changed in forge 099-100: coming back from a provider's page
+
+The session's cookies are `SameSite=Strict`, so a browser leaves them out when another site's page (a consent page, or one that sends people on) opens the callback. The callback therefore answers a request without a session with a small page that loads the same address once more, marked `again=1`; that second load starts from this site and carries the session. Nothing is spent or decided on the first. A browser with no session at all is refused on the second. A plain 302 from the provider keeps the session, so test a sign-in with a provider whose own page leads back (a link or a `meta refresh`), on another host name than the server's.
+
+`connection.form` also takes a refusal that names no connection from the window it opened, and lets go when that window is closed without an answer. `OAuthProvider.AppPageFor` takes the app's whole address as well as its name.
+
+Tested by `TestOAuthCallbackFromAnotherSite` and `TestAppPageForAnAddress`.
