@@ -2,6 +2,7 @@ package changes
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -60,6 +61,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	branch := text("branch", "Branch", "The app's branch the change was made on")
 	change := cognition.DataPin("change", "Change", "json", "The change, as Capture change gave it")
 	title := text("title", "Title", "What the change does, in a few words: the commit's message")
+	why := text("error", "Error", "Why it failed, when it leaves by Failed")
 	did := func(in cognition.Values) (Change, error) {
 		var c Change
 		c.App, _ = cognition.Get[string](in, "app")
@@ -72,6 +74,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			c.What = "A change"
 		}
 		return c, read(in, "change", &c.Did)
+	}
+	// A failure another try may put right fails the run, so that its job
+	// tries again; any other leaves by Failed, for the person to read.
+	failed := func(err error) (cognition.Values, string, error) {
+		var r interface{ Retryable() bool }
+		if errors.As(err, &r) && r.Retryable() {
+			return nil, "", err
+		}
+		return cognition.Values{"error": err.Error()}, "failed", nil
 	}
 	// Only a person changes what everyone uses, whoever asked for it
 	person := func(x *cognition.Exec) error {
@@ -109,15 +120,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RedoID, Source: "apps", Order: 491}, Title: "Redo change", Category: "Apps", Kinds: kinds, Effects: true,
-		Description: "Does a change again on a new branch of the app as it is now, so that it can be looked at over what others changed meanwhile. Nothing anyone uses changes. Continues by Done with the new branch, or by Does not fit with the places where others changed the same thing. Run again, it does nothing twice.",
+		Description: "Does a change again on a new branch of the app as it is now, so that it can be looked at over what others changed meanwhile. Nothing anyone uses changes. Continues by Done with the new branch, by Does not fit with the places where others changed the same thing, or by Failed with the reason. Run again, it does nothing twice.",
 		Example:     "Redo change after somebody else's change was used, so its preview shows both",
 		Tags:        []string{"app", "branch", "change", "replay", "rebase", "requirement"},
 		Sample:      cognition.Values{"onto": "c1-o2", "misfits": []any{}},
 		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), app, branch, change, title,
 			text("onto", "Onto", "The new branch's name")},
-			Out: []cognition.Pin{cognition.ExecPin("done", "Done"), cognition.ExecPin("misfits", "Does not fit"),
+			Out: []cognition.Pin{cognition.ExecPin("done", "Done"), cognition.ExecPin("unfit", "Does not fit"), cognition.ExecPin("failed", "Failed"),
 				text("onto", "Onto", "The branch it was done on"),
-				cognition.DataPin("misfits", "Misfits", "json", "What does not fit, with where and why")}},
+				cognition.DataPin("misfits", "Misfits", "json", "What does not fit, with where and why"), why}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			c, err := did(in)
 			if err != nil {
@@ -132,11 +143,11 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			name, r, err := Redo(x.ServiceArgs, deps(), c, onto)
 			if err != nil {
-				return nil, "", err
+				return failed(err)
 			}
 			out := cognition.Values{"onto": name, "misfits": list(r.Misfits)}
 			if r.Status == replay.Misfits {
-				return out, "misfits", nil
+				return out, "unfit", nil
 			}
 			return out, "done", nil
 		},
@@ -144,14 +155,14 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: LandID, Source: "apps", Order: 492}, Title: "Use change", Category: "Apps", Kinds: kinds, Effects: true,
-		Description: "Puts a change to an app into the version everyone uses: merges its branch into main, commits, publishes and installs it, as the run's person, who needs to be allowed each. When others' changes were used meanwhile it is done again over theirs first. Continues by Used with the commit that takes it back, or by Does not fit, with nothing changed. Work somebody left uncommitted on main is never published: the run fails saying so. Run again, it goes on where it stopped. An agent cannot run it.",
+		Description: "Puts a change to an app into the version everyone uses: merges its branch into main, commits, publishes and installs it, as the run's person, who needs to be allowed each. When others' changes were used meanwhile it is done again over theirs first. Continues by Used with the commit that takes it back, by Does not fit, with nothing changed, or by Failed with the reason, such as work somebody left uncommitted on main, which is never published. Run again, it goes on where it stopped. An agent cannot run it.",
 		Example:     "Use change when a person presses Use it on their change",
 		Tags:        []string{"app", "branch", "change", "merge", "publish", "requirement"},
 		Sample:      cognition.Values{"commit": "tasks-c1", "branch": "c1", "misfits": []any{}},
 		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), app, branch, change, title},
-			Out: []cognition.Pin{cognition.ExecPin("used", "Used"), cognition.ExecPin("misfits", "Does not fit"),
+			Out: []cognition.Pin{cognition.ExecPin("used", "Used"), cognition.ExecPin("unfit", "Does not fit"), cognition.ExecPin("failed", "Failed"),
 				text("commit", "Commit", "The app's commit of it, for Take change back; empty when others' changes did all of it already"),
-				branch, cognition.DataPin("misfits", "Misfits", "json", "What does not fit, with where and why")}},
+				branch, cognition.DataPin("misfits", "Misfits", "json", "What does not fit, with where and why"), why}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			c, err := did(in)
 			if err != nil {
@@ -165,24 +176,28 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			r, err := Land(x.ServiceArgs, deps(), c)
 			if err != nil {
-				return nil, "", err
+				return failed(err)
 			}
-			return cognition.Values{"commit": r.Commit, "branch": r.Branch, "misfits": list(r.Misfits)}, r.Status, nil
+			out := cognition.Values{"commit": r.Commit, "branch": r.Branch, "misfits": list(r.Misfits)}
+			if r.Status == Misfits {
+				return out, "unfit", nil
+			}
+			return out, "used", nil
 		},
 	})
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TakeBackID, Source: "apps", Order: 493}, Title: "Take change back", Category: "Apps", Kinds: kinds, Effects: true,
-		Description: "Takes one commit of an app's main back, a change's or an update's, and publishes and installs the app without it, as the run's person. What came after it stays. Continues by Taken back, or by Something stands on it, with nothing changed, naming the later changes and the places. An agent cannot run it.",
+		Description: "Takes one commit of an app's main back, a change's or an update's, and publishes and installs the app without it, as the run's person. What came after it stays. Continues by Taken back, by Something stands on it, with nothing changed, naming the later changes and the places, or by Failed with the reason. An agent cannot run it.",
 		Example:     "Take change back when a person presses Take back on a change that is used",
 		Tags:        []string{"app", "change", "undo", "revert", "publish", "requirement"},
 		Sample:      cognition.Values{"commit": "tasks-c2", "standing": []any{}, "places": []any{}},
 		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), app, text("commit", "Commit", "The commit Use change gave"), title,
 			{ID: "later", Name: "Later", Type: "json", Optional: true, Description: "The changes used after it, [{id, change}], to name those that stand on it"}},
-			Out: []cognition.Pin{cognition.ExecPin("taken", "Taken back"), cognition.ExecPin("stands", "Something stands on it"),
+			Out: []cognition.Pin{cognition.ExecPin("taken", "Taken back"), cognition.ExecPin("stands", "Something stands on it"), cognition.ExecPin("failed", "Failed"),
 				text("commit", "Commit", "The commit that took it back"),
 				cognition.DataPin("standing", "Standing", "json", "The ids, of those given as Later, that stand on it"),
-				cognition.DataPin("places", "Places", "json", "Where, in words")}},
+				cognition.DataPin("places", "Places", "json", "Where, in words"), why}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			app, _ := cognition.Get[string](in, "app")
 			commit, _ := cognition.Get[string](in, "commit")
@@ -205,7 +220,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			r, err := TakeBack(x.ServiceArgs, deps(), app, commit, what, later)
 			if err != nil {
-				return nil, "", err
+				return failed(err)
 			}
 			return cognition.Values{"commit": r.Commit, "standing": list(r.Standing), "places": list(r.Places)}, r.Status, nil
 		},

@@ -79,6 +79,12 @@ func (r *refused) Error() string {
 	return strings.Join(why, "; ")
 }
 
+// Retryable is whether another change was landing meanwhile, or the server
+// could not answer: trying again later may do it.
+func (r *refused) Retryable() bool {
+	return r.res.Common.Code >= 500 || slices.Contains(again, r.res.Common.ErrorCode)
+}
+
 func is(err error, codes ...string) bool {
 	r, ok := err.(*refused)
 	return ok && slices.Contains(codes, r.res.Common.ErrorCode)
