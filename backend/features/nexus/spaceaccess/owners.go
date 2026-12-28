@@ -56,7 +56,8 @@ func Rescues(ctx context.Context, d data.Deps, p features.Principal, space Recor
 		return false
 	}
 	for _, m := range d.Members(p.TenantID) {
-		if !m.Guest && slices.Contains(owners, strconv.FormatUint(m.ID, 10)) {
+		member := features.Principal{Kind: features.PrincipalUser, UserID: m.ID, TenantID: p.TenantID, Guest: m.Guest}
+		if !authz.IsOutsider(member) && slices.Contains(owners, strconv.FormatUint(m.ID, 10)) {
 			return false
 		}
 	}
@@ -76,7 +77,7 @@ func Administers(ctx context.Context, p features.Principal) bool {
 func contributeOwners(reg *extensions.Registry, deps func() data.Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OwnersID, Source: "nexus", Order: 998}, Title: "Space owners", Category: "Access",
-		Description: "Who owns a Nexus space (forge 68x-3), from its record and memberships as the graph has read them: owners, everyone whose membership has the role owner, the first owner first; rescue, whether the run's principal may make and unmake owners though they are not one, as a tenant administrator of a space open to the tenant, or of a private one none of whose owners is still a member of the tenant; and guest, whether the person given is a guest, who is never made an owner. A command that ends an owner refuses the last one, and writes the space with its expected sequence, so two owners who lower each other at once leave one.",
+		Description: "Who owns a Nexus space (forge 68x-3), from its record and memberships as the graph has read them: owners, everyone whose membership has the role owner, the first owner first; rescue, whether the run's principal may make and unmake owners though they are not one, as a tenant administrator of a space open to the tenant, or of a private one none of whose owners is still a member of the tenant; and guest, whether the person given is a guest, who is never made an owner (in the global tenant, only who is a member of no tenant). A command that ends an owner refuses the last one, and writes the space with its expected sequence, so two owners who lower each other at once leave one.",
 		Example:     "Space owners of the space and its memberships, then refuse to lower the only one",
 		Tags:        []string{"rbac", "role", "owner", "space", "nexus"},
 		Kinds:       kinds,
@@ -88,7 +89,7 @@ func contributeOwners(reg *extensions.Registry, deps func() data.Deps) {
 		}, Out: []cognition.Pin{
 			cognition.DataPin("owners", "Owners", "json", "The owners' user ids, the first owner first"),
 			cognition.DataPin("rescue", "May rescue", "bool", "Whether the run's principal may make and unmake owners as a tenant administrator"),
-			cognition.DataPin("guest", "Is a guest", "bool", "Whether User is a guest of the tenant"),
+			cognition.DataPin("guest", "Is a guest", "bool", "Whether User is a guest of the tenant; in the global tenant, whether they are a member of no tenant"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			space := record(in["space"])
@@ -103,7 +104,7 @@ func contributeOwners(reg *extensions.Registry, deps func() data.Deps) {
 			guest := false
 			user, _ := cognition.Get[string](in, "user")
 			if id, err := strconv.ParseUint(strings.TrimSpace(user), 10, 64); err == nil {
-				guest = authz.MarkGuest(x.Context(), features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: x.Principal.TenantID}).Guest
+				guest = authz.IsOutsider(authz.MarkGuest(x.Context(), features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: x.Principal.TenantID}))
 			}
 			return cognition.Values{"owners": ids, "rescue": Rescues(x.Context(), deps(), x.Principal, space, owners), "guest": guest}, "", nil
 		},

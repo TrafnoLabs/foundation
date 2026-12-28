@@ -153,7 +153,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let list = args.volumes ?? [];\nlet ids = map(list, string(#?.id ?? \"\"));\nlet tenantAdmin = \"5\" in (roles ?? []) || \"6\" in (roles ?? []);\nlet titles = fromPairs(map(filter(list, trim(string(#?.title ?? \"\")) != \"\"), [string(#?.id ?? \"\"), trim(string(#?.title ?? \"\"))]));\n{problem: seenT == nil ? \"there is no space \" + target : seenT.archived ?? false ? \"the space is gone\" : !(kind == \"user\" \u0026\u0026 !guest \u0026\u0026 ((may ?? false) || admin || owner || tenantAdmin)) ? \"only those the space lets attach Volumes, or a tenant administrator, attach them\" : len(list) \u003e 20 ? \"a space attaches at most 20 Volumes\" : len(uniq(ids)) != len(ids) ? \"a Volume is listed twice\" : any(list, len(trim(string(#?.title ?? \"\"))) \u003e 80) ? \"a Volume's title is at most 80 characters\" : len(missing ?? []) \u003e 0 ? \"you may not read Volume \" + string(missing[0]) + \", or there is no such Volume here\" : \"\",\n set: [{id: target, set: {volumes: ids, volumeTitles: titles}}]}\n"
+        "expr": "let list = args.volumes ?? [];\nlet ids = map(list, string(#?.id ?? \"\"));\nlet tenantAdmin = \"5\" in (roles ?? []) || \"6\" in (roles ?? []);\nlet titles = fromPairs(map(filter(list, trim(string(#?.title ?? \"\")) != \"\"), [string(#?.id ?? \"\"), trim(string(#?.title ?? \"\"))]));\n{problem: seenT == nil ? \"there is no space \" + target : seenT.archived ?? false ? \"the space is gone\" : !(kind == \"user\" \u0026\u0026 (!guest || (member ?? false)) \u0026\u0026 ((may ?? false) || admin || owner || tenantAdmin)) ? \"only those the space lets attach Volumes, or a tenant administrator, attach them\" : len(list) \u003e 20 ? \"a space attaches at most 20 Volumes\" : len(uniq(ids)) != len(ids) ? \"a Volume is listed twice\" : any(list, len(trim(string(#?.title ?? \"\"))) \u003e 80) ? \"a Volume's title is at most 80 characters\" : len(missing ?? []) \u003e 0 ? \"you may not read Volume \" + string(missing[0]) + \", or there is no such Volume here\" : \"\",\n set: [{id: target, set: {volumes: ids, volumeTitles: titles}}]}\n"
       }
     },
     {
@@ -352,6 +352,16 @@
       "to": {
         "node": "plan",
         "pin": "guest"
+      }
+    },
+    {
+      "from": {
+        "node": "troles",
+        "pin": "member"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "member"
       }
     },
     {
