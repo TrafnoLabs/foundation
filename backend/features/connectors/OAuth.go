@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
@@ -91,6 +92,10 @@ type OAuthProvider struct {
 	// Register says where an administrator registers the app, for the
 	// connection form when the tenant has no registration.
 	Register string `json:"register,omitempty"`
+	// Guide is the page of the documentation, by its path without an
+	// extension, that says how the app is registered (forge 099-102): the
+	// connection form shows it where one signs in.
+	Guide string `json:"guide,omitempty"`
 	// Extra are authorize URL parameters every sign-in sends (Google's
 	// access_type=offline and prompt=consent, for a refresh token).
 	Extra map[string]string `json:"extra,omitempty"`
@@ -180,6 +185,38 @@ type BuiltinOAuthProvider struct {
 var OAuthProviders = extensions.NewPoint[BuiltinOAuthProvider]("connector.oauthProvider",
 	"OAuth authorization servers connector types sign in with: authorize, token and revoke URLs, PKCE, scopes and how the account is read (forge 26a-1)")
 
+// SignInGuide is one page of the documentation, as Markdown (forge 099-102).
+type SignInGuide struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+// SignInGuides reads the documentation's page at a path without an
+// extension, as args' principal; false when this server has none they read.
+type SignInGuides struct {
+	extensions.Descriptor
+	Read func(args features.ServiceArgs, page string) (SignInGuide, bool)
+}
+
+// GuideReaders is the connector.guideReader point: connectors know which
+// page says how to register with a provider, not where the pages are kept.
+var GuideReaders = extensions.NewPoint[SignInGuides]("connector.guideReader",
+	"Reads the documentation's page on registering with an OAuth provider, for the connection form (forge 099-102)")
+
+// SignInGuideOf is the provider's guide, when it names one this server has.
+func SignInGuideOf(args features.ServiceArgs, reg *extensions.Registry, provider string) (SignInGuide, bool) {
+	p, ok := OAuthProviderOf(reg, provider)
+	if !ok || p.Guide == "" {
+		return SignInGuide{}, false
+	}
+	for _, r := range GuideReaders.All(reg) {
+		if g, ok := r.Read(args, p.Guide); ok {
+			return g, true
+		}
+	}
+	return SignInGuide{}, false
+}
+
 // ContributeOAuthProvider registers a provider.
 func ContributeOAuthProvider(reg *extensions.Registry, source string, p OAuthProvider) {
 	OAuthProviders.Register(reg, BuiltinOAuthProvider{Descriptor: extensions.Descriptor{ID: p.ID, Source: source}, Provider: p})
@@ -225,6 +262,9 @@ func CheckOAuthProvider(p OAuthProvider) []Problem {
 	}
 	if p.AppPage != "" && !strings.Contains(p.AppPage, "{app}") {
 		c.add("appPage", "%q does not hold {app}, the registered app's name", p.AppPage)
+	}
+	if p.Guide != "" && (strings.HasPrefix(p.Guide, "/") || strings.Contains(p.Guide, "..") || strings.HasSuffix(p.Guide, ".md")) {
+		c.add("guide", "%q is not a page of the documentation: its path without an extension", p.Guide)
 	}
 	for _, s := range p.DefaultScopes {
 		if _, ok := p.Scopes[s]; !ok {

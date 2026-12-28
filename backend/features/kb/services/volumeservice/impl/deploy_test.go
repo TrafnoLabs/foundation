@@ -160,8 +160,20 @@ func TestShipManaged(t *testing.T) {
 	if _, ok := volumeservice.DocumentOf(admin, base, "other"); ok {
 		t.Fatal("an app without a document has one")
 	}
+	// A page by its path (forge 099-102)
+	if text, ok := volumeservice.PageOf(admin, base, "apps/CRM"); !ok || text != "# CRM, next release" {
+		t.Fatalf("the page reads %q, %v", text, ok)
+	}
+	for _, path := range []string{"apps/Sales", "../axiom-docs/apps/CRM", "/apps/CRM", ""} {
+		if _, ok := volumeservice.PageOf(admin, base, path); ok {
+			t.Fatalf("there is a page at %q", path)
+		}
+	}
 	guest := admin
 	guest.Principal.Guest = true
+	if _, ok := volumeservice.PageOf(guest, base, "apps/CRM"); ok {
+		t.Fatal("a guest reads the page")
+	}
 	if _, ok := volumeservice.DocumentOf(guest, base, "sales"); ok {
 		t.Fatal("a guest finds it")
 	}
