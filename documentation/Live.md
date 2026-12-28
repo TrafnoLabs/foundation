@@ -95,7 +95,7 @@ Decided while building:
 ### Verification of slice 13
 - `backend/scripts/build.sh --test ./features/...` passes.
   - `live/bus`: 100 concurrent increments from two goroutines leave the counter at exactly 100, and a resent command is a duplicate with its first sequence.
-  - `ui/hello`: two users on in-memory live connections see each other's increments as `props` patches. It also covers acks, duplicates, rejections with problems, a presence change, and a session's view state resumed on a new connection.
+  - `ui/livetest`: two users on in-memory live connections see each other's increments as `props` patches. It also covers acks, duplicates, rejections with problems, a presence change, and a session's view state resumed on a new connection.
 - `cd frontend/common && yarn build` passes. `yarn lint` gives one warning, React Compiler's `incompatible-library` on `useVirtualizer` in `mui.table`. `frontend/example`'s `yarn build && yarn lint` pass.
 - Seen in headless Chromium against `serve` and the Vite dev server:
   - Two users, Ada and Bob, each see the other's increments, avatars and selections. Bob's selected node is outlined in his colour on Ada's canvas.

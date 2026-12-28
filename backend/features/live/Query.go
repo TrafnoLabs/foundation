@@ -13,7 +13,7 @@ import (
 )
 
 // Query is one named read. Its Descriptor's ID is the query, e.g.
-// "hello.counter". Every query is a subscription: Run sends a snapshot,
+// "counter.value". Every query is a subscription: Run sends a snapshot,
 // then changes, until the feed's context ends.
 type Query struct {
 	extensions.Descriptor
@@ -21,7 +21,7 @@ type Query struct {
 	Description string          // for a model: what it returns
 	Params      json.RawMessage // the parameters' JSON Schema, an object; empty takes none
 	Examples    []json.RawMessage
-	// Action is the authz action it needs, e.g. "hello.read", checked on
+	// Action is the authz action it needs, e.g. "counter.read", checked on
 	// Resource (the principal's tenant when nil) when the subscription
 	// opens and again when grants change.
 	Action   string

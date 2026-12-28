@@ -53,7 +53,6 @@ import (
 	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
-	"github.com/SgtFlame/foundation/backend/features/ui/hello"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
 	"github.com/SgtFlame/foundation/backend/features/wiring"
@@ -77,7 +76,6 @@ func everything(t *testing.T) *extensions.Registry {
 	drafts.Contribute(reg, func() drafts.Deps { return drafts.Deps{} })
 	livenodes.Contribute(reg, func() livenodes.Deps { return livenodes.Deps{} })
 	uinodes.Contribute(reg)
-	hello.Contribute(reg)
 	entities.Contribute(reg, func() entities.Deps { return entities.Deps{} })
 	recordsdata.Contribute(reg, func() recordsdata.Deps { return recordsdata.Deps{} })
 	recordsnodes.Contribute(reg, func() recordsdata.Deps { return recordsdata.Deps{} })

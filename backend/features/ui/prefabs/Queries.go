@@ -172,7 +172,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: "prefab.list", Source: "ui"}, Title: "Prefabs",
 		Description: "The tenant's prefab library, by key \"prefab.<id>\": {id, name, description, tags, owner, rev, published, changed}. owner narrows it to one app's (app:<appId>) or, as \"tenant\", to the tenant library's (no owner); search keeps those whose name, description or tags hold the text. Who is editing each one is presence on prefab.<id>.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"owner":{"type":"string","description":"app:<appId>, or tenant for the tenant library"},"search":{"type":"string","description":"Text the name, description or tags hold"}}}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:hello"}`)},
+		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:tasks"}`)},
 		Action:      "prefabs.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return ui.PrefabResource(p, "") },
 		Run: func(f live.Feed) error {

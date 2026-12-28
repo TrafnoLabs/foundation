@@ -126,8 +126,17 @@ func (c *decision) usedBy(changes []Break) []Break {
 // prefab before it is deleted.
 const appVersions = "apps.version"
 
+// hidden reports whether a prefab is deleted: nobody can use it, so what
+// it renders may be deleted too (forge 099-090). Restored, it still
+// renders the published version of what it uses.
+func (c *decision) hidden(ctx context.Context, id string) bool {
+	v, ok, err := c.deps.Projections.Get(ctx, c.Principal.TenantID, DraftProjector, TargetType+"."+id)
+	var d Draft
+	return err == nil && ok && json.Unmarshal(v.Value, &d) == nil && d.Deleted
+}
+
 // users are the published prefabs whose last version renders the target
-// prefab, and the apps whose last published version pins it, named for a
+// prefab, but for deleted ones, and the apps whose last published version pins it, named for a
 // refused prefab.delete (forge 06b).
 func (c *decision) users() []string {
 	ctx, cancel := context.WithCancel(c.Context())
@@ -144,7 +153,9 @@ func (c *decision) users() []string {
 			}
 			for _, used := range ui.PrefabsUsed(p.Template) {
 				if used == c.Target.ID {
-					out = append(out, "the prefab "+p.ID)
+					if !c.hidden(ctx, p.ID) {
+						out = append(out, "the prefab "+p.ID)
+					}
 					break
 				}
 			}

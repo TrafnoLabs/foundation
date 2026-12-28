@@ -103,8 +103,8 @@ func TestNATSRestarts(t *testing.T) {
 		}
 	}
 
-	open := watch("app.hello")
-	set("app.hello", "before")
+	open := watch("app.tasks")
+	set("app.tasks", "before")
 	open.until(t, "before")
 
 	// Not looked for again by itself: what finds it gone makes it again
@@ -129,11 +129,11 @@ func TestNATSRestarts(t *testing.T) {
 		t.Fatal("the bucket outlived the restart, so this tests nothing")
 	}
 
-	p.Clear(ctx, who.TenantID, "app.hello", "before")
+	p.Clear(ctx, who.TenantID, "app.tasks", "before")
 	fresh := watch("app.new")
 	set("app.new", "new")
 	fresh.until(t, "new")
 
-	set("app.hello", "after")
+	set("app.tasks", "after")
 	open.until(t, "after")
 }
