@@ -300,7 +300,7 @@ func (p *Projections) watch(ctx context.Context, tenant uint64, projector, patte
 				return
 			}
 		}
-		if listing != nil && !listed(ctx, listing, first) {
+		if listing != nil && !p.listed(ctx, listing, first) {
 			return
 		}
 		if !updates && !send(nil) {
@@ -326,7 +326,7 @@ func (p *Projections) watch(ctx context.Context, tenant uint64, projector, patte
 }
 
 // listed gives each key a watch starts with to fn, and stops the watch.
-func listed(ctx context.Context, w jetstream.KeyWatcher, fn func(change) bool) bool {
+func (p *Projections) listed(ctx context.Context, w jetstream.KeyWatcher, fn func(change) bool) bool {
 	defer func() { _ = w.Stop() }()
 	for {
 		select {
@@ -339,7 +339,11 @@ func listed(ctx context.Context, w jetstream.KeyWatcher, fn func(change) bool) b
 			if entry == nil {
 				return true
 			}
-			v, err := decode(entry)
+			var err error
+			v, ok := p.values.held(entry)
+			if !ok {
+				v, err = decode(entry)
+			}
 			if err == nil && !fn(change{key: entry.Key(), rev: entry.Revision(), value: v}) {
 				return false
 			}

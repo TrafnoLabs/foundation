@@ -55,15 +55,9 @@ func (s *values) get(ctx context.Context, kv jetstream.KeyValue, key string) (v 
 		return v, entry.Revision(), err == nil && v.Value != nil, err
 	}
 	at := entry.Bucket() + "/" + key
-	s.mu.Lock()
-	if el := s.by[at]; el != nil {
-		if k := el.Value.(*kept); k.rev == entry.Revision() && k.created.Equal(entry.Created()) {
-			s.recent.MoveToFront(el)
-			s.mu.Unlock()
-			return k.value, k.rev, true, nil
-		}
+	if v, ok := s.held(entry); ok {
+		return v, entry.Revision(), true, nil
 	}
-	s.mu.Unlock()
 	if v, err = decode(entry); err != nil || v.Value == nil {
 		return v, entry.Revision(), false, err
 	}
@@ -85,6 +79,27 @@ func (s *values) get(ctx context.Context, kv jetstream.KeyValue, key string) (v 
 		s.drop(s.recent.Back())
 	}
 	return v, entry.Revision(), true, nil
+}
+
+// held is the kept value of an entry somebody has in hand, while it is kept
+// at the entry's own revision. Listing a bucket asks for it, and keeps
+// nothing itself: a long list would push out what is read all the time.
+func (s *values) held(entry jetstream.KeyValueEntry) (live.Projected, bool) {
+	if len(entry.Value()) < largeValue {
+		return live.Projected{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	el := s.by[entry.Bucket()+"/"+entry.Key()]
+	if el == nil {
+		return live.Projected{}, false
+	}
+	k := el.Value.(*kept)
+	if k.rev != entry.Revision() || !k.created.Equal(entry.Created()) {
+		return live.Projected{}, false
+	}
+	s.recent.MoveToFront(el)
+	return k.value, true
 }
 
 func (s *values) drop(el *list.Element) {

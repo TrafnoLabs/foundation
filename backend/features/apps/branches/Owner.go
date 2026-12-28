@@ -1,8 +1,10 @@
 package branches
 
 import (
+	"bytes"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -74,7 +76,9 @@ var appOwner = Owner{
 		if t.Type == appType {
 			return t.ID == id
 		}
-		return ownerOf(v) == apps.Owner(id)
+		// Asked of every part a server holds: most do not hold the name at all
+		owner := apps.Owner(id)
+		return bytes.Contains(v, []byte(strconv.Quote(owner))) && ownerOf(v) == owner
 	},
 	Makes: func(id string, t live.Target) bool { return t.Type != appType || t.ID == id },
 }

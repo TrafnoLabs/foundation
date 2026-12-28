@@ -29,6 +29,27 @@ type expansion struct {
 	e      records.EntityType // the target's published version, for its read rule
 }
 
+// expands are the relation fields a query follows: its Expand, and those of
+// its Titles that point to something it can read.
+func (q Query) expands(args features.ServiceArgs, d Deps, e records.EntityType) []string {
+	out := slices.Clone(q.Expand)
+	for _, f := range e.Fields {
+		if len(q.Titles) == 0 || f.Hidden || slices.Contains(out, f.ID) || !slices.Contains(q.Titles, "*") && !slices.Contains(q.Titles, f.ID) {
+			continue
+		}
+		if t := records.ValueField(f).Type; t != "user" && (t != "relation" || f.Relation == nil) {
+			continue
+		}
+		if f.Relation != nil && f.Relation.Entity != records.UserEntity {
+			if _, problems := Entity(args, d.Projections, f.Relation.Entity); problems != nil {
+				continue // not published here: its ids are shown as they are
+			}
+		}
+		out = append(out, f.ID)
+	}
+	return out
+}
+
 // expansions checks a query's expand: visible relation fields, each once,
 // whose target is published (or user, also for user fields).
 func expansions(args features.ServiceArgs, d Deps, e records.EntityType, ids []string) ([]expansion, error) {
