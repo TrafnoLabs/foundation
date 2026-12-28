@@ -32,8 +32,11 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import UndoIcon from '@mui/icons-material/Undo'
+import { useModes } from '../../components/chat/modes.ts'
+import { useQuery } from '../../live/index.ts'
 import { SecondStepHint } from '../../session/secondStep/SecondStepHost.tsx'
 import type { Scope, ValueSource } from '../../services/Config.ts'
+import type { ConnectionList } from '../../services/Connectors.ts'
 import { useConfig } from '../../settings/configStore.ts'
 import { configuration } from '../../settings/points.ts'
 import { allowsScope, emptyValue, getAt, isSecretView, itemName, join, keyOf, schemaAt, type Schema, type Value } from '../../settings/schema.ts'
@@ -174,6 +177,8 @@ function LeafInput({ schema, path, value, ctx }: FieldProps) {
     input: { endAdornment: <InputAdornment position="end">{schema.format === 'currency' ? `$ ${schema.unit}` : schema.unit}</InputAdornment> },
   }
 
+  if (schema.widget?.startsWith('connection:')) return <ConnectionSelect contract={schema.widget.slice('connection:'.length)} label={label} value={value} set={set} disabled={disabled} helperText={helperText} error={!!error} />
+  if (schema.widget === 'chatMode') return <ModeSelect label={label} value={value} set={set} disabled={disabled} helperText={error} error={!!error} />
   if (schema.ref) return <RefSelect schema={schema} path={path} value={value} ctx={ctx} />
   switch (schema.type) {
     case 'secret':
@@ -386,6 +391,47 @@ function RefSelect({ schema, path, value, ctx }: FieldProps) {
       ))}
     </TextField>
   )
+}
+
+interface PickerProps {
+  label?: string
+  value: unknown
+  set: (v: unknown) => void
+  disabled: boolean
+  helperText?: string
+  error: boolean
+}
+
+// A select over things that may be gone: the value kept is then shown as
+// missing
+function Picker({ label, value, set, disabled, helperText, error, options, none }: PickerProps & { options: { value: string; label: string }[]; none?: string }) {
+  const chosen = typeof value === 'string' ? value : ''
+  const missing = chosen !== '' && !options.some((o) => o.value === chosen)
+  return (
+    <TextField select size="small" fullWidth label={label} value={chosen} onChange={(e) => set(e.target.value)} error={error} helperText={helperText} disabled={disabled}
+      slotProps={none ? { select: { displayEmpty: true }, inputLabel: { shrink: true } } : undefined}>
+      {none && <MenuItem value="">{none}</MenuItem>}
+      {options.map((o) => (
+        <MenuItem key={o.value} value={o.value}>
+          {o.label}
+        </MenuItem>
+      ))}
+      {missing && <MenuItem value={chosen}>{chosen} (missing)</MenuItem>}
+    </TextField>
+  )
+}
+
+// One of the tenant's own connections of a contract (forge 67c)
+function ConnectionSelect({ contract, ...props }: PickerProps & { contract: string }) {
+  const { data } = useQuery<ConnectionList>('connections.list', { contract })
+  const options = (data?.connections ?? []).filter((c) => c.owner === 'tenant').map((c) => ({ value: c.id, label: c.status === 'ok' ? c.name : `${c.name} (${c.status})` }))
+  return <Picker {...props} options={options} none="The first that works" />
+}
+
+// A chat mode, those people made included (forge 67c)
+function ModeSelect(props: PickerProps) {
+  const modes = useModes()
+  return <Picker {...props} label={props.label === undefined || /^\d+$/.test(props.label) ? 'Chat mode' : props.label} options={modes.map((m) => ({ value: m.id, label: [m.icon, m.label].filter(Boolean).join(' ') }))} />
 }
 
 function ArrayField({ schema, path, value, ctx, inList }: FieldProps) {

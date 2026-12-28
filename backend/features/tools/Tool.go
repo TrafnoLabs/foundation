@@ -85,6 +85,10 @@ type Tool struct {
 	// App is the application the tool belongs to (forge 394a), when it is
 	// not one of an app's manifest: only tenants that have it get the tool.
 	App string `json:"-"`
+	// Offered, when set, tells whether the tool is there for a caller, such
+	// as web search in a chat mode that may not search (forge 67c). It is no
+	// check of access: the tool does its own.
+	Offered func(args features.ServiceArgs) bool `json:"-"`
 	// Run runs a server tool. An error's text goes to the model and the
 	// user, so it names nothing private (a service's Common.Message is safe).
 	Run func(call Call) (Result, error) `json:"-"`

@@ -6,9 +6,11 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
@@ -16,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	retrievalcontext "github.com/SgtFlame/foundation/backend/features/retrieval/context"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -66,10 +69,16 @@ func (h *host) Settings(provider string) json.RawMessage {
 }
 
 func (h *host) Gather(providers []string) []conversation.ContextItem {
+	if h.r.google != nil {
+		return nil // Google's answer rests on the web and the conversation alone
+	}
 	return h.s.gather(h.args, h.r, providers)
 }
 
 func (h *host) AddContext(system string, items []conversation.ContextItem, header, cite string) (string, []retrieval.RoundSegment) {
+	if h.r.google != nil {
+		items = nil
+	}
 	h.mu.Lock()
 	start := len(h.r.segments)
 	h.mu.Unlock()
@@ -87,9 +96,19 @@ func (h *host) AddContext(system string, items []conversation.ContextItem, heade
 	return out, segments
 }
 
-func (h *host) ServerTools() []tools.Tool { return tools.Available(h.s.registry, h.args.ServiceArgs) }
+func (h *host) ServerTools() []tools.Tool {
+	if h.r.google != nil {
+		return nil // forge 67d: nothing found on Google reaches a tool
+	}
+	return tools.Available(h.s.registry, h.args.ServiceArgs)
+}
 
-func (h *host) ClientTools() []tools.Tool { return h.args.ClientTools }
+func (h *host) ClientTools() []tools.Tool {
+	if h.r.google != nil {
+		return nil
+	}
+	return h.args.ClientTools
+}
 
 var errReplied = errors.New("the round has already replied: a mode graph streams one reply")
 
@@ -158,9 +177,13 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 		model = m
 		r.round.ModelName = m.Model
 	}
-	messages := a.Messages
+	messages, window := a.Messages, r.history
+	if r.google != nil {
+		// The graph never saw the earlier replies from Google; this one may
+		messages, window, a.Tools = nil, r.whole, nil
+	}
 	if len(messages) == 0 {
-		for _, w := range r.history {
+		for _, w := range window {
 			messages = append(messages, chatservice.Message{Role: chatservice.RoleUser, Content: w.Text}, chatservice.Message{Role: chatservice.RoleAssistant, Content: w.Reply})
 		}
 		messages = append(messages, chatservice.Message{Role: chatservice.RoleUser, Content: r.round.Text})
@@ -187,7 +210,7 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	c := &citer{s: h.s, args: args, r: r, emit: h.emit}
 	out := tools.Loop{Calls: conversation.CallsIn(h.s.db), Chat: h.s.chat}.Run(tools.RunArgs{
 		CompleteArgs: chatservice.CompleteArgs{ServiceArgs: call, Level: level.ID, System: a.System, Messages: messages,
-			ModelRef: a.ModelRef, Temperature: a.Temperature, MaxTokens: a.MaxTokens, ThinkingBudget: a.ThinkingBudget},
+			ModelRef: a.ModelRef, Temperature: a.Temperature, MaxTokens: a.MaxTokens, ThinkingBudget: a.ThinkingBudget, GoogleSearch: r.google != nil},
 		Tools:    offered,
 		Settings: settings,
 		Allowed:  allowed(r),
@@ -212,10 +235,13 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	done := &r.round
 	done.LatencyMs = time.Since(start).Milliseconds()
 	done.Reply = said + out.Reply
+	if r.google != nil {
+		h.fromGoogle(done, said, out)
+	}
 	// Every step is priced as usage.Recorder prices its record
 	var tokens aisettings.Tokens
 	for _, u := range out.Usage {
-		t := aisettings.Tokens{Input: u.InputTokens, Cached: u.CachedTokens, Output: u.OutputTokens, Thinking: u.ThinkingTokens}
+		t := aisettings.Tokens{Input: u.InputTokens, Cached: u.CachedTokens, Output: u.OutputTokens, Thinking: u.ThinkingTokens, Searches: u.Searches}
 		micros, currency := usage.Cost(model.Pricing, t, u.ChargedMicros, u.Currency)
 		done.CostMicros, done.Currency = done.CostMicros+micros, currency
 		tokens.Input, tokens.Cached, tokens.Output, tokens.Thinking = tokens.Input+t.Input, tokens.Cached+t.Cached, tokens.Output+t.Output, tokens.Thinking+t.Thinking
@@ -236,9 +262,61 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	h.finished = true
 	segments := append([]retrieval.RoundSegment{}, r.segments...)
 	h.mu.Unlock()
-	done.Drew = drew(args.ServiceArgs, r)
+	done.Drew, done.Classes = drew(args.ServiceArgs, r), uint8(dataclass.HeldAll(args.Context()))
 	h.s.complete(args, done, h.emit)
-	return conversation.ReplyOutcome{Round: *done, OK: done.Status == http.StatusOK, Calls: out.Calls, Segments: segments}, nil
+	if done.Grounded != "" {
+		segments = nil
+	}
+	return conversation.ReplyOutcome{Round: done.Kept(), OK: done.Status == http.StatusOK, Calls: out.Calls, Segments: segments}, nil
+}
+
+// fromGoogle completes a round whose model may have searched Google (forge
+// 67d): the pages it rests on as the round's sources, a mark after the words
+// that rest on them, and Google's Search Suggestions. Only the person's chat
+// holds them (Round.Kept).
+func (h *host) fromGoogle(done *conversation.Round, said string, out tools.Outcome) {
+	g := out.Response.Grounding
+	if g != nil {
+		h.r.google(g.Queries)
+	}
+	if g == nil && out.Response.Common.Code < 300 && h.args.Context().Err() == nil &&
+		!slices.ContainsFunc(h.r.whole, func(w conversation.Round) bool { return w.Grounded != "" }) {
+		return // it answered without searching, from nothing Google gave
+	}
+	done.Grounded = conversation.GroundedGoogle
+	if g == nil {
+		return
+	}
+	done.Suggestions, done.Reply = g.Suggestions, said+marked(out.Reply, g.Marks)
+	cited := make([]retrieval.Scored, len(g.Sources))
+	for i, src := range g.Sources {
+		cited[i] = retrieval.Scored{Number: i + 1, Reason: "Google Search", Pinned: true, Segment: retrieval.Segment{
+			SourceID: conversation.GroundedGoogle, ID: src.URL, Key: src.URL, Title: src.Title, Location: retrieval.Location{Link: src.URL}}}
+	}
+	segments := h.s.storeSegments(h.args, h.r, cited)
+	h.mu.Lock()
+	h.r.segments = segments
+	h.mu.Unlock()
+	if len(segments) > 0 {
+		h.emit(conversationservice.SendEvent{Kind: conversationservice.EventSources, Segments: segments})
+	}
+}
+
+// marked is a reply with [n] after the words each mark is about.
+func marked(reply string, marks []chatservice.GroundingMark) string {
+	var b strings.Builder
+	at := 0
+	for _, m := range marks {
+		if m.End < at || m.End > len(reply) || m.End < len(reply) && !utf8.RuneStart(reply[m.End]) {
+			continue
+		}
+		b.WriteString(reply[at:m.End])
+		at = m.End
+		for _, s := range m.Sources {
+			b.WriteString("[" + strconv.Itoa(s+1) + "]")
+		}
+	}
+	return b.String() + reply[at:]
 }
 
 // finish completes a round the mode graph did not reply to: with what it
@@ -257,6 +335,8 @@ func (h *host) finish(err error) {
 	switch {
 	case h.args.Context().Err() != nil:
 		done.Status, done.FinishReason = conversation.StatusStopped, "stopped"
+	case errors.As(err, new(*told)):
+		done.Status, done.Error = http.StatusForbidden, err.Error()
 	case err != nil:
 		done.Status, done.Error = http.StatusInternalServerError, clip("The chat mode failed: "+err.Error(), 2000)
 	case said == "":
@@ -264,6 +344,6 @@ func (h *host) finish(err error) {
 	default:
 		done.Status, done.FinishReason = http.StatusOK, "said"
 	}
-	done.Drew = drew(h.args.ServiceArgs, h.r)
+	done.Drew, done.Classes = drew(h.args.ServiceArgs, h.r), uint8(dataclass.HeldAll(h.args.Context()))
 	h.s.complete(h.args, done, h.emit)
 }

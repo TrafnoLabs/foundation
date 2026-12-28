@@ -21,7 +21,7 @@ func paragraphs(tag string, n int) string {
 func TestChunkSizeOverlapAndBoundaries(t *testing.T) {
 	text := "# Guide\n\n" + paragraphs("a", 60)
 	c := chunker{size: 4096, overlap: 512}
-	chunks := c.split(text)
+	chunks := c.split(text, nil)
 	if len(chunks) < 3 {
 		t.Fatalf("%d chunks from %d bytes", len(chunks), len(text))
 	}
@@ -60,7 +60,7 @@ func TestChunkHeadings(t *testing.T) {
 		"## Install\n" + strings.Repeat("step ", 100) + "\n" +
 		"```\n# not a heading\n```\n" +
 		"## Use\n" + strings.Repeat("run ", 100) + "\n"
-	chunks := chunker{size: 4096, overlap: 512}.split(text)
+	chunks := chunker{size: 4096, overlap: 512}.split(text, nil)
 	var headings []string
 	for _, ch := range chunks {
 		headings = append(headings, ch.Heading)
@@ -77,8 +77,8 @@ func TestChunkEditStaysInSection(t *testing.T) {
 		return "# One\n\n" + paragraphs("one", 30) + "# Two\n\n" + middle + "# Three\n\n" + paragraphs("three", 30)
 	}
 	c := chunker{size: 4096, overlap: 512}
-	before := c.split(doc(paragraphs("two", 30)))
-	after := c.split(doc("inserted text\n\n" + paragraphs("two", 30)))
+	before := c.split(doc(paragraphs("two", 30)), nil)
+	after := c.split(doc("inserted text\n\n"+paragraphs("two", 30)), nil)
 
 	hashes := func(chunks []chunk, heading string) []string {
 		var out []string
@@ -100,11 +100,11 @@ func TestChunkEditStaysInSection(t *testing.T) {
 }
 
 func TestChunkLongWordAndEmpty(t *testing.T) {
-	if chunks := (chunker{size: 4096, overlap: 512}).split("  \n\n "); len(chunks) != 0 {
+	if chunks := (chunker{size: 4096, overlap: 512}).split("  \n\n ", nil); len(chunks) != 0 {
 		t.Fatalf("blank text gave %d chunks", len(chunks))
 	}
 	text := strings.Repeat("é", 5000) // 10000 bytes and no spaces at all
-	chunks := chunker{size: 4096, overlap: 512}.split(text)
+	chunks := chunker{size: 4096, overlap: 512}.split(text, nil)
 	if len(chunks) != 3 || chunks[2].End != len(text) {
 		t.Fatalf("got %d chunks", len(chunks))
 	}

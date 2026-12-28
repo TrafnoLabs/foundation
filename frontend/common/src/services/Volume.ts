@@ -1,6 +1,7 @@
 // Client for the backend Volume REST handlers (backend/features/kb/rest/volumehandlers)
 
-import { http, type ResponseStatus } from './http/client.ts'
+import { API_BASE, http, type ResponseStatus } from './http/client.ts'
+import { sendPieces } from './http/pieces.ts'
 import type { VolumePath } from './KnowledgeBase.ts'
 
 export { ServiceError } from './http/client.ts'
@@ -66,15 +67,30 @@ export interface DeployResponse extends ResponseStatus {
 export interface FileEntry {
   name: string // without the extension
   type: string // content type, one of fileTypes when created here
+  size: number
+  modifiedAt?: string
+  reading?: FileReading // of a PDF or Word file
 }
 
-// The file types createFile accepts, mirroring volumeservice.FileTypes.
-// `editable` is whether the workbench has an editor for it: a document
-// (forge 35a-1, ProseMirror JSON) opens in the rich-text editor (35b-1).
+// How reading a PDF or Word file stands (forge 84b-3), mirroring
+// volumeservice.KeptState
+export interface FileReading {
+  state: 'waiting' | 'reading' | 'ready' | 'partly' | 'scan' | 'empty' | 'locked' | 'failed'
+  message?: string // why it could not be read
+  pages?: number
+  unread?: string // the pages no text was read on: "3, 7 to 9"
+}
+
+// The kinds of file a Volume holds, mirroring volumeservice.FileTypes.
+// `editable` ones are made and edited here: a document (forge 35a-1,
+// ProseMirror JSON) opens in the rich-text editor (35b-1). The others are
+// added as they are (forge 84b-2).
 export const fileTypes = [
   { type: 'markdown', label: 'Markdown', extension: '.md', editable: true },
   { type: 'document', label: 'Document', extension: '.doc.json', editable: true },
   { type: 'sheet', label: 'Spreadsheet', extension: '.sheet.json', editable: true }, // forge 80a-1
+  { type: 'pdf', label: 'PDF', extension: '.pdf', editable: false },
+  { type: 'word', label: 'Word', extension: '.docx', editable: false },
 ] as const
 
 export interface ListFolderRequest {
@@ -84,6 +100,7 @@ export interface ListFolderRequest {
 export interface ListFolderResponse extends ResponseStatus {
   isVolume: boolean
   readOnly?: boolean // in a mirrored or managed Volume, which nobody changes here
+  writes: boolean // whether this person may add to it and change what it holds
   class: DataClass // the data class of the Volume holding the folder
   folders: FolderEntry[]
   files: FileEntry[]
@@ -120,6 +137,39 @@ export interface CreateFileRequest {
 export interface CreateFileResponse extends ResponseStatus {
 }
 
+// What happens to a file whose name is taken: ask ('', a 409 file_exists),
+// replace the one there, or keep both, this one as "Name 2"
+export type Taken = '' | 'replace' | 'keepBoth'
+
+export interface AddFileRequest {
+  path: VolumePath // the folder
+  name: string // with its extension
+  upload: string // the id its pieces were sent under
+  size: number
+  taken?: Taken
+}
+
+export interface AddFileResponse extends ResponseStatus {
+  file?: FileEntry // under the name it was given
+}
+
+export interface RenameFileRequest {
+  path: VolumePath // the file, without its extension
+  type: string
+  name: string
+}
+
+export interface DeleteFileRequest {
+  path: VolumePath // the file, without its extension
+  type: string
+}
+
+export interface FileSpaceResponse extends ResponseStatus {
+  files: number
+  bytes: number
+  maxFile: number // the largest file taken, in bytes
+}
+
 export const Volume = {
   async listFolder(request: ListFolderRequest): Promise<ListFolderResponse> {
     const response = await http.post<ListFolderResponse>('/kb/volumes/folders/list', request)
@@ -154,5 +204,43 @@ export const Volume = {
   async deploy(request: DeployRequest): Promise<DeployResponse> {
     const response = await http.post<DeployResponse>('/kb/volumes/deploy', request, { capture: false })
     return response.data
+  },
+
+  // Sends a PDF or Word file's pieces on their way to a folder, under upload
+  // (newUpload); addFile then puts it there. onProgress is from 0 to 1.
+  async sendFile(folder: readonly string[], file: File, upload: string, options: { onProgress?: (done: number) => void; signal?: AbortSignal } = {}): Promise<void> {
+    await sendPieces((i) => `/kb/files/pieces/${upload}/${i}?folder=${encodeURIComponent(folder.join('/'))}`, file, options)
+  },
+
+  async addFile(request: AddFileRequest): Promise<AddFileResponse> {
+    const response = await http.post<AddFileResponse>('/kb/files/add', request)
+    return response.data
+  },
+
+  async renameFile(request: RenameFileRequest): Promise<AddFileResponse> {
+    const response = await http.post<AddFileResponse>('/kb/files/rename', request)
+    return response.data
+  },
+
+  async deleteFile(request: DeleteFileRequest): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/files/delete', request)
+    return response.data
+  },
+
+  // Reads a PDF or Word file's text again (forge 84b-3)
+  async readAgain(request: DeleteFileRequest): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/files/read', request)
+    return response.data
+  },
+
+  async fileSpace(): Promise<FileSpaceResponse> {
+    const response = await http.get<FileSpaceResponse>('/kb/files/space')
+    return response.data
+  },
+
+  // Where a PDF or Word file is downloaded, or a PDF shown with inline
+  fileUrl(path: readonly string[], type: string, inline = false): string {
+    const extension = fileTypes.find((t) => t.type === type)?.extension ?? ''
+    return `${API_BASE}/kb/files/content?path=${encodeURIComponent(path.join('/') + extension)}${inline ? '&inline=1' : ''}`
   },
 }

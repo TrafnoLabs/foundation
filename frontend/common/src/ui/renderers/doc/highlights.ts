@@ -199,7 +199,7 @@ export function absoluteRange(doc: Y.Doc, ypos: { from: string; to: string }): {
   }
 }
 
-const kindColour: Record<string, string> = { anchored: '#f5c542', suggestion: '#4fa3f7', conflict: '#f26b6b' }
+const kindColour: Record<string, string> = { anchored: '#f5c542', suggestion: '#4fa3f7', conflict: '#f26b6b', sentence: '#a58bf7' }
 
 // Where each highlight is in text now; one that cannot be placed is left out
 export function placeHighlights(text: string, list: Highlight[], doc?: Y.Doc): Placed[] {

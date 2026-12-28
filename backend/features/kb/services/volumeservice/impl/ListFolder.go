@@ -50,8 +50,14 @@ func (s *service) ListFolder(args volumeservice.ListFolderArgs) volumeservice.Li
 				Closed:   marker.Closed,
 			})
 		case entry.Type().IsRegular():
-			if base, fileType, ok := kbservice.SplitFile(entry.Name()); ok {
-				files = append(files, volumeservice.FileEntry{Name: base, Type: fileType})
+			if _, _, ok := kbservice.SplitFile(entry.Name()); ok {
+				info, err := entry.Info()
+				if err != nil {
+					continue // gone since the folder was read
+				}
+				if file, ok := volumeservice.EntryOf(filepath.Join(dir, entry.Name()), info); ok {
+					files = append(files, file)
+				}
 			}
 		}
 	}
@@ -61,6 +67,7 @@ func (s *service) ListFolder(args volumeservice.ListFolderArgs) volumeservice.Li
 		Common:   features.OK(),
 		IsVolume: isVolume(dir),
 		ReadOnly: volumeservice.ReadOnly(s.rootOf(dir), dir),
+		Writes:   volumeservice.May(sa, s.rootOf(dir), dir, "write"),
 		Class:    classOf(holder, true),
 		Closed:   holder.Closed,
 		Folders:  folders,

@@ -104,7 +104,7 @@
       "id": "week",
       "name": "Week",
       "type": "date",
-      "description": "The Monday (UTC) of the week the entry counts in"
+      "description": "The Monday of the week the entry counts in, by the day it started in its person's zone"
     },
     {
       "id": "state",

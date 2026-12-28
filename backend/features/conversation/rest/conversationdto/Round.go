@@ -29,9 +29,11 @@ type Round struct {
 	CostMicros     int64                         `json:"costMicros"`
 	Currency       string                        `json:"currency,omitempty"`
 	LatencyMs      int64                         `json:"latencyMs"`
-	Feedback       string                        `json:"feedback,omitempty"`  // up, down or ignore; omitted when neutral
-	Segments       []RoundSegment                `json:"segments,omitempty"`  // what the round injected, [1] first
-	ToolCalls      []ToolCall                    `json:"toolCalls,omitempty"` // in the order the model made them
+	Feedback       string                        `json:"feedback,omitempty"`    // up, down or ignore; omitted when neutral
+	Grounded       string                        `json:"grounded,omitempty"`    // google: the reply rests on Google Search and is only shown (forge 67d)
+	Suggestions    string                        `json:"suggestions,omitempty"` // Google's HTML shown with it, unchanged
+	Segments       []RoundSegment                `json:"segments,omitempty"`    // what the round injected, [1] first
+	ToolCalls      []ToolCall                    `json:"toolCalls,omitempty"`   // in the order the model made them
 }
 
 func RoundFrom(r conversation.Round) Round {
@@ -39,7 +41,7 @@ func RoundFrom(r conversation.Round) Round {
 		ID: r.ID, ConversationID: r.ConversationID, Time: r.CreatedAt, Text: r.Text, Reply: r.Reply, Level: r.Level, Model: r.ModelName, Mode: r.Mode,
 		Status: r.Status, FinishReason: r.FinishReason, Error: r.Error,
 		InputTokens: r.InputTokens, CachedTokens: r.CachedTokens, OutputTokens: r.OutputTokens, ThinkingTokens: r.ThinkingTokens,
-		CostMicros: r.CostMicros, Currency: r.Currency, LatencyMs: r.LatencyMs, Feedback: r.Feedback,
+		CostMicros: r.CostMicros, Currency: r.Currency, LatencyMs: r.LatencyMs, Feedback: r.Feedback, Grounded: r.Grounded, Suggestions: r.Suggestions,
 	}
 	for _, g := range r.Gestures() {
 		out.Activity = append(out.Activity, GestureFrom(g))

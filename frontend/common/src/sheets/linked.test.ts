@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Y from 'yjs'
+import { chartsOf, cellsText, figures } from './charts.ts'
 import { filled } from './clip.ts'
 import { SheetController } from './controller.ts'
 import { LinkedTables, TableRefused, laneId, sameRaw, type Raw, type TableData, type TableHost, type TableKind, type TableRow, type TableWrite } from './linked.ts'
@@ -415,4 +416,27 @@ test('ids of any length have a lane of their own', () => {
   const long = Array.from({ length: 2000 }, (_, i) => laneId('abcdefghi', `${'x'.repeat(50)}${i}`))
   assert.equal(new Set(long).size, 2000)
   assert.ok(long.every((id) => /^[A-Za-z0-9_-]{1,40}$/.test(id)))
+})
+
+test('a chart of a table has its lines, also those the app adds, and no figure of it is kept', async () => {
+  const app = new App()
+  const a = await placed(app)
+  const l = a.w.layout(a.c.sheet)!
+  const chart = () => figures(a.w, a.c.sheet, chartsOf(a.w, a.c.sheet)[0])!
+  // from one of its cells the whole of it, and not the lines that add it up
+  a.c.select(0, 1)
+  a.c.insertChart()
+  assert.equal(cellsText(a.w, a.c.sheet, chartsOf(a.w, a.c.sheet)[0]), 'A1:E5')
+  assert.deepEqual(chart().names, ['Every month', 'JAN', 'FEB', 'MAR'])
+  assert.deepEqual(chart().series.map((s) => [s.label, s.values]), [['Rent', [1300, 1300, 1300, 1300]], ['Food', [600, 600, 777.25, 600]]])
+  a.c.removeChart(chartsOf(a.w, a.c.sheet)[0].id)
+  // from its lines alone too
+  a.c.selectRange({ sheet: a.c.sheet, col0: 0, col1: 1, row0: 0, row1: l.rows.indexOf(laneId('p1', 'food')) })
+  a.c.insertChart()
+  app.lines.push({ id: 'car', name: 'Car', every: 250, own: {} })
+  app.tell()
+  await wait(5)
+  assert.deepEqual(chart(), { names: ['Rent', 'Food', 'Car'], title: 'Every month', left: 0, series: [{ label: 'Every month', values: [1300, 600, 250], format: '"$"#,##0' }] })
+  assert.doesNotMatch(a.w.save(), /1300|777|"Rent"/)
+  a.linked.destroy()
 })

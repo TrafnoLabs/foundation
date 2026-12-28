@@ -22,4 +22,14 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	group.POST("/class", vh.SetClass)
 	group.POST("/deploy", vh.Deploy)
 	group.GET("/pictures/*path", vh.ReadPicture)
+
+	// PDF and Word files (forge 84b-2, Files.go)
+	files := router.Group("/kb/files")
+	files.POST("/pieces/:upload/:index", vh.UploadPiece)
+	files.POST("/add", vh.AddFile)
+	files.POST("/rename", vh.RenameFile)
+	files.POST("/delete", vh.DeleteFile)
+	files.POST("/read", vh.ReadAgain)
+	files.GET("/content", vh.ReadFile)
+	files.GET("/space", vh.FileSpace)
 }

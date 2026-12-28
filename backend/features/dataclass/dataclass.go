@@ -183,6 +183,31 @@ func From(ctx context.Context) *Holder {
 // Held is what ctx's Holder holds.
 func Held(ctx context.Context) Set { return From(ctx).Set() }
 
+type aroundKey struct{}
+
+// Around is ctx knowing also what the work around it has read (forge 67c):
+// a tool runs with a Holder of its own, and a chat round reads replies
+// written from what earlier rounds read. HeldAll gives both; Held, which the
+// model policy checks, only what the Holder holds.
+func Around(ctx context.Context, s Set) context.Context {
+	return context.WithValue(ctx, aroundKey{}, s|around(ctx))
+}
+
+func around(ctx context.Context) Set {
+	s, _ := ctx.Value(aroundKey{}).(Set)
+	return s
+}
+
+// HeldAll is what ctx's Holder holds and what the work around it has read:
+// what words written here may come from. What sends words out of the tenant
+// checks it.
+func HeldAll(ctx context.Context) Set {
+	if ctx == nil {
+		return 0
+	}
+	return Held(ctx) | around(ctx)
+}
+
 // Note adds classes to ctx's Holder, if it has one. An empty class counts
 // as Default: what names no class is internal.
 func Note(ctx context.Context, classes ...Class) {

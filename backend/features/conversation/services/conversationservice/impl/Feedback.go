@@ -41,6 +41,9 @@ func (s *service) Feedback(args conversationservice.FeedbackArgs) conversationse
 		if err := tx.Where("tenant_id = ? AND round_id = ?", args.Principal.TenantID, round.ID).Find(&segments).Error; err != nil {
 			return err
 		}
+		if round.Grounded != "" {
+			segments = nil // Google's results are not weighed (forge 67d)
+		}
 		if err := retrieval.Vote(tx, args.Principal.TenantID, segments, from, args.Feedback); err != nil {
 			return err
 		}
@@ -54,7 +57,7 @@ func (s *service) Feedback(args conversationservice.FeedbackArgs) conversationse
 	case err != nil:
 		return conversationservice.FeedbackResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	if from != args.Feedback {
+	if from != args.Feedback && round.Grounded == "" {
 		for _, f := range conversation.RoundFollowers.All(s.registry) {
 			if f.Feedback != nil {
 				f.Feedback(args.ServiceArgs, round, from, args.Feedback)

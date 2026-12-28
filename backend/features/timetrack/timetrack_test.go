@@ -1,12 +1,15 @@
 package timetrack_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/people"
 	"github.com/SgtFlame/foundation/backend/features/timetrack"
 )
 
@@ -19,7 +22,7 @@ func TestDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Parts.Entities) != 3 || len(d.Parts.Graphs) != 15 {
+	if len(d.Parts.Entities) != 3 || len(d.Parts.Graphs) != 16 {
 		t.Fatalf("%d entity types and %d graphs", len(d.Parts.Entities), len(d.Parts.Graphs))
 	}
 }
@@ -327,4 +330,52 @@ func TestSpentMinutes(t *testing.T) {
 	spent("t2", 30)
 	f.okOn(ana, "record.delete", timetrack.EntityEntry, "e2", map[string]any{"entity": timetrack.EntityEntry})
 	spent("t1", 0)
+}
+
+// A person's days and weeks go by the zone of their profile (forge
+// 099-095): Sunday evening in Chicago is Monday in UTC.
+func TestZone(t *testing.T) {
+	f := setup(t)
+	set := func(who uint64, zone string) {
+		t.Helper()
+		f.okOn(who, "people.zone.set", people.EntityProfile, sid(who), map[string]any{"zone": zone, "replace": true})
+	}
+	monday := func(at time.Time) string {
+		return at.AddDate(0, 0, -(int(at.Weekday())+6)%7).Format("2006-01-02")
+	}
+	set(ana, "America/Chicago")
+	sunday := "2026-12-07T02:00:00Z" // 8 PM on Sunday, December 6
+	f.okOn(ana, "timetrack.log", timetrack.EntityEntry, "e1", map[string]any{"title": "Late work", "start": sunday, "minutes": 30})
+	f.okOn(bo, "timetrack.log", timetrack.EntityEntry, "e2", map[string]any{"title": "Late work", "start": sunday, "minutes": 30})
+	if e := f.get(timetrack.EntityEntry, "e1"); e["week"] != "2026-11-30" || e["start"] != sunday {
+		t.Errorf("Ana's Sunday evening: %v", e)
+	}
+	if e := f.get(timetrack.EntityEntry, "e2"); e["week"] != "2026-12-07" {
+		t.Errorf("Bo has no zone, so UTC: %v", e)
+	}
+	sum := f.tool(user(ana), "timetrack.summary", map[string]any{"from": "2026-12-06", "to": "2026-12-06", "group": "day"})
+	if raw, _ := json.Marshal(sum); !strings.Contains(string(raw), `"totalMinutes":30`) || !strings.Contains(string(raw), `"key":"2026-12-06"`) {
+		t.Errorf("Ana's Sunday: %s", raw)
+	}
+	// The week she submits is hers, so the same moment is refused after it
+	f.okOn(ana, "timetrack.submit", timetrack.EntityWeek, sid(ana)+"_2026-11-30", map[string]any{"week": "2026-11-30"})
+	f.refused(user(ana), "timetrack.log", "e3", map[string]any{"title": "More", "start": sunday, "minutes": 5}, "timesheet is")
+
+	// Now, in two zones a day and an hour apart, so one of them is never on
+	// UTC's date
+	for who, zone := range map[uint64]string{ana: "Pacific/Kiritimati", bo: "Pacific/Pago_Pago"} {
+		set(who, zone)
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		local := time.Now().In(loc)
+		if got := f.query(user(who), "timetrack.today", map[string]any{}); got["zone"] != zone || got["today"] != local.Format("2006-01-02") || got["week"] != monday(local) {
+			t.Errorf("today in %s: %v, want %s", zone, got, local)
+		}
+		f.okOn(who, "timetrack.start", timetrack.EntityTimer, sid(who), map[string]any{"title": "Now"})
+		if e := f.get(timetrack.EntityEntry, fmt.Sprint(f.get(timetrack.EntityTimer, sid(who))["entry"])); e["week"] != monday(local) {
+			t.Errorf("a timer started in %s: %v", zone, e)
+		}
+	}
 }

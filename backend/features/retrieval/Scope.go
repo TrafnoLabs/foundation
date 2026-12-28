@@ -12,6 +12,9 @@ import "context"
 type Scope struct {
 	// ExceptVolumeIDs are never searched.
 	ExceptVolumeIDs []uint64
+	// Mode is the chat mode the work runs in, by id; empty outside one
+	// (forge 67c: only the modes a tenant chose may search the web).
+	Mode string
 }
 
 type scopeKey struct{}

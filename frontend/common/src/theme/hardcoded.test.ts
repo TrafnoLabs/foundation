@@ -15,7 +15,7 @@ const allowed: Record<string, string> = {
   'editors/richtext/RichTextView.tsx': "the document's own text and highlight colours",
   'editors/sheet/SheetBar.tsx': "the sheet's own text and fill colours, kept in the file",
   'editors/sheet/paint.ts': "a formula's coloured references, kept readable on the theme's paper, and the colours a number format names",
-  'guides/pick.ts': 'the frame over any page while a place is picked',
+  'guides/pointer.ts': 'the frame over any page while a place is picked',
   'guides/player/GuidePlayer.tsx': 'the dimmed page behind a guide',
   'maintenance/staleBuild.ts': 'drawn without React, before a theme',
   'ui/renderers/doc/ChatAttachments.tsx': 'the dark ground behind a picture',

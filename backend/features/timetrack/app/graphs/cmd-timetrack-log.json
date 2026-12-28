@@ -101,7 +101,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let rfc = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$\"; let at = type(args?.start) == \"string\" \u0026\u0026 args.start matches rfc ? date(args.start).UTC() : nil; let dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6}; at == nil ? \"none\" : me + \"_\" + at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
+        "expr": "let rfc = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$\"; let at = type(args?.start) == \"string\" \u0026\u0026 args.start matches rfc ? date(args.start).In(timezone(zone)) : nil; let dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6}; at == nil ? \"none\" : me + \"_\" + at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
       }
     },
     {
@@ -124,7 +124,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let rfc = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$\";\nlet a = args ?? {};\nlet title = trim(string(a.title ?? \"\"));\nlet ent = trim(string(a.entity ?? \"\"));\nlet sid = trim(string(a.id ?? \"\"));\nlet src = string(a.source ?? \"manual\");\nlet okStart = type(a.start) == \"string\" \u0026\u0026 a.start matches rfc;\nlet okEnd = a.end == nil || (type(a.end) == \"string\" \u0026\u0026 a.end matches rfc);\nlet okMins = a.minutes == nil || (a.minutes \u003e= 1 \u0026\u0026 a.minutes \u003c= 1440);\nlet s = okStart ? date(a.start).UTC() : nil;\nlet e = !okStart || !okEnd ? nil : a.end != nil ? date(a.end).UTC() : a.minutes != nil ? s.Add(duration(string(int(a.minutes)) + \"m\")) : nil;\nlet mins = e == nil ? 0 : int((e - s).Minutes() + 0.5);\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet monday = s == nil ? \"\" : s.AddDate(0, 0, -dayNo[s.Weekday().String()]).Format(\"2006-01-02\");\n{problem: wk != nil \u0026\u0026 string(wk.state ?? \"open\") != \"open\" ? \"the week's timesheet is \" + string(wk.state) + \"; ask a Time manager to send it back first\"\n    : me == \"\" ? \"only a person logs time\"\n    : state != nil ? \"there is an entry \" + target + \" already; log with a new id\"\n    : title == \"\" ? \"give the title of what the time was spent on\"\n    : !okStart ? \"start is an instant, RFC 3339, such as 2026-12-08T09:00:00-06:00\"\n    : !okEnd ? \"end is an instant, RFC 3339, such as 2026-12-08T10:30:00-06:00\"\n    : !okMins ? \"minutes is from 1 to 1440\"\n    : e == nil ? \"give end or minutes\"\n    : mins \u003c 1 ? \"the entry ends after it starts\"\n    : mins \u003e 1440 ? \"an entry is at most 24 hours; log longer work as several\"\n    : (ent == \"\") != (sid == \"\") ? \"give both entity and id for a subject, or neither\"\n    : !(src in [\"manual\", \"block\"]) ? \"source is manual or block\"\n    : src == \"block\" \u0026\u0026 trim(string(a.block ?? \"\")) == \"\" ? \"give the planned block's event id with source block\" : \"\",\n made: s == nil || e == nil ? [] : [{id: target, values: {user: me, title: len(title) \u003e 200 ? title[:200] : title, subjectEntity: ent, subjectId: sid, project: trim(string(a.project ?? \"\")),\n    start: s.Format(\"2006-01-02T15:04:05Z\"), end: e.Format(\"2006-01-02T15:04:05Z\"), minutes: mins, billable: a.billable ?? false,\n    note: string(a.note ?? \"\"), source: src, block: trim(string(a.block ?? \"\")), week: monday, state: \"open\"}}]}\n",
+        "expr": "let rfc = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$\";\nlet a = args ?? {};\nlet title = trim(string(a.title ?? \"\"));\nlet ent = trim(string(a.entity ?? \"\"));\nlet sid = trim(string(a.id ?? \"\"));\nlet src = string(a.source ?? \"manual\");\nlet okStart = type(a.start) == \"string\" \u0026\u0026 a.start matches rfc;\nlet okEnd = a.end == nil || (type(a.end) == \"string\" \u0026\u0026 a.end matches rfc);\nlet okMins = a.minutes == nil || (a.minutes \u003e= 1 \u0026\u0026 a.minutes \u003c= 1440);\nlet s = okStart ? date(a.start).UTC() : nil;\nlet e = !okStart || !okEnd ? nil : a.end != nil ? date(a.end).UTC() : a.minutes != nil ? s.Add(duration(string(int(a.minutes)) + \"m\")) : nil;\nlet mins = e == nil ? 0 : int((e - s).Minutes() + 0.5);\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet l = s == nil ? nil : s.In(timezone(zone));\nlet monday = s == nil ? \"\" : l.AddDate(0, 0, -dayNo[l.Weekday().String()]).Format(\"2006-01-02\");\n{problem: wk != nil \u0026\u0026 string(wk.state ?? \"open\") != \"open\" ? \"the week's timesheet is \" + string(wk.state) + \"; ask a Time manager to send it back first\"\n    : me == \"\" ? \"only a person logs time\"\n    : state != nil ? \"there is an entry \" + target + \" already; log with a new id\"\n    : title == \"\" ? \"give the title of what the time was spent on\"\n    : !okStart ? \"start is an instant, RFC 3339, such as 2026-12-08T09:00:00-06:00\"\n    : !okEnd ? \"end is an instant, RFC 3339, such as 2026-12-08T10:30:00-06:00\"\n    : !okMins ? \"minutes is from 1 to 1440\"\n    : e == nil ? \"give end or minutes\"\n    : mins \u003c 1 ? \"the entry ends after it starts\"\n    : mins \u003e 1440 ? \"an entry is at most 24 hours; log longer work as several\"\n    : (ent == \"\") != (sid == \"\") ? \"give both entity and id for a subject, or neither\"\n    : !(src in [\"manual\", \"block\"]) ? \"source is manual or block\"\n    : src == \"block\" \u0026\u0026 trim(string(a.block ?? \"\")) == \"\" ? \"give the planned block's event id with source block\" : \"\",\n made: s == nil || e == nil ? [] : [{id: target, values: {user: me, title: len(title) \u003e 200 ? title[:200] : title, subjectEntity: ent, subjectId: sid, project: trim(string(a.project ?? \"\")),\n    start: s.Format(\"2006-01-02T15:04:05Z\"), end: e.Format(\"2006-01-02T15:04:05Z\"), minutes: mins, billable: a.billable ?? false,\n    note: string(a.note ?? \"\"), source: src, block: trim(string(a.block ?? \"\")), week: monday, state: \"open\"}}]}\n",
         "type": "json"
       }
     },
@@ -222,6 +222,41 @@
       "config": {
         "expr": "item.values",
         "type": "json"
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 700
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 700
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
       }
     }
   ],
@@ -444,6 +479,56 @@
       "to": {
         "node": "w0w",
         "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wkId",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "zone"
       }
     }
   ]

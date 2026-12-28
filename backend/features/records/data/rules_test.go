@@ -406,3 +406,34 @@ func TestActionsNeedTheirGrant(t *testing.T) {
 		t.Errorf("a principal without a grant opened records.find: %+v", fail)
 	}
 }
+
+// Forge 099-094: a rule sees the fields a command changes, so a role may be
+// given some fields of a record and not the rest; the refusal names them.
+func TestRulesSeeChanges(t *testing.T) {
+	f := setup(t)
+	f.docs()
+	f.ok("entity.setAccess", "doc", map[string]any{"access": records.Access{Update: `record.owner == principal.user || all(changed, # in ['shared'])`}})
+	f.publish("doc", 5)
+	theirs := f.by(f.bus, 3, "record.create", "", map[string]any{"entity": "doc", "values": map[string]any{"title": "theirs", "owner": "3"}})
+	if theirs.Common.Code >= 300 {
+		t.Fatal(theirs.Common.Message, theirs.Problems)
+	}
+	set := func(user uint64, values map[string]any) bus.Result {
+		return f.by(f.bus, user, "record.update", theirs.Target, map[string]any{"entity": "doc", "set": values})
+	}
+	if res := set(2, map[string]any{"shared": true}); res.Common.Code >= 300 {
+		t.Errorf("the field someone else may change: %+v", res.Problems)
+	}
+	// A value sent as it is changes nothing, so it is not refused
+	if res := set(2, map[string]any{"shared": false, "title": "theirs"}); res.Common.Code >= 300 {
+		t.Errorf("a field sent unchanged: %+v", res.Problems)
+	}
+	for _, values := range []map[string]any{{"title": "mine"}, {"title": "mine", "shared": true}, {"owner": "2"}} {
+		if res := set(2, values); res.Common.Code != 422 || res.Problems[0].Code != "row_rule" || !strings.Contains(res.Problems[0].Message, "you may not change the ") {
+			t.Errorf("%v by someone else: %d %+v", values, res.Common.Code, res.Problems)
+		}
+	}
+	if res := set(3, map[string]any{"title": "still theirs"}); res.Common.Code >= 300 {
+		t.Errorf("the owner: %+v", res.Problems)
+	}
+}

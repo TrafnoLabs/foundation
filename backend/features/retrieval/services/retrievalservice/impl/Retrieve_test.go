@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"path/filepath"
@@ -189,6 +190,20 @@ func TestAssembleMergesDedupesAndBudgets(t *testing.T) {
 	}
 }
 
+// Overlapping passages of a PDF are one with both pages; pages that only
+// follow each other stay apart, each to be cited by its own (forge 84b-3).
+func TestAssemblePages(t *testing.T) {
+	on := func(start, end, page, pageEnd int, key string) retrieval.Scored {
+		s := seg("library", "a.pdf", start, end, key)
+		s.Title, s.Location.Page, s.Location.PageEnd = "a.pdf, "+retrieval.Location{Page: page, PageEnd: pageEnd}.PageSpan(), page, pageEnd
+		return retrieval.Scored{Segment: s, Keys: []string{key}, Score: 1, Tokens: tokens(s.Text)}
+	}
+	got := assemble([]retrieval.Scored{on(200, 320, 3, 4, "k2"), on(100, 210, 2, 3, "k1"), on(320, 400, 5, 5, "k3")}, 8, 1000)
+	if len(got) != 2 || got[0].Location.Page != 2 || got[0].Location.PageEnd != 4 || got[0].Title != "a.pdf, pages 2 to 4" || got[1].Title != "a.pdf, page 5" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
 func TestGrounding(t *testing.T) {
 	g := retrieval.GroundingSettings{Gamma: 0.5, Min: 0.25, Max: 4}
 	for _, c := range []struct {
@@ -224,6 +239,27 @@ func TestOptionalSourcesAreSearchedWhenNamed(t *testing.T) {
 	resp := s.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q", Sources: []string{"library", "records"}})
 	if len(resp.Segments) != 2 {
 		t.Errorf("named %+v", resp.Segments)
+	}
+}
+
+// A source without a vector search is searched wherever the dial stands,
+// and what it says of a search it did not make reaches whoever asked (forge
+// 67c).
+func TestAWordSourceIsAlwaysSearched(t *testing.T) {
+	r := seg("web", "", 0, 0, "https://a.example/")
+	r.Text = "a page"
+	web := source("web", retrieval.AxisLibrary, nil, []retrieval.Segment{r})
+	web.VectorSearch = nil
+	a := seg("library", "a.md", 0, 100, "ha")
+	library := source("library", retrieval.AxisLibrary, []retrieval.Segment{a}, nil)
+	if resp := newTestService(t, fakeEmbedder{}, library, web).Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q", LexicalSemantic: 5}); len(resp.Segments) != 2 || resp.Notes != nil {
+		t.Errorf("at full semantic %+v", resp)
+	}
+	web.KeywordSearch = func(context.Context, string, int, retrieval.Filter) ([]retrieval.Segment, error) {
+		return nil, fmt.Errorf("the source: %w", &retrieval.Told{Text: "used up"})
+	}
+	if resp := newTestService(t, fakeEmbedder{}, library, web).Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q"}); len(resp.Segments) != 1 || !slices.Equal(resp.Notes, []string{"used up"}) {
+		t.Errorf("a refusal %+v", resp)
 	}
 }
 

@@ -9,10 +9,12 @@ function ChatSettingsPopover({
   contributions,
   values,
   onChange,
+  mode,
 }: {
   contributions: readonly ChatContextSettingsContribution[]
   values: Record<string, Record<string, unknown>>
   onChange: (id: string, value: Record<string, unknown>) => void
+  mode?: string
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   if (contributions.length === 0) return null
@@ -39,7 +41,7 @@ function ChatSettingsPopover({
                   {Icon && <Icon fontSize="small" />}
                   <Typography variant="subtitle2">{c.title}</Typography>
                 </Stack>
-                <c.Control value={values[c.id] ?? {}} onChange={(v) => onChange(c.id, v)} />
+                <c.Control value={values[c.id] ?? {}} onChange={(v) => onChange(c.id, v)} mode={mode} />
               </Stack>
             )
           })}
