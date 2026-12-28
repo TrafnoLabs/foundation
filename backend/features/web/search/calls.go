@@ -212,6 +212,9 @@ func call(args features.ServiceArgs, d Deps, connection, op string, in any) (Res
 		p := ProfileOf(r.Provider)
 		sa := args
 		sa.Meta = sa.Meta.WithFeature(Feature)
+		if r.CostMicros > 0 {
+			p.CostMicros, p.Currency = r.CostMicros, r.Currency // what this search cost, as the provider says
+		}
 		d.Meter(sa.CallContext(), r.Provider, op, http.StatusOK, start, p.CostMicros, p.Currency)
 	}
 	if d.Cache != nil {

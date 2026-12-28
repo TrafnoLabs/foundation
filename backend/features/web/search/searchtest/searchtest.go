@@ -272,6 +272,10 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		defer x.s.mu.Unlock()
 		return x.control(ix, op, args)
 	}
+	if op == "check" {
+		x.s.mu.Unlock()
+		return json.RawMessage(`{"ok":true}`), nil
+	}
 	wait := ix.slow
 	x.s.mu.Unlock()
 	if wait > 0 {

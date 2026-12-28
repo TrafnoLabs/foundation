@@ -11,13 +11,15 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/web/search"
+	"github.com/SgtFlame/foundation/backend/features/web/search/exa"
 	"github.com/SgtFlame/foundation/backend/features/web/search/searchtest"
 )
 
-// Web search (forge 67a): web.search@1, the Web search test server with
-// its control call, the Web search node and the web.search tool, searching
-// on the tenant's first web search connection the caller may use, cached
-// an hour in the tenant's JetStream and charged to usage.
+// Web search (forge 67a): web.search@1, Exa (forge 67b), the Web search
+// test server with its control call, the Web search node and the
+// web.search tool, searching on the tenant's first web search connection
+// the caller may use, cached an hour in the tenant's JetStream and charged
+// to usage.
 func init() {
 	Register(Feature{
 		Name: "websearch",
@@ -44,9 +46,9 @@ func init() {
 			return nil
 		},
 		Adapter: func(o *adapter.Options) {
-			o.Types = append(o.Types, searchtest.Type())
+			o.Types = append(o.Types, searchtest.Type(), exa.Type())
 			o.Contracts = append(o.Contracts, search.Contract(), searchtest.ControlContract())
-			o.Impls = append(o.Impls, searchtest.Default.Impl())
+			o.Impls = append(o.Impls, searchtest.Default.Impl(), exa.Impl(exa.Options{}))
 		},
 	})
 }
