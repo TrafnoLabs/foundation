@@ -138,7 +138,7 @@ func (k *keeper) summary() map[string]any {
 	m := map[string]any{"status": p.Status, "outcome": orNil(p.Outcome), "endedAt": orNil(p.EndedAt), "round": p.Round,
 		"dropped": list(p.Dropped), "ticked": list(p.Ticked), "steps": p.Steps, "current": nil, "step": nil, "due": nil}
 	if i := next(p.Steps); i >= 0 && p.Steps[i].State == Now {
-		m["current"], m["step"], m["due"] = p.Steps[i].ID, p.Steps[i].Says(), orNil(p.Steps[i].Due)
+		m["current"], m["step"], m["due"] = p.Steps[i].ID, k.fill(p.Steps[i].Says(), true), orNil(p.Steps[i].Due)
 	}
 	return m
 }
@@ -411,7 +411,7 @@ func (k *keeper) words(s Step) map[string]any {
 	out := map[string]any{"type": channel, "subject": title, "todo": nil, "body": orNil(k.fill(s.Text, false))}
 	switch {
 	case s.Kind == Do && message == "":
-		out["type"] = "note"
+		out["type"] = "todo" // a thing to do, with no message after it
 	case s.Kind == Do:
 		out["subject"], out["todo"] = message, title
 	}

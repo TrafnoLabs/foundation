@@ -146,6 +146,8 @@ type Fields struct {
 	// From says which of the template's steps an added one is, when a step
 	// that was removed is put back
 	From *string `json:"from"`
+	// Own is false for one put back as the template has it
+	Own *bool `json:"own"`
 }
 
 func (f Fields) onto(s *Step) (changed []string) {
@@ -267,7 +269,7 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 			s.State = Ahead
 			if c.Set.From != nil {
 				s.From = *c.Set.From
-				s.Own = s.From != ""
+				s.Own = s.From != "" && (c.Set.Own == nil || *c.Set.Own)
 			}
 			reopen()
 		}
@@ -294,7 +296,7 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 		if len(changed) == 0 || !plan {
 			return o, nil
 		}
-		s.Own = s.From != ""
+		s.Own = s.From != "" && (c.Set.Own == nil || *c.Set.Own)
 		if s.State == Now && (was.Kind == Wait) != (s.Kind == Wait) {
 			begun(&o, at) // a wait has no follow-up, so it begins again as what it is now
 			return o, nil

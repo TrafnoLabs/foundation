@@ -207,12 +207,12 @@
     {
       "name": "plan",
       "graph": "qry-followups-plan",
-      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with changed (whether it differs from the template's step now) }; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
+      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
     },
     {
       "name": "on",
       "graph": "qry-followups-on",
-      "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps}."
+      "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}."
     }
   ],
   "roles": [
