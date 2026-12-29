@@ -45,3 +45,18 @@ func (uh *UserHandler) ResetFactors(c *gin.Context) {
 	resp := uh.service.ResetFactors(userservice.ResetFactorsArgs{ServiceArgs: args, UserID: req.UserID})
 	c.JSON(int(resp.Common.Code), userdto.UserResponseFrom(resp.Common, resp.User))
 }
+
+// AskToLeave handles POST /api/v1/identity/users/ask-to-leave.
+func (uh *UserHandler) AskToLeave(c *gin.Context) {
+	var req userdto.AskToLeaveRequest
+	if args, ok := rest.Bind(c, &req); ok {
+		resp := uh.service.AskToLeave(userservice.AskToLeaveArgs{ServiceArgs: args, UserID: req.UserID})
+		c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+	}
+}
+
+// Leavers handles GET /api/v1/identity/users/leavers.
+func (uh *UserHandler) Leavers(c *gin.Context) {
+	resp := uh.service.Leavers(userservice.LeaversArgs{ServiceArgs: rest.Args(c)})
+	c.JSON(int(resp.Common.Code), userdto.LeaversResponseFrom(resp))
+}

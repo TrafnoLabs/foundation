@@ -111,6 +111,22 @@ func (p *Proxy) ReturnLost(args identityservice.ReturnLostArgs) identityservice.
 	return services.Call[identityservice.LoginResponse](p.C, Service, "ReturnLost", args)
 }
 
+func (p *Proxy) Leaving(args identityservice.LeavingArgs) identityservice.LeavingResponse {
+	return services.Call[identityservice.LeavingResponse](p.C, Service, "Leaving", args)
+}
+
+func (p *Proxy) Leave(args identityservice.LeaveArgs) identityservice.LeavingResponse {
+	return services.Call[identityservice.LeavingResponse](p.C, Service, "Leave", args)
+}
+
+func (p *Proxy) LeavingLink(args identityservice.LeavingLinkArgs) identityservice.LeavingResponse {
+	return services.Call[identityservice.LeavingResponse](p.C, Service, "LeavingLink", args)
+}
+
+func (p *Proxy) ComeBack(args identityservice.ComeBackArgs) identityservice.ComeBackResponse {
+	return services.Call[identityservice.ComeBackResponse](p.C, Service, "ComeBack", args)
+}
+
 func (p *Proxy) RenameFactor(args identityservice.RenameFactorArgs) identityservice.FactorsResponse {
 	return services.Call[identityservice.FactorsResponse](p.C, Service, "RenameFactor", args)
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/leaving"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"gorm.io/gorm"
 )
@@ -84,6 +85,12 @@ func (s *service) elsewhere(args features.ServiceArgs, u identity.User, but uint
 // last used, else their first. It refuses somebody who may not sign in.
 func (s *service) startsIn(args features.ServiceArgs, u identity.User, asked uint64) (uint64, *features.ServiceResponse) {
 	if u.Disabled {
+		if until, err := leaving.Closed(s.db.WithContext(args.Context()), u.ID); err != nil {
+			return 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+		} else if until != nil {
+			return 0, args.Fail(http.StatusForbidden, log.Code("account_closing").With("userId", u.ID).
+				Public("This account was deleted. You can bring it back until "+until.UTC().Format("January 2, 2006 at 15:04")+" UTC, with your password or the link you were mailed").New("somebody signed in to a deleted account"))
+		}
 		return 0, args.Fail(http.StatusForbidden,
 			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))
 	}

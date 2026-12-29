@@ -66,6 +66,9 @@ func (k Keeper) mail(ctx context.Context, l Letter) error {
 	return send(ctx, l)
 }
 
+// SendLetter mails a letter, or gives ErrNoWayBack on a server that cannot.
+func SendLetter(ctx context.Context, l Letter) error { return Keeper{}.mail(ctx, l) }
+
 func lostOf(tx *gorm.DB, user uint64) (row identity.LostFactor, err error) {
 	return row, tx.Where("user_id = ?", user).Limit(1).Find(&row).Error
 }

@@ -94,25 +94,14 @@ func (s *service) changed(ctx context.Context) {
 // and one whose subscription would be charged again: canceling is a thing of
 // its own, made where it says what it does.
 func (s *service) stillPaid(args features.ServiceArgs, tenant uint64) *features.ServiceResponse {
-	tx := s.db.WithContext(args.Context())
-	if !tx.Migrator().HasTable(&catalog.Entitlement{}) {
-		return nil
-	}
-	var sells int64
-	if err := tx.Model(&catalog.Seller{}).Where("tenant_id = ?", tenant).Count(&sells).Error; err != nil {
+	sells, paid, err := catalog.Unsettled(s.db.WithContext(args.Context()), tenant)
+	switch {
+	case err != nil:
 		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
-	}
-	if sells > 0 {
+	case sells:
 		return args.Fail(http.StatusConflict, log.Code("tenant_sells").Public("This tenant sells the deployment's applications. Choose another that sells them first, in Administration › Applications.").New("a tenant that sells cannot be deleted"))
-	}
-	var subs []catalog.Entitlement
-	if err := tx.Where("tenant_id = ?", tenant).Find(&subs).Error; err != nil {
-		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
-	}
-	for _, e := range subs {
-		if catalog.Paying(e.Status) && !e.Ends {
-			return args.Fail(http.StatusConflict, log.Code("tenant_paid").Public("This tenant has a subscription that will be charged again. Cancel it first, then delete the tenant.").New("a tenant with a subscription that renews cannot be deleted"))
-		}
+	case paid:
+		return args.Fail(http.StatusConflict, log.Code("tenant_paid").Public("This tenant has a subscription that will be charged again. Cancel it first, then delete the tenant.").New("a tenant with a subscription that renews cannot be deleted"))
 	}
 	return nil
 }

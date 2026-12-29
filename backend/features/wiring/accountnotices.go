@@ -77,7 +77,11 @@ func mailLetter(ctx context.Context, env *Env, l factors.Letter) error {
 	if base == "" {
 		return errors.New("the server has no public address for a link")
 	}
-	return sendDeploymentMail(ctx, env, guest.Message{To: l.To, Subject: l.Subject, Body: l.Body + "\n\n" + base + l.Path})
+	body := l.Body
+	if l.Path != "" {
+		body += "\n\n" + base + l.Path
+	}
+	return sendDeploymentMail(ctx, env, guest.Message{To: l.To, Subject: l.Subject, Body: body})
 }
 
 func tellAccount(ctx context.Context, env *Env, u identity.User, n factors.Notice) {

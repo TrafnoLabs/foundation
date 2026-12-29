@@ -30,16 +30,25 @@ const (
 	RemovalDone = "done"
 )
 
-// RemovalTenant is the Removal kind of a tenant.
-const RemovalTenant = "tenant"
+// The kinds of a Removal.
+const (
+	RemovalTenant = "tenant"
+	// RemovalPerson is somebody's account (forge 88k-9).
+	RemovalPerson = "person"
+)
 
-// Removal is a deleted tenant on its way out (forge 88k-10,
-// MultiTenant.md › Deleting a tenant). The row stays when nothing else is
+// RemovalAsked is a person's Removal before their address has answered: an
+// administrator was asked for it by somebody who cannot sign in.
+const RemovalAsked = "asked"
+
+// Removal is a deleted tenant (forge 88k-10, MultiTenant.md › Deleting a
+// tenant) or a deleted person (forge 88k-9, › Deleting an account) on its way
+// out. The row stays when nothing else is
 // left: the day it was asked for and the day it was done, without a name.
 type Removal struct {
 	db.Model
 	Kind    string `gorm:"uniqueIndex:removal;not null"`
-	Subject uint64 `gorm:"uniqueIndex:removal;not null"` // the tenant's id
+	Subject uint64 `gorm:"uniqueIndex:removal;not null"` // the tenant's id, or the person's
 	Name    string `gorm:"not null;default:''"`          // cleared once it is done
 	// Personal: it was a person's own, and its logs stay closed to staff when
 	// the snapshot is gone (OwnTenants)
@@ -49,8 +58,11 @@ type Removal struct {
 	// bringing it back (Snapshot); empty for what was deleted before there
 	// was one, and cleared when removing begins.
 	Snapshot string `gorm:"not null;default:''"`
-	AskedBy  uint64
-	AskedAt  time.Time
+	// Hash is of the token in the last link mailed to a person: to say yes
+	// while it is asked, to change their mind while it is closed.
+	Hash    string `gorm:"index;not null;default:''"`
+	AskedBy uint64
+	AskedAt time.Time
 	// RemoveAt is when removing may begin by itself, if it is switched on
 	// (RemovalSettings). OrderedBy is who said to do it at once.
 	RemoveAt  time.Time
@@ -193,10 +205,67 @@ func (r Removal) ReadSnapshot() (s Snapshot, ok bool) {
 	return s, json.Unmarshal([]byte(r.Snapshot), &s) == nil
 }
 
-// HearRemovals tells this process which tenants were deleted
+// PersonSnapshot is what a person's Removal keeps: ids alone, so it stays
+// when nothing else does, for a tenant or a backup that comes back later.
+type PersonSnapshot struct {
+	// WasDisabled: the account was switched off before it was closed, and is
+	// again when it is brought back.
+	WasDisabled bool `json:"wasDisabled,omitempty"`
+	// Deleted are the tenants they deleted with it, brought back with it.
+	Deleted []uint64 `json:"deleted,omitempty"`
+	// Tenants are those that may hold something of theirs.
+	Tenants []uint64 `json:"tenants,omitempty"`
+	// Told: the last letter was sent, or given up.
+	Told bool `json:"told,omitempty"`
+}
+
+// ReadPerson is the row's PersonSnapshot.
+func (r Removal) ReadPerson() (s PersonSnapshot) {
+	_ = json.Unmarshal([]byte(r.Snapshot), &s)
+	return s
+}
+
+// Text is the snapshot as the row keeps it.
+func (s PersonSnapshot) Text() string {
+	raw, _ := json.Marshal(s) // ids and flags always marshal
+	return string(raw)
+}
+
+// DeletedName is what is shown for somebody whose account was deleted, on
+// what they left with others.
+const DeletedName = "Deleted person"
+
+// Leaving tells whether the user's account is closed on its way out, or
+// gone.
+func Leaving(tx *gorm.DB, user uint64) (bool, error) {
+	var n int64
+	err := tx.Model(&Removal{}).Where("kind = ? AND subject = ? AND state IN ?", RemovalPerson, user, []string{RemovalClosed, RemovalRunning, RemovalDone}).Count(&n).Error
+	return n > 0, err
+}
+
+func hearPeople(ctx context.Context, gdb *gorm.DB) error {
+	var rows []Removal
+	// One that signs in is there, whatever a row says: a database may have
+	// been restored without the other
+	if err := gdb.WithContext(ctx).Select("subject", "state").Where("kind = ? AND state IN ? AND subject IN (SELECT id FROM users WHERE disabled = ?)",
+		RemovalPerson, []string{RemovalClosed, RemovalRunning, RemovalDone}, true).Find(&rows).Error; err != nil {
+		return err
+	}
+	all := make([]tenancy.Person, 0, len(rows))
+	for _, r := range rows {
+		all = append(all, tenancy.Person{User: r.Subject, Gone: r.State != RemovalClosed})
+	}
+	tenancy.SetPeople(all)
+	return nil
+}
+
+// HearRemovals tells this process which tenants and people were deleted
 // (features/tenancy). Every process does it now and then, and whoever
 // changes one at once.
 func HearRemovals(ctx context.Context, gdb *gorm.DB) error {
+	if err := hearPeople(ctx, gdb); err != nil {
+		return err
+	}
 	var rows []Removal
 	if err := gdb.WithContext(ctx).Select("subject", "state", "undone_at").Where("kind = ?", RemovalTenant).Find(&rows).Error; err != nil {
 		return err

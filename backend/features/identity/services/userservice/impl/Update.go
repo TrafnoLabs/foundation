@@ -15,6 +15,8 @@ import (
 
 var errLastAdmin = errors.New("one enabled Super Administrator must remain")
 
+var errLeaving = errors.New("the person deleted their account")
+
 // Update changes a user's profile, Super Administrator grant, disabled flag
 // or password. A change to what they may do or a new password ends their
 // sessions.
@@ -59,6 +61,11 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 		var u identity.User
 		if err := tx.First(&u, args.UserID).Error; err != nil {
 			return err
+		}
+		if gone, err := identity.Leaving(tx, u.ID); err != nil {
+			return err
+		} else if gone {
+			return errLeaving
 		}
 		mayChange := false
 		supers, err := identity.SuperAdmins(tx)
@@ -119,6 +126,8 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return userservice.UpdateResponse{Common: *args.Fail(http.StatusNotFound, log.Code("user_not_found").With("userId", args.UserID).New("there is no such user"))}
+	case errors.Is(err, errLeaving):
+		return userservice.UpdateResponse{Common: *args.Fail(http.StatusConflict, log.Code("account_leaving").Public("This person deleted their account. Only they can bring it back.").Wrap(err))}
 	case errors.Is(err, errLastAdmin):
 		return userservice.UpdateResponse{Common: *args.Fail(http.StatusConflict, log.Code("last_admin").Public("One enabled Super Administrator must remain").Wrap(err))}
 	case err != nil:

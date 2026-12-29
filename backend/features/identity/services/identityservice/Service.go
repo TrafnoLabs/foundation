@@ -6,6 +6,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/leaving"
 )
 
 // Service signs users in and out and keeps their sessions
@@ -70,6 +71,19 @@ type Service interface {
 	// ReturnLost lets them in after the wait, with the second link and the
 	// password, at the step that sets up a new method.
 	ReturnLost(args ReturnLostArgs) LoginResponse
+	// Leaving is what the signed-in person must settle before they delete
+	// their account (forge 88k-9).
+	Leaving(args LeavingArgs) LeavingResponse
+	// Leave deletes the signed-in person's account, with the tenants in With,
+	// which they alone own: it is closed at once and can be brought back for
+	// leaving.Wait. 403 confirm_needed until Confirm, 409 settle_first.
+	Leave(args LeaveArgs) LeavingResponse
+	// LeavingLink says what a mailed link does, deletes the account with it
+	// or brings it back.
+	LeavingLink(args LeavingLinkArgs) LeavingResponse
+	// ComeBack brings a deleted account back with its password, for
+	// somebody Login answered with account_closing.
+	ComeBack(args ComeBackArgs) ComeBackResponse
 	RenameFactor(args RenameFactorArgs) FactorsResponse
 	RemoveFactor(args RemoveFactorArgs) FactorsResponse
 	// RecoveryCodes makes new recovery codes; the old no longer work.
@@ -381,4 +395,48 @@ type UpdateAccountResponse struct {
 	Common     features.ServiceResponse
 	Account    Account
 	Session    *identity.Session
+}
+
+type LeavingArgs struct {
+	features.ServiceArgs
+}
+
+type LeaveArgs struct {
+	features.ServiceArgs
+	Session string   // the refresh cookie, whose session was confirmed
+	With    []uint64 // the tenants deleted together with the account
+}
+
+// What LeavingLink does.
+const (
+	LeavingLook    = "look"
+	LeavingConfirm = "confirm"
+	LeavingUndo    = "undo"
+)
+
+type LeavingLinkArgs struct {
+	features.ServiceArgs
+	Token string // after the # of a mailed link
+	Do    string
+	With  []uint64 // for LeavingConfirm, as in LeaveArgs
+}
+
+type LeavingResponse struct {
+	Common features.ServiceResponse
+	Does   string     // what the link does (leaving.LinkConfirms, LinkUndoes)
+	Until  *time.Time // when the link, or changing their mind, is over
+	Name   string     // whose account a link is about
+	Settle leaving.Settle
+}
+
+type ComeBackArgs struct {
+	features.ServiceArgs
+	Username string
+	Password string
+	Visitor  string // who asks (rest.Visitor)
+}
+
+type ComeBackResponse struct {
+	Common     features.ServiceResponse
+	RetryAfter time.Duration
 }
