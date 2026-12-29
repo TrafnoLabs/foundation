@@ -866,6 +866,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 The browser has a session's tree a moment before the server has finished opening it. What came in that moment (an event, a new form factor, a close) was refused with `session_not_open`, or passed over: a link to a page, such as `/workbench?app=storeapp&route=/products` or one in a notification, sometimes left the page seen last, in every app, and more often on a busy server. It now waits for the session and runs in its order (`uihandlers/Live.go`). A session whose connection ends while it opens is closed. `TestAskedAsItOpens`, `TestEndsAsItOpens`.
 
+**Since forge 099-133** a close that waits is dropped when the same session is opened again before it was open. A panel in another app's page (`app.panels`) opens, closes and opens its session as it is first drawn, and the waiting close ended the second one, so the first press in the panel did nothing. `TestOpenedAgainAsItOpens`.
+
 ## Changed in forge 7s-3: a list's rows have a menu
 
 - **`mui.virtualList` takes `menu`**, the same entries for every row, opened by a right-click, the menu key on the focused row, or a long press. It sends `action {id, action, selected, next}`: `selected` is the whole selection when the row is part of it, else that row alone, and the selection stays as it is. The menu closes when its row leaves the list. It is `mui.list`'s menu (`itemMenu.tsx`).

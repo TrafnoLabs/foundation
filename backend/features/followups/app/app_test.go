@@ -27,8 +27,8 @@ func TestDocument(t *testing.T) {
 	}
 	m := d.Manifest
 	for _, e := range m.Entities {
-		if strings.HasPrefix(e, "crm") { // the CRM's types its roles read (forge 40f)
-			continue
+		if strings.HasPrefix(e, "crm") || slices.Contains([]string{"taskItem", "tasksStatus", "supTicket"}, e) {
+			continue // what its roles read of the CRM (forge 40f), and the work a plan follows (forge 61c)
 		}
 		if !slices.Contains(types, e) {
 			t.Errorf("entity %s has no file", e)

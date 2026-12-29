@@ -3,6 +3,7 @@ package uihandlers
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -100,16 +101,23 @@ type uiConn struct {
 
 type opening struct {
 	opens int
-	waits []func()
+	waits []waiting
+}
+
+// waiting is a frame kept until its session is open; closes tells that it
+// ends the session, which it no longer does once the session is opened again.
+type waiting struct {
+	run    func()
+	closes bool
 }
 
 // later keeps f until session is open, when it is being opened.
-func (u *uiConn) later(session string, f func()) bool {
+func (u *uiConn) later(session string, closes bool, f func()) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	o := u.opening[session]
 	if o != nil {
-		o.waits = append(o.waits, f)
+		o.waits = append(o.waits, waiting{f, closes})
 	}
 	return o != nil
 }
@@ -127,7 +135,8 @@ func (u *uiConn) opened(session string, s *ui.Session, args features.ServiceArgs
 		}
 		return
 	}
-	if s != nil {
+	// Opened twice, the one that ended when the other took over may come last
+	if s != nil && (u.sessions[session] == nil || !s.Closed()) {
 		u.sessions[session], u.tenants[session] = s, args
 	}
 	for o.opens == 0 {
@@ -137,8 +146,8 @@ func (u *uiConn) opened(session string, s *ui.Session, args features.ServiceArgs
 			break
 		}
 		u.mu.Unlock()
-		for _, f := range waits {
-			f()
+		for _, w := range waits {
+			w.run()
 		}
 		u.mu.Lock()
 	}
@@ -181,7 +190,11 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 		if u.opening[f.Session] == nil {
 			u.opening[f.Session] = &opening{}
 		}
-		u.opening[f.Session].opens++
+		o := u.opening[f.Session]
+		o.opens++
+		// Closed and opened again before it was open: the close was meant for
+		// the one before, not for this one
+		o.waits = slices.DeleteFunc(o.waits, func(w waiting) bool { return w.closes })
 		u.mu.Unlock()
 		go func() {
 			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Tab: f.Tab, Connection: u.c.ID(), Page: f.Page, Params: f.Params, Client: f.Client, Inspect: f.Inspect, Send: u.c.Send})
@@ -204,7 +217,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 			}
 			u.service.Event(uiservice.EventArgs{ServiceArgs: u.sessionArgs(f.Session, f.Trace), Session: s, Handler: f.Handler, Path: f.Path, Payload: f.Payload})
 		}
-		if !u.later(f.Session, event) {
+		if !u.later(f.Session, false, event) {
 			event()
 		}
 	case "ui.client":
@@ -217,7 +230,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 				s.SetClient(f.Client)
 			}
 		}
-		if !u.later(f.Session, client) {
+		if !u.later(f.Session, false, client) {
 			client()
 		}
 	case "ui.inspect":
@@ -235,7 +248,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: resp.Common.Code, Message: resp.Common.Message, ErrorCode: resp.Common.ErrorCode})
 			}
 		}
-		if !u.later(f.Session, inspect) {
+		if !u.later(f.Session, false, inspect) {
 			inspect()
 		}
 	case "ui.close":
@@ -254,7 +267,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 				u.service.Close(uiservice.CloseArgs{ServiceArgs: args, Session: s, Forget: true})
 			}
 		}
-		if !u.later(f.Session, end) {
+		if !u.later(f.Session, true, end) {
 			end()
 		}
 	}

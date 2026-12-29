@@ -51,7 +51,7 @@ In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `f
 | A contact, or the company or deal of a plan with nobody else | Their plans go with it |
 
 ### Queries
-`followups.templates`, `followups.template`, `followups.plans`, `followups.plan` and `followups.on {entity, id}` (the plans of a contact, company or deal, or about any other record).
+`followups.templates`, `followups.template`, `followups.plans`, `followups.plan` and `followups.on {entity, id}` (the plans of a contact, company or deal, or about or following any other record).
 
 ### Roles
 *Follow-up lead* (`fuLead`, the installer's) changes every template and plan. *Follow-up user* (`fuUser`, every member's) reads the shared templates, makes templates and plans and changes their own. A plan is read by its owner, leads, the tenant's owner, whoever has a step in it, and CRM sales reps. *Follow-up keeper* (`fuKeeper`, `byApp`) is the app's own.
@@ -61,3 +61,32 @@ In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `f
 - *Keep follow-up plan* (`followups.keep`): what `Keep` says, as `set`, `writes` for *Write records*, `wake` and `changed`.
 
 Tests: `go test ./features/followups/...` (what a plan does next, each change, the nodes, the document), and Forge's `go test ./features/starter/crm -run 'TestFollowUpPlans$'`: templates, plans of two people from one template, one of them changed, follow-ups ticked off and taken back in the CRM, a wait, a pause, the outcomes, the rights, and what each deletion takes with it.
+
+## Built in forge 61c: plans that follow work
+
+A plan may follow a **task** (`taskItem`) or a **support ticket** (`supTicket`): `watchEntity` and `watchId`, given as `watch {entity, id}` to `plan.start` and `plan.update` (an empty id follows nothing). What a plan is about and what it follows are apart: Forge's pages give both when one is begun beside a ticket or a task. `tasks` and `support` are optional apps, so without them a plan is moved on by hand. Forge seeds `followups` after both.
+
+### The step kind `until`
+*Wait until* the work got somewhere. `stage` is `taken`, `doing`, `done` or `out`; `after` and `unit` say when to remind the person that it has not (0 never); `message` is the reminder's words, or empty for the usual ones (*Nobody has taken … yet*).
+
+| `stage` | A task | A ticket |
+|---|---|---|
+| `taken` | somebody is assigned | somebody is assigned, or it was answered |
+| `doing` | its status is of the category *doing* | assigned, and open, pending or on hold |
+| `done` | its status is of the category *done* | solved or closed |
+| `out` | said by hand, with `step.pass` | the same |
+
+- **How far the work got is read from the work each time** (`Watched.Work()`, `work.go`), never kept in the plan, and a stage further on counts for those before it. A task that is proposed has got nowhere.
+- **A reminder is a CRM follow-up of the type `todo`**, one for each time the step is begun. Ticking it off says it was seen (`asked`), and the step waits on. It goes away when the work gets there.
+- **`followups.step.pass {step}`**, *It did*, goes on when nothing says so by itself: `out`, or a plan that follows nothing.
+- **Overtaken**: a `tell` is skipped, with *Overtaken* as why, when the `until` after it is met already, also when its follow-up is open and not acted on. `always` on the step sends it anyway.
+- **Work that will not be done** (deleted, or archived before it was done) makes a reminder at once: tell them, follow other work or stop the plan.
+- **After going back** (*Not yet*), only work done since then counts (`since`), so the plan waits for the task to be finished again.
+
+### What moves such a plan
+Triggers `onTask` and `onTicket` send `plan.keep` to each plan whose `byWatch` index names the changed record, 500 at most for one change. Both need their app. 200 plans on one task went on in about 9 seconds on a build machine. Renaming a status's category changes no task, so the plans notice at their next look.
+
+### Who sees what
+`fuKeeper` reads tasks, their statuses and tickets, so a plan moves whoever its owner is. **What a query says of the work is read as the person asking**: `followups.plan` gives `watch {entity, id, seen, done, title, link, status, who}`, and `seen: false` with no title, status or names for work they may not open. A plan can only be made to follow work the person may read. `followups.plans` gives `waits`, true when the step it is at is an `until`, whose `due` is when it reminds.
+
+Tests: `work_test.go`, `app/app_test.go`, and Forge's `go test ./features/starter/crm -run 'TestFollowUpWork'` (`FOLLOWUPS_MEASURE=200` measures).
