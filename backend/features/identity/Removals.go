@@ -259,22 +259,23 @@ func hearPeople(ctx context.Context, gdb *gorm.DB) error {
 	return nil
 }
 
-// HearRemovals tells this process which tenants and people were deleted
-// (features/tenancy). Every process does it now and then, and whoever
+// HearRemovals tells this process which tenants and people were deleted,
+// or suspended (features/tenancy). Every process does it now and then, and whoever
 // changes one at once.
 func HearRemovals(ctx context.Context, gdb *gorm.DB) error {
-	if err := hearPeople(ctx, gdb); err != nil {
+	err := hearPeople(ctx, gdb)
+	if err != nil {
 		return err
 	}
 	var rows []Removal
-	if err := gdb.WithContext(ctx).Select("subject", "state", "undone_at").Where("kind = ?", RemovalTenant).Find(&rows).Error; err != nil {
+	if err = gdb.WithContext(ctx).Select("subject", "state", "undone_at").Where("kind = ?", RemovalTenant).Find(&rows).Error; err != nil {
 		return err
 	}
 	// One that is there is open, whatever a row says: a database may have
 	// been restored without the other
 	var there []uint64
 	if len(rows) > 0 {
-		if err := gdb.WithContext(ctx).Model(&Tenant{}).Where("id IN (SELECT subject FROM removals WHERE kind = ?)", RemovalTenant).Pluck("id", &there).Error; err != nil {
+		if err = gdb.WithContext(ctx).Model(&Tenant{}).Where("id IN (SELECT subject FROM removals WHERE kind = ?)", RemovalTenant).Pluck("id", &there).Error; err != nil {
 			return err
 		}
 	}
@@ -288,6 +289,9 @@ func HearRemovals(ctx context.Context, gdb *gorm.DB) error {
 			s.OpenSince = *r.UndoneAt
 		}
 		all = append(all, s)
+	}
+	if all, err = addSuspensions(gdb.WithContext(ctx), all); err != nil {
+		return err
 	}
 	tenancy.Set(all)
 	return nil

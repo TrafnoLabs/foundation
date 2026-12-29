@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -22,6 +23,7 @@ import {
   Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import BlockIcon from '@mui/icons-material/Block'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt'
@@ -45,6 +47,7 @@ import DeletedTenants from './DeletedTenants.tsx'
 import DeleteTenantDialog from './DeleteTenantDialog.tsx'
 import { deletedText } from './deleted.ts'
 import Subscribers from './Subscribers.tsx'
+import { SuspendDialog, Suspensions } from './Suspending.tsx'
 import SubscriptionTab from './SubscriptionTab.tsx'
 import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
@@ -296,6 +299,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [suspending, setSuspending] = useState(false) // or lifting
   const [asking, setAsking] = useState<TenantActionContribution>()
   const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail' | 'subscription'>('members')
   const [done, setDone] = useState<string>()
@@ -331,6 +335,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
     const x = subscribers.find((x) => x.tenantId === id)
     return x ? ` · ${[...x.subscriptions.filter((y) => current(y) && !y.extra).map((y) => y.item), ...(x.extraPeople ? [`${people(x.extraPeople)} more`] : [])].join(', ')}` : ''
   }
+  const suspended = !!tenant?.suspensions?.length && !tenant.suspensions[0].liftedAt
+  const maySuspend = can('tenant.suspend', 'app')
   const run = async (op: () => Promise<unknown>) => {
     setError(undefined)
     try {
@@ -353,6 +359,11 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         <ToolbarAction title={tenant?.id === defaultTenant ? 'The default tenant cannot be deleted' : 'Delete tenant'} disabled={!tenant || tenant.id === defaultTenant || !can('tenant.delete', `tenant:${tenant.id}`)} onClick={() => setDeleting(true)}>
           <DeleteIcon />
         </ToolbarAction>
+        {maySuspend && (
+          <ToolbarAction title={suspended ? 'Lift the suspension' : 'Suspend tenant'} disabled={!tenant || ['1', '2', '3'].includes(tenant.id) || tenant.id === s.account?.tenantId} onClick={() => setSuspending(true)}>
+            <BlockIcon />
+          </ToolbarAction>
+        )}
       </Stack>
       {done && (
         <Alert severity="success" onClose={() => setDone(undefined)} sx={{ m: 1 }}>
@@ -376,7 +387,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           {search.shown.map((t) => (
             <ListItemButton key={t.id} selected={t.id === tenant?.id} onClick={() => setSelected(t.id)}>
               <ListItemText
-                primary={<>{t.name + (t.id === s.account?.tenantId ? ' (current)' : '')} {t.personal && <PersonalMark />}</>}
+                primary={<>{t.name + (t.id === s.account?.tenantId ? ' (current)' : '')} {t.personal && <PersonalMark />} {!!t.suspensions?.length && !t.suspensions[0].liftedAt && <Chip size="small" color="warning" variant="outlined" label="Suspended" />}</>}
                 secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}${paysFor(t.id)}`}
               />
             </ListItemButton>
@@ -389,6 +400,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         </List>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
+          {tenant && !!tenant.suspensions?.length && <Suspensions key={tenant.id} all={tenant.suspensions} onLift={() => setSuspending(true)} />}
           {tenant && !closed && actions.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
               {actions.map((a) => (
@@ -465,6 +477,18 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           </Button>
         </DialogActions>
       </Dialog>
+      {suspending && tenant && (
+        <SuspendDialog
+          tenant={tenant}
+          lift={suspended}
+          onClose={() => setSuspending(false)}
+          onDone={(said) => {
+            setSuspending(false)
+            setDone(said)
+            load()
+          }}
+        />
+      )}
       {deleting && tenant && (
         <DeleteTenantDialog
           tenant={tenant}

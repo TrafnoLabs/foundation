@@ -101,6 +101,8 @@ var (
 		"records_entity_versions.published_by": "who published a type, by number",
 		"removals.asked_by":                    "that and when a deletion was asked for, by number",
 		"removals.ordered_by":                  "who confirmed a deletion, by number",
+		"suspensions.by":                       "who suspended a tenant, by number",
+		"suspensions.lifted_by":                "who opened it again, by number",
 		"role_grants.granted_by":               "who gave a role, by number",
 		"secret_audits.user_id":                "who changed a secret, by number",
 		"tenants.personal_of":                  "whose a personal tenant was that others are still in, by number",

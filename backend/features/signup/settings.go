@@ -25,6 +25,9 @@ const (
 
 // Settings say what the sign-up page offers. Everything starts closed.
 type Settings struct {
+	// Stopped closes the page whatever else is set, places given by hand too
+	// (forge 88k-5); who is giving a card finishes.
+	Stopped       bool    `json:"stopped"`
 	Trials        string  `json:"trials"` // closed or open
 	Places        int     `json:"places"`
 	OfferDays     int     `json:"offerDays"`
@@ -41,6 +44,7 @@ func (s Settings) TrialsOpen() bool { return s.Trials == "open" }
 const schema = `{
   "type": "object",
   "properties": {
+    "stopped": {"type": "boolean", "title": "Sign-ups are stopped", "description": "Closes trials and subscriptions at once, and the links of places already given. Whoever is giving a card finishes. The switch on Administration › Sign-ups"},
     "trials": {"type": "enum", "title": "Free trials", "description": "Closed: the page offers no trial. Places you give by hand work all the same", "options": [{"value": "closed", "label": "Closed"}, {"value": "open", "label": "Open"}]},
     "places": {"type": "integer", "title": "Places", "description": "How many trials may run at once. 0: everyone waits on the list, and you give each place by hand", "min": 0, "max": 10000},
     "offerDays": {"type": "integer", "title": "Days an offered place is kept", "min": 1, "max": 60},
@@ -61,7 +65,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Category:    []string{"System", "Sign-up"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(schema),
-		Defaults:    json.RawMessage(`{"trials": "closed", "places": 0, "offerDays": 7, "trialDays": 30, "aiDollars": 10, "subscribe": false, "tenantsPerDay": 20, "list": ""}`),
+		Defaults:    json.RawMessage(`{"stopped": false, "trials": "closed", "places": 0, "offerDays": 7, "trialDays": 30, "aiDollars": 10, "subscribe": false, "tenantsPerDay": 20, "list": ""}`),
 		Version:     1,
 	})
 	authz.ResourceTypes.Register(reg, authz.ResourceType{

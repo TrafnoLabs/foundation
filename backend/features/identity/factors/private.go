@@ -415,13 +415,26 @@ func (k Keeper) TellPrivately(ctx context.Context, users []uint64, subject, body
 	}
 }
 
+// TellAccounts mails users at the address of their account, without waiting:
+// for what concerns a tenant's Owners as such.
+func (k Keeper) TellAccounts(ctx context.Context, users []uint64, subject, body string) {
+	var rows []identity.User
+	if err := k.DB.WithContext(ctx).Select("id", "email").Where("id IN ? AND email <> '' AND disabled = ?", users, false).Find(&rows).Error; err != nil {
+		privateLog.Error(ctx, err, "accounts were not read, so nobody was told: %s", subject)
+		return
+	}
+	for _, u := range rows {
+		k.mailLater(ctx, u.Email, subject, body)
+	}
+}
+
 func (k Keeper) mailLater(ctx context.Context, to, subject, body string) {
 	ctx = context.WithoutCancel(ctx)
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, time.Minute)
 		defer cancel()
 		if err := k.Send(ctx, Letter{To: to, Subject: subject, Body: body}); err != nil {
-			privateLog.Warn(ctx, "a private address was not told: %s: %v", subject, err)
+			privateLog.Warn(ctx, "somebody was not told by mail: %s: %v", subject, err)
 		}
 	}()
 }

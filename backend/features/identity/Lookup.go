@@ -139,6 +139,9 @@ func AccessEnded(ctx context.Context, gdb *gorm.DB, p features.Principal) string
 	if tenant != 0 && err == nil && n == 0 {
 		return "this account is no longer in this tenant"
 	}
+	if off, err := IsSuspended(gdb.WithContext(ctx), tenant); tenant != 0 && err == nil && off {
+		return "this tenant is suspended"
+	}
 	return ""
 }
 
@@ -149,7 +152,7 @@ type GuestTenant struct {
 }
 
 // GuestTenants lists the tenants user is a guest of, by name (forge 68d-2:
-// guest.home), none once the user is disabled.
+// guest.home) and that are not suspended, none once the user is disabled.
 func GuestTenants(ctx context.Context, gdb *gorm.DB, user uint64) ([]GuestTenant, error) {
 	var out []GuestTenant
 	if gdb == nil || user == 0 {
@@ -160,6 +163,7 @@ func GuestTenants(ctx context.Context, gdb *gorm.DB, user uint64) ([]GuestTenant
 		Joins("JOIN users ON users.id = memberships.user_id").
 		Joins("LEFT JOIN tenants ON tenants.id = memberships.tenant_id").
 		Where("memberships.user_id = ? AND memberships.kind = ? AND users.disabled = ?", user, KindGuest, false).
+		Where("memberships.tenant_id NOT IN (" + suspendedNow + ")").
 		Order("tenants.name, memberships.tenant_id").
 		Scan(&out).Error
 	return out, err

@@ -1,6 +1,7 @@
 // Package tenancy is what this process knows about tenants that were
 // deleted (forge 88k-10, documentation/MultiTenant.md › Deleting a
-// tenant). A tenant that was deleted is closed: nothing in it runs or can
+// tenant) or suspended (forge 88k-5, › Suspending a tenant), which are
+// closed alike. A tenant that was deleted is closed: nothing in it runs or can
 // be read, though all of it is still there and can be brought back. Once its
 // data is being removed it is gone: nothing may make a stream, bucket or
 // connection for it again. Every process keeps the list current
@@ -13,14 +14,18 @@ import (
 	"time"
 )
 
-// State is a tenant that is, or was, deleted.
+// State is a tenant that is, or was, deleted or suspended.
 type State struct {
 	Tenant uint64
 	// Closed says nothing in it runs or can be read.
 	Closed bool
+	// Suspended says it is closed only until somebody lifts it: its people
+	// and all else stay as they are.
+	Suspended bool
 	// Gone says its data is being removed, or has been.
 	Gone bool
-	// OpenSince is when it was brought back; zero while it is closed.
+	// OpenSince is when it was brought back or lifted; zero while it is
+	// closed.
 	OpenSince time.Time
 }
 
@@ -46,8 +51,11 @@ func of(tenant uint64) State {
 }
 
 // Closed tells whether the tenant was deleted, whether or not its data is
-// still there.
+// still there, or is suspended.
 func Closed(tenant uint64) bool { s := of(tenant); return s.Closed || s.Gone }
+
+// Suspended tells whether the tenant is closed because it was suspended.
+func Suspended(tenant uint64) bool { return of(tenant).Suspended }
 
 // AnyClosed tells whether any tenant is closed.
 func AnyClosed() bool {
@@ -64,7 +72,7 @@ func AnyClosed() bool {
 // Gone tells whether the tenant's data is being removed, or has been.
 func Gone(tenant uint64) bool { return of(tenant).Gone }
 
-// OpenSince is when the tenant was last brought back, zero if it never was:
+// OpenSince is when the tenant was last brought back or lifted, zero if it never was:
 // what was due before then is not made up for.
 func OpenSince(tenant uint64) time.Time { return of(tenant).OpenSince }
 
