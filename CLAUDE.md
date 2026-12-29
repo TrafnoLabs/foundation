@@ -551,3 +551,5 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Who may build** (forge 88j-5, `documentation/Apps.md` › *Built in forge 88j-5*): an action that makes or changes a definition (an app, graph, entity type or prefab) sets `Seat: authz.Builder`, which only the people a tenant names for *App Builder* hold beside their role; never check for that app in a command. What a person makes while using an app needs no seat: use an entity type a page defines, or `authz.WithoutSeat(ctx)` where the feature itself decides what is made. A graph shows why not with *May*'s `reason`.
+
+**Personal tenants** (forge 79a-1, `documentation/MultiTenant.md` › *Built in forge 79a-1*): a tenant may be a person's own (`Tenant.Personal()`), with at most three people who each said yes. Whatever puts somebody in a tenant makes a `Membership` through GORM's `Create` (its hook asks `identity.Admit`) or calls `Admit` itself, never raw SQL, and answers its refusal with `identity.FailPersonal`; a feature a personal tenant cannot have says so with `identity.SetPersonalBlocker`. Never tell a business that somebody has one.
