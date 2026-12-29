@@ -137,6 +137,9 @@ export interface PersonalPlan {
   answer: '' | 'yes' | 'no' // the caller's to that
   pays: number // how many the caller would pay for
   finishing: boolean // paid for, and not all in place yet
+  freeUntil?: string // until when everything works though nobody pays for the caller
+  held: boolean // that is over: they read and export only
+  goes?: string // the day it is deleted
 }
 
 export interface PersonalItem {

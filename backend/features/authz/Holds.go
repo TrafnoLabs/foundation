@@ -26,6 +26,36 @@ func SetHolds(h Holds) {
 	holdsOf.Store(&h)
 }
 
+// PersonHolds tells why an application is held for one person in a tenant
+// where others go on with it (forge 79b-4): a personal tenant in which each
+// has a plan of their own. It too answers from memory.
+type PersonHolds func(tenant, user uint64, app string) string
+
+var personHoldsOf atomic.Pointer[PersonHolds]
+
+// SetPersonHolds sets where they are looked up; nil holds nothing.
+func SetPersonHolds(h PersonHolds) {
+	if h == nil {
+		personHoldsOf.Store(nil)
+		return
+	}
+	personHoldsOf.Store(&h)
+}
+
+// personHeld is why app is held in tenant for p, or for the person an agent
+// works for, or "".
+func personHeld(p features.Principal, tenant uint64, app string) string {
+	h := personHoldsOf.Load()
+	user := p.UserID
+	if p.Kind == features.PrincipalAgent {
+		user = p.OnBehalfOf
+	}
+	if h == nil || app == "" || tenant == 0 || user == 0 {
+		return ""
+	}
+	return (*h)(tenant, user, app)
+}
+
 // HeldWhy is why app is held in tenant, or "" when it is not.
 func HeldWhy(tenant uint64, app string) string {
 	h := holdsOf.Load()
@@ -41,7 +71,10 @@ func HeldFor(ctx context.Context, p features.Principal, app string) string {
 	if p.Kind == features.PrincipalService || despite(ctx) {
 		return ""
 	}
-	return HeldWhy(p.TenantID, app)
+	if why := HeldWhy(p.TenantID, app); why != "" {
+		return why
+	}
+	return personHeld(p, p.TenantID, app)
 }
 
 type despiteHolds struct{}
@@ -70,8 +103,7 @@ var managing = map[string]bool{"app": true, "role": true, "grant": true}
 // own things are under its path (…/app:<id>/…); a type that belongs to an
 // app (ResourceType.App) is its own anywhere.
 func heldBack(ctx context.Context, p features.Principal, action, resource string) string {
-	h := holdsOf.Load()
-	if h == nil || p.Kind == features.PrincipalService || despite(ctx) {
+	if holdsOf.Load() == nil && personHoldsOf.Load() == nil || p.Kind == features.PrincipalService || despite(ctx) {
 		return ""
 	}
 	typ, _, _ := strings.Cut(action, ".")
@@ -96,7 +128,10 @@ func heldBack(ctx context.Context, p features.Principal, action, resource string
 		return ""
 	}
 	for _, app := range apps {
-		if why := (*h)(tenantOf(resource), app); why != "" {
+		if why := HeldWhy(tenantOf(resource), app); why != "" {
+			return why
+		}
+		if why := personHeld(p, tenantOf(resource), app); why != "" {
 			return why
 		}
 	}

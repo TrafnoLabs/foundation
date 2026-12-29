@@ -17,13 +17,7 @@ import (
 // is paid, for one in its grace), and that not every tenant has. Those of a
 // stopped subscription are held.
 func (s *service) alone(o offers, sub sold) (map[string]bool, error) {
-	d := s.deps()
-	others := slices.Clone(d.Always)
-	for _, p := range catalog.Packages.All(d.Registry) {
-		if p.Offerable() && o.itself(p.ID, sub.TenantID) {
-			others = append(others, p.ID)
-		}
-	}
+	var others []string
 	switch covered, err := o.personal(catalog.PersonalPlan, sub.TenantID); {
 	case err != nil:
 		return nil, err
@@ -35,12 +29,25 @@ func (s *service) alone(o offers, sub sold) (map[string]bool, error) {
 			others = append(others, x.app)
 		}
 	}
-	out := catalog.Within(d.Registry, sub.app)
+	return s.less(o, sub.TenantID, sub.app, others...), nil
+}
+
+// less is what is within an app or bundle and neither within the others, nor
+// offered to the tenant by a person, nor every tenant's.
+func (s *service) less(o offers, tenant uint64, app string, others ...string) map[string]bool {
+	d := s.deps()
+	others = append(slices.Clone(d.Always), others...)
+	for _, p := range catalog.Packages.All(d.Registry) {
+		if p.Offerable() && o.itself(p.ID, tenant) {
+			others = append(others, p.ID)
+		}
+	}
+	out := catalog.Within(d.Registry, app)
 	maps.DeleteFunc(catalog.Within(d.Registry, others...), func(id string, _ bool) bool {
 		delete(out, id)
 		return false
 	})
-	return out, nil
+	return out
 }
 
 // leftApps are the applications a tenant had by what it left, and nothing
@@ -81,8 +88,15 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 	}
 	now := s.now()
 	held := map[uint64]map[string]bool{}
+	own, err := s.ownPlans(ctx, o)
+	if err != nil {
+		return refuse(err)
+	}
+	if out.Holds, err = s.personHolds(ctx, o); err != nil {
+		return refuse(err)
+	}
 	for _, sub := range o.sales {
-		if sub.StoppedAt == nil {
+		if sub.StoppedAt == nil || own[sub.ID] {
 			continue
 		}
 		if sub.app == "" {
@@ -154,8 +168,12 @@ func (s *service) Standing(args appcatalogservice.StandingArgs) appcatalogservic
 		return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
 	}
 	out := appcatalogservice.StandingResponse{Common: features.OK(), Stopped: []appcatalogservice.Stopped{}, MayPay: authz.Check(args.Context(), args.Principal, "app.install", resource).Allowed}
+	own, err := s.ownPlans(args.Context(), o)
+	if err != nil {
+		return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+	}
 	for _, sub := range o.sales {
-		if sub.TenantID != args.TenantID || sub.StoppedAt == nil {
+		if sub.TenantID != args.TenantID || sub.StoppedAt == nil || own[sub.ID] {
 			continue
 		}
 		apps, err := s.alone(o, sub)
