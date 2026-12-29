@@ -301,7 +301,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{run: run, done: max(1, int(of ?? 0)), of: max(1, int(of ?? 0)), read: 0, found: 0, error: found != true ? \"There is nothing here to read.\" : int(of ?? 0) == 0 ? \"There is no text here yet.\" : \"\"}"
+        "expr": "{run: run, done: max(1, int(of ?? 0)), of: max(1, int(of ?? 0)), read: 0, found: 0, error: found != true ? ((why ?? \"\") != \"\" ? why : \"There is nothing here to read.\") : int(of ?? 0) == 0 ? \"There is no text here yet.\" : \"\"}"
       }
     },
     {
@@ -905,6 +905,16 @@
       "to": {
         "node": "restArgs",
         "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "why"
+      },
+      "to": {
+        "node": "restArgs",
+        "pin": "why"
       }
     },
     {

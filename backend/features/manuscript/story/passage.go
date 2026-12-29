@@ -36,7 +36,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 		Description: "Reads a story a few chapters at a time as the run's principal, with what its story bible already knows, for a graph that looks for something in it: the text of one passage, how many there are, and the names the bible has, proposed ones too. Page is a book, a part, a chapter or a scene, read with everything under it.",
 		Example:     "Story passage 0 of a book, to ask a model who is in it that the story bible does not know",
 		Tags:        []string{"book", "chapter", "text", "read", "story bible", "characters"},
-		Sample: cognition.Values{"found": true, "project": "0N3K", "text": "## The harbour\n\nAda came down to the water.", "passages": 1,
+		Sample: cognition.Values{"found": true, "why": "", "project": "0N3K", "text": "## The harbour\n\nAda came down to the water.", "passages": 1,
 			"known": []any{}, "types": []any{map[string]any{"id": "character", "title": "People", "description": "a person of the story"}}, "off": []any{}},
 		External: true,
 		Pins: cognition.Pins{In: []cognition.Pin{
@@ -44,6 +44,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("passage", "Passage", "number", "Which passage, from 0"),
 		}, Out: []cognition.Pin{
 			cognition.DataPin("found", "Found", "bool", "Whether there is such a page of a story they read"),
+			cognition.DataPin("why", "Why", "string", "Why it is not given to a model, in a sentence for the person, when its book is switched off in the workspace this was asked for in; else empty"),
 			cognition.DataPin("project", "Project", "string", "The writing project it is in"),
 			cognition.DataPin("text", "Text", "string", "The passage, each scene under its title"),
 			cognition.DataPin("passages", "Passages", "number", "How many there are"),
@@ -54,8 +55,12 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := cognition.Get[string](in, "page")
 			at, _ := cognition.Get[float64](in, "passage")
-			none := cognition.Values{"found": false, "project": "", "text": "", "passages": 0, "known": []any{}, "types": []any{}, "off": []any{}}
+			none := cognition.Values{"why": "", "found": false, "project": "", "text": "", "passages": 0, "known": []any{}, "types": []any{}, "off": []any{}}
 			d := deps()
+			if err := chronicle.PageOff(x.ServiceArgs, page); err != nil {
+				none["why"] = "It stopped: " + err.Error() + "."
+				return none, "", nil
+			}
 			project, err := ProjectOf(x.ServiceArgs, d, page)
 			if err != nil {
 				return nil, "", err
@@ -71,7 +76,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 				return nil, "", err
 			}
 			passages := s.passages(page)
-			out := cognition.Values{"found": true, "project": project, "text": "", "passages": len(passages), "off": s.names()}
+			out := cognition.Values{"why": "", "found": true, "project": project, "text": "", "passages": len(passages), "off": s.names()}
 			if i := int(at); i >= 0 && i < len(passages) {
 				out["text"] = passages[i]
 			}

@@ -15,6 +15,7 @@ import AddIcon from '@mui/icons-material/Add'
 import CheckIcon from '@mui/icons-material/Check'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
+import DisabledByDefaultOutlinedIcon from '@mui/icons-material/DisabledByDefaultOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import FlagIcon from '@mui/icons-material/Flag'
 import PushPinIcon from '@mui/icons-material/PushPin'
@@ -52,22 +53,40 @@ interface TreeProps {
 }
 
 // Whether the AI may use an entry or a whole story bible here: a dash when
-// something beneath differs, which a click switches on
-function SwitchBox({ id, label, switches, active }: { id: string; label: string; switches: Switches; active: ActiveKnowledge }) {
+// something beneath differs, which a click switches on, and for a novel a box
+// that is empty until it is chosen and crossed when it is off (forge 16e-6)
+function SwitchBox({ id, label, switches, active, closed }: { id: string; label: string; switches: Switches; active: ActiveKnowledge; closed?: boolean }) {
   const on = switches.isOn(id)
   const mixed = switches.isMixed(id)
-  const what = mixed ? 'Partly on: some of what is under it differs' : on ? 'On: AI may use it in this workspace' : 'Off: no AI uses it in this workspace'
+  const whenNamed = switches.whenNamed(id)
+  const novel = isProject(id) && switches.isNovel(id)
+  const what = closed
+    ? 'AI is off for this book everywhere, in its Setup'
+    : mixed
+      ? 'Partly on: some of what is under it differs'
+      : whenNamed
+        ? novel
+          ? 'Used only when you name it or work in it'
+          : 'Used only when you name its book or work in it'
+        : on
+          ? novel
+            ? 'On: AI may use it in this workspace, as fiction'
+            : 'On: AI may use it in this workspace'
+          : novel
+            ? 'Off: no AI uses it in this workspace, even when you name it'
+            : 'Off: no AI uses it in this workspace'
   return (
     <Tooltip title={what} placement="right">
       <span>
         <Checkbox
           size="small"
           sx={{ p: 0.25 }}
-          checked={on}
-          indeterminate={mixed}
-          disabled={!active.workspace}
-          onChange={() => active.setSwitch(switches.change(id, mixed || !on))}
-          slotProps={{ input: { 'aria-label': label } }}
+          checked={on && !closed}
+          indeterminate={mixed && !closed}
+          icon={novel && !on && !whenNamed && !closed ? <DisabledByDefaultOutlinedIcon fontSize="inherit" /> : undefined}
+          disabled={!active.workspace || closed}
+          onChange={() => active.setSwitch(switches.next(id))}
+          slotProps={{ input: { 'aria-label': label, 'aria-description': what } }}
         />
       </span>
     </Tooltip>
@@ -79,6 +98,7 @@ function EntryNode({ entry, depth, childrenOf, shown, focus, active, switches, i
   const [open, setOpen] = useState(true)
   const kids = (childrenOf.get(entry.id) ?? []).filter((e) => shown.has(e.id))
   const on = switches.isOn(entry.id)
+  const off = !on && !switches.whenNamed(entry.id)
   const pinned = active.checked(kindChronicle, entry.id)
   const viaChild = !pinned && implied.has(entry.id)
   const chosen = focus?.chosen.includes(entry.id)
@@ -118,13 +138,13 @@ function EntryNode({ entry, depth, childrenOf, shown, focus, active, switches, i
             <FlagIcon fontSize="small" color="warning" aria-label="Flagged for review" />
           </Tooltip>
         )}
-        <Tooltip title={!on ? 'Off here, so it is not used' : viaChild ? 'Always used, because a Chronicle under it is' : pinned ? 'Always used in this workspace' : 'Always use in this workspace'}>
+        <Tooltip title={off ? 'Off here, so it is not used' : viaChild ? 'Always used, because a Chronicle under it is' : pinned ? 'Always used in this workspace' : 'Always use in this workspace'}>
           <span>
             <IconButton
               size="small"
               sx={{ p: 0.25 }}
               color={pinned ? 'primary' : 'default'}
-              disabled={!active.workspace || !on || viaChild}
+              disabled={!active.workspace || off || viaChild}
               aria-pressed={pinned || viaChild}
               aria-label={`Always use ${entry.title}`}
               onClick={() => active.setChecked(kindChronicle, entry.id, !pinned)}
@@ -177,13 +197,20 @@ function Group({ title, count, control, children }: { title: string; count: numb
   )
 }
 
-// A book's story bible: its Chronicles, whoever wrote them, with a checkbox
-// for the whole
-function StoryBible({ scope, count, switches, active, children }: { scope: string; count: number; switches: Switches; active: ActiveKnowledge; children: React.ReactNode }) {
-  const { data } = useQuery<{ project?: { name?: string } }>('docs.project', { page: scope.slice('project:'.length) })
-  const name = data?.project?.name || 'Story bible'
+// A writing project the person may read (story.works)
+interface Work {
+  scope: string
+  title: string
+  fiction: boolean
+  closed: boolean
+}
+
+// A book or series: its story bible's Chronicles, whoever wrote them, with a
+// checkbox for the whole, its text too
+function StoryBible({ scope, work, count, switches, active, children }: { scope: string; work?: Work; count: number; switches: Switches; active: ActiveKnowledge; children: React.ReactNode }) {
+  const name = work?.title || 'Story bible'
   return (
-    <Group title={`📖 ${name}`} count={count} control={<SwitchBox id={scope} label={`Use the story bible of ${name}`} switches={switches} active={active} />}>
+    <Group title={`📖 ${name}`} count={count} control={<SwitchBox id={scope} label={`Use ${name} and its story bible`} switches={switches} active={active} closed={work?.closed} />}>
       {children}
     </Group>
   )
@@ -216,12 +243,15 @@ function ContextView({ registry }: WorkbenchContext) {
   const activeEntries = useMemo(() => entries.filter((e) => e.status === 'active' && isMine(e)), [entries, isMine])
   const sharedWithMe = useMemo(() => entries.filter((e) => e.status === 'active' && !isMine(e)), [entries, isMine])
   const proposed = useMemo(() => entries.filter((e) => e.status === 'proposed'), [entries])
-  const switches = useMemo(() => new Switches(entries, active.context[kindChronicleActive]), [entries, active.context])
+  const { data: listed } = useQuery<{ works: Work[] }>('story.works', {})
+  const works = useMemo(() => listed?.works ?? [], [listed])
+  const novels = useMemo(() => new Set(works.filter((w) => w.fiction).map((w) => w.scope)), [works])
+  const switches = useMemo(() => new Switches(entries, active.context[kindChronicleActive], novels), [entries, active.context, novels])
   const checkedIds = useMemo(() => Object.entries(active.context[kindChronicle] ?? {}).filter(([, on]) => on).map(([id]) => id), [active.context])
   const implied = useMemo(() => new Set(checkedIds.flatMap((id) => ancestorsOf(activeEntries, id))), [checkedIds, activeEntries])
   // One search over the Volumes and the entries, which keep their places:
   // the tree says what an entry is under
-  const both = useMemo(() => [...volumes.map((v) => ({ id: `v:${v.id}`, title: v.name, keywords: v.path })), ...[...activeEntries, ...sharedWithMe].map((e) => ({ id: `e:${e.id}`, title: e.title, text: e.shortSummary }))], [volumes, activeEntries, sharedWithMe])
+  const both = useMemo(() => [...volumes.map((v) => ({ id: `v:${v.id}`, title: v.name, keywords: v.path })), ...works.map((w) => ({ id: `w:${w.scope}`, title: w.title })), ...[...activeEntries, ...sharedWithMe].map((e) => ({ id: `e:${e.id}`, title: e.title, text: e.shortSummary }))], [volumes, works, activeEntries, sharedWithMe])
   const search = useListSearch(both, (d) => d)
   const q = search.searching
   const foundIds = search.shown.map((d) => d.id).join('\n')
@@ -229,7 +259,7 @@ function ContextView({ registry }: WorkbenchContext) {
 
   // What the search and the in-use toggle keep, with the parents of what they keep
   const shown = useMemo(() => {
-    const inUse = new Set([...[...checkedIds, ...implied].filter((id) => switches.isOn(id)), ...(focus?.chosen ?? [])])
+    const inUse = new Set([...[...checkedIds, ...implied].filter((id) => switches.isOn(id) || switches.whenNamed(id)), ...(focus?.chosen ?? [])])
     const keep = activeEntries.filter(
       (e) => (!q || found.has(`e:${e.id}`)) && (!onlyActive || inUse.has(e.id)),
     )
@@ -273,7 +303,13 @@ function ContextView({ registry }: WorkbenchContext) {
     })
   const dismiss = (e: Entry) => run('dismiss a proposed entry', () => Chronicle.delete(e.id))
   const shownRoots = roots.filter((e) => shown.has(e.id))
-  const bibles = [...new Set(shownRoots.filter((e) => isProject(e.scope)).map((e) => e.scope as string))].sort()
+  // Every book has its place, one without a story bible too: its text is
+  // switched with it
+  const inTree = new Set(shownRoots.filter((e) => isProject(e.scope)).map((e) => e.scope as string))
+  const bibles = [
+    ...works.map((w) => w.scope).filter((s) => inTree.has(s) || (q ? found.has(`w:${s}`) : !onlyActive || switches.says(s))),
+    ...[...inTree].filter((s) => !works.some((w) => w.scope === s)).sort(),
+  ]
   const node = (e: Entry) => (
     <EntryNode key={e.id} entry={e} depth={0} childrenOf={children} shown={shown} focus={focus} active={active} switches={switches} implied={implied} onOpen={open} />
   )
@@ -371,7 +407,7 @@ function ContextView({ registry }: WorkbenchContext) {
       {bibles.map((scope) => {
         const own = shownRoots.filter((e) => e.scope === scope)
         return (
-          <StoryBible key={scope} scope={scope} count={own.length} switches={switches} active={active}>
+          <StoryBible key={scope} scope={scope} work={works.find((w) => w.scope === scope)} count={own.length} switches={switches} active={active}>
             {own.map(node)}
           </StoryBible>
         )

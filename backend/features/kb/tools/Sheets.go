@@ -120,6 +120,9 @@ func openSheet(sa features.ServiceArgs, root, p string) (kbservice.VolumePath, s
 	if class == dataclass.Closed {
 		return none, "", "", nil, volumeservice.ErrClosed
 	}
+	if err := fileOff(sa, root, rel, file); err != nil {
+		return none, "", "", nil, err
+	}
 	content, err := volumeservice.ReadSource(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return none, "", "", nil, fmt.Errorf("there is no file %q; search for it first", rel)

@@ -21,6 +21,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/docs"
@@ -387,6 +388,9 @@ func readPage(args features.ServiceArgs, d Deps, id string) (map[string]any, []b
 	if volumeservice.ClosedToAI(dir, dir) {
 		return nil, nil, volumeservice.ErrClosed
 	}
+	if err := chronicle.PageOff(args, id); err != nil { // forge 16e-6
+		return nil, nil, err
+	}
 	volumeservice.Hold(args.Context(), dir, dir)
 	raw, err := os.ReadFile(filepath.Join(dir, docs.PagesFolder, id+".doc.json"))
 	if err != nil {
@@ -396,7 +400,8 @@ func readPage(args features.ServiceArgs, d Deps, id string) (map[string]any, []b
 	return page, raw, nil
 }
 
-// openToAI refuses a page closed to AI (forge 81c-1), for a tool that
+// openToAI refuses a page closed to AI (forge 81c-1), or of a book switched
+// off in the workspace (forge 16e-6), for a tool that
 // changes a page without reading it.
 func openToAI(call tools.Call, d Deps, page string) error {
 	closed, err := (docs.Deps{Root: d.Root, Records: d.Records}).Closed(call.Context(), call.Principal.TenantID, page)
@@ -406,5 +411,5 @@ func openToAI(call tools.Call, d Deps, page string) error {
 	if closed {
 		return volumeservice.ErrClosed
 	}
-	return nil
+	return chronicle.PageOff(call.ServiceArgs, page)
 }
