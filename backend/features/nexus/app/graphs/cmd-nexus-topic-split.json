@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-topic-split",
   "name": "nexus.topic.split",
-  "description": "Splits replies (args.posts) off the target forum topic into a new topic with its own subject (args.subject) on a board of the forum (args.board; the topic's own when left out), forge 26k-3c: the earliest of them becomes the new topic and the rest its replies, and both topics' replies are numbered again in order. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+  "description": "Splits replies (args.posts) off the target forum topic into a new topic with its own subject (args.subject) on a board of the forum (args.board; the topic's own when left out): the earliest of them becomes the new topic and the rest its replies, and both topics' replies are numbered again in order. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "topic.split",
     "title": "Split a topic",
-    "description": "Splits replies (args.posts) off the target forum topic into a new topic with its own subject (args.subject) on a board of the forum (args.board; the topic's own when left out), forge 26k-3c: the earliest of them becomes the new topic and the rest its replies, and both topics' replies are numbered again in order. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+    "description": "Splits replies (args.posts) off the target forum topic into a new topic with its own subject (args.subject) on a board of the forum (args.board; the topic's own when left out): the earliest of them becomes the new topic and the rest its replies, and both topics' replies are numbered again in order. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
     "args": {
       "type": "object",
       "properties": {

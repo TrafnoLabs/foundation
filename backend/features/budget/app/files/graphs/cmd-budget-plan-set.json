@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-plan-set",
   "name": "budget.plan.set",
-  "description": "Makes a budget of the sender's own (forge 83a-1), or changes its name, currency, time zone or what is in the account and since when. A new one is read by nobody else, is closed to AI and has a few categories to begin with. Those it is shared with to change may change it too; only its owner says whether AI may read it.",
+  "description": "Makes a budget of the sender's own, or changes its name, currency, time zone or what is in the account and since when. A new one is read by nobody else, is closed to AI and has a few categories to begin with. Those it is shared with to change may change it too; only its owner says whether AI may read it.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

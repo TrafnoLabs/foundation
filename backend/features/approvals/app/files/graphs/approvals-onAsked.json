@@ -1,7 +1,7 @@
 {
   "id": "approvals-onAsked",
   "name": "Approval was asked",
-  "description": "When approval is asked (forge 66c-4), writes what the group's card says on a bridged Slack, Discord or Teams channel (nexusCardOut, at the card message's id appr-\u003cgroup\u003e), as the app and before approvals-postCard posts the card: each draft's posts per network, or its text, quoted. Buttons come with it only when all of what was asked is there to read: one request gets Approve and Ask for changes; up to four get Approve all and Ask for changes to each. A Docs page, a post with images or drafts too long for a chat message get no buttons, and the text says to open the request instead: nobody approves what they were not shown. A later request of the group writes it again with all of them.",
+  "description": "When approval is asked, writes what the group's card says on a bridged Slack, Discord or Teams channel (nexusCardOut, at the card message's id appr-\u003cgroup\u003e), as the app and before approvals-postCard posts the card: each draft's posts per network, or its text, quoted. Buttons come with it only when all of what was asked is there to read: one request gets Approve and Ask for changes; up to four get Approve all and Ask for changes to each. A Docs page, a post with images or drafts too long for a chat message get no buttons, and the text says to open the request instead: nobody approves what they were not shown. A later request of the group writes it again with all of them.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:approvals",

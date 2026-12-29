@@ -1,7 +1,7 @@
 {
   "id": "billing-checkoutLink",
   "name": "Make an invoice's Pay now link",
-  "description": "The job making an open invoice's Pay now link (forge 55c-2), as the app, enqueued by billing-onInvoiceOpen with an id naming the invoice and its balance in cents. Does nothing unless the invoice is open with a balance above zero and the business settings name a Stripe connection and a return page (payReturnUrl). Makes a Checkout session in payment mode for the balance through payments.stripe@1 checkout.create on the settings' connection, keyed by the invoice and the balance in cents so a retry makes one session, with the invoice's id as clientReference; then keeps its url and id on the invoice (billing.invoice.setCheckout), which refuses a link for a balance that has moved. A retryable connector error retries the job; another is returned.",
+  "description": "The job making an open invoice's Pay now link, as the app, enqueued by billing-onInvoiceOpen with an id naming the invoice and its balance in cents. Does nothing unless the invoice is open with a balance above zero and the business settings name a Stripe connection and a return page (payReturnUrl). Makes a Checkout session in payment mode for the balance through payments.stripe@1 checkout.create on the settings' connection, keyed by the invoice and the balance in cents so a retry makes one session, with the invoice's id as clientReference; then keeps its url and id on the invoice (billing.invoice.setCheckout), which refuses a link for a balance that has moved. A retryable connector error retries the job; another is returned.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "billing-onSubscriptionDeleted",
   "name": "A Stripe subscription ended",
-  "description": "Takes payments.stripe@1's subscriptionDeleted event (forge 55d): enqueues billing-subscriptionApply as the app once per Stripe event (id billing-sev-\u003cevent\u003e), keyed by the subscription (billing-sub-\u003cid\u003e) so its events, and the invoices its paid periods make, are taken in the order they came.",
+  "description": "Takes payments.stripe@1's subscriptionDeleted event: enqueues billing-subscriptionApply as the app once per Stripe event (id billing-sev-\u003cevent\u003e), keyed by the subscription (billing-sub-\u003cid\u003e) so its events, and the invoices its paid periods make, are taken in the order they came.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

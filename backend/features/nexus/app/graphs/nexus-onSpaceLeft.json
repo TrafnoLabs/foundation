@@ -1,7 +1,7 @@
 {
   "id": "nexus-onSpaceLeft",
   "name": "A guest left their last space",
-  "description": "When a membership of a space goes (forge 68c-2: the person left or a moderator removed them), and the person is in no other space of the tenant, takes away their guest membership of the tenant if they only joined spaces, ending their access there; a member of the tenant is left as they are. Their messages stay under their name.",
+  "description": "When a membership of a space goes (the person left or a moderator removed them), and the person is in no other space of the tenant, takes away their guest membership of the tenant if they only joined spaces, ending their access there; a member of the tenant is left as they are. Their messages stay under their name.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

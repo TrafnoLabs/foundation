@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-take",
   "name": "manuscript.import.take",
-  "description": "Chooses which files of the drive's folder an import takes (forge 81a-4); they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again.",
+  "description": "Chooses which files of the drive's folder an import takes; they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

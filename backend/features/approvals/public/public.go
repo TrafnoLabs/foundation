@@ -273,7 +273,7 @@ func kvOf(ctx context.Context, d Deps, tenant uint64, bucket, about string, ttl 
 // key is the tenant's key for signing review cookies and codes: made
 // once, shared by every process.
 func key(ctx context.Context, d Deps, tenant uint64) ([]byte, error) {
-	kv, err := kvOf(ctx, d, tenant, keysBucket(tenant), "Review links' signing key (forge 66c-2)", 0)
+	kv, err := kvOf(ctx, d, tenant, keysBucket(tenant), "Review links' signing key", 0)
 	if err != nil {
 		return nil, err
 	}
@@ -529,7 +529,7 @@ func (s *Server) sendCode(c *gin.Context) {
 		s.page(c, d, l, p, http.StatusServiceUnavailable, "A code cannot be sent for this link. Ask whoever sent it for a new one.", "")
 		return
 	}
-	rates, err := kvOf(ctx, d, l.Tenant, ratesBucket(l.Tenant), "Review links' rate limits (forge 66c-2)", 20*time.Minute)
+	rates, err := kvOf(ctx, d, l.Tenant, ratesBucket(l.Tenant), "Review links' rate limits", 20*time.Minute)
 	if err == nil {
 		var allowed bool
 		allowed, _, err = take(ctx, rates, "code."+l.ID, d.Limits.CodesPer10Min/600, d.Limits.CodesPer10Min, now(d))
@@ -539,7 +539,7 @@ func (s *Server) sendCode(c *gin.Context) {
 		}
 	}
 	k, kerr := key(ctx, d, l.Tenant)
-	codes, cerr := kvOf(ctx, d, l.Tenant, codesBucket(l.Tenant), "Review links' emailed codes (forge 66c-2)", 2*time.Hour)
+	codes, cerr := kvOf(ctx, d, l.Tenant, codesBucket(l.Tenant), "Review links' emailed codes", 2*time.Hour)
 	if err != nil || kerr != nil || cerr != nil {
 		log.Error(ctx, log.Wrap(errors.Join(err, kerr, cerr)), "cannot keep a review code")
 		s.page(c, d, l, p, http.StatusServiceUnavailable, "A code cannot be sent right now. Try again in a minute.", "")
@@ -586,7 +586,7 @@ func (s *Server) verify(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	k, kerr := key(ctx, d, l.Tenant)
-	codes, cerr := kvOf(ctx, d, l.Tenant, codesBucket(l.Tenant), "Review links' emailed codes (forge 66c-2)", 2*time.Hour)
+	codes, cerr := kvOf(ctx, d, l.Tenant, codesBucket(l.Tenant), "Review links' emailed codes", 2*time.Hour)
 	if kerr != nil || cerr != nil {
 		s.page(c, d, l, p, http.StatusServiceUnavailable, "The code cannot be checked right now. Try again in a minute.", "")
 		return

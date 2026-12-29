@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-importFile",
   "name": "Import a Word document",
-  "description": "Makes a page from a Word document (.docx) the caller uploaded (forge 35d-1): the file is read in a limited child process into the page's document (headings, lists, tables, links, footnotes, pictures, page setup, headers and footers, tracked changes as suggestions), the page is made as createPage makes it (under parent, or at the Volume's top), and each Word comment becomes a comment on the page naming its Word author and quoting what it was on. Gives the new page's id and what the page could not keep.",
+  "description": "Makes a page from a Word document (.docx) the caller uploaded: the file is read in a limited child process into the page's document (headings, lists, tables, links, footnotes, pictures, page setup, headers and footers, tracked changes as suggestions), the page is made as createPage makes it (under parent, or at the Volume's top), and each Word comment becomes a comment on the page naming its Word author and quoting what it was on. Gives the new page's id and what the page could not keep.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",
@@ -120,7 +120,7 @@
             "name": "database",
             "type": "string",
             "optional": true,
-            "description": "A database's id (35c-3): the page is a row page of that database, under its page (parent)"
+            "description": "A database's id: the page is a row page of that database, under its page (parent)"
           },
           {
             "id": "document",

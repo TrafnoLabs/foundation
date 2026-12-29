@@ -2,7 +2,7 @@
   "id": "monRule",
   "owner": "app:infrastructure",
   "name": "Alert rule",
-  "description": "What the deployment watches for in its own figures and logs (forge 72d-1): an expression, the limit it may not pass and for how long, and what to do about it. The release's own rules are made at each start and follow later releases until somebody changes them. Whoever may change infrastructure may change a rule.",
+  "description": "What the deployment watches for in its own figures and logs: an expression, the limit it may not pass and for how long, and what to do about it. The release's own rules are made at each start and follow later releases until somebody changes them. Whoever may change infrastructure may change a rule.",
   "titleField": "title",
   "fields": [
     {"id": "title", "name": "Title", "type": "text", "description": "What is wrong when it opens, such as A disk is filling up", "required": true},

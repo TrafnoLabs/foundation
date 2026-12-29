@@ -1,6 +1,6 @@
 {
   "name": "Moderation action",
-  "description": "A moderator's action on a forum topic (forge 26k-3c): move it to another board, merge it into another topic, split replies into a new topic, remove a post with a reason, or add a note. Made by nexus.topic.move, nexus.topic.merge, nexus.topic.split, nexus.message.remove and nexus.topic.note once they have checked who may act, and applied in one batch by nexus.mod.apply, which the onModAction trigger sends as the app; kept as the forum's record of who did what.",
+  "description": "A moderator's action on a forum topic: move it to another board, merge it into another topic, split replies into a new topic, remove a post with a reason, or add a note. Made by nexus.topic.move, nexus.topic.merge, nexus.topic.split, nexus.message.remove and nexus.topic.note once they have checked who may act, and applied in one batch by nexus.mod.apply, which the onModAction trigger sends as the app; kept as the forum's record of who did what.",
   "owner": "app:nexus",
   "titleField": "action",
   "fields": [
@@ -88,7 +88,7 @@
       "id": "space",
       "name": "Space",
       "type": "text",
-      "description": "Forge 68k-1: the space whose moderators removed a direct message (its report's space), who may make the action without reading the conversation"
+      "description": "The space whose moderators removed a direct message (its report's space), who may make the action without reading the conversation"
     }
   ],
   "indexes": [

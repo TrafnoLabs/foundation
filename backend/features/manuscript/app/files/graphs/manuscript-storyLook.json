@@ -1,7 +1,7 @@
 {
   "id": "manuscript-storyLook",
   "name": "Look through a passage",
-  "description": "Reads one passage of a book for who and what its story bible does not have, as a job of the person who asked (forge 81b-1): asks the Story reader, drops every name that is not in the passage or that the bible has, proposes the rest, and hands on to a job for the next passage. Tried again, it reads what the bible has again, so nobody is proposed twice.",
+  "description": "Reads one passage of a book for who and what its story bible does not have, as a job of the person who asked: asks the Story reader, drops every name that is not in the passage or that the bible has, proposes the rest, and hands on to a job for the next passage. Tried again, it reads what the bible has again, so nobody is proposed twice.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

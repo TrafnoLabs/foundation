@@ -2,7 +2,7 @@
   "id": "apprLink",
   "name": "Review link",
   "owner": "app:approvals",
-  "description": "A review link (forge 66c-2): an address /r/<token> one guest approver (a client's reviewer) opens without an account to see and decide the requests naming them, after a six-digit code sent to their email; made by fn-approvals-link as the person sending it, who may revoke it. The code is sent through their own outgoing mail connection.",
+  "description": "A review link: an address /r/<token> one guest approver (a client's reviewer) opens without an account to see and decide the requests naming them, after a six-digit code sent to their email; made by fn-approvals-link as the person sending it, who may revoke it. The code is sent through their own outgoing mail connection.",
   "titleField": "title",
   "fields": [
     {

@@ -1,7 +1,7 @@
 {
   "id": "nexus-onLinkAsked",
   "name": "Someone asked the bot to link them",
-  "description": "Takes a message on an outside chat service that mentions the connection's bot and asks it to link me (forge 26j-3a), from a person, not a bot: enqueues nexus-linkAsk once per message, which sends them a one-time link in a direct message.",
+  "description": "Takes a message on an outside chat service that mentions the connection's bot and asks it to link me, from a person, not a bot: enqueues nexus-linkAsk once per message, which sends them a one-time link in a direct message.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-connect",
   "name": "budget.bank.connect",
-  "description": "Reads a bank into one of the sender's own budgets through a connection of theirs (forge 83b-1), which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background.",
+  "description": "Reads a bank into one of the sender's own budgets through a connection of theirs, which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

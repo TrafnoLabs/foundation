@@ -49,7 +49,7 @@ func Key(ctx context.Context, js JetStreamFor, tenant uint64) ([]byte, error) {
 	bucket := keysBucket(tenant)
 	kv, err := s.KeyValue(ctx, bucket)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		kv, err = s.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: bucket, History: 1, Description: "Preferences links' signing key (forge 62b-2)"}))
+		kv, err = s.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: bucket, History: 1, Description: "Preferences links' signing key"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			kv, err = s.KeyValue(ctx, bucket)
 		}

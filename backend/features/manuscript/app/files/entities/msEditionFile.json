@@ -2,7 +2,7 @@
   "id": "msEditionFile",
   "owner": "app:manuscript",
   "name": "File of an edition",
-  "description": "An EPUB made of a book (forge 81d-2), kept as it was made.",
+  "description": "An EPUB made of a book, kept as it was made.",
   "fields": [
     {
       "id": "edition",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-status-set",
   "name": "people.status.set",
-  "description": "Sets the caller's status (forge 26l-2a) on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none.",
+  "description": "Sets the caller's status on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "status.set",
     "title": "Set your status",
-    "description": "Sets the caller's status (forge 26l-2a) on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none.",
+    "description": "Sets the caller's status on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none.",
     "args": {
       "type": "object",
       "properties": {

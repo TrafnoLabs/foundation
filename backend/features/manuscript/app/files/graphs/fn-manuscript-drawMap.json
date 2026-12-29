@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-drawMap",
   "name": "Draw a map",
-  "description": "Draws a map of a story's world, or of one place of it, that fits what the books say of where places are (forge 81b-5), as the caller and without a model; or puts places on a map as it is. The drawing is one change, taken back as any other.",
+  "description": "Draws a map of a story's world, or of one place of it, that fits what the books say of where places are, as the caller and without a model; or puts places on a map as it is. The drawing is one change, taken back as any other.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-query",
   "name": "Read a widget",
-  "description": "A widget's numbers as the caller may read them (forge 48a-1): a widget by id with its dashboard's filters, or a query spec on its own (with a dashboard's filters when one is named), for an agent to explain a number or try a spec before adding it. Gives the groups, the request run, and a problem when the spec does not fit its type.",
+  "description": "A widget's numbers as the caller may read them: a widget by id with its dashboard's filters, or a query spec on its own (with a dashboard's filters when one is named), for an agent to explain a number or try a spec before adding it. Gives the groups, the request run, and a problem when the spec does not fit its type.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-askPerson",
   "name": "Ask a person",
-  "description": "Asks a person to do a step of the assignment the agent's run is confined to (forge 49c-2): person (a user id), what (what to do), title, due (YYYY-MM-DD), project (a Tasks project's id: the step becomes a task there, made as the agent with tasks.create, assigned to the person and linked back; without one, or when Tasks refuses, the person gets a notification with Done), step (the plan step it does) and mode. Gives the sub-assignment's id, the task if one was made and why not. Wait for it with wait for children.",
+  "description": "Asks a person to do a step of the assignment the agent's run is confined to: person (a user id), what (what to do), title, due (YYYY-MM-DD), project (a Tasks project's id: the step becomes a task there, made as the agent with tasks.create, assigned to the person and linked back; without one, or when Tasks refuses, the person gets a notification with Done), step (the plan step it does) and mode. Gives the sub-assignment's id, the task if one was made and why not. Wait for it with wait for children.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

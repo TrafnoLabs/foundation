@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-setPlanning",
   "name": "Set a task's planning",
-  "description": "Sets how the planner treats a task, as the caller (tasks.task.setPlanning, forge 46a): estimateMinutes, minChunkMinutes (0 keeps it whole), deadlineKind (hard or soft), autoSchedule (project, on or off) and hours (work, any or a window of the planner profile); clear lists fields to clear. Gives back the planning fields as they were before, to put back. An agent's run confined to some records changes only a task among them or of a project among them.",
+  "description": "Sets how the planner treats a task, as the caller (tasks.task.setPlanning): estimateMinutes, minChunkMinutes (0 keeps it whole), deadlineKind (hard or soft), autoSchedule (project, on or off) and hours (work, any or a window of the planner profile); clear lists fields to clear. Gives back the planning fields as they were before, to put back. An agent's run confined to some records changes only a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",

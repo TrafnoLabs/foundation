@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-dm-start",
   "name": "nexus.dm.start",
-  "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1), or without one the first space they share that lets the caller, as a person's card asks (forge 099-069): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
+  "description": "Starts the direct conversation between the caller and args.user, who share the space args.space, or without one the first space they share that lets the caller, as a person's card asks: its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "dm.start",
     "title": "Start a direct message in a space",
-    "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1), or without one the first space they share that lets the caller, as a person's card asks (forge 099-069): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
+    "description": "Starts the direct conversation between the caller and args.user, who share the space args.space, or without one the first space they share that lets the caller, as a person's card asks: its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
     "args": {
       "type": "object",
       "properties": {

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-changeSubscription",
   "name": "Change a subscription",
-  "description": "Changes a customer's subscription in Stripe (forge 88m-1, 88m-2), as the caller: how many it is for (the difference for the rest of the period goes on the next bill), whether it ends when its period does, or its discount (one replaces the one it has; only on monthly bills; one that has not begun is planned with billing.subscription.plan and given when it does, forge 88m-3). Billing's record follows from Stripe's event, never from here. Keyed by the change and the last event the subscription had, so asking again before Stripe answered changes it once. Answers {changed, error}: changed is false when it was so already.",
+  "description": "Changes a customer's subscription in Stripe, as the caller: how many it is for (the difference for the rest of the period goes on the next bill), whether it ends when its period does, or its discount (one replaces the one it has; only on monthly bills; one that has not begun is planned with billing.subscription.plan and given when it does). Billing's record follows from Stripe's event, never from here. Keyed by the change and the last event the subscription had, so asking again before Stripe answered changes it once. Answers {changed, error}: changed is false when it was so already.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

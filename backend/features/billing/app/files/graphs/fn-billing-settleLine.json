@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-settleLine",
   "name": "Say what a bank line is",
-  "description": "Says what a bank line is (forge 55l-1), as the caller, by one of: an entry already in the books; a draft expense or income, which is posted; an invoice it pays, whose payment is recorded; or what it counts as, which makes and posts an expense, income, a refund or money moved, by the kind of account. What is posted and the match commit together, so a line is settled once whoever presses first; an expense made for a line somebody else settled is removed again.",
+  "description": "Says what a bank line is, as the caller, by one of: an entry already in the books; a draft expense or income, which is posted; an invoice it pays, whose payment is recorded; or what it counts as, which makes and posts an expense, income, a refund or money moved, by the kind of account. What is posted and the match commit together, so a line is settled once whoever presses first; an expense made for a line somebody else settled is removed again.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-moneySummary",
   "name": "Money in and out",
-  "description": "What came in and went out over a range of days (forge 55f-1), read as the caller: each income and expense account's total, the totals and the profit, in exact decimal, by cash or accrual (forge 55l-2), worked out as billing.books does. A model answers questions about money from this.",
+  "description": "What came in and went out over a range of days, read as the caller: each income and expense account's total, the totals and the profit, in exact decimal, by cash or accrual, worked out as billing.books does. A model answers questions about money from this.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

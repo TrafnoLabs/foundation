@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-idea-set",
   "name": "ideas.idea.set",
-  "description": "Catches an idea (forge 73a-1), or changes one of the sender's own. Anything at all is enough: a title, some text, a link, a picture or a voice note; a title left out is made from the first words. A new idea belongs to its sender, is loose and is read by nobody else. Refused for someone else's idea, or one that was deleted.",
+  "description": "Catches an idea, or changes one of the sender's own. Anything at all is enough: a title, some text, a link, a picture or a voice note; a title left out is made from the first words. A new idea belongs to its sender, is loose and is read by nobody else. Refused for someone else's idea, or one that was deleted.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

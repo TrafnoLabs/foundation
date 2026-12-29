@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-setDiff",
   "name": "assignments.board.setDiff",
-  "description": "Writes the target board version's semantic diff (diff: {summary, changes}) or why it could not be made (error), from the app's assignments-boardDiff job only (forge 49e-1).",
+  "description": "Writes the target board version's semantic diff (diff: {summary, changes}) or why it could not be made (error), from the app's assignments-boardDiff job only.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.setDiff",
     "title": "Write a version's changes",
-    "description": "Writes the target board version's semantic diff (diff: {summary, changes}) or why it could not be made (error), from the app's assignments-boardDiff job only (forge 49e-1).",
+    "description": "Writes the target board version's semantic diff (diff: {summary, changes}) or why it could not be made (error), from the app's assignments-boardDiff job only.",
     "args": {
       "type": "object",
       "properties": {

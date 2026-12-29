@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-map-edit",
   "name": "manuscript.map.edit",
-  "description": "Changes what is on a map of a story's world (forge 81b-5): one gesture, kept as it was made, so everyone who has the map open sees it and its maker can take it back. Refused unless the sender may change the page the story bible belongs to.",
+  "description": "Changes what is on a map of a story's world: one gesture, kept as it was made, so everyone who has the map open sees it and its maker can take it back. Refused unless the sender may change the page the story bible belongs to.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -90,7 +90,7 @@ func ControlContract() connectors.Contract {
 				Errors: []string{connectors.CodeInvalid},
 			},
 			{
-				ID: "insights", Title: "Set a day's insights", Description: "Sets the connection's account's followers, reach, impressions, engagements and profile views for a day, which account.insights then gives (forge 66d-1). A count left out stays as it was.",
+				ID: "insights", Title: "Set a day's insights", Description: "Sets the connection's account's followers, reach, impressions, engagements and profile views for a day, which account.insights then gives. A count left out stays as it was.",
 				Effect: connectors.EffectWrite,
 				Args: json.RawMessage(`{"type":"object","properties":{
   "day":{"type":"string","description":"The day, 2006-01-02"},

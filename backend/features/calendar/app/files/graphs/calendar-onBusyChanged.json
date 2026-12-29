@@ -1,7 +1,7 @@
 {
   "id": "calendar-onBusyChanged",
   "name": "Someone's busy time changed",
-  "description": "Plans a person's time again (forge 46c) when an occurrence on a calendar they own changes (made, moved or deleted, by a person or the app's syncs), but not on their Planner calendar, and only when they auto-plan: through Plan again soon.",
+  "description": "Plans a person's time again when an occurrence on a calendar they own changes (made, moved or deleted, by a person or the app's syncs), but not on their Planner calendar, and only when they auto-plan: through Plan again soon.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-category-move",
   "name": "budget.category.move",
-  "description": "Moves a category among the others of its budget (forge 83a-1).",
+  "description": "Moves a category among the others of its budget.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

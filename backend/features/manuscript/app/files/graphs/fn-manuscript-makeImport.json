@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-makeImport",
   "name": "Make an import's books",
-  "description": "Makes the books an import proposes (forge 81a-3), as the caller and in the background: a page for each book, part, chapter and scene, with the files' comments. The import says how far it is, and its person is told when it is done.",
+  "description": "Makes the books an import proposes, as the caller and in the background: a page for each book, part, chapter and scene, with the files' comments. The import says how far it is, and its person is told when it is done.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

@@ -72,7 +72,7 @@
       "id": "milestone",
       "name": "Milestone",
       "type": "bool",
-      "description": "A milestone: a point in time the project works towards, drawn as a diamond on the timeline at its due date (forge 47b)"
+      "description": "A milestone: a point in time the project works towards, drawn as a diamond on the timeline at its due date"
     },
     {
       "id": "start",
@@ -113,7 +113,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "What a piece of feedback is; empty for other tasks (forge 68n-1)",
+      "description": "What a piece of feedback is; empty for other tasks",
       "options": [
         {
           "id": "bug",
@@ -207,13 +207,13 @@
       "id": "posts",
       "name": "Posts",
       "type": "json",
-      "description": "The Nexus posts linked to it, [{link, title, at}], kept by the app (tasks.task.linkPost, forge 68n-1)"
+      "description": "The Nexus posts linked to it, [{link, title, at}], kept by the app (tasks.task.linkPost)"
     },
     {
       "id": "reports",
       "name": "Reports",
       "type": "number",
-      "description": "How many posts are linked to it, so what most people ask for sorts first; kept by the app (forge 68n-1)"
+      "description": "How many posts are linked to it, so what most people ask for sorts first; kept by the app"
     },
     {
       "id": "state",
@@ -246,7 +246,7 @@
       "id": "outside",
       "name": "Outside",
       "type": "object",
-      "description": "Its card in the project's tracker (part 30h)",
+      "description": "Its card in the project's tracker",
       "fields": [
         {
           "id": "id",
@@ -296,7 +296,7 @@
       "id": "estimateMinutes",
       "name": "Estimate (minutes)",
       "type": "number",
-      "description": "How many minutes the task takes, for the planner (forge 46a); none leaves it unplanned"
+      "description": "How many minutes the task takes, for the planner; none leaves it unplanned"
     },
     {
       "id": "minChunkMinutes",
@@ -362,13 +362,13 @@
       "id": "suggestedPlanning",
       "name": "Suggested estimate",
       "type": "json",
-      "description": "The estimate the estimator suggests (forge 46e): {estimateMinutes, minChunkMinutes, priority, why, at}, until its people accept or dismiss it with tasks.task.answerEstimate"
+      "description": "The estimate the estimator suggests: {estimateMinutes, minChunkMinutes, priority, why, at}, until its people accept or dismiss it with tasks.task.answerEstimate"
     },
     {
       "id": "proposedAssignee",
       "name": "Asked to take it",
       "type": "json",
-      "description": "Someone asked to take the task (forge 46f): {user, by, from (the assignee they would take it from, empty to join), why, at}, until they answer with tasks.task.answerAssignee"
+      "description": "Someone asked to take the task: {user, by, from (the assignee they would take it from, empty to join), why, at}, until they answer with tasks.task.answerAssignee"
     },
     {
       "id": "proposedTo",

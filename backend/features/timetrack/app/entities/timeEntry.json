@@ -2,7 +2,7 @@
   "id": "timeEntry",
   "owner": "app:timetrack",
   "name": "Time entry",
-  "description": "Time a person spent (forge 47c): from start to end, its minutes, on a subject (a task or any record, by entity and id, with its title) and optionally a project, billable or not, made by the timer, logged by hand or from a planned block, and the week (its Monday) it counts in for timesheets. A running timer's entry has no end yet. Each person reads and changes only their own, a Time manager everyone's; a submitted or approved one is read-only to its person.",
+  "description": "Time a person spent: from start to end, its minutes, on a subject (a task or any record, by entity and id, with its title) and optionally a project, billable or not, made by the timer, logged by hand or from a planned block, and the week (its Monday) it counts in for timesheets. A running timer's entry has no end yet. Each person reads and changes only their own, a Time manager everyone's; a submitted or approved one is read-only to its person.",
   "titleField": "title",
   "fields": [
     {

@@ -2,7 +2,7 @@
   "id": "wfConnection",
   "name": "Workflow connection",
   "owner": "app:workflows",
-  "description": "Joins one step's output to the next step (forge 50a): output 0 is a step's main output, IF's true; 1 is IF's false.",
+  "description": "Joins one step's output to the next step: output 0 is a step's main output, IF's true; 1 is IF's false.",
   "titleField": "label",
   "fields": [
     {

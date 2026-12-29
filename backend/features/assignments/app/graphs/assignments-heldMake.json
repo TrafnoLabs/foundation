@@ -1,7 +1,7 @@
 {
   "id": "assignments-heldMake",
   "name": "Make an approved held change",
-  "description": "Makes an approved held write (forge 49b-2), as the assignment's agent, keyed asg-\u003cid\u003e-make: unless it was made already, calls its tool with its args through fn-assignments-heldRun, confined to the assignment as its turns are, then reports the outcome with held.done, which the agent's next turn reads.",
+  "description": "Makes an approved held write, as the assignment's agent, keyed asg-\u003cid\u003e-make: unless it was made already, calls its tool with its args through fn-assignments-heldRun, confined to the assignment as its turns are, then reports the outcome with held.done, which the agent's next turn reads.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

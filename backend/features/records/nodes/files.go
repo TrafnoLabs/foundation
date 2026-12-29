@@ -60,7 +60,7 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 		Descriptor: extensions.Descriptor{ID: "records.dropUpload"}, Title: "Drop upload",
 		Kinds:       []string{livenodes.KindAction, uinodes.KindHandler, cognition.KindFunction},
 		External:    true, // the object store, which a sandboxed run leaves alone
-		Description: "Deletes for good a file the run's principal uploaded and set on no record (forge 83b-4), such as a bank's file once its lines are read. A file somebody else uploaded is refused, and one already gone is no error. Never use it on a file a record holds: the record would point to nothing.",
+		Description: "Deletes for good a file the run's principal uploaded and set on no record, such as a bank's file once its lines are read. A file somebody else uploaded is refused, and one already gone is no error. Never use it on a file a record holds: the record would point to nothing.",
 		Example:     "Parse CSV of the uploaded file, keep its rows, then Drop upload",
 		Tags:        []string{"file", "upload", "delete", "import", "privacy"},
 		Pins: cognition.Pins{
@@ -168,8 +168,8 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 		Config:      json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The entity type's id; every type when left out"},"limit":{"type":"integer","title":"Limit","description":"How many; 20 when left out"},"lexicalSemantic":{"type":"integer","title":"Lexical ↔ Semantic","minimum":-5,"maximum":5}}}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{{ID: "text", Name: "Text", Type: "string", Optional: true, Description: "What to search for"},
-				{ID: "like", Name: "Like", Type: "string", Optional: true, Description: "In place of a text, a record of the entity type: finds those nearest to it in meaning, itself left out (forge 73b-2)"},
-				{ID: "filter", Name: "Filter", Type: cognition.Any, Optional: true, Description: "Keeps only the records matching it, as Query's filter does; it needs the entity type. More are looked through, so what is left out does not crowd out what matches (forge 73a-1)"}},
+				{ID: "like", Name: "Like", Type: "string", Optional: true, Description: "In place of a text, a record of the entity type: finds those nearest to it in meaning, itself left out"},
+				{ID: "filter", Name: "Filter", Type: cognition.Any, Optional: true, Description: "Keeps only the records matching it, as Query's filter does; it needs the entity type. More are looked through, so what is left out does not crowd out what matches"}},
 			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "The records found, best first, each with its _score")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {

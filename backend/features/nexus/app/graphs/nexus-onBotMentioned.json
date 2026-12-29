@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBotMentioned",
   "name": "Someone asked the bot for something",
-  "description": "Takes a message on an outside chat service that mentions the connection's bot (forge 26j-3b), from a person, not a bot, and not asking to link me (nexus-onLinkAsked answers that): enqueues nexus-botMention once per message, which answers in the bound channel's thread as the person's personal agent, or plans and waits for them to confirm.",
+  "description": "Takes a message on an outside chat service that mentions the connection's bot, from a person, not a bot, and not asking to link me (nexus-onLinkAsked answers that): enqueues nexus-botMention once per message, which answers in the bound channel's thread as the person's personal agent, or plans and waits for them to confirm.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

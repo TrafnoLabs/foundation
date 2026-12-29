@@ -1,7 +1,7 @@
 {
   "id": "crm-enrichCompany",
   "name": "Enrich a company",
-  "description": "The company enrichment job (forge 62k-3), run as the CRM app, keyed by the company and the request (crm-onCompanyEnrichAsked enqueues it): reads the enrichment settings (the data provider connection and the month's budget), looks the company up by its domain through crm.enrichment@1's company.enrich (the job's id is the lookup's key, so a retry pays once), and saves what it found with crm.company.saveEnrichment, which also counts the lookup and starts research for a company never researched. No connection, a spent budget or a refusal marks the enrichment failed with why. A refused save is tried again, up to four attempts (forge 62k-4).",
+  "description": "The company enrichment job, run as the CRM app, keyed by the company and the request (crm-onCompanyEnrichAsked enqueues it): reads the enrichment settings (the data provider connection and the month's budget), looks the company up by its domain through crm.enrichment@1's company.enrich (the job's id is the lookup's key, so a retry pays once), and saves what it found with crm.company.saveEnrichment, which also counts the lookup and starts research for a company never researched. No connection, a spent budget or a refusal marks the enrichment failed with why. A refused save is tried again, up to four attempts.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:crm",

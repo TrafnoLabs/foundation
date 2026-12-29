@@ -1,7 +1,7 @@
 {
   "id": "tasks-onEstimate",
   "name": "A task needs an estimate",
-  "description": "Estimates a new task that has none (forge 46e), when the app's estimates setting is suggest or accept: runs Estimate a task as the app, then sets the estimate (accept) or proposes it on the task as suggestedPlanning for its people to accept or dismiss (suggest). Tasks the app makes itself (syncs) are left out.",
+  "description": "Estimates a new task that has none, when the app's estimates setting is suggest or accept: runs Estimate a task as the app, then sets the estimate (accept) or proposes it on the task as suggestedPlanning for its people to accept or dismiss (suggest). Tasks the app makes itself (syncs) are left out.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

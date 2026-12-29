@@ -1,7 +1,7 @@
 {
   "id": "crm-findDecisionMakers",
   "name": "Find a prospect's decision makers",
-  "description": "The decision-maker job (forge 63m-3), run as the CRM app, keyed by prospect and run (crm-onPeopleAsked enqueues it): reads the company prospect's posts again (Read thread on the watch's community site, or Read web page for a feed's post; at most three), finds its website's team pages, else its about pages (Find site pages, at most three, Read web page), and calls the agent graph crm-decisionMakers with the watch's buyer roles and brief; one command (crm.prospect.savePeople) writes the people it names as person prospects. Nothing is read from a person's own profile, and no email or phone is kept.",
+  "description": "The decision-maker job, run as the CRM app, keyed by prospect and run (crm-onPeopleAsked enqueues it): reads the company prospect's posts again (Read thread on the watch's community site, or Read web page for a feed's post; at most three), finds its website's team pages, else its about pages (Find site pages, at most three, Read web page), and calls the agent graph crm-decisionMakers with the watch's buyer roles and brief; one command (crm.prospect.savePeople) writes the people it names as person prospects. Nothing is read from a person's own profile, and no email or phone is kept.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:crm",

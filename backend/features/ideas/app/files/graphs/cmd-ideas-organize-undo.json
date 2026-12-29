@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-organize-undo",
   "name": "ideas.organize.undo",
-  "description": "Takes back the last time the sender's ideas were sorted in one step (forge 73c-1): ideas leave the shelves they were put on, and the shelves it made go, but one that was shared since, or that holds something else by now, stays. The ideas themselves stay.",
+  "description": "Takes back the last time the sender's ideas were sorted in one step: ideas leave the shelves they were put on, and the shelves it made go, but one that was shared since, or that holds something else by now, stays. The ideas themselves stay.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

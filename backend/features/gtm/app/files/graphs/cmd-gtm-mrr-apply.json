@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-mrr-apply",
   "name": "gtm.mrr.apply",
-  "description": "Keeps one subscription's MRR and writes its movement in the same commit (forge 62i-1), sent only by the Go to market app's job gtm-mrrApply. The movement is new (it first counts; fromTrial when it was trialing), expansion, contraction, churn (to 0) or reactivation (from 0 after counting before). A change older than the last applied (lastEventAt) is refused as stale, and one that moves neither status nor MRR as unchanged, so a retry writes nothing twice. It also keeps the cohort (the month it first counted), when its trial started and how it ended, and when it churned.",
+  "description": "Keeps one subscription's MRR and writes its movement in the same commit, sent only by the Go to market app's job gtm-mrrApply. The movement is new (it first counts; fromTrial when it was trialing), expansion, contraction, churn (to 0) or reactivation (from 0 after counting before). A change older than the last applied (lastEventAt) is refused as stale, and one that moves neither status nor MRR as unchanged, so a retry writes nothing twice. It also keeps the cohort (the month it first counted), when its trial started and how it ended, and when it churned.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-startImport",
   "name": "Bring books in",
-  "description": "Starts bringing written books in (forge 81a-3), as the caller: Word, Markdown and text files they uploaded, a zip of them with its folders, or pages of Docs. They are read in the background and the books, chapters and scenes proposed from them wait for a yes (makeImport). Gives the import's id.",
+  "description": "Starts bringing written books in, as the caller: Word, Markdown and text files they uploaded, a zip of them with its folders, or pages of Docs. They are read in the background and the books, chapters and scenes proposed from them wait for a yes (makeImport). Gives the import's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

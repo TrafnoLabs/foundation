@@ -2,7 +2,7 @@
   "id": "crmCompany",
   "name": "Company",
   "owner": "app:crm",
-  "description": "A company of the CRM library app (forge 40d): a customer, prospect or partner. Sales reps change the companies they own (and shared ones, with no owner); Sales managers change every one and reassign them. Invoicing, Support and Forms use it as their customer, requester or target. Research (forge 63l-2) fills what it does, its offerings, headquarters and founding year from its website, and keeps its recent press releases and news as crmCompanyNews. Enrichment (forge 62k-3): crm.company.enrich looks a company up by its domain at the tenant's data provider; a company never researched is then researched from its website.",
+  "description": "A company of the CRM library app: a customer, prospect or partner. Sales reps change the companies they own (and shared ones, with no owner); Sales managers change every one and reassign them. Invoicing, Support and Forms use it as their customer, requester or target. Research fills what it does, its offerings, headquarters and founding year from its website, and keeps its recent press releases and news as crmCompanyNews. Enrichment: crm.company.enrich looks a company up by its domain at the tenant's data provider; a company never researched is then researched from its website.",
   "titleField": "name",
   "storage": {
     "projection": "sql"
@@ -73,7 +73,7 @@
       "name": "Website",
       "type": "text",
       "format": "url",
-      "description": "Its website, such as https://example.com; research reads it (forge 63l-2)"
+      "description": "Its website, such as https://example.com; research reads it"
     },
     {
       "id": "summary",
@@ -177,63 +177,63 @@
       "name": "X",
       "type": "text",
       "format": "url",
-      "description": "Its X (once Twitter) profile (forge 099-086)"
+      "description": "Its X (once Twitter) profile"
     },
     {
       "id": "githubUrl",
       "name": "GitHub",
       "type": "text",
       "format": "url",
-      "description": "Its GitHub organization (forge 099-086)"
+      "description": "Its GitHub organization"
     },
     {
       "id": "hackerNewsUrl",
       "name": "Hacker News",
       "type": "text",
       "format": "url",
-      "description": "Its Hacker News account: the one that posts for it, https://news.ycombinator.com/user?id=<name> (forge 099-086)"
+      "description": "Its Hacker News account: the one that posts for it, https://news.ycombinator.com/user?id=<name>"
     },
     {
       "id": "blueskyUrl",
       "name": "Bluesky",
       "type": "text",
       "format": "url",
-      "description": "Its Bluesky profile (forge 099-086)"
+      "description": "Its Bluesky profile"
     },
     {
       "id": "mastodonUrl",
       "name": "Mastodon",
       "type": "text",
       "format": "url",
-      "description": "Its Mastodon profile, on whichever server it is (forge 099-086)"
+      "description": "Its Mastodon profile, on whichever server it is"
     },
     {
       "id": "facebookUrl",
       "name": "Facebook",
       "type": "text",
       "format": "url",
-      "description": "Its Facebook page (forge 099-086)"
+      "description": "Its Facebook page"
     },
     {
       "id": "instagramUrl",
       "name": "Instagram",
       "type": "text",
       "format": "url",
-      "description": "Its Instagram profile (forge 099-086)"
+      "description": "Its Instagram profile"
     },
     {
       "id": "youtubeUrl",
       "name": "YouTube",
       "type": "text",
       "format": "url",
-      "description": "Its YouTube channel (forge 099-086)"
+      "description": "Its YouTube channel"
     },
     {
       "id": "tiktokUrl",
       "name": "TikTok",
       "type": "text",
       "format": "url",
-      "description": "Its TikTok profile (forge 099-086)"
+      "description": "Its TikTok profile"
     },
     {
       "id": "location",
@@ -269,7 +269,7 @@
       ],
       "id": "enrichState",
       "name": "Enrichment",
-      "description": "Where its enrichment from the tenant's data provider stands (forge 62k-3): running while the job looks it up; set by crm.company.enrich and the import"
+      "description": "Where its enrichment from the tenant's data provider stands: running while the job looks it up; set by crm.company.enrich and the import"
     },
     {
       "id": "enrichedAt",
@@ -305,7 +305,7 @@
       "id": "archived",
       "name": "Archived",
       "type": "dateTime",
-      "description": "When it was put out of the CRM's lists without being deleted (forge 099-085). Empty: it is in them. It keeps its deals, groups and activities"
+      "description": "When it was put out of the CRM's lists without being deleted. Empty: it is in them. It keeps its deals, groups and activities"
     }
   ],
   "indexes": [

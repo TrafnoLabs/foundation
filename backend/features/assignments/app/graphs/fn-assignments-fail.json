@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-fail",
   "name": "Give up on the assignment",
-  "description": "Ends the agent's assignment as failed after this turn (forge 49a-2): reason, why it cannot be done.",
+  "description": "Ends the agent's assignment as failed after this turn: reason, why it cannot be done.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

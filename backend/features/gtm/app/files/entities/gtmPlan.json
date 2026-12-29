@@ -2,7 +2,7 @@
   "id": "gtmPlan",
   "name": "Plan",
   "owner": "app:gtm",
-  "description": "A go-to-market plan (forge 62a): who the business sells to and how, over a period. Its segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions name it. The GTM strategist drafts one (status draft) with plan.draft; plan.adopt keeps it, plan.discard removes a draft whole.",
+  "description": "A go-to-market plan: who the business sells to and how, over a period. Its segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions name it. The GTM strategist drafts one (status draft) with plan.draft; plan.adopt keeps it, plan.discard removes a draft whole.",
   "titleField": "name",
   "fields": [
     {
@@ -69,7 +69,7 @@
       "id": "planPage",
       "name": "Plan page",
       "type": "text",
-      "description": "The id of the plan's living plan page in Docs (forge 62m-2c), which its Plan keeper keeps current; set by gtm.planPage"
+      "description": "The id of the plan's living plan page in Docs, which its Plan keeper keeps current; set by gtm.planPage"
     }
   ],
   "indexes": [

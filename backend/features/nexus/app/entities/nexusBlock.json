@@ -1,6 +1,6 @@
 {
   "name": "Blocked email",
-  "description": "An email address blocked in the tenant (forge 68c-1, Block this email): no invite is made for it and no one joins a space with it. Made by block.create from a space its maker moderates, removed by block.remove",
+  "description": "An email address blocked in the tenant (Block this email): no invite is made for it and no one joins a space with it. Made by block.create from a space its maker moderates, removed by block.remove",
   "owner": "app:nexus",
   "titleField": "email",
   "fields": [

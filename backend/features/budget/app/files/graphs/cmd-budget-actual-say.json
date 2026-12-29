@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-actual-say",
   "name": "budget.actual.say",
-  "description": "Says which category bank lines of a budget belong to, and which planned paychecks and bills they are (forge 83b-2), all at once or none; and, if asked, that lines with certain words always belong to a category. Only what a person says is kept, and it is taken back by saying nothing.",
+  "description": "Says which category bank lines of a budget belong to, and which planned paychecks and bills they are, all at once or none; and, if asked, that lines with certain words always belong to a category. Only what a person says is kept, and it is taken back by saying nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

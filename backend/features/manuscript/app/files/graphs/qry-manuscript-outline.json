@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-outline",
   "name": "outline",
-  "description": "One book's parts, chapters and scenes in reading order (forge 81a-1), each with its word counts and what is said about it, live; nothing when the caller may not read the book.",
+  "description": "One book's parts, chapters and scenes in reading order, each with its word counts and what is said about it, live; nothing when the caller may not read the book.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

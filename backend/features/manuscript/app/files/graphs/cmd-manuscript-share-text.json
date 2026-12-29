@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-share-text",
   "name": "manuscript.share.text",
-  "description": "Gives everybody who reads a shared book its text as it is now (forge 81n-2): the copy in the channel is replaced, and each reader stays at their passage. Also tries again what did not reach the channel.",
+  "description": "Gives everybody who reads a shared book its text as it is now: the copy in the channel is replaced, and each reader stays at their passage. Also tries again what did not reach the channel.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-income-save",
   "name": "billing.income.save",
-  "description": "Makes or changes a draft of money that arrived without an invoice (forge 55f-1): a craft fair, a marketplace's payout, interest. What is left out keeps its value. A draft counts nowhere until it is posted (billing.postDocument). Refused when it is no longer a draft, a date or an amount cannot be read, the tax is not below the amount, or an account is missing, inactive or of the wrong kind.",
+  "description": "Makes or changes a draft of money that arrived without an invoice: a craft fair, a marketplace's payout, interest. What is left out keeps its value. A draft counts nowhere until it is posted (billing.postDocument). Refused when it is no longer a draft, a date or an amount cannot be read, the tax is not below the amount, or an account is missing, inactive or of the wrong kind.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

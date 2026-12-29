@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-setDoc",
   "name": "nexus.space.setDoc",
-  "description": "Sets the title of the target space's document (forge 68r-1): args.title, at most 120 characters, empty for About \u003cname\u003e. The space's owner and moderators, the Nexus administrators and the tenant's Owner set it; the document itself is edited together in its room.",
+  "description": "Sets the title of the target space's document: args.title, at most 120 characters, empty for About \u003cname\u003e. The space's owner and moderators, the Nexus administrators and the tenant's Owner set it; the document itself is edited together in its room.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.setDoc",
     "title": "Set a space's document title",
-    "description": "Sets the title of the target space's document (forge 68r-1): args.title, at most 120 characters, empty for About \u003cname\u003e. The space's owner and moderators, the Nexus administrators and the tenant's Owner set it; the document itself is edited together in its room.",
+    "description": "Sets the title of the target space's document: args.title, at most 120 characters, empty for About \u003cname\u003e. The space's owner and moderators, the Nexus administrators and the tenant's Owner set it; the document itself is edited together in its room.",
     "args": {
       "type": "object",
       "properties": {

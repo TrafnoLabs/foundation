@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-compare",
   "name": "compare",
-  "description": "One month of a budget beside what its banks gave (forge 83a-1).",
+  "description": "One month of a budget beside what its banks gave.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

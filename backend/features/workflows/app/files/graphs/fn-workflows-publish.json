@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-publish",
   "name": "Publish a workflow",
-  "description": "Publishes a workflow as its next version (workflows.workflow.publish, as the caller), then gives its agent the app roles its May use list names (\u003capp\u003e:\u003crole\u003e) and takes back those taken off the list, as the caller, who must be allowed to grant them (forge 50a-1): no workflow does more than its publisher could give it. Then adds the workflow to each channel its Post a message steps name (nexus.channel.addAgent as the caller, who must be a member of it; 099-021), so it may post there. Keeps what its agent holds in `granted`, and names every role that could not be given.",
+  "description": "Publishes a workflow as its next version (workflows.workflow.publish, as the caller), then gives its agent the app roles its May use list names (\u003capp\u003e:\u003crole\u003e) and takes back those taken off the list, as the caller, who must be allowed to grant them: no workflow does more than its publisher could give it. Then adds the workflow to each channel its Post a message steps name (nexus.channel.addAgent as the caller, who must be a member of it), so it may post there. Keeps what its agent holds in `granted`, and names every role that could not be given.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",
@@ -423,7 +423,7 @@
     {
       "id": "joinEach",
       "type": "flow.forEach",
-      "title": "Add the workflow to each channel it posts in (099-021)",
+      "title": "Add the workflow to each channel it posts in",
       "position": {
         "x": 3400,
         "y": 200

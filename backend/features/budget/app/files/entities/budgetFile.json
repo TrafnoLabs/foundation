@@ -2,7 +2,7 @@
   "id": "budgetFile",
   "owner": "app:budget",
   "name": "Bank file",
-  "description": "A bank's file brought into a budget by hand (forge 83b-4): which days it is of and how many lines it had. Its lines are kept beside those a connected bank gives, each naming the files that hold it, so that one file can be taken away. The file itself is not kept.",
+  "description": "A bank's file brought into a budget by hand: which days it is of and how many lines it had. Its lines are kept beside those a connected bank gives, each naming the files that hold it, so that one file can be taken away. The file itself is not kept.",
   "fields": [
     {
       "id": "plan",

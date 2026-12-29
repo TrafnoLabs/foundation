@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-worker-set",
   "name": "assignments.worker.set",
-  "description": "Records where the target placed assignment's worker runs and how it is (forge 49i-2): worker {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem}. Sent by the control plane's assignments.workers follower as the tenant's service principal; a state it did not have before goes into the journal as \u003cid\u003e-wk-\u003cstate\u003e.",
+  "description": "Records where the target placed assignment's worker runs and how it is: worker {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem}. Sent by the control plane's assignments.workers follower as the tenant's service principal; a state it did not have before goes into the journal as \u003cid\u003e-wk-\u003cstate\u003e.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "worker.set",
     "title": "Report its worker",
-    "description": "Records where the target placed assignment's worker runs and how it is (forge 49i-2): worker {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem}. Sent by the control plane's assignments.workers follower as the tenant's service principal; a state it did not have before goes into the journal as \u003cid\u003e-wk-\u003cstate\u003e.",
+    "description": "Records where the target placed assignment's worker runs and how it is: worker {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem}. Sent by the control plane's assignments.workers follower as the tenant's service principal; a state it did not have before goes into the journal as \u003cid\u003e-wk-\u003cstate\u003e.",
     "args": {
       "type": "object",
       "properties": {

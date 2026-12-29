@@ -2,7 +2,7 @@
   "id": "msSection",
   "owner": "app:manuscript",
   "name": "Section",
-  "description": "What the author keeps about one page of a book (forge 81a-1): a part, chapter, scene or front and back matter, its id the page's. Its title, text, order and place in the book are the page's. Every page under a book has one, made by the app when it was added in Docs.",
+  "description": "What the author keeps about one page of a book: a part, chapter, scene or front and back matter, its id the page's. Its title, text, order and place in the book are the page's. Every page under a book has one, made by the app when it was added in Docs.",
   "fields": [
     {
       "id": "book",
@@ -153,13 +153,13 @@
       "id": "fromAI",
       "name": "Written by an AI",
       "type": "json",
-      "description": "What of its text an AI wrote and somebody accepted as it was suggested (forge 81d-1): {at, list: [{id, words}]}, a suggestion each. Text pasted in is not known"
+      "description": "What of its text an AI wrote and somebody accepted as it was suggested: {at, list: [{id, words}]}, a suggestion each. Text pasted in is not known"
     },
     {
       "id": "check",
       "name": "Last check",
       "type": "json",
-      "description": "What the last check of it left (forge 81b-2): hashes of what was read, notes for other scenes and books (happens, facts, dies, alive, shows) and findings, each open or meant; written by the check and by who settles a finding"
+      "description": "What the last check of it left: hashes of what was read, notes for other scenes and books (happens, facts, dies, alive, shows) and findings, each open or meant; written by the check and by who settles a finding"
     },
     {
       "id": "volume",

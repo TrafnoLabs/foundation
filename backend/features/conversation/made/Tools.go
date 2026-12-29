@@ -149,7 +149,7 @@ func contributeTools(reg *extensions.Registry, deps func() Deps) {
 	create := creating(reg, deps)
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "chat.mode.options", Source: source}, Title: "Chat mode options", Effect: tools.EffectRead,
-		Description: "What a new chat mode may be made of (forge 15h): the modes you see now (yours marked mine; a label must differ from theirs), the context a mode may look at, the places it may be offered (focus), the tools you may give it grouped by app (each \"name: title\", marked (asks) when it asks the person each time; give group to see one group's tools with their descriptions), the graphs it may start from, and whether you may share a mode with the tenant. Call it before chat.mode.create or chat.mode.update.",
+		Description: "What a new chat mode may be made of: the modes you see now (yours marked mine; a label must differ from theirs), the context a mode may look at, the places it may be offered (focus), the tools you may give it grouped by app (each \"name: title\", marked (asks) when it asks the person each time; give group to see one group's tools with their descriptions), the graphs it may start from, and whether you may share a mode with the tenant. Call it before chat.mode.create or chat.mode.update.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"group":{"type":"string","description":"One tool group (an app or prefix, such as mail or kb): only its tools, each with its description"}}}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[struct{ Group string }](call)
@@ -265,7 +265,7 @@ func contributeTools(reg *extensions.Registry, deps func() Deps) {
 
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "chat.mode.copy", Source: source}, Title: "Copy a chat mode", Effect: tools.EffectWrite,
-		Description: "Makes a chat mode of yours as a copy of one you see (a built-in such as Writer, or a shared one), in one change the person approves and can undo: its graph copied whole, offered where the original is, under a new label. Change the copy's instructions, context or tools later with chat.mode.update, or its graph with bp.* or in the Cognition editor (forge 35f-1).",
+		Description: "Makes a chat mode of yours as a copy of one you see (a built-in such as Writer, or a shared one), in one change the person approves and can undo: its graph copied whole, offered where the original is, under a new label. Change the copy's instructions, context or tools later with chat.mode.update, or its graph with bp.* or in the Cognition editor.",
 		Input: json.RawMessage(`{"type":"object","properties":{
   "mode":{"type":"string","description":"The mode to copy, by id from chat.mode.options' modes"},
   "label":{"type":"string","description":"What the mode menu calls the copy; it must differ from the other modes' labels"},

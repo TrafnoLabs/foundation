@@ -160,7 +160,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "guide.lesson", Source: source}, Title: "A guided lesson's guide",
-		Description: "The published version of the guide a guided lesson names (forge 170k-7), for whoever may read the lesson, guests too: {id, version, publishedAt, title, description, voice, steps}, kept current as it is published again; null while it is not published. Its clips play through guide.clip with the lesson.",
+		Description: "The published version of the guide a guided lesson names, for whoever may read the lesson, guests too: {id, version, publishedAt, title, description, voice, steps}, kept current as it is published again; null while it is not published. Its clips play through guide.clip with the lesson.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"lesson":{"type":"string","description":"The guided lesson's id (a post of a lessons channel)"}},"required":["lesson"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"lesson":"127884010707431428"}`)},
 		Guests:      true,

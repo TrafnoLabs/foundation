@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-salesTax",
   "name": "salesTax",
-  "description": "The sales tax a business collected by rate in a month, a quarter or a year (forge 55l-2), live, read as the viewer: from the invoices sent less their credit notes or, by cash, from what was paid of them; and, from the ledger's tax accounts, refunds, what was entered by hand, what was paid to the tax office and what is held for it. It says what was collected; what is due where, and filing it, are the owner's.",
+  "description": "The sales tax a business collected by rate in a month, a quarter or a year, live, read as the viewer: from the invoices sent less their credit notes or, by cash, from what was paid of them; and, from the ledger's tax accounts, refunds, what was entered by hand, what was paid to the tax office and what is held for it. It says what was collected; what is due where, and filing it, are the owner's.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

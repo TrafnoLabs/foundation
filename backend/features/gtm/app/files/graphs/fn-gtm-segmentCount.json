@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-segmentCount",
   "name": "Count a segment",
-  "description": "Counts the companies or contacts in a segment's ideal customer profile (its CRM saved view), as the caller may read them, so a person sees only the records they may read. Given a topic (forge 62b-1), a contacts view also gives consented: how many of them may get marketing email for it now (latest consent granted with basis consent, address and domain not suppressed), read at the moment it is asked, over at most 5000 contacts.",
+  "description": "Counts the companies or contacts in a segment's ideal customer profile (its CRM saved view), as the caller may read them, so a person sees only the records they may read. Given a topic, a contacts view also gives consented: how many of them may get marketing email for it now (latest consent granted with basis consent, address and domain not suppressed), read at the moment it is asked, over at most 5000 contacts.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

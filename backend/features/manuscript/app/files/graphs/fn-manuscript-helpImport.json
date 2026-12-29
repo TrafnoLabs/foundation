@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-helpImport",
   "name": "Work out the layout",
-  "description": "Has the import helper work out how an import's files make books (forge 81a-5), as the caller and in the background, or do so again with what the author says about it. It changes only what the import proposes.",
+  "description": "Has the import helper work out how an import's files make books, as the caller and in the background, or do so again with what the author says about it. It changes only what the import proposes.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

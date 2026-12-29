@@ -1,7 +1,7 @@
 {
   "id": "fn-timetrack-start",
   "name": "Start a timer",
-  "description": "Starts the caller's timer (timetrack.start, forge 47c-1) on what they work on: title, and optionally a subject (entity and id, such as a taskItem), project, note and billable; the timer running stops first.",
+  "description": "Starts the caller's timer (timetrack.start) on what they work on: title, and optionally a subject (entity and id, such as a taskItem), project, note and billable; the timer running stops first.",
   "kind": "function",
   "version": 1,
   "owner": "app:timetrack",

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-transfer",
   "name": "Record a transfer",
-  "description": "Records money moved between the business's own accounts, or put in or taken out by the owner (forge 55f-1), as the caller. It is neither income nor an expense: both accounts must be a bank, a card, a balance or the owner's (3000 Owner's equity for money put in, 3200 Owner's draws for money taken out). One entry debits the account it went to and credits the one it came from, and the same commit records the transfer. With a key it is recorded once. Answers {transfer, entry, from, to, amount} or {error}.",
+  "description": "Records money moved between the business's own accounts, or put in or taken out by the owner, as the caller. It is neither income nor an expense: both accounts must be a bank, a card, a balance or the owner's (3000 Owner's equity for money put in, 3200 Owner's draws for money taken out). One entry debits the account it went to and credits the one it came from, and the same commit records the transfer. With a key it is recorded once. Answers {transfer, entry, from, to, amount} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

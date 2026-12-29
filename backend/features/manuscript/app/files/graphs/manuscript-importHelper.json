@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importHelper",
   "name": "Import helper",
-  "description": "Works out how the files an author brings in make books (forge 81a-5), an editable agent graph: given what the rules found of them, it reads what they do not settle, tries plans with Check a plan for an import until one holds, and gives the last that did. It names files and paragraph numbers, never text, so it cannot change a word.",
+  "description": "Works out how the files an author brings in make books, an editable agent graph: given what the rules found of them, it reads what they do not settle, tries plans with Check a plan for an import until one holds, and gives the last that did. It names files and paragraph numbers, never text, so it cannot change a word.",
   "kind": "agent",
   "version": 1,
   "owner": "app:manuscript",

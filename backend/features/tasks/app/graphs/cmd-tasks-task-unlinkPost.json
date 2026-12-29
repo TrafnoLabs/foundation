@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-unlinkPost",
   "name": "tasks.task.unlinkPost",
-  "description": "Takes a Nexus post (args.link) off the target task (forge 68n-1), and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
+  "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.unlinkPost",
     "title": "Unlink a post from a task",
-    "description": "Takes a Nexus post (args.link) off the target task (forge 68n-1), and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
+    "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task.",
     "args": {
       "type": "object",
       "properties": {

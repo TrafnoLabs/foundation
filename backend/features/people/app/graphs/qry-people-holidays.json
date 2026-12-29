@@ -1,14 +1,14 @@
 {
   "id": "qry-people-holidays",
   "name": "holidays",
-  "description": "The tenant's holidays (forge 26l-5), the days off everybody has: days, every date off from params.from to params.to, both included (from today for a year when left out, at most ten), in order, each {date (a plain day, off in each person's own zone), name, holiday (its id, which with the date tells one day from another), moved (the date the holiday itself falls on, when a weekday beside it is off instead)}, and holidays, every one kept as it was typed: {id, name, date (its first day), days, repeats, observed}. A holiday that is moved or removed changes both at once. People's working hours (people.hours) already leave these days out as daysOff.",
+  "description": "The tenant's holidays, the days off everybody has: days, every date off from params.from to params.to, both included (from today for a year when left out, at most ten), in order, each {date (a plain day, off in each person's own zone), name, holiday (its id, which with the date tells one day from another), moved (the date the holiday itself falls on, when a weekday beside it is off instead)}, and holidays, every one kept as it was typed: {id, name, date (its first day), days, repeats, observed}. A holiday that is moved or removed changes both at once. People's working hours (people.hours) already leave these days out as daysOff.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "query": "holidays",
     "title": "Holidays",
-    "description": "The tenant's holidays (forge 26l-5), the days off everybody has: days, every date off from params.from to params.to, both included (from today for a year when left out, at most ten), in order, each {date (a plain day, off in each person's own zone), name, holiday (its id, which with the date tells one day from another), moved (the date the holiday itself falls on, when a weekday beside it is off instead)}, and holidays, every one kept as it was typed: {id, name, date (its first day), days, repeats, observed}. A holiday that is moved or removed changes both at once. People's working hours (people.hours) already leave these days out as daysOff.",
+    "description": "The tenant's holidays, the days off everybody has: days, every date off from params.from to params.to, both included (from today for a year when left out, at most ten), in order, each {date (a plain day, off in each person's own zone), name, holiday (its id, which with the date tells one day from another), moved (the date the holiday itself falls on, when a weekday beside it is off instead)}, and holidays, every one kept as it was typed: {id, name, date (its first day), days, repeats, observed}. A holiday that is moved or removed changes both at once. People's working hours (people.hours) already leave these days out as daysOff.",
     "params": {
       "type": "object",
       "properties": {

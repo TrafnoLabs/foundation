@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-saveDoc",
   "name": "nexus.space.saveDoc",
-  "description": "Saves the target space's document (forge 68r-1), sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it.",
+  "description": "Saves the target space's document, sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.saveDoc",
     "title": "Save a space's document",
-    "description": "Saves the target space's document (forge 68r-1), sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it.",
+    "description": "Saves the target space's document, sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it.",
     "args": {
       "type": "object",
       "properties": {

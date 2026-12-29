@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-identity-vouch",
   "name": "nexus.identity.vouch",
-  "description": "Links an outside chat account to a person on an administrator's word (forge 26j-4b), for a guest who never signs in to claim a link: the target is the identity's id, \u003cconnection\u003e-\u003coutside id\u003e. It also makes the person's personal agent when they have none, so the bot can act for them, holding only the roles an administrator grants it.",
+  "description": "Links an outside chat account to a person on an administrator's word, for a guest who never signs in to claim a link: the target is the identity's id, \u003cconnection\u003e-\u003coutside id\u003e. It also makes the person's personal agent when they have none, so the bot can act for them, holding only the roles an administrator grants it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "identity.vouch",
     "title": "Link a guest's chat account",
-    "description": "Links an outside chat account to a person on an administrator's word (forge 26j-4b), for a guest who never signs in: the target is \u003cconnection\u003e-\u003coutside id\u003e. Makes the person's personal agent too when they have none.",
+    "description": "Links an outside chat account to a person on an administrator's word, for a guest who never signs in: the target is \u003cconnection\u003e-\u003coutside id\u003e. Makes the person's personal agent too when they have none.",
     "args": {
       "type": "object",
       "required": [

@@ -1,7 +1,7 @@
 {
   "id": "store-follow",
   "name": "Follow an order up",
-  "description": "What is done once an order is paid (forge 74b-2): the buyer becomes a CRM contact, or is found there by their address, but for a trial order of the sandbox, which only this app knows of; the receipt is drawn and kept; the buyer is written to, when the shop has a mail connection; and whoever is told of orders is told. For a refund the buyer is written what they get back. Each once, however often it runs.",
+  "description": "What is done once an order is paid: the buyer becomes a CRM contact, or is found there by their address, but for a trial order of the sandbox, which only this app knows of; the receipt is drawn and kept; the buyer is written to, when the shop has a mail connection; and whoever is told of orders is told. For a refund the buyer is written what they get back. Each once, however often it runs.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

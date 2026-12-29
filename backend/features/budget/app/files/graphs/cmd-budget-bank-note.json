@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-note",
   "name": "budget.bank.note",
-  "description": "Notes that a connected bank asks its owner to sign in again, or could not be read, or has to be read from the beginning (forge 83b-1). The lines kept stay. The app sends it while it reads.",
+  "description": "Notes that a connected bank asks its owner to sign in again, or could not be read, or has to be read from the beginning. The lines kept stay. The app sends it while it reads.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

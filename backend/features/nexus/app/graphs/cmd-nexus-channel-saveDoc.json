@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-saveDoc",
   "name": "nexus.channel.saveDoc",
-  "description": "Saves the target channel's document (forge 68r-1), sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it. A forum has a blurb instead.",
+  "description": "Saves the target channel's document, sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it. A forum has a blurb instead.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.saveDoc",
     "title": "Save a channel's document",
-    "description": "Saves the target channel's document (forge 68r-1), sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it. A forum has a blurb instead.",
+    "description": "Saves the target channel's document, sent only by the app when its room's writer saves: args.content, the ProseMirror document, its plain text and who wrote it (by). Keeps when it changed (docAt), so readers see Updated until they open it. A forum has a blurb instead.",
     "args": {
       "type": "object",
       "properties": {

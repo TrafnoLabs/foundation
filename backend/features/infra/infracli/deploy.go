@@ -294,7 +294,7 @@ tenant, and put an account (the connection --connection names), a site at
 --region and a pool of --count hosts of --size into the configuration's
 draft, changing only what differs. It commits the draft when it changed,
 plans the head version and prints the plan; with --apply it applies the
-plan and follows it until it ends (forge 23d-3: the first deployment's VM).
+plan and follows it until it ends (the first deployment's VM).
 Run again it changes nothing and plans nothing.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

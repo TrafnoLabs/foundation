@@ -2,7 +2,7 @@
   "id": "msLink",
   "owner": "app:manuscript",
   "name": "Reading link",
-  "description": "A copy of a book that one person reads by a link, in a browser and with no account (forge 81n-4). It is its maker's: an administrator does not read it, and whoever has the link reads the copy and nothing else.",
+  "description": "A copy of a book that one person reads by a link, in a browser and with no account. It is its maker's: an administrator does not read it, and whoever has the link reads the copy and nothing else.",
   "fields": [
     {
       "id": "user",

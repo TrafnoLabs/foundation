@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-settleStripe",
   "name": "Settle a Stripe balance change",
-  "description": "What a person decides about a change of the Stripe balance kept for checking (forge 55f-1), as the caller: count it under an account (a payment under 4000 Sales when none is named), which posts its amount and the fee Stripe took, or ignore it, which posts nothing. Answers {transaction, status, account} or {error}.",
+  "description": "What a person decides about a change of the Stripe balance kept for checking, as the caller: count it under an account (a payment under 4000 Sales when none is named), which posts its amount and the fee Stripe took, or ignore it, which posts nothing. Answers {transaction, status, account} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

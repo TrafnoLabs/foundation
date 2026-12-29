@@ -2,7 +2,7 @@
   "id": "formsTarget",
   "name": "Form target",
   "owner": "app:forms",
-  "description": "An extra record a form's submission makes or updates beside the primary one (forge 45a), such as a task for a contact, linked to the primary record through a relation field.",
+  "description": "An extra record a form's submission makes or updates beside the primary one, such as a task for a contact, linked to the primary record through a relation field.",
   "titleField": "targetId",
   "fields": [
     {

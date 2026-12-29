@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-setup",
   "name": "Set up the chart of accounts",
-  "description": "Makes the small-business chart of accounts (forge 55a) where its accounts are missing, and the business settings (forge 55c) when there are none, as the caller: 1000 Bank, 1050 Stripe balance, 1100 Accounts receivable, 2000 Accounts payable, 2100 Sales tax payable, 2200 Credit card, 3000 Owner's equity, 3100 Retained earnings, 3200 Owner's draws, 4000 Sales, 4100 Subscription revenue, 4800 Refunds, 4900 Other income, 5000 Cost of sales and the usual expense accounts. Accounts already there are left alone, so running it again adds only those the chart gained since (forge 55f-1: 3200, 4800, 6700 and 6800).",
+  "description": "Makes the small-business chart of accounts where its accounts are missing, and the business settings when there are none, as the caller: 1000 Bank, 1050 Stripe balance, 1100 Accounts receivable, 2000 Accounts payable, 2100 Sales tax payable, 2200 Credit card, 3000 Owner's equity, 3100 Retained earnings, 3200 Owner's draws, 4000 Sales, 4100 Subscription revenue, 4800 Refunds, 4900 Other income, 5000 Cost of sales and the usual expense accounts. Accounts already there are left alone, so running it again adds only those the chart gained since (3200, 4800, 6700 and 6800).",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

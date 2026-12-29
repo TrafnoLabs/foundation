@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-collection-move",
   "name": "store.collection.move",
-  "description": "Moves a collection to another place in the shop (forge 74a-1), after one and before another.",
+  "description": "Moves a collection to another place in the shop, after one and before another.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

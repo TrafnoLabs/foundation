@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-delete",
   "name": "nexus.message.delete",
-  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft, forge 68z-3) go with it.",
+  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.delete",
     "title": "Delete a message",
-    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft, forge 68z-3) go with it.",
+    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it.",
     "args": {
       "type": "object",
       "properties": {}
@@ -210,7 +210,7 @@
     {
       "id": "dr",
       "type": "records.get",
-      "title": "Its unpublished changes (forge 68z-3)",
+      "title": "Its unpublished changes",
       "position": {
         "x": 340,
         "y": 0

@@ -2,7 +2,7 @@
   "id": "timeWeek",
   "owner": "app:timetrack",
   "name": "Timesheet",
-  "description": "A person's week of time (forge 47c), its id <user>_<Monday>: open, submitted (timetrack.submit) or approved (timetrack.approve, or at once when the app's approval setting is off), by whom and when, and the note of a week sent back (timetrack.reject). Its entries take its state (the onWeekChanged trigger), so a submitted or approved week's entries are read-only to their person.",
+  "description": "A person's week of time, its id <user>_<Monday>: open, submitted (timetrack.submit) or approved (timetrack.approve, or at once when the app's approval setting is off), by whom and when, and the note of a week sent back (timetrack.reject). Its entries take its state (the onWeekChanged trigger), so a submitted or approved week's entries are read-only to their person.",
   "titleField": "week",
   "fields": [
     {

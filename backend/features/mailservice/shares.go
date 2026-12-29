@@ -86,7 +86,7 @@ func (d Deps) shares(ctx context.Context) (jetstream.KeyValue, error) {
 	if err == nil {
 		return kv, nil
 	}
-	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Shares, History: 1, Description: "How much mail Axiom's servers sent in the last hour, by minute and domain (forge 23k-3)"}))
+	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Shares, History: 1, Description: "How much mail Axiom's servers sent in the last hour, by minute and domain"}))
 	if errors.Is(err, jetstream.ErrBucketExists) {
 		return js.KeyValue(ctx, Shares)
 	}

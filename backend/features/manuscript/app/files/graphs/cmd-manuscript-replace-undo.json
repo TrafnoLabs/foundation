@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-replace-undo",
   "name": "manuscript.replace.undo",
-  "description": "Puts back all that replacing words over a book changed (forge 81a-2), in one step and in the background: every place that still has what was put in gets what was there. A place written anew since stays as it is, and its scene is said. Only who did it.",
+  "description": "Puts back all that replacing words over a book changed, in one step and in the background: every place that still has what was put in gets what was there. A place written anew since stays as it is, and its scene is said. Only who did it.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

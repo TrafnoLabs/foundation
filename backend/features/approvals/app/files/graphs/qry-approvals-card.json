@@ -1,14 +1,14 @@
 {
   "id": "qry-approvals-card",
   "name": "card",
-  "description": "An approval card (forge 66g-2), params {request}: the group the request was asked in, as the reader may read it: {shared (false when the reader may read none of it: the card shows Not shared with you), group, title, requestedBy, due, status (waiting, approved, changes or stale: approved when every subject's latest request is), items [{request, entity, record, title, shown, posts [{post, network, text, images [{name, alt}]}] (forge 66c-4: each network's post as asked; image n of post p is served to those who read the request, at /api/v1/approvals/<latest>/i/<p>/<n>, a guest's at /api/v1/guest/approvals/<tenant>/i/<latest>/<p>/<n>), version (the latest request's version, which a decision names), status, rule, approvers, approvedBy, note, mine (the reader is asked to decide it), latest (the subject's latest request, which a card follows after askAgain), decisions [{by, byName, verdict, comment, at}]}], requestedByName}, kept current. Drawn by the Messaging clients for a message whose card is {entity: apprRequest, id, view: approvals.card}.",
+  "description": "An approval card, params {request}: the group the request was asked in, as the reader may read it: {shared (false when the reader may read none of it: the card shows Not shared with you), group, title, requestedBy, due, status (waiting, approved, changes or stale: approved when every subject's latest request is), items [{request, entity, record, title, shown, posts [{post, network, text, images [{name, alt}]}] (each network's post as asked; image n of post p is served to those who read the request, at /api/v1/approvals/<latest>/i/<p>/<n>, a guest's at /api/v1/guest/approvals/<tenant>/i/<latest>/<p>/<n>), version (the latest request's version, which a decision names), status, rule, approvers, approvedBy, note, mine (the reader is asked to decide it), latest (the subject's latest request, which a card follows after askAgain), decisions [{by, byName, verdict, comment, at}]}], requestedByName}, kept current. Drawn by the Messaging clients for a message whose card is {entity: apprRequest, id, view: approvals.card}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:approvals",
   "spec": {
     "query": "card",
     "title": "An approval card",
-    "description": "An approval card (forge 66g-2), params {request}: the request's group as the reader may read it, with each subject's latest request and its decisions; shared false when the reader may read none of it",
+    "description": "An approval card, params {request}: the request's group as the reader may read it, with each subject's latest request and its decisions; shared false when the reader may read none of it",
     "params": {
       "type": "object",
       "properties": {

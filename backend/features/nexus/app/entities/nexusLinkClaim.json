@@ -1,6 +1,6 @@
 {
   "name": "Link claims",
-  "description": "A person opening a one-time link to link their outside chat account (forge 26j-3a), made by identity.link with the link's token as its id; the app checks the link (onLinkClaim) and links the account, or says why not in status and reason",
+  "description": "A person opening a one-time link to link their outside chat account, made by identity.link with the link's token as its id; the app checks the link (onLinkClaim) and links the account, or says why not in status and reason",
   "owner": "app:nexus",
   "titleField": "status",
   "fields": [

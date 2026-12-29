@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-wait",
   "name": "assignments.agent.wait",
-  "description": "Ends the running turn of the target assignment in a wait (forge 49a-2), from its agent: for a time (minutes, or until in RFC 3339), a message in its home, an answer to a question (with optional choices) from its askers, or its sub-assignments (of: their ids, all when left out; need: all, any or a number; 49c-1). It wakes when that comes or at the timeout, its deadline at the latest; there is no shorter ceiling.",
+  "description": "Ends the running turn of the target assignment in a wait, from its agent: for a time (minutes, or until in RFC 3339), a message in its home, an answer to a question (with optional choices) from its askers, or its sub-assignments (of: their ids, all when left out; need: all, any or a number). It wakes when that comes or at the timeout, its deadline at the latest; there is no shorter ceiling.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.wait",
     "title": "Wait",
-    "description": "Ends the running turn of the target assignment in a wait (forge 49a-2), from its agent: for a time (minutes, or until in RFC 3339), a message in its home, an answer to a question (with optional choices) from its askers, or its sub-assignments (of: their ids, all when left out; need: all, any or a number; 49c-1). It wakes when that comes or at the timeout, its deadline at the latest; there is no shorter ceiling.",
+    "description": "Ends the running turn of the target assignment in a wait, from its agent: for a time (minutes, or until in RFC 3339), a message in its home, an answer to a question (with optional choices) from its askers, or its sub-assignments (of: their ids, all when left out; need: all, any or a number). It wakes when that comes or at the timeout, its deadline at the latest; there is no shorter ceiling.",
     "args": {
       "type": "object",
       "properties": {

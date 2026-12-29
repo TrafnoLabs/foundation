@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-keys-add",
   "name": "store.keys.add",
-  "description": "Adds keys to give with a thing sold (forge 74c-1), one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same.",
+  "description": "Adds keys to give with a thing sold, one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-keep",
   "name": "crm.prospect.keep",
-  "description": "Keeps the target prospect for follow-up (forge 63m-2): kept prospects stay past retention, and the reason, when given, teaches the watch's triage agent what fits. Refused for a prospect already added to the CRM.",
+  "description": "Keeps the target prospect for follow-up: kept prospects stay past retention, and the reason, when given, teaches the watch's triage agent what fits. Refused for a prospect already added to the CRM.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

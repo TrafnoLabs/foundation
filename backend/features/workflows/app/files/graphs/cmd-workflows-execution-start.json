@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-execution-start",
   "name": "workflows.execution.start",
-  "description": "Starts the target run of a published workflow (forge 50a-2): copies the workflow's published version onto the run, so a later publish never changes it, with what started it and the step it starts from (the trigger, or the step a replay names) and that step's items. The app's onExecution trigger enqueues the first step. A run its trigger starts (mode trigger) is refused while the workflow is off, or once it has started maxRunsPerHour runs in the last hour (50a-3). Refused when the run exists, its id is not a record id, the workflow is missing or not published yet, or a replay names a step the version does not have.",
+  "description": "Starts the target run of a published workflow: copies the workflow's published version onto the run, so a later publish never changes it, with what started it and the step it starts from (the trigger, or the step a replay names) and that step's items. The app's onExecution trigger enqueues the first step. A run its trigger starts (mode trigger) is refused while the workflow is off, or once it has started maxRunsPerHour runs in the last hour. Refused when the run exists, its id is not a record id, the workflow is missing or not published yet, or a replay names a step the version does not have.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

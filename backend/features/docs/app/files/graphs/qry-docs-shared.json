@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-shared",
   "name": "shared",
-  "description": "The pages shared with the caller through a page role on the page itself (Member, Commenter or Guest), outside the trash, newest share first by title: the tops of what others shared with them, each with its access. Their subpages are read with tree, which lets the caller through by the same role (forge 35a-3).",
+  "description": "The pages shared with the caller through a page role on the page itself (Member, Commenter or Guest), outside the trash, newest share first by title: the tops of what others shared with them, each with its access. Their subpages are read with tree, which lets the caller through by the same role.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

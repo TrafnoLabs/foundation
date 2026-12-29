@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-sequenceSend-approve",
   "name": "gtm.sequenceSend.approve",
-  "description": "Approves a sequence email held for review (forge 62e-4), with the reviewer's changes to its subject or body when given: it is queued again, which the gtm app's onSequenceSend trigger sends from the owner's mailbox in its window. Records who approved it, when, and whether they changed it (here, or before on the Review tab, which marks it edited). Refused unless it is held.",
+  "description": "Approves a sequence email held for review, with the reviewer's changes to its subject or body when given: it is queued again, which the gtm app's onSequenceSend trigger sends from the owner's mailbox in its window. Records who approved it, when, and whether they changed it (here, or before on the Review tab, which marks it edited). Refused unless it is held.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

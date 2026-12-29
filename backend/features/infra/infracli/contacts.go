@@ -208,7 +208,7 @@ func ContactsCommand(use string) *cobra.Command {
 		Short: "Show, set or test who is mailed when the deployment is down",
 		Long: `Sign in to a running serve as --username (the password read from stdin's
 first line, never from the command line), switch to the root tenant and
-print its monContact records as JSON (forge 72d-2). --to and --backup set
+print its monContact records as JSON. --to and --backup set
 the first two contacts' addresses, --test has the host mail everyone who is
 told and waits for how it went, and --azure-given notes that Azure's own
 alert was given their addresses. The Infrastructure app shows the same

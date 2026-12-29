@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-person-done",
   "name": "assignments.person.done",
-  "description": "Ends a person's step (forge 49c-2), the target being the sub-assignment asked of them: outcome done (the default) or declined, from the person it was asked of; from the app also timedOut (no answer a day after its last reminder) or cancelled (its parent ended), and done or declined when its Tasks task was completed or dismissed. note is what they say, which the parent's next turn reads as its result. Done ends it done; declined and timedOut end it failed; cancelled, cancelled. Its plan step, if it had one, is done or skipped. Its end wakes the parent, as any child's does (child.report).",
+  "description": "Ends a person's step, the target being the sub-assignment asked of them: outcome done (the default) or declined, from the person it was asked of; from the app also timedOut (no answer a day after its last reminder) or cancelled (its parent ended), and done or declined when its Tasks task was completed or dismissed. note is what they say, which the parent's next turn reads as its result. Done ends it done; declined and timedOut end it failed; cancelled, cancelled. Its plan step, if it had one, is done or skipped. Its end wakes the parent, as any child's does (child.report).",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "person.done",
     "title": "Done with a person's step",
-    "description": "Ends a person's step (forge 49c-2), the target being the sub-assignment asked of them: outcome done (the default) or declined, from the person it was asked of; from the app also timedOut (no answer a day after its last reminder) or cancelled (its parent ended), and done or declined when its Tasks task was completed or dismissed. note is what they say, which the parent's next turn reads as its result. Done ends it done; declined and timedOut end it failed; cancelled, cancelled. Its plan step, if it had one, is done or skipped. Its end wakes the parent, as any child's does (child.report).",
+    "description": "Ends a person's step, the target being the sub-assignment asked of them: outcome done (the default) or declined, from the person it was asked of; from the app also timedOut (no answer a day after its last reminder) or cancelled (its parent ended), and done or declined when its Tasks task was completed or dismissed. note is what they say, which the parent's next turn reads as its result. Done ends it done; declined and timedOut end it failed; cancelled, cancelled. Its plan step, if it had one, is done or skipped. Its end wakes the parent, as any child's does (child.report).",
     "args": {
       "type": "object",
       "properties": {

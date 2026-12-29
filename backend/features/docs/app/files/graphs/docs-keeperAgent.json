@@ -1,7 +1,7 @@
 {
   "id": "docs-keeperAgent",
   "name": "A page keeper keeps its page current",
-  "description": "The agent graph a page keeper runs as (forge 62m-2b), as its own principal and confined to its page: reads the page and its sections with docs.keeper.describe, its sources with the read tools it is given, and rewrites the sections it owns with docs.keeper.write (directly in edit mode while nobody changed them, else as suggestions). Woken by a comment, it answers in the comment's thread and makes the change asked as a suggestion. Its last words are its report, recorded with docs.keeper.wrote. Edit its templates to change how every keeper writes.",
+  "description": "The agent graph a page keeper runs as, as its own principal and confined to its page: reads the page and its sections with docs.keeper.describe, its sources with the read tools it is given, and rewrites the sections it owns with docs.keeper.write (directly in edit mode while nobody changed them, else as suggestions). Woken by a comment, it answers in the comment's thread and makes the change asked as a suggestion. Its last words are its report, recorded with docs.keeper.wrote. Edit its templates to change how every keeper writes.",
   "kind": "agent",
   "version": 1,
   "owner": "app:docs",

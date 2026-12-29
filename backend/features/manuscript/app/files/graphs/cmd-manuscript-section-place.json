@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-place",
   "name": "manuscript.section.place",
-  "description": "Moves a section in the order things happen in the story (forge 81a-1), which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page.",
+  "description": "Moves a section in the order things happen in the story, which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-boardCommit",
   "name": "Commit a board",
-  "description": "Commits the draft of a board the assignment the agent's run is confined to is on as its next version (forge 49e-1), with assignments.board.commit: board (its tree's own when left out), summary (what it settles). Gives {board, version}.",
+  "description": "Commits the draft of a board the assignment the agent's run is confined to is on as its next version, with assignments.board.commit: board (its tree's own when left out), summary (what it settles). Gives {board, version}.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

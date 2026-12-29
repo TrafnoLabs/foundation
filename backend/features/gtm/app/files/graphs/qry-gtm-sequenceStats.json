@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-sequenceStats",
   "name": "sequenceStats",
-  "description": "Sales sequences' live counts (forge 62e-5): for each sequence (or the one asked for) its enrollments in all and active, paused, finished and exited, its emails sent and held for review, and its replies in all and interested, counted with Aggregate as the viewer. params {sequence?}.",
+  "description": "Sales sequences' live counts: for each sequence (or the one asked for) its enrollments in all and active, paused, finished and exited, its emails sent and held for review, and its replies in all and interested, counted with Aggregate as the viewer. params {sequence?}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

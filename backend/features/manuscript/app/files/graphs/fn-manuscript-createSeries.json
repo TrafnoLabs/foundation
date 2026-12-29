@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-createSeries",
   "name": "Start a series",
-  "description": "Starts a series (forge 81a-1), as the caller: a new Docs page, made a series, with the writing project all its books share. Gives its id.",
+  "description": "Starts a series, as the caller: a new Docs page, made a series, with the writing project all its books share. Gives its id.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

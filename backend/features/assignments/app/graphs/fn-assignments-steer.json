@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-steer",
   "name": "Steers an assignment",
-  "description": "Steers an assignment the caller asked for or may manage (forge 49g-2: assignments.steer): a note its next turn reads first, over its plan; a waiting assignment takes a turn at once. While it asks a question, answer with the answer tool's choice instead: a steer does not answer it.",
+  "description": "Steers an assignment the caller asked for or may manage (assignments.steer): a note its next turn reads first, over its plan; a waiting assignment takes a turn at once. While it asks a question, answer with the answer tool's choice instead: a steer does not answer it.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

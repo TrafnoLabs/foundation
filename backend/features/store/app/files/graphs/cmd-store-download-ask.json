@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-download-ask",
   "name": "store.download.ask",
-  "description": "A buyer whose downloads are used up, or whose time is over, asks the shop for more (forge 74c-1), with one press. Asking again changes nothing.",
+  "description": "A buyer whose downloads are used up, or whose time is over, asks the shop for more, with one press. Asking again changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "dashReportBuilder",
   "name": "Report Builder mode",
-  "description": "The 📊 Report Builder chat mode (forge 48b-2a): builds dashboards from a sentence (\"hours by project this month as a bar chart\"). Reads the entity types, tries a widget's spec with dashboards.query before adding it with dashboards.addWidget, explains a number by the records behind it (dashboards.records), and schedules a dashboard as a report by Mail and the Nexus (dashboards.scheduleReport). Its instructions and tools are the nodes instructions and toolList.",
+  "description": "Builds dashboards from a sentence, such as \"hours by project this month as a bar chart\". Explains a number by the records behind it, and sends a dashboard as a report by mail or to a channel on a schedule.",
   "kind": "mode",
   "version": 1,
   "spec": {

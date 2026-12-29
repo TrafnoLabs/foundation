@@ -1,6 +1,6 @@
 {
   "name": "Channel member",
-  "description": "One membership of a channel (forge 26d-3): a person's, or an agent's (forge 28m), with their role there and how many of its messages they have read, which with the channel's count in the unread projection gives their unread count. Its id is <channel>-<user>, or <channel>-<agent> for an agent",
+  "description": "One membership of a channel: a person's, or an agent's, with their role there and how many of its messages they have read, which with the channel's count in the unread projection gives their unread count. Its id is <channel>-<user>, or <channel>-<agent> for an agent",
   "owner": "app:nexus",
   "titleField": "user",
   "fields": [
@@ -27,7 +27,7 @@
       "id": "agent",
       "name": "Agent",
       "type": "text",
-      "description": "The agent's id (its nexusAgent record's), for an agent's membership (forge 28m); empty for a person's"
+      "description": "The agent's id (its nexusAgent record's), for an agent's membership; empty for a person's"
     },
     {
       "id": "name",

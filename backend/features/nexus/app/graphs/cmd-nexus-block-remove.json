@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-block-remove",
   "name": "nexus.block.remove",
-  "description": "Removes the target block (forge 68c-1), so the address may be invited and join again. The owner and moderators of the space it was blocked from remove it, and whoever made it.",
+  "description": "Removes the target block, so the address may be invited and join again. The owner and moderators of the space it was blocked from remove it, and whoever made it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "block.remove",
     "title": "Unblock an email address",
-    "description": "Removes the target block (forge 68c-1), so the address may be invited and join again. The owner and moderators of the space it was blocked from remove it, and whoever made it.",
+    "description": "Removes the target block, so the address may be invited and join again. The owner and moderators of the space it was blocked from remove it, and whoever made it.",
     "args": {
       "type": "object",
       "properties": {}

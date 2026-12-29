@@ -8,7 +8,7 @@
   "spec": {
     "command": "page.add",
     "title": "Add a page",
-    "description": "Adds the target page (its id, from createPage) for its new document file: args {volume, file {volumeId, path: pages/<target>.doc.json}, parent?, title?, template?, database? (a database row's page, under the database's page), docKind? (a technical page's kind, 35f-2), words? (how many the document starts with)}. Use the createPage tool, which makes the file first; this alone makes no file.",
+    "description": "Adds the target page (its id, from createPage) for its new document file: args {volume, file {volumeId, path: pages/<target>.doc.json}, parent?, title?, template?, database? (a database row's page, under the database's page), docKind? (a technical page's kind), words? (how many the document starts with)}. Use the createPage tool, which makes the file first; this alone makes no file.",
     "args": {
       "type": "object",
       "properties": {
@@ -34,7 +34,7 @@
         },
         "database": {
           "type": "string",
-          "description": "A database's id (35c-3): the page is that database's row page, under the database's page, out of the tree and not counted on its parent"
+          "description": "A database's id: the page is that database's row page, under the database's page, out of the tree and not counted on its parent"
         },
         "docKind": {
           "type": "string",
@@ -48,11 +48,11 @@
             "releaseNotes",
             "adr"
           ],
-          "description": "A technical page's kind (forge 35f-2), as a built-in template gives it"
+          "description": "A technical page's kind, as a built-in template gives it"
         },
         "words": {
           "type": "integer",
-          "description": "How many words the document starts with, from Create page file (forge 81a-1)"
+          "description": "How many words the document starts with, from Create page file"
         }
       },
       "required": [

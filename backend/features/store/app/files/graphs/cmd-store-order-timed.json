@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-timed",
   "name": "store.order.timed",
-  "description": "Keeps on the order what became of the time it bought (forge 74c-3): booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone.",
+  "description": "Keeps on the order what became of the time it bought: booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -8,7 +8,7 @@
   "spec": {
     "command": "page.purge",
     "title": "Delete pages forever",
-    "description": "Deletes the records of pages in the trash for good, the target among them (forge 81e-3); purgePage removes their files first and then sends it",
+    "description": "Deletes the records of pages in the trash for good, the target among them; purgePage removes their files first and then sends it",
     "args": {
       "type": "object",
       "properties": {

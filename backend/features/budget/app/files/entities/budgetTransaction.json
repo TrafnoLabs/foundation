@@ -2,7 +2,7 @@
   "id": "budgetTransaction",
   "owner": "app:budget",
   "name": "Bank line",
-  "description": "What came into or went out of an account at a connected bank (forge 83b-1): money in above zero, money out below. A pending one keeps its record when it settles. Read only by those who sign in with a second step, and changed only by the app, but for what a person says of it (forge 83b-2).",
+  "description": "What came into or went out of an account at a connected bank: money in above zero, money out below. A pending one keeps its record when it settles. Read only by those who sign in with a second step, and changed only by the app, but for what a person says of it.",
   "fields": [
     {
       "id": "plan",
@@ -81,7 +81,7 @@
       "id": "files",
       "name": "Files",
       "type": "list",
-      "description": "The files that hold it, by id (forge 83b-4)",
+      "description": "The files that hold it, by id",
       "items": {
         "id": "item",
         "name": "A file's id",

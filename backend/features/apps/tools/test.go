@@ -499,7 +499,7 @@ func ContributeSandbox(reg *extensions.Registry, deps func() ForgeDeps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SandboxNode, Order: 960, Source: "apps"}, Title: "Run in sandbox", Category: "Apps",
-		Description: "Runs a graph once in a sandbox, as sandbox.run does, from a page's handler or an action (forge 7m: an agent's Test panel): its commands are decided over the app's records and never committed. Model calls run for real with Stub connectors. Leaves by Failed with the error when the graph cannot run or fails.",
+		Description: "Runs a graph once in a sandbox, as sandbox.run does, from a page's handler or an action (an agent's Test panel): its commands are decided over the app's records and never committed. Model calls run for real with Stub connectors. Leaves by Failed with the error when the graph cannot run or fails.",
 		Example:     "Run in sandbox agents-test with the agent and the picked subject, stub connectors, then Set state result to its Outputs",
 		Examples:    cognition.ConfigExample(SandboxNode, `{"graph":"agents-test","stub":"connectors"}`),
 		Kinds:       []string{uinodes.KindHandler, livenodes.KindAction, cognition.KindFunction},

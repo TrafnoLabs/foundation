@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-setChangelog",
   "name": "nexus.channel.setChangelog",
-  "description": "Sets the target posts channel's changelog (forge 68p-1): args.connection a git.repo@1 connection (with git.review@1) the setter may use, args.rule tag (a draft per tag pushed, naming the pull requests merged since the last) or merged (a draft per merged pull request), args.publish hold (the default: a moderator publishes each draft) or now; an empty connection stops it. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator set it.",
+  "description": "Sets the target posts channel's changelog: args.connection a git.repo@1 connection (with git.review@1) the setter may use, args.rule tag (a draft per tag pushed, naming the pull requests merged since the last) or merged (a draft per merged pull request), args.publish hold (the default: a moderator publishes each draft) or now; an empty connection stops it. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator set it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.setChangelog",
     "title": "Set a channel's changelog",
-    "description": "Sets the target posts channel's changelog (forge 68p-1): args.connection a git.repo@1 connection (with git.review@1) the setter may use, args.rule tag (a draft per tag pushed, naming the pull requests merged since the last) or merged (a draft per merged pull request), args.publish hold (the default: a moderator publishes each draft) or now; an empty connection stops it. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator set it.",
+    "description": "Sets the target posts channel's changelog: args.connection a git.repo@1 connection (with git.review@1) the setter may use, args.rule tag (a draft per tag pushed, naming the pull requests merged since the last) or merged (a draft per merged pull request), args.publish hold (the default: a moderator publishes each draft) or now; an empty connection stops it. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator set it.",
     "args": {
       "type": "object",
       "properties": {

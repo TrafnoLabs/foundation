@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-boardEdit",
   "name": "Edit a board",
-  "description": "Edits the draft of a board the assignment the agent's run is confined to is on (forge 49e-1), as the agent, through Edit text together, so whoever has it open sees it at once and keeps their typing: board (its tree's own when left out), edits ([{find, replace}], each find exactly once in the draft), append (Markdown added at its end). Gives {applied, problems}.",
+  "description": "Edits the draft of a board the assignment the agent's run is confined to is on, as the agent, through Edit text together, so whoever has it open sees it at once and keeps their typing: board (its tree's own when left out), edits ([{find, replace}], each find exactly once in the draft), append (Markdown added at its end). Gives {applied, problems}.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

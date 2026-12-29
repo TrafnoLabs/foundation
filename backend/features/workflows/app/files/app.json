@@ -2,7 +2,7 @@
   "id": "workflows",
   "name": "Workflows",
   "icon": "account_tree",
-  "description": "The workflows library app (forge 50a): a trigger followed by steps that run Axiom's own tools, kept as records and interpreted by its graphs, so an edit takes effect on the next publish with nothing generated or deployed. Each workflow is an agent holding only the app roles its publisher gave it. Forge's Workflows app requires it for its pages.",
+  "description": "The workflows library app: a trigger followed by steps that run Axiom's own tools, kept as records and interpreted by its graphs, so an edit takes effect on the next publish with nothing generated or deployed. Each workflow is an agent holding only the app roles its publisher gave it. Forge's Workflows app requires it for its pages.",
   "entities": [
     "wfWorkflow",
     "wfNode",
@@ -129,7 +129,7 @@
       "id": "triggerReader",
       "title": "Workflow trigger reader",
       "byApp": true,
-      "description": "Held by the Workflows app itself (forge 50a-3) so its triggers can read the form submissions, CRM records, tasks and messages that start workflows; grant it to no one",
+      "description": "Held by the Workflows app itself so its triggers can read the form submissions, CRM records, tasks and messages that start workflows; grant it to no one",
       "actions": [
         "entity:formsSubmission.read",
         "entity:crmContact.read",
@@ -146,7 +146,7 @@
       "id": "sequenceKeeper",
       "title": "Sequence keeper",
       "byApp": true,
-      "description": "Held by the Workflows app itself (forge 62e-1) so it can start and cancel a sales sequence's runs from its enrollments and mark an enrollment finished when its run ends; grant it to no one",
+      "description": "Held by the Workflows app itself so it can start and cancel a sales sequence's runs from its enrollments and mark an enrollment finished when its run ends; grant it to no one",
       "actions": [
         "entity:gtmEnrollment.read",
         "entity:gtmEnrollment.update"
@@ -157,7 +157,7 @@
       "id": "revenueReader",
       "title": "Revenue reader",
       "byApp": true,
-      "description": "Held by the Workflows app itself (forge 62i-2) so its revenue trigger can read MRR movements and billing subscriptions; grant it to no one",
+      "description": "Held by the Workflows app itself so its revenue trigger can read MRR movements and billing subscriptions; grant it to no one",
       "actions": [
         "entity:gtmMrrMovement.read",
         "entity:billingSubscription.read"
@@ -260,7 +260,7 @@
       "id": "onFormSubmitted",
       "graph": "workflows-onFormSubmitted",
       "title": "A form was submitted",
-      "description": "Starts the workflows listening to that form (forge 50a-3); runs only while Forms is installed"
+      "description": "Starts the workflows listening to that form; runs only while Forms is installed"
     },
     {
       "id": "onContact",
@@ -296,7 +296,7 @@
       "id": "onDay",
       "graph": "workflows-onDay",
       "title": "Every day",
-      "description": "Deletes finished runs, with their steps, older than keepDays or past keepRuns per workflow (forge 50a-4)"
+      "description": "Deletes finished runs, with their steps, older than keepDays or past keepRuns per workflow"
     },
     {
       "id": "onEnrollment",

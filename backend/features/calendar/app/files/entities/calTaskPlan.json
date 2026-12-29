@@ -2,7 +2,7 @@
   "id": "calTaskPlan",
   "name": "Task plan",
   "owner": "app:calendar",
-  "description": "How a person's task stands in their plan (forge 46c), written by the planner with its blocks: its status and the reasons for it. Its id is <task>_u<user>; only the person and the app read it.",
+  "description": "How a person's task stands in their plan, written by the planner with its blocks: its status and the reasons for it. Its id is <task>_u<user>; only the person and the app read it.",
   "titleField": "title",
   "fields": [
     {

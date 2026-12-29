@@ -1,7 +1,7 @@
 {
   "id": "ideas-readPages",
   "name": "Read what the pages are called",
-  "description": "For an idea kept with the address of a page nobody named (forge 73b-1): reads each page as its owner, politely and never from a private address, and puts its title and first words beside the address. The idea was saved before, so a page that cannot be read loses nothing. Private: what it reads and what the idea says are in no trace. Run again it reads only what is still unnamed.",
+  "description": "For an idea kept with the address of a page nobody named: reads each page as its owner, politely and never from a private address, and puts its title and first words beside the address. The idea was saved before, so a page that cannot be read loses nothing. Private: what it reads and what the idea says are in no trace. Run again it reads only what is still unnamed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

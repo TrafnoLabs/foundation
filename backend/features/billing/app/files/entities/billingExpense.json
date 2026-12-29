@@ -2,7 +2,7 @@
   "id": "billingExpense",
   "name": "Expense",
   "owner": "app:billing",
-  "description": "Money the business paid (forge 55f-1), with its receipt. A draft, changed by billing.expense.save, counts nowhere; posting it (billing.postDocument) makes its journal entry in the same commit, and a posted one is reversed and entered again, never edited.",
+  "description": "Money the business paid, with its receipt. A draft, changed by billing.expense.save, counts nowhere; posting it (billing.postDocument) makes its journal entry in the same commit, and a posted one is reversed and entered again, never edited.",
   "titleField": "name",
   "fields": [
     {

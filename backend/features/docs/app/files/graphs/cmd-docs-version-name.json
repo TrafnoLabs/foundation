@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-version-name",
   "name": "docs.version.name",
-  "description": "Names a page's version, or clears its name (forge 35b-4): a named version is never thinned away. Refused unless the sender may change the page.",
+  "description": "Names a page's version, or clears its name: a named version is never thinned away. Refused unless the sender may change the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

@@ -44,8 +44,8 @@ var kinds = []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHa
 var inPins = []cognition.Pin{
 	cognition.ExecPin(cognition.Then, ""),
 	{ID: "agent", Name: "Agent", Type: "string", Optional: true, Description: "The agent's id (its record's id), or agent:<id>"},
-	{ID: "user", Name: "User", Type: "string", Optional: true, Description: "A user's id, in place of an agent (forge 07o)"},
-	cognition.DataPin("role", "Role", "string", "The role: an app role's id in its manifest (mailSender), another app's as <app>:<role> (crm:rep, forge 50a-1), or a role's id"),
+	{ID: "user", Name: "User", Type: "string", Optional: true, Description: "A user's id, in place of an agent"},
+	cognition.DataPin("role", "Role", "string", "The role: an app role's id in its manifest (mailSender), another app's as <app>:<role> (crm:rep), or a role's id"),
 	{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "With Record, the entity type of the one record it is granted on"},
 	{ID: "record", Name: "Record", Type: "string", Optional: true, Description: "The id of the one record it is granted on, e.g. a mail account"},
 	{ID: "resource", Name: "Resource", Type: "string", Optional: true, Description: "A resource path in place of a record; the tenant when neither is given"},
@@ -57,7 +57,7 @@ func Contribute(reg *extensions.Registry) {
 	contributeRoleHolders(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CanID, Source: source, Order: 975}, Title: "May", Category: "Access",
-		Description: "Whether the run's principal holds an action on a resource (the tenant when none is given), as authz.Check decides it (forge 15b): for a page to show a control only to those who may use it, such as the agent editor's Customize, which needs cognition.write and cognition.publish. The server still checks every command; this only decides what to show.",
+		Description: "Whether the run's principal holds an action on a resource (the tenant when none is given), as authz.Check decides it: for a page to show a control only to those who may use it, such as the agent editor's Customize, which needs cognition.write and cognition.publish. The server still checks every command; this only decides what to show.",
 		Example:     "May cognition.publish, into Set state mayCustomize on mount",
 		Tags:        []string{"rbac", "permission", "access", "can"},
 		Pins: cognition.Pins{
@@ -85,7 +85,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MayUseAgentID, Source: source, Order: 976}, Title: "May use agent", Category: "Access",
-		Description: "Whether the run's principal may run an agent, as Enqueue job's and Call graph's As agent decide it (forge 49a-2): its creator, an app whose records define it, or whoever holds agent.use on its record. For a command to refuse with its own words before it enqueues work as the agent. Gives the agent's name when it may, for whatever lists it, such as a channel's members (forge 099-021). Another person's (the user input) only for an app's own principal or the service, as a trigger checking who made a change.",
+		Description: "Whether the run's principal may run an agent, as Enqueue job's and Call graph's As agent decide it: its creator, an app whose records define it, or whoever holds agent.use on its record. For a command to refuse with its own words before it enqueues work as the agent. Gives the agent's name when it may, for whatever lists it, such as a channel's members. Another person's (the user input) only for an app's own principal or the service, as a trigger checking who made a change.",
 		Example:     "May use agent with the assignment's agent, before Enqueue job runs its turn as it",
 		Tags:        []string{"rbac", "permission", "access", "agent"},
 		Pins: cognition.Pins{
@@ -125,7 +125,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: AgentsToUseID, Source: source, Order: 977}, Title: "Agents to use", Category: "Access",
-		Description: "The tenant's agents the run's principal may run, as May use agent decides it (forge 49e-3), each with what its record says it does: for a lead agent to give work to others by their descriptions. An agent's own run lists itself too, marked self.",
+		Description: "The tenant's agents the run's principal may run, as May use agent decides it, each with what its record says it does: for a lead agent to give work to others by their descriptions. An agent's own run lists itself too, marked self.",
 		Example:     "Agents to use, for the Lead's agents tool, which the model reads before it spawns sub-assignments",
 		Tags:        []string{"rbac", "agent", "delegate", "list"},
 		Pins: cognition.Pins{
@@ -163,7 +163,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: GrantID, Source: source, Order: 960}, Title: "Grant role", Category: "Access",
-		Description: "Gives an agent, or a user, a role on one record (or another resource), as the run's principal, who needs grant.write there and every permission of the role: no one holds more than their granter could give. A person may pass an app role they hold on to an agent they made without grant.write (099-022: a Marketer publishing a workflow). An app's own principal (its triggers and jobs) may grant the app's own roles on the app's own records. Granting it again changes nothing. Leaves by Failed with the reason when refused.",
+		Description: "Gives an agent, or a user, a role on one record (or another resource), as the run's principal, who needs grant.write there and every permission of the role: no one holds more than their granter could give. A person may pass an app role they hold on to an agent they made without grant.write (a Marketer publishing a workflow). An app's own principal (its triggers and jobs) may grant the app's own roles on the app's own records. Granting it again changes nothing. Leaves by Failed with the reason when refused.",
 		Example:     "Grant role mailSender to the triage agent on the support account's record",
 		Examples:    cognition.ConfigExample(GrantID, `{}`),
 		Tags:        []string{"rbac", "agent", "share", "permission"},
@@ -226,7 +226,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: GrantsID, Source: source, Order: 963}, Title: "Grants", Category: "Access",
-		Description: "The role grants on one record, or on every record of an entity type (forge 18a), so a graph that keeps grants in step with records (an app's access rules) can revoke those no rule gives any more. An app's own principal reads the grants of its own roles on its own records; anyone else needs grant.read there. Each grant is {grant, user, agent, role (an app role's id in its manifest, else the role's id), app, record}.",
+		Description: "The role grants on one record, or on every record of an entity type, so a graph that keeps grants in step with records (an app's access rules) can revoke those no rule gives any more. An app's own principal reads the grants of its own roles on its own records; anyone else needs grant.read there. Each grant is {grant, user, agent, role (an app role's id in its manifest, else the role's id), app, record}.",
 		Example:     "Grants on requirements' reqBoard records, to revoke the levels no access rule gives",
 		Examples:    cognition.ConfigExample(GrantsID, `{}`),
 		Tags:        []string{"rbac", "share", "permission", "grants"},
@@ -249,7 +249,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: HasRoleID, Source: source, Order: 962}, Title: "Has role", Category: "Access",
-		Description: "Whether the run's principal (the command's sender in a command graph) holds an app role on one record, or above it on the app or the tenant, as a row rule's principal.hasRole tells (forge 07o): a command refuses what only a role allows, such as sending from a mail account without Mail sender.",
+		Description: "Whether the run's principal (the command's sender in a command graph) holds an app role on one record, or above it on the app or the tenant, as a row rule's principal.hasRole tells: a command refuses what only a role allows, such as sending from a mail account without Mail sender.",
 		Example:     "Has role mailSender on the draft's account, else Reject",
 		Examples:    cognition.ConfigExample(HasRoleID, `{"role":"sender"}`),
 		Tags:        []string{"rbac", "role", "permission", "check"},
@@ -279,7 +279,7 @@ func Contribute(reg *extensions.Registry) {
 func contributeTenantRoles(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TenantRolesID, Source: source, Order: 963}, Title: "Tenant roles", Category: "Access",
-		Description: "The tenant roles a person holds on their tenant (built-in, custom and contributed, by id as text) and whether they are a member rather than a guest (forge 68a-2), for an app that gives something to everyone holding a role, such as a Nexus space's audiences, checked at each request. The run's principal by default; another person's (the user input) only for an app's own principal or the service, as a trigger acting for that person. A guest holds none here.",
+		Description: "The tenant roles a person holds on their tenant (built-in, custom and contributed, by id as text) and whether they are a member rather than a guest, for an app that gives something to everyone holding a role, such as a Nexus space's audiences, checked at each request. The run's principal by default; another person's (the user input) only for an app's own principal or the service, as a trigger acting for that person. A guest holds none here.",
 		Example:     "Tenant roles of the sender, then the space's audiences matched against them",
 		Examples:    cognition.ConfigExample(TenantRolesID, `{}`),
 		Tags:        []string{"rbac", "role", "audience", "tenant"},

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-callOff",
   "name": "store.order.callOff",
-  "description": "Lets a buyer call off the time they booked (forge 74c-3), from their order's page. Until the notice the product gave, their money goes back by itself; later the shop decides, and is asked to.",
+  "description": "Lets a buyer call off the time they booked, from their order's page. Until the notice the product gave, their money goes back by itself; later the shop decides, and is asked to.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

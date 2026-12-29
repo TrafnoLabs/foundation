@@ -1,7 +1,7 @@
 {
   "id": "nexus-onSpacePermissions",
   "name": "Audience memberships are kept current",
-  "description": "When what a role may do in a space changes (forge 68x-2, space.setPermissions), notes on each membership what it now lets the person do (reach), as the app, so onSpaceMember gives or takes Space moderator and the moderators' channels.",
+  "description": "When what a role may do in a space changes (space.setPermissions), notes on each membership what it now lets the person do (reach), as the app, so onSpaceMember gives or takes Space moderator and the moderators' channels.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

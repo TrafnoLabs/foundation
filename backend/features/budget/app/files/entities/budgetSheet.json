@@ -2,7 +2,7 @@
   "id": "budgetSheet",
   "owner": "app:budget",
   "name": "Spreadsheet",
-  "description": "A budget's own spreadsheet (forge 83c-1), kept with the budget and read by nobody else: its tables Plan and Paydays are the budget's own records and hold no figure here, and beside them are the cells, formulas and sheets people add. Its id is the budget's, so a budget has one.",
+  "description": "A budget's own spreadsheet, kept with the budget and read by nobody else: its tables Plan and Paydays are the budget's own records and hold no figure here, and beside them are the cells, formulas and sheets people add. Its id is the budget's, so a budget has one.",
   "fields": [
     {
       "id": "plan",

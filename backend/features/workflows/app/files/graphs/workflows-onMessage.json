@@ -1,7 +1,7 @@
 {
   "id": "workflows-onMessage",
   "name": "A message was posted (workflows)",
-  "description": "When a message is posted (forge 50a-3) in a channel that is not private, and is neither private nor a proposal, starts the workflows whose message trigger listens to it, as the app, with {id, record} as their trigger data.",
+  "description": "When a message is posted in a channel that is not private, and is neither private nor a proposal, starts the workflows whose message trigger listens to it, as the app, with {id, record} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

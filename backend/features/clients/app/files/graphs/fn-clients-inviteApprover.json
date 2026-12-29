@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-inviteApprover",
   "name": "Invite a client approver",
-  "description": "Makes one of a client's CRM contacts an approver who decides by a review link (forge 66c-1), as the caller: adds the contact's email as a guest of the tenant (identity.addGuest, an Owner or Administrator only), grants them the approvals app's Client approver role on the tenant, which reads only the requests naming them, and keeps them on the client as a reviewer, with which contact they are (reviewerContacts, forge 66g-1) and the contact as an approver. Doing it again changes nothing. Gives the guest's user id.",
+  "description": "Makes one of a client's CRM contacts an approver who decides by a review link, as the caller: adds the contact's email as a guest of the tenant (identity.addGuest, an Owner or Administrator only), grants them the approvals app's Client approver role on the tenant, which reads only the requests naming them, and keeps them on the client as a reviewer, with which contact they are (reviewerContacts) and the contact as an approver. Doing it again changes nothing. Gives the guest's user id.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-waiting",
   "name": "Approvals waiting",
-  "description": "The waiting requests (forge 66b) as the caller sees them: those waiting on the caller's decision (an approver who has not approved yet) and those the caller asked, newest first.",
+  "description": "The waiting requests as the caller sees them: those waiting on the caller's decision (an approver who has not approved yet) and those the caller asked, newest first.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

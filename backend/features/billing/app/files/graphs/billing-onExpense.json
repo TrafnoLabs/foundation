@@ -1,7 +1,7 @@
 {
   "id": "billing-onExpense",
   "name": "The expense of a receipt changed",
-  "description": "When an expense is posted or a draft is deleted (forge 55f-2), brings the receipt it was made from in step (billing.receipt.settle).",
+  "description": "When an expense is posted or a draft is deleted, brings the receipt it was made from in step (billing.receipt.settle).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

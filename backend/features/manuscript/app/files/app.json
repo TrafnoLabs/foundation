@@ -2,7 +2,7 @@
   "id": "manuscript",
   "name": "Story Desk",
   "icon": "auto_stories",
-  "description": "Books, from the first idea to the last draft (forge 81a): novels, story collections and series, each a Docs page whose subpages are its parts, chapters and scenes, with what the author keeps about each (synopsis, status, point of view, place, when it happens), word counts and targets, the days' writing, and scenes split and merged without losing anything. Who may read or change a book is who may read or change its page in Docs.",
+  "description": "Books, from the first idea to the last draft: novels, story collections and series, each a Docs page whose subpages are its parts, chapters and scenes, with what the author keeps about each (synopsis, status, point of view, place, when it happens), word counts and targets, the days' writing, and scenes split and merged without losing anything. Who may read or change a book is who may read or change its page in Docs.",
   "entities": [
     "msSeries",
     "msBook",
@@ -30,371 +30,371 @@
       "graph": "cmd-manuscript-series-set",
       "action": "entity:msSeries.update",
       "title": "Set a series",
-      "description": "Makes a Docs page a series (forge 81a-1), or changes what is said about it; its name is the page's title and its books are the pages under it that are books. Refused unless the sender may change the page, when the page is in the trash, or when it is a book or in one."
+      "description": "Makes a Docs page a series, or changes what is said about it; its name is the page's title and its books are the pages under it that are books. Refused unless the sender may change the page, when the page is in the trash, or when it is a book or in one."
     },
     {
       "type": "book.set",
       "graph": "cmd-manuscript-book-set",
       "action": "entity:msBook.update",
       "title": "Set a book",
-      "description": "Makes a Docs page a book (forge 81a-1), or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book."
+      "description": "Makes a Docs page a book, or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book."
     },
     {
       "type": "section.set",
       "graph": "cmd-manuscript-section-set",
       "action": "entity:msSection.update",
       "title": "Set a section",
-      "description": "Says what a page of a book is (forge 81a-1): its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book."
+      "description": "Says what a page of a book is: its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book."
     },
     {
       "type": "section.place",
       "graph": "cmd-manuscript-section-place",
       "action": "entity:msSection.update",
       "title": "Place a section in the story",
-      "description": "Moves a section in the order things happen in the story (forge 81a-1), which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page."
+      "description": "Moves a section in the order things happen in the story, which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page."
     },
     {
       "type": "section.cast",
       "graph": "cmd-manuscript-section-cast",
       "action": "entity:msSection.update",
       "title": "Say who is in a scene",
-      "description": "Says that an entry of the story bible is in a scene though nothing names it, or that it is not though its name was found (forge 81b-1). Who the text names is found by itself and never kept here. Refused unless the sender may change the page."
+      "description": "Says that an entry of the story bible is in a scene though nothing names it, or that it is not though its name was found. Who the text names is found by itself and never kept here. Refused unless the sender may change the page."
     },
     {
       "type": "day.credit",
       "graph": "cmd-manuscript-day-credit",
       "action": "entity:msDay.update",
       "title": "Count words written",
-      "description": "Adds words to a person's day on a book (forge 81a-1), its target <user>_<book>_<date>. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent."
+      "description": "Adds words to a person's day on a book, its target <user>_<book>_<date>. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent."
     },
     {
       "type": "import.start",
       "graph": "cmd-manuscript-import-start",
       "action": "entity:msImport.create",
       "title": "Start bringing files in",
-      "description": "Starts an import (forge 81a-3) of files the sender uploaded, of pages of Docs, or of a folder of their online drive (forge 81a-4), and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go."
+      "description": "Starts an import of files the sender uploaded, of pages of Docs, or of a folder of their online drive, and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go."
     },
     {
       "type": "import.take",
       "graph": "cmd-manuscript-import-take",
       "action": "entity:msImport.update",
       "title": "Take files from the drive",
-      "description": "Chooses which files of the drive's folder an import takes (forge 81a-4); they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again."
+      "description": "Chooses which files of the drive's folder an import takes; they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again."
     },
     {
       "type": "import.change",
       "graph": "cmd-manuscript-import-change",
       "action": "entity:msImport.update",
       "title": "Change what an import makes",
-      "description": "Changes the books an import that is ready will make (forge 81a-3), or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done."
+      "description": "Changes the books an import that is ready will make, or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done."
     },
     {
       "type": "import.make",
       "graph": "cmd-manuscript-import-make",
       "action": "entity:msImport.update",
       "title": "Make an import's books",
-      "description": "Makes the books an import proposes (forge 81a-3), in the background and as the sender: their pages, with each file's comments. Sent again after it failed or stopped, it goes on where it was; nothing is made twice."
+      "description": "Makes the books an import proposes, in the background and as the sender: their pages, with each file's comments. Sent again after it failed or stopped, it goes on where it was; nothing is made twice."
     },
     {
       "type": "import.report",
       "graph": "cmd-manuscript-import-report",
       "action": "entity:msImport.update",
       "title": "Say how an import goes",
-      "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being looked into, copied, read or made."
+      "description": "Keeps what an import's own jobs found and made; only they send it. Refused unless the import is being looked into, copied, read or made."
     },
     {
       "type": "import.discard",
       "graph": "cmd-manuscript-import-discard",
       "action": "entity:msImport.delete",
       "title": "Discard an import",
-      "description": "Discards an import (forge 81a-3). The books it made, and pages it was given, stay. Refused while its books are being made."
+      "description": "Discards an import. The books it made, and pages it was given, stay. Refused while its books are being made."
     },
     {
       "type": "import.help",
       "graph": "cmd-manuscript-import-help",
       "action": "entity:msImport.update",
       "title": "Have an import laid out",
-      "description": "Has the import helper (forge 81a-5) work out how an import's files make books, in the background and as the sender: an AI reads what the rules found and as little of the files as settles it, and changes what the import proposes. Nothing is made, and no word of the text can change. With ask, what the author says about it; with stop, it stops; with back, what was proposed before it is put back."
+      "description": "Has the import helper work out how an import's files make books, in the background and as the sender: an AI reads what the rules found and as little of the files as settles it, and changes what the import proposes. Nothing is made, and no word of the text can change. With ask, what the author says about it; with stop, it stops; with back, what was proposed before it is put back."
     },
     {
       "type": "import.helped",
       "graph": "cmd-manuscript-import-helped",
       "action": "entity:msImport.update",
       "title": "Keep what the helper found",
-      "description": "Keeps what the import helper worked out (forge 81a-5): the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins."
+      "description": "Keeps what the import helper worked out: the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins."
     },
     {
       "type": "book.look",
       "graph": "cmd-manuscript-book-look",
       "action": "entity:msBook.update",
       "title": "Look for new people and places",
-      "description": "Has an AI read a book, or one part, chapter or scene of it, for people, places, societies and things its story bible does not have yet (forge 81b-1), in the background and as the sender. What it finds is proposed in the story bible, where a writer takes or dismisses each; it changes nothing else. With stop, it stops after the passage it is reading. Refused unless the sender may change the book."
+      "description": "Has an AI read a book, or one part, chapter or scene of it, for people, places, societies and things its story bible does not have yet, in the background and as the sender. What it finds is proposed in the story bible, where a writer takes or dismisses each; it changes nothing else. With stop, it stops after the passage it is reading. Refused unless the sender may change the book."
     },
     {
       "type": "book.looked",
       "graph": "cmd-manuscript-book-looked",
       "action": "entity:msBook.update",
       "title": "Say how far it has looked",
-      "description": "Keeps how far an AI has looked through a book for new people and places, and how many it proposed (forge 81b-1); only its own jobs send it. Refused once it was stopped, or started again."
+      "description": "Keeps how far an AI has looked through a book for new people and places, and how many it proposed; only its own jobs send it. Refused once it was stopped, or started again."
     },
     {
       "type": "book.check",
       "graph": "cmd-manuscript-book-check",
       "action": "entity:msBook.update",
       "title": "Check a book for contradictions",
-      "description": "Has an AI check a book, or one part, chapter or scene of it, for what contradicts its story bible or an earlier scene (forge 81b-2), in the background and as the sender, a scene at a time in the order things happen. A scene that is as it was when last checked, with all it was checked with, is not read again unless again is set. With stop, it stops after the scene it is reading; what it found stays. Refused unless the sender may change the book."
+      "description": "Has an AI check a book, or one part, chapter or scene of it, for what contradicts its story bible or an earlier scene, in the background and as the sender, a scene at a time in the order things happen. A scene that is as it was when last checked, with all it was checked with, is not read again unless again is set. With stop, it stops after the scene it is reading; what it found stays. Refused unless the sender may change the book."
     },
     {
       "type": "book.checked",
       "graph": "cmd-manuscript-book-checked",
       "action": "entity:msBook.update",
       "title": "Say how far it is checked",
-      "description": "Keeps how far a check of a book is, and how much it found (forge 81b-2); only its own jobs send it. Refused once it was stopped, or started again."
+      "description": "Keeps how far a check of a book is, and how much it found; only its own jobs send it. Refused once it was stopped, or started again."
     },
     {
       "type": "book.notice",
       "graph": "cmd-manuscript-book-notice",
       "action": "entity:msBook.update",
       "title": "Say that a notice is meant",
-      "description": "Says that something seen in a story without a model (two names much alike, a life in a scene before it begins) is meant, so it is not brought up again, or takes that back (forge 81b-2). Refused unless the sender may change the book."
+      "description": "Says that something seen in a story without a model (two names much alike, a life in a scene before it begins) is meant, so it is not brought up again, or takes that back. Refused unless the sender may change the book."
     },
     {
       "type": "section.checked",
       "graph": "cmd-manuscript-section-checked",
       "action": "entity:msSection.update",
       "title": "Keep what a check of a scene found",
-      "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page."
+      "description": "Keeps on a scene what a check of it found and noted for later scenes; only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page."
     },
     {
       "type": "section.finding",
       "graph": "cmd-manuscript-section-finding",
       "action": "entity:msSection.update",
       "title": "Say that a finding is meant",
-      "description": "Says that what a check found in a scene is meant, so that no later check brings it up while those words are there, or takes that back (forge 81b-2). Refused unless the sender may change the page."
+      "description": "Says that what a check found in a scene is meant, so that no later check brings it up while those words are there, or takes that back. Refused unless the sender may change the page."
     },
     {
       "type": "section.fact",
       "graph": "cmd-manuscript-section-fact",
       "action": "entity:msSection.update",
       "title": "Settle what a book says",
-      "description": "Says of something a check noted in a scene (forge 81b-3) that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page."
+      "description": "Says of something a check noted in a scene that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page."
     },
     {
       "type": "naming.ask",
       "graph": "cmd-manuscript-naming-ask",
       "action": "entity:msNaming.update",
       "title": "Ask for names",
-      "description": "Asks an AI for a dozen names that mean something in the story's world for one entry of a story bible, or looks a name up on the web (forge 81b-4), in the background and as the sender. The answer is kept in this record, for the author to choose from; nothing is named by it. Asking again replaces what was asked before. Refused unless the sender may change the page the story bible belongs to."
+      "description": "Asks an AI for a dozen names that mean something in the story's world for one entry of a story bible, or looks a name up on the web, in the background and as the sender. The answer is kept in this record, for the author to choose from; nothing is named by it. Asking again replaces what was asked before. Refused unless the sender may change the page the story bible belongs to."
     },
     {
       "type": "naming.answered",
       "graph": "cmd-manuscript-naming-answered",
       "action": "entity:msNaming.update",
       "title": "Keep the names that came",
-      "description": "Keeps the names an AI gave for an entry, or what the web has under a name (forge 81b-4); only its own jobs send it. Refused once something else was asked."
+      "description": "Keeps the names an AI gave for an entry, or what the web has under a name; only its own jobs send it. Refused once something else was asked."
     },
     {
       "type": "map.make",
       "graph": "cmd-manuscript-map-make",
       "action": "entity:msMap.update",
       "title": "Make a map",
-      "description": "Makes a map of a story's world, or of one place of it (forge 81b-5), with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already."
+      "description": "Makes a map of a story's world, or of one place of it, with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already."
     },
     {
       "type": "map.set",
       "graph": "cmd-manuscript-map-set",
       "action": "entity:msMap.update",
       "title": "Name a map",
-      "description": "Names a map of a story's world, gives it the author's own picture, or puts it away (forge 81b-5); one put away comes back with manuscript.map.make. Refused unless the sender may change the page the story bible belongs to."
+      "description": "Names a map of a story's world, gives it the author's own picture, or puts it away; one put away comes back with manuscript.map.make. Refused unless the sender may change the page the story bible belongs to."
     },
     {
       "type": "map.edit",
       "graph": "cmd-manuscript-map-edit",
       "action": "entity:msMapChange.update",
       "title": "Change a map",
-      "description": "Changes what is on a map of a story's world (forge 81b-5): one gesture, kept as it was made, so everyone who has the map open sees it and its maker can take it back. Refused unless the sender may change the page the story bible belongs to."
+      "description": "Changes what is on a map of a story's world: one gesture, kept as it was made, so everyone who has the map open sees it and its maker can take it back. Refused unless the sender may change the page the story bible belongs to."
     },
     {
       "type": "map.undo",
       "graph": "cmd-manuscript-map-undo",
       "action": "entity:msMapChange.update",
       "title": "Take back a change to a map",
-      "description": "Takes back one change somebody made to a map of a story's world, or makes it again (forge 81b-5), and leaves what others did after it. Refused for another's change."
+      "description": "Takes back one change somebody made to a map of a story's world, or makes it again, and leaves what others did after it. Refused for another's change."
     },
     {
       "type": "section.fromAI",
       "graph": "cmd-manuscript-section-fromAI",
       "action": "entity:msSection.update",
       "title": "Keep what an AI wrote of a scene",
-      "description": "Keeps on a page of a book which suggestions of an AI somebody accepted into its text, and how many words each has (forge 81d-1); one that waits again, such as after an undo, is taken off. Only the app sends it, from what a save changed, and a change older than the last one kept does nothing."
+      "description": "Keeps on a page of a book which suggestions of an AI somebody accepted into its text, and how many words each has; one that waits again, such as after an undo, is taken off. Only the app sends it, from what a save changed, and a change older than the last one kept does nothing."
     },
     {
       "type": "author.set",
       "graph": "cmd-manuscript-author-set",
       "action": "entity:msAuthor.create",
       "title": "Say how to reach you",
-      "description": "Keeps how to reach the author who sends it, for the title page of a manuscript (forge 81d-1). Each person has their own, which nobody else reads."
+      "description": "Keeps how to reach the author who sends it, for the title page of a manuscript. Each person has their own, which nobody else reads."
     },
     {
       "type": "link.make",
       "graph": "cmd-manuscript-link-make",
       "action": "entity:msLink.create",
       "title": "Make a reading link",
-      "description": "Makes a link by which one person reads a copy of a book with no account (forge 81n-4), from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it."
+      "description": "Makes a link by which one person reads a copy of a book with no account, from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it."
     },
     {
       "type": "link.text",
       "graph": "cmd-manuscript-link-text",
       "action": "entity:msLink.update",
       "title": "Send the new text",
-      "description": "Gives the reader of a link the book as it is now, in place of the copy they have (forge 81n-4); they stay at the passage they were at. Only its owner."
+      "description": "Gives the reader of a link the book as it is now, in place of the copy they have; they stay at the passage they were at. Only its owner."
     },
     {
       "type": "link.set",
       "graph": "cmd-manuscript-link-set",
       "action": "entity:msLink.update",
       "title": "Change a reading link",
-      "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone (forge 81n-4). Only its owner."
+      "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone. Only its owner."
     },
     {
       "type": "link.read",
       "graph": "cmd-manuscript-link-read",
       "action": "entity:msLink.update",
       "title": "Keep how far a reader is",
-      "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see (forge 81n-4). Only the app sends it, from the pages the reader reads."
+      "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see. Only the app sends it, from the pages the reader reads."
     },
     {
       "type": "edition.make",
       "graph": "cmd-manuscript-edition-make",
       "action": "entity:msEdition.create",
       "title": "Make an edition",
-      "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text. Refused unless the sender may change the book."
     },
     {
       "type": "edition.set",
       "graph": "cmd-manuscript-edition-set",
       "action": "entity:msEdition.update",
       "title": "Change an edition",
-      "description": "Changes how a book is published (forge 81d-2): its cover, look, contents, what a shop is told of it. The manuscript is not changed. Refused unless the sender may change the book."
+      "description": "Changes how a book is published: its cover, look, contents, what a shop is told of it. The manuscript is not changed. Refused unless the sender may change the book."
     },
     {
       "type": "edition.remove",
       "graph": "cmd-manuscript-edition-remove",
       "action": "entity:msEdition.delete",
       "title": "Remove an edition",
-      "description": "Removes an edition of a book with its pages and the files made of it (forge 81d-2); the book is not touched. Refused unless the sender may change the book."
+      "description": "Removes an edition of a book with its pages and the files made of it; the book is not touched. Refused unless the sender may change the book."
     },
     {
       "type": "edition.picture",
       "graph": "cmd-manuscript-edition-picture",
       "action": "entity:msEdition.update",
       "title": "Give a chapter a picture",
-      "description": "Puts a picture over one chapter in an edition of a book, or takes it away (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Puts a picture over one chapter in an edition of a book, or takes it away. Refused unless the sender may change the book."
     },
     {
       "type": "edition.keep",
       "graph": "cmd-manuscript-edition-keep",
       "action": "entity:msEditionFile.create",
       "title": "Keep a file of an edition",
-      "description": "Keeps an EPUB made of a book (forge 81d-2), from the file Make EPUB of edition gave. Refused unless the sender may change the book."
+      "description": "Keeps an EPUB made of a book, from the file Make EPUB of edition gave. Refused unless the sender may change the book."
     },
     {
       "type": "editionFile.remove",
       "graph": "cmd-manuscript-editionFile-remove",
       "action": "entity:msEditionFile.delete",
       "title": "Remove a file of an edition",
-      "description": "Removes one EPUB made of a book (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Removes one EPUB made of a book. Refused unless the sender may change the book."
     },
     {
       "type": "matter.add",
       "graph": "cmd-manuscript-matter-add",
       "action": "entity:msMatter.create",
       "title": "Add a page to an edition",
-      "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition. Refused unless the sender may change the book."
     },
     {
       "type": "matter.set",
       "graph": "cmd-manuscript-matter-set",
       "action": "entity:msMatter.update",
       "title": "Change a page of an edition",
-      "description": "Changes a page before or after the text of an edition: whether it is in the book, its title, text and picture (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Changes a page before or after the text of an edition: whether it is in the book, its title, text and picture. Refused unless the sender may change the book."
     },
     {
       "type": "matter.place",
       "graph": "cmd-manuscript-matter-place",
       "action": "entity:msMatter.update",
       "title": "Move a page of an edition",
-      "description": "Moves a page before or after the text of an edition to another place (forge 81d-2). Refused unless the sender may change the book."
+      "description": "Moves a page before or after the text of an edition to another place. Refused unless the sender may change the book."
     },
     {
       "type": "matter.remove",
       "graph": "cmd-manuscript-matter-remove",
       "action": "entity:msMatter.delete",
       "title": "Remove a page of an edition",
-      "description": "Removes a page somebody added to an edition (forge 81d-2); those every edition has are only left out. Refused unless the sender may change the book."
+      "description": "Removes a page somebody added to an edition; those every edition has are only left out. Refused unless the sender may change the book."
     },
     {
       "type": "share.make",
       "graph": "cmd-manuscript-share-make",
       "action": "entity:msShare.create",
       "title": "Share a book in a channel",
-      "description": "Shares a book, or some of its chapters, in a channel of Messaging (forge 81n-2), from one of its editions, as its sender. It is kept here first; then a job posts the card and puts a copy of what is shared, and nothing else, where the channel is."
+      "description": "Shares a book, or some of its chapters, in a channel of Messaging, from one of its editions, as its sender. It is kept here first; then a job posts the card and puts a copy of what is shared, and nothing else, where the channel is."
     },
     {
       "type": "share.next",
       "graph": "cmd-manuscript-share-next",
       "action": "entity:msShare.update",
       "title": "Share the next chapter",
-      "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own (forge 81n-2). The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none."
+      "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own. The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none."
     },
     {
       "type": "share.text",
       "graph": "cmd-manuscript-share-text",
       "action": "entity:msShare.update",
       "title": "Correct the text in a channel",
-      "description": "Gives everybody who reads a shared book its text as it is now (forge 81n-2): the copy in the channel is replaced, and each reader stays at their passage. Also tries again what did not reach the channel."
+      "description": "Gives everybody who reads a shared book its text as it is now: the copy in the channel is replaced, and each reader stays at their passage. Also tries again what did not reach the channel."
     },
     {
       "type": "share.set",
       "graph": "cmd-manuscript-share-set",
       "action": "entity:msShare.update",
       "title": "Change a shared book",
-      "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author."
+      "description": "Changes a book shared in a channel: whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author."
     },
     {
       "type": "share.kept",
       "graph": "cmd-manuscript-share-kept",
       "action": "entity:msShare.update",
       "title": "Keep how sharing went",
-      "description": "Keeps whether a channel has a shared book as its author wants it, or why not (forge 81n-2). Only the app sends it, from Send book to its channel."
+      "description": "Keeps whether a channel has a shared book as its author wants it, or why not. Only the app sends it, from Send book to its channel."
     },
     {
       "type": "replace.start",
       "graph": "cmd-manuscript-replace-start",
       "action": "entity:msReplace.create",
       "title": "Replace words over a book",
-      "description": "Starts replacing some words over the whole text of a book (forge 81a-2), in the background and as its sender: the places the story.find query gave, but for those left out. What is changed is kept, so manuscript.replace.undo takes it all back in one step. A scene somebody is writing in at that moment is left as it is, and said. Not from the chat: a model's words come in only as suggestions."
+      "description": "Starts replacing some words over the whole text of a book, in the background and as its sender: the places the story.find query gave, but for those left out. What is changed is kept, so manuscript.replace.undo takes it all back in one step. A scene somebody is writing in at that moment is left as it is, and said. Not from the chat: a model's words come in only as suggestions."
     },
     {
       "type": "replace.report",
       "graph": "cmd-manuscript-replace-report",
       "action": "entity:msReplace.update",
       "title": "Say how a replacement goes",
-      "description": "Keeps what replacing words over a book is about to change, and what it changed (forge 81a-2); only its own job sends it. Refused unless it is running."
+      "description": "Keeps what replacing words over a book is about to change, and what it changed; only its own job sends it. Refused unless it is running."
     },
     {
       "type": "replace.undo",
       "graph": "cmd-manuscript-replace-undo",
       "action": "entity:msReplace.update",
       "title": "Undo replacing words",
-      "description": "Puts back all that replacing words over a book changed (forge 81a-2), in one step and in the background: every place that still has what was put in gets what was there. A place written anew since stays as it is, and its scene is said. Only who did it."
+      "description": "Puts back all that replacing words over a book changed, in one step and in the background: every place that still has what was put in gets what was there. A place written anew since stays as it is, and its scene is said. Only who did it."
     },
     {
       "type": "goal.set",
       "graph": "cmd-manuscript-goal-set",
       "action": "entity:msGoal.update",
       "title": "Set my goal for a book",
-      "description": "Says how many words a day its sender wants to write of a book (forge 81a-2), or none. It is theirs alone. The date the book should be done by, and how long it should be, are the book's (manuscript.book.set)."
+      "description": "Says how many words a day its sender wants to write of a book, or none. It is theirs alone. The date the book should be done by, and how long it should be, are the book's (manuscript.book.set)."
     }
   ],
   "queries": [
@@ -659,7 +659,7 @@
     {
       "id": "onProject",
       "title": "What an AI may do changed",
-      "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it (forge 81c-1): off, what a model made of them is dropped; on, it is made again.",
+      "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it: off, what a model made of them is dropped; on, it is made again.",
       "graph": "manuscript-onProject"
     }
   ],

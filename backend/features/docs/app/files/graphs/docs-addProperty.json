@@ -1,7 +1,7 @@
 {
   "id": "docs-addProperty",
   "name": "Add a database property",
-  "description": "Adds a property to a database (forge 35c-3): a field of its rows' entity type (Add field), published at once so every open view shows it. The caller needs to change the database's page and to define the docs app's databases (entity:docsDatabase.define).",
+  "description": "Adds a property to a database: a field of its rows' entity type (Add field), published at once so every open view shows it. The caller needs to change the database's page and to define the docs app's databases (entity:docsDatabase.define).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

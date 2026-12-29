@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreConsent",
   "name": "Score a topic granted",
-  "description": "When a contact grants a topic (a consent with state granted and basis consent, forge 62b-4), gives the contact the points of each active scoring rule on consent whose Only is empty or the topic's id, as the app, once per rule and consent.",
+  "description": "When a contact grants a topic (a consent with state granted and basis consent), gives the contact the points of each active scoring rule on consent whose Only is empty or the topic's id, as the app, once per rule and consent.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "calendar-onBlockChanged",
   "name": "A planned block changed",
-  "description": "Plans a person's time again (forge 46d) when they move, pin, unpin, change or delete a block on their Planner calendar (the app's own writes, the plan itself, are left out), through Plan again soon.",
+  "description": "Plans a person's time again when they move, pin, unpin, change or delete a block on their Planner calendar (the app's own writes, the plan itself, are left out), through Plan again soon.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

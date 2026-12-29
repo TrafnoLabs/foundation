@@ -1,7 +1,7 @@
 {
   "id": "storyCompanion",
   "name": "Story companion",
-  "description": "The ✒️ Story companion's graph (forge 81c-1), for a book of any genre: it knows the scene the author has open, the scenes before it, its story bible as it stands there and the author's style (the storyCompanion context), reads and searches the book only as far as that scene unless asked about all of it, comments with docs.comment and changes the text only as suggestions with docs.suggest. The node instructions holds its manners.",
+  "description": "Talks with you about the book you are writing. Knows the scene you have open, the scenes before it, your story bible and your style. Reads no further than that scene unless you ask, and changes the text only as suggestions.",
   "kind": "mode",
   "version": 1,
   "spec": {

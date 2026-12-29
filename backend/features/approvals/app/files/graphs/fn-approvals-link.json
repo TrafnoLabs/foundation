@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-link",
   "name": "Make a review link",
-  "description": "Makes a review link for one guest approver (forge 66c-2), as the caller, who becomes its sender: an apprLink with a secret token (r\u003ctenant\u003e_ and a random token) that the guest opens at /r/\u003ctoken\u003e to get a code by email, sent through the caller's outgoing mail connection, and decide the requests naming them. Gives the link's id, token, path and url (the full address at this deployment's public address, empty when none is set; forge 66c-3).",
+  "description": "Makes a review link for one guest approver, as the caller, who becomes its sender: an apprLink with a secret token (r\u003ctenant\u003e_ and a random token) that the guest opens at /r/\u003ctoken\u003e to get a code by email, sent through the caller's outgoing mail connection, and decide the requests naming them. Gives the link's id, token, path and url (the full address at this deployment's public address, empty when none is set).",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

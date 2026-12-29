@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-pause",
   "name": "assignments.pause",
-  "description": "Pauses the target assignment (forge 49a-1): no new turn starts until it is resumed; a turn running ends first. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of pause in its thread, forge 49b-2) pause; refused once it has ended or while paused.",
+  "description": "Pauses the target assignment: no new turn starts until it is resumed; a turn running ends first. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of pause in its thread) pause; refused once it has ended or while paused.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "pause",
     "title": "Pause an assignment",
-    "description": "Pauses the target assignment (forge 49a-1): no new turn starts until it is resumed; a turn running ends first. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of pause in its thread, forge 49b-2) pause; refused once it has ended or while paused.",
+    "description": "Pauses the target assignment: no new turn starts until it is resumed; a turn running ends first. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of pause in its thread) pause; refused once it has ended or while paused.",
     "args": {
       "type": "object",
       "properties": {

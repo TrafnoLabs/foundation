@@ -2,7 +2,7 @@
   "id": "ideaReach",
   "owner": "app:ideas",
   "name": "Sharing to bring up to date",
-  "description": "A shelf or an idea whose readers changed (forge 73a-1): the app works out who may read what, then deletes this. It names nothing but ids.",
+  "description": "A shelf or an idea whose readers changed: the app works out who may read what, then deletes this. It names nothing but ids.",
   "fields": [
     {
       "id": "what",

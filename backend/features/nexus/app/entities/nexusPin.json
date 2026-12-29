@@ -1,6 +1,6 @@
 {
   "name": "Pinned messages",
-  "description": "A message pinned to its channel (forge 26d-4), id pin-<message>: who pinned it and its text then, for the channel's Pinned tab. Made and removed by nexus.message.pin.",
+  "description": "A message pinned to its channel, id pin-<message>: who pinned it and its text then, for the channel's Pinned tab. Made and removed by nexus.message.pin.",
   "owner": "app:nexus",
   "titleField": "text",
   "fields": [
@@ -50,7 +50,7 @@
       "id": "sentAt",
       "name": "Sent at",
       "type": "text",
-      "description": "When the pinned message was sent, RFC 3339 (forge 26l-1); createdAt is when it was pinned"
+      "description": "When the pinned message was sent, RFC 3339; createdAt is when it was pinned"
     },
     {
       "id": "createdAt",
@@ -61,7 +61,7 @@
       "id": "part",
       "name": "Stretch",
       "type": "text",
-      "description": "In a conversation of several people (forge 26m-3), the stretch it belongs to, <channel>-p<n>: a person added to see only new messages holds the latecomer role on each stretch before theirs, which hides it"
+      "description": "In a conversation of several people, the stretch it belongs to, <channel>-p<n>: a person added to see only new messages holds the latecomer role on each stretch before theirs, which hides it"
     }
   ],
   "indexes": [

@@ -2,7 +2,7 @@
   "id": "calEvent",
   "name": "Event",
   "owner": "app:calendar",
-  "description": "An event on a calendar (forge 28e), the calendar.events contract's shape as fields: a one-off, a recurring series' master (with its rule), or an exception of a series (series and recurrenceId set). Views and tools read its occurrences (calOccurrence); edits go to events.",
+  "description": "An event on a calendar, the calendar.events contract's shape as fields: a one-off, a recurring series' master (with its rule), or an exception of a series (series and recurrenceId set). Views and tools read its occurrences (calOccurrence); edits go to events.",
   "titleField": "title",
   "fields": [
     {
@@ -170,13 +170,13 @@
       "id": "hold",
       "name": "Hold",
       "type": "text",
-      "description": "The scheduling hold it belongs to (28h)"
+      "description": "The scheduling hold it belongs to"
     },
     {
       "id": "taskBlock",
       "name": "Task block",
       "type": "json",
-      "description": "On a Planner calendar's event (forge 46c): the task block it is, {task, chunk}"
+      "description": "On a Planner calendar's event: the task block it is, {task, chunk}"
     },
     {
       "id": "pinned",
@@ -188,19 +188,19 @@
       "id": "ledBy",
       "name": "Led here by",
       "type": "json",
-      "description": "The conversations that led to the meeting (forge 28m): [{entity, id, title}], such as the mail thread or channel message a proposal was made for (its Hold's subject, kept when a slot is chosen) and the mail thread an invitation answered here came in"
+      "description": "The conversations that led to the meeting: [{entity, id, title}], such as the mail thread or channel message a proposal was made for (its Hold's subject, kept when a slot is chosen) and the mail thread an invitation answered here came in"
     },
     {
       "id": "notes",
       "name": "Meeting notes",
       "type": "markdown",
-      "description": "The meeting's notes, edited together by everyone who can open the event (forge 28m); kept here, never sent to an outside calendar"
+      "description": "The meeting's notes, edited together by everyone who can open the event; kept here, never sent to an outside calendar"
     },
     {
       "id": "refusedChange",
       "name": "Refused change",
       "type": "json",
-      "description": "An edit made here that the outside calendar refused because the event had changed there first: {set, at, reason}; the outside version was kept (28f)"
+      "description": "An edit made here that the outside calendar refused because the event had changed there first: {set, at, reason}; the outside version was kept"
     }
   ],
   "indexes": [

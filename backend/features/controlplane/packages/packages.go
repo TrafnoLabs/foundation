@@ -46,7 +46,7 @@ var beforePut func(name string) error
 // Store opens, or makes, the repository's object store.
 func Store(ctx context.Context, js jetstream.JetStream) (jetstream.ObjectStore, error) {
 	os, err := js.CreateOrUpdateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{
-		Bucket: ctl.RepoBucket, Description: "The first-party apt repository (forge 20f-1)", Storage: jetstream.FileStorage,
+		Bucket: ctl.RepoBucket, Description: "The first-party apt repository", Storage: jetstream.FileStorage,
 	}))
 	return os, log.Wrap(err)
 }

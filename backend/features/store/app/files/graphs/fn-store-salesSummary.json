@@ -1,7 +1,7 @@
 {
   "id": "fn-store-salesSummary",
   "name": "Sum up sales",
-  "description": "Sums what the shop sold between two days (forge 74b-2): orders, goods, postage, tax, money given back and what sold best.",
+  "description": "Sums what the shop sold between two days: orders, goods, postage, tax, money given back and what sold best.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

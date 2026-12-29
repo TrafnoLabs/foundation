@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-postage-set",
   "name": "store.postage.set",
-  "description": "Sets where the shop posts to and what each way costs a buyer (forge 74c-2), in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else.",
+  "description": "Sets where the shop posts to and what each way costs a buyer, in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

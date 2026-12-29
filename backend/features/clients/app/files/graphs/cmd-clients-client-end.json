@@ -1,7 +1,7 @@
 {
   "id": "cmd-clients-client-end",
   "name": "clients.client.end",
-  "description": "Ends the target client (forge 66g-1): status ended with today's date and, when args.days is above 0 (30 when left out), the clients-endGuests job then, run as the sender, which takes the client's people out of its space. Refused for a client that has ended already. clients.end sends it.",
+  "description": "Ends the target client: status ended with today's date and, when args.days is above 0 (30 when left out), the clients-endGuests job then, run as the sender, which takes the client's people out of its space. Refused for a client that has ended already. clients.end sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:clients",

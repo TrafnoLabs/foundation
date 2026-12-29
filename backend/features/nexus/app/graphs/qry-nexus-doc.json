@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-doc",
   "name": "doc",
-  "description": "A space's or channel's document (forge 68r-1), params {space} or {channel}: {found, kind, id, name, forum, title (About \u003cname\u003e when none is set), doc (the ProseMirror document; none for a forum), blurb (a forum's), text (plain), empty, at, by, updated (changed since the caller last marked it seen)}, kept current; found false when the caller cannot see it. Drawn first in a channel or space, collapsing to a pinned line (doc.pinnedHeader). With orSpace (forge 68f-2), a chat or posts channel without a document answers its space's (kind space), so a space's welcome shows in its channels.",
+  "description": "A space's or channel's document, params {space} or {channel}: {found, kind, id, name, forum, title (About \u003cname\u003e when none is set), doc (the ProseMirror document; none for a forum), blurb (a forum's), text (plain), empty, at, by, updated (changed since the caller last marked it seen)}, kept current; found false when the caller cannot see it. Drawn first in a channel or space, collapsing to a pinned line (doc.pinnedHeader). With orSpace, a chat or posts channel without a document answers its space's (kind space), so a space's welcome shows in its channels.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "doc",
     "title": "A space's or channel's document",
-    "description": "A space's or channel's document (forge 68r-1), params {space} or {channel}: {found, kind, id, name, forum, title (About \u003cname\u003e when none is set), doc (the ProseMirror document; none for a forum), blurb (a forum's), text (plain), empty, at, by, updated (changed since the caller last marked it seen)}, kept current; found false when the caller cannot see it. Drawn first in a channel or space, collapsing to a pinned line (doc.pinnedHeader). With orSpace (forge 68f-2), a chat or posts channel without a document answers its space's (kind space), so a space's welcome shows in its channels.",
+    "description": "A space's or channel's document, params {space} or {channel}: {found, kind, id, name, forum, title (About \u003cname\u003e when none is set), doc (the ProseMirror document; none for a forum), blurb (a forum's), text (plain), empty, at, by, updated (changed since the caller last marked it seen)}, kept current; found false when the caller cannot see it. Drawn first in a channel or space, collapsing to a pinned line (doc.pinnedHeader). With orSpace, a chat or posts channel without a document answers its space's (kind space), so a space's welcome shows in its channels.",
     "params": {
       "type": "object",
       "properties": {
@@ -22,7 +22,7 @@
         },
         "orSpace": {
           "type": "boolean",
-          "description": "With channel: answer the channel's space's document when the channel has none (forge 68f-2)"
+          "description": "With channel: answer the channel's space's document when the channel has none"
         }
       }
     },

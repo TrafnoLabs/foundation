@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-draftFromReceipt",
   "name": "Draft an expense from a receipt",
-  "description": "Makes the draft expense of a receipt (forge 55f-2), as the caller: keeps the file as theirs, saves the draft with it (billing.expense.save, its id the receipt's, so a run made again changes the same one), looks for another expense with the same vendor and amount within three days, and keeps on the receipt what it became (billing.receipt.setRead). Nothing counts in the books until a person posts the expense.",
+  "description": "Makes the draft expense of a receipt, as the caller: keeps the file as theirs, saves the draft with it (billing.expense.save, its id the receipt's, so a run made again changes the same one), looks for another expense with the same vendor and amount within three days, and keeps on the receipt what it became (billing.receipt.setRead). Nothing counts in the books until a person posts the expense.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

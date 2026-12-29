@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-file-tell",
   "name": "store.file.tell",
-  "description": "Writes to everybody who can still download a file that there is a new version of it (forge 74c-1), once for each version, when a person asks for it.",
+  "description": "Writes to everybody who can still download a file that there is a new version of it, once for each version, when a person asks for it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

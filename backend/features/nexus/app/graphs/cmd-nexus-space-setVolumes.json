@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-setVolumes",
   "name": "nexus.space.setVolumes",
-  "description": "Sets the Volumes the target space attaches, read only (forge 68s-2): args.volumes, a list of {id, title?}, at most 20, replacing the list (empty detaches every one). Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator (the tenant's Owner or Administrator, the Nexus administrators; in the global tenant its Global spaces administrators) sets them, never a guest or a moderator by space role, and only with Volumes of the space's tenant they read themselves. Whoever reads the space then reads those Volumes' saved files.",
+  "description": "Sets the Volumes the target space attaches, read only: args.volumes, a list of {id, title?}, at most 20, replacing the list (empty detaches every one). Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator (the tenant's Owner or Administrator, the Nexus administrators; in the global tenant its Global spaces administrators) sets them, never a guest or a moderator by space role, and only with Volumes of the space's tenant they read themselves. Whoever reads the space then reads those Volumes' saved files.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.setVolumes",
     "title": "Attach Volumes to a space",
-    "description": "Sets the Volumes the target space attaches, read only (forge 68s-2): args.volumes, a list of {id, title?}, at most 20, replacing the list (empty detaches every one). Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator (the tenant's Owner or Administrator, the Nexus administrators; in the global tenant its Global spaces administrators) sets them, never a guest or a moderator by space role, and only with Volumes of the space's tenant they read themselves. Whoever reads the space then reads those Volumes' saved files.",
+    "description": "Sets the Volumes the target space attaches, read only: args.volumes, a list of {id, title?}, at most 20, replacing the list (empty detaches every one). Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator (the tenant's Owner or Administrator, the Nexus administrators; in the global tenant its Global spaces administrators) sets them, never a guest or a moderator by space role, and only with Volumes of the space's tenant they read themselves. Whoever reads the space then reads those Volumes' saved files.",
     "args": {
       "type": "object",
       "properties": {

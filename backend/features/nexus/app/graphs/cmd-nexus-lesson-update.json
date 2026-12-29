@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-update",
   "name": "nexus.lesson.update",
-  "description": "Changes the target lesson (forge 170j-2): args.title, args.body, args.text, args.kind, args.minutes; a changed title or article keeps the lesson as it was as a nexusPostVersion (<id>-v<n>). Its author, the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Changes the target lesson: args.title, args.body, args.text, args.kind, args.minutes; a changed title or article keeps the lesson as it was as a nexusPostVersion (<id>-v<n>). Its author, the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.update",
     "title": "Change a lesson",
-    "description": "Changes the target lesson (forge 170j-2): args.title, args.body, args.text, args.kind, args.minutes; a changed title or article keeps the lesson as it was as a nexusPostVersion (<id>-v<n>). Its author, the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Changes the target lesson: args.title, args.body, args.text, args.kind, args.minutes; a changed title or article keeps the lesson as it was as a nexusPostVersion (<id>-v<n>). Its author, the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {
@@ -34,7 +34,7 @@
         },
         "guide": {
           "type": "string",
-          "description": "A guided lesson's guide (forge 170k-7): the id of a guide in this tenant, played from its last published version"
+          "description": "A guided lesson's guide: the id of a guide in this tenant, played from its last published version"
         }
       }
     },

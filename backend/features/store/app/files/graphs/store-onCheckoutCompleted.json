@@ -1,7 +1,7 @@
 {
   "id": "store-onCheckoutCompleted",
   "name": "A buyer finished paying",
-  "description": "When Stripe says a payment page was finished, the order behind it is looked at (forge 74b-1).",
+  "description": "When Stripe says a payment page was finished, the order behind it is looked at.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

@@ -1,14 +1,14 @@
 {
   "id": "qry-tasks-portfolio",
   "name": "portfolio",
-  "description": "The projects the viewer sees, for a portfolio timeline (forge 47b-2): a bar per project from its first task's start to its last task's due, and its milestones, each row with group (the project's name) and project. Gives {rows, projects}. params {}.",
+  "description": "The projects the viewer sees, for a portfolio timeline: a bar per project from its first task's start to its last task's due, and its milestones, each row with group (the project's name) and project. Gives {rows, projects}. params {}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "query": "portfolio",
     "title": "Portfolio",
-    "description": "The projects the viewer sees as timeline rows (forge 47b-2): a bar per project from its first start to its last due, plus its milestones, each with group (the project's name). Gives {rows, projects}.",
+    "description": "The projects the viewer sees as timeline rows: a bar per project from its first start to its last due, plus its milestones, each with group (the project's name). Gives {rows, projects}.",
     "params": {
       "type": "object",
       "properties": {}

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-setSandbox",
   "name": "store.shop.setSandbox",
-  "description": "Keeps the secret part of the sandbox shop's address (forge 74g-2), once. The app sends it when a shop has none.",
+  "description": "Keeps the secret part of the sandbox shop's address, once. The app sends it when a shop has none.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

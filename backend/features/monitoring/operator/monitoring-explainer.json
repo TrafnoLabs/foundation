@@ -1,7 +1,7 @@
 {
   "id": "monitoring-explainer",
   "name": "Explain an alert: the agent",
-  "description": "The agent that explains an alert (forge 72f-1): reads the alert, what changed before it, the figures it looks at beside the same hours of the day before, the logs and what is behind, with the read-only monitoring tools, and gives a short explanation in Markdown with the sources it cites. Edit its templates to change how alerts are explained.",
+  "description": "The agent that explains an alert: reads the alert, what changed before it, the figures it looks at beside the same hours of the day before, the logs and what is behind, with the read-only monitoring tools, and gives a short explanation in Markdown with the sources it cites. Edit its templates to change how alerts are explained.",
   "kind": "agent",
   "version": 1,
   "nodes": [

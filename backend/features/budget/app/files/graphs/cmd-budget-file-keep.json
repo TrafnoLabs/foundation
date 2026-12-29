@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-file-keep",
   "name": "budget.file.keep",
-  "description": "Keeps lines of a bank's file in one of the sender's own budgets (forge 83b-4), some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step.",
+  "description": "Keeps lines of a bank's file in one of the sender's own budgets, some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

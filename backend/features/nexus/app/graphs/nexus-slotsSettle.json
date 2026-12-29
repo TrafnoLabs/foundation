@@ -1,7 +1,7 @@
 {
   "id": "nexus-slotsSettle",
   "name": "Settle a slot card",
-  "description": "Settles the slot a message's card chose (forge 28m), as the app's job (id settle-\u003cmessage\u003e): calls the card's choose tool with its args and the slot's event as its card's agent, confined to the channel, marks the card chosen, and has the agent say so in the thread (reply id chosen-\u003cmessage\u003e, so a retry posts once). A card already chosen is left alone.",
+  "description": "Settles the slot a message's card chose, as the app's job (id settle-\u003cmessage\u003e): calls the card's choose tool with its args and the slot's event as its card's agent, confined to the channel, marks the card chosen, and has the agent say so in the thread (reply id chosen-\u003cmessage\u003e, so a retry posts once). A card already chosen is left alone.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

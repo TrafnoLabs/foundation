@@ -1,7 +1,7 @@
 {
   "id": "crm-prospectTriage",
   "name": "Prospect triage",
-  "description": "The prospect triage agent (forge 63m-2), an editable agent graph at the Fast level: given a watch's brief, its buyer roles, a batch of public posts and the rep's last keeps and dismissals with their reasons, asks the model for each post whether a company that could buy is behind it, which one and its website, how well it fits the brief (0 to 100), the signals it shows and the sentence of the post that shows it. A prospect whose quote is not in its post, or whose post was not given, is dropped (named in dropped), so no prospect reaches the CRM without the words behind it.",
+  "description": "The prospect triage agent, an editable agent graph at the Fast level: given a watch's brief, its buyer roles, a batch of public posts and the rep's last keeps and dismissals with their reasons, asks the model for each post whether a company that could buy is behind it, which one and its website, how well it fits the brief (0 to 100), the signals it shows and the sentence of the post that shows it. A prospect whose quote is not in its post, or whose post was not given, is dropped (named in dropped), so no prospect reaches the CRM without the words behind it.",
   "kind": "agent",
   "version": 1,
   "owner": "app:crm",

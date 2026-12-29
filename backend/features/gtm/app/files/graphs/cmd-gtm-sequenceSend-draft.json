@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-sequenceSend-draft",
   "name": "gtm.sequenceSend.draft",
-  "description": "The SDR agent's draft of one sequence email (forge 62e-4): refused from anyone but the sequence's SDR agent, and once the email is no longer being drafted. The body becomes the email (the step's text kept as its brief); a follow-up that replies in its thread keeps an empty subject. With the agent's autonomy review the email is held for a person, with send it is queued, and the gtm app's onSequenceSend trigger sends it.",
+  "description": "The SDR agent's draft of one sequence email: refused from anyone but the sequence's SDR agent, and once the email is no longer being drafted. The body becomes the email (the step's text kept as its brief); a follow-up that replies in its thread keeps an empty subject. With the agent's autonomy review the email is held for a person, with send it is queued, and the gtm app's onSequenceSend trigger sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

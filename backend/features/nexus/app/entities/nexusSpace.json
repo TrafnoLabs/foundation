@@ -1,6 +1,6 @@
 {
   "name": "Space",
-  "description": "A named group of channels (forge 26k-1), as a Teams team or a Discord server's category: a class, a team or a community. Made with its channels from a template by space.create; its members are its nexusSpaceMember records, and they are members of every channel in it that is not private itself. A private space and its channels are seen only by its members",
+  "description": "A named group of channels, as a Teams team or a Discord server's category: a class, a team or a community. Made with its channels from a template by space.create; its members are its nexusSpaceMember records, and they are members of every channel in it that is not private itself. A private space and its channels are seen only by its members",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -30,13 +30,13 @@
       "relation": {
         "entity": "user"
       },
-      "description": "The space's first owner (a user id): always one of its owners, who are the memberships with the role owner (forge 68x-3), and named where one person must be; when they stop being an owner, the same commit names another"
+      "description": "The space's first owner (a user id): always one of its owners, who are the memberships with the role owner, and named where one person must be; when they stop being an owner, the same commit names another"
     },
     {
       "id": "ownerChanges",
       "name": "Owner changes",
       "type": "number",
-      "description": "How often an owner was made or unmade (forge 68x-3): written with each, so two owners who lower each other at once settle on this record and one remains"
+      "description": "How often an owner was made or unmade: written with each, so two owners who lower each other at once settle on this record and one remains"
     },
     {
       "id": "private",
@@ -49,13 +49,13 @@
       "id": "audiences",
       "name": "Audiences",
       "type": "json",
-      "description": "Forge 68a-2: who in the tenant is in the space without being added, a list of {who, role}: who is members (everyone who is a member of the tenant, never a guest) or role:<id> (everyone holding that tenant role); role is viewer, writer or moderator. A person's role is the higher of their own and their audiences', worked out at each request; an audience reaches a private space too. Set only by space.setAudiences"
+      "description": "Who in the tenant is in the space without being added, a list of {who, role}: who is members (everyone who is a member of the tenant, never a guest) or role:<id> (everyone holding that tenant role); role is viewer, writer or moderator. A person's role is the higher of their own and their audiences', worked out at each request; an audience reaches a private space too. Set only by space.setAudiences"
     },
     {
       "id": "rolePermissions",
       "name": "Role permissions",
       "type": "json",
-      "description": "Forge 68x-2: what this space's owner turned on or off for a role here, {<role>: {<permission>: bool}}, the roles as the tenant has them otherwise. Set only by space.setPermissions"
+      "description": "What this space's owner turned on or off for a role here, {<role>: {<permission>: bool}}, the roles as the tenant has them otherwise. Set only by space.setPermissions"
     },
     {
       "id": "subject",
@@ -85,7 +85,7 @@
       "id": "doc",
       "name": "Document",
       "type": "richText",
-      "description": "The space's document (forge 68r-1): drawn first in it, collapsing to a pinned line; edited together in its room (nexusDoc) by its owner and moderators, saved only by the app"
+      "description": "The space's document: drawn first in it, collapsing to a pinned line; edited together in its room (nexusDoc) by its owner and moderators, saved only by the app"
     },
     {
       "id": "docTitle",
@@ -115,19 +115,19 @@
       "id": "volumes",
       "name": "Volumes",
       "type": "tags",
-      "description": "Forge 68s-2: the ids of the tenant's Volumes the space attaches, read only, which whoever reads the space reads too (guests included). Set only by space.setVolumes, by the space's owner or a tenant administrator"
+      "description": "The ids of the tenant's Volumes the space attaches, read only, which whoever reads the space reads too (guests included). Set only by space.setVolumes, by the space's owner or a tenant administrator"
     },
     {
       "id": "volumeTitles",
       "name": "Volume titles",
       "type": "json",
-      "description": "Forge 68s-2: the titles the space gives its Volumes, by Volume id; a Volume without one shows its folder's name"
+      "description": "The titles the space gives its Volumes, by Volume id; a Volume without one shows its folder's name"
     },
     {
       "id": "community",
       "name": "Community",
       "type": "text",
-      "description": "Forge 68j-1: the community the space is a cohort of, kept by community.setSpaces; empty for none"
+      "description": "The community the space is a cohort of, kept by community.setSpaces; empty for none"
     },
     {
       "id": "dms",
@@ -147,27 +147,27 @@
           "name": "Off"
         }
       ],
-      "description": "Forge 68k-1: who may start direct messages with others in the space (nexus.dm.start): everyone (members and guests; empty reads as everyone), members, or off; set by space.setDMs"
+      "description": "Who may start direct messages with others in the space (nexus.dm.start): everyone (members and guests; empty reads as everyone), members, or off; set by space.setDMs"
     },
     {
       "id": "authors",
       "name": "For authors",
       "type": "bool",
       "default": false,
-      "description": "Forge 81n-3: a space where authors share books. Books are shared there from Story Desk only, never attached as files, and whoever is in it is offered Start writing. Set by the authors template and space.setAuthors"
+      "description": "A space where authors share books. Books are shared there from Story Desk only, never attached as files, and whoever is in it is offered Start writing. Set by the authors template and space.setAuthors"
     },
     {
       "id": "writeLink",
       "name": "Start writing goes to",
       "type": "text",
-      "description": "Forge 81n-3: the web page (https) where somebody without Story Desk reads how to start writing"
+      "description": "The web page (https) where somebody without Story Desk reads how to start writing"
     },
     {
       "id": "markAdult",
       "name": "Books for adults are marked",
       "type": "bool",
       "default": false,
-      "description": "Forge 81n-3: whether the space asks authors to mark a book that is for adults"
+      "description": "Whether the space asks authors to mark a book that is for adults"
     }
   ],
   "access": {

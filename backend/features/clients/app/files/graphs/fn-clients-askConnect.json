@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-askConnect",
   "name": "Ask a client to connect an account",
-  "description": "Asks a client to sign their own social account in from their review link (forge 66d-4b), as the caller: makes a tenant connection for the network (social.meta for facebook or instagram), or asks again for the one a waiting account of the client already holds for that network, keeps it on the client as a waiting account (cwAccount, status waiting) and asks the reviewer through the approvals app (fn-approvals-askConnect), whose review page offers Connect. Since forge 66g-3, for a client whose space is open to them, it also posts a connect card in the space's general channel (target apconn-\u003crequest\u003e, mentioning the reviewer), from which they connect in the space. Once they sign in, the clients app's onConnected trigger reads the account and makes it active. Gives the connection's and the request's ids.",
+  "description": "Asks a client to sign their own social account in from their review link, as the caller: makes a tenant connection for the network (social.meta for facebook or instagram), or asks again for the one a waiting account of the client already holds for that network, keeps it on the client as a waiting account (cwAccount, status waiting) and asks the reviewer through the approvals app (fn-approvals-askConnect), whose review page offers Connect. For a client whose space is open to them, it also posts a connect card in the space's general channel (target apconn-\u003crequest\u003e, mentioning the reviewer), from which they connect in the space. Once they sign in, the clients app's onConnected trigger reads the account and makes it active. Gives the connection's and the request's ids.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",
@@ -399,7 +399,7 @@
     {
       "id": "cpost",
       "type": "data.expression",
-      "title": "The connect card in the client's space (forge 66g-3)",
+      "title": "The connect card in the client's space",
       "position": {
         "x": 3740,
         "y": 200

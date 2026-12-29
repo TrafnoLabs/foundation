@@ -1,7 +1,7 @@
 {
   "id": "assignments-onCardStep",
   "name": "Its plan changed",
-  "description": "Keeps an assignment's status message current when a step of its plan changes (forge 49b-2), as the app: enqueues cardText as its agent in 5-second windows.",
+  "description": "Keeps an assignment's status message current when a step of its plan changes, as the app: enqueues cardText as its agent in 5-second windows.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

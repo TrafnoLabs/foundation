@@ -50,7 +50,7 @@ func panelsFor(installed map[string]apps.Install, host string, may func(in apps.
 func contributePanels(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: PanelsQuery, Source: "apps"}, Title: "Panels for a host",
-		Description: "The panels installed apps place in a host (forge 40f), such as mail:thread: [{app, id, page, title}], page being the UI page <appId>/panel:<id> to open with the host's params. Only the apps the reader may use (read one of their own entity types' records) are listed; replaced whole when an app is installed, upgraded or uninstalled.",
+		Description: "The panels installed apps place in a host, such as mail:thread: [{app, id, page, title}], page being the UI page <appId>/panel:<id> to open with the host's params. Only the apps the reader may use (read one of their own entity types' records) are listed; replaced whole when an app is installed, upgraded or uninstalled.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"host":{"type":"string","description":"The host slot, <app>:<place>, such as mail:thread"}},"required":["host"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"host":"mail:thread"}`)},
 		Action:      "ui.read",

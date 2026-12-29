@@ -2,7 +2,7 @@
   "id": "gtmBooking",
   "name": "Booking",
   "owner": "app:gtm",
-  "description": "A meeting a visitor booked on a booking page (forge 62g-1): the rep it went to, the visitor's answers, the contact, deal and calendar event it made, and its status; made by gtm.booking.make (as the app from the public page, or a Marketer), cancelled by gtm.booking.cancel.",
+  "description": "A meeting a visitor booked on a booking page: the rep it went to, the visitor's answers, the contact, deal and calendar event it made, and its status; made by gtm.booking.make (as the app from the public page, or a Marketer), cancelled by gtm.booking.cancel.",
   "titleField": "name",
   "fields": [
     {
@@ -120,7 +120,7 @@
       "id": "cancelUrl",
       "name": "Cancel link",
       "type": "text",
-      "description": "The visitor's own cancel link, put in their emails (forge 62g-2)"
+      "description": "The visitor's own cancel link, put in their emails"
     },
     {
       "id": "confirmedAt",
@@ -150,13 +150,13 @@
       "id": "visitor",
       "name": "Visitor",
       "type": "text",
-      "description": "The tracking visitor id the booking page was opened with, when the visit was tracked (forge 62l-2); the visitor's touches go to the booking's contact"
+      "description": "The tracking visitor id the booking page was opened with, when the visit was tracked; the visitor's touches go to the booking's contact"
     },
     {
       "id": "order",
       "name": "Shop order",
       "type": "text",
-      "description": "The order of the shop it was paid with (forge 74c-3); empty for one booked on a booking page"
+      "description": "The order of the shop it was paid with; empty for one booked on a booking page"
     },
     {
       "id": "line",

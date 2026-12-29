@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-sdr-set",
   "name": "gtm.sdr.set",
-  "description": "Sets or changes a sequence's SDR agent (forge 62e-4): the first time it makes the gtmSdrAgent record (an agent principal, review by default) and names it on the target sequence; later it changes only the fields given. The gtm app's onSdrAgent trigger then gives the agent the SDR agent role on the sequence.",
+  "description": "Sets or changes a sequence's SDR agent: the first time it makes the gtmSdrAgent record (an agent principal, review by default) and names it on the target sequence; later it changes only the fields given. The gtm app's onSdrAgent trigger then gives the agent the SDR agent role on the sequence.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

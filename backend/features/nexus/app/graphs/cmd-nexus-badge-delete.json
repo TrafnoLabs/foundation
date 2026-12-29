@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-badge-delete",
   "name": "nexus.badge.delete",
-  "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Deletes the target badge; it is drawn beside nobody from then on. Those who may change it may delete it.",
+  "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Deletes the target badge; it is drawn beside nobody from then on. Those who may change it may delete it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "badge.delete",
     "title": "Delete a badge",
-    "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Deletes the target badge; it is drawn beside nobody from then on. Those who may change it may delete it.",
+    "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Deletes the target badge; it is drawn beside nobody from then on. Those who may change it may delete it.",
     "args": {
       "type": "object",
       "properties": null

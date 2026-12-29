@@ -46,7 +46,7 @@
             "id": "from",
             "type": "json",
             "optional": true,
-            "description": "The conversation the invitation came in, {entity, id, title?} (a mail thread), kept in the event's ledBy (forge 28m)"
+            "description": "The conversation the invitation came in, {entity, id, title?} (a mail thread), kept in the event's ledBy"
           }
         ]
       }

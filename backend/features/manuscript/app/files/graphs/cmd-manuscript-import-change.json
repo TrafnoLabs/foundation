@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-change",
   "name": "manuscript.import.change",
-  "description": "Changes the books an import that is ready will make (forge 81a-3), or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done.",
+  "description": "Changes the books an import that is ready will make, or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

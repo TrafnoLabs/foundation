@@ -52,7 +52,7 @@ type TriggerEvent struct {
 
 // TriggerEvents are the event nodes that start triggers from events.
 var TriggerEvents = extensions.NewPoint[TriggerEvent]("live.triggerEvent",
-	"An app.trigger event node started by committed events: the subjects it starts on and its outputs for an event (forge 07a)")
+	"An app.trigger event node started by committed events: the subjects it starts on and its outputs for an event")
 
 // TriggerEventOf finds the trigger event of an event node type.
 func TriggerEventOf(reg *extensions.Registry, nodeType string) (TriggerEvent, bool) {

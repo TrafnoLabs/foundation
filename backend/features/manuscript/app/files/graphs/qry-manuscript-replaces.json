@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-replaces",
   "name": "replaces",
-  "description": "What the caller replaced over a book (forge 81a-2), newest first: only ever their own.",
+  "description": "What the caller replaced over a book, newest first: only ever their own.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

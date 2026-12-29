@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importFetch",
   "name": "Copy a folder's files",
-  "description": "Copies the files an import takes from an online drive as jobs of its person's (forge 81a-4), ten at a time, one job after the other, then has them read. A file is copied again only when its ten were not finished.",
+  "description": "Copies the files an import takes from an online drive as jobs of its person's, ten at a time, one job after the other, then has them read. A file is copied again only when its ten were not finished.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

@@ -69,7 +69,7 @@ func (d Deps) made(ctx context.Context, tenant uint64) (jetstream.KeyValue, erro
 		return nil, err
 	}
 	return connectors.KV(ctx, js, natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("changes_made_%d", tenant), History: 1, TTL: Remember,
-		Description: "Changes applied from previews: <account>.<preview> → what was changed and where it was committed, for 30 days (forge 77b-2)"}))
+		Description: "Changes applied from previews: <account>.<preview> → what was changed and where it was committed, for 30 days"}))
 }
 
 func (d Deps) note(args features.ServiceArgs, id string, r record) error {

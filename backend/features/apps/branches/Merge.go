@@ -427,7 +427,7 @@ func newMergeID(app string) string { return fmt.Sprintf("%s-m%d", app, features.
 func contributeMergeProjector(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: MergeProjector, Source: "apps"}, Title: "App merges",
-		Description: "Every merge of one app branch into another (forge 19e), keyed appMerge.<app>-m<n>: {id, app, source, target, base, sourceHead, targetHead, parts: [{type, id, both, removed, candidate, conflicts, resolutions, changes}], status (conflicts, ready, landed, merged), commit, approvals, kinds, approved, waiting, open}",
+		Description: "Every merge of one app branch into another, keyed appMerge.<app>-m<n>: {id, app, source, target, base, sourceHead, targetHead, parts: [{type, id, both, removed, candidate, conflicts, resolutions, changes}], status (conflicts, ready, landed, merged), commit, approvals, kinds, approved, waiting, open}",
 		Area:        live.AreaDefinitions, Types: []string{MergeType}, Fold: foldMerge,
 	})
 }
@@ -483,7 +483,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.request", Source: "apps"}, Title: "Request an app merge",
-		Description: "Prepares a merge of one app branch (source) into another (target, main by default) at their heads (forge 19e): every part the source changed since the two branches' common ancestor, as the source has it when the target did not change it, else both sides' changes merged structurally (apps.merge3: changes at different paths merge; one value set two ways, or an item removed on one side and changed on the other, is a conflict). Resolve conflicts with app.merge.resolve, approve with app.merge.approve, land with app.merge.complete and commit with app.commit {merge}. again names an earlier merge of the same branches whose resolutions are kept where their paths still conflict (a stale merge prepared again).",
+		Description: "Prepares a merge of one app branch (source) into another (target, main by default) at their heads: every part the source changed since the two branches' common ancestor, as the source has it when the target did not change it, else both sides' changes merged structurally (apps.merge3: changes at different paths merge; one value set two ways, or an item removed on one side and changed on the other, is a conflict). Resolve conflicts with app.merge.resolve, approve with app.merge.approve, land with app.merge.complete and commit with app.commit {merge}. again names an earlier merge of the same branches whose resolutions are kept where their paths still conflict (a stale merge prepared again).",
 		Args:        json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"source":{"type":"string","description":"The branch merged from"},"target":{"type":"string","description":"The branch merged into; main when left out"},"again":{"type":"string","description":"An earlier merge whose resolutions are kept"},"whole":{"type":"boolean","description":"The server's own: every part as the source has it"}},"required":["app","source"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks","source":"refund-limits"}`)},
 		Events:      []string{EventCreated}, Action: "app.write",
@@ -556,7 +556,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.resolve", Source: "apps"}, Title: "Resolve a merge conflict",
-		Description: "Resolves one conflict of a merge (forge 19e): the path takes ours (the target's), theirs (the source's), base (the common ancestor's) or a value given (null removes it); the part's candidate is merged again with every resolution it holds.",
+		Description: "Resolves one conflict of a merge: the path takes ours (the target's), theirs (the source's), base (the common ancestor's) or a value given (null removes it); the part's candidate is merged again with every resolution it holds.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"merge":{"type":"string","description":"The merge's id"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"},"path":{"type":"string","description":"The conflict's path, as the merge lists it"},"take":{"type":"string","enum":["ours","theirs","base","value"],"description":"What the path takes"},"value":{"description":"With take value: the value it takes"}},"required":["merge","type","id","path","take"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"merge":"tasks-m123","type":"entity","id":"order","path":"entity:order.fields.limit.type","take":"theirs"}`)},
 		Events:      []string{EventMergeUpdated}, Action: "app.write",
@@ -598,7 +598,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.approve", Source: "apps"}, Title: "Approve an app merge",
-		Description: "Approves a merge (forge 19e) for the part kinds the sender approves among those it changes on the target (entities, pages, access, graphs), as app.approve does a commit. A merge lands once every kind is approved and no conflict is open.",
+		Description: "Approves a merge for the part kinds the sender approves among those it changes on the target (entities, pages, access, graphs), as app.approve does a commit. A merge lands once every kind is approved and no conflict is open.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"merge":{"type":"string","description":"The merge's id"},"comment":{"type":"string","description":"What the approver says"}},"required":["merge"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"merge":"tasks-m123","comment":"Both changes read well together"}`)},
 		Events:      []string{EventApproved}, Action: "app.read",
@@ -623,7 +623,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.complete", Source: "apps"}, Title: "Land an app merge",
-		Description: "Lands an approved merge with no open conflict (forge 19e): in one batch, every candidate becomes the target branch's draft of its part. Refused with merge_stale when either branch committed since the merge was prepared (request it again with again set) and with app_uncommitted when the target has uncommitted changes. Then commit the target with app.commit {app, branch: target, message, merge}, which records the source's head as the commit's second parent and marks the source merged.",
+		Description: "Lands an approved merge with no open conflict: in one batch, every candidate becomes the target branch's draft of its part. Refused with merge_stale when either branch committed since the merge was prepared (request it again with again set) and with app_uncommitted when the target has uncommitted changes. Then commit the target with app.commit {app, branch: target, message, merge}, which records the source's head as the commit's second parent and marks the source merged.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"merge":{"type":"string","description":"The merge's id"}},"required":["merge"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"merge":"tasks-m123"}`)},
 		Events:      []string{EventMergeLanded, live.EventBranched}, Action: "app.write",

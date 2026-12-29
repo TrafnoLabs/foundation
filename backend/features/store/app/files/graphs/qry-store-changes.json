@@ -1,7 +1,7 @@
 {
   "id": "qry-store-changes",
   "name": "changes",
-  "description": "What is different between the sandbox and the live shop (forge 74g-2): what the next press of Go Live would carry.",
+  "description": "What is different between the sandbox and the live shop: what the next press of Go Live would carry.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",
