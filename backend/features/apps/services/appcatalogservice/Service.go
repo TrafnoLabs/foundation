@@ -153,6 +153,10 @@ type Service interface {
 	// the customer portal, or a new subscription where it ended. It needs
 	// app.install on the tenant.
 	PayLink(args PayLinkArgs) PayLinkResponse
+	// CancelTrial has a tenant's free trial end without a charge, or, with
+	// Keep, go on after all. It needs app.install on the tenant (forge
+	// 88k-4a).
+	CancelTrial(args CancelTrialArgs) CancelTrialResponse
 	// StartNow ends a tenant's free trial before its day: the card is
 	// charged for what was tried, the first period begins, and what limits a
 	// trial goes with it (forge 88k-5b). It needs app.install on the tenant.
@@ -212,6 +216,7 @@ type Paid struct {
 	Standing string    // catalog.Standing…
 	Until    time.Time // the end of the paid period, or of the grace
 	Ends     bool      // ends then rather than being paid again
+	Trial    bool      // it is its free trial, or was canceled in it
 }
 
 // OfferItem is an application and who it is offered to.
@@ -727,6 +732,7 @@ type Tell struct {
 	With         string
 	Step         string // catalog.Tell…
 	Members      bool   // it holds seats and no application
+	Trial        bool   // canceled in its free trial, which is over
 	Stopped      time.Time
 	Until        time.Time // the end of the grace
 }
@@ -780,8 +786,12 @@ type StandingResponse struct {
 
 // Trial is a tenant's free trial, whatever it subscribes to as one.
 type Trial struct {
-	Until time.Time // when it ends and the card is charged
-	Ends  bool      // it was canceled: nothing is charged then
+	Subscription string    // the bundle's, whose card is the plan's too
+	Until        time.Time // when it ends and the card is charged
+	Ends         bool      // it was canceled: nothing is charged then
+	// Stops names what of it was canceled by itself, on Stripe's page, while
+	// the rest goes on; for who may pay.
+	Stops []string
 	// Charges are what is paid first, for who may pay; Total is their sum in
 	// Currency, such as usd. Both are empty when they cannot be read.
 	Charges         []Charge
@@ -794,6 +804,21 @@ type Charge struct {
 	Name     string
 	Amount   string // with its quantity, and its discount taken off
 	Interval string // month or year
+}
+
+// CancelTrialArgs cancel a tenant's trial, or with Keep take that back.
+// Reason is one of gtmsignups.Reasons and Text what they wrote, both
+// possibly empty.
+type CancelTrialArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	Keep     bool
+	Reason   string
+	Text     string
+}
+
+type CancelTrialResponse struct {
+	Common features.ServiceResponse
 }
 
 type StartNowArgs struct {

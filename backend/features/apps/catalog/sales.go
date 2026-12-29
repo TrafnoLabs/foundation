@@ -82,9 +82,12 @@ type Entitlement struct {
 	Ends         bool       // ends then rather than being paid again
 	OpenedAt     *time.Time // when it first paid or began a trial; one that never did gives nothing
 	StoppedAt    *time.Time // when it last stopped paying; nil while it pays
-	Told         string     // the last step of stopping its tenant was told of (Tell…)
-	Seq          uint64     // the last event applied
-	Quantity     int        `gorm:"not null;default:1"` // how many times it is subscribed to
+	// TrialOver is one canceled in its free trial, so never paid: it stops
+	// with no days of grace (forge 88k-4).
+	TrialOver bool   `gorm:"not null;default:false"`
+	Told      string // the last step of stopping its tenant was told of (Tell…)
+	Seq       uint64 // the last event applied
+	Quantity  int    `gorm:"not null;default:1"` // how many times it is subscribed to
 	// PurchaseID is the purchase that joined it to its tenant, and UserID
 	// the person it is for, 0 for everybody there (forge 88k-3).
 	PurchaseID uint64 `gorm:"not null;default:0"`
@@ -173,6 +176,9 @@ func (e Entitlement) Standing(now time.Time) (string, time.Time) {
 			return StandingPaid, time.Time{}
 		}
 		return StandingPaid, *e.PaidUntil
+	}
+	if e.TrialOver {
+		return StandingStopped, *e.StoppedAt
 	}
 	until := e.StoppedAt.Add(Grace)
 	if now.Before(until) {

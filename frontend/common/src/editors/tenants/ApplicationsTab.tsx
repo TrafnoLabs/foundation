@@ -161,7 +161,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       )}
       {standing?.trial && <TrialNotice trial={standing.trial} tenant={tenant.id} mayPay={standing.mayPay} />}
       {standing?.stopped.map((x) => (
-        <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <PayButton tenant={tenant.id} subscription={x.subscription} onError={setFailed} />}>
+        <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <PayButton tenant={tenant.id} subscription={x.subscription} onError={setFailed} label={x.paid.trial ? 'Subscribe' : undefined} />}>
           {stoppedLine(x.paid, zone)}
         </Alert>
       ))}
