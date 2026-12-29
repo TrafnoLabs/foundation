@@ -132,6 +132,12 @@ func (d Deps) opened(ctx context.Context, s identity.SignUp, now time.Time) (boo
 	if tenancy.Gone(s.TenantID) || tenancy.Closed(s.TenantID) {
 		return true, nil
 	}
+	// a personal tenant somebody was paid for in goes by a rule of its own,
+	// a year later (forge 79b-4)
+	var own int64
+	if err := d.DB.WithContext(ctx).Model(&catalog.PersonalBill{}).Where("tenant_id = ? AND paid <> ''", s.TenantID).Count(&own).Error; err != nil || own > 0 {
+		return own > 0, err
+	}
 	subs, err := d.subscriptions(ctx, s)
 	if err != nil {
 		return false, err

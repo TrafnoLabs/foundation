@@ -765,6 +765,10 @@ type Hold struct {
 	With     string    // what its subscription was for, by name
 	Since    time.Time // the end of the grace
 	Left     bool      // its subscription is for something else now (forge 88k-4c)
+	// Personal is one in a personal tenant that is not paid for any more, for
+	// UserID alone, or for everybody when that is 0 (forge 79b-4).
+	Personal bool
+	UserID   uint64
 }
 
 // Tell is a step a tenant's administrators are to be told of.

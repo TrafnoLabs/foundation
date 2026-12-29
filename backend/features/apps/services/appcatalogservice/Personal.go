@@ -67,6 +67,12 @@ type PersonalPlan struct {
 	Answer       string           // the caller's to them
 	Pays         int              // how many the caller would pay for now
 	Finishing    bool             // paid for, and not all in place yet
+	// FreeUntil is until when everything goes on for the caller though nobody
+	// pays for them, nil while somebody does; Held is that this is over, and
+	// they read and export only. Goes is the day it is deleted (forge 79b-4).
+	FreeUntil *time.Time
+	Held      bool
+	Goes      *time.Time
 }
 
 type PersonalPlansResponse struct {

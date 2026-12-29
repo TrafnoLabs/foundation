@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
@@ -19,7 +20,12 @@ var log = apps.Log.Tags("catalog")
 type service struct {
 	db   *gorm.DB
 	deps func() Deps
-	busy sync.Map // tenant → *sync.Mutex: one change of a tenant's apps at a time here
+	// looked is when this process last went through every personal tenant
+	looked atomic.Int64
+	// tried is when a mail about a personal tenant last failed, by tenant and
+	// person
+	tried sync.Map
+	busy  sync.Map // tenant → *sync.Mutex: one change of a tenant's apps at a time here
 }
 
 // check is authz.Check as a failure, nil when allowed.
@@ -236,6 +242,9 @@ func (s *service) offers(ctx context.Context) (offers, error) {
 				return yes, nil
 			}
 			yes, err := ask(ctx, tenant)
+			if err == nil && !yes { // or it was, and everything still goes on
+				yes, err = s.stillFree(ctx, tenant)
+			}
 			if err == nil {
 				known[tenant] = yes
 			}

@@ -191,6 +191,10 @@ type DeleteArgs struct {
 	// RemoveAt is from when its data may be removed, for one that has had
 	// its time already; only the server says so. Zero is 60 days from now.
 	RemoveAt time.Time
+	// Unpaid is, for the server's own use, a personal tenant nobody has paid
+	// for in a long time (forge 79b-4): the others in it get what they made
+	// first, and until it is ready the deletion is refused.
+	Unpaid bool
 }
 
 type DeleteResponse struct {

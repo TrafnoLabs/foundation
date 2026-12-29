@@ -208,6 +208,46 @@ func (s *service) SweepPersonal(args tenantservice.SweepPersonalArgs) tenantserv
 	return out
 }
 
+// partAll has what each of the others in t made put together for them, once,
+// and refuses while that goes on.
+func (s *service) partAll(ctx context.Context, t identity.Tenant) ([]uint64, error) {
+	people, err := others(s.db.WithContext(ctx), t)
+	if err != nil {
+		return nil, err
+	}
+	held := map[uint64][]authz.RoleGrant{}
+	for _, u := range people {
+		if held[u], err = authz.GrantsIn(u, t.ID); err != nil {
+			return nil, err
+		}
+	}
+	now := time.Now().UTC()
+	waits := false
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if _, err := identity.LockTenant(tx, t.ID); err != nil {
+			return err
+		}
+		for _, u := range people {
+			var n int64 // what was made for them days ago is theirs still
+			if err := tx.Model(&identity.Export{}).Where("tenant_id = ? AND user_id = ? AND parting = ? AND asked_at >= ?", t.ID, u, true, now.Add(-identity.KeepParting/2)).Count(&n).Error; err != nil {
+				return err
+			}
+			if n == 0 {
+				if err := identity.Part(tx, t, u, held[u], now); err != nil {
+					return err
+				}
+			}
+		}
+		var err error
+		waits, err = identity.PartingWaits(tx, t.ID)
+		return err
+	})
+	if err == nil && waits {
+		err = identity.Refuse("parting", "What somebody made there is being put together for them. Try again in a few minutes")
+	}
+	return people, err
+}
+
 // closeDue closes one, once what each of the others made in it is there for
 // them. Its closing is off, and its person told, when it may not close.
 func (s *service) closeDue(ctx context.Context, was identity.Tenant, now time.Time) (closed bool, err error) {

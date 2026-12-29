@@ -47,6 +47,12 @@ type Deps struct {
 	Base func() string
 	// Tell mails people privately; nil does it at their private addresses.
 	Tell func(ctx context.Context, users []uint64, subject, body string)
+	// Reach mails people privately and waits for it, and gives how many were
+	// reached; nil does it at their private addresses. End deletes a personal
+	// tenant nobody has paid for in a long time, once the others in it have
+	// what they made (forge 79b-4).
+	Reach func(ctx context.Context, users []uint64, subject, body string) int
+	End   func(ctx context.Context, tenant uint64) error
 	// Goes is the day a tenant is deleted for its trial's end, zero for none.
 	Goes func(ctx context.Context, tenant uint64) (time.Time, error)
 	// Till reaches the seller's Stripe (forge 88k-4b); without it nobody
