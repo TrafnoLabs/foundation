@@ -7,13 +7,14 @@
 // the title and presence, so it has no header of its own.
 
 import { Alert, Box, Button, Chip, CircularProgress, Snackbar, Stack, Typography } from '@mui/material'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { live } from '../live/LiveConnection.ts'
 import { PresenceAvatars } from '../live/PresenceAvatars.tsx'
 import { usePresence, type PresentUser } from '../live/usePresence.ts'
 import { LiveTenant, useQuery } from '../live/useQuery.ts'
 import Drawn from '../logging/Drawn.tsx'
 import { log } from '../logging/index.ts'
+import { useCopyOf } from '../copyto/copyTo.ts'
 import { useCan } from '../session/permissions.ts'
 import { useSession } from '../session/session.ts'
 import { useContributions } from '../workbench/extensions/index.ts'
@@ -244,9 +245,17 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
     () => change(false),
   )
 
+  const copyable = object.tenant ? undefined : state.subject?.object
+  const copyOf = useCopyOf(copyable)
+  const copies = useRef(copyOf)
+  useEffect(() => {
+    copies.current = copyOf
+  })
+  const mayCopy = !!copyOf
+
   const host: UiHost = useMemo(
-    () => ({ others, registry, corner, changing, preview: setPreview, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
-    [others, registry, corner, changing, object.tenant],
+    () => ({ others, registry, corner, changing, copy: mayCopy ? () => copies.current?.() : undefined, preview: setPreview, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
+    [others, registry, corner, changing, mayCopy, object.tenant],
   )
   useWorkbenchSubject(tabId, state.subject)
   const beside = may && inspector && (listing || (changingOn && pointed)) ? inspector : undefined

@@ -721,3 +721,31 @@ Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestPersona
 Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestUnpaid`, `TestHeldForOne` in `authz`, `TestUnpaidPersonal` in `tenantservice`.
 
 **The month's AI** (forge 79b-5): whoever is paid for, or is in the free days after that, has some AI credits each month for themselves ([Usage.md](Usage.md) › *Built in forge 79b-5*). `appcatalogservice.Covers` tells who.
+
+## Built in forge 79c-3: copying something into another tenant
+
+Somebody in more than one tenant may copy one thing from the one they are in to another: a Docs page, a task, an idea, an event or a Volume file. `features/copyto` does it, by three live calls that answer only a person signed in. **None is a tool**: no agent, app, job, service or guest copies between tenants, and a new road that did would undo what personal tenants are for.
+
+| Call | |
+|---|---|
+| `copyTo.look {kind, id}` | What would go and what would stay, in words; the caller's other tenants, each with the places a copy may go or the `problem` that keeps it out |
+| `copyTo.copy {kind, id, to, place}` | Makes the copy, and gives the link that opens it there and what could not come along |
+| `copyTo.rule {tenant, forbid?}` | Whether a business forbids copying out of it; only its Owner changes that (`Tenant.KeepsIn`) |
+
+**Read as the person here, written as the person there.** Each side has its own `features.Principal`; no work ever holds rights in both, and everything is checked again when the copy is made. It is written with the commands of the app that keeps such things, in one commit, so the rules, history and triggers there are the usual ones. The side it goes to has a trace of its own, and nothing kept or logged in either names the other. `TestCopyTo` in Forge's `features/starter` holds all five kinds to that, both ways.
+
+**A copy, not a link.** `cleaner` takes out whatever names something around the original:
+
+| In | Out, or in its place |
+|---|---|
+| A link or chip to a thing in Axiom | Its words |
+| Comments, suggestions nobody accepted, ids of blocks | Nothing |
+| A live table or figure | Its numbers as they last were |
+| A picture or file kept beside the text | Its caption or name; a picture in the text itself comes along |
+| An app's table in a sheet, and the cells that read it | Nothing |
+
+People, labels, statuses, comments, history, shelves and guests of an event stay. Files on a record (a task's, an idea's, a page's cover) are copied as files of the other tenant, by `data.CopyFilesTo`. A PDF or Word file goes as it is, with whatever is in it, and `look` says so.
+
+**A new kind** is an entry in `kinds`: `read` gives the thing cleaned, with the lines a person sees, `places` where they may put one, and `write` makes it. A new block or mark of documents that names something is handled in `clean.go`, with a line in `TestDocument`.
+
+In the browser, `copyTo(kind, id)` of `src/copyto` opens the window. An application's ⋮ (`app.menu`) offers it by itself on a tab that shows such a record, and a Volume's files have it in their menu. The places are searched by words only: a search by meaning would hand one tenant's names to the other's model.

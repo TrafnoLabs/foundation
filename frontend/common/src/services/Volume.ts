@@ -264,6 +264,8 @@ export interface ReadDocumentResponse extends ResponseStatus {
   tracked?: boolean // it holds changes somebody suggested, which are left out
 }
 
+// Whether a file is one somebody added as it is, rather than one edited here
+export const isAdded = (type: string): boolean => fileTypes.some((t) => t.type === type && !t.editable)
 const extensionOf = (type: string) => fileTypes.find((t) => t.type === type)?.extension ?? ''
 
 export const Volume = {
