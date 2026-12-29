@@ -13,7 +13,7 @@ import { useContributions } from '../workbench/extensions/index.ts'
 import { useWorkspace } from '../workspace/workspaceStore.ts'
 import { ThemesContext, type DrawnThemes } from './context.ts'
 import { appVars, complete, flowVars, layoutVars, type Vars } from './derive.ts'
-import { fontFamily, fontsReady, headingSpacing } from './fonts.ts'
+import { fontFamily, fontsReady, headingSpacing, headingWords } from './fonts.ts'
 import { buildTheme } from './look.ts'
 import { appThemes, flowThemes, layoutThemes, type AppTheme } from './points.ts'
 import MadeThemes from './MadeThemes.tsx'
@@ -88,7 +88,7 @@ export default function ThemeHost({ children }: { children: ReactNode }) {
   const [drawn, setDrawn] = useState(wanted)
   useEffect(() => {
     let alive = true
-    void fontsReady(wanted.app.tokens).then(() => alive && setDrawn(wanted))
+    void fontsReady(wanted.app.tokens, wanted.app.fonts).then(() => alive && setDrawn(wanted))
     return () => {
       alive = false
     }
@@ -135,6 +135,7 @@ function pageVars(t: AppTheme): Vars {
     '--sans': fontFamily(c.bodyFont),
     '--heading': fontFamily(c.headingFont),
     '--heading-spacing': headingSpacing(c.headingFont),
+    '--heading-words': headingWords(c.headingFont),
   }
 }
 

@@ -3,8 +3,9 @@ import { test } from 'node:test'
 import { builtin } from './builtin.ts'
 import { checkFlow, checkLayout, checkTokens } from './contrast.ts'
 import { flowVars, layoutVars, muiOptions } from './derive.ts'
-import { choiceIdOf, madeIdOf, readThemeFile, themeFile } from './made.ts'
+import { choiceIdOf, madeIdOf, readThemeFile, themeFile, themeFormat } from './made.ts'
 import { fixOf, mainColors, makeReadable, themeFromColor } from './make.ts'
+import type { ThemeTokens } from './tokens.ts'
 
 // A steady hundred, the same each run, and the corners of the cube
 const colors = Array.from({ length: 100 }, (_, i) => '#' + ((i * 2654435761) % 0x1000000).toString(16).padStart(6, '0')).concat('#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff', '#808080', '#85ced1')
@@ -69,4 +70,13 @@ test('a narrow heading font gets room between its letters, most of all when smal
   const type = muiOptions({ ...themeFromColor('#1f6f75', 'light'), headingFont: 'instrument-serif' }).typography as Record<string, { letterSpacing?: string }>
   assert.equal(type.h6.letterSpacing, '0.045em')
   assert.equal(type.h1.letterSpacing, '0.01em')
+})
+
+test('handwriting gets room between its words, and is for headings alone', () => {
+  const light = themeFromColor('#1f6f75', 'light')
+  const type = muiOptions({ ...light, headingFont: 'great-vibes' }).typography as Record<string, { wordSpacing?: string }>
+  assert.equal(type.h6.wordSpacing, '0.14em')
+  const file = (tokens: ThemeTokens) => JSON.stringify({ format: themeFormat, title: 'Letters', tokens })
+  assert.equal(readThemeFile(file({ ...light, headingFont: 'great-vibes' })).tokens.headingFont, 'great-vibes')
+  assert.throws(() => readThemeFile(file({ ...light, bodyFont: 'great-vibes' })))
 })
