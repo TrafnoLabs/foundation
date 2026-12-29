@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreActivity",
   "name": "Score an activity",
-  "description": "When something done with a contact is logged, or a planned one (a follow-up) is ticked off, gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, linkedin, note), as the app, once per rule and activity. What is only planned gives none.",
+  "description": "When something done with a contact is logged, or a planned one (a follow-up) is ticked off, gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, linkedin, note), as the app, once per rule and activity. What is only planned gives none, and neither does a to-do, which is not done with them.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -31,7 +31,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "string(record?.contact ?? \"\") == \"\" || !(changed?.done ?? false) ? nil : {value: string(record?.type ?? \"\"), contact: string(record.contact), source: string(id), because: \"Activity: \" + string(record?.type ?? \"\") + (string(record?.subject ?? \"\") == \"\" ? \"\" : \": \" + string(record.subject))}"
+        "expr": "string(record?.contact ?? \"\") == \"\" || record?.type == \"todo\" || !(changed?.done ?? false) ? nil : {value: string(record?.type ?? \"\"), contact: string(record.contact), source: string(id), because: \"Activity: \" + string(record?.type ?? \"\") + (string(record?.subject ?? \"\") == \"\" ? \"\" : \": \" + string(record.subject))}"
       }
     },
     {
@@ -43,7 +43,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "facts != nil \u0026\u0026 string(facts?.contact ?? \"\") != \"\""
+        "expr": "facts != nil && string(facts?.contact ?? \"\") != \"\""
       }
     },
     {
@@ -96,7 +96,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "map(filter(found ?? [], {#.active != false \u0026\u0026 (trim(string(#.match ?? \"\")) == \"\" || trim(string(#.match)) == facts.value)}),\n  { {id: string(#._id) + \"-\" + facts.source, values: {contact: facts.contact, rule: string(#._id), points: float(#.points ?? 0), because: facts.because, at: string(time)}} })"
+        "expr": "map(filter(found ?? [], {#.active != false && (trim(string(#.match ?? \"\")) == \"\" || trim(string(#.match)) == facts.value)}),\n  { {id: string(#._id) + \"-\" + facts.source, values: {contact: facts.contact, rule: string(#._id), points: float(#.points ?? 0), because: facts.because, at: string(time)}} })"
       }
     },
     {

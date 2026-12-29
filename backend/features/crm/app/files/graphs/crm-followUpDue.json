@@ -1,7 +1,7 @@
 {
   "id": "crm-followUpDue",
   "name": "Remind of a follow-up",
-  "description": "A follow-up's time has come (a job crm-onFollowUp enqueued for it): when the activity is still there, not done and due at that same time, notifies its owner (who made it, when it has none) once for that time, the link opening the contact, else the deal, else the company, with Done on it. While something has to be done first it says that, and what comes after it, without Done, so that the link brings them to it. One moved meanwhile has a reminder of its own.",
+  "description": "A follow-up's time has come (a job crm-onFollowUp enqueued for it): when the activity is still there, not done and due at that same time, notifies its owner (who made it, when it has none) once for that time, the link opening the contact, else the deal, else the company, with Done on it. While something has to be done first it says that, and what comes after it, without Done, so that the link brings them to it. One moved meanwhile has a reminder of its own. The to-dos of one list that are due together are told of in one notification, by how many there are.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:crm",
@@ -59,7 +59,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = len(acts ?? []) \u003e 0 ? acts[0] : nil;\nlet has = a != nil \u0026\u0026 string(a?.due ?? \"\") != \"\" \u0026\u0026 string(due ?? \"\") != \"\";\nlet open = has \u0026\u0026 !(a?.done ?? true) \u0026\u0026 date(string(a.due)) == date(due);\nlet owner = string(a?.owner ?? \"\") != \"\" ? string(a.owner) : string(a?._createdBy ?? \"\");\nlet c = string(a?.contact ?? \"\");\nlet d = string(a?.deal ?? \"\");\nlet co = string(a?.company ?? \"\");\nlet ahead = has \u0026\u0026 trim(string(a?.todo ?? \"\")) != \"\" \u0026\u0026 a?.todoAt == nil;\nlet names = filter([string(a?._expanded?.contact?.name ?? \"\"), string(a?._expanded?.deal?.name ?? \"\"), string(a?._expanded?.company?.name ?? \"\")], # != \"\");\n{go: open \u0026\u0026 owner != \"\" \u0026\u0026 owner != \"0\", to: [owner], title: (ahead ? \"To do first: \" + trim(string(a.todo)) : \"Follow up: \" + string(a?.subject ?? \"\")), body: join(ahead ? concat([\"Then: \" + string(a?.subject ?? \"\")], names) : names, \" · \"),\n link: c != \"\" ? \"workbench:crmContact/\" + c : d != \"\" ? \"workbench:crmDeal/\" + d : co != \"\" ? \"workbench:crmCompany/\" + co : \"\",\n key: \"crm:followup:\" + string(activity) + \":\" + string(due),\n subject: {entity: \"crmActivity\", id: string(activity)},\n action: ahead ? nil : {title: \"Done\", command: \"crm.followUp.done\", target: string(activity), args: {}}}"
+        "expr": "let a = len(acts ?? []) > 0 ? acts[0] : nil;\nlet has = a != nil && string(a?.due ?? \"\") != \"\" && string(due ?? \"\") != \"\";\nlet open = has && !(a?.done ?? true) && date(string(a.due)) == date(due);\nlet owner = string(a?.owner ?? \"\") != \"\" ? string(a.owner) : string(a?._createdBy ?? \"\");\nlet c = string(a?.contact ?? \"\");\nlet d = string(a?.deal ?? \"\");\nlet co = string(a?.company ?? \"\");\nlet ahead = has && trim(string(a?.todo ?? \"\")) != \"\" && a?.todoAt == nil;\nlet todo = has && a.type == \"todo\";\nlet mine = todo && string(a.list ?? \"\") != \"\" ? filter(sibs ?? [], !(#.done ?? true) && string(#.owner ?? \"\") == string(a.owner ?? \"\") && #.due != nil && date(string(#.due)) == date(string(a.due))) : [];\nlet many = len(mine) > 1;\nlet names = filter([string(a?._expanded?.contact?.name ?? \"\"), string(a?._expanded?.deal?.name ?? \"\"), string(a?._expanded?.company?.name ?? \"\")], # != \"\");\n{go: open && owner != \"\" && owner != \"0\", to: [owner], title: (many ? string(len(mine)) + \" things to do\" + (len(names) > 0 ? \" for \" + names[0] : \"\") : todo ? \"To do: \" + string(a?.subject ?? \"\") : ahead ? \"To do first: \" + trim(string(a.todo)) : \"Follow up: \" + string(a?.subject ?? \"\")), body: join(many ? map(take(mine, 5), string(#.subject ?? \"\")) : ahead ? concat([\"Then: \" + string(a?.subject ?? \"\")], names) : names, \" · \"),\n link: c != \"\" ? \"workbench:crmContact/\" + c : d != \"\" ? \"workbench:crmDeal/\" + d : co != \"\" ? \"workbench:crmCompany/\" + co : \"\",\n key: \"crm:followup:\" + (todo && string(a.list ?? \"\") != \"\" ? string(a.list) + \":\" + owner : string(activity)) + \":\" + string(due),\n subject: {entity: \"crmActivity\", id: string(activity)},\n action: ahead || many ? nil : {title: \"Done\", command: \"crm.followUp.done\", target: string(activity), args: {}}}"
       }
     },
     {
@@ -177,6 +177,27 @@
       "config": {
         "kind": "followUp",
         "app": "crm"
+      }
+    },
+    {
+      "id": "lq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 160
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = len(acts ?? []) > 0 ? string(acts[0].list ?? \"\") : \"\";\n{entity: \"crmActivity\", where: {list: l == \"\" ? \"none\" : l}, limit: 100}"
+      }
+    },
+    {
+      "id": "sibs",
+      "type": "records.query",
+      "title": "The rest of its to-do list",
+      "position": {
+        "x": 680,
+        "y": 160
       }
     }
   ],
@@ -409,6 +430,36 @@
       "to": {
         "node": "notify",
         "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lq",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "lq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sibs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sibs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "note",
+        "pin": "sibs"
       }
     }
   ]
