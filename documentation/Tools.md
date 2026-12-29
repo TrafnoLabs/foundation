@@ -225,3 +225,7 @@ A call that offers many tools sends every description and schema with each messa
 ## Changed in forge 97h-1: a tool's result is data
 
 What *Call tool* gives a graph is JSON-like values, however the tool made it: objects, lists and scalars, so an expression reads `#.code` of a problem. A tool that gave Go structs in its content failed there before. `uint64` ids keep their digits.
+
+## Changed in forge 099-130: a model node says why it is one
+
+*Agent* and *Ask model* have the setting *Why a model* (`why`): what must be read, judged or written there that logic cannot work out. The run does not use it. Their descriptions, which every builder reads in the catalog, say what to use instead where rules can decide. A new node type with a model whose graphs an app writes takes `WhyProp` in its config, and the app check then asks for it ([Apps.md](Apps.md#built-in-forge-099-130-the-check-asks-why-a-model-is-asked)).

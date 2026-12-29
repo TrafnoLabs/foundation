@@ -70,6 +70,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads a company's web pages and writes what they say",
         "feature": "crm-research"
       }
     },

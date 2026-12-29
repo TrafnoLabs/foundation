@@ -76,7 +76,18 @@ type AgentConfig struct {
 	MaxSteps int `json:"maxSteps"`
 	// Rag is the Retrieval group (forge 15b): how kb.search searches in this call
 	Rag DialsConfig `json:"rag"`
+	// Why is why logic cannot do this, for whoever reads the graph
+	// (WhyProp); the run does not use it
+	Why string `json:"why"`
 }
+
+// useLogic is how a model node's description ends: what to use instead
+// when the outcome can be worked out (forge 099-130).
+const useLogic = " A model call is slow, costs money and may answer differently each time, so use it only where something must be read, judged or written. What rules can decide is logic: Query and Aggregate find and count records; Expression filters, sorts, compares and works out; Branch chooses; Template and Format write set text. Why a model says which judgment is needed."
+
+// WhyProp is the setting of a model node that says why it is one; the
+// app check warns of an app's model node without it.
+const WhyProp = `"why":{"type":"string","title":"Why a model","description":"What must be read, judged or written here that logic cannot work out, in one sentence. The run does not use it; the app check warns when it is empty"}`
 
 // Contribute registers the nodes and the ToolSet type.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
@@ -89,7 +100,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: AgentID, Order: 300, Source: "tools"},
 		Title:       "Agent",
 		Category:    "LLM",
-		Description: "Asks the model, letting it call tools until it answers: its Tools set when joined, else its config's. Its model, temperature, max output tokens and thinking budget win over the level's. Its Retrieval group (a preset or the dials) says how kb.search searches in this call; the Retrieval input narrows it to the run's Libraries. Passages are numbered once per run, as chat numbers a round's: one found twice keeps its number. Tools that change data and ask first are denied (a run cannot ask for approval), unless the run is an agent's: then its own roles decide, and a call it lacks the rights for fails with forbidden. With Plan on, no write is made: each is held, its call planned.",
+		Description: "Asks the model, letting it call tools until it answers: its Tools set when joined, else its config's. Its model, temperature, max output tokens and thinking budget win over the level's. Its Retrieval group (a preset or the dials) says how kb.search searches in this call; the Retrieval input narrows it to the run's Libraries. Passages are numbered once per run, as chat numbers a round's: one found twice keeps its number. Tools that change data and ask first are denied (a run cannot ask for approval), unless the run is an agent's: then its own roles decide, and a call it lacks the rights for fails with forbidden. With Plan on, no write is made: each is held, its call planned." + useLogic,
 		Example:     "Agent with the prompt \"Summarize the open tasks\" and the kb.search tool",
 		Effects:     true,
 		External:    true,
@@ -125,7 +136,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: CompleteID, Order: 305, Source: "tools"},
 		Title:       "Ask model",
 		Category:    "LLM",
-		Description: "One model call without tools: the system instructions and the prompt in, the answer out, at a level, with its own model, temperature, max output tokens and thinking budget when set (the level fills the rest). With a JSON schema the reply is asked for as JSON matching it and given parsed on Value. Leaves by Failed with the error when the model fails or its JSON cannot be read",
+		Description: "One model call without tools: the system instructions and the prompt in, the answer out, at a level, with its own model, temperature, max output tokens and thinking budget when set (the level fills the rest). With a JSON schema the reply is asked for as JSON matching it and given parsed on Value. Leaves by Failed with the error when the model fails or its JSON cannot be read." + useLogic,
 		Example:     "Ask model at the chat section's title level to name the conversation from a Template of the exchange",
 		Effects:     true,
 		External:    true,
@@ -134,6 +145,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Config: json.RawMessage(`{"type":"object","properties":{
 			"level":{"type":"string","title":"Level","ref":"ai.chat.levels#levels","description":"The level asked; the Level pin wins, else the default level"},
 			"feature":{"type":"string","title":"Feature","description":"What usage records it under, e.g. chat-title"},
+			` + WhyProp + `,
 			` + ModelProps + `,
 			"jsonSchema":{"type":"string","title":"JSON schema","format":"multiline","description":"A JSON Schema the reply must match; the reply is then given parsed on Value"}}}`),
 		Pins: cognition.Pins{
@@ -739,6 +751,7 @@ const agentSchema = `{
     ` + RetrievalProps + `,
     "level": {"type": "string", "title": "Level", "ref": "ai.chat.levels#levels"},
     "tools": {"type": "array", "title": "Tools", "description": "The tools it may call, e.g. kb.search; empty allows every tool that does not ask. A joined Tools set wins.", "items": {"type": "string"}},
-    "maxSteps": {"type": "integer", "title": "Steps", "min": 1, "max": 200, "description": "How many times it may call tools before it must answer; empty keeps the Tools settings'"}
+    "maxSteps": {"type": "integer", "title": "Steps", "min": 1, "max": 200, "description": "How many times it may call tools before it must answer; empty keeps the Tools settings'"},
+    ` + WhyProp + `
   }
 }`

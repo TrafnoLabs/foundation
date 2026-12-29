@@ -168,6 +168,7 @@
         "y": 0
       },
       "config": {
+        "why": "Answers what a person wrote, in words",
         "rag": {}
       }
     },

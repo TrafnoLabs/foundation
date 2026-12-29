@@ -1,0 +1,296 @@
+{
+  "id": "workflows-makeDraft",
+  "name": "Make a drafted workflow",
+  "description": "Makes a whole workflow as a draft in one commit, as the caller: Plan workflow draft checks it and gives the commands, and Send commands together sends them, all or none. Gives every problem when it cannot be made.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:workflows",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The new workflow's id"
+          },
+          {
+            "id": "draft",
+            "type": "json",
+            "description": "The workflow: {name, description, trigger, steps, roles}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "type": "workflows.draft",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "okIf",
+      "type": "flow.branch",
+      "title": "Can it be made?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommands",
+      "title": "The workflow and its steps",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[]"
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "problems",
+            "type": "json",
+            "optional": true,
+            "description": "Why it was not made, each a sentence; empty when it was"
+          },
+          {
+            "id": "fill",
+            "type": "json",
+            "optional": true,
+            "description": "The settings a person fills in, each \"<step>: <field>\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "[string(message ?? \"it was refused\")]"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "problems",
+            "type": "json",
+            "optional": true,
+            "description": "Why it was not made, each a sentence; empty when it was"
+          },
+          {
+            "id": "fill",
+            "type": "json",
+            "optional": true,
+            "description": "The settings a person fills in, each \"<step>: <field>\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "problems",
+            "type": "json",
+            "optional": true,
+            "description": "Why it was not made, each a sentence; empty when it was"
+          },
+          {
+            "id": "fill",
+            "type": "json",
+            "optional": true,
+            "description": "The settings a person fills in, each \"<step>: <field>\""
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "draft"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "draft"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "okIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "okIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "commands"
+      },
+      "to": {
+        "node": "send",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "fill"
+      },
+      "to": {
+        "node": "made",
+        "pin": "fill"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "why",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "okIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "problems"
+      }
+    }
+  ]
+}

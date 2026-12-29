@@ -1,0 +1,455 @@
+{
+  "id": "fn-workflows-make",
+  "name": "Make a workflow",
+  "description": "Makes a whole workflow as a draft at once, as the caller: its trigger, its steps in order with their settings, the branches after an IF, and the roles it may use. Everything is checked first against what the caller may run, and it is made in one commit or not at all, so a refusal leaves nothing behind and names every problem. It runs only once it is published (workflows.publish).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:workflows",
+  "variables": [
+    {
+      "id": "wid",
+      "name": "Workflow",
+      "type": "string"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "name",
+            "type": "string",
+            "description": "What it is called, short, saying what it does"
+          },
+          {
+            "id": "description",
+            "type": "string",
+            "optional": true,
+            "description": "What it does and why, in a sentence or two"
+          },
+          {
+            "id": "trigger",
+            "type": "json",
+            "description": "What starts it: {action (a trigger of workflows.steps, such as trigger.schedule), name?, params?}"
+          },
+          {
+            "id": "steps",
+            "type": "json",
+            "description": "Its steps in order: [{name (unique), action (a step of workflows.steps), params (values may hold {{ expressions }} over $json, $trigger, $node[\"Name\"].json and $today), after? (the name of the step it follows; the one before it when left out), output? (0, or 1 for IF's false)}]"
+          },
+          {
+            "id": "roles",
+            "type": "json",
+            "optional": true,
+            "description": "The app roles its steps need, as workflows.steps lists them: [\"tasks:member\"]; the fewest that do"
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "variable": "wid",
+        "type": "string"
+      }
+    },
+    {
+      "id": "wid",
+      "type": "data.getVariable",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "variable": "wid",
+        "type": "string"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{name: string(name ?? \"\"), description: string(description ?? \"\"), trigger: trigger ?? {}, steps: steps ?? [], roles: roles ?? []}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "graph": "workflows-makeDraft",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The new workflow's id"
+          },
+          {
+            "id": "draft",
+            "name": "draft",
+            "type": "json",
+            "description": "The workflow: {name, description, trigger, steps, roles}"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "problems",
+            "name": "problems",
+            "type": "json",
+            "optional": true,
+            "description": "Why it was not made, each a sentence; empty when it was"
+          },
+          {
+            "id": "fill",
+            "name": "fill",
+            "type": "json",
+            "optional": true,
+            "description": "The settings a person fills in, each \"<step>: <field>\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let bad = len(problems ?? []) > 0;\n{workflow: bad ? \"\" : wid, link: bad ? \"\" : \"workbench:wfWorkflow/\" + wid, fill: bad ? [] : (fill ?? []), problems: problems ?? []}"
+      }
+    },
+    {
+      "id": "rWf",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "r.workflow"
+      }
+    },
+    {
+      "id": "rLink",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "r.link"
+      }
+    },
+    {
+      "id": "rFill",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "r.fill"
+      }
+    },
+    {
+      "id": "rProb",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "r.problems"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "workflow",
+            "type": "string",
+            "description": "The new workflow's id; empty when it was not made"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "What opens it: workbench:wfWorkflow/<id>"
+          },
+          {
+            "id": "fill",
+            "type": "json",
+            "description": "The required settings left empty, each \"<step>: <field>\", for a person to fill in before it is published"
+          },
+          {
+            "id": "problems",
+            "type": "json",
+            "description": "Why it was not made, each a sentence; empty when it was"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "description"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "description"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "trigger"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "trigger"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "roles"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "draft"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "result",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "fill"
+      },
+      "to": {
+        "node": "result",
+        "pin": "fill"
+      }
+    },
+    {
+      "from": {
+        "node": "wid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "wid"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rWf",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rLink",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rFill",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rProb",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rWf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "workflow"
+      }
+    },
+    {
+      "from": {
+        "node": "rLink",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "rFill",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "fill"
+      }
+    },
+    {
+      "from": {
+        "node": "rProb",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "problems"
+      }
+    }
+  ]
+}
