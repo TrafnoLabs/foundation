@@ -32,6 +32,7 @@ import { useSession } from '../../session/session.ts'
 import UpdateDialog from './UpdateDialog.tsx'
 import { StoppedButton } from './SubscribeAgain.tsx'
 import { TrialNotice } from './TrialNotice.tsx'
+import YourSubscription from './YourSubscription.tsx'
 import PeopleDialog from './PeopleDialog.tsx'
 import { goesLine, paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
@@ -97,8 +98,9 @@ function ActionDialog({ action, tenant, onClose, onRun }: { action: Action; tena
   )
 }
 
-function status(a: TenantApp, zone?: string): string[] {
+function status(a: TenantApp, zone?: string, left = false): string[] {
   const out: string[] = []
+  if (left) return ['Not in what this workspace subscribes to now: it can be read and exported, not changed']
   if (a.paid && !a.byHand) out.push(paidLine(a.paid, zone))
   else if (a.state === 'installed' && !a.included && !a.offered && !a.neededBy.length) out.push('No longer offered')
   if (a.offeredWith && (a.byHand || !a.paid)) out.push(`Offered with ${a.offeredWith}`)
@@ -144,8 +146,8 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
 
   return (
     <Stack spacing={1} sx={{ minWidth: 0 }}>
-      <Stack direction="row" spacing={1}>
-        <ListSearchBox {...box} label="Search applications" sx={{ flex: 1 }} />
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <ListSearchBox {...box} label="Search applications" sx={{ flex: '1 1 200px' }} />
         <TextField select size="small" label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} sx={{ width: 200 }}>
           {(Object.keys(filters) as Filter[]).map((f) => (
             <MenuItem key={f} value={f}>
@@ -159,7 +161,8 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           {failed ?? error?.message}
         </Alert>
       )}
-      {standing?.trial && <TrialNotice trial={standing.trial} tenant={tenant.id} mayPay={standing.mayPay} />}
+      {standing?.trial && <TrialNotice trial={standing.trial} tenant={tenant.id} mayPay={standing.mayPay} bundle={standing.has.find((x) => x.trial && x.bundle)} />}
+      {standing && <YourSubscription standing={standing} tenant={tenant.id} />}
       {standing?.stopped.map((x) => (
         <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <StoppedButton tenant={tenant.id} stopped={x} onError={setFailed} />}>
           {stoppedLine(x.paid, zone, x.ended)}
@@ -169,9 +172,10 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       {loading && <CircularProgress size={24} aria-label="Loading" />}
       <List disablePadding aria-label={`Applications of ${tenant.name}`}>
         {apps.map((a) => (
-          <ListItem key={a.app} divider disableGutters alignItems="flex-start" sx={{ gap: 1 }}>
+          <ListItem key={a.app} divider disableGutters alignItems="flex-start" sx={{ gap: 1, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
             <ListItemIcon sx={{ minWidth: 32, mt: 1 }}>{createElement(iconComponent(a.icon))}</ListItemIcon>
             <ListItemText
+              sx={{ minWidth: { xs: 'calc(100% - 40px)', sm: 0 } }}
               primary={
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
                   <span>{a.name}</span>
@@ -186,7 +190,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                   <Box component="span" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {a.description}
                   </Box>
-                  {status(a, zone).map((line) => (
+                  {status(a, zone, standing?.left.includes(a.app)).map((line) => (
                     <Box key={line} component="span" sx={{ display: 'block' }}>
                       {line}
                     </Box>
@@ -194,7 +198,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                 </>
               }
             />
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0, mt: 0.5 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0, mt: 0.5, ml: 'auto' }}>
               {mayOffer && !a.included && a.kind !== 'tenant' && (
                 <Tooltip title={a.offeredAll ? 'Offered to all tenants: change it in Application catalog' : a.byHand && a.offeredWith ? `Offered with ${a.offeredWith}` : a.paid ? 'Whether this tenant may use it whatever it pays for' : 'Whether this tenant may install it'}>
                   <FormControlLabel

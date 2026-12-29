@@ -92,10 +92,28 @@ type Entitlement struct {
 	// the person it is for, 0 for everybody there (forge 88k-3).
 	PurchaseID uint64 `gorm:"not null;default:0"`
 	UserID     uint64 `gorm:"not null;default:0"`
+	// NextItem is what it changes to when its paid period ends, "" for
+	// nothing (forge 88k-4c). Stripe makes the change; this only tells it.
+	NextItem string `gorm:"not null;default:''"`
 }
 
 // TableName names the table after the feature.
 func (Entitlement) TableName() string { return "app_entitlements" }
+
+// Left is an application a tenant's subscription was for before it changed
+// to another (forge 88k-4c): what was made with it can be read and
+// exported, until something includes it again.
+type Left struct {
+	db.Model
+	SellerID     uint64 `gorm:"uniqueIndex:app_left_once;not null"`
+	TenantID     uint64 `gorm:"uniqueIndex:app_left_once;index;not null"`
+	AppID        string `gorm:"uniqueIndex:app_left_once;not null"`
+	Subscription string `gorm:"not null"`
+	At           time.Time
+}
+
+// TableName names the table after the feature.
+func (Left) TableName() string { return "app_left" }
 
 // Purchase is something the server is letting somebody pay for, kept before
 // they are sent to pay (forge 88k-3): what they may then have bought, and
@@ -119,6 +137,12 @@ type Purchase struct {
 	// Subscription is the one it joined, at JoinedAt.
 	Subscription string `gorm:"index;not null;default:''"`
 	JoinedAt     *time.Time
+	// Session is Stripe's page where it is paid, on the seller's Connection,
+	// for a purchase the catalog itself sees to (forge 79b-3), until
+	// SettledAt: joined, given back, or never paid.
+	Session    string `gorm:"index;not null;default:''"`
+	Connection string `gorm:"not null;default:''"`
+	SettledAt  *time.Time
 }
 
 // TableName names the table after the feature.

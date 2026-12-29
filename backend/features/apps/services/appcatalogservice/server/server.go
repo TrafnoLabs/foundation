@@ -28,6 +28,10 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"ChangeSubscription": services.Unary(svc.ChangeSubscription),
 		"SaveDiscount":       services.Unary(svc.SaveDiscount),
 		"StopDiscount":       services.Unary(svc.StopDiscount),
+		"PersonalPlans":      services.Unary(svc.PersonalPlans),
+		"PayPersonal":        services.Unary(svc.PayPersonal),
+		"SetPersonalBill":    services.Unary(svc.SetPersonalBill),
+		"KeepPersonal":       services.Unary(svc.KeepPersonal),
 		"SetSeller":          services.Unary(svc.SetSeller),
 		"SetSale":            services.Unary(svc.SetSale),
 		"SignUpOffers":       services.Unary(svc.SignUpOffers),
@@ -46,6 +50,10 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"StartNow":           services.Unary(svc.StartNow),
 		"Again":              services.Unary(svc.Again),
 		"StartAgain":         services.Unary(svc.StartAgain),
+		"Changes":            services.Unary(svc.Changes),
+		"PreviewChange":      services.Unary(svc.PreviewChange),
+		"ChangeBundle":       services.Unary(svc.ChangeBundle),
+		"EndSubscription":    services.Unary(svc.EndSubscription),
 	}
 }
 

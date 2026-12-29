@@ -53,6 +53,7 @@ type Subscription struct {
 	DiscountOff   int    `json:"discountOff"`
 	DiscountUntil string `json:"discountUntil"` // RFC 3339, "" for none or for as long as it is subscribed
 	NextDiscount  string `json:"nextDiscount"`  // one that has not begun, given when it does
+	Next          string `json:"next"`          // what it changes to when its period ends, by name
 }
 
 // Discount is a percentage off monthly bills (forge 88m-2).
@@ -113,7 +114,7 @@ func SalesFrom(r appcatalogservice.SalesResponse) Sales {
 	for _, x := range r.Subscriptions {
 		out.Subscriptions = append(out.Subscriptions, Subscription{Subscription: x.Subscription, Customer: x.Customer, Item: x.Item, App: x.App, TenantID: idOf(x.TenantID), Status: x.Status, Paid: PaidFrom(x.Paid),
 			ItemID: x.ItemID, CustomerID: x.CustomerID, Quantity: x.Quantity, Extra: x.Extra, People: x.People, Rate: x.Rate, Interval: x.Interval, Monthly: x.Monthly,
-			Discount: x.Discount, DiscountName: x.DiscountName, DiscountOff: x.DiscountOff, DiscountUntil: timeOf(x.DiscountUntil), NextDiscount: x.NextDiscount})
+			Discount: x.Discount, DiscountName: x.DiscountName, DiscountOff: x.DiscountOff, DiscountUntil: timeOf(x.DiscountUntil), NextDiscount: x.NextDiscount, Next: x.Next})
 	}
 	for _, d := range r.Discounts {
 		items := d.Items
@@ -166,6 +167,30 @@ type Standing struct {
 	Trial   *Trial    `json:"trial,omitempty"`
 	// Goes is the day the tenant is deleted, since its trial ended unpaid
 	Goes *time.Time `json:"goes,omitempty"`
+	// Left are the applications held since it changed to a bundle without
+	// them, and Has what it subscribes to (forge 88k-4c)
+	Left     []string     `json:"left"`
+	Has      []Subscribed `json:"has"`
+	Currency string       `json:"currency"`
+}
+
+// Subscribed is a subscription as its tenant reads it.
+type Subscribed struct {
+	Subscription string  `json:"subscription"`
+	Name         string  `json:"name"`
+	Item         string  `json:"item"`
+	App          string  `json:"app"`
+	Bundle       bool    `json:"bundle"`
+	Amount       string  `json:"amount"`
+	Interval     string  `json:"interval"`
+	Quantity     int     `json:"quantity"`
+	Until        string  `json:"until"` // RFC 3339, "" when not known
+	Ends         bool    `json:"ends"`
+	Trial        bool    `json:"trial"`
+	Unpaid       bool    `json:"unpaid"`
+	Next         *Charge `json:"next,omitempty"` // what it changes to then
+	Change       bool    `json:"change"`         // it can be changed now
+	End          bool    `json:"end"`            // it can be ended, or kept, by itself
 }
 
 // Trial is a tenant's free trial (forge 88k-5b).
@@ -233,7 +258,11 @@ type StartNowResponse struct {
 
 // StandingFrom is a Standing response's body.
 func StandingFrom(r appcatalogservice.StandingResponse) Standing {
-	out := Standing{Stopped: []Stopped{}, MayPay: r.MayPay, Trial: trialFrom(r.Trial)}
+	out := Standing{Stopped: []Stopped{}, MayPay: r.MayPay, Trial: trialFrom(r.Trial), Left: append([]string{}, r.Left...), Has: []Subscribed{}, Currency: r.Currency}
+	for _, x := range r.Has {
+		out.Has = append(out.Has, Subscribed{Subscription: x.Subscription, Name: x.Name, Item: x.Item, App: x.App, Bundle: x.Bundle, Amount: x.Amount, Interval: x.Interval, Quantity: x.Quantity,
+			Until: timeOf(x.Until), Ends: x.Ends, Trial: x.Trial, Unpaid: x.Unpaid, Next: (*Charge)(x.Next), Change: x.Change, End: x.End})
+	}
 	for _, x := range r.Stopped {
 		out.Stopped = append(out.Stopped, Stopped{Subscription: x.Subscription, Paid: PaidFrom(x.Paid), Apps: x.Apps, Ended: x.Ended})
 	}

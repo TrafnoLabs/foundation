@@ -124,6 +124,35 @@ export interface SaleItem {
 // What is said of an item beside the application it pays for
 export type SaleTerms = Pick<SaleItem, 'seats' | 'extra' | 'members' | 'plan' | 'signUp' | 'trial' | 'preset'>
 
+// Who pays for the Personal plan in one personal tenant of the caller's
+// (forge 79b-3)
+export interface PersonalPlan {
+  tenantId: string
+  covered: boolean // somebody in it is paid for
+  by: '' | 'self' | 'other' | 'waits' | 'elsewhere' // who pays for the caller
+  subscription?: { until?: string; ends: boolean; unneeded: boolean; unpaid: boolean; people: number; rate: string; interval: string }
+  offers: boolean // the caller offers to pay for everybody
+  people: { userId: string; name: string; answer: '' | 'yes' | 'no'; billed: boolean }[] // the others, while they offer
+  payer?: { userId: string; name: string; pays: boolean; until?: string; ends: boolean } // somebody else offers
+  answer: '' | 'yes' | 'no' // the caller's to that
+  pays: number // how many the caller would pay for
+  finishing: boolean // paid for, and not all in place yet
+}
+
+export interface PersonalItem {
+  item: string
+  rate: string
+  interval: string
+}
+
+export interface PersonalPlans {
+  items: PersonalItem[] // empty when it is not sold
+  currency: string
+  tenants: PersonalPlan[]
+  new: boolean // the caller may pay for one still to be made
+  finishing: boolean // one paid for is being made
+}
+
 // What one more seat for a member costs a tenant (forge 79b-1)
 export interface SeatPrice {
   limited: boolean // false: it takes as many people as it likes
@@ -162,6 +191,7 @@ export interface AppSubscription {
   discountOff: number // percent
   discountUntil: string // '' with a discount: kept while subscribed
   nextDiscount: string // one that has not begun, given when it does
+  next: string // what it changes to when its period ends, by name
 }
 
 // The tenant's subscriptions that are not paid, and the applications they
@@ -171,6 +201,62 @@ export interface AppStanding {
   mayPay: boolean
   trial?: AppTrial // while it is trying Axiom (forge 88k-5b)
   goes?: string // the day the workspace is deleted, since its trial ended unpaid (forge 88k-4b)
+  left: string[] // applications only read and exported since it changed to a bundle without them (forge 88k-4c)
+  has: Subscribed[] // what it subscribes to, for who may pay
+  currency: string
+}
+
+export interface Charge {
+  name: string
+  amount: string
+  interval: string
+}
+
+// A subscription as its tenant reads it (forge 88k-4c)
+export interface Subscribed {
+  subscription: string
+  name: string
+  item: string
+  app: string
+  bundle: boolean // it opens applications, rather than being charged beside one that does
+  amount: string // each interval, its quantity and discount in it
+  interval: string
+  quantity: number
+  until: string // billed next, or over; '' when not known
+  ends: boolean
+  trial: boolean
+  unpaid: boolean
+  next?: Charge // what it changes to then
+  change: boolean // it can be changed now
+  end: boolean // it can be canceled, or kept, by itself
+}
+
+// Something a subscription can change to
+export interface AppBundle {
+  item: string
+  app: string
+  name: string
+  description: string
+  holds: string[]
+  amount: string
+  interval: string
+  now: boolean // it begins at once
+}
+
+// What changing to one of them does
+export interface BundleChange {
+  name: string
+  now: boolean
+  trial: boolean
+  today: string // charged now
+  currency: string
+  then: Charge // billed from at on
+  at: string
+  loses: string[] // applications only read and exported then
+  gains: string[]
+  discount: string // the discount that goes with it
+  card?: { brand: string; last4: string }
+  prorate: string // given back with changeBundle
 }
 
 export interface StoppedSubscription {
@@ -276,6 +362,20 @@ export const AppCatalog = {
     return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra, members, plan, signUp, trial, preset })).data
   },
 
+  async personalPlans(): Promise<ResponseStatus & PersonalPlans> {
+    return (await http.get<ResponseStatus & PersonalPlans>('/apps/catalog/personal')).data
+  },
+
+  // The page of Stripe's to pay on; tenant 0 is one still to be made
+  async payPersonal(tenantId: string, item: string): Promise<ResponseStatus & { url: string }> {
+    return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-personal', { tenantId, item })).data
+  },
+
+  // Who pays for whom: from is whose offer is answered
+  async setPersonalBill(tenantId: string, what: 'all' | 'mine' | 'yes' | 'no' | 'stop' | 'keep', from = '0'): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/personal-bill', { tenantId, do: what, from })).data
+  },
+
   async seatPrice(tenantId: string): Promise<ResponseStatus & SeatPrice> {
     return (await http.post<ResponseStatus & SeatPrice>('/apps/catalog/seat-price', { tenantId })).data
   },
@@ -319,6 +419,27 @@ export const AppCatalog = {
   // Ends the tenant's free trial and charges its first period at once
   async startNow(tenantId: string): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/apps/catalog/start-now', { tenantId })).data
+  },
+
+  // What one of the tenant's subscriptions can change to (forge 88k-4c)
+  async changes(tenantId: string, subscription: string): Promise<ResponseStatus & { currency: string; bundles: AppBundle[] }> {
+    return (await http.post<ResponseStatus & { currency: string; bundles: AppBundle[] }>('/apps/catalog/changes', { tenantId, subscription })).data
+  },
+
+  async previewChange(tenantId: string, subscription: string, item: string): Promise<ResponseStatus & BundleChange> {
+    return (await http.post<ResponseStatus & BundleChange>('/apps/catalog/preview-change', { tenantId, subscription, item })).data
+  },
+
+  // Changes it as it was previewed, charging the card at once for more than
+  // is paid; refused (409 offer_changed) when that costs something else now.
+  // Naming the item it has takes back a change that waits.
+  async changeBundle(tenantId: string, subscription: string, item: string, { today, prorate } = { today: '', prorate: '' }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/change-bundle', { tenantId, subscription, item, today, prorate })).data
+  },
+
+  // Has it end with what is paid, or with keep go on after all
+  async endSubscription(tenantId: string, subscription: string, keep: boolean, reason = '', text = ''): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/end-subscription', { tenantId, subscription, keep, reason, text })).data
   },
 
   // A page where the tenant's customer subscribes to another item, and what

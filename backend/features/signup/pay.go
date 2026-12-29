@@ -174,7 +174,8 @@ func payPage(v *visit) {
 
 func (v *visit) showPay(status int, s *identity.SignUp, o *order, problem string) {
 	page := view{Page: "pay", Title: "One more step", Trial: s.Trial, TrialDays: v.st.TrialDays, Email: s.Email, Work: s.Workspace, First: day(o.first), Back: Path,
-		Agree: v.terms(s, o), Charged: o.first.Format("2006-01-02"), Problem: problem, Total: v.total(o.items)}
+		Agree: v.terms(s, o), Charged: o.first.Format("2006-01-02"), Problem: problem, Total: v.total(o.items),
+		Terms: v.st.Terms, Privacy: v.st.Privacy}
 	for _, it := range o.items {
 		page.Lines = append(page.Lines, line{What: it.Name, Price: v.amount(it)})
 	}

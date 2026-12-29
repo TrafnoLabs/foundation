@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // onlyServer refuses everyone but the server itself.
@@ -79,19 +80,45 @@ func (s *service) apply(args appcatalogservice.SubscribedArgs) (done bool, err e
 			return false, err
 		}
 	} else {
-		res := gdb.Model(&catalog.Entitlement{}).Where("id = ? AND seq = ? AND tenant_id = ?", e.ID, was.Seq, was.TenantID).
-			Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "TrialOver", "Told", "Seq", "Quantity").Updates(&e)
-		if res.Error != nil || res.RowsAffected == 0 {
-			return false, res.Error
+		err := gdb.Transaction(func(tx *gorm.DB) error {
+			res := tx.Model(&catalog.Entitlement{}).Where("id = ? AND seq = ? AND tenant_id = ? AND next_item = ?", e.ID, was.Seq, was.TenantID, was.NextItem).
+				Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "TrialOver", "Told", "Seq", "Quantity", "NextItem").Updates(&e)
+			if done = res.RowsAffected > 0; res.Error != nil || !done {
+				return res.Error
+			}
+			return leave(tx, was, e)
+		})
+		if err != nil || !done {
+			return false, err
 		}
 	}
 	s.changed()
 	return true, nil
 }
 
+// leave keeps the application a tenant had by a subscription that is for
+// another now.
+func leave(tx *gorm.DB, was, e catalog.Entitlement) error {
+	if was.Item == e.Item || was.Item == "" || e.Item == "" || was.TenantID == 0 || was.OpenedAt == nil || was.StoppedAt != nil {
+		return nil
+	}
+	var rows []catalog.Sale
+	if err := tx.Where("seller_id = ? AND item IN ?", e.SellerID, []string{was.Item, e.Item}).Find(&rows).Error; err != nil {
+		return err
+	}
+	apps := map[string]string{}
+	for _, r := range rows {
+		apps[r.Item] = r.AppID
+	}
+	if left := apps[was.Item]; left != "" && left != apps[e.Item] {
+		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&catalog.Left{SellerID: e.SellerID, TenantID: was.TenantID, AppID: left, Subscription: e.Subscription, At: time.Now().UTC()}).Error
+	}
+	return nil
+}
+
 // fold sets on e what the event says.
 func fold(e *catalog.Entitlement, args appcatalogservice.SubscribedArgs) {
-	was := e.Status
+	was, had := e.Status, *e
 	e.Seq = args.Seq
 	text := func(field string, to *string) {
 		if raw, ok := args.Values[field]; ok {
@@ -128,6 +155,10 @@ func fold(e *catalog.Entitlement, args appcatalogservice.SubscribedArgs) {
 	}
 	if args.Deleted {
 		e.Status = "canceled"
+	}
+	// a change that waited was made, or will not be
+	if e.Item != had.Item || e.Ends || over(*e) || had.PaidUntil != nil && e.PaidUntil != nil && e.PaidUntil.After(*had.PaidUntil) {
+		e.NextItem = ""
 	}
 	// Stripe's own time of the change, so that one read late counts from
 	// when it happened

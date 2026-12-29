@@ -153,6 +153,9 @@ func (s *Sim) PayAs(key, id string, b Buyer) error {
 	trial := toInt(cs["_trial"])
 	start := now
 	end := start.AddDate(0, 1, 0)
+	if ls := cs["_lines"].([]map[string]any); len(ls) > 0 {
+		end = after(start, a.objects[text(ls[0]["price"])])
+	}
 	status := "active"
 	var trialEnd any
 	if trial > 0 {
@@ -296,6 +299,7 @@ func (s *Sim) renew(key, id string, paid bool) error {
 		s.event(a, "customer.subscription.deleted", public(sub))
 		return nil
 	}
+	s.turn(a, sub)
 	s.next(a, sub, paid)
 	s.event(a, "customer.subscription.updated", public(sub))
 	return nil
@@ -312,18 +316,7 @@ func (s *Sim) next(a *Account, sub map[string]any, paid bool) {
 		amount += toInt(pr["unit_amount"]) * toInt(it["quantity"])
 		cur = pr["currency"].(string)
 		start = time.Unix(toInt(it["current_period_end"]), 0).UTC()
-		rec := pr["recurring"].(map[string]any)
-		n := int(toInt(rec["interval_count"]))
-		switch rec["interval"] {
-		case "day":
-			end = start.AddDate(0, 0, n)
-		case "week":
-			end = start.AddDate(0, 0, 7*n)
-		case "year":
-			end = start.AddDate(n, 0, 0)
-		default:
-			end = start.AddDate(0, n, 0)
-		}
+		end = after(start, pr)
 		it["current_period_start"], it["current_period_end"] = start.Unix(), end.Unix()
 	}
 	// a discount is off the bills made before its months are over

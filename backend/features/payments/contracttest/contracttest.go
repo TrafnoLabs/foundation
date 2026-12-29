@@ -387,6 +387,7 @@ func Run(t *testing.T, c Caller, o Options) {
 		if again := call[payments.Subscription](t, c, "subscription.update", start); again.Status != "active" || again.CurrentPeriodEnd != began.CurrentPeriodEnd {
 			t.Fatalf("begun twice: %+v", again)
 		}
+		change(t, c, o, k, prod.ID, now.ID)
 		for _, x := range []string{also.ID, now.ID} {
 			call[payments.Subscription](t, c, "subscription.cancel", map[string]any{"key": k + "-cancel-" + x, "id": x})
 		}
@@ -510,4 +511,72 @@ func Run(t *testing.T, c Caller, o Options) {
 			t.Fatalf("an id that is not one: %v", err)
 		}
 	})
+}
+
+// change moves a paid subscription to other prices (forge 88k-4c): a dearer
+// one now, for the difference, and a cheaper one when the period ends.
+func change(t *testing.T, c Caller, o Options, k, product, id string) {
+	t.Helper()
+	price := func(name string, amount int, interval string) string {
+		return call[payments.Price](t, c, "price.create", map[string]any{"key": k + "-" + name, "product": product, "nickname": name, "unitAmount": amount, "currency": "usd", "recurring": map[string]any{"interval": interval}}).ID
+	}
+	big, year, small := price("Large", 6900, "month"), price("Large, yearly", 69000, "year"), price("Small", 1200, "month")
+	get := func() payments.Subscription {
+		return call[payments.Subscription](t, c, "subscription.get", map[string]any{"id": id})
+	}
+	was := get()
+	at := time.Now().UTC().Truncate(time.Second).Format(time.RFC3339)
+	seen := call[payments.Preview](t, c, "subscription.preview", map[string]any{"id": id, "price": big, "quantity": 1, "prorateAt": at})
+	// 69 for what is left of the month, less 58 for the same
+	if seen.Currency != "usd" || seen.AmountDue < 1000 || seen.AmountDue > 1100 || get().Items[0].Price != was.Items[0].Price {
+		t.Fatalf("a preview of a dearer price: %+v", seen)
+	}
+	up := map[string]any{"key": k + "-dearer", "id": id, "price": big, "quantity": 1, "prorateAt": at, "orNothing": true, "metadata": map[string]string{"item": "large"}}
+	if got := call[payments.Subscription](t, c, "subscription.update", up); got.Items[0].Price != big || got.CurrentPeriodEnd != was.CurrentPeriodEnd || got.Metadata["item"] != "large" || got.Invoice == was.Invoice {
+		t.Fatalf("a dearer price now: %+v", got)
+	}
+	bill := get().Invoice
+	if call[payments.Subscription](t, c, "subscription.update", up); get().Invoice != bill {
+		t.Fatal("charged twice for one change")
+	}
+	if seen = call[payments.Preview](t, c, "subscription.preview", map[string]any{"id": id, "price": year, "prorateAt": at}); seen.AmountDue < 69000-6900 || seen.AmountDue > 69000-6700 {
+		t.Fatalf("a preview of a year: %+v", seen)
+	}
+	// a smaller one waits, and can be taken back
+	plan := map[string]any{"key": k + "-smaller", "id": id, "price": small, "metadata": map[string]string{"item": "small"}}
+	if got := call[payments.Subscription](t, c, "subscription.plan", plan); got.Items[0].Price != big {
+		t.Fatalf("a planned price began at once: %+v", got)
+	}
+	call[payments.Subscription](t, c, "subscription.plan", plan)
+	for op, args := range map[string]map[string]any{
+		"subscription.preview": {"id": id, "price": year, "prorateAt": at},
+		"subscription.update":  {"key": k + "-more-of-it", "id": id, "quantity": 3},
+	} {
+		if _, err := c(op, args); Code(err) != connectors.CodeConflict {
+			t.Fatalf("%s while a change is planned: %v", op, err)
+		}
+	}
+	call[payments.Subscription](t, c, "subscription.plan", map[string]any{"key": k + "-back", "id": id})
+	call[payments.Subscription](t, c, "subscription.plan", map[string]any{"key": k + "-back", "id": id})
+	if o.Renew == nil {
+		return
+	}
+	if err := o.Renew(id); err != nil {
+		t.Fatal(err)
+	}
+	if got := get(); got.Items[0].Price != big {
+		t.Fatalf("a change taken back was made: %+v", got)
+	}
+	plan["key"] = k + "-smaller-2"
+	call[payments.Subscription](t, c, "subscription.plan", plan)
+	if err := o.Renew(id); err != nil {
+		t.Fatal(err)
+	}
+	if got := get(); got.Items[0].Price != small || got.Metadata["item"] != "small" || got.Status != "active" {
+		t.Fatalf("a planned price did not begin: %+v", got)
+	}
+	// it goes on as any other
+	if got := call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-end-small", "id": id, "cancelAtPeriodEnd": true}); !got.CancelAtPeriodEnd {
+		t.Fatalf("ended after a planned change: %+v", got)
+	}
 }

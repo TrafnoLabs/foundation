@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/decimal"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -70,10 +71,19 @@ func (s *service) sold(ctx context.Context) (main, extra []sold, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	// one a person pays for in a personal tenant is theirs: whether the
+	// tenant has the plan is Covered's to say (forge 79b-3)
+	theirs, err := s.personalTenants(ctx, subs)
+	if err != nil {
+		return nil, nil, err
+	}
 	now := s.now()
 	for _, e := range subs {
 		sale := sales[e.Item]
 		app := sale.AppID
+		if sale.Plan && e.UserID != 0 && theirs[e.TenantID] {
+			continue
+		}
 		if e.TenantID == 0 || app == "" && !sale.Members || e.OpenedAt == nil {
 			continue
 		}
@@ -86,6 +96,26 @@ func (s *service) sold(ctx context.Context) (main, extra []sold, err error) {
 		main = append(main, x)
 	}
 	return main, extra, nil
+}
+
+// personalTenants are those of people's own subscriptions that are personal
+// tenants.
+func (s *service) personalTenants(ctx context.Context, subs []catalog.Entitlement) (map[uint64]bool, error) {
+	out := map[uint64]bool{}
+	var in, ids []uint64
+	for _, e := range subs {
+		if e.UserID != 0 && e.TenantID != 0 {
+			in = append(in, e.TenantID)
+		}
+	}
+	if len(in) == 0 {
+		return out, nil
+	}
+	err := s.db.WithContext(ctx).Model(&identity.Tenant{}).Where("id IN ? AND kind = ?", in, identity.TenantPersonal).Pluck("id", &ids).Error
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, err
 }
 
 // Sales is who sells, what, and to whom.
@@ -154,6 +184,9 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 			x.Discount, x.DiscountName, x.DiscountOff, x.DiscountUntil = b.Discount, b.DiscountName, b.DiscountOff, b.DiscountUntil
 		}
 		x.NextDiscount = b.NextDiscount
+		if e.NextItem != "" {
+			x.Next = or(names[e.NextItem], e.NextItem)
+		}
 		x.Monthly = monthly(x)
 		out.Subscriptions = append(out.Subscriptions, x)
 	}

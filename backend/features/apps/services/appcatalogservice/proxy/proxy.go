@@ -95,6 +95,22 @@ func (p *Proxy) StopDiscount(args appcatalogservice.StopDiscountArgs) appcatalog
 	return services.Call[appcatalogservice.StopDiscountResponse](p.C, Service, "StopDiscount", args, services.Idempotent())
 }
 
+func (p *Proxy) PersonalPlans(args appcatalogservice.PersonalPlansArgs) appcatalogservice.PersonalPlansResponse {
+	return services.Call[appcatalogservice.PersonalPlansResponse](p.C, Service, "PersonalPlans", args)
+}
+
+func (p *Proxy) PayPersonal(args appcatalogservice.PayPersonalArgs) appcatalogservice.PayPersonalResponse {
+	return services.Call[appcatalogservice.PayPersonalResponse](p.C, Service, "PayPersonal", args)
+}
+
+func (p *Proxy) SetPersonalBill(args appcatalogservice.SetPersonalBillArgs) appcatalogservice.SetPersonalBillResponse {
+	return services.Call[appcatalogservice.SetPersonalBillResponse](p.C, Service, "SetPersonalBill", args)
+}
+
+func (p *Proxy) KeepPersonal(args appcatalogservice.KeepPersonalArgs) appcatalogservice.KeepPersonalResponse {
+	return services.Call[appcatalogservice.KeepPersonalResponse](p.C, Service, "KeepPersonal", args, services.Idempotent())
+}
+
 func (p *Proxy) SetSeller(args appcatalogservice.SetSellerArgs) appcatalogservice.SetSellerResponse {
 	return services.Call[appcatalogservice.SetSellerResponse](p.C, Service, "SetSeller", args)
 }
@@ -165,4 +181,20 @@ func (p *Proxy) Again(args appcatalogservice.AgainArgs) appcatalogservice.AgainR
 
 func (p *Proxy) StartAgain(args appcatalogservice.StartAgainArgs) appcatalogservice.StartAgainResponse {
 	return services.Call[appcatalogservice.StartAgainResponse](p.C, Service, "StartAgain", args)
+}
+
+func (p *Proxy) Changes(args appcatalogservice.ChangesArgs) appcatalogservice.ChangesResponse {
+	return services.Call[appcatalogservice.ChangesResponse](p.C, Service, "Changes", args)
+}
+
+func (p *Proxy) PreviewChange(args appcatalogservice.PreviewChangeArgs) appcatalogservice.PreviewChangeResponse {
+	return services.Call[appcatalogservice.PreviewChangeResponse](p.C, Service, "PreviewChange", args)
+}
+
+func (p *Proxy) ChangeBundle(args appcatalogservice.ChangeBundleArgs) appcatalogservice.ChangeBundleResponse {
+	return services.Call[appcatalogservice.ChangeBundleResponse](p.C, Service, "ChangeBundle", args)
+}
+
+func (p *Proxy) EndSubscription(args appcatalogservice.EndSubscriptionArgs) appcatalogservice.EndSubscriptionResponse {
+	return services.Call[appcatalogservice.EndSubscriptionResponse](p.C, Service, "EndSubscription", args)
 }

@@ -47,18 +47,7 @@ func (e *Env) signUpShop() signup.Shop {
 		Customer: func(ctx context.Context, c signup.Customer) (signup.Account, error) {
 			return e.signUpAccount(ctx, map[string]any{"id": c.ID, "name": c.Name, "person": c.Person, "email": c.Email, "items": c.Items})
 		},
-		Stripe: func(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error) {
-			dp := e.Connectors().Dispatcher
-			if dp == nil {
-				return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
-			}
-			raw, err := json.Marshal(args)
-			if err != nil {
-				return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
-			}
-			as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
-			return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
-		},
+		Stripe: e.sellerStripe,
 		Reserve: func(a appcatalogservice.ReserveArgs) appcatalogservice.ReserveResponse {
 			return AppCatalog().Reserve(a)
 		},
@@ -117,6 +106,21 @@ func (e *Env) signUpShop() signup.Shop {
 	}
 }
 
+// sellerStripe calls an operation of payments.stripe@1 as the seller's
+// Billing.
+func (e *Env) sellerStripe(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error) {
+	dp := e.Connectors().Dispatcher
+	if dp == nil {
+		return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
+	}
+	raw, err := json.Marshal(args)
+	if err != nil {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
+	}
+	as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
+	return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
+}
+
 // ofTenant are the server's own args in a tenant.
 func ofTenant(ctx context.Context, tenant uint64) foundation.ServiceArgs {
 	return foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}
@@ -157,6 +161,15 @@ func (e *Env) pricesOf(ctx context.Context, items []appcatalogservice.SaleItem) 
 		}
 	}
 	return a.Shop.Connection, out, nil
+}
+
+// sellersStripe is the connection of whoever sells an item.
+func (e *Env) sellersStripe(ctx context.Context, item string) (string, error) {
+	a, err := e.signUpAccount(ctx, map[string]any{"items": []string{item}})
+	if err != nil {
+		return "", err
+	}
+	return a.Shop.Connection, nil
 }
 
 func (e *Env) signUpReady(ctx context.Context, items []string) error {
