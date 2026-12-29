@@ -997,3 +997,14 @@ A session goes on while its tab is behind another, so logic that marks something
 - ***On seen*** (`ui.onSeen`) runs in every mounted instance's logic when the page is looked at again.
 
 `TestPageSeen` in `ui/prefabs`.
+
+## Built in forge 099-123: Go on
+
+A page's handler has 3 seconds, so work on a few thousand rows could not be done from a page that shows how far it is. ***Go on*** (`ui.goOn`, config `handler`, pin `payload`, in `ui.handler` graphs of a prefab) runs one of the instance's own handlers once this one is done, by itself.
+
+- Each step is a run of its own with its own time; what it changed is drawn before the next one begins, and what the person clicks meanwhile, such as *Stop*, runs in between. So a step reads the page's state again rather than carrying it in `payload`.
+- All steps belong to the request of the event that began them.
+- It ends when the graph does not go on, when a step fails, when the instance or the page is closed, or after 2000 steps in a row (`ui/Later.go`). **Work that must be finished whatever happens to the page is a job.**
+- On a design canvas or in a preview nothing goes on. `forge.test` does one step and gives the next in `goesOn`.
+
+Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.

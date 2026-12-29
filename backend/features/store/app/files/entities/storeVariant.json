@@ -2,7 +2,7 @@
   "id": "storeVariant",
   "owner": "app:store",
   "name": "Variant",
-  "description": "What is really sold (forge 74a-1): one combination of a product's options, with its price, stock and weight. A product with nothing to choose has one, which buyers never see named. One taken away stays, no longer active, for the orders that name it.",
+  "description": "What is really sold: one combination of a product's options, with its price, stock and weight. A product with nothing to choose has one, which buyers never see named. One taken away stays, no longer active, for the orders that name it.",
   "fields": [
     {
       "id": "product",

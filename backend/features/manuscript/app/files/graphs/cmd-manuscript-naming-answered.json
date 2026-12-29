@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-naming-answered",
   "name": "manuscript.naming.answered",
-  "description": "Keeps the names an AI gave for an entry, or what the web has under a name (forge 81b-4); only its own jobs send it. Refused once something else was asked.",
+  "description": "Keeps the names an AI gave for an entry, or what the web has under a name; only its own jobs send it. Refused once something else was asked.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

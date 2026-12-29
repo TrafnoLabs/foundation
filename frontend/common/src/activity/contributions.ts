@@ -1,4 +1,4 @@
-import HistoryIcon from '@mui/icons-material/History'
+import TouchAppIcon from '@mui/icons-material/TouchAppOutlined'
 import { chatCommands, chatContextSettings } from '../editors/chat/points.ts'
 import { log } from '../logging/index.ts'
 import { activityUsage, runActivityCommand } from './command.ts'
@@ -12,7 +12,7 @@ extensions.contribute(chatContextSettings, {
   source: 'activity',
   order: 210,
   title: 'Recent activity',
-  icon: HistoryIcon,
+  icon: TouchAppIcon,
   Control: ActivityControl,
 })
 

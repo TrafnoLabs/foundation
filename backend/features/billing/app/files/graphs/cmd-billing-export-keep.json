@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-export-keep",
   "name": "billing.export.keep",
-  "description": "Keeps the files made for an accountant, or why they could not be made (forge 55l-2). The app's own.",
+  "description": "Keeps the files made for an accountant, or why they could not be made. The app's own.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-join-record",
   "name": "gtm.join.record",
-  "description": "Records a join to a Nexus space that came from a landing page or ticked consent topics (forge 68u-1), as a gtmJoin at the target id, the space membership's (\u003cspace\u003e-\u003cuser\u003e), so the same person joining the same space again records nothing more. Sent only by the app, once the join page has made the join: the person's email (proved with an emailed code) and name, their user id, the space and its name, the invite, the landing page visitor and page the join link carried, the join's status, the invite's consent topics and those ticked. The app's onJoin trigger then makes or matches the CRM contact, keeps a join touch and records the consents.",
+  "description": "Records a join to a Nexus space that came from a landing page or ticked consent topics, as a gtmJoin at the target id, the space membership's (\u003cspace\u003e-\u003cuser\u003e), so the same person joining the same space again records nothing more. Sent only by the app, once the join page has made the join: the person's email (proved with an emailed code) and name, their user id, the space and its name, the invite, the landing page visitor and page the join link carried, the join's status, the invite's consent topics and those ticked. The app's onJoin trigger then makes or matches the CRM contact, keeps a join touch and records the consents.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

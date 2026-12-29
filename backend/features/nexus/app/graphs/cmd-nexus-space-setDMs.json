@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-setDMs",
   "name": "nexus.space.setDMs",
-  "description": "Sets who may start direct messages through the target space (forge 68k-1): args.dms everyone (members and guests, the default), members (guests only answer) or off. Only the space's owner and moderators (whose role holds space.manageDirectMessages), or a tenant administrator, set it.",
+  "description": "Sets who may start direct messages through the target space: args.dms everyone (members and guests, the default), members (guests only answer) or off. Only the space's owner and moderators (whose role holds space.manageDirectMessages), or a tenant administrator, set it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.setDMs",
     "title": "Set a space's direct messages",
-    "description": "Sets who may start direct messages through the target space (forge 68k-1): args.dms everyone (members and guests, the default), members (guests only answer) or off. Only the space's owner and moderators (whose role holds space.manageDirectMessages), or a tenant administrator, set it.",
+    "description": "Sets who may start direct messages through the target space: args.dms everyone (members and guests, the default), members (guests only answer) or off. Only the space's owner and moderators (whose role holds space.manageDirectMessages), or a tenant administrator, set it.",
     "args": {
       "type": "object",
       "properties": {

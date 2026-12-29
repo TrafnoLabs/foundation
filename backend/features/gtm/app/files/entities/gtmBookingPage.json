@@ -2,7 +2,7 @@
   "id": "gtmBookingPage",
   "name": "Booking page",
   "owner": "app:gtm",
-  "description": "A public page where visitors book a meeting with one of its reps (forge 62g-1): the free times come from the reps' calendars and working hours, round-robin among them; a booking makes or matches the CRM contact, a deal when asked, the event on the rep's calendar with the meeting link, and a confirmation email with an invitation.",
+  "description": "A public page where visitors book a meeting with one of its reps: the free times come from the reps' calendars and working hours, round-robin among them; a booking makes or matches the CRM contact, a deal when asked, the event on the rep's calendar with the meeting link, and a confirmation email with an invitation.",
   "titleField": "name",
   "fields": [
     {
@@ -114,13 +114,13 @@
       "id": "previewAsk",
       "name": "Preview asked",
       "type": "dateTime",
-      "description": "When someone last asked for the preview of the next free times (Refresh on the page tab, forge 62g-3)"
+      "description": "When someone last asked for the preview of the next free times (Refresh on the page tab)"
     },
     {
       "id": "preview",
       "name": "Preview",
       "type": "json",
-      "description": "The next free times as the public page offers them, written by the app (forge 62g-3): {at, slots: [{start, person}], problem}"
+      "description": "The next free times as the public page offers them, written by the app: {at, slots: [{start, person}], problem}"
     },
     {
       "id": "status",

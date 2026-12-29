@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-readImport",
   "name": "Read a file being brought in",
-  "description": "Some paragraphs of a file of one of the caller's imports, numbered (forge 81a-5), for whoever lays it out to see where a chapter begins or which draft is the later.",
+  "description": "Some paragraphs of a file of one of the caller's imports, numbered, for whoever lays it out to see where a chapter begins or which draft is the later.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-reject",
   "name": "timetrack.reject",
-  "description": "Sends a timesheet back to its person (forge 47c-2), its target \u003cuser id\u003e_\u003cMonday\u003e: only a Time manager; a submitted or approved week becomes open again with the note saying why, and its entries (through the onWeekChanged trigger) can be changed and submitted again.",
+  "description": "Sends a timesheet back to its person, its target \u003cuser id\u003e_\u003cMonday\u003e: only a Time manager; a submitted or approved week becomes open again with the note saying why, and its entries (through the onWeekChanged trigger) can be changed and submitted again.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

@@ -2,7 +2,7 @@
   "id": "msNaming",
   "owner": "app:manuscript",
   "name": "Names asked for",
-  "description": "Names an AI gave for one entry of a story bible, and what the web has under a name (forge 81b-4), for the author to choose from. Its id is <project>_<entry>. The names made without a model are not kept: the story.names query makes them.",
+  "description": "Names an AI gave for one entry of a story bible, and what the web has under a name, for the author to choose from. Its id is <project>_<entry>. The names made without a model are not kept: the story.names query makes them.",
   "fields": [
     {
       "id": "project",

@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-boardRead",
   "name": "Read a board",
-  "description": "Reads a board the assignment the agent's run is confined to is on (forge 49e-1), now: board (its tree's own when left out). Gives {id, title, role, version, changed (the draft differs from it), text (the draft), versions: [{number, summary, changes}]}, the last five newest first.",
+  "description": "Reads a board the assignment the agent's run is confined to is on, now: board (its tree's own when left out). Gives {id, title, role, version, changed (the draft differs from it), text (the draft), versions: [{number, summary, changes}]}, the last five newest first.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

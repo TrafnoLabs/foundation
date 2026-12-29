@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-landingStats",
   "name": "landingStats",
-  "description": "Each landing page's visits this month (forge 62f-3), as the viewer: page views (touches of the page) and form sign-ups (form touches whose page was the page's published address) since the first of the month (UTC), and the tracked visits of all sites. Run again as touches arrive. Gives pages [{id, views, signups}], since, views (all sites), signups (all forms).",
+  "description": "Each landing page's visits this month, as the viewer: page views (touches of the page) and form sign-ups (form touches whose page was the page's published address) since the first of the month (UTC), and the tracked visits of all sites. Run again as touches arrive. Gives pages [{id, views, signups}], since, views (all sites), signups (all forms).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

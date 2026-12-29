@@ -1,7 +1,7 @@
 {
   "id": "docs-onKeeperAsked",
   "name": "A page keeper was asked to run",
-  "description": "When docs.keeper.run stamps a keeper's runAsked (forge 62m-2b), enqueues docs-keeperRun for it now, as the app, with the job id keeper-\u003cpage\u003e-ask-\u003cstamp\u003e, so one ask runs it once.",
+  "description": "When docs.keeper.run stamps a keeper's runAsked, enqueues docs-keeperRun for it now, as the app, with the job id keeper-\u003cpage\u003e-ask-\u003cstamp\u003e, so one ask runs it once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:docs",

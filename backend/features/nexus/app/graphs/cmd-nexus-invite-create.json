@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-invite-create",
   "name": "nexus.invite.create",
-  "description": "Invites people into the target space (forge 68c-1): args.kind personal (args.email, one address, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud); args.role viewer or writer (writer when left out), or moderator on a personal invite from the space's owner; args.days until it expires (30), args.maxUses (100 for an open invite), args.domains (only addresses at these domains join) and args.approval (a moderator approves each joiner); a quiet personal invite (args.quiet, forge 66g-1) is made with status ready and mailed by nobody, for an inviter who sends the link from their own mailbox (Join link address); args.topics names consent topics the join page asks about (forge 68u-1). Only the space's owner and moderators (whose role holds space.invite) invite. An invite to a member of the tenant adds them at once, with no link mailed.",
+  "description": "Invites people into the target space: args.kind personal (args.email, one address, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud); args.role viewer or writer (writer when left out), or moderator on a personal invite from the space's owner; args.days until it expires (30), args.maxUses (100 for an open invite), args.domains (only addresses at these domains join) and args.approval (a moderator approves each joiner); a quiet personal invite (args.quiet) is made with status ready and mailed by nobody, for an inviter who sends the link from their own mailbox (Join link address); args.topics names consent topics the join page asks about. Only the space's owner and moderators (whose role holds space.invite) invite. An invite to a member of the tenant adds them at once, with no link mailed.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "invite.create",
     "title": "Invite people into a space",
-    "description": "Invites people into the target space (forge 68c-1): args.kind personal (args.email, one address, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud); args.role viewer or writer (writer when left out), or moderator on a personal invite from the space's owner; args.days until it expires (30), args.maxUses (100 for an open invite), args.domains (only addresses at these domains join) and args.approval (a moderator approves each joiner); a quiet personal invite (args.quiet, forge 66g-1) is made with status ready and mailed by nobody, for an inviter who sends the link from their own mailbox (Join link address); args.topics names consent topics the join page asks about (forge 68u-1). Only the space's owner and moderators (whose role holds space.invite) invite. An invite to a member of the tenant adds them at once, with no link mailed.",
+    "description": "Invites people into the target space: args.kind personal (args.email, one address, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud); args.role viewer or writer (writer when left out), or moderator on a personal invite from the space's owner; args.days until it expires (30), args.maxUses (100 for an open invite), args.domains (only addresses at these domains join) and args.approval (a moderator approves each joiner); a quiet personal invite (args.quiet) is made with status ready and mailed by nobody, for an inviter who sends the link from their own mailbox (Join link address); args.topics names consent topics the join page asks about. Only the space's owner and moderators (whose role holds space.invite) invite. An invite to a member of the tenant adds them at once, with no link mailed.",
     "args": {
       "type": "object",
       "properties": {
@@ -41,14 +41,14 @@
         },
         "topics": {
           "type": "array",
-          "description": "Forge 68u-1: the Go to market app's consent topics (gtmTopic ids) the join page asks about, unticked, at most 10; ticked ones become the joiner's consents",
+          "description": "The Go to market app's consent topics (gtmTopic ids) the join page asks about, unticked, at most 10; ticked ones become the joiner's consents",
           "items": {
             "type": "string"
           }
         },
         "quiet": {
           "type": "boolean",
-          "description": "Forge 66g-1: a personal invite nobody mails (status ready): the inviter sends its link themselves, read from the invite with Join link address"
+          "description": "A personal invite nobody mails (status ready): the inviter sends its link themselves, read from the invite with Join link address"
         },
         "approval": {
           "type": "boolean",
@@ -56,14 +56,14 @@
         },
         "badges": {
           "type": "array",
-          "description": "Badges of the space or its community the joiner gets (forge 68j-2), at most 10",
+          "description": "Badges of the space or its community the joiner gets, at most 10",
           "items": {
             "type": "string"
           }
         },
         "spaces": {
           "type": "array",
-          "description": "More spaces of the space's community to place the joiner in (forge 68j-1), each {space, role} with role viewer or writer, at most 10; the inviter moderates each",
+          "description": "More spaces of the space's community to place the joiner in, each {space, role} with role viewer or writer, at most 10; the inviter moderates each",
           "items": {
             "type": "object",
             "properties": {
@@ -163,7 +163,7 @@
     {
       "id": "comm",
       "type": "records.get",
-      "title": "The space's community (forge 68j-1)",
+      "title": "The space's community",
       "position": {
         "x": 1020,
         "y": 0
@@ -187,7 +187,7 @@
     {
       "id": "bds",
       "type": "records.query",
-      "title": "The badges named (forge 68j-2)",
+      "title": "The badges named",
       "position": {
         "x": 680,
         "y": 600

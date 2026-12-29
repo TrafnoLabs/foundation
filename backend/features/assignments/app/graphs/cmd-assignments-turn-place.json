@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-place",
   "name": "assignments.turn.place",
-  "description": "Hands turn job job of the target placed assignment (forge 49i-1) to its own queue, which only its worker takes: enqueues \u003cjob\u003e-p there as its agent, keyed asg-\u003cid\u003e, with the same turn and ended, once. Sent by the turn job as its agent when it runs on another queue; refused unless the sender is its agent and the assignment has a queue.",
+  "description": "Hands turn job job of the target placed assignment to its own queue, which only its worker takes: enqueues \u003cjob\u003e-p there as its agent, keyed asg-\u003cid\u003e, with the same turn and ended, once. Sent by the turn job as its agent when it runs on another queue; refused unless the sender is its agent and the assignment has a queue.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.place",
     "title": "Hand a turn to its worker",
-    "description": "Hands turn job job of the target placed assignment (forge 49i-1) to its own queue, which only its worker takes: enqueues \u003cjob\u003e-p there as its agent, keyed asg-\u003cid\u003e, with the same turn and ended, once. Sent by the turn job as its agent when it runs on another queue; refused unless the sender is its agent and the assignment has a queue.",
+    "description": "Hands turn job job of the target placed assignment to its own queue, which only its worker takes: enqueues \u003cjob\u003e-p there as its agent, keyed asg-\u003cid\u003e, with the same turn and ended, once. Sent by the turn job as its agent when it runs on another queue; refused unless the sender is its agent and the assignment has a queue.",
     "args": {
       "type": "object",
       "properties": {

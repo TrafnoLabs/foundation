@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreEvent",
   "name": "Keep a contact's score",
-  "description": "When a scoring rule gives a contact points (a score event, forge 62b-4), sets the contact's marketing profile, as the app: its score the sum of all its score events, its last touch what happened and when, and its first touch too when it had none. A contact without a profile is left alone.",
+  "description": "When a scoring rule gives a contact points (a score event), sets the contact's marketing profile, as the app: its score the sum of all its score events, its last touch what happened and when, and its first touch too when it had none. A contact without a profile is left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

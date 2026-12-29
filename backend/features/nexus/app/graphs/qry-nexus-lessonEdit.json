@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-lessonEdit",
   "name": "lessonEdit",
-  "description": "Whether the caller may write a lesson's article and what its working copy holds (forge 170j-7), params {lesson}: {found, lead (the caller may edit it: its author, the channel's owner, its space's moderators or a tenant administrator), draft (the lesson is unpublished), changes (its working copy differs from the published article), by and at (who last saved the working copy, and when)}, kept current. A reader gets {found, lead: false}.",
+  "description": "Whether the caller may write a lesson's article and what its working copy holds, params {lesson}: {found, lead (the caller may edit it: its author, the channel's owner, its space's moderators or a tenant administrator), draft (the lesson is unpublished), changes (its working copy differs from the published article), by and at (who last saved the working copy, and when)}, kept current. A reader gets {found, lead: false}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "lessonEdit",
     "title": "Editing a lesson",
-    "description": "Whether the caller may write a lesson's article and what its working copy holds (forge 170j-7), params {lesson}: {found, lead (the caller may edit it: its author, the channel's owner, its space's moderators or a tenant administrator), draft (the lesson is unpublished), changes (its working copy differs from the published article), by and at (who last saved the working copy, and when)}, kept current. A reader gets {found, lead: false}.",
+    "description": "Whether the caller may write a lesson's article and what its working copy holds, params {lesson}: {found, lead (the caller may edit it: its author, the channel's owner, its space's moderators or a tenant administrator), draft (the lesson is unpublished), changes (its working copy differs from the published article), by and at (who last saved the working copy, and when)}, kept current. A reader gets {found, lead: false}.",
     "params": {
       "type": "object",
       "properties": {

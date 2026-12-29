@@ -2,7 +2,7 @@
   "id": "gtmLandingSlug",
   "name": "Landing page address",
   "owner": "app:gtm",
-  "description": "A published landing page's address (forge 62f-1), id the slug: made in the same commit as publishing, so two pages cannot both take one address; removed when the page is unpublished or published under another address.",
+  "description": "A published landing page's address, id the slug: made in the same commit as publishing, so two pages cannot both take one address; removed when the page is unpublished or published under another address.",
   "titleField": "page",
   "fields": [
     {

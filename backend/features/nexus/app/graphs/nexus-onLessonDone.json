@@ -1,7 +1,7 @@
 {
   "id": "nexus-onLessonDone",
   "name": "Count a lesson's readers who finished it",
-  "description": "Keeps a lesson's doneCount, how many readers marked it done (forge 170j-2), as the app, whenever a reader's mark is made or taken back; never who.",
+  "description": "Keeps a lesson's doneCount, how many readers marked it done, as the app, whenever a reader's mark is made or taken back; never who.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

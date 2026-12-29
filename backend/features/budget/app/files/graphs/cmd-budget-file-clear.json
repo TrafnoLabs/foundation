@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-file-clear",
   "name": "budget.file.clear",
-  "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it (forge 83b-4). The app sends it, and then erases what was removed from the history.",
+  "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it. The app sends it, and then erases what was removed from the history.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

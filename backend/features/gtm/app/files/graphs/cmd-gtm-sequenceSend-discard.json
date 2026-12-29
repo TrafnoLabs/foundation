@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-sequenceSend-discard",
   "name": "gtm.sequenceSend.discard",
-  "description": "Discards a sequence email held for review (forge 62e-4): it is skipped with the reviewer's reason, and the sequence goes on to its next step. Refused unless it is held.",
+  "description": "Discards a sequence email held for review: it is skipped with the reviewer's reason, and the sequence goes on to its next step. Refused unless it is held.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

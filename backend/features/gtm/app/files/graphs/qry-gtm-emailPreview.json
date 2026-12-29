@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-emailPreview",
   "name": "emailPreview",
-  "description": "An email send's design drawn as it would go (forge 62d-2): Render email HTML of its blocks, theme, preheader and subject, run again whenever the send changes, as the viewer; a send without a design gives its own html and text. Merge fields stay as {{field}}, but for the postal address, filled from the app's setting when set (forge 62d-4). Gives html, text, links, problems (path and message of what the design leaves out), designed. params {send}.",
+  "description": "An email send's design drawn as it would go: Render email HTML of its blocks, theme, preheader and subject, run again whenever the send changes, as the viewer; a send without a design gives its own html and text. Merge fields stay as {{field}}, but for the postal address, filled from the app's setting when set. Gives html, text, links, problems (path and message of what the design leaves out), designed. params {send}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-checkout-opened",
   "name": "store.checkout.opened",
-  "description": "Keeps the Stripe page an order is paid on (forge 74b-1).",
+  "description": "Keeps the Stripe page an order is paid on.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

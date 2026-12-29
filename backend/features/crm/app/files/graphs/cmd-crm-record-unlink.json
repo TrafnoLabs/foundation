@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-record-unlink",
   "name": "crm.record.unlink",
-  "description": "Lets go of a company, contact or deal that was deleted (forge 099-085), sent by the app's own triggers: contacts, deals, activities and prospects stop naming it; a contact's places in groups, a company's news, and activities that were about nothing else go with it. At most 150 of each at once, so a trigger sends it again for the rest.",
+  "description": "Lets go of a company, contact or deal that was deleted, sent by the app's own triggers: contacts, deals, activities and prospects stop naming it; a contact's places in groups, a company's news, and activities that were about nothing else go with it. At most 150 of each at once, so a trigger sends it again for the rest.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

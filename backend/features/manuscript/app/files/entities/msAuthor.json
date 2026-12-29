@@ -2,7 +2,7 @@
   "id": "msAuthor",
   "owner": "app:manuscript",
   "name": "Author",
-  "description": "How to reach an author, as the title page of a manuscript for an agent or editor has it (forge 81d-1). Its id is the user's, and only they read it: an administrator does not.",
+  "description": "How to reach an author, as the title page of a manuscript for an agent or editor has it. Its id is the user's, and only they read it: an administrator does not.",
   "fields": [
     {
       "id": "name",

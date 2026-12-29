@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-bookLines",
   "name": "bookLines",
-  "description": "The records behind one figure of what the business made (forge 55l-2), live, read as the viewer: the ledger's lines of an account over a range of days and, by cash, the part of each payment that counts there. Something taken back shows both its entries.",
+  "description": "The records behind one figure of what the business made, live, read as the viewer: the ledger's lines of an account over a range of days and, by cash, the part of each payment that counts there. Something taken back shows both its entries.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

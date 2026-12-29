@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-newSequence",
   "name": "Make a sequence",
-  "description": "Makes a sales sequence (forge 62e-1), as the caller (who needs Marketer and Workflow builder): a draft workflow with the trigger trigger.sequence listening to it and a sample contact, so its steps' settings offer the contact's fields at once, the Marketer role for its steps (granted when a Marketer publishes it, so its email steps may queue sends), and the gtmSequence record of the same id. Gives the sequence's id, or why it could not; its steps are added in the workflow (or by the SDR agent) and it runs once published and on.",
+  "description": "Makes a sales sequence, as the caller (who needs Marketer and Workflow builder): a draft workflow with the trigger trigger.sequence listening to it and a sample contact, so its steps' settings offer the contact's fields at once, the Marketer role for its steps (granted when a Marketer publishes it, so its email steps may queue sends), and the gtmSequence record of the same id. Gives the sequence's id, or why it could not; its steps are added in the workflow (or by the SDR agent) and it runs once published and on.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

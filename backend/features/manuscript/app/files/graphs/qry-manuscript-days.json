@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-days",
   "name": "days",
-  "description": "How many words the caller added each day (forge 81a-1), newest first: only ever their own.",
+  "description": "How many words the caller added each day, newest first: only ever their own.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

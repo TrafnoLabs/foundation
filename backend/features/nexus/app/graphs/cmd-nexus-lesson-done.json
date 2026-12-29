@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-done",
   "name": "nexus.lesson.done",
-  "description": "Marks the target lesson done for the caller (args.done true, the default) or not done (false) (forge 170j-2): the caller's own nexusLessonDone record, which nobody else sees; guests too. Readers of a published lesson only.",
+  "description": "Marks the target lesson done for the caller (args.done true, the default) or not done (false): the caller's own nexusLessonDone record, which nobody else sees; guests too. Readers of a published lesson only.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.done",
     "title": "Mark a lesson done",
-    "description": "Marks the target lesson done for the caller (args.done true, the default) or not done (false) (forge 170j-2): the caller's own nexusLessonDone record, which nobody else sees; guests too. Readers of a published lesson only.",
+    "description": "Marks the target lesson done for the caller (args.done true, the default) or not done (false): the caller's own nexusLessonDone record, which nobody else sees; guests too. Readers of a published lesson only.",
     "args": {
       "type": "object",
       "properties": {

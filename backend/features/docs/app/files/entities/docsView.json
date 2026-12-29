@@ -2,7 +2,7 @@
   "id": "docsView",
   "name": "Database view",
   "owner": "app:docs",
-  "description": "A view of a database (forge 35c-3): how its rows are shown (type), which (filter), in what order (sort), grouped how (group: a board's column property, a list's groups) and which properties show (visible), in the database's order of views (rank). Change views only through docs.view.*.",
+  "description": "A view of a database: how its rows are shown (type), which (filter), in what order (sort), grouped how (group: a board's column property, a list's groups) and which properties show (visible), in the database's order of views (rank). Change views only through docs.view.*.",
   "titleField": "name",
   "fields": [
     {

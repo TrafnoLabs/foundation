@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-share",
   "name": "ideas.catalog.share",
-  "description": "Shares one of the sender's catalogs, or stops sharing it (forge 73a-1): with named people, and with every member of the tenant, to read what is on it, or also to put ideas of their own on it and arrange it. What is on it is shared with it, and an idea taken off is no longer. Only its owner may.",
+  "description": "Shares one of the sender's catalogs, or stops sharing it: with named people, and with every member of the tenant, to read what is on it, or also to put ideas of their own on it and arrange it. What is on it is shared with it, and an idea taken off is no longer. Only its owner may.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

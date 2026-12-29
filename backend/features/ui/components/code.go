@@ -5,7 +5,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "doc.code", title: "Code editor", category: "Input",
 		tags: []string{"code", "monaco", "script", "bash", "shell", "editor", "collaborative", "diff", "markers"},
-		description: "A record's text or markdown field as code in Monaco, edited together (forge 23e-4b): given entity, id and field it joins the field's collaboration room as doc.markdown does, everyone's cursors in their colour, the room's writer saving the field (record.update, as the writer) a second after typing pauses, with undo by Ctrl+Z. " +
+		description: "A record's text or markdown field as code in Monaco, edited together: given entity, id and field it joins the field's collaboration room as doc.markdown does, everyone's cursors in their colour, the room's writer saving the field (record.update, as the writer) a second after typing pauses, with undo by Ctrl+Z. " +
 			"language is Monaco's (shell when left out: bash scripts; also json, yaml, markdown, go, typescript …). markers are findings drawn under the text and in the margin, such as a linter's: [{line, column, endLine, endColumn, severity, message, code}], lines and columns from 1, severity error, warning, info or hint. " +
 			"Given diffWith, it shows a read-only side-by-side diff of diffWith (left, such as the release's built-in text) against the field's text (right) in place of the editor. " +
 			"replace {text, n} replaces the whole text in the room, once each time n changes, such as a Reset to built-in: bind it to the view state a handler sets, so only the window that asked replaces it (a replace sent to every window would apply once per window).",

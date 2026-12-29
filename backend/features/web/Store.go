@@ -65,7 +65,7 @@ func (s *kvStore) bucket(ctx context.Context, tenant uint64) (jetstream.KeyValue
 	kv, err := js.KeyValue(ctx, name)
 	if err != nil {
 		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, History: 1, TTL: CacheTTL, MaxValueSize: 4 << 20,
-			Description: "Web pages and robots.txt fetched for research, and each host's next request time (forge 63l)"}))
+			Description: "Web pages and robots.txt fetched for research, and each host's next request time"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			kv, err = js.KeyValue(ctx, name)
 		}

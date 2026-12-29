@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-report",
   "name": "nexus.message.report",
-  "description": "Reports the target forum post (a topic or a reply) to the forum's moderators with a reason (args.reason), forge 26k-3c-2: a nexusReport seen by the reporter and the moderators of the time (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own), who are told of it. One open report per person and post; only a member of the channel reports, and not their own post. Since forge 68k-1 a message in a direct conversation started in a space (dmSpace) may be reported too, to that space's owner and moderators; a report keeps its space.",
+  "description": "Reports the target forum post (a topic or a reply) to the forum's moderators with a reason (args.reason): a nexusReport seen by the reporter and the moderators of the time (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own), who are told of it. One open report per person and post; only a member of the channel reports, and not their own post. A message in a direct conversation started in a space (dmSpace) may be reported too, to that space's owner and moderators; a report keeps its space.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.report",
     "title": "Report a post",
-    "description": "Reports the target forum post (a topic or a reply) to the forum's moderators with a reason (args.reason), forge 26k-3c-2: a nexusReport seen by the reporter and the moderators of the time (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own), who are told of it. One open report per person and post; only a member of the channel reports, and not their own post. Since forge 68k-1 a message in a direct conversation started in a space (dmSpace) may be reported too, to that space's owner and moderators; a report keeps its space.",
+    "description": "Reports the target forum post (a topic or a reply) to the forum's moderators with a reason (args.reason): a nexusReport seen by the reporter and the moderators of the time (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own), who are told of it. One open report per person and post; only a member of the channel reports, and not their own post. A message in a direct conversation started in a space (dmSpace) may be reported too, to that space's owner and moderators; a report keeps its space.",
     "args": {
       "type": "object",
       "properties": {

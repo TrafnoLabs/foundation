@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-spent",
   "name": "spent",
-  "description": "What was spent in a month by category, and in that year with each vendor (forge 55h-1), live, read as the viewer from the posted expenses: those entered by hand or from a receipt. A draft counts nowhere, and one taken back no longer does. Fees Stripe takes are not expenses a person entered; billing.moneySummary counts those too. The totals are added up in exact decimal.",
+  "description": "What was spent in a month by category, and in that year with each vendor, live, read as the viewer from the posted expenses: those entered by hand or from a receipt. A draft counts nowhere, and one taken back no longer does. Fees Stripe takes are not expenses a person entered; billing.moneySummary counts those too. The totals are added up in exact decimal.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

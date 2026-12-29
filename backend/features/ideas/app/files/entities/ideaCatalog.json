@@ -2,7 +2,7 @@
   "id": "ideaCatalog",
   "owner": "app:ideas",
   "name": "Catalog",
-  "description": "A person's own named shelf of ideas (forge 73a-1). Private until its owner shares it, with named people or every member, to read or also to add.",
+  "description": "A person's own named shelf of ideas. Private until its owner shares it, with named people or every member, to read or also to add.",
   "fields": [
     {
       "id": "name",

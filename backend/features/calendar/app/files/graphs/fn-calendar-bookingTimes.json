@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-bookingTimes",
   "name": "Free times to book",
-  "description": "The times people can be booked (forge 28n-1), as the caller: the one place that says when somebody is free, for a person's own booking pages, Go to market's and the shop. Each person's busy time is what is on the calendars they own (never a Planner one), what is already claimed or held for somebody (Booking slots), any busy times given, and their time away; inside the hours given, else their People profile's, else their Availability, else the calendar section's defaults, and never on one of the tenant's days off. From the notice to the days ahead, narrowed by from and to, every half hour somebody is free is given to the free person with the least load. except leaves out one booking, to find it another time.",
+  "description": "The times people can be booked, as the caller: the one place that says when somebody is free, for a person's own booking pages, Go to market's and the shop. Each person's busy time is what is on the calendars they own (never a Planner one), what is already claimed or held for somebody (Booking slots), any busy times given, and their time away; inside the hours given, else their People profile's, else their Availability, else the calendar section's defaults, and never on one of the tenant's days off. From the notice to the days ahead, narrowed by from and to, every half hour somebody is free is given to the free person with the least load. except leaves out one booking, to find it another time.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

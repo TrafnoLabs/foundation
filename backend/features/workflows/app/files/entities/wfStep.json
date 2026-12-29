@@ -2,7 +2,7 @@
   "id": "wfStep",
   "name": "Workflow run step",
   "owner": "app:workflows",
-  "description": "One step of a run as it ran (forge 50a-2): the items it got, the items it gave per output, how many attempts it took and why it failed when it did. Its id names the run and the step that led to it, so a job run again writes it once; made only by workflows.execution.stepDone, which settles it on the run in the same commit.",
+  "description": "One step of a run as it ran: the items it got, the items it gave per output, how many attempts it took and why it failed when it did. Its id names the run and the step that led to it, so a job run again writes it once; made only by workflows.execution.stepDone, which settles it on the run in the same commit.",
   "titleField": "name",
   "fields": [
     {
@@ -99,7 +99,7 @@
       "id": "truncated",
       "name": "Cut short",
       "type": "bool",
-      "description": "Whether its input or output was over 64 KB and was cut to its first items (or none) when kept; the run itself had them all (forge 50a-4)",
+      "description": "Whether its input or output was over 64 KB and was cut to its first items (or none) when kept; the run itself had them all",
       "default": false
     }
   ],

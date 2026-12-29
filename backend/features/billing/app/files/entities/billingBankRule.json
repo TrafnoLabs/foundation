@@ -2,7 +2,7 @@
   "id": "billingBankRule",
   "name": "Bank rule",
   "owner": "app:billing",
-  "description": "What bank lines whose description holds some words count as (forge 55l-1), such as ETSY as Marketplace fees. It fills in the answer; a person still says yes.",
+  "description": "What bank lines whose description holds some words count as, such as ETSY as Marketplace fees. It fills in the answer; a person still says yes.",
   "titleField": "words",
   "fields": [
     {

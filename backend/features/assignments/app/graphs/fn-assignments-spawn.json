@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-spawn",
   "name": "Spawn a sub-assignment",
-  "description": "Spawns a sub-assignment of the assignment the agent's run is confined to (forge 49c-1): goal, title, agent (its own when left out) and agentEntity, costUsd and turns out of what its budget has left, mode (sync or async), board (a board it shares too, 49e-1), lead (to lead a sub-team, 49e-3), placement (container: a worker of its own, 49i-1). It starts when this turn ends; wait for it with wait for children.",
+  "description": "Spawns a sub-assignment of the assignment the agent's run is confined to: goal, title, agent (its own when left out) and agentEntity, costUsd and turns out of what its budget has left, mode (sync or async), board (a board it shares too), lead (to lead a sub-team), placement (container: a worker of its own). It starts when this turn ends; wait for it with wait for children.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

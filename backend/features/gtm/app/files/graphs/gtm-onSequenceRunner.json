@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceRunner",
   "name": "A sequence was made",
-  "description": "Gives a sequence's own workflow agent the Sequence runner role on that sequence, as the app, once (forge 62l-3), so its email steps read their enrollment and queue the email whoever published it; a Marketer who may not grant roles could publish a sequence whose every email failed. The role reads the sequence, its enrollments and SDR agent and queues its emails, nothing else. Tried again while the workflow's agent is not made yet.",
+  "description": "Gives a sequence's own workflow agent the Sequence runner role on that sequence, as the app, once, so its email steps read their enrollment and queue the email whoever published it; a Marketer who may not grant roles could publish a sequence whose every email failed. The role reads the sequence, its enrollments and SDR agent and queues its emails, nothing else. Tried again while the workflow's agent is not made yet.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

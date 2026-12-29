@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-variant-follow",
   "name": "store.variant.follow",
-  "description": "Sets a variant's price to that of its Billing item (forge 74a-1), when somebody changed it there. The app sends it; it reads the item itself, so a late one does no harm.",
+  "description": "Sets a variant's price to that of its Billing item, when somebody changed it there. The app sends it; it reads the item itself, so a late one does no harm.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

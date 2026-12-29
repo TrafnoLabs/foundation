@@ -1,7 +1,7 @@
 {
   "id": "billing-onStripeAsked",
   "name": "Read the Stripe balance when asked",
-  "description": "When a person asks for a run (billing.stripe.sync), or a run says Stripe has more (forge 55f-1), enqueues billing-stripeSync as the app, once per asking (id billing-stripe-\u003cconnection\u003e-\u003cpending\u003e), one at a time per connection (key billing-stripe-\u003cconnection\u003e).",
+  "description": "When a person asks for a run (billing.stripe.sync), or a run says Stripe has more, enqueues billing-stripeSync as the app, once per asking (id billing-stripe-\u003cconnection\u003e-\u003cpending\u003e), one at a time per connection (key billing-stripe-\u003cconnection\u003e).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

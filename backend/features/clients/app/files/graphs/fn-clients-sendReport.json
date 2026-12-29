@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-sendReport",
   "name": "Send a monthly report to the client",
-  "description": "Sends a client their monthly report (forge 66e-3), as the caller: refuses while the report's page holds suggestions nobody accepted or rejected, shares the page as it is now with the client's reviewers on their review pages (approvals.share, a copy they read as a page or a Word file), marks the report sent (its numbers then never change), and emails each of the client's approvers a fresh review link saying the report is ready (clients.sendReview). Gives the share's id and any approver the email did not reach. Since forge 66g-3, for a client whose space is open to them, it also posts the report as a card in the space's reports channel (target apshare-\u003cshare\u003e, mentioning the reviewers), which they read and download there; a refused post is one of the problems.",
+  "description": "Sends a client their monthly report, as the caller: refuses while the report's page holds suggestions nobody accepted or rejected, shares the page as it is now with the client's reviewers on their review pages (approvals.share, a copy they read as a page or a Word file), marks the report sent (its numbers then never change), and emails each of the client's approvers a fresh review link saying the report is ready (clients.sendReview). Gives the share's id and any approver the email did not reach. For a client whose space is open to them, it also posts the report as a card in the space's reports channel (target apshare-\u003cshare\u003e, mentioning the reviewers), which they read and download there; a refused post is one of the problems.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",
@@ -612,7 +612,7 @@
     {
       "id": "rpost",
       "type": "data.expression",
-      "title": "The report card in the client's space (forge 66g-3)",
+      "title": "The report card in the client's space",
       "position": {
         "x": 3400,
         "y": 400

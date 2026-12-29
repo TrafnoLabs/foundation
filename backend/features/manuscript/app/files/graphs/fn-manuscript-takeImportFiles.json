@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-takeImportFiles",
   "name": "Take files from the drive",
-  "description": "Chooses which files of a drive's folder an import takes (forge 81a-4), as the caller: they are copied and read in the background, and the books proposed from them.",
+  "description": "Chooses which files of a drive's folder an import takes, as the caller: they are copied and read in the background, and the books proposed from them.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

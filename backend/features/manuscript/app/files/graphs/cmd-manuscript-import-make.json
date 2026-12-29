@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-make",
   "name": "manuscript.import.make",
-  "description": "Makes the books an import proposes (forge 81a-3), in the background and as the sender: their pages, with each file's comments. Sent again after it failed or stopped, it goes on where it was; nothing is made twice.",
+  "description": "Makes the books an import proposes, in the background and as the sender: their pages, with each file's comments. Sent again after it failed or stopped, it goes on where it was; nothing is made twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

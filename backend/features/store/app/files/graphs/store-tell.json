@@ -1,7 +1,7 @@
 {
   "id": "store-tell",
   "name": "Tell buyers of a new version",
-  "description": "Goes through everybody who bought something with a file that was replaced (forge 74c-1), a hundred at a time, and has each written to once.",
+  "description": "Goes through everybody who bought something with a file that was replaced, a hundred at a time, and has each written to once.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

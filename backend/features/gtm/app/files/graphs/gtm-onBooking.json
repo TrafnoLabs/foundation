@@ -1,7 +1,7 @@
 {
   "id": "gtm-onBooking",
   "name": "Follow up a booking",
-  "description": "When a booking is made, or cancelled (forge 62g-1), also by the app itself (the public page books as the app), enqueues its follow-up (gtm-bookingFollow) as the app, keyed by the booking and its status, so a booking is followed up once and a cancellation once: the contact, deal, calendar event, confirmation and reminder of a new one, or the event cancelled and the visitor told. One moved to another time is followed up too (forge 74c-3), once for each move.",
+  "description": "When a booking is made, or cancelled, also by the app itself (the public page books as the app), enqueues its follow-up (gtm-bookingFollow) as the app, keyed by the booking and its status, so a booking is followed up once and a cancellation once: the contact, deal, calendar event, confirmation and reminder of a new one, or the event cancelled and the visitor told. One moved to another time is followed up too, once for each move.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

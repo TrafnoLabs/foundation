@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-refund-found",
   "name": "store.refund.found",
-  "description": "Keeps a refund somebody made on Stripe's own pages (forge 74b-2), so that the order and the books say what the buyer has.",
+  "description": "Keeps a refund somebody made on Stripe's own pages, so that the order and the books say what the buyer has.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

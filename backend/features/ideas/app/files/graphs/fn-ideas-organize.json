@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-organize",
   "name": "Sort ideas onto shelves",
-  "description": "Puts many of the caller's ideas on shelves in one step, as they approved it (forge 73c-1).",
+  "description": "Puts many of the caller's ideas on shelves in one step, as they approved it.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

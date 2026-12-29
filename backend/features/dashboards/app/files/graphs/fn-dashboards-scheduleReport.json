@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-scheduleReport",
   "name": "Schedule a report",
-  "description": "Makes a scheduled report of a dashboard as the caller, its owner (forge 48b-2a): sent daily, weekly or monthly at an hour in a time zone, by mail through the caller's mail connection and to a Nexus channel, with an optional summary of what changed. Gives the report's id and when it first goes out, or why it was refused.",
+  "description": "Makes a scheduled report of a dashboard as the caller, its owner: sent daily, weekly or monthly at an hour in a time zone, by mail through the caller's mail connection and to a Nexus channel, with an optional summary of what changed. Gives the report's id and when it first goes out, or why it was refused.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

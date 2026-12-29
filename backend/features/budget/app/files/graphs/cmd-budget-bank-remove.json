@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-remove",
   "name": "budget.bank.remove",
-  "description": "Takes one of the sender's connected banks out of its budget (forge 83b-1): its accounts and every line it gave are erased for good, also from the history, and cannot be brought back. The budget itself stays. The connection is deleted by itself.",
+  "description": "Takes one of the sender's connected banks out of its budget: its accounts and every line it gave are erased for good, also from the history, and cannot be brought back. The budget itself stays. The connection is deleted by itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -60,7 +60,7 @@ func kvOf(ctx context.Context, js jetstream.JetStream, bucket, about string, ttl
 
 // KV is the cx_hooks bucket, made on first use.
 func KV(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, error) {
-	return kvOf(ctx, js, Bucket, "Connector hooks: hook.<id> and conn.<tenant>.<connection> (forge 26b-1)", 0)
+	return kvOf(ctx, js, Bucket, "Connector hooks: hook.<id> and conn.<tenant>.<connection>", 0)
 }
 
 func connKey(tenant uint64, connection string) string {

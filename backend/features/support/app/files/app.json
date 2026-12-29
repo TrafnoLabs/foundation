@@ -2,7 +2,7 @@
   "id": "support",
   "name": "Support",
   "icon": "support_agent",
-  "description": "The support desk library app (forge 60a): tickets with their conversation, internal notes and history, the teams that answer them, the Support agent, Support lead and Light agent roles, and the tools chat and agents use. A ticket's requester is matched to their CRM contact. Forge's Support app requires it for its pages.",
+  "description": "The support desk library app: tickets with their conversation, internal notes and history, the teams that answer them, the Support agent, Support lead and Light agent roles, and the tools chat and agents use. A ticket's requester is matched to their CRM contact. Forge's Support app requires it for its pages.",
   "entities": [
     "supTicket",
     "supEntry",

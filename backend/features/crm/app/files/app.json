@@ -2,7 +2,7 @@
   "id": "crm",
   "name": "CRM",
   "icon": "handshake",
-  "description": "The CRM library app (forge 40d): companies, contacts, pipelines with their stages, deals moving through them, activities on their timelines and saved views, with the Sales rep and Sales manager roles and the tools chat and agents use. Forge's CRM app (40e) requires it for its pages; Invoicing, Support, the Nexus and Forms use its companies and contacts. Research (forge 63l-2) fills a company from its own website: what it does and its recent press releases and news.",
+  "description": "The CRM library app: companies, contacts, pipelines with their stages, deals moving through them, activities on their timelines and saved views, with the Sales rep and Sales manager roles and the tools chat and agents use. Forge's CRM app requires it for its pages; Invoicing, Support, the Nexus and Forms use its companies and contacts. Research fills a company from its own website: what it does and its recent press releases and news.",
   "entities": [
     "crmCompany",
     "crmCompanyNews",
@@ -193,6 +193,13 @@
       "action": "entity:crmDeal.update",
       "title": "Let go of a deleted record",
       "description": "Takes the deleted company, contact or deal (the target, of type entity) out of the records that name it; sent by the CRM app after a deletion only"
+    },
+    {
+      "type": "followUp.done",
+      "graph": "cmd-crm-followUp-done",
+      "action": "entity:crmActivity.update",
+      "title": "Tick off a follow-up",
+      "description": "Marks the target follow-up, an activity with a due time, as done, now; one already done stays as it is"
     }
   ],
   "queries": [
@@ -212,6 +219,14 @@
       "description": "Count, total and weighted amount of a pipeline's active deals per stage or owner: params {pipeline, groupBy}"
     },
     {
+      "name": "myDay",
+      "graph": "qry-crm-myDay",
+      "description": "The person's own follow-ups due by the end of tomorrow and still to do, the earliest first, a section of My day: params {tomorrow, zone?}",
+      "day": {
+        "title": "Follow-ups"
+      }
+    },
+    {
       "name": "groups",
       "graph": "qry-crm-groups",
       "description": "The groups of contacts the person may read, with how many people each holds. No params"
@@ -220,6 +235,11 @@
       "name": "groupPeople",
       "graph": "qry-crm-groupPeople",
       "description": "Who is in a group now and which of them an email to it would reach: params {group}"
+    },
+    {
+      "name": "followUps",
+      "graph": "qry-crm-followUps",
+      "description": "The follow-ups still to do, the earliest first, each overdue, due today or later: params {contact?, company?, deal?, everyone?}; with none, the person's own"
     }
   ],
   "roles": [
@@ -278,7 +298,7 @@
       "graph": "fn-crm-logActivity",
       "title": "Log an activity",
       "effect": "write",
-      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller"
+      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due"
     },
     {
       "name": "createDeal",
@@ -370,6 +390,13 @@
       "title": "Put people in a group",
       "effect": "write",
       "description": "Puts contacts, or people by name and address, in one of the CRM's groups, making the group when asked"
+    },
+    {
+      "name": "followUps",
+      "graph": "fn-crm-followUps",
+      "title": "Follow-ups",
+      "effect": "read",
+      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later"
     }
   ],
   "settings": {
@@ -413,7 +440,7 @@
     {
       "id": "onCompanyCreated",
       "title": "A company with a website was made",
-      "description": "Researches it from its website when researchOnCreate is on (forge 63l-2)",
+      "description": "Researches it from its website when researchOnCreate is on",
       "graph": "crm-onCompanyCreated"
     },
     {
@@ -438,55 +465,61 @@
       "id": "onContactEnrichAsked",
       "graph": "crm-onContactEnrichAsked",
       "title": "Enrichment asked for a contact",
-      "description": "Looks the contact up at the data provider in the background, as the app (forge 62k-3)"
+      "description": "Looks the contact up at the data provider in the background, as the app"
     },
     {
       "id": "onCompanyEnrichAsked",
       "graph": "crm-onCompanyEnrichAsked",
       "title": "Enrichment asked for a company",
-      "description": "Looks the company up at the data provider in the background, as the app (forge 62k-3)"
+      "description": "Looks the company up at the data provider in the background, as the app"
     },
     {
       "id": "onProspectDay",
       "title": "Prospect watches read every day",
-      "description": "Every day at 07:00 UTC, enqueues each active watch's run as the app (forge 63m-2)",
+      "description": "Every day at 07:00 UTC, enqueues each active watch's run as the app",
       "graph": "crm-onProspectDay"
     },
     {
       "id": "onWatchRunAsked",
       "title": "A watch run was asked for",
-      "description": "Enqueues the watch job as the app when a rep runs a watch (forge 63m-2)",
+      "description": "Enqueues the watch job as the app when a rep runs a watch",
       "graph": "crm-onWatchRunAsked"
     },
     {
       "id": "onProspectRetention",
       "title": "Old prospects are deleted",
-      "description": "Every day at 03:00 UTC, deletes new and dismissed prospects older than prospectRetentionDays (forge 63m-2)",
+      "description": "Every day at 03:00 UTC, deletes new and dismissed prospects older than prospectRetentionDays",
       "graph": "crm-onProspectRetention"
     },
     {
       "id": "onPeopleAsked",
       "title": "Decision makers asked for",
-      "description": "Enqueues the decision-maker job as the app when a company prospect's people are looked for (forge 63m-3)",
+      "description": "Enqueues the decision-maker job as the app when a company prospect's people are looked for",
       "graph": "crm-onPeopleAsked"
     },
     {
       "id": "onContactDeleted",
       "title": "A contact was deleted",
-      "description": "Takes it out of its deals, groups and activities (forge 099-085)",
+      "description": "Takes it out of its deals, groups and activities",
       "graph": "crm-onContactDeleted"
     },
     {
       "id": "onCompanyDeleted",
       "title": "A company was deleted",
-      "description": "Takes it off its contacts, deals and activities, and removes its news (forge 099-085)",
+      "description": "Takes it off its contacts, deals and activities, and removes its news",
       "graph": "crm-onCompanyDeleted"
     },
     {
       "id": "onDealDeleted",
       "title": "A deal was deleted",
-      "description": "Takes it off its activities (forge 099-085)",
+      "description": "Takes it off its activities",
       "graph": "crm-onDealDeleted"
+    },
+    {
+      "id": "onFollowUp",
+      "title": "A follow-up was planned",
+      "description": "Reminds its owner when an activity that is not done comes due",
+      "graph": "crm-onFollowUp"
     }
   ]
 }

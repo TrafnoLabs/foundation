@@ -2,7 +2,7 @@
   "id": "billingStatementMap",
   "name": "Statement columns",
   "owner": "app:billing",
-  "description": "Which columns of an account's files hold what (forge 55l-1), so nobody says it twice. Its id is the account's.",
+  "description": "Which columns of an account's files hold what, so nobody says it twice. Its id is the account's.",
   "titleField": "account",
   "fields": [
     {

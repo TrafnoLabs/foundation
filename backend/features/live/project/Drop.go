@@ -53,7 +53,7 @@ func (p *Projections) resolvedKV(ctx context.Context, tenant uint64) (jetstream.
 		return nil, err
 	}
 	cfg := natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("resolved_projectors_%d", tenant), History: 1,
-		Description: "Projector ids a resolver gave, such as app projectors' generations (forge 26d-1)"})
+		Description: "Projector ids a resolver gave, such as app projectors' generations"})
 	return made(func() (jetstream.KeyValue, error) { return js.CreateOrUpdateKeyValue(ctx, cfg) })
 }
 

@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-books",
   "name": "books",
-  "description": "What the business made in a month, a quarter or a year against the one before (forge 55l-2), live, read as the viewer from the ledger's lines: income less expenses by account. By cash, the entries of invoices and credit notes are left out and each payment counts instead, in the accounts of the invoice it paid and without its sales tax (Split payments). Added up in exact decimal.",
+  "description": "What the business made in a month, a quarter or a year against the one before, live, read as the viewer from the ledger's lines: income less expenses by account. By cash, the entries of invoices and credit notes are left out and each payment counts instead, in the accounts of the invoice it paid and without its sales tax (Split payments). Added up in exact decimal.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

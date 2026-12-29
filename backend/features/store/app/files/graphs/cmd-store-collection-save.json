@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-collection-save",
   "name": "store.collection.save",
-  "description": "Makes a collection of products, after the others, or changes only what is given of one (forge 74a-1).",
+  "description": "Makes a collection of products, after the others, or changes only what is given of one.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

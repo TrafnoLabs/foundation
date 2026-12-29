@@ -1,7 +1,7 @@
 {
   "id": "ideas-reach",
   "name": "Work out who reads what",
-  "description": "For a shelf or an idea whose readers changed (forge 73a-1): each idea is read by its owner and the readers of every shelf it is on, and a place on a shelf by the shelf's. Runs one at a time, those losing a reader first, reading only ids and who may read, never what an idea says. Run again it changes nothing.",
+  "description": "For a shelf or an idea whose readers changed: each idea is read by its owner and the readers of every shelf it is on, and a place on a shelf by the shelf's. Runs one at a time, those losing a reader first, reading only ids and who may read, never what an idea says. Run again it changes nothing.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

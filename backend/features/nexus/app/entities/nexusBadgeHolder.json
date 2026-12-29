@@ -1,6 +1,6 @@
 {
   "name": "Badge holder",
-  "description": "A person holding a badge (forge 68j-2), id <badge>-<user>; given by badge.give or an invite's badges, taken by badge.take",
+  "description": "A person holding a badge, id <badge>-<user>; given by badge.give or an invite's badges, taken by badge.take",
   "owner": "app:nexus",
   "titleField": "user",
   "fields": [

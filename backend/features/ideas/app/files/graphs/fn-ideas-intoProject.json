@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoProject",
   "name": "A project from an idea",
-  "description": "Makes a Tasks project from an idea as its owner (forge 73d-1): its name, and its words with the way back to the idea as the description.",
+  "description": "Makes a Tasks project from an idea as its owner: its name, and its words with the way back to the idea as the description.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

@@ -1,7 +1,7 @@
 {
   "id": "calendar-onTaskPlanning",
   "name": "A task's planning changed",
-  "description": "Plans its people's time again (forge 46c) when a Tasks app task is made or deleted, or changes a field the planner reads (estimate, smallest block, spent, due and its kind, start, hours, priority, auto-schedule, blockers, project, assignees, status, state, completion): enqueues the planning job for its assignees, before and after, through Plan again soon.",
+  "description": "Plans its people's time again when a Tasks app task is made or deleted, or changes a field the planner reads (estimate, smallest block, spent, due and its kind, start, hours, priority, auto-schedule, blockers, project, assignees, status, state, completion): enqueues the planning job for its assignees, before and after, through Plan again soon.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

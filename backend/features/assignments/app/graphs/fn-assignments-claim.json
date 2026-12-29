@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-claim",
   "name": "Claim an item",
-  "description": "Claims an item on a board the assignment the agent's run is confined to is on (forge 49e-2), with assignments.board.claim, its id the board's, -c- and the item's slug: item, board (its tree's own when left out). Refused while another assignment holds it.",
+  "description": "Claims an item on a board the assignment the agent's run is confined to is on, with assignments.board.claim, its id the board's, -c- and the item's slug: item, board (its tree's own when left out). Refused while another assignment holds it.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

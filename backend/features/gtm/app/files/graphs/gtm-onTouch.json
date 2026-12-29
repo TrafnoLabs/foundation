@@ -1,7 +1,7 @@
 {
   "id": "gtm-onTouch",
   "name": "A known visitor came back",
-  "description": "When the tracking snippet keeps a page view (a gtmTouch, forge 62f-2) from a visitor whose earlier touches already name a contact (they signed up on a form before), gives this touch that contact and keeps the contact's first and last touch (Keep a contact's first and last touch), as the app. A touch from an unknown visitor is left alone.",
+  "description": "When the tracking snippet keeps a page view (a gtmTouch) from a visitor whose earlier touches already name a contact (they signed up on a form before), gives this touch that contact and keeps the contact's first and last touch (Keep a contact's first and last touch), as the app. A touch from an unknown visitor is left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-looked",
   "name": "manuscript.book.looked",
-  "description": "Keeps how far an AI has looked through a book for new people and places, and how many it proposed (forge 81b-1); only its own jobs send it. Refused once it was stopped, or started again.",
+  "description": "Keeps how far an AI has looked through a book for new people and places, and how many it proposed; only its own jobs send it. Refused once it was stopped, or started again.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

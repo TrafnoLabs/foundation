@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-publishHugo",
   "name": "Publish a page to a Hugo site",
-  "description": "Commits a page as a Hugo page bundle to a site's git repository and opens a draft pull request (forge 35f-1): the folder YYYYMMDD-slug under root holds index.md, its front matter saying draft: true, and the page's pictures; the commit goes to branch (docs/\u003cfolder\u003e when left out), made from base, and the pull request into base. The page is read as the caller reads it, the repository through a git connection the caller may use. Take the post out of draft by hand in the pull request, after previewing it with hugo serve -D.",
+  "description": "Commits a page as a Hugo page bundle to a site's git repository and opens a draft pull request: the folder YYYYMMDD-slug under root holds index.md, its front matter saying draft: true, and the page's pictures; the commit goes to branch (docs/\u003cfolder\u003e when left out), made from base, and the pull request into base. The page is read as the caller reads it, the repository through a git connection the caller may use. Take the post out of draft by hand in the pull request, after previewing it with hugo serve -D.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

@@ -2,7 +2,7 @@
   "id": "billingStatementCheck",
   "name": "Bank balance",
   "owner": "app:billing",
-  "description": "What a bank says an account held at the end of a month (forge 55l-1). Its id is <account>-<YYYY-MM>. One a person typed is not changed by a file.",
+  "description": "What a bank says an account held at the end of a month. Its id is <account>-<YYYY-MM>. One a person typed is not changed by a file.",
   "titleField": "month",
   "fields": [
     {

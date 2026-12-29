@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-refund-done",
   "name": "store.refund.done",
-  "description": "Says that Stripe has made a refund (forge 74b-2), once however often it is sent: the order says how much was given back, and what came back is in stock again.",
+  "description": "Says that Stripe has made a refund, once however often it is sent: the order says how much was given back, and what came back is in stock again.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

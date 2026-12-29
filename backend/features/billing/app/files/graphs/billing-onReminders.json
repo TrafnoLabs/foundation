@@ -1,7 +1,7 @@
 {
   "id": "billing-onReminders",
   "name": "Tell people about overdue invoices",
-  "description": "Once a day (forge 55c-2), as the app: each open invoice past its due date that was not reminded in the last seven days notifies the person who made it (once per invoice and week late, key billing:\u003cinvoice\u003e:overdue-\u003cweek\u003e), linking to the invoice, so they can send a reminder with billing.sendReminder. Nothing is sent to a customer without a person.",
+  "description": "Once a day, as the app: each open invoice past its due date that was not reminded in the last seven days notifies the person who made it (once per invoice and week late, key billing:\u003cinvoice\u003e:overdue-\u003cweek\u003e), linking to the invoice, so they can send a reminder with billing.sendReminder. Nothing is sent to a customer without a person.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

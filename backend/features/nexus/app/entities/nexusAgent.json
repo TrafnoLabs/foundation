@@ -1,6 +1,6 @@
 {
   "name": "Channel agent",
-  "description": "An agent that can be a member of channels (forge 28m, for iteration 26j-2): a record whose principal is an agent principal, with the Agents library's field names (instructions, tools, level, volumes, enabled) so the Agents editor can show it. Added to a channel by its creator (nexus.channel.addAgent), it is given the Channel agent role on that channel alone; a message mentioning it runs it as itself, confined to the channel, and it answers in the thread",
+  "description": "An agent that can be a member of channels: a record whose principal is an agent principal, with the Agents library's field names (instructions, tools, level, volumes, enabled) so the Agents editor can show it. Added to a channel by its creator (nexus.channel.addAgent), it is given the Channel agent role on that channel alone; a message mentioning it runs it as itself, confined to the channel, and it answers in the thread",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -13,12 +13,12 @@
     {"id": "volumes", "name": "Knowledge", "type": "json", "description": "Volumes it may search with kb.search, as {id, name} items; none named searches none"},
     {"id": "graph", "name": "Blueprint", "type": "text", "description": "The id of an agent graph it runs in place of nexus-agentReply, with the same inputs and outputs; empty runs the standard one"},
     {"id": "enabled", "name": "Enabled", "type": "bool", "default": true, "description": "A disabled agent stays in its channels but answers no mention"},
-    {"id": "personal", "name": "Personal", "type": "bool", "default": false, "description": "A person's own agent (forge 26j-3b), made by them with person their user id: an outside chat bot mention they make plans and, once they confirm, runs as it, on their behalf, holding only the roles they grant it. When a person has several, the first made is used"},
-    {"id": "listens", "name": "Listens", "type": "bool", "default": false, "description": "It reads every message people write in its channels, not only those that mention it (forge 26j-3e): after a quiet moment it reads the latest messages and posts only when its instructions give it something to do, such as a scribe keeping a board in step with the channel"},
+    {"id": "personal", "name": "Personal", "type": "bool", "default": false, "description": "A person's own agent, made by them with person their user id: an outside chat bot mention they make plans and, once they confirm, runs as it, on their behalf, holding only the roles they grant it. When a person has several, the first made is used"},
+    {"id": "listens", "name": "Listens", "type": "bool", "default": false, "description": "It reads every message people write in its channels, not only those that mention it: after a quiet moment it reads the latest messages and posts only when its instructions give it something to do, such as a scribe keeping a board in step with the channel"},
     {"id": "listenSeconds", "name": "Listen wait", "type": "number", "description": "How many seconds a listening agent waits after a message before it reads the channel, so a burst of messages is one run; 60 when empty"},
-    {"id": "person", "name": "Person", "type": "text", "description": "Whose personal agent it is: their user id, the only one a person may set (forge 26j-3b); a Nexus administrator may make one for a guest, who cannot (forge 26j-4b)"},
-    {"id": "autonomy", "name": "Autonomy", "type": "enum", "options": [{"id": "post", "name": "Posts its replies"}, {"id": "propose", "name": "Proposes its replies"}], "default": "post", "description": "Whether its reply is posted at once, or proposed in the thread for a member of the channel to approve or dismiss first (forge 26j-2)"},
-    {"id": "triageSpace", "name": "Triages", "type": "text", "description": "The space whose new topics it reads (forge 68n-3): it proposes a task for each and says what it repeats. Set only by the app, for the space's owner; it is in no channel, holds no role and answers no mention"},
+    {"id": "person", "name": "Person", "type": "text", "description": "Whose personal agent it is: their user id, the only one a person may set; a Nexus administrator may make one for a guest, who cannot"},
+    {"id": "autonomy", "name": "Autonomy", "type": "enum", "options": [{"id": "post", "name": "Posts its replies"}, {"id": "propose", "name": "Proposes its replies"}], "default": "post", "description": "Whether its reply is posted at once, or proposed in the thread for a member of the channel to approve or dismiss first"},
+    {"id": "triageSpace", "name": "Triages", "type": "text", "description": "The space whose new topics it reads: it proposes a task for each and says what it repeats. Set only by the app, for the space's owner; it is in no channel, holds no role and answers no mention"},
     {"id": "triageTags", "name": "Topics it reads", "type": "tags", "description": "With Triages: the tags of the topics it reads, bug and idea unless its space says others"}
   ],
   "indexes": [{"id": "by_triage", "fields": ["triageSpace"]}],

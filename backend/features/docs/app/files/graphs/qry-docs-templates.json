@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-templates",
   "name": "templates",
-  "description": "The templates a page can start from (forge 35a-3): the built-in ones (SOP, Meeting notes, Project brief, Policy) first, then the Volume's pages marked template that the caller may read, by title.",
+  "description": "The templates a page can start from: the built-in ones (SOP, Meeting notes, Project brief, Policy) first, then the Volume's pages marked template that the caller may read, by title.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

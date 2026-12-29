@@ -1,7 +1,7 @@
 {
   "id": "docs-removeProperty",
   "name": "Remove a database property",
-  "description": "Removes a database property (forge 35c-3): hidden from its rows, its values kept so Undo brings it back (Remove field), published at once. The name and the row page link stay. The caller needs to change the database's page and to define the docs app's databases (entity:docsDatabase.define).",
+  "description": "Removes a database property: hidden from its rows, its values kept so Undo brings it back (Remove field), published at once. The name and the row page link stay. The caller needs to change the database's page and to define the docs app's databases (entity:docsDatabase.define).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-finish",
   "name": "Finish the assignment",
-  "description": "Ends the agent's assignment as done after this turn (forge 49a-2): result, what it produced.",
+  "description": "Ends the agent's assignment as done after this turn: result, what it produced.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

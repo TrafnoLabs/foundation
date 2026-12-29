@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-enroll",
   "name": "gtm.enroll",
-  "description": "Enrolls a contact in a sequence (forge 62e-1): the target enrollment \u003csequence\u003e-\u003ccontact\u003e becomes active, with its round counted up and its run named \u003csequence\u003e-\u003ctarget\u003e-\u003cround\u003e, so the workflows app starts the sequence's workflow for it once. Refused when the sequence is gone or paused, the contact is gone or has no email address, the address or its domain is suppressed, the contact withdrew consent to the sequence's topic, or the contact is already active or paused in it.",
+  "description": "Enrolls a contact in a sequence: the target enrollment \u003csequence\u003e-\u003ccontact\u003e becomes active, with its round counted up and its run named \u003csequence\u003e-\u003ctarget\u003e-\u003cround\u003e, so the workflows app starts the sequence's workflow for it once. Refused when the sequence is gone or paused, the contact is gone or has no email address, the address or its domain is suppressed, the contact withdrew consent to the sequence's topic, or the contact is already active or paused in it.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

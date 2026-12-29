@@ -2,7 +2,7 @@
   "id": "crmProspectWatch",
   "name": "Prospect watch",
   "owner": "app:crm",
-  "description": "A standing search for prospects in public posts (forge 63m-2): who we sell to in the rep's words (brief, buyer roles), what to read (Hacker News kinds, searches, the monthly Who is hiring thread, feeds) and how much a day. Every day, and when a rep runs it (crm.prospect.watch.run), the CRM's watch job reads what was posted since its cursors, the triage agent picks the companies that fit with a quote from the post that shows it, and crm.prospect.save writes them as prospects and moves the cursors on. Reps change their own watches; the job's fields (cursors, seen, lastRun, runState) are written by the job only.",
+  "description": "A standing search for prospects in public posts: who we sell to in the rep's words (brief, buyer roles), what to read (Hacker News kinds, searches, the monthly Who is hiring thread, feeds) and how much a day. Every day, and when a rep runs it (crm.prospect.watch.run), the CRM's watch job reads what was posted since its cursors, the triage agent picks the companies that fit with a quote from the post that shows it, and crm.prospect.save writes them as prospects and moves the cursors on. Reps change their own watches; the job's fields (cursors, seen, lastRun, runState) are written by the job only.",
   "titleField": "name",
   "fields": [
     {

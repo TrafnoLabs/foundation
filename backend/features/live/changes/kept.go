@@ -78,7 +78,7 @@ func (d Deps) kv(ctx context.Context, tenant uint64) (jetstream.KeyValue, error)
 		return nil, err
 	}
 	return connectors.KV(ctx, js, natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("change_previews_%d", tenant), History: 1, TTL: Keep,
-		Description: "Previews of changes not yet applied: <account>.<preview> → the commands and what they would commit, for 30 minutes (forge 77b-1)"}))
+		Description: "Previews of changes not yet applied: <account>.<preview> → the commands and what they would commit, for 30 minutes"}))
 }
 
 func key(args features.ServiceArgs, id string) string {

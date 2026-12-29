@@ -2,7 +2,7 @@
   "id": "billingStatementFile",
   "name": "Imported statement",
   "owner": "app:billing",
-  "description": "A file of a bank's that was read into an account (forge 55l-1): what it held and how many of its lines were new.",
+  "description": "A file of a bank's that was read into an account: what it held and how many of its lines were new.",
   "titleField": "name",
   "fields": [
     {

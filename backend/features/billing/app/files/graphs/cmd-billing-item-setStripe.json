@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-item-setStripe",
   "name": "billing.item.setStripe",
-  "description": "Keeps the Stripe product and recurring price billing-itemPrice made for an item's rate and period (forge 55d). Sent only by the billing app's job. Refused when the item is gone or its rate or period moved since the price was made, so a stale price never replaces a current one.",
+  "description": "Keeps the Stripe product and recurring price billing-itemPrice made for an item's rate and period. Sent only by the billing app's job. Refused when the item is gone or its rate or period moved since the price was made, so a stale price never replaces a current one.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

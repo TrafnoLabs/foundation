@@ -2,7 +2,7 @@
   "id": "gtmTouch",
   "name": "Touch",
   "owner": "app:gtm",
-  "description": "One visit or sign-up of a website visitor (forge 62f-2): a page view sent by the tracking snippet (on landing pages and the sites allowed in the settings) or a form sign-up carrying the visitor id, with the page, referrer and UTM codes. Written only by the app; a visitor's touches get their contact when the visitor signs up on a form, and the contact's first and last touch are kept from them.",
+  "description": "One visit or sign-up of a website visitor: a page view sent by the tracking snippet (on landing pages and the sites allowed in the settings) or a form sign-up carrying the visitor id, with the page, referrer and UTM codes. Written only by the app; a visitor's touches get their contact when the visitor signs up on a form, and the contact's first and last touch are kept from them.",
   "titleField": "label",
   "fields": [
     {
@@ -24,7 +24,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "view (a page view), form (a form sign-up) or join (joined a space by invite from a landing page, forge 68u-1)",
+      "description": "view (a page view), form (a form sign-up) or join (joined a space by invite from a landing page)",
       "options": [
         {
           "id": "view",

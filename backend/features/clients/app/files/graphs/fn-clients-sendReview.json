@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-sendReview",
   "name": "Send a client a review link",
-  "description": "Sends one of a client's approvers a review link by email, from the caller's own mailbox (forge 66c-3): invites the contact as a guest reviewer when they are not one yet (clients.inviteApprover), revokes the links the caller sent them for this client before, makes a new link (approvals.link) and mails it through the client's review mail connection from its review address. The approver opens the link, gets a code by email and decides the requests naming them. Gives the guest's user id, the link's id and its address.",
+  "description": "Sends one of a client's approvers a review link by email, from the caller's own mailbox: invites the contact as a guest reviewer when they are not one yet (clients.inviteApprover), revokes the links the caller sent them for this client before, makes a new link (approvals.link) and mails it through the client's review mail connection from its review address. The approver opens the link, gets a code by email and decides the requests naming them. Gives the guest's user id, the link's id and its address.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

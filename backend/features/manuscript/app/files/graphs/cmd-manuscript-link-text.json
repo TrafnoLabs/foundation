@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-link-text",
   "name": "manuscript.link.text",
-  "description": "Gives the reader of a link the book as it is now, in place of the copy they have (forge 81n-4); they stay at the passage they were at. Only its owner.",
+  "description": "Gives the reader of a link the book as it is now, in place of the copy they have; they stay at the passage they were at. Only its owner.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

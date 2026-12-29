@@ -1,7 +1,7 @@
 {
   "id": "chatPreMode",
   "name": "Choose the mode",
-  "description": "The chat's pre-mode (forge 15f): before each round, one quick model call (Ask model at the ai.chat.stages premode level, Fast) reads the message with the modes offered here, each by its purpose, and says whether to stay in the conversation's mode, switch to another, or ask the person. While a mode other than the default has just asked the person something (its last reply ends with a question), a switch becomes a question, so a builder is never left mid-task (question 17). The chat then switches only at or above the confidence of the chat section's preMode threshold, and asks before a conversation's first switch. Edit its templates to change how the mode is chosen.",
+  "description": "The chat's pre-mode: before each round, one quick model call (Ask model at the ai.chat.stages premode level, Fast) reads the message with the modes offered here, each by its purpose, and says whether to stay in the conversation's mode, switch to another, or ask the person. While a mode other than the default has just asked the person something (its last reply ends with a question), a switch becomes a question, so a builder is never left mid-task (question 17). The chat then switches only at or above the confidence of the chat section's preMode threshold, and asks before a conversation's first switch. Edit its templates to change how the mode is chosen.",
   "kind": "chat.premode",
   "version": 1,
   "nodes": [

@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-run",
   "name": "Run a workflow",
-  "description": "Runs a published workflow now (forge 50a-2), as the caller: starts a run (workflows.execution.start, mode manual) with the data given as its trigger data, and gives the run's id. The run's steps then run in the background as the workflow; workflows.runs shows how it went.",
+  "description": "Runs a published workflow now, as the caller: starts a run (workflows.execution.start, mode manual) with the data given as its trigger data, and gives the run's id. The run's steps then run in the background as the workflow; workflows.runs shows how it went.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

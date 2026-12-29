@@ -418,3 +418,7 @@ A new way for a program to read something, or a new query, starts from `ModelMay
 ## Changed in forge 97h-1: a query's run that takes too long is tried again
 
 A `data.query` graph may take ten seconds (two before), and a run that ends for time is tried again up to six times, further apart each time, while its page stays as it is. Before, one slow moment of the server left the error on the page until somebody opened it again.
+
+## Changed in forge 79c-1: a query for a person's own connection only
+
+A `live.Query` with `Direct` is opened only by a subscription frame of somebody's live connection (`subscribe.OpenArgs.Direct`, set by `liveservice.Serve` alone). A page, a graph, a tool or another service that opens it gets 403 `direct_only`. Set it on a query whose answer belongs to the person and not to the tenant they are in, such as `myday.mine` (`MultiTenant.md` › *Built in forge 79c-1*), so that nothing a tenant builds can read it.

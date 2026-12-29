@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-mergeSection",
   "name": "Merge with the next",
-  "description": "Merges a page of a book with the one after it (forge 81a-1), as the caller: the next page's text goes at the end of this one, with its comments, synopsis and notes, and the next page goes to the trash. A version of both is kept first. Two halves of a split paragraph become one again. Refused when either has subpages, or when someone's typing in either is not saved yet. Words brought along are not counted as written today.",
+  "description": "Merges a page of a book with the one after it, as the caller: the next page's text goes at the end of this one, with its comments, synopsis and notes, and the next page goes to the trash. A version of both is kept first. Two halves of a split paragraph become one again. Refused when either has subpages, or when someone's typing in either is not saved yet. Words brought along are not counted as written today.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

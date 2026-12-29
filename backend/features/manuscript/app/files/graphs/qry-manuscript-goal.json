@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-goal",
   "name": "goal",
-  "description": "What the caller wants to write of a book in a day and wrote of it today (forge 81a-2), in their own time zone: only ever their own. With the date the book should be done by, how many days that leaves.",
+  "description": "What the caller wants to write of a book in a day and wrote of it today, in their own time zone: only ever their own. With the date the book should be done by, how many days that leaves.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-naming-ask",
   "name": "manuscript.naming.ask",
-  "description": "Asks an AI for a dozen names that mean something in the story's world for one entry of a story bible, or looks a name up on the web (forge 81b-4), in the background and as the sender. The answer is kept in this record, for the author to choose from; nothing is named by it. Asking again replaces what was asked before. Refused unless the sender may change the page the story bible belongs to.",
+  "description": "Asks an AI for a dozen names that mean something in the story's world for one entry of a story bible, or looks a name up on the web, in the background and as the sender. The answer is kept in this record, for the author to choose from; nothing is named by it. Asking again replaces what was asked before. Refused unless the sender may change the page the story bible belongs to.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

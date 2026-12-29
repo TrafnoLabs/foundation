@@ -1,7 +1,7 @@
 {
   "id": "store-onBooking",
   "name": "A booking of the shop changed",
-  "description": "Tells the order what became of a time sold from a person's booking link (forge 28n-5): booked, moved or cancelled, whoever did it.",
+  "description": "Tells the order what became of a time sold from a person's booking link: booked, moved or cancelled, whoever did it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

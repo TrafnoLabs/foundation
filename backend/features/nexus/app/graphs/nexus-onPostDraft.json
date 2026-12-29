@@ -1,7 +1,7 @@
 {
   "id": "nexus-onPostDraft",
   "name": "Hide what belongs to a post taken back",
-  "description": "Keeps a post's replies and earlier versions hidden while it is a draft (forge 68z-3), and shows them again once it is published, as the app: whenever a post is taken back (its draft hides it) or its draft goes, it reads the post as it is now and sets each reply's and version's draft to match, so running it twice changes nothing.",
+  "description": "Keeps a post's replies and earlier versions hidden while it is a draft, and shows them again once it is published, as the app: whenever a post is taken back (its draft hides it) or its draft goes, it reads the post as it is now and sets each reply's and version's draft to match, so running it twice changes nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

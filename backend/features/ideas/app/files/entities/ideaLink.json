@@ -2,7 +2,7 @@
   "id": "ideaLink",
   "owner": "app:ideas",
   "name": "Link between ideas",
-  "description": "Two ideas a person joined (forge 73a-1), its id both ideas' ids, the smaller first, and its maker's. Only who made it sees it.",
+  "description": "Two ideas a person joined, its id both ideas' ids, the smaller first, and its maker's. Only who made it sees it.",
   "fields": [
     {
       "id": "a",

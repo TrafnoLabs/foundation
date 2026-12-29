@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-targets",
   "name": "targets",
-  "description": "What the caller may make of an idea here (forge 73d-1): only what the apps installed and the caller's own rights allow.",
+  "description": "What the caller may make of an idea here: only what the apps installed and the caller's own rights allow.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

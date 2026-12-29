@@ -1,7 +1,7 @@
 {
   "id": "fn-people-addAway",
   "name": "Plan time away",
-  "description": "Plans a time the caller is away (people.away.add, forge 26l-2a): start and end (RFC 3339 with the person's offset; whole days with allDay, from the first day's midnight to the midnight after the last), the message others are told and cover (the user id of whoever to contact instead). Gives the period's id.",
+  "description": "Plans a time the caller is away (people.away.add): start and end (RFC 3339 with the person's offset; whole days with allDay, from the first day's midnight to the midnight after the last), the message others are told and cover (the user id of whoever to contact instead). Gives the period's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

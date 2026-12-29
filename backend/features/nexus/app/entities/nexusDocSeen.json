@@ -1,6 +1,6 @@
 {
   "name": "Document seen",
-  "description": "Which version of a space's or channel's document one person has seen (forge 68r-1), kept by nexus.space.docSeen and nexus.channel.docSeen: its id is s-<space>-<user> or c-<channel>-<user>; each person sees only their own.",
+  "description": "Which version of a space's or channel's document one person has seen, kept by nexus.space.docSeen and nexus.channel.docSeen: its id is s-<space>-<user> or c-<channel>-<user>; each person sees only their own.",
   "owner": "app:nexus",
   "titleField": "of",
   "fields": [

@@ -101,12 +101,12 @@ func (s *Store) buckets(ctx context.Context, tenant uint64) (*buckets, error) {
 		return nil, err
 	}
 	kv, err := js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket(tenant), History: 1,
-		Description: "Mailboxes kept by Axiom (forge 26c-2): folders and messages"}))
+		Description: "Mailboxes kept by Axiom: folders and messages"}))
 	if err != nil {
 		return nil, fmt.Errorf("mailstore: the bucket: %w", err)
 	}
 	obj, err := js.CreateOrUpdateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{Bucket: Bucket(tenant),
-		Description: "Raw messages of the mailboxes Axiom keeps (forge 26c-2), by SHA-256"}))
+		Description: "Raw messages of the mailboxes Axiom keeps, by SHA-256"}))
 	if err != nil {
 		return nil, fmt.Errorf("mailstore: the object store: %w", err)
 	}

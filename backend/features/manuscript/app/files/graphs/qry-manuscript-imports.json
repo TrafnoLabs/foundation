@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-imports",
   "name": "imports",
-  "description": "The files the caller brought in or is bringing in (forge 81a-3), newest first, without their layouts.",
+  "description": "The files the caller brought in or is bringing in, newest first, without their layouts.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

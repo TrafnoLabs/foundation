@@ -32,7 +32,7 @@
       "id": "outsideId",
       "name": "Tracker label",
       "type": "text",
-      "description": "The id of the label in the project's tracker (part 30h), set by the sync so a task's labels are told apart on both sides"
+      "description": "The id of the label in the project's tracker, set by the sync so a task's labels are told apart on both sides"
     }
   ],
   "indexes": [

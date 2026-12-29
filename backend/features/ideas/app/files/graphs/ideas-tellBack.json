@@ -1,7 +1,7 @@
 {
   "id": "ideas-tellBack",
   "name": "Say that ideas came back",
-  "description": "Tells someone, in their bell and in few words, that ideas they left came back (forge 73b-2), once a week at most, and not when they turned it off since. The note names no idea, since a notification is shown on locked screens.",
+  "description": "Tells someone, in their bell and in few words, that ideas they left came back, once a week at most, and not when they turned it off since. The note names no idea, since a notification is shown on locked screens.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

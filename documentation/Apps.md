@@ -1058,3 +1058,12 @@ Since forge 88m-3 `SaveDiscount` takes `Lasts` (`untilEnd`, `forever`, `months`)
 
 - **A merge that would say one thing in two places** is a conflict (`Conflict.Twice`): both sides added the same words to a page, each somewhere else. Whoever settles it keeps one side's. A review says *the same words, on …* (`diff/Twice.go`).
 - `diff.Repeats(template)` gives the words that stand at more than one place of a page, and `forge.check` lists them as `twice`, beside its errors and warnings. They are no warning by themselves, since a page may show one or the other: whoever changed the page compares them with those from before the change.
+
+## Changed in forge 099-120: sections of My day
+
+A manifest query may be a section of *My day*: `{"name": "myDay", "graph": "qry-crm-myDay", "day": {"title": "Follow-ups"}}` (`apps.DaySection`; `app.addQuery`, `app.updateQuery {name, day}`, and `day: null` takes it out, each undone like any other change).
+
+- **The query runs as the person**, so it reads only what they may, and must ask for only their own things. It is given those of `today`, `tomorrow` (dates) and `zone` that its spec names; publishing refuses one that requires anything else.
+- **It returns** `{items: [{id, title, detail?, due?, link?}]}`. `due` is a date or an instant: what is before today is late, what is after tomorrow is dropped, and what has none stands last under today. `link` is a `workbench:` link; any other is dropped. At most 50 are shown for each tenant, with how many more there are.
+- **It follows the installs** (`installs.FollowDaySections`): installing, upgrading or uninstalling an application changes everybody's day at once. A section the person may not read is left out.
+- The CRM's `crm.myDay` is the example.

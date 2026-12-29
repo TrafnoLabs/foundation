@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-answerAssignee",
   "name": "tasks.task.answerAssignee",
-  "description": "Answers being asked to take a task (forge 46f), its target the task, only by the person asked: accept true makes them an assignee, in place of the one named in the proposal's from if any; accept false declines. Either way the proposal is cleared.",
+  "description": "Answers being asked to take a task, its target the task, only by the person asked: accept true makes them an assignee, in place of the one named in the proposal's from if any; accept false declines. Either way the proposal is cleared.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreActivity",
   "name": "Score an activity",
-  "description": "When an activity is logged with a contact (forge 62b-4), gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, note), as the app, once per rule and activity.",
+  "description": "When something done with a contact is logged, or a planned one (a follow-up) is ticked off, gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, note), as the app, once per rule and activity. What is only planned gives none.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -16,7 +16,8 @@
       "config": {
         "entity": "crmActivity",
         "events": [
-          "created"
+          "created",
+          "updated"
         ]
       }
     },
@@ -30,7 +31,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "string(record?.contact ?? \"\") == \"\" ? nil : {value: string(record?.type ?? \"\"), contact: string(record.contact), source: string(id), because: \"Activity: \" + string(record?.type ?? \"\") + (string(record?.subject ?? \"\") == \"\" ? \"\" : \": \" + string(record.subject))}"
+        "expr": "string(record?.contact ?? \"\") == \"\" || !(changed?.done ?? false) ? nil : {value: string(record?.type ?? \"\"), contact: string(record.contact), source: string(id), because: \"Activity: \" + string(record?.type ?? \"\") + (string(record?.subject ?? \"\") == \"\" ? \"\" : \": \" + string(record.subject))}"
       }
     },
     {
@@ -153,6 +154,16 @@
       "to": {
         "node": "facts",
         "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "facts",
+        "pin": "changed"
       }
     },
     {

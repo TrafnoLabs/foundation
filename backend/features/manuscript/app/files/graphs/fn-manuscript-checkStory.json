@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-checkStory",
   "name": "Check a story for contradictions",
-  "description": "Has an AI check a book, or a chapter of it, for what contradicts its story bible, an earlier scene or a settled book of its series (forge 81b-2, 81b-3), as the caller and in the background; it changes nothing in the book.",
+  "description": "Has an AI check a book, or a chapter of it, for what contradicts its story bible, an earlier scene or a settled book of its series, as the caller and in the background; it changes nothing in the book.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

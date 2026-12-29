@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-download-renew",
   "name": "store.download.renew",
-  "description": "Gives a buyer their downloads again (forge 74c-1): as many as they had when they bought it, for as many days from now.",
+  "description": "Gives a buyer their downloads again: as many as they had when they bought it, for as many days from now.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

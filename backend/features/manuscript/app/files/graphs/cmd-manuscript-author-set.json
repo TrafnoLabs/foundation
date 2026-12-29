@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-author-set",
   "name": "manuscript.author.set",
-  "description": "Keeps how to reach the author who sends it, for the title page of a manuscript (forge 81d-1). Each person has their own, which nobody else reads.",
+  "description": "Keeps how to reach the author who sends it, for the title page of a manuscript. Each person has their own, which nobody else reads.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

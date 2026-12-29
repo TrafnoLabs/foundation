@@ -1,7 +1,7 @@
 {
   "id": "nexus-onAskToWrite",
   "name": "Tell the moderators a viewer asks to write",
-  "description": "Tells a space's owner and moderators, as the app, that a viewer asked to write (forge 68f-1, Ask to write): key nexus:\u003cspace\u003e:write:\u003cuser\u003e:\u003caskedAt\u003e, so a retry tells them once and a later ask after an answer tells them again. They answer on the space's Access tab, Requests.",
+  "description": "Tells a space's owner and moderators, as the app, that a viewer asked to write (Ask to write): key nexus:\u003cspace\u003e:write:\u003cuser\u003e:\u003caskedAt\u003e, so a retry tells them once and a later ask after an answer tells them again. They answer on the space's Access tab, Requests.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

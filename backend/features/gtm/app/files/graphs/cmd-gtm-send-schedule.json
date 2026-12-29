@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-send-schedule",
   "name": "gtm.send.schedule",
-  "description": "Schedules the target email send (forge 62c-1c): checks it has a topic, a mail.bulk connection, a from address, a subject and a body (or a design, forge 62d-2, which Render email HTML draws into its html and text now, refusing while it leaves anything out; and a B share from 1 to 99% when it has a subject B), sets sendAt, raises its generation, makes it scheduled and enqueues its first batch (gtm-sendBatch) at that time, keyed by the send so its batches run one at a time, in the same commit. Refused for a send already sending, sent or cancelled.",
+  "description": "Schedules the target email send: checks it has a topic, a mail.bulk connection, a from address, a subject and a body (or a design, which Render email HTML draws into its html and text now, refusing while it leaves anything out; and a B share from 1 to 99% when it has a subject B), sets sendAt, raises its generation, makes it scheduled and enqueues its first batch (gtm-sendBatch) at that time, keyed by the send so its batches run one at a time, in the same commit. Refused for a send already sending, sent or cancelled.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

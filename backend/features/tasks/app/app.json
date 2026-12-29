@@ -131,14 +131,14 @@
       "graph": "cmd-tasks-task-linkPost",
       "action": "entity:taskItem.update",
       "title": "Link a post to a task",
-      "description": "Links a Nexus post to the target task (forge 68n-1): args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task."
+      "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task."
     },
     {
       "type": "task.unlinkPost",
       "graph": "cmd-tasks-task-unlinkPost",
       "action": "entity:taskItem.update",
       "title": "Unlink a post from a task",
-      "description": "Takes a Nexus post (args.link) off the target task (forge 68n-1), and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task."
+      "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task."
     }
   ],
   "queries": [
@@ -292,37 +292,37 @@
     {
       "id": "onConnect",
       "title": "A project was connected to a board",
-      "description": "Imports a project's tracker board when its connection and board are set or changed, or its sync is set to retry (part 30h)",
+      "description": "Imports a project's tracker board when its connection and board are set or changed, or its sync is set to retry",
       "graph": "tasks-onConnect"
     },
     {
       "id": "onTaskChanged",
       "title": "A task changed here",
-      "description": "Pushes a task's change to its project's tracker board, unless the change was the sync's own (part 30h)",
+      "description": "Pushes a task's change to its project's tracker board, unless the change was the sync's own",
       "graph": "tasks-onTaskChanged"
     },
     {
       "id": "onCardChanged",
       "title": "A card changed in a tracker",
-      "description": "Pulls a card's change from a tracker connection, dropping the echo of our own pushes (part 30h)",
+      "description": "Pulls a card's change from a tracker connection, dropping the echo of our own pushes",
       "graph": "tasks-onCardChanged"
     },
     {
       "id": "onComment",
       "title": "A comment was made",
-      "description": "Notifies the people a task comment mentions, once each (part 30l)",
+      "description": "Notifies the people a task comment mentions, once each",
       "graph": "tasks-onComment"
     },
     {
       "id": "onAssigned",
       "title": "A task was assigned",
-      "description": "Notifies each person newly assigned a task, or a proposal waiting for them, once each (part 30l)",
+      "description": "Notifies each person newly assigned a task, or a proposal waiting for them, once each",
       "graph": "tasks-onAssigned"
     },
     {
       "id": "onCompleted",
       "title": "A repeating task was completed",
-      "description": "Makes the next occurrence of a repeating task (part 30k)",
+      "description": "Makes the next occurrence of a repeating task",
       "graph": "tasks-onCompleted"
     },
     {

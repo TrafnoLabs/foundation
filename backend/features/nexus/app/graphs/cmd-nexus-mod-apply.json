@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-mod-apply",
   "name": "nexus.mod.apply",
-  "description": "Applies the target nexusModAction (forge 26k-3c) in one batch, as the app: a move sets the topic's board and the boards' counts; a merge makes the topic and its replies replies of the other topic, numbered again in the order written, moves its watches there and drops its read marks; a split makes the earliest chosen reply a new topic with the rest as its replies and numbers both again; a removal blanks the post and keeps the reason; every action is added to the topic's moderator notes. Sent by the onModAction trigger; an action is applied once.",
+  "description": "Applies the target nexusModAction in one batch, as the app: a move sets the topic's board and the boards' counts; a merge makes the topic and its replies replies of the other topic, numbered again in the order written, moves its watches there and drops its read marks; a split makes the earliest chosen reply a new topic with the rest as its replies and numbers both again; a removal blanks the post and keeps the reason; every action is added to the topic's moderator notes. Sent by the onModAction trigger; an action is applied once.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "mod.apply",
     "title": "Apply a moderation action",
-    "description": "Applies the target nexusModAction (forge 26k-3c) in one batch, as the app: a move sets the topic's board and the boards' counts; a merge makes the topic and its replies replies of the other topic, numbered again in the order written, moves its watches there and drops its read marks; a split makes the earliest chosen reply a new topic with the rest as its replies and numbers both again; a removal blanks the post and keeps the reason; every action is added to the topic's moderator notes. Sent by the onModAction trigger; an action is applied once.",
+    "description": "Applies the target nexusModAction in one batch, as the app: a move sets the topic's board and the boards' counts; a merge makes the topic and its replies replies of the other topic, numbered again in the order written, moves its watches there and drops its read marks; a split makes the earliest chosen reply a new topic with the rest as its replies and numbers both again; a removal blanks the post and keeps the reason; every action is added to the topic's moderator notes. Sent by the onModAction trigger; an action is applied once.",
     "args": {
       "type": "object",
       "properties": {}

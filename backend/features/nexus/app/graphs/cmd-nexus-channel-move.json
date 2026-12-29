@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-move",
   "name": "Move a channel",
-  "description": "Moves the target channel after or before another channel of its space, for everyone in the space (forge 26m-4). For whoever may manage the space's channels (space.manageChannels), never a guest. The first move in a space keeps the order its channels are shown in: each that has no place yet gets the one it is seen at. An archived channel, a direct conversation and a channel outside a space have no place.",
+  "description": "Moves the target channel after or before another channel of its space, for everyone in the space. For whoever may manage the space's channels (space.manageChannels), never a guest. The first move in a space keeps the order its channels are shown in: each that has no place yet gets the one it is seen at. An archived channel, a direct conversation and a channel outside a space have no place.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.move",
     "title": "Move a channel",
-    "description": "Moves the target channel after or before another channel of its space, for everyone in the space (forge 26m-4). For whoever may manage the space's channels (space.manageChannels), never a guest. The first move in a space keeps the order its channels are shown in: each that has no place yet gets the one it is seen at. An archived channel, a direct conversation and a channel outside a space have no place.",
+    "description": "Moves the target channel after or before another channel of its space, for everyone in the space. For whoever may manage the space's channels (space.manageChannels), never a guest. The first move in a space keeps the order its channels are shown in: each that has no place yet gets the one it is seen at. An archived channel, a direct conversation and a channel outside a space have no place.",
     "args": {
       "type": "object",
       "properties": {

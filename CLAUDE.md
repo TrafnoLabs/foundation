@@ -446,7 +446,7 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 **Mail service** (forge 23k-3, `documentation/MailService.md`): a tenant sends from Axiom's servers only through a mailbox of the domain's `infraMailService` record, changed only by `features/mailservice`; whatever sends for a tenant asks `mailservice.Sender` and `mailservice.Take` for each message and never hands out the deployment's own mail connection. Another sending service is a `mailhosting.Backend` that passes `mailhosting/contracttest`.
 
 
-**Chat history** (forge 15m, `documentation/ChatCompletion.md` › *Changed in forge 15m*): code that changes a conversation or its rounds calls the service's `changed`, which `conversation.changes` tells its person's windows; open a conversation in the Chat tab only with `openChat` (or a `workbench:chat/<id>` link), and never replace a title a person chose (`Conversation.Renamed`). A deleted conversation keeps its row for 30 days (forge 15n): read conversations only through the service's `kept`, which leaves deleted ones out, and give a new table that holds what was said in a chat its line in `remove` (`impl/Delete.go`).
+**Chat history** (forge 15m, `documentation/ChatCompletion.md` › *Changed in forge 15m*): code that changes a conversation or its rounds calls the service's `changed`, which `conversation.changes` tells its person's windows; open a conversation only with `openChat` (or a `workbench:chat/<id>` link), or in a tab of its own with `openChatTab` (forge 099-115), and never replace a title a person chose (`Conversation.Renamed`). A deleted conversation keeps its row for 30 days (forge 15n): read conversations only through the service's `kept`, which leaves deleted ones out, and give a new table that holds what was said in a chat its line in `remove` (`impl/Delete.go`).
 
 
 **Port forwarding** (forge 23g-1, 23g-2, `documentation/ControlPlane.md` › *Port forwarding*): a host's TCP port reaches a container only through an `infraForward`, made with `forwards.Add` or the `forward.*` tools and opened to the internet with `forwards.Reachable`, never by an LXD proxy device or an nginx stream; what a host's daemon must apply without waiting for its containers goes in `Daemon.Early`.
@@ -563,3 +563,18 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Changes a program may make to state a service keeps** (forge 77g-6, `documentation/Live.md` › *Changed in forge 77g-6*): give it commands that decide through the service with a dry run, events that carry what was and what becomes, a follower that writes them through the service, and an entry in `changes.Deps.Areas`, so that it is previewed, applied and taken back like anything else; `features/chronicle/entries` is the model.
+
+
+**Everything a person can create has a way out** (Tony, 2026-12-29): a feature that adds a command to create something also adds, in the same change, the commands to rename or change it and to delete, archive or cancel it, and says in its document what deleting does to what belongs to it or points at it. Where one is not allowed (a posted journal entry is reversed, never deleted), the document says why and what is done instead.
+
+
+**Taking records out of a tenant for good** (forge 7t, `documentation/MailMove.md`): do it by deleting them and then, once `Projections.Lagging` names no follower, `EraseDeletedIf`, never by purging a stream; a command that carries records which are not new sets `live.ActorMove`, so that no trigger takes them for news. A new entity type of Mail that belongs to an account has a relation `account`, and so moves and is removed with it.
+
+
+**Text people read** (forge 099-118): a description, label, message, error or tool text says what the thing does and never names the plan or slice that built it, which belongs in a comment; `go test ./features/plainwords` fails on one, and `-fix` takes out the plain ones.
+
+
+**Long work on a page** (forge 099-123, `documentation/ServerUI.md` › *Built in forge 099-123*): a handler has 3 seconds, so what a person watches being done is done in steps with *Go on* (`ui.goOn`), what is left kept in the page's state and a *Stop* beside it; what must be finished when the page is closed is a job.
+
+
+**My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool.

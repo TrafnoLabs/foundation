@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-sequenceReview",
   "name": "sequenceReview",
-  "description": "The review queue (forge 62e-4): sequence emails their SDR agent drafted that wait for a person, oldest first, each with its contact, sequence, round, the step's brief and the draft, read as the viewer. params {sequence?} keeps it to one sequence.",
+  "description": "The review queue: sequence emails their SDR agent drafted that wait for a person, oldest first, each with its contact, sequence, round, the step's brief and the draft, read as the viewer. params {sequence?} keeps it to one sequence.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

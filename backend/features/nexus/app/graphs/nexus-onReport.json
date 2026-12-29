@@ -1,7 +1,7 @@
 {
   "id": "nexus-onReport",
   "name": "Tell the moderators of a report",
-  "description": "Tells the moderators a nexusReport names (forge 26k-3c-2) that a forum post was reported, as the app, but for the reporter; key nexus:\u003cmessage\u003e:report:\u003creporter\u003e, so a report reopened is told once. Since forge 68k-1 a direct message's report links to the space whose moderators it reaches.",
+  "description": "Tells the moderators a nexusReport names that a forum post was reported, as the app, but for the reporter; key nexus:\u003cmessage\u003e:report:\u003creporter\u003e, so a report reopened is told once. A direct message's report links to the space whose moderators it reaches.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

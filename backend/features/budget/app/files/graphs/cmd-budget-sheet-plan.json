@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-sheet-plan",
   "name": "budget.sheet.plan",
-  "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet (forge 83c-1): a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it.",
+  "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet: a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

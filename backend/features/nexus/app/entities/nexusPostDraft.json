@@ -1,6 +1,6 @@
 {
   "name": "Draft post",
-  "description": "A post its author is still writing, or changes to one that is published (forge 68z-3), its id the post's: kept beside the messages, so nothing that starts when a message is posted (notifications, unread counts, agents, bridges) starts before it is published with nexus.message.post and fromDraft. Read only by its author, the channel's owner and whoever holds space.readDrafts in its space (its owner and moderators); changed only by its author.",
+  "description": "A post its author is still writing, or changes to one that is published, its id the post's: kept beside the messages, so nothing that starts when a message is posted (notifications, unread counts, agents, bridges) starts before it is published with nexus.message.post and fromDraft. Read only by its author, the channel's owner and whoever holds space.readDrafts in its space (its owner and moderators); changed only by its author.",
   "owner": "app:nexus",
   "titleField": "subject",
   "fields": [

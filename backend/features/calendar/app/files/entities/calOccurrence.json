@@ -2,7 +2,7 @@
   "id": "calOccurrence",
   "name": "Occurrence",
   "owner": "app:calendar",
-  "description": "One occurrence of an event inside its calendar's window (forge 28e, question 28.7): a one-off has one, a series one per repetition, an exception its own. Written by the app when an event changes and as the window slides; views, free/busy and the tools read these. A person a calendar is shared with as free/busy reads its occurrences (when, busy or free) but not its events, so never their titles.",
+  "description": "One occurrence of an event inside its calendar's window (question 28.7): a one-off has one, a series one per repetition, an exception its own. Written by the app when an event changes and as the window slides; views, free/busy and the tools read these. A person a calendar is shared with as free/busy reads its occurrences (when, busy or free) but not its events, so never their titles.",
   "titleField": "recurrenceId",
   "fields": [
     {

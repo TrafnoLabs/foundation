@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-replace-start",
   "name": "manuscript.replace.start",
-  "description": "Starts replacing some words over the whole text of a book (forge 81a-2), in the background and as its sender: the places the story.find query gave, but for those left out. What is changed is kept, so manuscript.replace.undo takes it all back in one step. A scene somebody is writing in at that moment is left as it is, and said. Not from the chat: a model's words come in only as suggestions.",
+  "description": "Starts replacing some words over the whole text of a book, in the background and as its sender: the places the story.find query gave, but for those left out. What is changed is kept, so manuscript.replace.undo takes it all back in one step. A scene somebody is writing in at that moment is left as it is, and said. Not from the chat: a model's words come in only as suggestions.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

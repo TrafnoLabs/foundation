@@ -1,6 +1,6 @@
 {
   "name": "Forum read mark",
-  "description": "How far one person has read in a forum (forge 26k-3b), kept by nexus.forum.markRead: a topic's last reply number read, or when a board was last seen. Its id is <topic or board>-<user>; each person sees only their own.",
+  "description": "How far one person has read in a forum, kept by nexus.forum.markRead: a topic's last reply number read, or when a board was last seen. Its id is <topic or board>-<user>; each person sees only their own.",
   "owner": "app:nexus",
   "titleField": "subject",
   "fields": [

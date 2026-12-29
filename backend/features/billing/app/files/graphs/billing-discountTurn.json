@@ -1,7 +1,7 @@
 {
   "id": "billing-discountTurn",
   "name": "Begin or end a subscription's discount",
-  "description": "The job that gives a subscription the discount planned for it once that begins, or takes away one that ends for everyone on a day (forge 88m-3), enqueued by billing.subscription.plan and billing.subscription.apply for that moment. It decides from the records as they are when it runs, so running it twice, or after the plan changed, does nothing. Tried again until Stripe takes the change.",
+  "description": "The job that gives a subscription the discount planned for it once that begins, or takes away one that ends for everyone on a day, enqueued by billing.subscription.plan and billing.subscription.apply for that moment. It decides from the records as they are when it runs, so running it twice, or after the plan changed, does nothing. Tried again until Stripe takes the change.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

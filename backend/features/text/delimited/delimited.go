@@ -228,6 +228,8 @@ func Decode(b []byte) (string, error) {
 // UTF-16 with a byte order mark, else Windows-1252.
 func decode(b []byte) (string, string, error) {
 	switch {
+	case bytes.HasPrefix(b, []byte("PK\x03\x04")), bytes.HasPrefix(b, []byte{0xD0, 0xCF, 0x11, 0xE0}):
+		return "", "", refuse("bad_encoding", "this is a workbook, not a CSV file: open it, save or download the sheet as CSV (.csv), and upload that")
 	case bytes.HasPrefix(b, []byte{0xEF, 0xBB, 0xBF}):
 		b = b[3:]
 		if !utf8.Valid(b) {

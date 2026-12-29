@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-company-research",
   "name": "crm.company.research",
-  "description": "Starts researching the target company from its website (forge 63l-2): sets its website when given (and its domain when empty), and marks it running; the crm-onResearchAsked trigger then enqueues the research job as the app (so the job may save research), keyed by the company, the day and its run count, so pressing twice while it runs starts one job and pressing again after it is done starts another. Refused when the company has no website or domain.",
+  "description": "Starts researching the target company from its website: sets its website when given (and its domain when empty), and marks it running; the crm-onResearchAsked trigger then enqueues the research job as the app (so the job may save research), keyed by the company, the day and its run count, so pressing twice while it runs starts one job and pressing again after it is done starts another. Refused when the company has no website or domain.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

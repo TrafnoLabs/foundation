@@ -1,7 +1,7 @@
 {
   "id": "store-settle",
   "name": "See whether an order is paid",
-  "description": "Asks Stripe about an order's payment page and does what it says (forge 74b-1): paid, still on its way, over, or, when its time is up, closed. It runs for each of Stripe's events and once when the time is up, one at a time for an order, and changes nothing the second time.",
+  "description": "Asks Stripe about an order's payment page and does what it says: paid, still on its way, over, or, when its time is up, closed. It runs for each of Stripe's events and once when the time is up, one at a time for an order, and changes nothing the second time.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

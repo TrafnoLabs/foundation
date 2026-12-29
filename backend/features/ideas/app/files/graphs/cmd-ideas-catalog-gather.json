@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-gather",
   "name": "ideas.catalog.gather",
-  "description": "Makes a catalog of the sender's own from a few of their ideas in one step (forge 73b-2), in the order given, after their others and private.",
+  "description": "Makes a catalog of the sender's own from a few of their ideas in one step, in the order given, after their others and private.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

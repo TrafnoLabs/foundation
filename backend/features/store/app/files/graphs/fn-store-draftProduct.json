@@ -1,7 +1,7 @@
 {
   "id": "fn-store-draftProduct",
   "name": "Draft a product",
-  "description": "Makes a product as a draft nobody sees, or changes one that is still a draft (forge 74a-1). It never changes what is on sale, nor a price somebody can pay.",
+  "description": "Makes a product as a draft nobody sees, or changes one that is still a draft. It never changes what is on sale, nor a price somebody can pay.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

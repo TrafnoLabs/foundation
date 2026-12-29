@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-forecast",
   "name": "Revenue forecast",
-  "description": "A forecast as the caller (forge 62j-4) for the next months months (6 when left out): MRR month by month in the main currency, from MRR now plus the average net new MRR of the last three full months; the open pipeline weighted by probability (a deal's own, else its stage's) by the month it should close; and the plans' goals over MRR or deals with their targets, to read against. A projection from the trend, never a promise. Answers {forecast: {currency, mrrNow, avgNetNew, basis, months, goals, note}}.",
+  "description": "A forecast as the caller for the next months months (6 when left out): MRR month by month in the main currency, from MRR now plus the average net new MRR of the last three full months; the open pipeline weighted by probability (a deal's own, else its stage's) by the month it should close; and the plans' goals over MRR or deals with their targets, to read against. A projection from the trend, never a promise. Answers {forecast: {currency, mrrNow, avgNetNew, basis, months, goals, note}}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "store-onKeysGiven",
   "name": "A buyer has the key they waited for",
-  "description": "When the last key somebody waited for is given, they are written to (forge 74c-1).",
+  "description": "When the last key somebody waited for is given, they are written to.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

@@ -2,7 +2,7 @@
   "id": "storeImport",
   "owner": "app:store",
   "name": "Listings brought",
-  "description": "One time listings were brought from Etsy (forge 74e-1), from the file a seller downloaded there: which file, how far it is, and what could not be brought. The products are drafts of their own.",
+  "description": "One time listings were brought from Etsy, from the file a seller downloaded there: which file, how far it is, and what could not be brought. The products are drafts of their own.",
   "fields": [
     {
       "id": "name",

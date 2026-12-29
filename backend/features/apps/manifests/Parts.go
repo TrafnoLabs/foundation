@@ -349,7 +349,7 @@ func (c *decision) checkMerged(app string, after map[string]json.RawMessage) []l
 func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 	live.Commands.Register(reg, live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.update.check", Source: "apps"}, Title: "Check an update",
-		Description: "The server's own (forge 97a-1): refuses, naming each problem, when the app could not be published with these states of its parts in place of the ones it has, as an update would leave them. It changes nothing.",
+		Description: "The server's own: refuses, naming each problem, when the app could not be published with these states of its parts in place of the ones it has, as an update would leave them. It changes nothing.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"parts":{"type":"object","description":"The parts' states after the update, by type and id: prefab.orderRow"}},"required":["parts"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"parts":{}}`)},
 		Area:        live.AreaDefinitions, TargetType: TargetType, Projection: DraftProjector, Action: "app.write", NoBranch: true, Internal: true,

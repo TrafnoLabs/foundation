@@ -1,7 +1,7 @@
 {
   "id": "fn-store-etsyIncome",
   "name": "Past Etsy sales as income",
-  "description": "Adds up an Etsy orders file by month (forge 74e-1) and, when asked to keep it, makes one draft of income in Billing for each month. Nothing is posted until a person looks at the drafts. No order, no buyer and no address is kept.",
+  "description": "Adds up an Etsy orders file by month and, when asked to keep it, makes one draft of income in Billing for each month. Nothing is posted until a person looks at the drafts. No order, no buyer and no address is kept.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

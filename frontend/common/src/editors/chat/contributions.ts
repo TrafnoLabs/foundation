@@ -1,6 +1,6 @@
 import BugReportIcon from '@mui/icons-material/BugReport'
 import ChatIcon from '@mui/icons-material/Chat'
-import ManageSearchIcon from '@mui/icons-material/ManageSearch'
+import HistoryIcon from '@mui/icons-material/History'
 import { lazy } from 'react'
 import { ChatObject } from './ChatObject.ts'
 import { extensions } from '../../workbench/extensions/index.ts'
@@ -82,7 +82,7 @@ extensions.contribute(sideViews, {
   source: 'chat',
   order: 105,
   title: 'Chat history',
-  icon: ManageSearchIcon,
+  icon: HistoryIcon,
   section: 'AgentOS',
   component: lazy(() => import('./HistoryView.tsx')),
 })

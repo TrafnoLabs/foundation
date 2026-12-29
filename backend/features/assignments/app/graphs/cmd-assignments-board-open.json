@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-open",
   "name": "assignments.board.open",
-  "description": "Opens a board for a role or sub-team in the target assignment's tree (forge 49e-1), from its agent in a running turn: title, role (who it is for). It is \u003croot\u003e-board-\u003cslug of the title\u003e, on the target alone until sub-assignments are spawned onto it (spawn's board).",
+  "description": "Opens a board for a role or sub-team in the target assignment's tree, from its agent in a running turn: title, role (who it is for). It is \u003croot\u003e-board-\u003cslug of the title\u003e, on the target alone until sub-assignments are spawned onto it (spawn's board).",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.open",
     "title": "Open a board",
-    "description": "Opens a board for a role or sub-team in the target assignment's tree (forge 49e-1), from its agent in a running turn: title, role (who it is for). It is \u003croot\u003e-board-\u003cslug of the title\u003e, on the target alone until sub-assignments are spawned onto it (spawn's board).",
+    "description": "Opens a board for a role or sub-team in the target assignment's tree, from its agent in a running turn: title, role (who it is for). It is \u003croot\u003e-board-\u003cslug of the title\u003e, on the target alone until sub-assignments are spawned onto it (spawn's board).",
     "args": {
       "type": "object",
       "properties": {

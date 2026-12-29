@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-matter-set",
   "name": "manuscript.matter.set",
-  "description": "Changes a page before or after the text of an edition: whether it is in the book, its title, text and picture (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Changes a page before or after the text of an edition: whether it is in the book, its title, text and picture. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

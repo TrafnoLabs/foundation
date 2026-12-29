@@ -93,7 +93,11 @@ func cleanUp(ctx context.Context, d Deps, tenant uint64, id string) error {
 			}
 		}
 	}
-	if r, ok := d.Tokens.(TokenRevoker); ok {
+	moved, err := hasMoved(ctx, d, tenant, id) // its sign-in goes on in another tenant (forge 7t-1)
+	if err != nil {
+		return err
+	}
+	if r, ok := d.Tokens.(TokenRevoker); ok && !moved {
 		if t, _, has, err := ReadTokens(ctx, d, tenant, c); err == nil && has {
 			if IsLink(t.Provider) { // the service forgets it (forge 83b-1)
 				if rep := AskLink(ctx, d, tenant, c, connectors.LinkRequest{Op: connectors.LinkUnlink}); rep.Error != nil && rep.Error.Code != connectors.CodeNotFound {

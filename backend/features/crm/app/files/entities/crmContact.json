@@ -2,7 +2,7 @@
   "id": "crmContact",
   "name": "Contact",
   "owner": "app:crm",
-  "description": "A person the CRM library app keeps (forge 40d), usually of a company. Sales reps change the contacts they own (and shared ones); Sales managers change every one. Imported with crm.importContacts, matched on email. Enrichment (forge 62k-3): crm.contact.enrich looks a contact up at the tenant's data provider in the background; what it finds fills blank fields and becomes suggestions where a person typed something else.",
+  "description": "A person the CRM library app keeps, usually of a company. Sales reps change the contacts they own (and shared ones); Sales managers change every one. Imported with crm.importContacts, matched on email. Enrichment: crm.contact.enrich looks a contact up at the tenant's data provider in the background; what it finds fills blank fields and becomes suggestions where a person typed something else.",
   "titleField": "name",
   "storage": {
     "projection": "sql"
@@ -56,6 +56,12 @@
       "description": "Free-form tags"
     },
     {
+      "id": "notes",
+      "name": "Notes",
+      "type": "longText",
+      "description": "What to remember about them, in plain text, such as the remarks of an imported list; what happened with them is their activities"
+    },
+    {
       "id": "source",
       "name": "Source",
       "type": "text",
@@ -65,7 +71,7 @@
       "id": "emailStatus",
       "name": "Email status",
       "type": "enum",
-      "description": "Whether the email takes mail (forge 62k-3): valid, invalid, catchAll (the domain takes every address), disposable, webmail (a free personal mailbox) or unknown; checked on import or enrichment",
+      "description": "Whether the email takes mail: valid, invalid, catchAll (the domain takes every address), disposable, webmail (a free personal mailbox) or unknown; checked on import or enrichment",
       "options": [
         {
           "id": "valid",
@@ -105,63 +111,63 @@
       "name": "X",
       "type": "text",
       "format": "url",
-      "description": "Their X (once Twitter) profile (forge 099-086)"
+      "description": "Their X (once Twitter) profile"
     },
     {
       "id": "githubUrl",
       "name": "GitHub",
       "type": "text",
       "format": "url",
-      "description": "Their GitHub profile (forge 099-086)"
+      "description": "Their GitHub profile"
     },
     {
       "id": "hackerNewsUrl",
       "name": "Hacker News",
       "type": "text",
       "format": "url",
-      "description": "Their Hacker News profile, https://news.ycombinator.com/user?id=<name> (forge 099-086)"
+      "description": "Their Hacker News profile, https://news.ycombinator.com/user?id=<name>"
     },
     {
       "id": "blueskyUrl",
       "name": "Bluesky",
       "type": "text",
       "format": "url",
-      "description": "Their Bluesky profile (forge 099-086)"
+      "description": "Their Bluesky profile"
     },
     {
       "id": "mastodonUrl",
       "name": "Mastodon",
       "type": "text",
       "format": "url",
-      "description": "Their Mastodon profile, on whichever server it is (forge 099-086)"
+      "description": "Their Mastodon profile, on whichever server it is"
     },
     {
       "id": "facebookUrl",
       "name": "Facebook",
       "type": "text",
       "format": "url",
-      "description": "Their Facebook page (forge 099-086)"
+      "description": "Their Facebook page"
     },
     {
       "id": "instagramUrl",
       "name": "Instagram",
       "type": "text",
       "format": "url",
-      "description": "Their Instagram profile (forge 099-086)"
+      "description": "Their Instagram profile"
     },
     {
       "id": "youtubeUrl",
       "name": "YouTube",
       "type": "text",
       "format": "url",
-      "description": "Their YouTube channel (forge 099-086)"
+      "description": "Their YouTube channel"
     },
     {
       "id": "tiktokUrl",
       "name": "TikTok",
       "type": "text",
       "format": "url",
-      "description": "Their TikTok profile (forge 099-086)"
+      "description": "Their TikTok profile"
     },
     {
       "id": "seniority",
@@ -203,7 +209,7 @@
       ],
       "id": "enrichState",
       "name": "Enrichment",
-      "description": "Where its enrichment from the tenant's data provider stands (forge 62k-3): running while the job looks it up; set by crm.contact.enrich and the import"
+      "description": "Where its enrichment from the tenant's data provider stands: running while the job looks it up; set by crm.contact.enrich and the import"
     },
     {
       "id": "enrichedAt",
@@ -251,7 +257,7 @@
       "id": "archived",
       "name": "Archived",
       "type": "dateTime",
-      "description": "When it was put out of the CRM's lists without being deleted (forge 099-085). Empty: it is in them. It keeps its deals, groups and activities, and an email to a group leaves the person out"
+      "description": "When it was put out of the CRM's lists without being deleted. Empty: it is in them. It keeps its deals, groups and activities, and an email to a group leaves the person out"
     }
   ],
   "indexes": [

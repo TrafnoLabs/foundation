@@ -1,0 +1,185 @@
+{
+  "id": "qry-crm-myDay",
+  "name": "myDay",
+  "description": "The caller's own follow-ups due by the end of tomorrow and still to do, the earliest first, live, as a section of My day: {items: [{id, title, detail, due, link}]}, each opening its contact, else its company, else its deal.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "myDay",
+    "title": "My follow-ups due",
+    "description": "The caller's own follow-ups due by the end of tomorrow and still to do, the earliest first (at most 200), as a section of My day: items with id, title, detail (who it is with), due and the link that opens it. params {tomorrow, zone?}: tomorrow's date and the caller's time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "tomorrow"
+      ],
+      "properties": {
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date for the caller, 2026-12-30"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's IANA time zone, UTC when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "tomorrow",
+            "name": "tomorrow",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let end = date(tomorrow, \"2006-01-02\", (zone ?? \"\") == \"\" ? \"UTC\" : zone).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\");\n{filter: {(\"and\"): [{field: \"due\", op: \"ne\", value: nil}, {field: \"due\", op: \"lt\", value: end}, {field: \"done\", op: \"eq\", value: false}, {field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}]}, sort: [{field: \"due\"}], limit: 200, expand: [\"contact\", \"company\", \"deal\"]}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{items: map(acts ?? [], {\n  let names = filter([string(#._expanded?.contact?.name ?? \"\"), string(#._expanded?.company?.name ?? \"\"), string(#._expanded?.deal?.name ?? \"\")], # != \"\");\n  {id: #._id, due: string(#.due), title: trim(string(#.subject ?? \"\")) != \"\" ? #.subject : len(names) > 0 ? \"Follow up with \" + names[0] : \"Follow up\", detail: join(names, \" · \"),\n   link: (#.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + #.contact : (#.company ?? \"\") != \"\" ? \"workbench:crmCompany/\" + #.company : (#.deal ?? \"\") != \"\" ? \"workbench:crmDeal/\" + #.deal : \"\"}})}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "tomorrow"
+      },
+      "to": {
+        "node": "q",
+        "pin": "tomorrow"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "q",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

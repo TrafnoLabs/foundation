@@ -1,7 +1,7 @@
 {
   "id": "approvals-postCard",
   "name": "Post an approval card",
-  "description": "The job approvals.request.ask enqueues once per group (forge 66g-2), run as the asker a few seconds later: finds the space the request belongs in (the subject's client's approvals channel when the client's space is open to them, else, for a subject of no client, the channel named by the gtm app's setting approvalsChannel) and posts there one message holding the card {entity: apprRequest, id, view: approvals.card}, its id appr-\u003cgroup\u003e so a retry posts nothing more, mentioning the approvers. A subject asked again (askAgain) gets its card as a reply in the thread of the subject's earlier card. Gives what it did: posted, none (no channel) or refused, with the channel and why.",
+  "description": "The job approvals.request.ask enqueues once per group, run as the asker a few seconds later: finds the space the request belongs in (the subject's client's approvals channel when the client's space is open to them, else, for a subject of no client, the channel named by the gtm app's setting approvalsChannel) and posts there one message holding the card {entity: apprRequest, id, view: approvals.card}, its id appr-\u003cgroup\u003e so a retry posts nothing more, mentioning the approvers. A subject asked again (askAgain) gets its card as a reply in the thread of the subject's earlier card. Gives what it did: posted, none (no channel) or refused, with the channel and why.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:approvals",

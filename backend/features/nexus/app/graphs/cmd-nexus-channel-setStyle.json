@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-setStyle",
   "name": "nexus.channel.setStyle",
-  "description": "Changes the target channel's style (forge 26k-1). Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
+  "description": "Changes the target channel's style. Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.setStyle",
     "title": "Change a channel's style",
-    "description": "Changes the target channel's style (forge 26k-1). Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
+    "description": "Changes the target channel's style. Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
     "args": {
       "type": "object",
       "properties": {

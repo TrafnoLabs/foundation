@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-quote-setPdf",
   "name": "billing.quote.setPdf",
-  "description": "Keeps the PDF billing-renderPdf drew of a quote (forge 55e), with what it shows (pdfOf) and when. Sent only by the billing app's job. Refused when the quote is gone or no longer shows what was drawn, so an old PDF never replaces a newer one.",
+  "description": "Keeps the PDF billing-renderPdf drew of a quote, with what it shows (pdfOf) and when. Sent only by the billing app's job. Refused when the quote is gone or no longer shows what was drawn, so an old PDF never replaces a newer one.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

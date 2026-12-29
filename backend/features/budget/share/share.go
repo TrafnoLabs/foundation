@@ -90,7 +90,7 @@ func message(who, name, link string, changes bool) (subject, body string) {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MailID, Source: "budget", Order: 500}, Title: "Mail a shared budget", Category: "Access",
-		Description: "Tells a guest by mail that a budget was shared with them (forge 83d-1), with the address it opens at on the guest host, as the run's principal, who must be the budget's owner and have shared it with that person already. Its text is fixed, so no graph sends other mail through it; it goes out through the deployment's own sender. Gives the address too, for when no mail can be sent; a member, who has the app, is not mailed and has none. Leaves by Failed with the reason.",
+		Description: "Tells a guest by mail that a budget was shared with them, with the address it opens at on the guest host, as the run's principal, who must be the budget's owner and have shared it with that person already. Its text is fixed, so no graph sends other mail through it; it goes out through the deployment's own sender. Gives the address too, for when no mail can be sent; a member, who has the app, is not mailed and has none. Leaves by Failed with the reason.",
 		Example:     "Mail a shared budget to the user Add guest gave, after budget.plan.share",
 		Examples:    cognition.ConfigExample(MailID, `{}`),
 		Tags:        []string{"budget", "share", "mail", "guest", "invite"},
@@ -121,7 +121,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: LeaveID, Source: "budget", Order: 501}, Title: "Leave when nothing is shared", Category: "Access",
-		Description: "Takes a guest out of the run's tenant when they were let in only because something was shared with them and nothing is any more (forge 83d-1), as the Budget app only: they lose their sessions there. A member, a guest added for other work or one who joined a space, and one something of any app is still shared with, stay.",
+		Description: "Takes a guest out of the run's tenant when they were let in only because something was shared with them and nothing is any more, as the Budget app only: they lose their sessions there. A member, a guest added for other work or one who joined a space, and one something of any app is still shared with, stay.",
 		Example:     "Leave when nothing is shared, after the guest's role on the budget was taken away",
 		Examples:    cognition.ConfigExample(LeaveID, `{}`),
 		Tags:        []string{"budget", "guest", "leave", "share"},

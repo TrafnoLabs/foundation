@@ -2,7 +2,7 @@
   "id": "crmStage",
   "name": "Stage",
   "owner": "app:crm",
-  "description": "A stage of a pipeline (forge 40d), in order by position within its pipeline: a deal moves through them with deal.moveStage. probability is the default chance a deal in it closes; category says whether it is still open, won or lost.",
+  "description": "A stage of a pipeline, in order by position within its pipeline: a deal moves through them with deal.moveStage. probability is the default chance a deal in it closes; category says whether it is still open, won or lost.",
   "titleField": "name",
   "fields": [
     {

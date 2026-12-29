@@ -319,7 +319,7 @@ func RenderNats(unit string, n NatsNode) string {
 	}
 	store := "/var/lib/axiom/nats/" + unit
 	var b strings.Builder
-	b.WriteString("# Written by axiomd from desired state (forge 20e). Do not edit.\n")
+	b.WriteString("# Written by axiomd from desired state. Do not edit.\n")
 	fmt.Fprintf(&b, "server_name: %s\n", q(n.ServerName))
 	fmt.Fprintf(&b, "listen: \"0.0.0.0:%d\"\n", port("client", 4222))
 	fmt.Fprintf(&b, "http: \"127.0.0.1:%d\"\n", port("monitor", 8222))

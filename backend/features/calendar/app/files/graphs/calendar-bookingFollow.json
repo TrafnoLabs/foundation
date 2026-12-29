@@ -1,7 +1,7 @@
 {
   "id": "calendar-bookingFollow",
   "name": "Tell people about a booking on a booking link",
-  "description": "The job that follows one booking on a booking link (forge 28n-2), as the app, keyed by the booking and the step: booked, moved, cancelled or remind. Calendar's fn-calendar-bookingTell does the event (cb-\u003cbooking\u003e), the mails and the notification; this gathers what it says, keeps what came of it on the booking and schedules the reminder. A link mails at most 50 confirmations a day: past that a booking is made and shown, without a mail. The owner is told of what a visitor did, not of what they did themselves.",
+  "description": "The job that follows one booking on a booking link, as the app, keyed by the booking and the step: booked, moved, cancelled or remind. Calendar's fn-calendar-bookingTell does the event (cb-\u003cbooking\u003e), the mails and the notification; this gathers what it says, keeps what came of it on the booking and schedules the reminder. A link mails at most 50 confirmations a day: past that a booking is made and shown, without a mail. The owner is told of what a visitor did, not of what they did themselves.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:calendar",

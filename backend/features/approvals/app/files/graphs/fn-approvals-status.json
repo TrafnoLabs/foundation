@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-status",
   "name": "Approval status",
-  "description": "A subject's approvals (forge 66b), as the caller: the gate's answer (fn-approvals-gate), the latest request with its approvers, what it shows and its decisions, newest first.",
+  "description": "A subject's approvals, as the caller: the gate's answer (fn-approvals-gate), the latest request with its approvers, what it shows and its decisions, newest first.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

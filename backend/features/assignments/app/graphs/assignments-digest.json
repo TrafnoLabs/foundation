@@ -1,7 +1,7 @@
 {
   "id": "assignments-digest",
   "name": "A standing assignment's daily digest",
-  "description": "The job posting a standing assignment's daily digest in its home thread (forge 49f-1), as its agent, at the end of each UTC day it took turns (turn.end enqueues it, once a day by its id): how many turns, wakes and dollars the day took and each turn's report, cut short; nothing when the day had no turns or its home is no Nexus thread. Its id names the assignment and day, so it posts once. Edit its expression to change what a digest says.",
+  "description": "The job posting a standing assignment's daily digest in its home thread, as its agent, at the end of each UTC day it took turns (turn.end enqueues it, once a day by its id): how many turns, wakes and dollars the day took and each turn's report, cut short; nothing when the day had no turns or its home is no Nexus thread. Its id names the assignment and day, so it posts once. Edit its expression to change what a digest says.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

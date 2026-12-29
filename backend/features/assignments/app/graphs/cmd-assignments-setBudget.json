@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-setBudget",
   "name": "assignments.setBudget",
-  "description": "Sets the target assignment's budget (forge 49a-1): costUsd, turns, until (RFC 3339), each within the app's ceilings and not below what is spent. One paused by its budget or deadline goes back to work once they allow it. Its askers and managers change it; refused once it has ended.",
+  "description": "Sets the target assignment's budget: costUsd, turns, until (RFC 3339), each within the app's ceilings and not below what is spent. One paused by its budget or deadline goes back to work once they allow it. Its askers and managers change it; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "setBudget",
     "title": "Change an assignment's budget",
-    "description": "Sets the target assignment's budget (forge 49a-1): costUsd, turns, until (RFC 3339), each within the app's ceilings and not below what is spent. One paused by its budget or deadline goes back to work once they allow it. Its askers and managers change it; refused once it has ended.",
+    "description": "Sets the target assignment's budget: costUsd, turns, until (RFC 3339), each within the app's ceilings and not below what is spent. One paused by its budget or deadline goes back to work once they allow it. Its askers and managers change it; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

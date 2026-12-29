@@ -2,7 +2,7 @@
   "id": "billing",
   "name": "Billing",
   "icon": "receipt_long",
-  "description": "Invoicing, payments and expenses for a small business, on a small ledger that is always right (forge 55): money in exact decimal, journal entries that always balance, closed months that never change; items, tax rates, quotes and invoices to CRM companies, payments and credit notes, each posted with its journal entry in one commit. Stripe payments, subscriptions, expenses and an accountant's QuickBooks or Xero come in later parts.",
+  "description": "Invoicing, payments and expenses for a small business, on a small ledger that is always right: money in exact decimal, journal entries that always balance, closed months that never change; items, tax rates, quotes and invoices to CRM companies, payments and credit notes, each posted with its journal entry in one commit. Stripe payments, subscriptions, expenses and an accountant's QuickBooks or Xero come in later parts.",
   "entities": [
     "billingAccount",
     "billingBalance",
@@ -804,7 +804,7 @@
     {
       "id": "onTaking",
       "title": "Another app posted a payment",
-      "description": "A change of the Stripe balance that waited for somebody is looked at again once the app that took the money has posted it (forge 74b-2).",
+      "description": "A change of the Stripe balance that waited for somebody is looked at again once the app that took the money has posted it.",
       "graph": "billing-onTaking"
     }
   ]

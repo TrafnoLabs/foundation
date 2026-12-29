@@ -2,7 +2,7 @@
   "id": "gtmMrr",
   "name": "Subscription MRR",
   "owner": "app:gtm",
-  "description": "What one billing subscription brings in each month (forge 62i-1), its id the subscription's: its MRR now (counted while active or past due), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription, in the order of Stripe's events.",
+  "description": "What one billing subscription brings in each month, its id the subscription's: its MRR now (counted while active or past due), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription, in the order of Stripe's events.",
   "titleField": "name",
   "fields": [
     {

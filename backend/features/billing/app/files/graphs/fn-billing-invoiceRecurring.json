@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-invoiceRecurring",
   "name": "Bill a recurring invoice now",
-  "description": "Bills a recurring invoice schedule's due date now (forge 55d-2), as the caller, instead of waiting for the daily run, through billing.recurring.billNow, which enqueues the same background run with the id the daily run would use, so the date is billed once whoever asks first. Answers {date, invoice, queued} or {error} (nothing due yet names the next date).",
+  "description": "Bills a recurring invoice schedule's due date now, as the caller, instead of waiting for the daily run, through billing.recurring.billNow, which enqueues the same background run with the id the daily run would use, so the date is billed once whoever asks first. Answers {date, invoice, queued} or {error} (nothing due yet names the next date).",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

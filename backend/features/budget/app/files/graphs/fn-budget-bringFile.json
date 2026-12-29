@@ -1,7 +1,7 @@
 {
   "id": "fn-budget-bringFile",
   "name": "Bring in a bank's file",
-  "description": "Reads a bank's file the caller uploaded (forge 83b-4): with keep false only to show how it reads, else its lines are kept in the budget, some at a time, and the file is deleted. The columns are the ones given, else those of the account's last file, else worked out. One brought in before is known, and adds nothing.",
+  "description": "Reads a bank's file the caller uploaded: with keep false only to show how it reads, else its lines are kept in the budget, some at a time, and the file is deleted. The columns are the ones given, else those of the account's last file, else worked out. One brought in before is known, and adds nothing.",
   "kind": "function",
   "version": 1,
   "owner": "app:budget",

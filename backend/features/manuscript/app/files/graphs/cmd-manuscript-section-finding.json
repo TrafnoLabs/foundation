@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-finding",
   "name": "manuscript.section.finding",
-  "description": "Says that what a check found in a scene is meant, so that no later check brings it up while those words are there, or takes that back (forge 81b-2). Refused unless the sender may change the page.",
+  "description": "Says that what a check found in a scene is meant, so that no later check brings it up while those words are there, or takes that back. Refused unless the sender may change the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

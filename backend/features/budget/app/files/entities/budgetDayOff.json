@@ -2,7 +2,7 @@
   "id": "budgetDayOff",
   "owner": "app:budget",
   "name": "Day off",
-  "description": "A day, or part of one, that somebody does not work (forge 83a-1), and whether it is paid all the same.",
+  "description": "A day, or part of one, that somebody does not work, and whether it is paid all the same.",
   "fields": [
     {
       "id": "plan",

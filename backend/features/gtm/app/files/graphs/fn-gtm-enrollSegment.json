@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-enrollSegment",
   "name": "Enroll a segment in a sequence",
-  "description": "Enrolls a segment's contacts in a sequence (forge 62e-5), as the caller: the contacts its ideal customer profile (a CRM saved view) holds, or the contacts of the companies it holds, at most 500, each through gtm.enroll (fn-gtm-enroll), so an address that may not be emailed or a contact already in it is refused alone. Gives how many were enrolled and each refusal.",
+  "description": "Enrolls a segment's contacts in a sequence, as the caller: the contacts its ideal customer profile (a CRM saved view) holds, or the contacts of the companies it holds, at most 500, each through gtm.enroll (fn-gtm-enroll), so an address that may not be emailed or a contact already in it is refused alone. Gives how many were enrolled and each refusal.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

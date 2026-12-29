@@ -55,7 +55,7 @@ func insider(p features.Principal) bool {
 func ContributeAccess(reg *extensions.Registry, deps func() AccessDeps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: AccessID, Source: "nexus", Order: 993}, Title: "Space access facts", Category: "Messaging",
-		Description: "What a Nexus space's Access tab shows about the tenant (forge 68f-1): how many guests joined its spaces (counted against the space guests allowance), how many members it has (whom a members audience reaches), the tenant roles an audience may name with how many people hold each, which of the space's people are guests, whether the deployment's mail sender is set (personal invites go out through it when the tenant names no invite sender), and where join links point, for Copy link. A guest learns none of it; only the Nexus app's graphs use it.",
+		Description: "What a Nexus space's Access tab shows about the tenant: how many guests joined its spaces (counted against the space guests allowance), how many members it has (whom a members audience reaches), the tenant roles an audience may name with how many people hold each, which of the space's people are guests, whether the deployment's mail sender is set (personal invites go out through it when the tenant names no invite sender), and where join links point, for Copy link. A guest learns none of it; only the Nexus app's graphs use it.",
 		Example:     "Space access facts, then the allowance line: guests of guestAllowance",
 		Tags:        []string{"guest", "space", "nexus", "audience", "allowance"},
 		Kinds:       []string{livenodes.KindQuery},
@@ -121,7 +121,7 @@ func ContributeAccess(reg *extensions.Registry, deps func() AccessDeps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: GuestEmailID, Source: "nexus", Order: 994}, Title: "Guest's email", Category: "Messaging",
-		Description: "A guest's email address (forge 68f-1), for Block on a space's People tab, which blocks the address the guest joined with: empty for a member of the tenant or anyone who is not its guest, and for a sender who is a guest. Only the Nexus app's graphs use it.",
+		Description: "A guest's email address, for Block on a space's People tab, which blocks the address the guest joined with: empty for a member of the tenant or anyone who is not its guest, and for a sender who is a guest. Only the Nexus app's graphs use it.",
 		Example:     "Guest's email of args.user, blocked when args.email is empty",
 		Tags:        []string{"guest", "email", "block", "nexus"},
 		Kinds:       []string{livenodes.KindCommand},

@@ -46,7 +46,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) error {
 	defaults, _ := json.Marshal(DefaultSettings)
 	config.Sections.Register(reg, config.Section{
 		Descriptor: extensions.Descriptor{ID: SectionID, Order: 122, Source: source}, Title: "Mail servers",
-		Description: "How much Axiom's own mail servers send, all tenants together, and what a domain gets when mail is turned on for it (forge 23k-3).",
+		Description: "How much Axiom's own mail servers send, all tenants together, and what a domain gets when mail is turned on for it.",
 		Category:    []string{"System", "Mail"}, Scopes: []string{"app"}, Schema: json.RawMessage(schema), Defaults: defaults, Version: 1,
 	})
 	contributeQueries(reg, deps)

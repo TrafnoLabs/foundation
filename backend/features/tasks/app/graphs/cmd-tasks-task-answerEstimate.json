@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-answerEstimate",
   "name": "tasks.task.answerEstimate",
-  "description": "Accepts or dismisses the estimate the estimator suggested for a task (forge 46e), its target the task: accept true sets its estimateMinutes and minChunkMinutes (and its priority when it has none) from suggestedPlanning, so the planner places it; accept false drops the suggestion. Either way suggestedPlanning is cleared. Refused when the task has no suggestion.",
+  "description": "Accepts or dismisses the estimate the estimator suggested for a task, its target the task: accept true sets its estimateMinutes and minChunkMinutes (and its priority when it has none) from suggestedPlanning, so the planner places it; accept false drops the suggestion. Either way suggestedPlanning is cleared. Refused when the task has no suggestion.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

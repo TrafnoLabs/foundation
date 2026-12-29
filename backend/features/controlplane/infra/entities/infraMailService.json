@@ -2,7 +2,7 @@
   "id": "infraMailService",
   "owner": "app:infrastructure",
   "name": "Mail service",
-  "description": "Mail on Axiom's servers for one domain and one tenant (forge 23k-3): what a super administrator turned on, the limits, the tenant's mailboxes, and how far the sending service is. Written only by Axiom, through the mailService.* tools of a super administrator and the mailbox.* tools of the tenant's mail administrators; its id is its domain's",
+  "description": "Mail on Axiom's servers for one domain and one tenant: what a super administrator turned on, the limits, the tenant's mailboxes, and how far the sending service is. Written only by Axiom, through the mailService.* tools of a super administrator and the mailbox.* tools of the tenant's mail administrators; its id is its domain's",
   "titleField": "domain",
   "fields": [
     {"id": "domain", "name": "Domain", "type": "text", "description": "The domain, such as example.com", "required": true, "searchable": true},

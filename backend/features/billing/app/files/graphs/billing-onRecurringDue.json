@@ -1,7 +1,7 @@
 {
   "id": "billing-onRecurringDue",
   "name": "Bill recurring invoices",
-  "description": "Once a day (forge 55d-2), as the app: each active recurring invoice schedule whose next date (its start before its first run) is today or earlier enqueues billing-recurringRun once per schedule and date (id billing-rec-\u003cschedule\u003e-\u003cdate\u003e), one at a time per schedule (key billing-rec-\u003cschedule\u003e). A schedule behind by several dates catches up one date a day.",
+  "description": "Once a day, as the app: each active recurring invoice schedule whose next date (its start before its first run) is today or earlier enqueues billing-recurringRun once per schedule and date (id billing-rec-\u003cschedule\u003e-\u003cdate\u003e), one at a time per schedule (key billing-rec-\u003cschedule\u003e). A schedule behind by several dates catches up one date a day.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

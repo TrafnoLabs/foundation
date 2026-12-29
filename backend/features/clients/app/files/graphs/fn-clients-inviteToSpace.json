@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-inviteToSpace",
   "name": "Invite an approver into the client's space",
-  "description": "Invites one of a client's approvers into the client's space (forge 66g-1), as a writer, from the caller's own mailbox: makes them a guest approver first (clients.inviteApprover), then a quiet personal invite to the space (nexus.invite.create) and mails its join link through the client's review mail connection from its review address. One open invite per address: asking again gives the same invite and mails it only with resend. Needs the client's space opened to the client (clients.openSpace). Gives the guest's user id, the invite's id, its address and whether it was mailed.",
+  "description": "Invites one of a client's approvers into the client's space, as a writer, from the caller's own mailbox: makes them a guest approver first (clients.inviteApprover), then a quiet personal invite to the space (nexus.invite.create) and mails its join link through the client's review mail connection from its review address. One open invite per address: asking again gives the same invite and mails it only with resend. Needs the client's space opened to the client (clients.openSpace). Gives the guest's user id, the invite's id, its address and whether it was mailed.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

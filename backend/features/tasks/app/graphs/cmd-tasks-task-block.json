@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-block",
   "name": "tasks.task.block",
-  "description": "Marks a task (the target) as blocked by another (by), so the planner places it after that one is done (forge 46a). Refused with blocked_cycle, naming each task, when by is already blocked, directly or through others, by the target; a blocker in another project must be one the caller may read. Blocking by a task already listed changes nothing.",
+  "description": "Marks a task (the target) as blocked by another (by), so the planner places it after that one is done. Refused with blocked_cycle, naming each task, when by is already blocked, directly or through others, by the target; a blocker in another project must be one the caller may read. Blocking by a task already listed changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

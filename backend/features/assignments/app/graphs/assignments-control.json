@@ -1,7 +1,7 @@
 {
   "id": "assignments-control",
   "name": "Act on a control reply",
-  "description": "Acts on a reply of pause, stop, resume or status in an assignment's home thread (forge 49b-2), as its agent, enqueued by agent.heard once per reply (asg-\u003cid\u003e-ctl-\u003cmessage\u003e): pause, stop and resume send assignments.pause, cancel or resume with heard, the journal entry heard kept of the reply, which those commands read to check its author is the asker; status answers with the assignment's short status. It answers in the thread either way (\u003centry\u003e-r), saying what it did or why it could not.",
+  "description": "Acts on a reply of pause, stop, resume or status in an assignment's home thread, as its agent, enqueued by agent.heard once per reply (asg-\u003cid\u003e-ctl-\u003cmessage\u003e): pause, stop and resume send assignments.pause, cancel or resume with heard, the journal entry heard kept of the reply, which those commands read to check its author is the asker; status answers with the assignment's short status. It answers in the thread either way (\u003centry\u003e-r), saying what it did or why it could not.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

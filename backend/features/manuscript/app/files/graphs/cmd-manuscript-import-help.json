@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-help",
   "name": "manuscript.import.help",
-  "description": "Has the import helper (forge 81a-5) work out how an import's files make books, in the background and as the sender: an AI reads what the rules found and as little of the files as settles it, and changes what the import proposes. Nothing is made, and no word of the text can change. With ask, what the author says about it; with stop, it stops; with back, what was proposed before it is put back.",
+  "description": "Has the import helper work out how an import's files make books, in the background and as the sender: an AI reads what the rules found and as little of the files as settles it, and changes what the import proposes. Nothing is made, and no word of the text can change. With ask, what the author says about it; with stop, it stops; with back, what was proposed before it is put back.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

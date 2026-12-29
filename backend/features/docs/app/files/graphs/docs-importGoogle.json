@@ -1,7 +1,7 @@
 {
   "id": "docs-importGoogle",
   "name": "Import Google Docs",
-  "description": "Imports Google Docs as pages (forge 35d-2): one job per document, keyed by the connection, its id and when it last changed, so asking twice imports a version once and a retried job imports once. Each job exports the document as Word, makes the page with importFile and notifies the caller with what it could not keep. Gives how many were queued.",
+  "description": "Imports Google Docs as pages: one job per document, keyed by the connection, its id and when it last changed, so asking twice imports a version once and a retried job imports once. Each job exports the document as Word, makes the page with importFile and notifies the caller with what it could not keep. Gives how many were queued.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

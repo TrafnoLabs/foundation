@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-createBook",
   "name": "Start a book",
-  "description": "Starts a book (forge 81a-1), as the caller: a new Docs page, made a book; a book in no series gets a writing project of its own, a book in a series is written in the series' project. Gives its id.",
+  "description": "Starts a book, as the caller: a new Docs page, made a book; a book in no series gets a writing project of its own, a book in a series is written in the series' project. Gives its id.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "store-onAsked",
   "name": "A buyer asks to download again",
-  "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told (forge 74c-1).",
+  "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

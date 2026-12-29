@@ -2,7 +2,7 @@
   "id": "msSeries",
   "owner": "app:manuscript",
   "name": "Series",
-  "description": "A series of books (forge 81a-1): a Docs page with the books' pages under it, its id the page's. Its name is the page's title, and its books are the ones whose pages are under it, in their order. It carries the writing project its books share.",
+  "description": "A series of books: a Docs page with the books' pages under it, its id the page's. Its name is the page's title, and its books are the ones whose pages are under it, in their order. It carries the writing project its books share.",
   "fields": [
     {
       "id": "genre",

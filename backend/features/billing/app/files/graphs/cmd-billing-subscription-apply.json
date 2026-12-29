@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-subscription-apply",
   "name": "billing.subscription.apply",
-  "description": "Makes or changes a subscription from one of Stripe's subscription events (forge 55d), sent only by the billing app's job billing-subscriptionApply. Events may come twice and out of order: one that happened before the last applied (lastEventAt) is refused, a canceled subscription is never brought back, and the customer and item, once known, are kept unless the event names them. Its discount is what the event says: one given at Checkout runs its months from when the subscription began, and an event without one takes it away (forge 88m-2). One that ends for everyone on a day (discountEnds, forge 88m-3) enqueues the job that takes it away then, at once when that day is past.",
+  "description": "Makes or changes a subscription from one of Stripe's subscription events, sent only by the billing app's job billing-subscriptionApply. Events may come twice and out of order: one that happened before the last applied (lastEventAt) is refused, a canceled subscription is never brought back, and the customer and item, once known, are kept unless the event names them. Its discount is what the event says: one given at Checkout runs its months from when the subscription began, and an event without one takes it away. One that ends for everyone on a day (discountEnds) enqueues the job that takes it away then, at once when that day is past.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-start",
   "name": "assignments.turn.start",
-  "description": "Starts turn n of the target assignment (forge 49a-2), sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from its wait (a steer note or answer came, or the wait timed out), and n is its next turn, or the one running when a job is retried. The turn's journal entry is \u003cid\u003e-t\u003cn\u003e; a wait it wakes from is marked met. A wait on its children is met once enough of them ended (49c-1), and a child's end counts as a message.",
+  "description": "Starts turn n of the target assignment, sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from its wait (a steer note or answer came, or the wait timed out), and n is its next turn, or the one running when a job is retried. The turn's journal entry is \u003cid\u003e-t\u003cn\u003e; a wait it wakes from is marked met. A wait on its children is met once enough of them ended, and a child's end counts as a message.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.start",
     "title": "Start a turn",
-    "description": "Starts turn n of the target assignment (forge 49a-2), sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from its wait (a steer note or answer came, or the wait timed out), and n is its next turn, or the one running when a job is retried. The turn's journal entry is \u003cid\u003e-t\u003cn\u003e; a wait it wakes from is marked met. A wait on its children is met once enough of them ended (49c-1), and a child's end counts as a message.",
+    "description": "Starts turn n of the target assignment, sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from its wait (a steer note or answer came, or the wait timed out), and n is its next turn, or the one running when a job is retried. The turn's journal entry is \u003cid\u003e-t\u003cn\u003e; a wait it wakes from is marked met. A wait on its children is met once enough of them ended, and a child's end counts as a message.",
     "args": {
       "type": "object",
       "properties": {
@@ -18,7 +18,7 @@
         },
         "ended": {
           "type": "string",
-          "description": "A child whose end woke it (49c-1), counted as ended though its end may not be read yet"
+          "description": "A child whose end woke it, counted as ended though its end may not be read yet"
         }
       },
       "required": [

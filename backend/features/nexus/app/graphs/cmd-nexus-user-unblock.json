@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-user-unblock",
   "name": "nexus.user.unblock",
-  "description": "Takes back the caller's block of args.user (forge 68k-1); the target is \u003ccaller\u003e-\u003cuser\u003e.",
+  "description": "Takes back the caller's block of args.user; the target is \u003ccaller\u003e-\u003cuser\u003e.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "user.unblock",
     "title": "Unblock a person",
-    "description": "Takes back the caller's block of args.user (forge 68k-1); the target is \u003ccaller\u003e-\u003cuser\u003e.",
+    "description": "Takes back the caller's block of args.user; the target is \u003ccaller\u003e-\u003cuser\u003e.",
     "args": {
       "type": "object",
       "properties": {

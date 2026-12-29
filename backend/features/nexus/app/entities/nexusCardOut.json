@@ -1,6 +1,6 @@
 {
   "name": "Card outside",
-  "description": "What a message's record card says on an outside chat service, where the live card cannot be drawn (forge 66c-4): its text and buttons, under the message's id. The app whose record it is writes it before the message is posted; the bridge sends it in place of the message's own text. Only an app writes one, so a button always does what its app said it does",
+  "description": "What a message's record card says on an outside chat service, where the live card cannot be drawn: its text and buttons, under the message's id. The app whose record it is writes it before the message is posted; the bridge sends it in place of the message's own text. Only an app writes one, so a button always does what its app said it does",
   "owner": "app:nexus",
   "titleField": "text",
   "fields": [

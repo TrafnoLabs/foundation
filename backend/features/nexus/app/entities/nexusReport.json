@@ -1,6 +1,6 @@
 {
   "name": "Report",
-  "description": "A member's report of a forum post to its moderators (forge 26k-3c-2): made by nexus.message.report, one per person and post, and resolved by a moderator with nexus.report.resolve, by removing the post or dismissing the report. Seen by its reporter and the moderators it names.",
+  "description": "A member's report of a forum post to its moderators: made by nexus.message.report, one per person and post, and resolved by a moderator with nexus.report.resolve, by removing the post or dismissing the report. Seen by its reporter and the moderators it names.",
   "owner": "app:nexus",
   "titleField": "reason",
   "fields": [
@@ -93,7 +93,7 @@
       "id": "space",
       "name": "Space",
       "type": "text",
-      "description": "Forge 68k-1: the space whose moderators see it (a direct message's dmSpace, else its channel's space)"
+      "description": "The space whose moderators see it (a direct message's dmSpace, else its channel's space)"
     }
   ],
   "indexes": [

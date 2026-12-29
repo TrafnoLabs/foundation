@@ -1,7 +1,7 @@
 {
   "id": "crm-onContactDeleted",
   "name": "A contact was deleted",
-  "description": "When a contact is deleted (forge 099-085), lets go of it as the app wherever the CRM names it, with crm.record.unlink, which changes 150 records of a kind at a time, so it is sent as often as the kind with the most needs.",
+  "description": "When a contact is deleted, lets go of it as the app wherever the CRM names it, with crm.record.unlink, which changes 150 records of a kind at a time, so it is sent as often as the kind with the most needs.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

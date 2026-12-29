@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-boardOpen",
   "name": "Open a board",
-  "description": "Opens a board in the tree of the assignment the agent's run is confined to (forge 49e-1), with assignments.board.open: title, role (who it is for). Gives its id, \u003croot\u003e-board-\u003cslug\u003e; spawn sub-assignments onto it with spawn's board.",
+  "description": "Opens a board in the tree of the assignment the agent's run is confined to, with assignments.board.open: title, role (who it is for). Gives its id, \u003croot\u003e-board-\u003cslug\u003e; spawn sub-assignments onto it with spawn's board.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",
