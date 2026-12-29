@@ -80,3 +80,5 @@ go test ./features/payments/...
 ## Changed in forge 88m-2: discounts
 
 `coupon.create {key, name, percentOff, months}` makes a percentage off for a number of months (Stripe's `duration=repeating`); `checkout.create` takes a `coupon` in subscription mode, and `subscription.update` a `coupon`, which replaces the discount there is from the next bill on, `removeDiscount` and `metadata`. A restricted key needs write access to *Coupons*. Every payments type passes the contract test's part on them.
+
+Since forge 88m-3 `coupon.create` without `months` makes one that never runs out by itself (`duration=forever`); `removeDiscount` takes it away.

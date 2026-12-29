@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { AppSubscription } from '../../services/AppCatalog.ts'
-import { discountable, offLine, soldOf, subscribersOf, unitsLine } from './subscribers.ts'
+import { dayBound, discountable, hasLine, offLine, phaseOf, soldOf, subscribersOf, unitsLine } from './subscribers.ts'
 
 const sub = (over: Partial<AppSubscription>): AppSubscription => ({
   subscription: 's', customer: 'Harbor', customerId: 'harbor', item: 'Shop', itemId: 'shop', app: 'shopbundle', tenantId: '10', status: 'active',
   paid: { with: 'Shop', standing: 'paid', ends: false }, quantity: 1, extra: false, people: 3, rate: '39.00', interval: 'month', monthly: 3900,
-  discount: '', discountName: '', discountOff: 0, discountUntil: '', ...over,
+  discount: '', discountName: '', discountOff: 0, discountUntil: '', nextDiscount: '', ...over,
 })
 const stopped = { with: 'Shop', standing: 'stopped' as const, ends: false }
 
@@ -40,5 +40,16 @@ test('only monthly subscriptions that go on take a discount, and only for what i
   assert.equal(discountable(sub({ status: 'canceled' })), false)
   assert.equal(discountable(sub({}), { items: ['ideas'] }), false)
   assert.equal(discountable(sub({}), { items: [] }), true)
-  assert.equal(offLine({ percent: 100, months: 1 }), 'Free for 1 month')
+  const day = (at: string) => new Date(at).toDateString()
+  const until = dayBound('2027-01-05', true) // the first moment of the 6th
+  assert.equal(offLine({ percent: 100, lasts: 'months', months: 1, until }, day), 'Free for 1 month')
+  assert.equal(offLine({ percent: 50, lasts: 'untilEnd', months: 0, until }, day), '50% off until Tue Jan 05 2027')
+  assert.equal(offLine({ percent: 25, lasts: 'forever', months: 0, until }, day), '25% off while subscribed')
+  assert.equal(hasLine({ discountOff: 25, discountUntil: '' }, day), '25% off while subscribed')
+  assert.equal(hasLine({ discountOff: 100, discountUntil: until }, day), 'Free until Tue Jan 05 2027')
+  const d = { active: true, from: dayBound('2027-01-02'), until }
+  assert.equal(phaseOf(d, new Date(2027, 0, 1)), 'coming')
+  assert.equal(phaseOf(d, new Date(2027, 0, 5, 23)), 'on')
+  assert.equal(phaseOf(d, new Date(2027, 0, 6)), 'over')
+  assert.equal(phaseOf({ ...d, active: false }, new Date(2027, 0, 5)), 'stopped')
 })

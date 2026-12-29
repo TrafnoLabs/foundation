@@ -10,7 +10,7 @@ import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import DiscountDialog from './DiscountDialog.tsx'
 import Standing from './Standing.tsx'
-import { changeable, discountable, money, people, subscribersOf } from './subscribers.ts'
+import { changeable, discountable, hasLine, money, offLine, people, subscribersOf } from './subscribers.ts'
 
 // What Stripe was asked for and Billing does not show yet
 interface Asked {
@@ -20,10 +20,12 @@ interface Asked {
 }
 
 const shows = (x: AppSubscription, a: Asked) =>
-  (a.quantity === undefined || x.quantity === a.quantity) && (a.ends === undefined || x.paid.ends === (a.ends === 'yes')) && (a.discount !== 'none' || !x.discount)
+  (a.quantity === undefined || x.quantity === a.quantity) && (a.ends === undefined || x.paid.ends === (a.ends === 'yes')) && (a.discount !== 'none' || (!x.discount && !x.nextDiscount))
 
 function OneSubscription({ x, sales, onDiscount }: { x: AppSubscription; sales: AppSales; onDiscount: () => void }) {
   const zone = useViewerZone()
+  const day = (at: string) => stampText(at, 'date', { zone })
+  const next = sales.discounts.find((d) => d.id === x.nextDiscount && d.active)
   const [typed, setTyped] = useState<string>()
   const [asked, setAsked] = useState<Asked>()
   const [busy, setBusy] = useState(false)
@@ -63,7 +65,8 @@ function OneSubscription({ x, sales, onDiscount }: { x: AppSubscription; sales: 
           {x.rate ? `${full(x.quantity)} ${every}${x.quantity > 1 ? `, ${money(cents, sales.currency)} each` : ''}` : ''}
           {x.status === 'trialing' ? `, on a trial until ${stampText(x.paid.until, 'date', { zone })}` : ''}
           {x.extra ? '' : `. Includes ${x.people ? people(x.people) : 'as many people as there are'}`}
-          {x.discount ? `. ${x.discountName}: ${x.discountOff === 100 ? 'free' : `${x.discountOff}% off`} until ${stampText(x.discountUntil, 'date', { zone })}` : ''}
+          {x.discount ? `. ${x.discountName}: ${hasLine(x, day)}` : ''}
+          {next ? `. ${next.name} begins ${day(next.from)}: ${offLine(next, day)}` : ''}
         </Typography>
         {may && (
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -85,7 +88,7 @@ function OneSubscription({ x, sales, onDiscount }: { x: AppSubscription; sales: 
             <Button size="small" disabled={busy || waiting || !discountable(x)} title={x.interval === 'month' ? undefined : 'Only what is billed monthly takes a discount'} onClick={onDiscount}>
               {x.discount ? 'Another discount…' : 'Discount…'}
             </Button>
-            {x.discount && (
+            {(x.discount || next) && (
               <Button size="small" disabled={busy || waiting} onClick={() => void change({ discount: 'none' })}>
                 End discount
               </Button>
