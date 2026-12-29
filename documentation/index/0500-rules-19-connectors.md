@@ -1,0 +1,1 @@
+| [ConnectorRules.md](ConnectorRules.md) | Rules to read before changing connectors and outside services: connectors, connections, OAuth and hooks; an outside service (git, social, bulk mail, payments, ads, the web, banks, speech) |

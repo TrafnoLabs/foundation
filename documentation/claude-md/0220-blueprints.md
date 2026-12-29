@@ -1,0 +1,1 @@
+- **App logic is graphs and prefabs**, never Go handlers, and **chat behaviour is never hard-coded in Go**: prompts, tools and follow-ups belong in editable graphs, and model settings on the node that calls the model.

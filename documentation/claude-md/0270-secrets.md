@@ -1,0 +1,1 @@
+- **A secret never reaches a client, a command's stored arguments, a log or the Network tab.** Code that keeps a person's password or key for another service asks `identity.MayKeepSecrets` first.
