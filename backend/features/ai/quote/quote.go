@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -135,5 +136,46 @@ func (q Quoter) Of(args features.ServiceArgs, graph string, class dataclass.Clas
 		}
 		out.Most, out.Credits, out.Left = out.Most+p.Price, p.Credits, p.Left
 	}
+	return out, nil
+}
+
+// usualImage is what an image model usually bills for one picture of about a
+// thousand pixels a side, in output tokens. A call is held against more
+// (usage), so this is said as "about".
+const usualImage = 1300
+
+// Images says about what pictures made by an image model cost on data of a
+// class: model is the provider's name of it, and shown how many pictures it
+// is given with each to go by.
+func (q Quoter) Images(args features.ServiceArgs, model string, class dataclass.Class, count, shown int) (Quote, error) {
+	var none Quote
+	r := q.Config()
+	if r == nil {
+		return none, errors.New("no settings to read")
+	}
+	models, err := config.Read[aisettings.Models](r, args, aisettings.ModelsID)
+	if err != nil {
+		return none, err
+	}
+	i := slices.IndexFunc(models.Models, func(m aisettings.Model) bool { return m.Kind == "image" && m.Model == model })
+	if i < 0 {
+		return Quote{Refused: NoModel}, nil
+	}
+	m := models.Models[i]
+	policy, err := aisettings.ReadPolicy(r, args)
+	if err != nil {
+		return none, err
+	}
+	out := Quote{Model: cmp.Or(m.Title, m.ID)}
+	if policy.Check(m, dataclass.Of(class)) != nil {
+		out.Refused = NotAllowed
+		return out, nil
+	}
+	count = max(count, 1)
+	p, err := q.Price(args.Context(), args.Principal, m, aisettings.Tokens{Input: 500 + shown*usualImage, Output: usualImage}, count)
+	if err != nil {
+		return none, err
+	}
+	out.Most, out.Least, out.Credits, out.Left = p.Price, p.Price/int64(count), p.Credits, p.Left
 	return out, nil
 }

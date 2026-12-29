@@ -1,0 +1,287 @@
+{
+ "id": "gameLookPicture",
+ "name": "Make pictures of a look",
+ "description": "Has the image model make the pictures somebody asked for of how something in a game's story looks (forge 394f-3), in a job of its own, as whoever asked. What it is asked is what they read and agreed to. Edit it to have the pictures made otherwise.",
+ "kind": "server.action",
+ "private": true,
+ "version": 1,
+ "nodes": [
+  {
+   "id": "call",
+   "type": "event.call",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "config": {
+    "outputs": [
+     {
+      "id": "pictures",
+      "type": "string",
+      "description": "The record of the pictures, by its id"
+     },
+     {
+      "id": "run",
+      "type": "string",
+      "description": "The asking they are of"
+     }
+    ]
+   }
+  },
+  {
+   "id": "take",
+   "type": "game.takePicture",
+   "position": {
+    "x": 340,
+    "y": 0
+   },
+   "title": "What was asked for"
+  },
+  {
+   "id": "make",
+   "type": "ai.generateImage",
+   "position": {
+    "x": 700,
+    "y": 0
+   },
+   "title": "Have it drawn"
+  },
+  {
+   "id": "keep",
+   "type": "game.keepPictures",
+   "position": {
+    "x": 1060,
+    "y": 0
+   }
+  },
+  {
+   "id": "done",
+   "type": "flow.return",
+   "position": {
+    "x": 1400,
+    "y": 0
+   },
+   "config": {
+    "outputs": [
+     {
+      "id": "kept",
+      "name": "kept",
+      "type": "number",
+      "description": "How many there are now"
+     }
+    ]
+   }
+  },
+  {
+   "id": "over",
+   "type": "flow.return",
+   "position": {
+    "x": 700,
+    "y": -200
+   },
+   "title": "Stopped",
+   "config": {
+    "outputs": [
+     {
+      "id": "kept",
+      "name": "kept",
+      "type": "number",
+      "description": "None"
+     }
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": {
+    "node": "call",
+    "pin": "then"
+   },
+   "to": {
+    "node": "take",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "pictures"
+   },
+   "to": {
+    "node": "take",
+    "pin": "pictures"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "pictures"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "pictures"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "run"
+   },
+   "to": {
+    "node": "take",
+    "pin": "run"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "run"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "run"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "done"
+   },
+   "to": {
+    "node": "over",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "then"
+   },
+   "to": {
+    "node": "make",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "prompt"
+   },
+   "to": {
+    "node": "make",
+    "pin": "prompt"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "count"
+   },
+   "to": {
+    "node": "make",
+    "pin": "count"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "aspectRatio"
+   },
+   "to": {
+    "node": "make",
+    "pin": "aspectRatio"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "reference"
+   },
+   "to": {
+    "node": "make",
+    "pin": "reference"
+   }
+  },
+  {
+   "from": {
+    "node": "make",
+    "pin": "then"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "make",
+    "pin": "error"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "make",
+    "pin": "files"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "files"
+   }
+  },
+  {
+   "from": {
+    "node": "make",
+    "pin": "model"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "model"
+   }
+  },
+  {
+   "from": {
+    "node": "make",
+    "pin": "failure"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "failure"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "reference"
+   },
+   "to": {
+    "node": "keep",
+    "pin": "reference"
+   }
+  },
+  {
+   "from": {
+    "node": "keep",
+    "pin": "then"
+   },
+   "to": {
+    "node": "done",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "keep",
+    "pin": "kept"
+   },
+   "to": {
+    "node": "done",
+    "pin": "kept"
+   }
+  }
+ ]
+}

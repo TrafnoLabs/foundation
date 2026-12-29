@@ -9,7 +9,6 @@ import (
 	"image"
 	"image/color"
 	"image/png"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
+	"github.com/SgtFlame/foundation/backend/features/ai/images"
 	"github.com/SgtFlame/foundation/backend/features/ai/quote"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	chatimpl "github.com/SgtFlame/foundation/backend/features/ai/services/chatservice/impl"
@@ -27,6 +27,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
@@ -36,6 +37,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
+	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
 )
 
@@ -47,6 +50,9 @@ type modelling struct {
 	p     *project.Projections
 	files gamefiles.Store
 	model *hands
+	brush *brush
+	cx    connectors.Deps
+	made  recordsfiles.Files
 	queue []live.Job
 	left  int64 // credits left; negative: no credits here
 }
@@ -87,7 +93,8 @@ func (h *hands) Stream(ctx context.Context, in chatservice.ChatInput, _ func(cha
 	return h.Complete(ctx, in)
 }
 
-const priced = `{"models": [{"id": "m", "title": "Hands 3", "model": "m", "kind": "chat", "pricing": {"currency": "USD", "inputPerMTok": 1, "outputPerMTok": 4}}]}`
+const priced = `{"models": [{"id": "m", "title": "Hands 3", "model": "m", "kind": "chat", "pricing": {"currency": "USD", "inputPerMTok": 1, "outputPerMTok": 4}},
+ {"id": "b", "title": "Brush 2", "model": "brush", "kind": "image", "pricing": {"currency": "USD", "inputPerMTok": 0, "outputPerMTok": 30}}]}`
 
 func (st *stack) modeller(reg *extensions.Registry, lore func() gamelore.Deps, p func() *project.Projections) {
 	st.left = -1
@@ -100,12 +107,12 @@ func (st *stack) modeller(reg *extensions.Registry, lore func() gamelore.Deps, p
 	st.cfg = settings{aisettings.ModelsID: priced, aisettings.LevelsID: `{"levels":[{"id":"standard","modelRef":"m","default":true}]}`, aisettings.PolicyID: `{}`}
 	st.files = gamefiles.Store{
 		JetStreamFor: func(context.Context, uint64) (jetstream.JetStream, error) { return p().JetStream(), nil },
-		Look: func(context.Context, *os.File, int64) (gamefiles.About, error) {
-			return gamefiles.About{Type: "png"}, nil
-		},
+		Look:         gamefiles.InProcess,
 	}
 	chat := chatimpl.New(chatimpl.WithProvider(st.model), chatimpl.WithConfig(st.cfg))
 	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Chat: chat, Registry: reg, Config: st.cfg} })
+	images.Contribute(reg)
+	images.ContributeNodes(reg, func() connectors.Deps { return st.cx })
 	err := gamelooks.Contribute(reg, func() gamelooks.Deps {
 		return gamelooks.Deps{
 			Lore: lore(), Bus: func() *bus.Bus { return st.bus }, Files: func() gamefiles.Store { return st.files },
@@ -116,6 +123,7 @@ func (st *stack) modeller(reg *extensions.Registry, lore func() gamelore.Deps, p
 					return credits.Quote{Price: m.Pricing.CostMicros(tk) * int64(calls), Credits: st.left >= 0, Left: max(0, st.left)}, nil
 				},
 			},
+			ImageModel: func() string { return "brush" }, Records: func() recordsfiles.Files { return st.made }, Engine: func() *engine.Engine { return st.eng }, Resize: picture.InProcess,
 			Outbox: func(args features.ServiceArgs, area live.Area) error {
 				return p().FollowNew(context.Background(), args.Principal.TenantID, area, "test_jobs", "The jobs of commits, for the test.", []string{live.StreamSubjects(args.Principal.TenantID, area)}, func(e live.Event) error {
 					st.mu.Lock()
