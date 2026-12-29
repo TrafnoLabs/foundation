@@ -3145,6 +3145,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catal
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/stories.go` (`game.stories`, `game.loreOf`, `game.lore.start`), and `byMeaning` in `useListSearch` (`ListSearch.md`): set it to `false` for a list whose words may be closed to AI. A search by meaning sends them to an embedding model.
 
+### Forge part 394b-3: What a model may read of a game's lore
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/tools.go` (`game.lore.read`, `game.lore.check`) and `check.go` (the check, with no model, also `notices` of the `game.lore` query). `game.describe` and `game.readPart` leave out the lore parts whose entry is switched off in the workspace. Any later tool that gives a model something of an entry in a game (its look, its place on the map) goes through `readFor`, which knows what is closed and what is off, and gets its road in `manuscript/app/leak_test.go`.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
