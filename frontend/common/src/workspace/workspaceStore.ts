@@ -7,6 +7,7 @@ import { applyDelta, live } from '../live/index.ts'
 import { newRecordId } from '../services/Records.ts'
 import { session } from '../session/session.ts'
 import { log } from '../logging/Logger.ts'
+import { leaveArrival } from '../workbench/arrival.ts'
 import { workbenchContext } from '../workbench/context/WorkbenchContextStore.ts'
 import { chooseCurrent, copyName, defaultWorkspaceId, type Workspace } from './current.ts'
 
@@ -58,10 +59,13 @@ let pending: { id: string; until: number } | undefined
 // changes, and switches later with force
 let switchGuard: SwitchGuard | undefined
 
-// Another tenant's workspace, as the switch menu names it (forge 89j)
+// Another tenant's workspace, as the switch menu names it (forge 89j); the
+// one last used there when none is named. open is what opens on arriving
+// (forge 79c-1)
 export interface Elsewhere {
   tenant: { id: string; name: string }
-  workspace: { id: string; name: string }
+  workspace?: { id: string; name: string }
+  open?: { link?: string; read?: string }
 }
 export type SwitchGuard = (to: string, elsewhere?: Elsewhere) => boolean
 
@@ -147,11 +151,16 @@ export const workspaces = {
   // and loads the page again. Asks the switch guard as switchTo does; false
   // when it holds the switch back (forge 89j).
   async switchTenant(to: Elsewhere, force = false): Promise<boolean> {
-    if (!force && switchGuard && !switchGuard(to.workspace.id, to)) return false
+    if (!force && switchGuard && !switchGuard(to.workspace?.id ?? defaultWorkspaceId, to)) return false
     await session.switchTenant(to.tenant.id, () => {
       // the keys are the other tenant's now
-      write(() => sessionStorage, tabKey(), to.workspace.id)
-      write(() => localStorage, lastKey(), to.workspace.id)
+      if (to.workspace) {
+        write(() => sessionStorage, tabKey(), to.workspace.id)
+        write(() => localStorage, lastKey(), to.workspace.id)
+      }
+      if (to.open) leaveArrival(sessionStorage, { tenant: to.tenant.id, ...to.open })
+      // a deep link in the address names something of the tenant left
+      if (location.search) history.replaceState(null, '', location.pathname)
     })
     return true
   },
