@@ -141,7 +141,12 @@ func (pol *Policy) accessPrint(p features.Principal) (string, error) {
 		Expires            *time.Time
 		Role               Role
 	}
-	parts := make([]string, 0, len(grants)+2)
+	parts := make([]string, 0, len(grants)+3)
+	closed, err := pol.closedTo(context.Background(), grants)
+	if err != nil {
+		return "", err
+	}
+	parts = append(parts, "closed "+strings.Join(closed, " "))
 	parts = append(parts, strings.Join(pol.missingTypes(p.TenantID), " "), "seats "+strings.Join(pol.lacking(p), " "))
 	for _, g := range grants {
 		raw, err := json.Marshal(part{Resource: g.Resource, Group: g.GroupID, GroupRoleID: g.GroupRoleID, Expires: g.ExpiresAt, Role: roles[g.RoleID]})

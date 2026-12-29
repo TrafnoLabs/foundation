@@ -41,7 +41,10 @@ type Removal struct {
 	Kind    string `gorm:"uniqueIndex:removal;not null"`
 	Subject uint64 `gorm:"uniqueIndex:removal;not null"` // the tenant's id
 	Name    string `gorm:"not null;default:''"`          // cleared once it is done
-	State   string `gorm:"index;not null"`
+	// Personal: it was a person's own, and its logs stay closed to staff when
+	// the snapshot is gone (OwnTenants)
+	Personal bool   `gorm:"not null;default:false"`
+	State    string `gorm:"index;not null"`
 	// Snapshot is what deleting took out of the application database, for
 	// bringing it back (Snapshot); empty for what was deleted before there
 	// was one, and cleared when removing begins.

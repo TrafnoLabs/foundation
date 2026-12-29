@@ -48,9 +48,10 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (username: string) => Pro
 
 // One tenant: who is in a personal one, what was asked, and what the caller
 // may do with it.
-function SideCard({ side, most, current, act, confirm, take }: {
+function SideCard({ side, most, off, current, act, confirm, take }: {
   side: Side
   most: number
+  off?: boolean // no more personal tenants are made here
   current: string
   act: (done: string | undefined, op: () => Promise<unknown>) => Promise<boolean>
   confirm: (c: Confirm) => void
@@ -145,8 +146,24 @@ function SideCard({ side, most, current, act, confirm, take }: {
           {q.state !== 'no' && <Button size="small" onClick={() => void act(undefined, () => Tenants.withdraw(q.id))}>Take back</Button>}
         </Stack>
       ))}
+      {side.helps.length > 0 && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="subtitle2" component="h3">Let in to help</Typography>
+          <List dense disablePadding>
+            {side.helps.map((h) => (
+              <ListItem key={`${h.userId} ${h.since}`} disableGutters>
+                <ListItemText
+                  primary={h.name}
+                  secondary={<><TimeStamp value={h.since} variant="body2" prefix={h.over ? '' : 'Since '} /> <TimeStamp value={h.until} variant="body2" prefix={h.over ? 'to ' : 'until '} /></>}
+                />
+                {!h.over && <Button size="small" color="error" onClick={() => void act(`${h.name} is out of ${side.name}.`, () => Tenants.endHelp(side.id, h.userId))}>End now</Button>}
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+      )}
       {side.mine && room(side, most) > 0 && <Box sx={{ mt: 1 }}><AskIn left={room(side, most)} onAsk={(name) => act(`${name} is asked, if somebody has that username.`, () => Tenants.ask(side.id, name))} /></Box>}
-      {mayTurn(side) && (
+      {!off && mayTurn(side) && (
         waiting.length ? (
           <Typography variant="body2" color="text.secondary">It becomes your personal tenant once {listed(waiting)} {waiting.length > 1 ? 'have' : 'has'} said yes.</Typography>
         ) : (
@@ -221,7 +238,7 @@ function MyTenants() {
           </Paper>
         )
       })}
-      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
       {mine?.mayMake && (
         <Box>
           <Button

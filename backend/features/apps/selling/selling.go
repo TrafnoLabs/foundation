@@ -250,16 +250,27 @@ func (k *Keeper) keep(ctx context.Context) {
 	if err != nil {
 		log.Error(ctx, err, "changes to what is sold are seen only every %s", k.d.Every)
 	}
+	// serve starts this before the records can be read
+	soon := time.NewTicker(time.Second)
+	defer soon.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-changed:
 		case <-tick.C:
+		case <-soon.C:
+			if !k.ready() {
+				continue
+			}
+			soon.Stop()
 		}
 		k.look(ctx, ctx)
 	}
 }
+
+// ready tells whether the records can be read yet.
+func (k *Keeper) ready() bool { return k.d.Records().Projections != nil }
 
 // look reads what is held and whom to tell; what could not be read stays
 // as it was. on is what a follower it starts runs on.
@@ -289,7 +300,7 @@ func (k *Keeper) look(ctx, on context.Context) {
 	if was == nil || sat == nil || !reflect.DeepEqual(*was, next) || !reflect.DeepEqual(*sat, sits) {
 		authz.AppsChanged()
 	}
-	if k.d.Working != nil && !k.d.Working() {
+	if k.d.Working != nil && !k.d.Working() || !k.ready() {
 		return
 	}
 	if resp.Seller != 0 && !k.following[resp.Seller] {

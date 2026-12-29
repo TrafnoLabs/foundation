@@ -42,10 +42,13 @@ export interface HelpRequest {
   userId: string
   roleIds: string[]
   hours: number
+  note?: string // why, for whose personal tenant it is
 }
 
 export interface HelpResponse extends ResponseStatus {
   help?: Help
+  // A personal tenant: whose it is was asked, and it begins with their yes
+  asked?: boolean
 }
 
 export interface HelpRole {
@@ -58,6 +61,7 @@ export interface HelpRole {
 export interface HelpingResponse extends ResponseStatus {
   helps: Help[]
   roles: HelpRole[] // what may be given; empty for who may not start help
+  askedUntil?: string // whose personal tenant it is has been asked and not answered
 }
 
 export interface AddGuestResponse extends ResponseStatus {
@@ -127,8 +131,9 @@ export interface TenantExportsResponse extends ResponseStatus {
 
 // Personal tenants (forge 79a-1). A question is asked of a person: to agree
 // that a tenant they are in becomes the asker's own ('turn'), to join one
-// ('join'), or to take one over ('own').
-export type QuestionKind = 'turn' | 'join' | 'own'
+// ('join'), to take one over ('own'), or to let somebody help in theirs
+// ('help', forge 79a-2).
+export type QuestionKind = 'turn' | 'join' | 'own' | 'help'
 
 export interface PersonalPerson {
   userId: string
@@ -145,12 +150,22 @@ export interface PersonalQuestion {
   expires: string
 }
 
+// Somebody let into a personal tenant to help, now or before
+export interface PersonalHelp {
+  userId: string
+  name: string
+  since: string
+  until: string // when it ended, once over
+  over?: boolean
+}
+
 // One of the caller's tenants
 export interface Side extends Tenant {
   mine?: boolean // the caller's own personal tenant
   owner?: boolean
   people: PersonalPerson[]
   questions: PersonalQuestion[]
+  helps: PersonalHelp[]
   problems: { code: string; text: string }[] // what stops it from becoming personal
   cannotLeave?: string // why, when the caller may not leave it
 }
@@ -164,12 +179,17 @@ export interface Question {
   from: string
   people: string[]
   expires: string
+  // Who would be let in to help, for how long and why
+  helper?: string
+  hours?: number
+  note?: string
 }
 
 export interface MySidesResponse extends ResponseStatus {
   sides: Side[]
   questions: Question[]
   mayMake?: boolean // the caller may make a new personal tenant
+  off?: boolean // no more personal tenants are made on this server
   most: number // people in one at most
 }
 

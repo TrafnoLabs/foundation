@@ -1,9 +1,12 @@
 package impl
 
 import (
+	"context"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	"github.com/SgtFlame/foundation/backend/features/tenancy"
@@ -38,6 +41,9 @@ func TestDeletePersonal(t *testing.T) {
 	}
 	if r := list(tony); len(r) != 1 || r[0].Name != "" || r[0].AskedBy != 0 || r[0].People != -1 || r[0].CanRestore || r[0].CanRemove || !r[0].Personal || r[0].Own {
 		t.Fatalf("whoever runs the server sees %+v", r)
+	}
+	if own, err := authz.AllOwnTenants(context.Background()); err != nil || !slices.Contains(own, books) {
+		t.Fatalf("its logs are open to staff once it is deleted: %v %v", own, err)
 	}
 	if r := list(ben); len(r) != 0 {
 		t.Fatalf("somebody else in it sees %+v", r)

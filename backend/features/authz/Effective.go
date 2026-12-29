@@ -31,6 +31,7 @@ type Effective struct {
 	OwnedTypes  []string          // resource types the principal owns under "user:<id>"
 	Fences      map[string]string // resource type → the kind of segment it is fenced by (ResourceType.Fence)
 	Permissions []string          // every declared permission, for expanding "*"
+	Closed      []string          // the paths a grant on "app" does not reach, for who has one (forge 79a-2)
 }
 
 // EffectiveFor is p's effective permissions.
@@ -71,6 +72,9 @@ func (pol *Policy) EffectiveFor(p features.Principal) (Effective, error) {
 	}
 	grants, err := pol.grantsFor(p, roles)
 	if err != nil {
+		return e, err
+	}
+	if e.Closed, err = pol.closedTo(context.Background(), grants); err != nil {
 		return e, err
 	}
 	for _, g := range grants {
