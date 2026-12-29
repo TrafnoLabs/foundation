@@ -3315,3 +3315,6 @@ Built 2026-12-29 (forge `plans/archive/099-119-crm-follow-ups.md`): a planned `c
 
 ### Forge 099-118
 Built 2026-12-29: the plan's numbers taken out of every description, message, command help and tool text, and `features/plainwords`, whose test keeps them out (`Find`, `Clean`, `Check`). **Later slices**: keep a slice's number in comments and documents only.
+
+### Forge 099-123: importing a lead list
+Built 2026-12-29 (`ServerUI.md`, `Records.md`, `Enrichment.md`, `CRM.md`): *Go on* (`ui.goOn`), *Prepare rows* taking titles with spaces, *Verify email* within a handler's time, a message for workbooks, and `notes` on a CRM contact. **Later slices**: long work a person watches on a page goes on in steps with *Go on*; long work that must be finished is a job.
