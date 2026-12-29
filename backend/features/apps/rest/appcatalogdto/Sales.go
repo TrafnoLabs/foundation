@@ -17,6 +17,8 @@ type SaleItem struct {
 	App   string `json:"app"`
 	Seats int    `json:"seats"` // the people it includes; 0 is as many as there are
 	Extra bool   `json:"extra"` // it only adds people to another subscription
+	// Members is one whose people are the tenant's members (forge 79b-1)
+	Members bool `json:"members"`
 	// Interval is month or year (forge 88m-1)
 	Interval string `json:"interval"`
 	Rate     string `json:"rate"`  // what it costs each time
@@ -135,6 +137,8 @@ type SetSaleRequest struct {
 	App   string `json:"app"` // "" for none
 	Seats int    `json:"seats"`
 	Extra bool   `json:"extra"`
+	// Members is one whose people are the tenant's members (forge 79b-1)
+	Members bool `json:"members"`
 	// For the sign-up page (forge 88k-2)
 	Plan   bool   `json:"plan"`
 	SignUp bool   `json:"signUp"`
@@ -177,6 +181,44 @@ type PayLinkRequest struct {
 type PayLinkResponse struct {
 	rest.Status
 	URL string `json:"url"`
+}
+
+type SeatPriceRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+}
+
+// SeatPriceResponse is what one more seat costs a tenant (forge 79b-1).
+type SeatPriceResponse struct {
+	rest.Status
+	Limited       bool   `json:"limited"`
+	Seats         int    `json:"seats"`
+	Can           bool   `json:"can"`
+	Why           string `json:"why,omitempty"`
+	Unpaid        string `json:"unpaid,omitempty"` // the subscription to pay first
+	Item          string `json:"item,omitempty"`
+	Link          bool   `json:"link,omitempty"` // it is paid on a page of its own
+	Rate          string `json:"rate,omitempty"`
+	Interval      string `json:"interval,omitempty"`
+	Currency      string `json:"currency,omitempty"`
+	DiscountOff   int    `json:"discountOff,omitempty"`
+	DiscountUntil string `json:"discountUntil,omitempty"`
+	Trial         bool   `json:"trial,omitempty"`
+}
+
+func SeatPriceResponseFrom(r appcatalogservice.SeatPriceResponse) SeatPriceResponse {
+	return SeatPriceResponse{Status: rest.StatusFrom(r.Common), Limited: r.Limited, Seats: r.Seats, Can: r.Can, Why: r.Why, Unpaid: r.Unpaid, Item: r.Item, Link: r.Link,
+		Rate: r.Rate, Interval: r.Interval, Currency: r.Currency, DiscountOff: r.DiscountOff, DiscountUntil: timeOf(r.DiscountUntil), Trial: r.Trial}
+}
+
+type AddSeatRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+	Seats    int    `json:"seats"` // how many it had when the price was read
+}
+
+type AddSeatResponse struct {
+	rest.Status
+	Seats int    `json:"seats"`
+	URL   string `json:"url,omitempty"`
 }
 
 // SubscribeLinkRequest asks for a link to subscribe to another item for a

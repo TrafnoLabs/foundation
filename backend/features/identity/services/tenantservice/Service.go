@@ -30,6 +30,13 @@ type Service interface {
 	// RemoveNow removes a deleted tenant's data for good without waiting.
 	// The caller has just confirmed who they are.
 	RemoveNow(args RemoveNowArgs) RemoveNowResponse
+	// Suspend closes a tenant until Lift, with all in it left as it is
+	// (forge 88k-5), and its Owners are written to. The deployment's own
+	// tenants cannot be, nor the one that sells its applications, nor the
+	// caller's.
+	Suspend(args SuspendArgs) SuspendResponse
+	// Lift opens a suspended tenant again.
+	Lift(args LiftArgs) LiftResponse
 	// Export asks for the caller's own copy of what is in one of their
 	// tenants (forge 88k-11): what they made or, for its Owner, everything
 	// they may read. It is made in the background. The caller has just
@@ -97,6 +104,37 @@ type Service interface {
 type Summary struct {
 	identity.Tenant
 	Members int64
+	// Suspensions are the tenant's, the last first, for whoever may suspend
+	// it (forge 88k-5).
+	Suspensions []Suspension `gorm:"-"`
+}
+
+// Suspension is one with the names of who suspended and lifted it.
+type Suspension struct {
+	identity.Suspension
+	ByName, LiftedByName string
+}
+
+type SuspendArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	// Why is kept, and its Owners read it.
+	Why string
+}
+
+type SuspendResponse struct {
+	Common features.ServiceResponse
+}
+
+type LiftArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	// Why may be empty, and is kept for whoever may suspend.
+	Why string
+}
+
+type LiftResponse struct {
+	Common features.ServiceResponse
 }
 
 type ListArgs struct {
@@ -238,6 +276,12 @@ type MembersResponse struct {
 	Roles  map[uint64][]string  // the role names each member holds on the tenant
 	Guests map[uint64]bool      // the users who are guests there (forge 26j-4a)
 	Until  map[uint64]time.Time // the users who help there, and until when (forge 77b-4)
+	// Seats are what the tenant's subscriptions hold for its members, Taken
+	// how many members there are, and Unseated those past the last seat, who
+	// stay (forge 79b-1).
+	Seats    identity.Seats
+	Taken    int
+	Unseated map[uint64]bool
 }
 
 type SecondFactorArgs struct {

@@ -397,6 +397,24 @@ REST, under `/identity/tenants`: `GET mine`; `POST make-personal {tenantId?, nam
 
 In the browser: *Account › Tenants* (`editors/account/MyTenants.tsx`) does all of it, and `PersonalMark` marks a personal tenant in the workspace menu, *Switch Tenant…* and Administration › Tenants, which offers no adding of members there.
 
+## Suspending a tenant
+Built in forge 88k-5a: closing a tenant whose people do harm, at once and with a way back. *Administration › Tenants › Suspend tenant*, which needs `tenant.suspend` on `app` (a *Super Administrator*).
+
+| | |
+|---|---|
+| Stops, within 5 seconds in every process | Signing in and switching to it (403 `tenant_suspended`, saying why), open windows and connected programs, its public pages (404, *This page is not available.*), hooks (503, so that they are sent again), jobs, triggers, event sources, mailboxes and bulk mail |
+| Stays | Everything in it, its people, their roles and sessions, and its **subscription, which is charged until somebody ends it** |
+
+- **`tenantservice.Suspend` and `Lift`** (`POST /identity/tenants/suspend`, `lift`, `{tenantId, why}`). A reason is needed to suspend, at most 300 characters, and its Owners are mailed it. Refused with `cannot_suspend`: tenants 1 to 3, the one that sells the deployment's applications, the caller's own.
+- **Each is kept** as an `identity.Suspension` (`suspensions`, application database) with who and why, and shown on the tenant's page, those that are over too. The database allows one open suspension a tenant.
+- **It is a closed tenant** ([Deleting a tenant](#deleting-a-tenant)): `tenancy.Closed` is true for both, so work that asks it needs nothing more. `tenancy.Suspended` tells them apart where a person is told something. One that is deleted too says *deleted*.
+- **Sessions are refused, not revoked**, so nobody has to sign in again after *Lift*, unless their window asked for a new session meanwhile and went to the sign-in page. An open window shows no notice; it only stops answering until then.
+- **What was due meanwhile is not sent in a burst**: `tenancy.OpenSince` is the time it was lifted, and what is timed goes on from there.
+- **A personal tenant** can be suspended like any other. The administrator still sees neither its name nor whose it is, and only its person is told, at their private address.
+- Whoever is a member of other tenants signs in to one of those.
+
+Sign-ups for the whole server are stopped in [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups).
+
 ## Deleting a tenant
 
 Built in forge 88k-10. Until then a deleted tenant's content was kept, unreachable, for good.
@@ -595,3 +613,26 @@ Going back to 0.5.x keeps the addresses, but that release does not ask for the c
 In the browser it is `editors/myday/` (kind `myday`, AgentOS › *My day*, offered to whoever has more than one tenant). A press opens the thing's `workbench:` link: here when this tab is in that tenant, else through `workspaces.switchTenant({tenant, open: {link, read}})`, which asks about unsaved work, leaves the link in the tab's session storage (`workbench/arrival.ts`, once, and only for that tenant) and opens it on arrival. A notification opened that way is read there. `markRead` (`notifications/markRead.ts`) is the one way to mark one read.
 
 Tests: `go test ./features/myday ./features/identity -run 'Day'`, `yarn test` (`day.test.ts`, `arrival.test.ts`); over the real applications, with words looked for in everything the other tenant keeps, Forge's `go test ./features/starter/calendar -run TestMyDay`.
+
+## Built in forge 79b-1: seats for a tenant's members
+
+**A tenant's seats** are what its subscriptions hold for its members:
+
+- **A sold item says so**: `catalog.Sale.Members` (*Its people are the tenant's members: each takes a seat*, off at first), set in *Application catalog › Subscriptions* beside `Seats`. A subscription to it holds `Sale.Holds(quantity)`: its `Seats` (one when left blank) for each bought, or one for each bought of an item that only adds people. Such an item may open no application at all, being only a seat. It cannot be each person's own plan (`Plan`, 400 `bad_sale`).
+- **Limited or not**: `SeatsOf` (`appcatalogservice/impl`) adds up the tenant's subscriptions that are paid, or late and still in their days of grace. A tenant that never had one is not limited: those made by hand, those from before, and all of them until somebody marks an item. One whose subscription stopped is limited to what is left, which may be none. A free trial's seats count, but not as paid.
+- **Who has one is worked out, never kept**: the members, in the order they came in, up to the number of seats (`identity.Seated`). Someone past the last seat stays, with everything they could do; the tenant only takes in nobody new until it fits.
+- **Taking one**: every way into a tenant passes `identity.Admit`, which locks the tenant's row, so two people added at once cannot both take the last seat: the second is refused with 409 `no_seat_left`. A guest made a member comes in anew, and takes one.
+- **Guests take none**: a limited tenant has up to five for each seat (`identity.GuestsPerSeat`) in place of the 20 of the others; guests of a space keep the space's own allowance.
+- **`identity.HasPaidSeat(tx, tenant, user)`** is the one answer to whether a business pays for somebody. A trial's seat does not count.
+
+**One more seat** (`appcatalogservice.SeatPrice`, `AddSeat`; `POST /apps/catalog/seat-price|add-seat`, for whoever holds `app.install` on the tenant):
+
+- It goes on a subscription each of whose number is one seat, the one that costs least a month, through the seller's Billing (`fn-billing-changeSubscription`), which charges the rest of the month with the next bill. The seat is there at once, without waiting for Stripe's event.
+- With no such subscription yet, it is one of its own: `AddSeat` gives the address of Stripe's page, and the seat is there once it is paid.
+- `AddSeat` is sent the number of seats its price was read with, and is refused (409 `seats_changed`) when that is another by now, so two presses do not buy two.
+- With an unpaid subscription and none to add to, it says so and names it, for the *Pay* button.
+- `apps.seats {tenant}` is the same as a live query, by which an open list of members follows a seat bought elsewhere.
+
+In the browser, *Members* of Administration › Tenants says how many seats are taken and offers *Add a seat…*. Adding somebody who finds none opens the same dialog, with the price first; one press then adds the seat and the person (`SeatDialog.tsx`, its words in `seatText.ts`).
+
+Tests: `go test ./features/identity/services/tenantservice/impl -run TestSeats`, `./features/apps/services/appcatalogservice/impl -run TestTenantSeats`, `yarn test` (`seatText.test.ts`).

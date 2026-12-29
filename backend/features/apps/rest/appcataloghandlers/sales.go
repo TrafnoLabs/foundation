@@ -25,7 +25,7 @@ func (h *AppCatalogHandler) SetSale(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App, Seats: req.Seats, Extra: req.Extra,
+	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App, Seats: req.Seats, Extra: req.Extra, Members: req.Members,
 		Plan: req.Plan, SignUp: req.SignUp, Trial: req.Trial, Preset: req.Preset})
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
@@ -39,6 +39,28 @@ func (h *AppCatalogHandler) SetSeat(c *gin.Context) {
 	}
 	resp := h.service.SetSeat(req.ToArgs(args))
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
+// SeatPrice handles POST /api/v1/apps/catalog/seat-price.
+func (h *AppCatalogHandler) SeatPrice(c *gin.Context) {
+	var req appcatalogdto.SeatPriceRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.SeatPrice(appcatalogservice.SeatPriceArgs{ServiceArgs: args, TenantID: req.TenantID})
+	c.JSON(int(resp.Common.Code), appcatalogdto.SeatPriceResponseFrom(resp))
+}
+
+// AddSeat handles POST /api/v1/apps/catalog/add-seat.
+func (h *AppCatalogHandler) AddSeat(c *gin.Context) {
+	var req appcatalogdto.AddSeatRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.AddSeat(appcatalogservice.AddSeatArgs{ServiceArgs: args, TenantID: req.TenantID, Seats: req.Seats})
+	c.JSON(int(resp.Common.Code), appcatalogdto.AddSeatResponse{Status: rest.StatusFrom(resp.Common), Seats: resp.Seats, URL: resp.URL})
 }
 
 // JoinSubscription handles POST /api/v1/apps/catalog/join-subscription.

@@ -172,6 +172,14 @@ func usable(tx *gorm.DB, userID, tenant uint64) (User, error) {
 	if n == 0 {
 		return User{}, ErrBadRefresh
 	}
+	if tenant != 0 {
+		if off, err := IsSuspended(tx, tenant); err != nil || off {
+			if err == nil {
+				err = ErrBadRefresh
+			}
+			return User{}, err
+		}
+	}
 	return u, nil
 }
 
@@ -223,10 +231,11 @@ func (s Sessions) SignOutEverywhere(tx *gorm.DB, userID uint64) error {
 
 // TenantFor is where u's session starts: want if u is a member there, else
 // the tenant they last used, else their first. ok is false when u belongs
-// to no tenant. A guest membership never counts (forge 26j-4a).
+// to no tenant. A guest membership never counts (forge 26j-4a),
+// nor a tenant that is suspended (forge 88k-5).
 func TenantFor(tx *gorm.DB, u User, want uint64) (uint64, bool, error) {
 	var tenants []uint64
-	if err := tx.Model(&Membership{}).Where("user_id = ? AND kind <> ?", u.ID, KindGuest).Order("tenant_id").Pluck("tenant_id", &tenants).Error; err != nil {
+	if err := tx.Model(&Membership{}).Where("user_id = ? AND kind <> ? AND tenant_id NOT IN ("+suspendedNow+")", u.ID, KindGuest).Order("tenant_id").Pluck("tenant_id", &tenants).Error; err != nil {
 		return 0, false, err
 	}
 	if len(tenants) == 0 {

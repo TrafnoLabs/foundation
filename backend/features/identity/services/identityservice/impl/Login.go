@@ -76,6 +76,10 @@ func (s *service) elsewhere(args features.ServiceArgs, u identity.User, but uint
 		if err != nil {
 			break
 		}
+		if off, serr := identity.IsSuspended(s.db.WithContext(args.Context()), t.ID); serr != nil || off {
+			err = serr
+			continue
+		}
 		must := t.ID == but
 		if !must {
 			must, err = s.sessions.MustFor(args.Context(), t.ID, u.ID)
@@ -105,10 +109,21 @@ func (s *service) startsIn(args features.ServiceArgs, u identity.User, asked uin
 		return 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
 	if !ok {
+		if off, err := identity.OnlySuspended(s.db.WithContext(args.Context()), u.ID); err != nil {
+			return 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+		} else if off {
+			return 0, tenantSuspended(args)
+		}
 		return 0, args.Fail(http.StatusForbidden,
 			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))
 	}
 	return tenant, nil
+}
+
+// tenantSuspended refuses entering a tenant that is suspended (forge 88k-5).
+func tenantSuspended(args features.ServiceArgs) *features.ServiceResponse {
+	return args.Fail(http.StatusForbidden, log.Code("tenant_suspended").
+		Public("This workspace is suspended, and nobody can open it now. Nothing in it was deleted. Its Owner was told why by email, and can answer that email.").New("the tenant is suspended"))
 }
 
 // begun is a started session with its user's account.

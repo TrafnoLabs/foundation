@@ -104,6 +104,8 @@ func (w *world) personal(gdb *gorm.DB, model any, user, tenant uint64) string {
 		text := f.IndirectFieldType.Kind() == reflect.String
 		var x any
 		switch {
+		case f.DBName == "lifted_at": // a tenant has one open suspension at most
+			x = time.Now()
 		case f.DBName == "tenant_id" || f.DBName == "last_tenant_id":
 			x = tenant
 		case f.DBName == "scope" && table == "configurations":

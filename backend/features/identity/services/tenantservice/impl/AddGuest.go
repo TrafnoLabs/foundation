@@ -65,6 +65,11 @@ func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGue
 			}
 		}
 		via, limit := "", s.maxGuests
+		if seats, err := identity.SeatsOf(tx, args.TenantID); err != nil {
+			return err
+		} else if seats.Limited {
+			limit = identity.GuestsPerSeat * seats.Total
+		}
 		switch {
 		case args.Space:
 			via, limit = identity.ViaSpace, args.Allowance

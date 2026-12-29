@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -22,6 +23,7 @@ import {
   Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import BlockIcon from '@mui/icons-material/Block'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import PersonAddAltIcon from '@mui/icons-material/PersonAddAlt'
@@ -31,8 +33,8 @@ import NameDialog from '../../components/folders/NameDialog.tsx'
 import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import ShareDialog from '../../components/share/ShareDialog.tsx'
 import { useQuery } from '../../live/useQuery.ts'
-import type { AppSales } from '../../services/AppCatalog.ts'
-import { Tenants, type Member, type TenantRemoval, type TenantSummary } from '../../services/Tenants.ts'
+import type { AppSales, SeatPrice } from '../../services/AppCatalog.ts'
+import { ServiceError, Tenants, type Member, type TenantRemoval, type TenantSeats, type TenantSummary } from '../../services/Tenants.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { useSession } from '../../session/session.ts'
@@ -45,6 +47,7 @@ import DeletedTenants from './DeletedTenants.tsx'
 import DeleteTenantDialog from './DeleteTenantDialog.tsx'
 import { deletedText } from './deleted.ts'
 import Subscribers from './Subscribers.tsx'
+import { SuspendDialog, Suspensions } from './Suspending.tsx'
 import SubscriptionTab from './SubscriptionTab.tsx'
 import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
@@ -52,6 +55,8 @@ import UserDialog from '../users/UserDialog.tsx'
 import SomebodysOwn from './SomebodysOwn.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
+import SeatDialog from './SeatDialog.tsx'
+import { takenLine } from './seatText.ts'
 import GroupsTab from './groups/GroupsTab.tsx'
 import PersonAccess from './groups/PersonAccess.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
@@ -123,14 +128,20 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
   const [helping, setHelping] = useState(false)
   const [person, setPerson] = useState<Member>()
   const [making, setMaking] = useState(false)
+  const [seats, setSeats] = useState<TenantSeats>()
+  // Adding a seat (forge 79b-1), for the person who found none, if any
+  const [seating, setSeating] = useState<{ person?: UserSummary }>()
   const resource = `tenant:${tenant.id}`
   const mayGroups = can('tenant.manageGroups', resource)
   const changed = useQuery(mayGroups ? 'groups.list' : undefined, { tenant: tenant.id }).data
+  // A seat bought elsewhere shows by itself (forge 79b-1)
+  const mayPay = can('app.install', resource)
+  const held = useQuery<SeatPrice>(mayPay ? 'apps.seats' : undefined, { tenant: tenant.id }).data?.seats
 
   const load = useCallback(() => {
-    Tenants.members(tenant.id).then((r) => setMembers(r.users), fail)
+    Tenants.members(tenant.id).then((r) => { setMembers(r.users); setSeats(r.seats) }, fail)
   }, [tenant.id, fail])
-  useEffect(load, [load, changed])
+  useEffect(load, [load, changed, held])
 
   const run = async (op: () => Promise<unknown>) => {
     try {
@@ -141,6 +152,18 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
       fail(err)
     }
   }
+  const join = async (id: string) => {
+    await Tenants.addMember(tenant.id, id)
+    setAdding('')
+  }
+  const add = () => run(async () => {
+    try {
+      await join(adding)
+    } catch (err) {
+      if (!mayPay || !(err instanceof ServiceError) || err.errorCode !== 'no_seat_left') throw err
+      setSeating({ person: users.find((u) => u.id === adding) })
+    }
+  })
   const { shown, needed, box } = useListSearch(members, (m) => ({ id: m.id, title: m.displayName, keywords: m.username, text: `${m.roles.join(' ')}${m.guest ? ' guest' : ''}${m.disabled ? ' disabled' : ''}` }))
   const others = users.filter((u) => !members.some((m) => m.id === u.id))
 
@@ -166,6 +189,30 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
           </span>
         </Tooltip>
       </Stack>
+      {seats && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" color={seats.taken > seats.total ? 'warning.main' : 'text.secondary'}>
+            {takenLine(seats)}
+          </Typography>
+          {mayPay && (
+            <Button size="small" onClick={() => setSeating({})} sx={{ flexShrink: 0 }}>
+              Add a seat…
+            </Button>
+          )}
+        </Stack>
+      )}
+      {seating && (
+        <SeatDialog
+          tenantId={tenant.id}
+          person={seating.person?.displayName}
+          onClose={() => { setSeating(undefined); load() }}
+          onAdded={async () => {
+            if (seating.person) await join(seating.person.id)
+            load()
+            onChange()
+          }}
+        />
+      )}
       {can('tenant.update', resource) && <TenantSecondStep tenant={tenant} members={members} fail={fail} />}
       {needed && <ListSearchBox {...box} label="Search members" />}
       <List dense disablePadding>
@@ -198,7 +245,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
               primary={m.displayName}
               secondary={
                 <>
-                  {`${m.username}${m.guest ? ' · guest' : ''} · ${m.roles.length ? m.roles.join(', ') : 'no role'}${m.superAdmin ? ' · Super Administrator' : ''}${m.disabled ? ' · disabled' : ''}`}
+                  {`${m.username}${m.guest ? ' · guest' : ''}${m.unseated ? ' · no seat' : ''} · ${m.roles.length ? m.roles.join(', ') : 'no role'}${m.superAdmin ? ' · Super Administrator' : ''}${m.disabled ? ' · disabled' : ''}`}
                   {m.helpingUntil && <> · helping until <TimeStamp value={m.helpingUntil} variant="body2" /></>}
                 </>
               }
@@ -246,10 +293,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
             <Button
               startIcon={<AddIcon />}
               disabled={!adding}
-              onClick={() => void run(async () => {
-                await Tenants.addMember(tenant.id, adding)
-                setAdding('')
-              })}
+              onClick={() => void add()}
             >
               Add
             </Button>
@@ -296,6 +340,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [suspending, setSuspending] = useState(false) // or lifting
   const [asking, setAsking] = useState<TenantActionContribution>()
   const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail' | 'subscription'>('members')
   const [done, setDone] = useState<string>()
@@ -331,6 +376,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
     const x = subscribers.find((x) => x.tenantId === id)
     return x ? ` · ${[...x.subscriptions.filter((y) => current(y) && !y.extra).map((y) => y.item), ...(x.extraPeople ? [`${people(x.extraPeople)} more`] : [])].join(', ')}` : ''
   }
+  const suspended = !!tenant?.suspensions?.length && !tenant.suspensions[0].liftedAt
+  const maySuspend = can('tenant.suspend', 'app')
   const run = async (op: () => Promise<unknown>) => {
     setError(undefined)
     try {
@@ -353,6 +400,11 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         <ToolbarAction title={tenant?.id === defaultTenant ? 'The default tenant cannot be deleted' : 'Delete tenant'} disabled={!tenant || tenant.id === defaultTenant || !can('tenant.delete', `tenant:${tenant.id}`)} onClick={() => setDeleting(true)}>
           <DeleteIcon />
         </ToolbarAction>
+        {maySuspend && (
+          <ToolbarAction title={suspended ? 'Lift the suspension' : 'Suspend tenant'} disabled={!tenant || ['1', '2', '3'].includes(tenant.id) || tenant.id === s.account?.tenantId} onClick={() => setSuspending(true)}>
+            <BlockIcon />
+          </ToolbarAction>
+        )}
       </Stack>
       {done && (
         <Alert severity="success" onClose={() => setDone(undefined)} sx={{ m: 1 }}>
@@ -376,7 +428,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           {search.shown.map((t) => (
             <ListItemButton key={t.id} selected={t.id === tenant?.id} onClick={() => setSelected(t.id)}>
               <ListItemText
-                primary={<>{t.name + (t.id === s.account?.tenantId ? ' (current)' : '')} {t.personal && <PersonalMark />}</>}
+                primary={<>{t.name + (t.id === s.account?.tenantId ? ' (current)' : '')} {t.personal && <PersonalMark />} {!!t.suspensions?.length && !t.suspensions[0].liftedAt && <Chip size="small" color="warning" variant="outlined" label="Suspended" />}</>}
                 secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}${paysFor(t.id)}`}
               />
             </ListItemButton>
@@ -389,6 +441,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         </List>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
+          {tenant && !!tenant.suspensions?.length && <Suspensions key={tenant.id} all={tenant.suspensions} onLift={() => setSuspending(true)} />}
           {tenant && !closed && actions.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
               {actions.map((a) => (
@@ -465,6 +518,18 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           </Button>
         </DialogActions>
       </Dialog>
+      {suspending && tenant && (
+        <SuspendDialog
+          tenant={tenant}
+          lift={suspended}
+          onClose={() => setSuspending(false)}
+          onDone={(said) => {
+            setSuspending(false)
+            setDone(said)
+            load()
+          }}
+        />
+      )}
       {deleting && tenant && (
         <DeleteTenantDialog
           tenant={tenant}

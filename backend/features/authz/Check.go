@@ -62,10 +62,14 @@ func Installed() *Policy { return installed.Load() }
 // of an app and they are none (Seats).
 //
 // Nothing is allowed in a deleted tenant, to its apps and agents either
-// (tenancy.Closed, forge 88k-10), nor to somebody who deleted their account
-// or an agent acting for them (forge 88k-9).
+// (tenancy.Closed, forge 88k-10), nor in a suspended one (forge 88k-5), nor
+// to somebody who deleted their account or an agent acting for them (forge
+// 88k-9).
 func Check(ctx context.Context, p features.Principal, action, resource string) Decision {
 	if tenancy.Closed(p.TenantID) {
+		if tenancy.Suspended(p.TenantID) {
+			return Decision{Reason: "the tenant is suspended"}
+		}
 		return Decision{Reason: "the tenant was deleted"}
 	}
 	if tenancy.PersonClosed(p.UserID, p.OnBehalfOf) {

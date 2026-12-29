@@ -10,6 +10,18 @@ export { ServiceError } from './http/client.ts'
 
 export interface TenantSummary extends Tenant {
   members: number
+  // Its suspensions, the last first, for whoever may suspend it (forge
+  // 88k-5); one without liftedAt closes it now
+  suspensions?: TenantSuspension[]
+}
+
+export interface TenantSuspension {
+  why: string
+  by?: string
+  at: string
+  liftedWhy?: string
+  liftedBy?: string
+  liftedAt?: string
 }
 
 export interface ListResponse extends ResponseStatus {
@@ -27,6 +39,14 @@ export interface Member extends User {
   guest?: boolean
   // Set for an account that helps the tenant until then, not a member (forge 77b-4)
   helpingUntil?: string
+  // A member past the tenant's last seat, who stays (forge 79b-1)
+  unseated?: boolean
+}
+
+// What a tenant's subscriptions hold for its members (forge 79b-1)
+export interface TenantSeats {
+  total: number
+  taken: number
 }
 
 // An account let into a tenant for a while to find a defect's cause (forge 77b-4)
@@ -70,6 +90,7 @@ export interface AddGuestResponse extends ResponseStatus {
 
 export interface MembersResponse extends ResponseStatus {
   users: Member[]
+  seats?: TenantSeats // none: as many as there are
 }
 
 // Whom a tenant asks for two-factor sign-in (forge 88l-6)
@@ -219,6 +240,16 @@ export const Tenants = {
 
   async removals(): Promise<TenantRemovalsResponse> {
     return (await http.post<TenantRemovalsResponse>('/identity/removals/list', {})).data
+  },
+
+  // Closes a tenant until it is lifted, leaving all in it (forge 88k-5). Its
+  // Owners are mailed, with why.
+  async suspend(tenantId: string, why: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/suspend', { tenantId, why })).data
+  },
+
+  async lift(tenantId: string, why: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/lift', { tenantId, why })).data
   },
 
   async restore(tenantId: string): Promise<TenantResponse> {

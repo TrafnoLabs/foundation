@@ -382,6 +382,16 @@ func News(t appcatalogservice.Tell) notifications.Notification {
 	day := t.Until.UTC().Format("2 January 2006")
 	n := notifications.Notification{Kind: "subscription", App: "apps", Link: Link(t.TenantID),
 		Key: fmt.Sprintf("apps:%s:%d:%s", t.Subscription, t.Stopped.Unix(), t.Step)}
+	switch {
+	case t.Members && t.Step == catalog.TellEnded:
+		n.Title = "Nobody new can be added until your subscription is paid"
+		n.Body = "The subscription that pays for the people here is not paid. Everybody who is in stays."
+		return n
+	case t.Members:
+		n.Title = "The subscription for your people is not paid"
+		n.Body = "Everything goes on as before. From " + day + " nobody new can be added until it is paid. Everybody who is in stays."
+		return n
+	}
 	switch t.Step {
 	case catalog.TellGrace:
 		n.Title = "Your " + t.With + " subscription is not paid"

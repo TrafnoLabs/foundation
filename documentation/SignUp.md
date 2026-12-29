@@ -105,3 +105,12 @@ Tests: `card_test.go`, over `stripesim`: every way through and every failure, tw
 - **Those who run the server never see it**: *Invitations* and *Sign-ups* say *A personal tenant*, never its name, and `invitationservice.Link` refuses to give its link (403 `personal_side`).
 
 Tests: `tell_test.go`, `card_test.go`'s `TestPlanAlone`, `invitationservice/impl`'s `TestSignUpPersonal`, `gtm/signups`' `TestPlanBesideABundle`.
+
+## Stopping sign-ups
+Built in forge 88k-5a. *Stop sign-ups* in Administration › Sign-ups sets `signup.stopped`, whatever else is set there:
+
+- The page says it is closed and offers the waiting list; a link to a place that was given does not work, and no new place can be given (`signups_stopped`).
+- Somebody who proved their address is not asked for a card any more. **Whoever has the card form open can finish**, since they may have paid already, and what was paid for is made.
+- Workspaces and trials that exist go on. *Allow again* puts everything back as it was set.
+
+One tenant is stopped by [suspending it](MultiTenant.md#suspending-a-tenant).

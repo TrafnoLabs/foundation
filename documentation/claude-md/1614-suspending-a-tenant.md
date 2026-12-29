@@ -1,0 +1,1 @@
+**Suspending a tenant** (forge 88k-5a, `documentation/MultiTenant.md` › *Suspending a tenant*): a tenant may be closed for a while with all in it kept, so ask `tenancy.Closed(tenant)` before work that passes no `authz.Check`, never whether its row is there; say *suspended* rather than *deleted* with `tenancy.Suspended`, and never remove anything because a tenant is closed.

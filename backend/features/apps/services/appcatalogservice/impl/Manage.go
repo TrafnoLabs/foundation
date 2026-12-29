@@ -27,6 +27,12 @@ func (s *service) ask(args features.ServiceArgs, graph string, inputs map[string
 	if f := check(args, "appCatalog.offer", "app"); f != nil {
 		return nil, 0, f
 	}
+	return s.billing(args, graph, inputs)
+}
+
+// billing runs one of the seller's Billing graphs, once the caller may have
+// it run.
+func (s *service) billing(args features.ServiceArgs, graph string, inputs map[string]any) (map[string]any, uint64, *features.ServiceResponse) {
 	seller, f := s.needsSeller(args)
 	if f != nil {
 		return nil, 0, f
@@ -61,6 +67,14 @@ func (s *service) SubscribeLink(args appcatalogservice.SubscribeLinkArgs) appcat
 	if args.Quantity < 0 || args.Quantity > 10000 {
 		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_quantity", "say how many it is for, 1 to 10000"))
 	}
+	return s.subscribeLink(args, seller)
+}
+
+// subscribeLink makes the link, once the caller may have it.
+func (s *service) subscribeLink(args appcatalogservice.SubscribeLinkArgs, seller uint64) appcatalogservice.SubscribeLinkResponse {
+	refuse := func(f *features.ServiceResponse) appcatalogservice.SubscribeLinkResponse {
+		return appcatalogservice.SubscribeLinkResponse{Common: *f}
+	}
 	// who pays for the tenant: the customer of its latest subscription
 	var e catalog.Entitlement
 	if err := s.db.WithContext(args.Context()).Where("seller_id = ? AND tenant_id = ? AND customer <> ''", seller, args.TenantID).Order("id DESC").Limit(1).Find(&e).Error; err != nil {
@@ -69,7 +83,7 @@ func (s *service) SubscribeLink(args appcatalogservice.SubscribeLinkArgs) appcat
 	if e.ID == 0 || args.TenantID == 0 {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "no_customer", "nobody pays for this tenant yet: make its first link in Billing, for the customer, and join the subscription to the tenant"))
 	}
-	out, _, f := s.ask(args.ServiceArgs, "fn-billing-subscribeLink", map[string]any{"customer": e.Customer, "item": args.Item, "quantity": max(args.Quantity, 1)})
+	out, _, f := s.billing(args.ServiceArgs, "fn-billing-subscribeLink", map[string]any{"customer": e.Customer, "item": args.Item, "quantity": max(args.Quantity, 1)})
 	if f != nil {
 		return refuse(f)
 	}

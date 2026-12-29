@@ -3132,3 +3132,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-1*, `Live.m
 ### Forge part 88k-9: Deleting a person's account
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting an account*). `identity/leaving` (settle, close, seven days, letters), `identity/removal` `people.go`, `personstores.go` and `since.go`, `records/personal` (which records are one person's own), `records/data/Forget.go`, `live/project/erase.go`, `wiring/leaving.go`, common's `DeleteAccount`, `Leavers` and the page `/leaving`. Later parts: a new entity type that points at a person says in `records/personal/shipped.go` whether its records go with them (a test fails until it does); anything kept elsewhere for one person contributes a `removal.PersonPart`; work that runs as a person without `authz.Check` asks `tenancy.PersonClosed`.
+
+### Forge part 79b-1: seats for a tenant's members
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catalog.Sale.Members`, `appcatalogservice`'s `SeatPrice` and `AddSeat`, the `apps.seats` query, `identity/Seats.go`, and *Members* in Administration › Tenants. Later parts: free while a business pays (79b-2) asks `identity.HasPaidSeat`.
+
+### Forge 88k-5a: suspending a tenant, and stopping sign-ups
+Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
