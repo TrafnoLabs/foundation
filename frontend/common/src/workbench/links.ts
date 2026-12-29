@@ -36,6 +36,25 @@ export async function openSubject(registry: EditorRegistry, link: WorkbenchLink)
   return true
 }
 
+// Opens a workbench link as the page loads, when what opens it may not be
+// known yet: an application's editors come with its first answer
+export function openLinkWhenKnown(registry: EditorRegistry, href: string, within = 15_000) {
+  const link = parseWorkbenchLink(href)
+  if (!link) return
+  const known = () => extensions.get(subjectOpeners).some((o) => o.id === link.type)
+  if (known()) return void openSubject(registry, link)
+  const stop = extensions.subscribe(() => {
+    if (!known()) return
+    done()
+    void openSubject(registry, link)
+  })
+  const timer = setTimeout(() => done(), within)
+  const done = () => {
+    clearTimeout(timer)
+    stop()
+  }
+}
+
 // Opens a workbench link; false when href is not one, or names a type
 // nothing opens
 export async function openWorkbenchLink(registry: EditorRegistry, href: string): Promise<boolean> {

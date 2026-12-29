@@ -55,7 +55,10 @@ type OpenArgs struct {
 	Params               json.RawMessage
 	After                live.Position // where the client resumes; it gets a fresh snapshot
 	Sink                 Sink
-	once                 bool // a one-time read, which follows nothing
+	// Direct tells that a person's own connection asked, in a frame of
+	// theirs: what a query marked Direct needs. Only the live service sets it.
+	Direct bool
+	once   bool // a one-time read, which follows nothing
 }
 
 // Open checks access and starts the query's feed; it returns at once, with
@@ -85,6 +88,9 @@ func (s *Subscriptions) open(args OpenArgs, m *measured) *features.ServiceRespon
 	}
 	if args.Principal.Guest && !q.Guests {
 		return live.NotForGuests(args.ServiceArgs, "the query "+args.Query)
+	}
+	if q.Direct && !args.Direct {
+		return args.Fail(http.StatusForbidden, log.Code("direct_only").Errorf("the query %s is read only by a person's own window, never by a page, graph or tool", args.Query))
 	}
 	resource := authz.Tenant(args.Principal)
 	if q.Resource != nil {
