@@ -4,7 +4,7 @@ import { lazy } from 'react'
 import { AppCatalogObject } from './AppCatalogObject.ts'
 import { TenantsObject } from './TenantsObject.ts'
 import { extensions } from '../../workbench/extensions/index.ts'
-import { commands, editors, subjectOpeners } from '../../workbench/points.ts'
+import { commands, editors, sideBarItems, subjectOpeners } from '../../workbench/points.ts'
 import { showApplications } from './showApplications.ts'
 import { canIn } from '../../session/permissions.ts'
 
@@ -42,6 +42,12 @@ extensions.contribute(commands, {
   section: 'Administration',
   when: (ctx) => canIn(ctx, 'appCatalog.offer', 'app'),
   run: ({ registry }) => registry.edit(new AppCatalogObject()),
+})
+
+extensions.contribute(sideBarItems, {
+  id: 'tenants.trial',
+  source: 'identity',
+  component: lazy(() => import('./TrialChip.tsx')),
 })
 
 // workbench:tenantApps/<tenant>: a tenant's applications, where a

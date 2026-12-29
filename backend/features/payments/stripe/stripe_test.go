@@ -316,3 +316,68 @@ func TestBalancePagesOldestFirst(t *testing.T) {
 		t.Errorf("read %d changes adding up to %d, the balance is %d", next-1, sum, sim.Balance(key))
 	}
 }
+
+// What a customer does in Stripe's portal counts (forge 88k-4a): a card
+// changed there is charged for each of their subscriptions, and one canceled
+// there ends, and can be kept again.
+func TestPortal(t *testing.T) {
+	sim, o := setup(t)
+	c, _ := caller(t, o, `{"secretKey":"`+key+`"}`)
+	do := func(op string, args map[string]any, to any) {
+		t.Helper()
+		raw, err := c(op, args)
+		if err == nil && to != nil {
+			err = json.Unmarshal(raw, to)
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", op, err)
+		}
+	}
+	var prod payments.Product
+	do("product.create", map[string]any{"key": "p", "name": "Ideas"}, &prod)
+	var price payments.Price
+	do("price.create", map[string]any{"key": "pr", "product": prod.ID, "amount": 1200, "currency": "usd", "recurring": map[string]any{"interval": "month"}}, &price)
+	var cs payments.Session
+	do("checkout.create", map[string]any{"key": "cs", "mode": "subscription", "customerEmail": "mara@fairlane.test", "lines": []any{map[string]any{"price": price.ID, "quantity": 1}},
+		"successUrl": "https://axiom.test/done", "cancelUrl": "https://axiom.test/back", "trialDays": 30}, &cs)
+	if err := sim.Pay(key, cs.ID); err != nil {
+		t.Fatal(err)
+	}
+	do("checkout.get", map[string]any{"id": cs.ID}, &cs)
+	get := func(id string) (s payments.Subscription) {
+		t.Helper()
+		do("subscription.get", map[string]any{"id": id}, &s)
+		return s
+	}
+	bundle := get(cs.Subscription)
+	var plan payments.Subscription
+	do("subscription.create", map[string]any{"key": "plan", "customer": bundle.Customer, "paymentMethod": bundle.PaymentMethod, "price": price.ID, "trialEnd": bundle.TrialEnd}, &plan)
+
+	portal := map[string]any{"customer": bundle.Customer, "returnUrl": "https://axiom.test/account"}
+	do("portal.create", portal, nil)
+	if got := get(plan.ID); got.Card == nil || got.Card.Last4 != "4242" || got.PaymentMethod != bundle.PaymentMethod {
+		t.Fatalf("the card before it is changed: %+v", got)
+	}
+	if err := sim.PortalCard(key, bundle.Customer, "another", "1881"); err != nil {
+		t.Fatal(err)
+	}
+	do("portal.create", portal, nil) // opened again it changes nothing
+	for _, id := range []string{bundle.ID, plan.ID} {
+		if got := get(id); got.Customer != bundle.Customer || got.Card == nil || got.Card.Last4 != "1881" {
+			t.Errorf("the card after it: %+v", got)
+		}
+	}
+
+	if err := sim.PortalCancel(key, bundle.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := get(bundle.ID); !got.CancelAtPeriodEnd {
+		t.Errorf("canceled in the portal: %+v", got)
+	}
+	var kept payments.Subscription
+	do("subscription.update", map[string]any{"key": "keep", "id": bundle.ID, "cancelAtPeriodEnd": false}, &kept)
+	if kept.CancelAtPeriodEnd {
+		t.Errorf("kept again: %+v", kept)
+	}
+	do("subscription.update", map[string]any{"key": "keep", "id": bundle.ID, "cancelAtPeriodEnd": false}, &kept) // asked again
+}

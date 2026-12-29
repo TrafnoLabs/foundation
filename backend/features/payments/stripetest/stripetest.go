@@ -78,6 +78,11 @@ func ControlContract() connectors.Contract {
 				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
 			{ID: "failRenewal", Title: "Fail a renewal", Description: "The subscription's next period starts with its invoice unpaid: it is past due.",
 				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
+			{ID: "trialLeft", Title: "Move a trial's end", Description: "A subscription's free trial ends in days from now, as time passing would have it. renew then charges it, or ends it when it was canceled.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"subscription":{"type":"string","description":"The subscription's id"},"days":{"type":"integer","minimum":1,"description":"How many days are left"}},"required":["subscription","days"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"subscription":"sub_1","days":6}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
+			{ID: "portalCancel", Title: "Cancel in the portal", Description: "The customer cancels the subscription on Stripe's customer portal: it ends at the end of its period.",
+				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
 			{ID: "payout", Title: "Pay out the balance", Description: "Stripe pays the balance, or an amount of it, to the bank.",
 				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"amount":{"type":"integer","minimum":1,"description":"How much, in the currency's smallest unit; all of it when left out"}}}`),
 				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"amount":10000}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
@@ -226,6 +231,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		Reason       string `json:"reason"`
 		Dispute      string `json:"dispute"`
 		Won          bool   `json:"won"`
+		Days         int    `json:"days"`
 	}
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &in); err != nil {
@@ -244,6 +250,10 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		err = x.s.Sim.Renew(x.key, in.Subscription)
 	case "failRenewal":
 		err = x.s.Sim.FailRenewal(x.key, in.Subscription)
+	case "trialLeft":
+		err = x.s.Sim.TrialLeft(x.key, in.Subscription, time.Duration(in.Days)*24*time.Hour)
+	case "portalCancel":
+		err = x.s.Sim.PortalCancel(x.key, in.Subscription)
 	case "payout":
 		err = x.s.Sim.Payout(x.key, in.Amount)
 	case "adjust":

@@ -74,6 +74,9 @@ func init() {
 						if err := signup.Sweep(ctx, env.SignUp()); err != nil {
 							signUpLog.Warn(ctx, "sign-ups under way were not looked at: %v", err)
 						}
+						if err := signup.Trials(ctx, env.SignUp()); err != nil {
+							signUpLog.Warn(ctx, "trials that end soon were not looked at: %v", err)
+						}
 						if err := signup.Tell(ctx, env.SignUp()); err != nil {
 							signUpLog.Warn(ctx, "Go to market was not told of a sign-up: %v", err)
 						}

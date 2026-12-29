@@ -36,6 +36,8 @@ type Told struct {
 	Subscription     string `json:"subscription,omitempty"`
 	PlanSubscription string `json:"planSubscription,omitempty"`
 	Company          string `json:"company,omitempty"`
+	Reason           string `json:"reason,omitempty"` // why they canceled the trial
+	ReasonText       string `json:"reasonText,omitempty"`
 }
 
 // telling are the states somebody is told of: from a proved address on.
@@ -72,6 +74,9 @@ func told(s identity.SignUp, sale appcatalogservice.SignUpOffersResponse) Told {
 	id := strconv.FormatUint(s.ID, 10)
 	t := Told{Seller: s.Seller, ID: id, Step: s.State, Email: s.Email, Name: s.Name, Item: s.Item, Source: s.Source, Medium: s.Medium, Code: s.Campaign,
 		Page: Path + "/" + s.App, Heard: s.Heard, News: s.News, ConfirmedAt: stamp(s.ProvedAt), CardAt: stamp(s.AgreedAt), Company: s.Customer, Subscription: s.Subscription}
+	if t.Reason, t.ReasonText = s.Reason, s.ReasonText; s.Reason != "" { // told again when they say another
+		t.Step += "-" + strconv.FormatInt(s.UpdatedAt.UnixMilli(), 10)
+	}
 	if s.App == PlanOnly {
 		t.Item = s.PlanItem
 	} else if s.PlanSubscription != askPlan && s.PlanSubscription != noPlan {
