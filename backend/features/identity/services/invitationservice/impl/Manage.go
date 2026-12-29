@@ -76,6 +76,9 @@ func (s *service) Cancel(args invitationservice.CancelArgs) invitationservice.Ca
 	if f != nil {
 		return fail(f)
 	}
+	if inv.SignUpID != nil && args.Principal.Kind != features.PrincipalService {
+		return fail(refuse(args.ServiceArgs, http.StatusConflict, "signed_up", "%s signed up and gave a card: end the subscription instead, on the tenant's Subscription tab", inv.Email))
+	}
 	tx := s.db.WithContext(args.Context())
 	if inv.AcceptedAt != nil {
 		return fail(closed(args.ServiceArgs, inv))

@@ -24,6 +24,16 @@ export interface TrialPlaces {
   mail: boolean // the server can send the links
   held: TrialPlace[]
   bundles: { id: string; name: string }[] // those with a trial
+  problem?: string // why no card can be taken, so the page says it is closed
+  stuck?: StuckSignUp[]
+}
+
+// Somebody who gave a card (forge 88k-3) and still waits for a workspace.
+export interface StuckSignUp {
+  email: string
+  since: string
+  problem: string
+  back: boolean // it is being taken back, with the money
 }
 
 export const useTrialPlaces = () => useQuery<TrialPlaces>('signup.places')

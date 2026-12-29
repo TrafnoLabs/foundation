@@ -25,8 +25,9 @@ const (
 const (
 	placesBucket = "signup_places"
 	placesKey    = "all"
-	// cardTime is how long a place is held for somebody giving a card.
-	cardTime = 30 * time.Minute
+	// cardTime is how long a place is held for somebody giving a card: longer
+	// than Stripe's form is open (formTime).
+	cardTime = 45 * time.Minute
 	// tries is how often a change is made again when another process was
 	// first; each lost round lets one other through.
 	tries = 200
@@ -241,6 +242,32 @@ func (p Places) Hold(ctx context.Context, signUp, email, name, bundle string, fr
 		return nil
 	})
 	return out, err
+}
+
+// Release lets go of a sign-up's place: it goes back to being offered while
+// its offer lasts.
+func (p Places) Release(ctx context.Context, signUp string) error {
+	return p.change(ctx, func(b *book) error {
+		if x := b.find(func(x Place) bool { return x.SignUp == signUp }); x != nil {
+			x.Kind, x.Until, x.Tenant = PlaceCard, p.now(), ""
+			b.prune(p.now())
+		}
+		return nil
+	})
+}
+
+// Run turns a sign-up's place into its trial's, until it ends. One that ran
+// out meanwhile is taken all the same: the card was given in time.
+func (p Places) Run(ctx context.Context, signUp, email, name, bundle, tenant string, until time.Time) error {
+	return p.change(ctx, func(b *book) error {
+		x := b.find(func(x Place) bool { return x.SignUp == signUp })
+		if x == nil {
+			b.Places = append(b.Places, Place{ID: strconv.FormatUint(features.NewTSID(), 10), Email: email, Name: name, Bundle: bundle, At: p.now(), SignUp: signUp})
+			x = &b.Places[len(b.Places)-1]
+		}
+		x.Kind, x.Tenant, x.Until = PlaceRunning, tenant, until
+		return nil
+	})
 }
 
 // Offered is the place of an offer, held for a card or not.

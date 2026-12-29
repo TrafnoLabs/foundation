@@ -550,11 +550,38 @@ type sSubscription struct {
 	CancelAtPeriodEnd bool              `json:"cancel_at_period_end"`
 	TrialEnd          int64             `json:"trial_end"`
 	Metadata          map[string]string `json:"metadata"`
+	Method            sMethod           `json:"default_payment_method"`
+	LatestInvoice     ref               `json:"latest_invoice"`
+}
+
+// sMethod is a payment method, given as its id unless it was asked for.
+type sMethod struct {
+	ID   string `json:"id"`
+	Card *struct {
+		Fingerprint string `json:"fingerprint"`
+		Funding     string `json:"funding"`
+		Brand       string `json:"brand"`
+		Last4       string `json:"last4"`
+	} `json:"card"`
+}
+
+func (m *sMethod) UnmarshalJSON(b []byte) error {
+	if len(b) == 0 || b[0] != '{' {
+		var r ref
+		err := r.UnmarshalJSON(b)
+		*m = sMethod{ID: string(r)}
+		return err
+	}
+	type plain sMethod
+	return json.Unmarshal(b, (*plain)(m))
 }
 
 func (s sSubscription) ours() payments.Subscription {
 	out := payments.Subscription{ID: s.ID, Status: Camel(s.Status), Customer: string(s.Customer), Items: []payments.Item{},
-		CancelAtPeriodEnd: s.CancelAtPeriodEnd, TrialEnd: When(s.TrialEnd), Metadata: nonEmpty(s.Metadata)}
+		CancelAtPeriodEnd: s.CancelAtPeriodEnd, TrialEnd: When(s.TrialEnd), Metadata: nonEmpty(s.Metadata), PaymentMethod: s.Method.ID, Invoice: string(s.LatestInvoice)}
+	if c := s.Method.Card; c != nil {
+		out.Card = &payments.Card{Fingerprint: c.Fingerprint, Funding: c.Funding, Brand: c.Brand, Last4: c.Last4}
+	}
 	end := s.CurrentPeriodEnd
 	for _, it := range s.Items.Data {
 		out.Items = append(out.Items, payments.Item{ID: it.ID, Price: string(it.Price), Quantity: it.Quantity})
@@ -718,6 +745,8 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		var p sPaymentIntent
 		err = x.get(ctx, args, "/v1/payment_intents/", &p)
 		out = p.ours()
+	case "invoice.payment":
+		out, err = x.invoicePayment(ctx, args)
 	case "payment.invoice":
 		out, err = x.paymentInvoice(ctx, args)
 	case "balance.list":
@@ -729,9 +758,9 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		err = x.get(ctx, args, "/v1/invoices/", &i)
 		out = i.ours()
 	case "subscription.get":
-		var s sSubscription
-		err = x.get(ctx, args, "/v1/subscriptions/", &s)
-		out = s.ours()
+		out, err = x.subscriptionGet(ctx, args)
+	case "subscription.create":
+		out, err = x.subscriptionCreate(ctx, args)
 	case "subscription.update":
 		out, err = x.subscriptionUpdate(ctx, args)
 	case "subscription.cancel":
@@ -937,6 +966,9 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 		}
 		f.num("expires_at", at.Unix())
 	}
+	if in.CardOnly {
+		f.set("payment_method_types[0]", "card")
+	}
 	if in.Mode == "subscription" {
 		f.num("subscription_data[trial_period_days]", int64(in.TrialDays))
 		f.set("discounts[0][coupon]", in.Coupon)
@@ -1096,6 +1128,58 @@ func (x *Session) couponCreate(ctx adapter.Context, args json.RawMessage) (any, 
 		return nil, err
 	}
 	return payments.Coupon{ID: c.ID, Name: c.Name, PercentOff: int64(c.PercentOff), Months: c.DurationInMonths}, nil
+}
+
+// withCard asks for the card a subscription is charged to.
+const withCard = "default_payment_method"
+
+func (x *Session) subscriptionGet(ctx adapter.Context, args json.RawMessage) (any, error) {
+	in, err := decode[byID](args)
+	if err != nil {
+		return nil, err
+	}
+	id, err := idPath(in.ID)
+	if err != nil {
+		return nil, err
+	}
+	var s sSubscription
+	if err := x.call(ctx, http.MethodGet, "/v1/subscriptions/"+id, url.Values{"expand[]": {withCard}}, "", &s); err != nil {
+		return nil, err
+	}
+	return s.ours(), nil
+}
+
+func (x *Session) subscriptionCreate(ctx adapter.Context, args json.RawMessage) (any, error) {
+	in, err := decode[payments.NewSubscription](args)
+	if err != nil {
+		return nil, err
+	}
+	if err := needKey(in.Key); err != nil {
+		return nil, err
+	}
+	if in.Customer == "" || in.PaymentMethod == "" || in.Price == "" || in.Quantity < 0 {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "give a customer, their paymentMethod, a price and a quantity of 1 or more")
+	}
+	f := form{}
+	f.set("customer", in.Customer)
+	f.set("default_payment_method", in.PaymentMethod)
+	f.set("items[0][price]", in.Price)
+	f.num("items[0][quantity]", max(in.Quantity, 1))
+	f.set("off_session", "true")
+	if in.TrialEnd != "" {
+		at, err := time.Parse(time.RFC3339, in.TrialEnd)
+		if err != nil {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "trialEnd cannot be read: %v", err)
+		}
+		f.num("trial_end", at.Unix())
+	}
+	f.metadata("metadata", in.Metadata)
+	f.set("expand[0]", withCard)
+	var s sSubscription
+	if err := x.call(ctx, http.MethodPost, "/v1/subscriptions", url.Values(f), "subscription-"+in.Key, &s); err != nil {
+		return nil, err
+	}
+	return s.ours(), nil
 }
 
 func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) (any, error) {

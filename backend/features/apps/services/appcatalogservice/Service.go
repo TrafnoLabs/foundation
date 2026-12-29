@@ -104,6 +104,23 @@ type Service interface {
 	// The customer's other subscriptions joined to none go with it, and so
 	// do those it makes later.
 	JoinSubscription(args JoinSubscriptionArgs) JoinSubscriptionResponse
+	// Reserve keeps what somebody is about to pay for, for JoinPurchase to
+	// join the subscription they then have to its tenant with nobody's
+	// help (forge 88k-3). Asked again with the key, it keeps it until the
+	// later time; 409 purchase_differs for something else. Only service
+	// principals may call it and JoinPurchase, once they have checked who
+	// is buying for what.
+	//svc:idempotent
+	Reserve(args ReserveArgs) ReserveResponse
+	// JoinPurchase joins the subscription somebody paid for to the tenant
+	// it was reserved for, or, reserved for none, to one made since. It
+	// says the same when asked again, and refuses with 409 what is too late
+	// (purchase_late), of another item or quantity (purchase_differs), a
+	// second subscription for one purchase (purchase_used) and one that is
+	// joined to another tenant (subscription_joined): those stay joined to
+	// none, for a Super Administrator to see.
+	//svc:idempotent
+	JoinPurchase(args JoinPurchaseArgs) JoinPurchaseResponse
 	// Subscribed applies one event of a seller's subscription, once and in
 	// order: one no later than the last applied changes nothing. Only
 	// service principals may call it, as Holds and Told.
@@ -573,6 +590,44 @@ type JoinSubscriptionArgs struct {
 }
 
 type JoinSubscriptionResponse struct {
+	Common features.ServiceResponse
+}
+
+// ReserveArgs are what is about to be paid for.
+type ReserveArgs struct {
+	features.ServiceArgs
+	Key      string // the caller's own, such as signup-<id>-bundle
+	Item     string // one of the seller's subscription items
+	Quantity int    // 0 is 1
+	TenantID uint64 // 0 for one that is made once it is paid
+	// Personal is for one person, UserID, who may be named only when it is
+	// joined; otherwise it is for everybody in the tenant.
+	Personal bool
+	UserID   uint64
+	By       uint64 // who began it, 0 for somebody without an account
+	Customer string // the CRM company that pays
+	Until    time.Time
+}
+
+type ReserveResponse struct {
+	Common features.ServiceResponse
+}
+
+// JoinPurchaseArgs are a reserved purchase and the subscription that paid
+// for it, as Stripe says it is.
+type JoinPurchaseArgs struct {
+	features.ServiceArgs
+	Key          string
+	Subscription string
+	Item         string
+	Quantity     int // 0 is 1
+	Status       string
+	PaidUntil    time.Time
+	TenantID     uint64
+	UserID       uint64 // the person, for a personal one that named none
+}
+
+type JoinPurchaseResponse struct {
 	Common features.ServiceResponse
 }
 

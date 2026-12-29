@@ -2,9 +2,7 @@
 
 `features/signup` is how a stranger gets a workspace: public pages at `/start`, and the *places* that limit how many free trials run at once. The design and its reasons are in forge's plan 88k.
 
-## Built in forge 88k-2
-
-What stops at the card: taking it, and making the workspace, is forge 88k-3. Until then the last page says that cards are not taken yet.
+## The pages and the places (forge 88k-2)
 
 ### What is on the page
 
@@ -39,7 +37,7 @@ They need no script, set only what a visitor typed in a signed cookie, and are d
 
 ### Places
 
-`signup.Places` is one key in the services account's JetStream KV, changed only with its expected revision, so twenty people in several processes never get the last place twice. A place is `offered` (until `offerDays` are over), `card` (kept 30 minutes while a card is given, then back to the offer or free) or `running`. A place given by hand works while trials are closed and counts beyond the number.
+`signup.Places` is one key in the services account's JetStream KV, changed only with its expected revision, so twenty people in several processes never get the last place twice. A place is `offered` (until `offerDays` are over), `card` (kept 45 minutes while a card is given, then back to the offer or free) or `running`. A place given by hand works while trials are closed and counts beyond the number.
 
 Whoever finds no place gets a page with a button to the trial list's form, filled in with what they typed. A giving also marks the person's record on that list *offered* (`wiring`'s `markListed`, over the Waiting lists app's `wlTrial`).
 
@@ -50,3 +48,44 @@ Whoever finds no place gets a page with a button to the trial list's form, fille
 - Both need `signup.manage` on `app`, which a Super Administrator holds.
 
 Tests: `go test ./features/signup` (two processes over one JetStream; the pages; also on PostgreSQL) and `appcatalogservice/impl`'s `signupoffers_test.go`.
+
+## From a card to a workspace (forge 88k-3)
+
+`/start/pay` takes the yes to being charged and goes on to Stripe's form, `/start/card`; `/start/done` waits for the workspace and leads into it. A visitor without script uses Stripe's own page.
+
+### What is promised, and kept
+
+The yes is a checkbox of its own with the amounts, the day of the first charge and how to cancel. `sign_ups` keeps the words (`Agreed`), the prices in words (`Charges`), when and from which address it was given. It stays when the workspace is deleted for good (`removal`'s `kept`), for `signup.KeepYes`, three years; the workspace's name is cleared.
+
+### The steps
+
+A sign-up's `State` goes `proved` → `card` → `paid` → `done`, or `undo` → `undone` when it is taken back. `signup.Work` goes on with one as far as it gets; `Sweep` does so every 20 seconds in every process for whatever is due (`next_at`), and the page the visitor is on asks for it at once. One process at a time holds a sign-up (`Worker`, `LeaseUntil`, changed only where they still name the holder), and every step may be done again:
+
+1. **The customer** is a CRM company in the selling tenant, made or found by the proved address through Billing's tool `billing.signUpCustomer`, so Billing keeps the subscription as it keeps any other. The tool also says why items cannot be paid for yet.
+2. **The card**: a Checkout session in `subscription` mode, cards only, with the trial's days. What became of it is read from Stripe, never believed from the browser coming back.
+3. **One trial a card and a mailbox**: each is a `SignUpClaim`, whose key is a keyed hash of the card's fingerprint or of the mailbox, unique in the database, so that of two sign-ups at once one has it. A card that had its trial is canceled uncharged and the page offers *Subscribe*.
+4. **The person's plan** is a second subscription of the same customer, on the same card and with the same days (`subscription.create`), since Billing keeps one item a subscription. If Stripe refuses it, the workspace is made all the same and the administrators are told.
+5. **The workspace** is `invitationservice.SignUp`: an invitation without an inviter, for service principals only, set up from the bundle's preset. Its address is proved already. Somebody who has an account gets one more workspace.
+6. **The join**: `appcatalogservice.Reserve` notes for whom something is being bought before it is paid, and `JoinPurchase` joins the subscription to the tenant that was reserved for, to that one alone, once. This is the rule by which code may join a subscription; a person still needs to be a Super Administrator. Both are for service principals only.
+7. **The credits**: `aiDollars` of AI once (`credits.Give`, key `trial:<tenant>`), for a trial.
+8. **The place** runs until Stripe's day of the first charge, and the setup starts. The page leads into the workspace, and the same link is mailed.
+
+### When something fails
+
+It is tried again after 5 seconds, then 10, and so on up to 5 minutes. After an hour (and three tries, so a server that was off has its own) everything is taken back: the subscriptions are canceled, a charge is refunded, the workspace is removed, the place is freed, the person is mailed and the administrators are notified. A workspace whose setup has begun is never taken back.
+
+- **Sign-ups** shows at once who gave a card and waits, since when, and what is wrong; and why the page takes no cards at all, such as an item without a price in Stripe. A visitor only reads that Axiom cannot take a card now.
+- `tenantsPerDay` counts new workspaces of the last 24 hours, before a card is asked for.
+- Work held after a restore (`Work.Held`) holds this too.
+
+### Where somebody came from
+
+`/start?from=` or a link's `utm_campaign`, `utm_source` and `utm_medium` are kept on the sign-up (`Campaign`, `Source`, `Medium`).
+
+### Not yet
+
+- A plan alone (`Deps.PlanAlone`) is closed in the wiring: it leads to a personal tenant ([MultiTenant.md](MultiTenant.md)), which is joined to it next.
+- Go to market does not hear of sign-ups yet (`gtm.signup.record`).
+- A discount for new subscribers ([Apps.md](Apps.md)) is not taken off on the sign-up page.
+
+Tests: `card_test.go`, over `stripesim`: every way through and every failure, two processes, the browser closed, a server that was off. `appcatalogservice/impl/purchases_test.go` for the join.

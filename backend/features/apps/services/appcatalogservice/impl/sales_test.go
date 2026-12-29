@@ -62,6 +62,10 @@ func newShop(t *testing.T) *shop {
 	h := &shop{t: t, now: time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)}
 	deps := Deps{Projections: store, Registry: reg, Policy: pol, Always: []string{"base"}, Now: func() time.Time { return h.now },
 		Tenant: func(_ context.Context, id uint64) (bool, error) { return id >= 5 && id < 20, nil },
+		// tenants 15 on are made from the test's clock on
+		TenantMade: func(_ context.Context, id uint64) (time.Time, error) {
+			return time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC).AddDate(0, int(id)-15, 0), nil
+		},
 		PayLink: func(_ context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error) {
 			if ended {
 				return "new:" + customer + ":" + item, nil

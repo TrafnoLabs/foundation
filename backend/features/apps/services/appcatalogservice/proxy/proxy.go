@@ -115,6 +115,14 @@ func (p *Proxy) JoinSubscription(args appcatalogservice.JoinSubscriptionArgs) ap
 	return services.Call[appcatalogservice.JoinSubscriptionResponse](p.C, Service, "JoinSubscription", args)
 }
 
+func (p *Proxy) Reserve(args appcatalogservice.ReserveArgs) appcatalogservice.ReserveResponse {
+	return services.Call[appcatalogservice.ReserveResponse](p.C, Service, "Reserve", args, services.Idempotent())
+}
+
+func (p *Proxy) JoinPurchase(args appcatalogservice.JoinPurchaseArgs) appcatalogservice.JoinPurchaseResponse {
+	return services.Call[appcatalogservice.JoinPurchaseResponse](p.C, Service, "JoinPurchase", args, services.Idempotent())
+}
+
 func (p *Proxy) Subscribed(args appcatalogservice.SubscribedArgs) appcatalogservice.SubscribedResponse {
 	return services.Call[appcatalogservice.SubscribedResponse](p.C, Service, "Subscribed", args, services.Idempotent())
 }

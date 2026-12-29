@@ -60,6 +60,7 @@ func ControlContract() connectors.Contract {
   "phone":{"type":"string","description":"Their phone number"},
   "country":{"type":"string","description":"Where they are, as two capital letters; the first country it is sent to, or US, when left out"},
   "state":{"type":"string","description":"Their state, such as TX, where Stripe Tax charges 8.25%; OR, where it charges nothing, when left out"},
+  "card":{"type":"string","description":"Which card they give, in any words: the same words are the same card, with one fingerprint; a card of their own when left out. Words ending in refuses are a card that pays now and refuses what is charged to it later"},
   "option":{"type":"string","description":"The way of sending it they choose, by its reference or name; the first when left out"}},"required":["session"]}`)
 	exPay := append([]connectors.Example{{Args: json.RawMessage(`{"session":"cs_test_1","email":"pat@example.test","name":"Pat","state":"TX","option":"standard"}`), Result: json.RawMessage(`{"ok":true}`)}}, exS...)
 	exSub := []connectors.Example{{Args: json.RawMessage(`{"subscription":"sub_1"}`), Result: json.RawMessage(`{"ok":true}`)}}
@@ -192,7 +193,7 @@ var paths = map[string][2]string{
 	"check": {"GET", "/v1/balance"}, "customer.create": {"POST", "/v1/customers"}, "customer.get": {"GET", "/v1/customers/"},
 	"product.create": {"POST", "/v1/products"}, "price.create": {"POST", "/v1/prices"}, "coupon.create": {"POST", "/v1/coupons"},
 	"checkout.create": {"POST", "/v1/checkout/sessions"}, "checkout.get": {"GET", "/v1/checkout/sessions/"}, "checkout.expire": {"POST", "/v1/checkout/sessions/"},
-	"payment.invoice": {"GET", "/v1/invoice_payments"}, "balance.list": {"GET", "/v1/balance_transactions"},
+	"payment.invoice": {"GET", "/v1/invoice_payments"}, "invoice.payment": {"GET", "/v1/invoice_payments"}, "subscription.create": {"POST", "/v1/subscriptions"}, "balance.list": {"GET", "/v1/balance_transactions"},
 	"payment.get": {"GET", "/v1/payment_intents/"}, "refund.create": {"POST", "/v1/refunds"}, "invoice.get": {"GET", "/v1/invoices/"},
 	"subscription.get": {"GET", "/v1/subscriptions/"}, "subscription.update": {"POST", "/v1/subscriptions/"},
 	"subscription.cancel": {"DELETE", "/v1/subscriptions/"}, "portal.create": {"POST", "/v1/billing_portal/sessions"},
@@ -219,6 +220,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		Country      string `json:"country"`
 		State        string `json:"state"`
 		Option       string `json:"option"`
+		Card         string `json:"card"`
 		Refund       string `json:"refund"`
 		Payment      string `json:"payment"`
 		Reason       string `json:"reason"`
@@ -233,7 +235,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	var err error
 	switch op {
 	case "pay":
-		err = x.s.Sim.PayAs(x.key, in.Session, stripesim.Buyer{Email: in.Email, Name: in.Name, Phone: in.Phone, Country: in.Country, State: in.State, Option: in.Option})
+		err = x.s.Sim.PayAs(x.key, in.Session, stripesim.Buyer{Email: in.Email, Name: in.Name, Phone: in.Phone, Country: in.Country, State: in.State, Option: in.Option, Card: in.Card})
 	case "failPayment":
 		err = x.s.Sim.FailPayment(x.key, in.Session)
 	case "expire":

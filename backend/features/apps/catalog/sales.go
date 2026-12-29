@@ -79,10 +79,41 @@ type Entitlement struct {
 	Told         string     // the last step of stopping its tenant was told of (Tell…)
 	Seq          uint64     // the last event applied
 	Quantity     int        `gorm:"not null;default:1"` // how many times it is subscribed to
+	// PurchaseID is the purchase that joined it to its tenant, and UserID
+	// the person it is for, 0 for everybody there (forge 88k-3).
+	PurchaseID uint64 `gorm:"not null;default:0"`
+	UserID     uint64 `gorm:"not null;default:0"`
 }
 
 // TableName names the table after the feature.
 func (Entitlement) TableName() string { return "app_entitlements" }
+
+// Purchase is something the server is letting somebody pay for, kept before
+// they are sent to pay (forge 88k-3): what they may then have bought, and
+// for whom. It joins one subscription to one tenant, once, and until then
+// that customer's subscriptions to the item are joined to nothing by
+// themselves.
+type Purchase struct {
+	db.Model
+	SellerID uint64 `gorm:"uniqueIndex:app_purchase;not null"`
+	Key      string `gorm:"uniqueIndex:app_purchase;not null"` // its maker's
+	Item     string `gorm:"not null"`
+	Quantity int    `gorm:"not null;default:1"`
+	TenantID uint64 `gorm:"index;not null;default:0"` // 0: one still to be made
+	// Personal is for one person of the tenant, UserID, who may be unknown
+	// until the tenant is made; otherwise it is for everybody there.
+	Personal  bool   `gorm:"not null;default:false"`
+	UserID    uint64 `gorm:"not null;default:0"`
+	By        uint64 // who began it, 0 for somebody without an account
+	Customer  string `gorm:"index;not null;default:''"` // the CRM company's id
+	ExpiresAt time.Time
+	// Subscription is the one it joined, at JoinedAt.
+	Subscription string `gorm:"index;not null;default:''"`
+	JoinedAt     *time.Time
+}
+
+// TableName names the table after the feature.
+func (Purchase) TableName() string { return "app_purchases" }
 
 // Seat is a person a tenant named for an application that has named users,
 // such as App Builder (authz.Action.Seat, forge 88j-5). Where a
