@@ -53,7 +53,8 @@ export interface PartFiles {
 type V3 = readonly [number, number, number]
 
 // A shape, or a group of them. Lengths are metres, angles degrees, y up.
-// Rings, discs, planes and tori lie flat until turned.
+// Rings, discs, planes and tori lie flat until turned. The lengths come first
+// in a size; how many flat sides stand for a round one may be left out.
 export interface Part {
   shape?: 'box' | 'ball' | 'cylinder' | 'cone' | 'ring' | 'disc' | 'plane' | 'torus' | 'light' | 'ashes'
   size?: readonly number[]
@@ -90,34 +91,34 @@ export function buildParts(parts: readonly Part[], item = 0x888888, files?: Part
 }
 
 function shapeOf(p: Part, item: number, files?: PartFiles): THREE.Object3D {
-  const [a = 1, b = 1, c = 1, d = 8] = p.size ?? []
+  const [a = 1, b, c, d] = p.size ?? []
   if (p.shape === 'ashes') return ashPile()
-  if (p.shape === 'light') return new THREE.PointLight(color(p.color ?? '#ffffff', item), a, b)
+  if (p.shape === 'light') return new THREE.PointLight(color(p.color ?? '#ffffff', item), a, b ?? 1)
   let shape: THREE.BufferGeometry
   switch (p.shape) {
     case 'ball':
-      shape = new THREE.SphereGeometry(a, b, c)
+      shape = new THREE.SphereGeometry(a, b ?? 16, c ?? 12)
       break
     case 'cylinder':
-      shape = new THREE.CylinderGeometry(a, b, c, d)
+      shape = new THREE.CylinderGeometry(a, b ?? a, c ?? 1, d ?? 8)
       break
     case 'cone':
-      shape = new THREE.ConeGeometry(a, b, c)
+      shape = new THREE.ConeGeometry(a, b ?? 1, c ?? 12)
       break
     case 'ring':
-      shape = new THREE.RingGeometry(a, b, c).rotateX(-Math.PI / 2)
+      shape = new THREE.RingGeometry(a, b ?? 1, c ?? 24).rotateX(-Math.PI / 2)
       break
     case 'disc':
-      shape = new THREE.CircleGeometry(a, b).rotateX(-Math.PI / 2)
+      shape = new THREE.CircleGeometry(a, b ?? 24).rotateX(-Math.PI / 2)
       break
     case 'plane':
-      shape = new THREE.PlaneGeometry(a, b).rotateX(-Math.PI / 2)
+      shape = new THREE.PlaneGeometry(a, b ?? 1).rotateX(-Math.PI / 2)
       break
     case 'torus':
-      shape = new THREE.TorusGeometry(a, b, c, d).rotateX(Math.PI / 2)
+      shape = new THREE.TorusGeometry(a, b ?? 1, c ?? 8, d ?? 24).rotateX(Math.PI / 2)
       break
     default:
-      shape = new THREE.BoxGeometry(a, b, c)
+      shape = new THREE.BoxGeometry(a, b ?? 1, c ?? 1)
   }
   const clear = p.opacity === undefined ? {} : { transparent: true, opacity: p.opacity, depthWrite: false }
   // a picture is seen as it is, unless a color is laid over it

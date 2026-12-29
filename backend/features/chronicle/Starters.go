@@ -63,6 +63,13 @@ var WorldMap = EntryType{ID: TypeWorldMap, Title: "Maps", Icon: "🗺️", Descr
 // the scenes they are from; its id is one that nobody's own type has.
 const TypeLook = "looksLike"
 
+// What some lines of a look in words begin with: how somebody sounds, which
+// nothing drawn can show, and what nobody says.
+const (
+	LookVoice  = "Voice"
+	LookUnsaid = "Nobody says, so whoever makes it may choose: "
+)
+
 // Look is its definition, given to a project with its first look.
 var Look = EntryType{ID: TypeLook, Title: "Looks", Icon: "🖌️", Description: "what a person, a place or a thing of the story looks like, line by line, from the scenes that say so and from its author; written where it is held beside those scenes, never by hand",
 	RecordFields: []records.Field{entryRef("Look of", "Who or what looks like this", false),

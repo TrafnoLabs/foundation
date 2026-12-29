@@ -1,6 +1,7 @@
 package story
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
@@ -217,6 +218,21 @@ func (m *Model) check(file string) error {
 	}
 	count := 0
 	return checkParts(file, m.Parts, 1, &count)
+}
+
+// ReadModel reads a model written by anybody or anything as the game's model
+// id, and says what is wrong with it.
+func ReadModel(id string, raw json.RawMessage) (*Model, error) {
+	k, _ := KindOf("model")
+	value, err := k.Read(id, raw)
+	if err != nil {
+		return nil, err
+	}
+	var m Model
+	if err := json.Unmarshal(value, &m); err != nil {
+		return nil, err
+	}
+	return &m, m.check(k.Path(id))
 }
 
 func checkParts(file string, parts []Part, deep int, count *int) error {

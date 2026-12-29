@@ -37,7 +37,8 @@ import (
 type obj = map[string]any
 
 type stack struct {
-	t       *testing.T
+	t *testing.T
+	modelling
 	bus     *bus.Bus
 	subs    *subscribe.Subscriptions
 	changes *chronicle.Changes
@@ -81,7 +82,7 @@ func newStack(t *testing.T) *stack {
 	ops.Contribute(reg)
 	ops.ContributeUndo(reg, func() ops.Deps { return ops.Deps{Bus: st.bus, Store: p} })
 	st.reg = reg
-	gamelore.Contribute(reg, func() gamelore.Deps {
+	lore := func() gamelore.Deps {
 		return gamelore.Deps{
 			Store: p,
 			Stories: func(args features.ServiceArgs) ([]gamelore.Offer, error) {
@@ -134,8 +135,12 @@ func newStack(t *testing.T) *stack {
 					}
 				}
 				return chronicleservice.BibleResponse{Common: features.OK(), Write: true, Entries: append([]chronicle.Entry{}, st.bible...), Links: st.links, Types: types}
-			}}
-	})
+			},
+			Look: func(e chronicle.Entry) []string { return strings.Split(e.ShortSummary, "\n") },
+		}
+	}
+	gamelore.Contribute(reg, lore)
+	st.modeller(reg, lore, func() *project.Projections { return p })
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -145,9 +150,10 @@ func newStack(t *testing.T) *stack {
 	}
 	p = project.New(natsd.StartTest(t).JS(), reg)
 	t.Cleanup(p.Close)
-	st.bus, st.subs = bus.New(p), subscribe.New(p, reg)
-	eng := engine.New(traces.In(gdb), reg, nil)
+	st.p, st.bus, st.subs = p, bus.New(p), subscribe.New(p, reg)
+	eng := engine.New(traces.In(gdb), reg, st.cfg)
 	eng.SetSource(drafts.Source{Store: p})
+	st.eng = eng
 	draft = drafts.Deps{Engine: eng, Projections: p}
 	nodes = livenodes.Deps{Engine: eng, Bus: st.bus, Subscriptions: st.subs, Store: p}
 	st.bus.Resolve = livenodes.CommandFor(func() livenodes.Deps { return nodes })
