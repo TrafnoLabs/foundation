@@ -237,8 +237,22 @@ func tracing(args features.ServiceArgs, d Deps, graphID string) string {
 }
 
 // Limits for a command graph, which runs inside the commit and decides
-// again on a conflict, so it must be quick.
-var commandLimits = &engine.Limits{MaxSteps: 200, MaxWallMs: 2000, MaxLoop: 200}
+// again on a conflict, so it must be quick. Its steps keep it so; its time
+// is for a busy server, where a command cut off is a press that did
+// nothing (part 97h-1).
+var commandLimits = &engine.Limits{MaxSteps: 200, MaxWallMs: 10_000, MaxLoop: 200}
+
+// Limits for a query graph, which holds nothing up: on a busy server it
+// may take its time (part 97h-1).
+var queryLimits = &engine.Limits{MaxSteps: 200, MaxWallMs: 10_000, MaxLoop: 200}
+
+// queryTries is how many times in a row a query may run out of time before
+// its subscription ends.
+const queryTries = 6
+
+// again is how long a query that ran out of time n times in a row waits
+// before it is asked again: 1, 2, 4… s, at most 15.
+func again(n int) time.Duration { return min(time.Second<<(n-1), 15*time.Second) }
 
 // inputs are an event's outputs: the fields of obj at the top level, and
 // obj itself under name.
@@ -407,11 +421,14 @@ type QueryRun struct {
 }
 
 // RunQuery runs a query graph for a subscription: once for its snapshot,
-// then again whenever a value it read or q.Watch changes.
+// then again whenever a value it read or q.Watch changes. A run that ran out
+// of time on a busy server is tried again, its subscribers keeping what they
+// have: an error would end the subscription, and leave the page as it was.
 func RunQuery(f live.Feed, d Deps, q QueryRun) error {
 	id := q.ID
 	first := true
 	version := 0
+	late := 0 // how many runs in a row ran out of time
 	var sent []byte
 	w := newWatcher(f)
 	defer w.close()
@@ -430,10 +447,20 @@ func RunQuery(f live.Feed, d Deps, q QueryRun) error {
 		host := &QueryHost{Pos: live.Position{}}
 		began := time.Now()
 		res, err := d.Engine.Run(engine.RunArgs{ServiceArgs: f.Args(), GraphID: id, Graph: g, Event: OnQuery, Trigger: "query",
-			Inputs: inputs("params", f.Params(), nil), Host: host, Trace: tracing(f.Args(), d, id), Limits: commandLimits})
+			Inputs: inputs("params", f.Params(), nil), Host: host, Trace: tracing(f.Args(), d, id), Limits: queryLimits})
+		if err != nil && res.OutOfTime && late+1 < queryTries {
+			late++
+			select {
+			case <-time.After(again(late)):
+				continue
+			case <-f.Context().Done():
+				return nil
+			}
+		}
 		if err != nil {
 			return err
 		}
+		late = 0
 		took := time.Since(began)
 		value := res.Outputs["result"]
 		raw, _ := json.Marshal(value)

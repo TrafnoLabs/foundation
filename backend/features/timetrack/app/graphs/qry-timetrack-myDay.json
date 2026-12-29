@@ -1,0 +1,152 @@
+{
+  "id": "qry-timetrack-myDay",
+  "name": "myDay",
+  "description": "The weeks of others that wait for the caller's approval, for a Time manager, and the caller's own weeks that were sent back, with the note, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:timetrack",
+  "spec": {
+    "query": "myDay",
+    "title": "Timesheets",
+    "description": "The weeks of others that wait for the caller's approval, for a Time manager, and the caller's own weeks that were sent back, with the note, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"or\"): [{field: \"state\", op: \"eq\", value: \"submitted\"}, {(\"and\"): [{field: \"user\", op: \"eq\", value: me == \"\" ? \"0\" : me}, {field: \"state\", op: \"eq\", value: \"open\"}, {field: \"note\", op: \"ne\", value: nil}]}]}, sort: [{field: \"week\"}], limit: 200, expand: [\"person\"]}"
+      }
+    },
+    {
+      "id": "weeks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "timeWeek"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rows = map(weeks ?? [], ({r: #, of: date(string(#.week), \"2006-01-02\").Format(\"January 2\"), mine: string(#.user ?? \"\") == me, who: string(#._expanded?.person?._title ?? \"\")}));\n{items: concat(\n  map(filter(rows, !#.mine && #.r.state == \"submitted\"), ({id: #.r._id, title: \"Approve \" + (#.who == \"\" ? \"a timesheet: \" : #.who + \"'s \") + \"week of \" + #.of, link: \"workbench:taskboard/approvals\"})),\n  map(filter(rows, #.mine && #.r.state == \"open\" && trim(string(#.r.note ?? \"\")) != \"\"), ({id: #.r._id, title: \"Your week of \" + #.of + \" was sent back\", detail: string(#.r.note), link: \"workbench:taskboard/time\"})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "weeks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "weeks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "weeks"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

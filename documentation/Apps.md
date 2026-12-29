@@ -591,7 +591,7 @@ Decided while building:
 2. **A tool decides per call whether it asks**: `tools.Tool.Asks func(args) bool`, read through `Tool.AsksFor`, in place of its effect's; `forge.apply` stays `write` (so its calls still run one at a time) and asks when any op is a `publish`, `app.install|upgrade|uninstall`, or in an area other than `def`. A batch is in one area, so record writes go in a batch of their own.
 3. **A batch is logged under the round's request** (`round-<id>`, actor `chat`, the app named), as each command tool's is, so the round's *Undo changes* and `forge.undo` take back every batch of a round together. `livetools.RequestOf` and `ActorOf` are exported for it.
 4. **A refused batch** returns its problems (paths `ops.<index>.…`, 0-based) as the tool's content and an error naming `ops.<i> (<command>, the op at index <i>)`, the message and the fix, ending *Nothing was committed*. An applied one returns `{status, request, seq, results: [{index, command, target, events}], problems}`: the app's manifest problems once every definition projection has folded the batch.
-5. **`after` is the app's last op.** `forge.app`'s position counts only what its query read (a publish or an install after the draft's last change is past it), so `forge.app` also gives `after`, the sequence of the app's last op in the log, for `forge.apply` and `forge.changes`.
+5. **`after` is where the reading began.** `forge.app`'s position counts only what its query read (a publish or an install after the draft's last change is past it), so `forge.app` also gives `after`, for `forge.apply` and `forge.changes`: the definition stream's last sequence before the drafts were read, every one of them folded up to it. Until forge 97h-1 it was the sequence of the app's last op in the operation log; but the log starts at its first reading in a tenant and then folds the whole history, so the first build there waited for it (20 seconds on a busy computer). For the same reason `forge.app`, `forge.check`, `forge.preview`, `forge.example` and `forge.apply` wait for the definitions' own projections only, never for the log or the deleted graphs; what reads the log (`forge.changes`, `forge.undo`, `forge.apply` given `after`) waits for it itself.
 6. **Others' changes** are the app's ops after `after` (`ops.list {app, after}`, so read access applies) that are not the calling round's, oldest first: `{seq, request, command, target, summary, principal, actor, you}`, where `you` marks the caller's own ops from another round or by hand.
 7. **`forge.check` checks a document made of the draft**: `manifests.DraftDocument` builds what `app.export` would write were the draft published (the draft manifest; the drafts, else last published versions, of every part it names or owns and every part those use, grouped by owner; built-in graphs as primitives; the primitives used), so `apps.CheckDocument` runs validation and the blueprints-only check unchanged. Its **errors** are those; its **warnings** (`manifests.Lint`, code `warning`) are parts of the app nothing reaches (from the manifest's names and triggers, through the parts that name them by id, `prefab.<id>` for prefabs), pages nothing reaches (not home, in the nav or an editor kind, and no reached part names the route up to its first param), and parts and pages with no description. `apps.DocumentEnvOf(reg)` is the check's environment, shared with `appservice`.
 8. **`forge.preview` opens the draft run** (`<appId>/draft`, from the `apps` app source) at the route in a throwaway session (`ui.Open`, no store, no commander, Go handlers only) and keeps the page's subtree (`page_<route>`) without the frame. It needs `app.write`, as the draft run does. When none of the manifest's entity types is published, there can be no records, and it renders the page prefab's draft with its preview data (`ui.Preview`) instead; `data` says which.
@@ -1054,6 +1054,11 @@ Since forge 88m-3 `SaveDiscount` takes `Lasts` (`untilEnd`, `forever`, `months`)
 
 `Billing.md` › *Built in forge 88m-2* and *Changed in forge 88m-3* have the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.
 
+## Changed in forge 97h-1: words that would stand twice
+
+- **A merge that would say one thing in two places** is a conflict (`Conflict.Twice`): both sides added the same words to a page, each somewhere else. Whoever settles it keeps one side's. A review says *the same words, on …* (`diff/Twice.go`).
+- `diff.Repeats(template)` gives the words that stand at more than one place of a page, and `forge.check` lists them as `twice`, beside its errors and warnings. They are no warning by themselves, since a page may show one or the other: whoever changed the page compares them with those from before the change.
+
 ## Changed in forge 099-120: sections of My day
 
 A manifest query may be a section of *My day*: `{"name": "myDay", "graph": "qry-crm-myDay", "day": {"title": "Follow-ups"}}` (`apps.DaySection`; `app.addQuery`, `app.updateQuery {name, day}`, and `day: null` takes it out, each undone like any other change).
@@ -1062,3 +1067,32 @@ A manifest query may be a section of *My day*: `{"name": "myDay", "graph": "qry-
 - **It returns** `{items: [{id, title, detail?, due?, link?}]}`. `due` is a date or an instant: what is before today is late, what is after tomorrow is dropped, and what has none stands last under today. `link` is a `workbench:` link; any other is dropped. At most 50 are shown for each tenant, with how many more there are.
 - **It follows the installs** (`installs.FollowDaySections`): installing, upgrading or uninstalling an application changes everybody's day at once. A section the person may not read is left out.
 - The CRM's `crm.myDay` is the example.
+
+## Changed in forge 099-125: which applications are in My day
+
+Every application in which something waits for a person has a section of *My day*, its query `<app>.myDay`:
+
+| Application | Section | What it holds | Links |
+|---|---|---|---|
+| CRM | *Follow-ups* | the person's own, due by the end of tomorrow ([CRM.md](CRM.md)) | `crmContact`, `crmCompany`, `crmDeal` |
+| Support | *Tickets to answer* | new and open tickets whose customer waits: the person's own and, for whoever answers tickets, those nobody has taken (of no team or of theirs); urgent first, then the longest waiting ([Support.md](Support.md)) | `supTicket` |
+| Billing | *Billing* | for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished ([Billing.md](Billing.md)) | `billingInvoice`, `billingQuote`, `billing/<page>` |
+| Approvals | *To approve* | requests that wait for the person's own decision, with when they are wanted ([Approvals.md](Approvals.md)) | `apprRequest` |
+| Store | *Orders* | for whoever runs the shop, orders of the live shop: a payment the buyer's bank asks about (due when Stripe wants the answer), something to look at, things to send or get ready, services on their day ([Store.md](Store.md)) | `storeOrder` |
+| Client work | *Clients* | of the person's own clients: reports made and not sent, social accounts that stopped working ([Clients.md](Clients.md)) | `cwClient` |
+| Go to market | *Go to market* | the person's own content due by the end of tomorrow and still an idea or a draft, their posts held or failed, and sales emails that wait for their yes ([GTM.md](GTM.md)) | `gtmContentItem`, `gtmSequence` |
+| Assignments | *Agents waiting for you* | questions agents ask the person, steps only they can do (not those that are a task already), changes held for their yes, and work stopped by its budget or time ([Assignments.md](Assignments.md)) | `asgAssignment` |
+| Messaging | *Messages* | direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate ([Nexus.md](Nexus.md)) | `nexusChannel` |
+| Docs | *Comments for you* | comments assigned to the person and not resolved, on pages they may read ([Docs.md](Docs.md)) | `docsPage` |
+| Time tracking | *Timesheets* | weeks of others that wait for a Time manager, and the person's own weeks that were sent back, with the note ([TimeTracking.md](TimeTracking.md)) | `taskboard/approvals`, `taskboard/time` |
+| Budget | *Bills due* | bills that fall today or tomorrow in the budgets the person reads; the graph is private ([Budget.md](Budget.md)) | `budgetPlan` |
+
+Forge's own applications add *Mail* and *Merges waiting* (Requirements); Calendar's events and Tasks' tasks are parts of the screen itself.
+
+- **A section asks for the person's own things, or what only their role can settle**, never everything they may read: a tenant's Owner reads every ticket and mailbox, and is shown what is theirs to do.
+- **Many small things are one row with their number** (*3 receipts to check*), which opens the page where they are done. Unread mail is one row for each inbox.
+- **What tells people already is left out**: alerts, workflows, infrastructure. So is what is never due: Ideas and Story Desk remind nobody, on purpose.
+- **A new application** with something that waits for a person has a section from the start. Its test shows it to who it is for, and shows somebody else nothing of theirs.
+- The screen shows the first 5 of a section under each day, with *Show N more* (`shownOf` in `editors/myday/day.ts`).
+
+Tested in Foundation by `TestComments` (docs) and `TestMyDay` (budget), and in forge by `TestMyDaySupport`, `TestMyDayBilling`, `TestMyDayApprovalsAndClients`, `TestMyDayGoToMarketAndStore`, `TestMyDayAssignments` (`starter/crm`), `TestMessagingMyDay` (`starter`), `TestPrivacyAndMembers` (`starter/mail`), `TestTimesheetsInMyDay` (`starter/taskboard`) and `TestMergesInMyDay` (`starter/requirements`).

@@ -138,11 +138,32 @@ func TestComments(t *testing.T) {
 		t.Errorf("the owner sees %q %v", access, bodies(list))
 	}
 
+	// The member's My day has it until it is resolved, nobody else's (099-125)
+	assigned := func(as uint64) string {
+		t.Helper()
+		v, _, failed := s.subs.Once(person(as), "docs.myDay", json.RawMessage(`{}`))
+		if failed != nil {
+			t.Fatalf("docs.myDay as %d: %s", as, failed.Message)
+		}
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+	until(t, "the member's comment in My day", func() bool {
+		got := assigned(member)
+		return strings.Contains(got, `"title":"Is this right, @guest?"`) && strings.Contains(got, `"detail":"On A1"`) && strings.Contains(got, "workbench:docsPage/"+a1)
+	})
+	for _, who := range []uint64{owner, commenter, guest} {
+		if got := assigned(who); strings.Contains(got, "title") {
+			t.Errorf("My day of %d has %s", who, got)
+		}
+	}
+
 	// Only the author edits; anyone who may comment resolves
 	ok(commenter, "docs.comment.update", root, map[string]any{"body": "Is this right?"})
 	refused(owner, "docs.comment.update", root, map[string]any{"body": "rewritten"}, "only its author")
 	refused(owner, "docs.comment.update", reply, map[string]any{"resolved": true}, "first comment")
 	ok(owner, "docs.comment.update", root, map[string]any{"resolved": true})
+	until(t, "the resolved comment out of My day", func() bool { return !strings.Contains(assigned(member), "title") })
 
 	// The member was told once, the guest mentioned once
 	until(t, "the assignment", func() bool { return slices.Contains(s.notified(member), "A comment was assigned to you") })

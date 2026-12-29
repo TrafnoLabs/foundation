@@ -456,6 +456,14 @@
       "name": "changes",
       "graph": "qry-store-changes",
       "description": "What the next press of Go Live would do to the live shop, no params: {added: [{id, title}] (on sale in the sandbox and new there), changed, removed (taken off sale in the sandbox, so hidden there), count, drafts (how many products of the sandbox are not on sale there, so are not carried), at (when it was last pressed), waiting: [{id, title}] (carried but with no keys in stock yet: add them in the live shop), open (whether the live shop is open), stripe (whether it can be paid)}. Ids are the sandbox's; waiting's are the live shop's."
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-store-myDay",
+      "description": "The live shop's orders that need something done, for those who run the shop: payments a buyer's bank asks about with when to answer by, orders to look at, orders to send or get ready, and services to do on their day, a section of My day",
+      "day": {
+        "title": "Orders"
+      }
     }
   ],
   "roles": [

@@ -801,6 +801,14 @@
       "title": "Editing a lesson",
       "description": "Whether the caller may write a lesson's article and its working copy's state, params {lesson}: {found, lead, draft, changes, by, at}, kept current; a reader gets {found, lead: false}.",
       "guests": true
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-nexus-myDay",
+      "description": "What waits for the caller in Messaging: conversations with messages they have not read, replies agents propose in their channels, and reported posts they moderate, a section of My day",
+      "day": {
+        "title": "Messages"
+      }
     }
   ],
   "projectors": [

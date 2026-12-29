@@ -225,6 +225,14 @@
       "graph": "qry-approvals-overview",
       "description": "A client space's overview, params {space, month?}, read as the reader: {member, client, name, month, deliverables [{kind, perMonth, done, planned}] (for those who read the client), waiting, waitingTitles (approvals waiting: a guest's own), lastReport, nextReport}. Kept current.",
       "guests": true
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-approvals-myDay",
+      "description": "The drafts whose approval is asked of the caller and that they have not decided on, those wanted by the end of tomorrow with when, a section of My day: params {tomorrow, zone?}",
+      "day": {
+        "title": "To approve"
+      }
     }
   ]
 }

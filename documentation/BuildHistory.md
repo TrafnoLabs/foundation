@@ -3129,6 +3129,9 @@ PostgreSQL's average response time in `monitoring.health` (`answer`, and `more` 
 ### Forge 7t: moving or removing a mail account
 Built 2026-12-29 ([MailMove.md](MailMove.md)): `features/mailmove` moves an account of the Mail app between two tenants of one person, or removes it, as a phased entry in JetStream that any process goes on with; `mail.caution` and `mail.moves` are its page. It added `connections.Carry`, `mailstore.CopyTo`, `filesservice.CopyTo`, `EraseDeletedIf`, `EraseTarget`, `Lagging`, `traces.Forget` and `live.ActorMove`. **Later parts**: 0.7 has to refuse a move where a business forbids copying out (79c-3), which 0.5 does not know.
 
+### Forge 97h-1
+What the second run of forge's iteration 97 with a real model showed (2026-12-29): merges that would say something twice are conflicts, and `forge.check` lists words that stand twice (`Apps.md`); *Call tool* gives data, never Go values (`Tools.md`); a query's run that takes too long is tried again (`Live.md`); a run out of time is told apart from one nobody waits for (`Cognition.md`); `mui.list` items take a `date`, and a text field keeps what is typed (`ServerUI.md`). After the third run: the tools that read, check and change an app no longer wait for the operation log (`Apps.md`), and a command graph has 10 seconds and a handler 15 (`Blueprints.md`). **Later parts**: a tool that reads definitions settles them with `apptools.Settle`, and settles the operation log only when it reads it.
+
 ### forge 099-119: CRM follow-ups
 Built 2026-12-29 (forge `plans/archive/099-119-crm-follow-ups.md`): a planned `crmActivity` (`due`, not `done`) reminds its owner when it is due. **Later parts**: read what is planned from `crm.followUps`, mark it done with `crm.followUp.done`, and never count a planned activity as something that happened: Go to market scores one when it is done.
 
@@ -3138,8 +3141,15 @@ Built 2026-12-29: the plan's numbers taken out of every description, message, co
 ### Forge 099-123: importing a lead list
 Built 2026-12-29 (`ServerUI.md`, `Records.md`, `Enrichment.md`, `CRM.md`): *Go on* (`ui.goOn`), *Prepare rows* taking titles with spaces, *Verify email* within a handler's time, a message for workbooks, and `notes` on a CRM contact. **Later slices**: long work a person watches on a page goes on in steps with *Go on*; long work that must be finished is a job.
 
+### Forge 099-124
+Built 2026-12-29: a `crmActivity` that is planned may have something to do first (`todo`, `todoAt`, and `task` when it is a task in Tasks too), and the type `linkedin`; `crm.followUp.ready` ticks the first part off; *Open link* takes `tel:` and `mailto:`. **Later slices**: whether both parts are finished is `done`; read what is still first from `crm.followUps`' `first`, and how to reach them from its `reach`.
+
 ### Forge 099-121: a person's own CRM choices
 Built 2026-12-29 (`CRM.md`, `RBAC.md`): `crmPreference`, one record per person with their id, and *Has role* in prefab logic graphs. **Later slices**: a page decides once on mount what its viewer's role allows; another choice a person makes in the CRM is a field there.
+
+### Forge 099-125: every application in My day
+
+Built 2026-12-29. Support, Billing, Approvals, Store, Client work, Go to market, Assignments, Messaging, Docs, Time tracking and Budget each have a section of *My day* (`<app>.myDay`; the table is in `Apps.md`). *Read projection* reads several keys at once (`keys`, `values`), and *Bills due* (`budget.due`) says which bills fall between two days. **Later parts**: a new application with something that waits for a person has a section from the start, for that person's own things, and a test that somebody else is shown nothing of theirs.
 
 ### forge 099-126: a filter asks not, and what other records say
 Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a records filter's `not`, and `among`, an `in` condition's values from other records (`Records.md` › *Changed in forge 099-126*). **Later parts**: build who is in a group, a segment or a project into a filter with `among`, never by reading the ids first and sending them.

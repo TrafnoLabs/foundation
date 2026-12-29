@@ -2,7 +2,9 @@ package engine
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features"
 	"strconv"
@@ -211,10 +213,22 @@ func (r *run) exec(id string, node cognition.Node) *cognition.Exec {
 	return x
 }
 
+// ended is why a run whose context is over goes no further: its time was up,
+// or nobody waits for it any more, as when the page that asked was closed.
+func ended(why error) error {
+	switch {
+	case why == nil:
+		return nil
+	case errors.Is(why, context.DeadlineExceeded):
+		return log.Code("run_time_limit").Errorf("the run took longer than its time limit")
+	}
+	return log.Code("run_stopped").Errorf("the run was stopped, since nobody waits for it any more")
+}
+
 // call runs one node, within the run's limits, and records it.
 func (r *run) call(id string, in cognition.Values) (string, error) {
 	if err := r.args.Context().Err(); err != nil {
-		return "", r.fail(id, log.Code("run_time_limit").With("nodeId", id).Errorf("the run took longer than its time limit"))
+		return "", r.fail(id, ended(err))
 	}
 	if len(r.steps) >= r.settings.MaxSteps {
 		return "", r.fail(id, log.Code("run_step_limit").With("nodeId", id).Errorf("the run executed more than %d nodes", r.settings.MaxSteps))
@@ -235,8 +249,8 @@ func (r *run) call(id string, in cognition.Values) (string, error) {
 	case t.Run != nil:
 		out, pin, err = t.Run(r.exec(id, node), in)
 	}
-	if err == nil && r.args.Context().Err() != nil {
-		err = log.Code("run_time_limit").Errorf("the run took longer than its time limit")
+	if err == nil {
+		err = ended(r.args.Context().Err())
 	}
 	r.args.Ctx = outer
 	if err != nil {

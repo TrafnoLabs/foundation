@@ -250,6 +250,13 @@
       "action": "entity:crmStage.update",
       "title": "Take deals out of a deleted stage",
       "description": "Puts the deals of the deleted stage (the target) into the stage to. Sent by the CRM app after a deletion only."
+    },
+    {
+      "type": "followUp.ready",
+      "graph": "cmd-crm-followUp-ready",
+      "action": "entity:crmActivity.update",
+      "title": "Tick off what comes first",
+      "description": "Marks what had to be done first for the target follow-up as done, now, so that the message, call or email itself is what is left; args {ready?: false opens it again}"
     }
   ],
   "queries": [
@@ -350,7 +357,7 @@
       "graph": "fn-crm-logActivity",
       "title": "Log an activity",
       "effect": "write",
-      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due"
+      "description": "Logs a call, email, meeting, note, message or LinkedIn message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due. With todo too, something has to be done first: \"send Mandy the price list, then message her on LinkedIn on Friday\" is one follow-up of type linkedin, todo \"Send Mandy the price list\""
     },
     {
       "name": "createDeal",
@@ -448,7 +455,7 @@
       "graph": "fn-crm-followUps",
       "title": "Follow-ups",
       "effect": "read",
-      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later"
+      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later. One may have something to do first"
     }
   ],
   "settings": {
@@ -596,6 +603,12 @@
       "graph": "crm-onStageDeleted",
       "title": "A stage was deleted",
       "description": "When deals are still in a stage that was deleted (one put there meanwhile, or a stage deleted without crm.stage.delete), puts them where its other deals went, else in the first stage of its kind (open, won or lost) of the same pipeline, else of the default one, as the app, so that no deal is left where no board shows it."
+    },
+    {
+      "id": "onFollowUpReady",
+      "title": "What comes first for a follow-up is done",
+      "description": "Tells its owner that getting back to the contact is what is left, when somebody else or another app ticked it off",
+      "graph": "crm-onFollowUpReady"
     }
   ]
 }

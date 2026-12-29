@@ -127,6 +127,16 @@ export function groupsOn(day: MyDay, date: string): DayGroup[] {
   return [...groups.values()].sort((a, b) => by(a.title, b.title) || by(a.key, b.key))
 }
 
+// How many things of one section are shown before the rest are asked for: with
+// a dozen applications, one long list would push the others off the screen
+const few = 5
+
+// The things of a section to show, and how many are behind Show more: never
+// a button for one row, which takes the same room
+export function shownOf<T>(items: readonly T[], all: boolean): { shown: readonly T[]; hidden: number } {
+  return all || items.length <= few + 1 ? { shown: items, hidden: 0 } : { shown: items.slice(0, few), hidden: items.length - few }
+}
+
 // When a thing of a section is due, in the reader's zone: a time of its day,
 // or since when it is late; undefined when only the day is known
 export function dueOf(x: Pick<DayItem, 'due' | 'late'>, zone: string, locale?: string): string | undefined {

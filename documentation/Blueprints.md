@@ -46,7 +46,7 @@ Decided while building:
 - **Commands** (`live/nodes`):
   - *Send command* (config `command`, `target`; inputs target and args; exec out *OK* or *Rejected*, with `problems` and `message`). In a handler it sends as the session's user; elsewhere, through the bus as the run's principal.
   - *Emit event* and *Reject* (command graphs only).
-- **Reading**: *Read projection* (config `projector`; key → value, exists) and *Run query* (a one-time read).
+- **Reading**: *Read projection* (config `projector`; key → value, exists; since forge 099-125 also `keys`, a list → `values`, an object of those found by their keys) and *Run query* (a one-time read).
 - **UI** (`ui/nodes`, for `ui.handler` and `prefab.logic`): *Get state*, *Set state*, *Get local* (the payload at a path); the effects *Toast*, *Open editor*, *Confirm* (the answer goes to another handler graph), *Download* and *Copy*.
 - **Data** (`cognitionnodes`, every kind): *Expression*, *Make object*, *Get field*, *Set field*, *Map*, *Filter*, *Sort*, *Group*, *Reduce*, *Template string*, *Compare*, *Math*, *Format*, *Parse*, *Now* and *New id*.
 - **Expression** compiles an `expr` expression once per source. The names it reads become its input pins (`cognitionnodes.Identifiers`: not call names, not `let` names), and an input named like a builtin shadows it. It runs sandboxed, with no I/O.
@@ -89,7 +89,7 @@ Every node type has a description, an example and its pins described. `hello_tes
 2. Tree overlays as the bridge to prefabs: added nodes go under an existing node by key path, and are kept per page, not per app version.
 3. *Send command* reports `problems` and `message` but no sequence: `ui.Handle.Command` does not return one.
 4. *Confirm* does not wait for the answer; it names the handler graph the answer runs.
-5. Command and query graphs run under tight limits (200 steps, 2 s; handlers 500, 3 s).
+5. Command and query graphs run under tight limits (200 steps; handlers 500). Their time is for a busy server, not for longer graphs (forge 97h-1): 10 s, and 15 s for a handler, so that it hears what became of the command it sent. They were 2 s and 3 s, which on a busy computer cut a press off before it had done anything.
 6. The demo app's built-in graphs are editable defaults rather than seeded drafts, so a tenant that never edits them has no rows.
 
 ## Changed in slice 23

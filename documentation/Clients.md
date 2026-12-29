@@ -78,3 +78,7 @@ Tests: Forge's `go test ./features/starter/crm -run TestClientReviewLinks` (the 
 - **`clients.removeApprover {client, contact}`** takes a contact off `approvers`, `reviewers` and `reviewerContacts`, revokes their open invites to the space, takes them out of it, revokes the caller's review links to them, and revokes *Client approver* when they review for no other client.
 - **`clients.end {client, days?}`** (`fn-clients-end`) sends **`clients.client.end`** (status `ended`, `endedAt` today, and the `clients-endGuests` job `cw-end-<client>-<yyyymmdd>` `days` later, 30 when left out, run as the sender) and makes the client's people in the space viewers, who keep reading what was sent; the job takes them out unless the client was started again.
 - Tested by Forge's crm `TestClientSpaces`.
+
+## Changed in forge 099-125: *Clients* in My day
+
+`clients.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): of the person's own clients: reports made and not sent, social accounts that stopped working.

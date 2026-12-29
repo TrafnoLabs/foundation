@@ -245,9 +245,14 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 			if what == "" {
 				what = "all of it"
 			}
-			out.Clashes = append(out.Clashes, Clash{App: p.App, Type: m.Type, ID: m.ID, Path: c.Path, Part: name, What: what,
+			clash := Clash{App: p.App, Type: m.Type, ID: m.ID, Path: c.Path, Part: name, What: what,
 				Before: side(c, "base", c.Base, c.Theirs), Yours: side(c, "ours", c.Ours, c.Base), Theirs: side(c, "theirs", c.Theirs, c.Base),
-				Changes: touching(mine, m.Type, m.ID, c.Path)})
+				Changes: touching(mine, m.Type, m.ID, c.Path)}
+			if c.Twice != "" { // both came to say it, each at its own place
+				clash.What += ", whose words would stand there twice"
+				clash.Theirs = "the same words, on " + diff.Where(m.Type, m.ID, c.Twice)
+			}
+			out.Clashes = append(out.Clashes, clash)
 		}
 		if g := group(m.Type, m.ID, m.Changes, now[k].Value, shipped[k]); len(g.Lines) > 0 {
 			out.New = append(out.New, g)

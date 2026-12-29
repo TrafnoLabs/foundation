@@ -290,3 +290,7 @@ Every discount has `from` (when it begins; empty is at once) and `until` (when i
 - A subscription with a `discount` and no `discountUntil` keeps it while it lasts.
 
 **A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.
+
+## Changed in forge 099-125: *Billing* in My day
+
+`billing.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished.

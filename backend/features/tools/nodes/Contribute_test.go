@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 )
@@ -148,7 +149,7 @@ func TestCallTool(t *testing.T) {
 		Input: json.RawMessage(`{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`),
 		Run: func(c tools.Call) (tools.Result, error) {
 			by = append(by, c.Principal)
-			return tools.Result{Content: map[string]any{"text": "hello"}, Summary: "read"}, nil
+			return tools.Result{Content: map[string]any{"text": "hello", "problems": []live.Problem{{Code: "warning"}}, "id": uint64(1<<63 + 1)}, Summary: "read"}, nil
 		}})
 	tools.Tools.Register(reg, tools.Tool{Descriptor: extensions.Descriptor{ID: "t.write"}, Effect: tools.EffectWrite,
 		Run: func(c tools.Call) (tools.Result, error) {
@@ -167,6 +168,8 @@ func TestCallTool(t *testing.T) {
 	}
 	if out, exec := run(user, cognition.Values{"name": "t.read", "args": map[string]any{"id": "1"}}); exec != cognition.Then || out["result"].(map[string]any)["text"] != "hello" || out["summary"] != "read" {
 		t.Errorf("a read: %v %s", out, exec)
+	} else if res := out["result"].(map[string]any); res["problems"].([]any)[0].(map[string]any)["code"] != "warning" || res["id"] != uint64(1<<63+1) {
+		t.Errorf("as an expression reads it: %#v", res)
 	}
 	if out, exec := run(user, cognition.Values{"name": "t.read", "args": map[string]any{}}); exec != "failed" || out["error"] == "" {
 		t.Errorf("bad arguments: %v %s", out, exec)
