@@ -69,6 +69,7 @@ type Package struct {
 	Assets map[string]*Asset `json:"assets"`
 	Lore   map[string]*Lore  `json:"lore"`
 	Maps   map[string]*Map   `json:"maps"`
+	Style  *Style            `json:"style,omitempty"`
 
 	World     *WorldRules          `json:"world,omitempty"`
 	Designs   map[string]*Design   `json:"designs"`
@@ -322,6 +323,9 @@ func (p *Package) check() error {
 		return err
 	}
 	if err := p.checkLore(); err != nil {
+		return err
+	}
+	if err := p.checkStyle(); err != nil {
 		return err
 	}
 	if err := p.checkMaps(); err != nil {

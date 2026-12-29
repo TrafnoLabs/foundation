@@ -9,6 +9,7 @@ import (
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -86,6 +87,7 @@ func storyDepsOf(env *Env) func() story.Deps {
 		return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
 			Base:     func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) },
 			Channels: func() nexusfiles.Deps { return nexusFiles(env) }, Member: liveservice.MemberArgs,
+			Engine: func() *engine.Engine { return env.Engine },
 			// who may share more of a book (forge 81n-3): the app a tenant is
 			// offered is its pages, not the library app beneath them
 			Offered: func(ctx context.Context, tenant uint64) (bool, error) {

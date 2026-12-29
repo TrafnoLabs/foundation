@@ -45,6 +45,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeMap(reg, deps)
 	contributeMapEntry(reg, deps)
 	contributeAI(reg, deps)
+	contributeLook(reg, deps)
 	contributeBookOut(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At  string

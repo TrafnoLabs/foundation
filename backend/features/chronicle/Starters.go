@@ -57,17 +57,43 @@ var WorldMap = EntryType{ID: TypeWorldMap, Title: "Maps", Icon: "🗺️", Descr
 	RecordFields: []records.Field{entryRef("Map of", "The Place it is a map of; the whole world when empty", false),
 		{ID: "map", Name: "Map", Type: "text", Description: "The map it is written from, by id", Hidden: true}}}
 
+// TypeLook is the entry type of what a person, a place or a thing looks
+// like (forge 394f-1), a child of the entry it describes, so that it is
+// switched off with it. It is changed only where its lines are held beside
+// the scenes they are from; its id is one that nobody's own type has.
+const TypeLook = "looksLike"
+
+// Look is its definition, given to a project with its first look.
+var Look = EntryType{ID: TypeLook, Title: "Looks", Icon: "🖌️", Description: "what a person, a place or a thing of the story looks like, line by line, from the scenes that say so and from its author; written where it is held beside those scenes, never by hand",
+	RecordFields: []records.Field{entryRef("Look of", "Who or what looks like this", false),
+		{ID: "look", Name: "Look", Type: "longText", Description: "Its lines, with where each is from", Hidden: true}}}
+
+// kept are the types whose entries an app keeps itself, and what somebody
+// who would change one by hand is told.
+var kept = map[string]struct {
+	Type EntryType
+	Says string
+}{
+	TypeWorldMap: {WorldMap, "Story Desk writes this entry from the map itself: change the map, and the entry follows"},
+	TypeLook:     {Look, "this entry is changed under How it looks, beside the scenes it is from"},
+}
+
 // Kept says whether an app keeps the entries of a type itself (forge
 // 394g-1): they are read, searched and switched like any other, and changed
 // only where they come from.
-func Kept(entryType string) bool { return entryType == TypeWorldMap }
+func Kept(entryType string) bool { _, is := kept[entryType]; return is }
+
+// KeptType is the definition of a type whose entries an app keeps, and
+// KeptSays what somebody is told who would change one of them by hand.
+func KeptType(entryType string) EntryType { return kept[entryType].Type }
+func KeptSays(entryType string) string    { return kept[entryType].Says }
 
 // Met says whether entries of a type are things one meets in a scene, found
 // there by their names (forge 81b-1); rules, events, love stories and
 // sources are about the story, not in it.
 func Met(entryType string) bool {
 	switch entryType {
-	case TypeWorldRule, TypeWorldMap, "magicRule", "physicalRule", "storyEvent", "romance", "source":
+	case TypeWorldRule, TypeWorldMap, TypeLook, "magicRule", "physicalRule", "storyEvent", "romance", "source":
 		return false
 	}
 	return true

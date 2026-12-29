@@ -304,6 +304,17 @@ Places are found by English words for them (`placeNouns`), so a book in another 
 
 Each map has an entry in its story's bible (type `worldMap`, one per map, under the entry of the map it lies in), which says in words what it shows: its regions, its places and what they are in, how far they are apart, and what readers are not shown. Story Desk alone writes it (`story.KeepMaps`, through `chronicleservice.Keep`): the app's triggers follow the map, `story.WatchMaps` follows the names in the bible and writes the entries of maps made before. So search and the chat find a map, and a workspace switches it off as it does any entry: then no model is told of it, by the entry or by the map's own tools. The words are not edited by hand; the entry opens the map. `story.ReaderMaps` gives a project's maps as readers get them, for a game to take ([Game.md](Game.md) › *Maps*).
 
+## Built in forge 394f-1: how somebody or something looks
+
+A **look** is an entry of the story bible, of the type `looksLike`, under the character, place, society, faction, object or technology it is of (`story/look.go`), one for each, written by `chronicleservice.Keep` under the key `look:<entry>`. It holds up to 60 lines in plain words. A line is held to the sentence of a scene it is from, or is its author's own; it may be about `size`, and for a person `build`, `face`, `clothes` or `voice`; and `unsaid` is what nobody says, so whoever makes it may choose. Its searchable words are the lines without the quotes, which are only in a hidden field. Everything made from the story, such as a game, reads the one look.
+
+- **`story.look {entry, skip?}`** (a live query) gives the lines, each with how it stands to its scene as it is now (`moved`, `changed` with the sentence nearest to it, or `gone`), and the sentences that say one of its names in the scenes it is in, with the one on either side of each, 300 at a time. No model is needed for it. It is for who may read the bible.
+- **`story.look.set {entry, seen, lines, unsaid}`** keeps the whole look; `seen` is the mark the query gave, and another's change since then is refused (`look_changed`). A quote must be in its scene, or be one the look had. Nothing left takes the look away.
+- **`story.look.find {entry, skip?}`** asks a model which of the sentences say how it looks, by the editable built-in graph `storyLookFinder`. It answers by their numbers, so a quote is always the book's own words, and nothing is kept until a person keeps it. It is refused where the book is closed to AI, or the entry is switched off in the workspace.
+- A look follows its entry: renamed with it, deleted with it, switched off with it. `story.Forget` removes a bible's looks with the rest.
+- Sentences are found by names alone: a scene told in the first person, or one that only says *she*, is not found. A line of one's own covers those.
+- Tests: `app/looks_test.go`, `app/leak_test.go`.
+
 ## Built in forge 81b-5: the map of the world
 
 Built 2026-12-26 (`features/manuscript/worldmap`, pure; `features/manuscript/story/where.go`, `atlas.go`, `atlas_nodes.go`; the `map.canvas` primitive, [ServerUI.md](ServerUI.md) › *Changed in forge 81b-5*). A map is heights, lines and places to scale, and its picture is made from them, never the other way round, so that something else, such as a game's ground, can be made from the same map (`World.Heights`). No model draws it or reads for it: all of this works with AI off.
