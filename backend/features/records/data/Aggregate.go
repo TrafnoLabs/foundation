@@ -160,6 +160,7 @@ func Summarize(args features.ServiceArgs, d Deps, q Aggregation) (Summary, error
 func (a *aggregation) run(args features.ServiceArgs, d Deps) (Summary, error) {
 	s, err := a.sum(args, d)
 	s.Plan.LeftOut = a.p.leftOut
+	s.Plan.Problem = a.p.problem
 	return s, err
 }
 

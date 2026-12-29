@@ -12,6 +12,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strconv"
 	"strings"
@@ -234,6 +235,7 @@ type Result struct {
 	FailedNode string           // the node a failed run failed on
 	Steps      []cognition.Step // with RunArgs.Steps: what each node was given and gave
 	Stubbed    []string         // with RunArgs.Stub: the External nodes stubbed, by node id
+	OutOfTime  bool             // the run failed because its wall time was up, not because of what it did
 }
 
 // Untraced is how many runs of a graph in the principal's tenant were not
@@ -328,8 +330,9 @@ func (e *Engine) Run(args RunArgs) (Result, error) {
 		step.End(measure(ctx, start, args.Principal.TenantID, g.Kind, err))
 	}
 
+	outOfTime := err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) && args.Context().Err() == nil
 	kept := func(res Result) Result {
-		res.Stubbed = r.stubbed
+		res.Stubbed, res.OutOfTime = r.stubbed, outOfTime
 		if args.Steps {
 			res.Steps = r.steps
 		}

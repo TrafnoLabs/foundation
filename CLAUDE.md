@@ -578,3 +578,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool.
+
+
+**Filters over other records** (forge 099-126, `documentation/Records.md` › *Changed in forge 099-126*): ask for records in or not in something other records say (a group's people) with a filter's `among` and `not`, never by reading the ids first; always give `about` the record meant, so that a deleted one finds nobody rather than everybody, and show `plan.problem`.

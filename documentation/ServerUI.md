@@ -986,6 +986,11 @@ The app menu (`app.menu`) gains *Your changes*, which opens the inspector with n
 
 - **`doc.file`** `{file: {space, volume, path}, highlight: {text, line}, height}` shows a PDF or Word file of a space's Library as the file viewer does, with contents, find and zoom, opened at `highlight` and marking it. It asks the Library's own routes, which check the reader's access each time. Event `select {text, context}` when words are selected, for a quote ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).
 
+## Changed in forge 97h-1: dates in a list, and a field while it is typed in
+
+- A `mui.list` item takes `date`, a day or an instant, and `dateLabel`, the word before it. The browser writes it as its reader writes dates, before `secondary`, or as the title when `primary` is left out. Never put a stored date into an item's text.
+- A text field with a `debounce` keeps what is being typed when a value comes from the server meanwhile. What was typed goes up as before.
+
 ## Changed in forge 099-113: whether a page is seen
 A session goes on while its tab is behind another, so logic that marks something read did so with nobody there. The browser now says so: `client.away` (`ui.open` and `ui.client`) is true while the page is out of sight or its window hidden or minimized (`useSeen(session, element)`, called by `AppHost`; a client that draws a session itself calls it too). A window covered by another program's still counts as seen.
 
