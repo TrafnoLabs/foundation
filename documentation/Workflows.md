@@ -132,7 +132,7 @@ The primitive `mui.variableInput` (`ServerUI.md` › *Changed in forge 50b-1*) i
 
 - `workflows.publish` (`fn-workflows-publish`), after the roles, adds the workflow's agent to each channel its *Post a message* (`nexus.post`) steps name, by `nexus.channel.addAgent` as the publisher, who must be a member of the channel (or own it). A channel it cannot join, and a step whose channel is an expression (chosen when it runs, so joined nowhere), are named in `problems`. Taking a step out or changing its channel leaves the old membership; a person removes it in the channel.
 
-## Built in forge 099-131: a workflow made at once, and deleted
+## Built in forge 099-132: a workflow made at once, and deleted
 
 What an automation decides by rules needs no model, so a chat can make it as a workflow in one call, and a workflow can be deleted.
 

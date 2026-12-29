@@ -229,7 +229,7 @@ func CheckAll(ctx context.Context, store live.Store, tenant uint64, reg *extensi
 }
 
 // ModelWarnings are the app's own model nodes that do not say why they are
-// one (forge 099-131): an app is logic wherever rules can decide, and a
+// one (forge 099-132): an app is logic wherever rules can decide, and a
 // model only where something must be read, judged or written. A chat mode
 // is a model's by nature, so its graphs are left out, and so is a node
 // type with no Why a model setting.

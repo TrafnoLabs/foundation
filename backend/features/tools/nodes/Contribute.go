@@ -82,7 +82,7 @@ type AgentConfig struct {
 }
 
 // useLogic is how a model node's description ends: what to use instead
-// when the outcome can be worked out (forge 099-131).
+// when the outcome can be worked out (forge 099-132).
 const useLogic = " A model call is slow, costs money and may answer differently each time, so use it only where something must be read, judged or written. What rules can decide is logic: Query and Aggregate find and count records; Expression filters, sorts, compares and works out; Branch chooses; Template and Format write set text. Why a model says which judgment is needed."
 
 // WhyProp is the setting of a model node that says why it is one; the

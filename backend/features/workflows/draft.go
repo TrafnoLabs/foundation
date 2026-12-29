@@ -9,7 +9,7 @@ import (
 )
 
 // Draft is a whole workflow as somebody describes it at once (forge
-// 099-131): a chat that automates something with fixed steps, which need
+// 099-132): a chat that automates something with fixed steps, which need
 // no model when they run. PlanDraft checks it and says which commands
 // make it, all in one commit.
 type Draft struct {
