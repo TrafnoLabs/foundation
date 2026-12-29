@@ -3088,3 +3088,7 @@ Built 2026-12-29 (`Forms.md` › *Changed in forge 88k-1*). On a form's public p
 ### Forge part 88m-3: when a discount begins and ends (2026-12-28)
 
 Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.
+
+### Forge part 88k-10: Deleting a tenant
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features/tenancy`, `identity/Removals.go`, `identity/removal`, `wiring/removal.go` and `wiring/closed.go`, `natsd/Erase.go`, `db/Erase.go`, `project/Forget.go`; `tenantservice` gains `Removals`, `Restore` and `RemoveNow`. Later parts: a feature that keeps something of a tenant outside the databases, its streams and its folders contributes a `removal.Part`; deleting a person's account (88k-9) uses the same removal for a tenant that goes with them. Not run: Vault's `metadata` delete against a real Vault, and removing with the control plane's real hosts.
