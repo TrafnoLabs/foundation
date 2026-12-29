@@ -1,0 +1,324 @@
+{
+  "id": "cmd-crm-pipeline-update",
+  "name": "crm.pipeline.update",
+  "description": "Renames the target pipeline, or makes it the one new deals go to, the one that was stopping being it. Only Sales managers may (the pipeline rules).",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "pipeline.update",
+    "title": "Change a pipeline",
+    "description": "Renames the target pipeline (name), or makes it the one new deals go to (default true), which the one that was then stops being. Sales managers only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The pipeline's new name"
+        },
+        "default": {
+          "type": "boolean",
+          "description": "true makes it the pipeline new deals go to; to take that away, make another one the default"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "crmPipeline",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "defaults",
+      "type": "records.query",
+      "title": "The pipelines that are the default now",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmPipeline",
+        "where": {
+          "default": true
+        },
+        "limit": 50
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let named = args.name != nil;\nlet name = trim(string(args.name ?? \"\"));\n{problem: p == nil ? \"there is no pipeline \" + target\n   : named \u0026\u0026 name == \"\" ? \"give the pipeline a name\"\n   : string(p.into ?? \"\") != \"\" ? \"this pipeline is being deleted\"\n   : args.default == false \u0026\u0026 (p.default ?? false) ? \"make another pipeline the default instead: new deals have to go somewhere\" : \"\",\n others: args.default == true ? map(filter(defaults ?? [], #._id != target), ({id: #._id, set: {default: false}})) : [],\n save: concat(named ? [{id: target, set: {name: name}}] : [], args.default == true ? [{id: target, set: {default: true}}] : [])}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "othersList",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.others"
+      }
+    },
+    {
+      "id": "others",
+      "type": "records.writeMany",
+      "title": "The one that was the default stops being",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmPipeline"
+      }
+    },
+    {
+      "id": "saveList",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.save"
+      }
+    },
+    {
+      "id": "save",
+      "type": "records.writeMany",
+      "title": "Change the pipeline",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmPipeline"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "defaults",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "defaults"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "othersList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "othersList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "others",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "others",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "saveList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "others",
+        "pin": "then"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    }
+  ]
+}
