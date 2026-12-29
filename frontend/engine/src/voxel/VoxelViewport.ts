@@ -376,7 +376,7 @@ export class VoxelViewport {
     this.hint = document.createElement('div')
     this.hint.style.cssText =
       'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:4px;z-index:2;' +
-      'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;white-space:nowrap'
+      'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;width:max-content;max-width:calc(100% - 40px);text-align:center'
     container.appendChild(this.hint)
     this.pack = document.createElement('div')
     this.pack.style.cssText =

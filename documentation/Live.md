@@ -399,3 +399,13 @@ A target erased and then made again has nothing to wait for: `WaitFor` and the r
 ## Changed in forge 79c-1: a query for a person's own connection only
 
 A `live.Query` with `Direct` is opened only by a subscription frame of somebody's live connection (`subscribe.OpenArgs.Direct`, set by `liveservice.Serve` alone). A page, a graph, a tool or another service that opens it gets 403 `direct_only`. Set it on a query whose answer belongs to the person and not to the tenant they are in, such as `myday.mine` (`MultiTenant.md` › *Built in forge 79c-1*), so that nothing a tenant builds can read it.
+
+## Changed in forge 394i-1
+**Going back a release and forward again.** An older release that folds an event into a value it does not wholly know writes it back without what it does not know: after an area was renamed on 0.5.2, its land, weather and things were gone on 0.7, though every event was still there. So `live.Projector.Format` numbers what a value holds:
+
+- A value is stored with the format it was folded with from its first event on (`live.Projected.Format`). An older release leaves that out, as it does everything new to it.
+- Before a projector goes on in a process, `project.refold` folds each value with a lower format again from its own events, up to the event it stands at. What was changed on the older release is in those events and stays. A start with nothing to do reads the values once and folds none.
+- **Raise `Format` when a projector's values gain something** that an older release's struct would drop, and only for one whose key is its target and that keeps no other keys (`KeyOf`, `Keep`). A projector whose values are kept whole as JSON needs none.
+- What an older release copied out of such a value (a branch begun there) lacks it for good.
+
+`live/project/refold_test.go` runs a newer release, an older one and the newer again over one stream.
