@@ -19,6 +19,15 @@ type PersonalPerson struct {
 	Mine   bool   `json:"mine,omitempty"` // whose side it is
 }
 
+// PersonalHelp is somebody let into a personal side to help, now or before.
+type PersonalHelp struct {
+	UserID uint64    `json:"userId,string"`
+	Name   string    `json:"name"`
+	Since  time.Time `json:"since"`
+	Until  time.Time `json:"until"` // when it ended, once over
+	Over   bool      `json:"over,omitempty"`
+}
+
 // PersonalQuestion is one somebody was asked, as its asker sees it.
 type PersonalQuestion struct {
 	ID      uint64    `json:"id,string"`
@@ -41,6 +50,7 @@ type Side struct {
 	Owner       bool               `json:"owner,omitempty"`
 	People      []PersonalPerson   `json:"people"`
 	Questions   []PersonalQuestion `json:"questions"`
+	Helps       []PersonalHelp     `json:"helps"`
 	Problems    []PersonalProblem  `json:"problems"`
 	CannotLeave string             `json:"cannotLeave,omitempty"`
 }
@@ -54,6 +64,9 @@ type Question struct {
 	From     string    `json:"from"`
 	People   []string  `json:"people"`
 	Expires  time.Time `json:"expires"`
+	Helper   string    `json:"helper,omitempty"` // who would be let in, for hours
+	Hours    int       `json:"hours,omitempty"`
+	Note     string    `json:"note,omitempty"`
 }
 
 type MySidesResponse struct {
@@ -61,16 +74,20 @@ type MySidesResponse struct {
 	Sides     []Side     `json:"sides"`
 	Questions []Question `json:"questions"`
 	MayMake   bool       `json:"mayMake,omitempty"`
+	Off       bool       `json:"off,omitempty"` // no more are made here
 	Most      int        `json:"most"`
 }
 
 func MySidesResponseFrom(resp tenantservice.MySidesResponse, me uint64) MySidesResponse {
-	out := MySidesResponse{Status: rest.StatusFrom(resp.Common), Sides: make([]Side, len(resp.Sides)), Questions: make([]Question, len(resp.Questions)), MayMake: resp.MayMake, Most: resp.Most}
+	out := MySidesResponse{Status: rest.StatusFrom(resp.Common), Sides: make([]Side, len(resp.Sides)), Questions: make([]Question, len(resp.Questions)), MayMake: resp.MayMake, Off: resp.Off, Most: resp.Most}
 	for i, s := range resp.Sides {
 		side := Side{Tenant: identitydto.TenantFrom(s.Tenant), Mine: me != 0 && s.Tenant.PersonalOf == me, Owner: s.Owner, CannotLeave: s.CannotLeave,
-			People: []PersonalPerson{}, Questions: []PersonalQuestion{}, Problems: []PersonalProblem{}}
+			People: []PersonalPerson{}, Questions: []PersonalQuestion{}, Helps: []PersonalHelp{}, Problems: []PersonalProblem{}}
 		for _, p := range s.People {
 			side.People = append(side.People, PersonalPerson(p))
+		}
+		for _, h := range s.Helps {
+			side.Helps = append(side.Helps, PersonalHelp(h))
 		}
 		for _, q := range s.Questions {
 			side.Questions = append(side.Questions, PersonalQuestion(q))

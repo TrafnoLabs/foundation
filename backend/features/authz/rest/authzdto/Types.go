@@ -107,10 +107,11 @@ type Effective struct {
 	Self       []string          `json:"self"`
 	OwnedTypes []string          `json:"ownedTypes"`
 	Fences     map[string]string `json:"fences,omitempty"`
+	Closed     []string          `json:"closed,omitempty"` // the paths no grant on "app" reaches
 }
 
 func EffectiveFrom(e authz.Effective) Effective {
-	out := Effective{All: e.All, Grants: make([]Held, len(e.Grants)), Self: e.Self, OwnedTypes: e.OwnedTypes, Fences: e.Fences}
+	out := Effective{All: e.All, Grants: make([]Held, len(e.Grants)), Self: e.Self, OwnedTypes: e.OwnedTypes, Fences: e.Fences, Closed: e.Closed}
 	for i, h := range e.Grants {
 		out.Grants[i] = Held{Grant: GrantFrom(h.Grant), RoleName: h.Role.Name, Permissions: h.Permissions, App: h.Role.App, CrossesFences: h.Role.CrossesFences()}
 	}

@@ -41,7 +41,8 @@ type Service interface {
 	// 21d-1). Only service principals may call it, and only Go code.
 	//svc:idempotent
 	ReadGrants(args ReadGrantsArgs) ReadGrantsResponse
-	// ReadRoles is every tenant's custom roles, as ReadGrants.
+	// ReadRoles is every tenant's custom roles, and which tenants are a
+	// person's own, as ReadGrants.
 	//svc:idempotent
 	ReadRoles(args ReadRolesArgs) ReadRolesResponse
 }
@@ -179,4 +180,6 @@ type ReadRolesArgs struct {
 type ReadRolesResponse struct {
 	Common features.ServiceResponse
 	Roles  []authz.CustomRole
+	// OwnTenants are the tenants that are a person's own (forge 79a-2).
+	OwnTenants []uint64
 }

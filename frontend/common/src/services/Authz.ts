@@ -84,6 +84,7 @@ export interface MeResponse extends ResponseStatus {
   self: string[]
   ownedTypes: string[]
   fences?: Record<string, string> // resource type → the segment kind fencing it
+  closed?: string[] // the paths a grant on "app" does not reach: personal tenants
 }
 
 export interface ResourceTypesResponse extends ResponseStatus {

@@ -47,11 +47,16 @@ type failure struct {
 }
 
 // scope checks that args' principal may read logs, and is the filter that
-// keeps them to their tenant unless they may read all logs.
+// keeps them to their tenant, or whoever may read all logs from those that
+// are a person's own (forge 79a-2).
 func scope(args features.ServiceArgs) (string, *failure) {
 	resource := authz.Tenant(args.Principal)
 	if authz.Check(args.Context(), args.Principal, "logs.readAll", resource).Allowed {
-		return "", nil
+		own, err := authz.AllOwnTenants(args.Context())
+		if err != nil {
+			return "", &failure{resp: args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		}
+		return logsservice.Without(own), nil
 	}
 	const action = "logs.read"
 	if err := authz.Check(args.Context(), args.Principal, action, resource).Err(action, resource); err != nil {
