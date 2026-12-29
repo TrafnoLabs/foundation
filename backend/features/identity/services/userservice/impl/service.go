@@ -35,6 +35,12 @@ func invalid(args features.ServiceArgs, err error) *features.ServiceResponse {
 	return args.Fail(http.StatusBadRequest, log.Code("invalid_user").Public(err.Error()).Wrap(err))
 }
 
+// notOthersOwn leaves out memberships of a personal tenant that is somebody
+// else's.
+func notOthersOwn(tx *gorm.DB) *gorm.DB {
+	return tx.Where("NOT EXISTS (SELECT 1 FROM tenants WHERE tenants.id = memberships.tenant_id AND tenants.kind = ? AND tenants.personal_of <> memberships.user_id)", identity.TenantPersonal)
+}
+
 // summary is u with their tenants and whether they are a Super
 // Administrator.
 func summary(tx *gorm.DB, u identity.User) (userservice.Summary, error) {
@@ -43,7 +49,7 @@ func summary(tx *gorm.DB, u identity.User) (userservice.Summary, error) {
 		return userservice.Summary{}, err
 	}
 	out := userservice.Summary{User: users[0]}
-	err := tx.Model(&identity.Membership{}).Where("user_id = ?", u.ID).Order("tenant_id").Pluck("tenant_id", &out.TenantIDs).Error
+	err := notOthersOwn(tx.Model(&identity.Membership{})).Where("user_id = ?", u.ID).Order("tenant_id").Pluck("tenant_id", &out.TenantIDs).Error
 	if err == nil {
 		var methods []string
 		methods, err = identity.MethodsOf(tx, u.ID)

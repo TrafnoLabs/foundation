@@ -312,7 +312,7 @@ func IsOwner(ctx context.Context, p features.Principal) bool {
 	for _, g := range grants {
 		path := Split(g.Resource)
 		switch {
-		case g.RoleID == RoleSuperAdmin:
+		case g.RoleID == RoleSuperAdmin && !pol.Closed(ctx, p.TenantID):
 			return true
 		case g.RoleID == RoleOwner && len(path) == 1 && path[0] == tenant:
 			return true

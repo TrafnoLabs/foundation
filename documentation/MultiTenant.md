@@ -373,9 +373,7 @@ A tenant may be **a person's own** (`Tenant.Kind` `personal`, `PersonalOf` whose
 - **Each person has at most one** of their own, held by a unique index over `personal_of`. They may be in others'.
 - **Every way in asks `identity.Admit`**, inside its transaction: a `Membership`'s own `BeforeCreate` calls it, so a new way to add somebody cannot forget; a guest made a member calls it too. Only `identity.Agreed(tx)` lets a member in, used where a question was answered or where what was there is brought back. `LockTenant` holds the tenant's row, so two servers take turns.
 - **Roles stay with those who are in it**: `authz.SetTenantGuard(identity.PersonalGuard(appDB))` in `serve.go` refuses a role in it to anyone else, and taking *Owner* from the person whose tenant it is. A refusal is 409 with words for a person (`authz.Refused` reads them).
-- Nobody is let in to help (`KindHelper`).
-
-A Super Administrator can still read what is in one: keeping Axiom's own staff out is forge 79a-2.
+- Somebody is let in to help (`KindHelper`) only by the yes of the person whose it is (forge 79a-2, below).
 
 ### Questions
 
@@ -448,3 +446,27 @@ A server restored from a backup (`serve --hold-work`) removes nothing until its 
 
 ### REST and browser
 `POST /identity/removals/list|restore|now`; `now` asks for the caller's password again, or a second step. Administration › Tenants has *Delete tenant…*, where its name is typed, and *Deleted tenants*, with how far each is; the people who owned one find it in *Account › Tenants* as well (`editors/tenants/DeletedTenants.tsx`).
+
+## Changed in forge 79a-2: a personal tenant is closed to staff
+
+### Closed to whoever looks after the server
+
+**A role held on the whole server ends at a personal tenant.** `authz.SetOwnTenants(identity.OwnTenants(appDB))` in `serve.go` tells the policy which tenants are personal, and the access check leaves out every grant on `app` for a path under one ([RBAC.md](RBAC.md#changed-in-forge-79a-2-a-persons-own-tenant)). So no feature has to remember it, and somebody in it, a Super Administrator or not, holds there what was granted there.
+
+What is left to whoever looks after the server is what they hold on the server itself: that the tenant exists, how many are in it, its subscription, AI credits and bulk mail, and switching off an account.
+
+- **Its name is not shown to them.** Lists for staff call `identity.HidePersonal`, `StaffTenants` or `StaffTenantName`, which say *Personal tenant of ana* to everybody who is not in it. The list of users leaves out memberships of somebody else's personal tenant.
+- **Logs**: a reader of every tenant's logs (`logs.readAll`) does not get those of personal tenants (`logsservice.Without`), nor do alerts quote them. One that was deleted stays closed too (`Removal.Personal`), since its logs outlive it. While it cannot be read which tenants are personal, nothing is shown.
+- **The account is no way round.** When an administrator sets a new password or email address for somebody, or takes away their second steps, everybody in that person's personal tenants is told in the bell (`identity.ByAdministrator`, `wiring/personal.go`).
+
+What this does not change: whoever runs the machines can read the disks and the database. It is a rule of the application, not encryption.
+
+### Help, with a yes
+
+`tenantservice.Help` ([above](#changed-in-forge-77b-4-help-in-a-tenant)) lets nobody into a personal tenant. It asks the person whose it is: a `PersonalAsk` of the kind `help`, with who would come in, for how long and why in the asker's words, one at a time. The person is told in the bell and answers in *Account › Tenants*. With their yes, and only if whoever asked still may, the account comes in with the role *Support* and nothing else, until the time is up. No role in an application can be asked for with it.
+
+Everybody in the tenant sees who was let in, from when to when, also afterwards, and any of them can end it. Handing the tenant over takes the question back.
+
+### Switched on by whoever runs the server
+
+The setting **`identity.personal`** (*Settings › System › Sign-in › Personal tenants*, for the whole server) is **off** at first, since a business's own server has no use for them. Off, nobody makes one (`personal_off`); those there are stay as they are.

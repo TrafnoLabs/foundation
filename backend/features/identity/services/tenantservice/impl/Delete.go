@@ -63,7 +63,7 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 		if err := identity.RevokeUnder(args.Context(), tx, 0, authz.Resource("tenant", t.ID), args.Principal.UserID); err != nil {
 			return err
 		}
-		row := identity.Removal{Kind: identity.RemovalTenant, Subject: t.ID, Name: t.Name, State: identity.RemovalClosed, Snapshot: string(raw),
+		row := identity.Removal{Kind: identity.RemovalTenant, Subject: t.ID, Name: t.Name, Personal: t.Personal(), State: identity.RemovalClosed, Snapshot: string(raw),
 			AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: now.Add(identity.KeepDeleted)}
 		// Deleted again after it was brought back: the row begins anew
 		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "kind"}, {Name: "subject"}}, UpdateAll: true}).Create(&row).Error; err != nil {

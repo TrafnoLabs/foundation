@@ -57,7 +57,8 @@ func personalFixture(t *testing.T) side {
 	authz.Install(pol)
 	authz.SetGuests(identity.GuestFinder(gdb))
 	authz.SetTenantGuard(identity.PersonalGuard(gdb))
-	t.Cleanup(func() { authz.Install(nil); authz.SetGuests(nil); authz.SetTenantGuard(nil) })
+	authz.SetOwnTenants(identity.OwnTenants(gdb))
+	t.Cleanup(func() { authz.Install(nil); authz.SetGuests(nil); authz.SetTenantGuard(nil); authz.SetOwnTenants(nil) })
 	s := side{T: t, db: gdb, pol: pol, one: newService(WithDB(gdb)), two: newService(WithDB(gdb))}
 	s.grant(tony, authz.RoleSuperAdmin, "app")
 	s.grant(tony, authz.RoleOwner, "tenant:1")
@@ -225,7 +226,9 @@ func TestWaysIn(t *testing.T) {
 		t.Fatal("alone in it, nobody else need say yes")
 	}
 	s.want("a member", s.one.AddMember(tenantservice.AddMemberArgs{ServiceArgs: s.as(ana), TenantID: books, UserID: ben}).Common, "personal_not_agreed")
-	s.want("a helper", s.one.Help(tenantservice.HelpArgs{ServiceArgs: s.as(tony), TenantID: books, UserID: cal}).Common, "personal_side")
+	if h := s.one.Help(tenantservice.HelpArgs{ServiceArgs: s.as(tony), TenantID: books, UserID: cal}); !h.Asked {
+		t.Errorf("a helper is not asked for: %+v", h)
+	}
 	if err := identity.Grant(ctx, s.db, authz.GrantArgs{UserID: dee, RoleID: authz.RoleViewer, Resource: "tenant:10"}); err == nil {
 		t.Error("a role for somebody outside")
 	}
@@ -400,7 +403,7 @@ func TestOnlyWaysIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(into) != fmt.Sprint(map[string]bool{"AddMember.go": true, "Personal.go": true}) {
+	if fmt.Sprint(into) != fmt.Sprint(map[string]bool{"AddMember.go": true, "Help.go": true, "Personal.go": true}) {
 		t.Errorf("people are put in a tenant in %v", into)
 	}
 }

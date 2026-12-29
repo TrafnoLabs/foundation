@@ -17,10 +17,11 @@ type HelpRequest struct {
 	UserID   uint64   `json:"userId,string"`
 	RoleIDs  []string `json:"roleIds"` // app roles beside Support
 	Hours    int      `json:"hours"`   // three days when 0
+	Note     string   `json:"note,omitempty"`
 }
 
 func (r HelpRequest) ToArgs(args features.ServiceArgs) tenantservice.HelpArgs {
-	out := tenantservice.HelpArgs{ServiceArgs: args, TenantID: r.TenantID, UserID: r.UserID, For: time.Duration(r.Hours) * time.Hour}
+	out := tenantservice.HelpArgs{ServiceArgs: args, TenantID: r.TenantID, UserID: r.UserID, For: time.Duration(r.Hours) * time.Hour, Note: r.Note}
 	for _, id := range r.RoleIDs {
 		n, _ := strconv.ParseUint(id, 10, 64) // 0 is no role, which the service refuses
 		out.RoleIDs = append(out.RoleIDs, n)
@@ -42,12 +43,14 @@ func helpFrom(h identity.Help) Help {
 
 type HelpResponse struct {
 	rest.Status
-	Help *Help `json:"help,omitempty"`
+	Help  *Help `json:"help,omitempty"`
+	Asked bool  `json:"asked,omitempty"` // a personal tenant: it begins with a yes
 }
 
 func HelpResponseFrom(resp tenantservice.HelpResponse) HelpResponse {
 	out := HelpResponse{Status: rest.StatusFrom(resp.Common)}
-	if resp.Common.Code < 300 {
+	out.Asked = resp.Asked
+	if resp.Common.Code < 300 && !resp.Asked {
 		h := helpFrom(resp.Help)
 		out.Help = &h
 	}
@@ -74,10 +77,15 @@ type HelpingResponse struct {
 	rest.Status
 	Helps []Help     `json:"helps"`
 	Roles []HelpRole `json:"roles"`
+	// AskedUntil is there while whose personal tenant it is has not answered
+	AskedUntil *time.Time `json:"askedUntil,omitempty"`
 }
 
 func HelpingResponseFrom(resp tenantservice.HelpingResponse) HelpingResponse {
 	out := HelpingResponse{Status: rest.StatusFrom(resp.Common), Helps: make([]Help, len(resp.Helps)), Roles: make([]HelpRole, len(resp.Roles))}
+	if len(resp.Asked) > 0 {
+		out.AskedUntil = &resp.Asked[0].ExpiresAt
+	}
 	for i, h := range resp.Helps {
 		out.Helps[i] = helpFrom(h)
 	}
