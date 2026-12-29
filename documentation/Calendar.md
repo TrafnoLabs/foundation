@@ -275,3 +275,26 @@ Tested by `when/booking_test.go`, `go test ./features/calendar/...` and forge's 
 ## Built in forge 28n-5: a booking link's times in the shop
 
 Built 2026-12-28 (`Store.md`). `calendar.slot.hold {page, start, until}` keeps a time for a buyer who is paying (target what it is held for) and `calendar.slot.release` lets it go; `calendar.booking.make` takes `heldFor`, `order` and `line`, and a held time is booked even when the link's notice has begun, or it was paused, meanwhile. A link with `forShop` books nothing on its own page and shows no times there, and a booking with an `order` moves by the shop's notice, not the link's. Calendar knows nothing of the shop: the Store sends these itself.
+
+## Built in forge 79c-2: when somebody is busy elsewhere
+
+Somebody with a personal tenant (`MultiTenant.md` › *Built in forge 79a-1*) can let a business they are a member of see **when** they are busy there, and nothing else. `features/busytimes` does it.
+
+**What the person chose** is a `BusyShare` row in the application database (`identity`): the business, the person, their personal tenant and the calendars of it. The live calls `busyTimes.look` and `busyTimes.share {from, to, calendars}` read and change the caller's own; neither is a tool, and an agent, an app and a guest are refused. No calendars is off. Only calendars that are the person's or nobody's can be chosen. The business can read none of this, and `look` alone names both tenants, to the person.
+
+**What the business holds** is one calendar of the person's, `busy_<number>`, of the kind `busy`, and a `calOccurrence` for each time: a start and an end. Its `event` is the calendar's own id, since there is none behind it. No title, place, person, or id of the personal tenant is in a record, an event or a log line there.
+
+| | |
+|---|---|
+| What counts | What takes up time from yesterday to 183 days ahead; not canceled, not marked as free |
+| Joined | Times that touch or overlap are one (`Join`) |
+| Who sees them | Whoever uses Calendar in the business, as with free times |
+| Who changes them | Nobody: the rules of `calCalendar` and `calOccurrence` let only the app and the service do so |
+
+**Kept in step** by every process (`busytimes.Keeper`), with nothing of it in the business's jobs. A follower of the calendars in the personal tenant counts up `changed` on the rows. `Sweep`, every two seconds, takes a row that changed under a lease of two minutes, reads the times as the person in their tenant, compares them with what the business holds, and writes only the differences there as its service principal. It looks at each row again every hour, so that the days move on. `Look`, every ten seconds, takes the times back of whoever left either tenant and of a tenant that is closed, and shows them again when it opens.
+
+A business whose Calendar is older than this has no kind `busy`; `look` gives it a `problem` that says to press *Update*, and nothing is written there.
+
+**For whoever writes a graph over calendars**: a calendar with `kind == 'busy'` is never one to write in or to choose from. Free times (`fn-calendar-findFreeTime` and what uses it) count its times with nothing to do for it.
+
+Tests: `go test ./features/busytimes`, and Forge's `TestBusyTimes` in `features/starter/calendar`.

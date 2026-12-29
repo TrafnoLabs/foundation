@@ -1,0 +1,1 @@
+**Busy elsewhere** (forge 79c-2, `documentation/Calendar.md` › *Built in forge 79c-2*): a calendar of the kind `busy` holds only times, shown to a business by a person from their personal tenant and written by `features/busytimes` alone: never offer one to write in, and never put in it, a log or a job of the business where the times come from.

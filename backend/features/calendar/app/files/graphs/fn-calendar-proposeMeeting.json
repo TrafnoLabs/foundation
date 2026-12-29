@@ -122,7 +122,7 @@
         "y": 0
       },
       "config": {
-        "expr": "(calendar ?? \"\") != \"\" || kind != \"agent\" ? (calendar ?? \"\") : (let own = filter(cals ?? [], !(#.room ?? false)); len(own) \u003e 0 ? string(own[0]._id) : \"\")",
+        "expr": "(calendar ?? \"\") != \"\" || kind != \"agent\" ? (calendar ?? \"\") : (let own = filter(cals ?? [], !(#.room ?? false) && string(#.kind ?? \"\") != \"busy\"); len(own) \u003e 0 ? string(own[0]._id) : \"\")",
         "type": "string"
       }
     },
