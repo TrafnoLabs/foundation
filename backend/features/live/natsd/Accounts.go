@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -92,8 +93,12 @@ func splitCreds(creds []byte) (string, string) {
 }
 
 // For is the tenant's JetStream through acc, or js when acc is nil (one
-// account for every tenant, as in development).
+// account for every tenant, as in development). A tenant whose data is being
+// removed has none, so nothing makes its streams again (forge 88k-10).
 func For(ctx context.Context, acc Accounts, js jetstream.JetStream, tenant uint64) (jetstream.JetStream, error) {
+	if tenancy.Gone(tenant) {
+		return nil, tenancy.ErrGone
+	}
 	if acc == nil {
 		return js, nil
 	}

@@ -32,7 +32,7 @@ import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import ShareDialog from '../../components/share/ShareDialog.tsx'
 import { useQuery } from '../../live/useQuery.ts'
 import type { AppSales } from '../../services/AppCatalog.ts'
-import { Tenants, type Member, type TenantSummary } from '../../services/Tenants.ts'
+import { Tenants, type Member, type TenantRemoval, type TenantSummary } from '../../services/Tenants.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { useSession } from '../../session/session.ts'
@@ -41,6 +41,9 @@ import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { useContributions } from '../../workbench/extensions/index.ts'
 import AICreditsTab from './AICreditsTab.tsx'
 import BulkMailTab from './BulkMailTab.tsx'
+import DeletedTenants from './DeletedTenants.tsx'
+import DeleteTenantDialog from './DeleteTenantDialog.tsx'
+import { deletedText } from './deleted.ts'
 import Subscribers from './Subscribers.tsx'
 import SubscriptionTab from './SubscriptionTab.tsx'
 import { current, money, people, subscribersOf } from './subscribers.ts'
@@ -60,6 +63,9 @@ const defaultTenant = '1'
 
 // The entry above the tenants that shows who subscribes (forge 88m-1)
 const everySubscriber = 'subscribers'
+
+// The entry under the tenants that shows the deleted ones (forge 88k-10)
+const deletedOnes = 'deleted'
 
 // Adding a guest by email and name (forge 26j-4a): someone who never signs
 // in here, holding no role until one is granted, who talks to the tenant's
@@ -275,9 +281,9 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
 // their members, groups (forge 88d), applications (forge 88b), bulk mail
 // (forge 62c-3), AI
 // credits (forge 250b-1) and subscription (forge 88m-1), or see everyone who
-// subscribes. A tenant's content is not deleted with it yet. A tenant's
-// Owner or Administrator sees only their tenant, and adds no one: adding
-// needs the users list (user.list).
+// subscribes and the deleted tenants (forge 88k-10). A tenant's Owner or
+// Administrator sees only their tenant, and adds no one: adding needs the
+// users list (user.list).
 function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const s = useSession()
   const can = useCan()
@@ -293,10 +299,12 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail' | 'subscription'>('members')
   const [done, setDone] = useState<string>()
   const actions = useContributions(tenantActions, { can, tenantId: s.account?.tenantId ?? defaultTenant })
+  const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const fail = useCallback((err: unknown) => setError((err as Error).message), [])
 
   const load = useCallback(() => {
     Tenants.list().then((r) => setTenants(r.tenants), fail)
+    Tenants.removals().then((r) => setRemovals(r.removals), fail)
     if (mayListUsers) Users.list().then((r) => setUsers(r.users), fail)
   }, [fail, mayListUsers])
   useEffect(load, [load])
@@ -305,7 +313,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
 
   const search = useListSearch(tenants, (t) => ({ id: t.id, title: t.name }))
   // Who administers one tenant only has no list to choose from
-  const tenant = tenants.find((t) => t.id === selected) ?? (tenants.length === 1 && selected !== everySubscriber ? tenants[0] : undefined)
+  const tenant = tenants.find((t) => t.id === selected) ?? (tenants.length === 1 && selected !== everySubscriber && selected !== deletedOnes ? tenants[0] : undefined)
   const mayInstall = !!tenant && can('app.install', `tenant:${tenant.id}`)
   const mayGroups = !!tenant && can('tenant.manageGroups', `tenant:${tenant.id}`)
   const mayCredits = can('aiCredits.give', 'app')
@@ -313,6 +321,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const maySales = can('appCatalog.offer', 'app')
   const { data: sales, error: salesError } = useQuery<AppSales>(maySales ? 'apps.sales' : undefined)
   const subscribers = sales ? subscribersOf(sales, (id) => tenants.find((t) => t.id === id)?.name).filter((x) => x.subscriptions.some(current)) : []
+  const showDeleted = selected === deletedOnes
   const everyone = maySales && selected === everySubscriber
   const shown = (tab === 'applications' && !mayInstall) || (tab === 'groups' && !mayGroups) || (tab === 'credits' && !mayCredits) || (tab === 'bulkMail' && !mayBulkMail) || (tab === 'subscription' && !maySales) ? 'members' : tab
   const paysFor = (id: string) => {
@@ -338,7 +347,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         <ToolbarAction title="Rename tenant" disabled={!tenant} onClick={() => setRenaming(true)}>
           <EditIcon />
         </ToolbarAction>
-        <ToolbarAction title={tenant?.id === defaultTenant ? 'The default tenant cannot be deleted' : 'Delete tenant'} disabled={!tenant || tenant.id === defaultTenant} onClick={() => setDeleting(true)}>
+        <ToolbarAction title={tenant?.id === defaultTenant ? 'The default tenant cannot be deleted' : 'Delete tenant'} disabled={!tenant || tenant.id === defaultTenant || !can('tenant.delete', `tenant:${tenant.id}`)} onClick={() => setDeleting(true)}>
           <DeleteIcon />
         </ToolbarAction>
       </Stack>
@@ -369,6 +378,11 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
               />
             </ListItemButton>
           ))}
+          {removals.length > 0 && (
+            <ListItemButton selected={showDeleted} onClick={() => setSelected(deletedOnes)}>
+              <ListItemText primary="Deleted tenants" secondary={deletedText(removals)} />
+            </ListItemButton>
+          )}
         </List>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -391,7 +405,9 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
               {mayBulkMail && <Tab value="bulkMail" label="Bulk mail" />}
             </Tabs>
           )}
-          {everyone ? (
+          {showDeleted ? (
+            <DeletedTenants removals={removals} onChange={load} />
+          ) : everyone ? (
             <Subscribers
               sales={sales}
               error={salesError?.message}
@@ -444,27 +460,21 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           </Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={deleting && !!tenant} onClose={() => setDeleting(false)}>
-        <DialogTitle>Delete {tenant?.name}?</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2">
-            Its members lose access and are signed out of it. What was made in it is kept for now, but nobody can reach it.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleting(false)}>Cancel</Button>
-          <Button
-            color="error"
-            onClick={() => {
-              setDeleting(false)
-              setSelected(undefined)
-              if (tenant) void run(() => Tenants.delete(tenant.id))
-            }}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {deleting && tenant && (
+        <DeleteTenantDialog
+          tenant={tenant}
+          current={tenant.id === s.account?.tenantId}
+          only={s.account?.tenants.length === 1 && s.account.tenants[0].id === tenant.id}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false)
+            if (tenant.id === s.account?.tenantId) return location.reload() // this session's tenant is closed
+            setSelected(undefined)
+            setDone(`${tenant.name} is deleted. It can be brought back under Deleted tenants.`)
+            load()
+          }}
+        />
+      )}
     </Stack>
   )
 }
