@@ -45,5 +45,14 @@ func (s *service) List(args tenantservice.ListArgs) tenantservice.ListResponse {
 	for i, t := range tenants {
 		out[i].Tenant = t
 	}
+	if check(args.ServiceArgs, "tenant.suspend", 0) == nil {
+		all, err := s.suspensions(args.Context())
+		if err != nil {
+			return tenantservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		}
+		for i, t := range out {
+			out[i].Suspensions = all[t.ID]
+		}
+	}
 	return tenantservice.ListResponse{Common: features.OK(), Tenants: out}
 }

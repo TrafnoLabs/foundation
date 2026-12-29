@@ -15,6 +15,8 @@ type Tenant struct {
 	Members int64  `json:"members"`
 	// Personal tells that it is a person's own (forge 79a-1)
 	Personal bool `json:"personal,omitempty"`
+	// Suspensions, the last first, for whoever may suspend (forge 88k-5)
+	Suspensions []Suspension `json:"suspensions,omitempty"`
 }
 
 // TenantID names the tenant of an operation.
@@ -36,7 +38,7 @@ type ListResponse struct {
 func ListResponseFrom(resp tenantservice.ListResponse) ListResponse {
 	out := ListResponse{Status: rest.StatusFrom(resp.Common), Tenants: make([]Tenant, len(resp.Tenants))}
 	for i, t := range resp.Tenants {
-		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members, Personal: t.Personal()}
+		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members, Personal: t.Personal(), Suspensions: suspensionsFrom(t.Suspensions)}
 	}
 	return out
 }

@@ -25,6 +25,7 @@ import (
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -128,13 +129,16 @@ func callbackEvents(ctx context.Context, d Deps, tenant uint64, t connectors.Typ
 // Reconcile makes the tenant's cx_sources what its installs and
 // connections say.
 func Reconcile(ctx context.Context, d Deps, tenant uint64) error {
-	ls, err := listeners(ctx, d, tenant)
-	if err != nil {
-		return err
-	}
-	conns, err := list(ctx, d, tenant)
-	if err != nil {
-		return err
+	var ls []listener
+	var conns []Connection
+	var err error
+	if !tenancy.Closed(tenant) { // a suspended one is listened to again once it is lifted (forge 88k-5)
+		if ls, err = listeners(ctx, d, tenant); err != nil {
+			return err
+		}
+		if conns, err = list(ctx, d, tenant); err != nil {
+			return err
+		}
 	}
 	bad := 0
 	for _, c := range conns {
