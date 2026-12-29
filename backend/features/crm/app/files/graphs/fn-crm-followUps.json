@@ -1,0 +1,254 @@
+{
+  "id": "fn-crm-followUps",
+  "name": "Follow-ups",
+  "description": "The follow-ups still to do, for a model: the caller's own, everybody's, or those on one contact, company or deal, the earliest first, each overdue, due today or later.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "contact",
+            "type": "string",
+            "optional": true,
+            "description": "Only those on this contact, by id"
+          },
+          {
+            "id": "company",
+            "type": "string",
+            "optional": true,
+            "description": "Only those on this company, by id"
+          },
+          {
+            "id": "deal",
+            "type": "string",
+            "optional": true,
+            "description": "Only those on this deal, by id"
+          },
+          {
+            "id": "everyone",
+            "type": "bool",
+            "optional": true,
+            "description": "Everybody's, not only the caller's own"
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{contact: contact ?? \"\", company: company ?? \"\", deal: deal ?? \"\", everyone: everyone ?? false}"
+      }
+    },
+    {
+      "id": "list",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "crm.followUps"
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "list?.followUps ?? []"
+      }
+    },
+    {
+      "id": "counts",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "list?.counts ?? {}"
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(list?.zone ?? \"\")"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "followUps",
+            "type": "json",
+            "description": "[{id, type, subject, body, due (UTC), state (overdue, today or later), contact, contactName, company, companyName, deal, dealName, owner, ownerName}]"
+          },
+          {
+            "id": "counts",
+            "type": "json",
+            "description": "How many are overdue, due today and later"
+          },
+          {
+            "id": "zone",
+            "type": "string",
+            "description": "The caller's time zone, to say the times in"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "params",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "company"
+      },
+      "to": {
+        "node": "params",
+        "pin": "company"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "deal"
+      },
+      "to": {
+        "node": "params",
+        "pin": "deal"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "everyone"
+      },
+      "to": {
+        "node": "params",
+        "pin": "everyone"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "all",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "counts",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "followUps"
+      }
+    },
+    {
+      "from": {
+        "node": "counts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "counts"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "zone"
+      }
+    }
+  ]
+}
