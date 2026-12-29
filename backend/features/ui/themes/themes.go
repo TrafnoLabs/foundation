@@ -174,12 +174,13 @@ func tokensSchema(required bool) string {
 		props = append(props, `"`+c[0]+`":`+fmt.Sprintf(colorSchema, c[1]))
 	}
 	fonts, _ := json.Marshal(Fonts)
+	textFonts, _ := json.Marshal(TextFonts())
 	props = append(props,
 		`"mode":{"type":"string","enum":["light","dark"],"description":"Whether it is a light theme or a dark one"}`,
 		`"chart":{"type":"array","description":"Up to six colours for charts, each 3:1 on the surface; a checked set when left out","items":{"type":"string"}}`,
 		`"radius":{"type":"integer","description":"How round corners are, from 0 to 24 pixels"}`,
 		`"density":{"type":"string","enum":["comfortable","compact"],"description":"How close things sit"}`,
-		`"bodyFont":{"type":"string","enum":`+string(fonts)+`,"description":"The font of text"}`,
+		`"bodyFont":{"type":"string","enum":`+string(textFonts)+`,"description":"The font of text"}`,
 		`"headingFont":{"type":"string","enum":`+string(fonts)+`,"description":"The font of headings"}`)
 	s := `{"type":"object","properties":{` + strings.Join(props, ",") + `}`
 	if required {

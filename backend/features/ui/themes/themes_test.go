@@ -68,6 +68,19 @@ func TestContrast(t *testing.T) {
 	}
 }
 
+// Handwriting is for headings: a page of text in it cannot be read.
+func TestHandwritingIsForHeadings(t *testing.T) {
+	light := themes.Tokens{Mode: "light", Background: "#ffffff", Surface: "#ffffff", Text: "#000000", Quiet: "#333333", Accent: "#1f6f75", AccentText: "#ffffff",
+		Line: "#cccccc", Success: "#2f6f3e", Warning: "#8a5300", Danger: "#a3312b", Density: "comfortable", BodyFont: "georgia", HeadingFont: "great-vibes"}
+	if got := themes.Shape(light); len(got) != 0 {
+		t.Errorf("as headings: %v", got)
+	}
+	light.BodyFont = "great-vibes"
+	if got := themes.Shape(light); len(got) != 1 {
+		t.Errorf("as text: %v", got)
+	}
+}
+
 // The fonts a theme may name are the ones the browser knows.
 func TestFontsMatchTheBrowsers(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "frontend", "common", "src", "theme", "fonts.ts"))
@@ -80,6 +93,13 @@ func TestFontsMatchTheBrowsers(t *testing.T) {
 	}
 	if !slices.Equal(ids, themes.Fonts) {
 		t.Errorf("fonts.ts has %v, the server %v", ids, themes.Fonts)
+	}
+	var headings []string
+	for _, x := range regexp.MustCompile(`(?m)^\s*\{ id: '([a-z0-9-]+)'.*headingsOnly: true`).FindAllStringSubmatch(string(raw), -1) {
+		headings = append(headings, x[1])
+	}
+	if !slices.Equal(headings, themes.HeadingFonts) {
+		t.Errorf("fonts.ts keeps %v for headings, the server %v", headings, themes.HeadingFonts)
 	}
 }
 

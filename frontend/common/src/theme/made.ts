@@ -46,6 +46,6 @@ export function readThemeFile(text: string): { title: string; tokens: ThemeToken
   if (t.mode !== 'light' && t.mode !== 'dark') wrong('it is neither light nor dark')
   if (t.density !== 'comfortable' && t.density !== 'compact') wrong('its density is not known')
   if (!Number.isInteger(t.radius) || (t.radius as number) < 0 || (t.radius as number) > maxRadius) wrong('its corners are not a size')
-  for (const k of ['bodyFont', 'headingFont']) if (!themeFonts.some((x) => x.id === t[k])) wrong('its fonts are not here')
+  for (const k of ['bodyFont', 'headingFont']) if (!themeFonts.some((x) => x.id === t[k] && !(x.headingsOnly && k === 'bodyFont'))) wrong('its fonts are not here')
   return { title: f.title.trim().slice(0, 60), tokens: t as unknown as ThemeTokens }
 }

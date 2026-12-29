@@ -8,7 +8,7 @@ import { firstBlockIn, stylesCss, type ParagraphStyle } from './styles.ts'
 export const contentSx = (theme: Theme, styles: readonly ParagraphStyle[]) => ({
   '& .ProseMirror': { outline: 'none', lineHeight: 1.6, ...stylesCss(styles) },
   // the page's own h1 and h2 (index.css) draw their letters close, for a title far larger than these
-  '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing },
+  '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing, wordSpacing: theme.typography.h6.wordSpacing },
   [firstBlockIn('.ProseMirror')]: { mt: 0 },
   '& .ProseMirror a': { color: 'primary.main' },
   '& .ProseMirror blockquote': { borderLeft: 3, borderColor: 'divider', pl: 2, ml: 0, color: 'text.secondary' },
