@@ -15,7 +15,7 @@ export default function CopyingOut({ tenant, fail }: { tenant: TenantSummary; fa
     <Stack component="section" aria-label="Copying things out" data-guide="tenants.copyingOut" sx={{ py: 1 }}>
       <FormControlLabel disabled={!rule.owner} label={`People may copy things from ${tenant.name} into their other tenants`}
         control={<Switch size="small" checked={!rule.forbidden} onChange={(e) => CopyTo.rule(tenant.id, !e.target.checked).then(setRule, fail)} />} />
-      <Typography variant="body2" color="text.secondary">{rule.owner ? 'This is about Copy to… alone: who may read something can still download it or write it down.' : 'Only the tenant’s Owner changes this.'}</Typography>
+      <Typography variant="body2" color="text.secondary">{rule.owner ? 'This is about Copy to… and moving a mail account: who may read something can still download it or write it down.' : 'Only the tenant’s Owner changes this.'}</Typography>
     </Stack>
   )
 }

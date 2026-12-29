@@ -1,0 +1,2 @@
+
+**Taking records out of a tenant for good** (forge 7t, `documentation/MailMove.md`): do it by deleting them and then, once `Projections.Lagging` names no follower, `EraseDeletedIf`, never by purging a stream; a command that carries records which are not new sets `live.ActorMove`, so that no trigger takes them for news. A new entity type of Mail that belongs to an account has a relation `account`, and so moves and is removed with it.

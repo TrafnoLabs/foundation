@@ -128,6 +128,13 @@ func (x remote) Delete(ctx context.Context, tenant uint64, id string) error {
 	return failed(x.svc.Delete(DeleteArgs{ServiceArgs: argsFor(ctx, tenant), ID: id}).Common)
 }
 
+// CopyTo copies a file into another tenant's store, as the server.
+func (x remote) CopyTo(ctx context.Context, from, to uint64, id string) (bool, error) {
+	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(from, "files")}
+	res := x.svc.CopyTo(CopyToArgs{ServiceArgs: args, To: to, ID: id})
+	return res.Found, failed(res.Common)
+}
+
 // Open reads the file's reference at once and its content as the reader
 // is read; closing the reader ends the read.
 func (x remote) Open(ctx context.Context, tenant uint64, id string) (io.ReadCloser, records.FileRef, bool, error) {

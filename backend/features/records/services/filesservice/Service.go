@@ -33,6 +33,10 @@ type Service interface {
 	// Delete removes a file. Go only.
 	//svc:idempotent
 	Delete(args DeleteArgs) DeleteResponse
+	// CopyTo copies a file into another tenant's store under the same id
+	// (forge 7t-1), for a service principal alone. Go only.
+	//svc:idempotent
+	CopyTo(args CopyToArgs) CopyToResponse
 }
 
 type PutPartArgs struct {
@@ -118,4 +122,15 @@ type DeleteArgs struct {
 
 type DeleteResponse struct {
 	Common features.ServiceResponse
+}
+
+type CopyToArgs struct {
+	features.ServiceArgs
+	To uint64 `json:",string"`
+	ID string
+}
+
+type CopyToResponse struct {
+	Common features.ServiceResponse
+	Found  bool
 }

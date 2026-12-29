@@ -65,3 +65,7 @@ func (p *Proxy) Get(args filesservice.GetArgs) *filesservice.GetRequest {
 func (p *Proxy) Delete(args filesservice.DeleteArgs) filesservice.DeleteResponse {
 	return services.Call[filesservice.DeleteResponse](p.C, Service, "Delete", args, services.Idempotent())
 }
+
+func (p *Proxy) CopyTo(args filesservice.CopyToArgs) filesservice.CopyToResponse {
+	return services.Call[filesservice.CopyToResponse](p.C, Service, "CopyTo", args, services.Idempotent())
+}
