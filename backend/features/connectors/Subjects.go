@@ -225,3 +225,8 @@ type RegisterReply struct {
 	Secret       string            `json:"secret,omitempty"`
 	Error        *Error            `json:"error,omitempty"`
 }
+
+// EventsOf is every event of a connection in its tenant's CX_ stream.
+func EventsOf(tenant uint64, connection string) string {
+	return fmt.Sprintf("cx.event.%d.%s.>", tenant, connection)
+}

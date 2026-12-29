@@ -406,7 +406,8 @@ func (r *Runner) stopTrigger(t *tenant, key string) {
 // that changes what it watches does not run forever, unless its event node
 // asks for them (own: On record changed's ownChanges). It works in the
 // workspace the change was asked for in only when its event node says so
-// (inWorkspace, forge 16e-4).
+// (inWorkspace, forge 16e-4). None starts on what is moved between tenants
+// (live.Event.Moved).
 func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own, inWorkspace bool, accept func(live.Event) bool, msg jetstream.Msg) {
 	md, err := msg.Metadata()
 	var e live.Event
@@ -418,7 +419,7 @@ func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own
 		_ = msg.Term()
 		return
 	}
-	if e.Command == live.ForgetCommand || (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
+	if e.Command == live.ForgetCommand || e.Moved() || (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
 		_ = msg.Ack()
 		return
 	}

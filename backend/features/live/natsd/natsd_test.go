@@ -65,6 +65,7 @@ func TestSharedJetStreamOnlyForServices(t *testing.T) {
 	}
 	shared := regexp.MustCompile(`Projections\.JetStream\(\)`)
 	allowed := []string{"features/connectors/", "features/jobs/Triggers.go", // te.Stream: CX_<tenant> is the connectors'
+		"features/mailmove/Run.go",           // a moved account's place in the connectors' cursors and events (forge 7t)
 		"features/controlplane/Followers.go"} // the maintenance notice is the whole deployment's
 	err = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
