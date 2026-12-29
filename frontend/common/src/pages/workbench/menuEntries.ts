@@ -34,13 +34,13 @@ export const appsId = 'Apps'
 const order = (c: Contribution) => c.order ?? 1000
 
 // The menu's sections in order, those with nothing in them left out. A
-// command's or view's when() sees { can, tenantId }: useCan's check of what
+// command's or view's when() sees { can, tenantId, tenants }: useCan's check of what
 // the user may do (canIn reads it), and the active tenant ('1' in
-// single-user mode).
+// single-user mode) and how many tenants they may switch between.
 export function useMenuSections(): MenuSection[] {
   const s = useSession()
   const can = useCan()
-  const ctx = { can, tenantId: s.account?.tenantId ?? '1' }
+  const ctx = { can, tenantId: s.account?.tenantId ?? '1', tenants: s.account?.tenants.length ?? 1 }
   const cs = useContributions(commands, ctx)
   const vs = useContributions(sideViews, ctx)
   const known = useContributions(menuSections, ctx)

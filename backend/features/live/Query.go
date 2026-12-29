@@ -32,6 +32,11 @@ type Query struct {
 	// subscription that names no tenant runs as their guest session, which
 	// only such a query accepts (guest.home, across their tenants).
 	Tenantless bool
+	// Direct is a query only a person's own live connection opens (forge
+	// 79c-1): never a page, a graph, a tool or another query, which run as
+	// whoever uses them, so that an application's author could have a
+	// visitor's answer kept. For what joins a person's tenants (myday.mine).
+	Direct bool
 	// Run feeds the subscription until f.Context() ends; it returns early
 	// only on failure.
 	Run func(f Feed) error

@@ -395,3 +395,7 @@ A target erased and then made again has nothing to wait for: `WaitFor` and the r
 ## Changed in forge 83c-1: several problems from a graph
 
 *Reject* takes an optional **Problems**, a list of `{path, message, fix?, code?}`, in place of its one message, so a command graph can say what is wrong with each part of what it was sent, such as each cell of a pasted block.
+
+## Changed in forge 79c-1: a query for a person's own connection only
+
+A `live.Query` with `Direct` is opened only by a subscription frame of somebody's live connection (`subscribe.OpenArgs.Direct`, set by `liveservice.Serve` alone). A page, a graph, a tool or another service that opens it gets 403 `direct_only`. Set it on a query whose answer belongs to the person and not to the tenant they are in, such as `myday.mine` (`MultiTenant.md` › *Built in forge 79c-1*), so that nothing a tenant builds can read it.
