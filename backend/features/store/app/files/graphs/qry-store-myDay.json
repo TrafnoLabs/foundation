@@ -1,0 +1,238 @@
+{
+  "id": "qry-store-myDay",
+  "name": "myDay",
+  "description": "The live shop's orders that need something done, for those who run the shop: payments a buyer's bank asks about with when to answer by, orders to look at, orders to send or get ready, and services to do on their day, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "myDay",
+    "title": "Orders",
+    "description": "The live shop's orders that need something done, for those who run the shop: payments a buyer's bank asks about with when to answer by, orders to look at, orders to send or get ready, and services to do on their day, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "own",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "owner"
+      }
+    },
+    {
+      "id": "helper",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "helper"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "owner || own || helper"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"shop\", op: \"eq\", value: may ? \"main\" : \"none\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\"]}, {(\"or\"): [{field: \"fulfilment\", op: \"in\", value: [\"todo\", \"partly\"]}, {field: \"dispute\", op: \"ne\", value: nil}, {field: \"check\", op: \"ne\", value: nil}]}]}, sort: [{field: \"paidAt\"}], limit: 300, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"fulfilment\", \"lines\", \"sent\", \"check\", \"dispute\", \"way\"]}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rows = map(orders ?? [], {\n  let o = #; let asked = o.dispute != nil && !(string(o.dispute.status ?? \"\") in [\"won\", \"lost\"]);\n  let look = o.check ?? []; let todo = string(o.fulfilment ?? \"none\") in [\"todo\", \"partly\"];\n  let goods = any(map(o.lines ?? [], ({l: #, line: #index + 1})), {\n    let u = #; let gone = sum(map(o.sent ?? [], {let e = #; e.lines == nil ? 1000000 : sum(map(filter(e.lines, int(#.line) == u.line), int(#.quantity)))}));\n    u.l.kind == \"physical\" && int(u.l.quantity ?? 1) - int(u.l.back ?? 0) - gone > 0});\n  let booked = find(o.lines ?? [], string(#.time?.state ?? \"\") == \"booked\");\n  {id: o._id, on: asked || len(look) > 0 || todo, name: \"Order \" + string(int(o.number ?? 0)) + (string(o.name ?? \"\") == \"\" ? \"\" : \", \" + string(o.name)),\n   due: asked ? string(o.dispute.dueBy ?? \"\") : len(look) == 0 && !goods && booked != nil ? string(booked.time.start) : \"\",\n   why: asked ? \"The buyer's bank asks about this payment: answer on Stripe\" : len(look) > 0 ? string(look[0]) : goods ? (string(o.way?.id ?? \"\") == \"pickup\" ? \"To get ready: the buyer collects it\" : string(o.fulfilment) == \"partly\" ? \"The rest is to send\" : \"To send\") : booked != nil ? \"A time is booked\" : \"A service to do\"}});\n{items: map(filter(rows, #.on), ({id: #.id, title: #.name, detail: #.why, due: #.due, link: \"workbench:storeOrder/\" + #.id}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "helper",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "helper",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "helper"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "orders"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
