@@ -3252,3 +3252,9 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *From a story to a game, whole*, `Live
 ### Forge part 79c-3: copying something into another tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-3*). `features/copyto`, `identity.Tenant.KeepsIn`, `data.CopyFilesTo`, and in the browser `services/CopyTo.ts`, `src/copyto` and `editors/tenants/CopyingOut.tsx`.
+
+### Forge part 79e-1: a personal tenant from its first day to its last
+
+Built 2026-12-29 for 0.7.x. The walk of iteration 79 found one fault here: whoever a business stopped paying for within an hour of getting their personal tenant had never been seen as paid for, so got none of the 60 days (`KeepPersonal`; `TestUnpaidWithinTheHour`; `MultiTenant.md` › *Built in forge 79b-4*).
+
+The search for a trace found another: a business's own log said that somebody had made a personal tenant, and its id. Requests about a person's account or personal tenant are now logged for no tenant (`logging.OfPerson`, `MultiTenant.md` › *Built in forge 79e-1*).
