@@ -153,7 +153,7 @@ The backend points are `config.section`, `chat.contextProvider`, `chat.roundFoll
 ## Built in forge 89
 One main menu (`pages/workbench/MainMenu.tsx`) replaced slice 6's `SideBar.tsx` and Editors view.
 
-- **`workbench.menuSection`**: `{ icon, closed? }`. Its id is the name a command or side view gives as its `section`, its `order` its place, and `closed` starts it closed. Foundation contributes Apps, Knowledge, AgentOS and Administration.
+- **`workbench.menuSection`**: `{ icon }`. Its id is the name a command or side view gives as its `section`, and its `order` its place. Since forge 89k every section starts closed, and all but Apps are nested in *Advanced*. Foundation contributes Apps, Knowledge, AgentOS and Administration.
 - **`workbench.sideView`** is now `{ title, icon, section, component }`: an entry of its section that opens in the menu's place with a back arrow. `width` and `collapsible` are gone. The component also gets `at`, a place inside it, from `openSideView(id, at?)` or a favorite.
 - **`workbench.overlay`** (forge 26m-4) components get `registry` and are mounted once over the workbench, on a phone too, drawing nothing until asked: Messaging's dialogs for a channel's menu are the first.
 - **`workbench.textAction`** (forge 73b-1): `{ title, icon, run({registry}, {text, title?}) }`, something to do with words a person reads: a button beside a chat reply's *Copy* (the reply as Markdown, or what is selected of it) and in a document's toolbar (the selected words, or the block the cursor is in). `workbench/TextActionButtons.tsx` draws them; put it wherever else words can be picked. The Ideas app's *Save as an idea* is the first. An app's own command or action beside its menu entry asks `mayOpenApp(id, ctx)` in its `when`.

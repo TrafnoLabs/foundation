@@ -39,6 +39,7 @@ Every other anchor is an element marked `data-guide="<anchor>"`:
 **Resolving** (`src/guides/resolve.ts`):
 
 - `resolve(anchor)` gives `{found, element, rect, visible, reason}`. When several elements match, it takes the first visible one. A `display: contents` wrapper's rectangle is the union of its children's. A missing anchor says why, for example "no chat tab is open".
+- An entry of the main menu in a closed section: the player sends `guides:showEntry` (`SHOW_ENTRY`) once, and the menu opens the sections it is in (forge 89k).
 - `reveal(anchor)` scrolls the element into view, or sends `guides:reveal` (`REVEAL`, detail `{anchor, node}`) to the canvas holding a graph anchor, which pans to it.
 - `list()` names every anchor on the page now.
 
