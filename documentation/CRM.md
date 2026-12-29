@@ -178,6 +178,16 @@ A follow-up may begin with something to do before the person is reached. The act
 
 Tests: Forge's `TestFollowUpFirst`.
 
+## Changed in forge 099-130: things to do, from a note
+
+- **The type `todo`** of `crmActivity` is a thing to do about somebody, with no message after it. It needs a `due`, is finished with `crm.followUp.done`, and is on the timeline, in `crm.followUps` and in `crm.myDay` like any follow-up; its `task`, when it is one in Tasks too, is the thing itself. Go to market does not score it.
+- **Fields** of any planned activity: `about`, the words of the note it came from; `from`, the activity it was planned from; `list`, shared by the things to do planned together (the id of the first; index `by_list`).
+- **`crm.todo.add {items: [{title, task?}], due, contact?, company?, deal?, about?, from?, taskProject?}`** plans up to 50 in one commit. Its target is the first one's id, and the others are `<target>-2` and on.
+- **The reminder** comes once for a list, an owner and a time, naming the first five; it has *Done* only when one is left. `crm.followUps` and `crm.timeline` give `about` and `from`, and `crm.logActivity` takes `about` and the type.
+- **Ways out**: each is changed with `record.update` and deleted by itself; deleting the first of a list leaves the others.
+
+Test: Forge's `TestFollowUpFromANote`.
+
 ## Changed in forge 099-120: follow-ups in My day
 
 `crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.
