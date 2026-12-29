@@ -12,6 +12,8 @@ import { HearthNight, WATCHER_HP } from '../defence/HearthNight.ts'
 import { NightHud } from '../defence/NightHud.ts'
 import { whistle } from '../defence/Whistle.ts'
 import { DialoguePanel } from './DialoguePanel.ts'
+import { Lore, type Knows, type Learned } from '../story/Lore.ts'
+import { PeoplePage } from '../story/PeoplePage.ts'
 import { StepsPanel } from '../objectives/Steps.ts'
 import { JournalScene } from '../story/Journal.ts'
 import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type NightDef, type PagesDef, type Rules } from '../story/Rules.ts'
@@ -94,7 +96,7 @@ export interface AreaViewportOptions {
   // A step of the story reached (step empty: only the place, saved
   // now and then); the host sends it as game.reachStory to the story's area.
   // Item and spot, a herb gathered
-  onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: string; body?: Body; clock?: Clock }) => void
+  onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: string; body?: Body; clock?: Clock; knows?: Learned }) => void
 }
 
 // A player's place in a story as the server keeps it (game.story)
@@ -112,6 +114,8 @@ export interface StoryPlace {
   clock?: Clock
   // what the player told somebody after a reading
   told?: string
+  // what they learned of the world
+  knows?: Knows
 }
 
 // A beginner's skills, for a host that gives none
@@ -245,6 +249,10 @@ export class AreaViewport {
   private bodySaved: Body | null = null
   private herbal: HTMLDivElement | null = null
   private journal: JournalScene | null = null // The notes
+  // What the player has learned of the world, and its page (forge 394b-4)
+  private lore: Lore | null = null
+  private loreTick = 0
+  private readonly people: PeoplePage
   private senses: SensesLayer | null = null // The smells and sounds at the screen's edge
   private focus = false // F held
   private readonly storyPanel: StepsPanel
@@ -311,7 +319,8 @@ export class AreaViewport {
       'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:4px;z-index:2;' +
       'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;white-space:nowrap'
     container.appendChild(this.hint)
-    this.talk = new DialoguePanel(container, () => this.talkEnded())
+    this.people = new PeoplePage(container, wordsOf('people', () => this.book?.pack.scenes.people?.texts), { model: (id) => this.book?.pack.models[id], item: (id) => this.book?.pack.items[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.savePlace(true) })
+    this.talk = new DialoguePanel(container, () => this.talkEnded(), (t) => this.people.named(t))
     this.hud = new CombatHud(container, (s) => this.setStance(s))
     this.nightHud = new NightHud(container)
     this.weapon = opts.weapon ?? 'sword'
@@ -418,6 +427,7 @@ export class AreaViewport {
     this.book = new Story(pack)
     if (this.files.setAssets(pack.assets)) this.redrawThings()
     this.setDialogues(pack.dialogues)
+    this.lore?.setPack(pack)
     this.known = null
     this.syncNpcs(true) // its creatures have a look of their own
     if (this.story) this.showStory()
@@ -620,6 +630,8 @@ export class AreaViewport {
       this.senses = null
       this.journal?.el.remove()
       this.journal = null
+      this.lore = null
+      this.people.setLore(null)
       this.focus = false
       this.storyPanel.show('', [], false)
       this.caption.style.display = 'none'
@@ -784,6 +796,7 @@ export class AreaViewport {
     for (const r of this.remotes.values()) r.label.remove()
     for (const n of this.npcs.values()) n.label.remove()
     this.talk.dispose()
+    this.people.dispose()
     this.hud.dispose()
     this.nightHud.dispose()
     this.storyPanel.dispose()
@@ -1322,6 +1335,10 @@ export class AreaViewport {
       if (this.story && (e.key === 'c' || e.key === 'C')) this.openCooking()
       if (this.story && (e.key === 'm' || e.key === 'M')) this.openAlmanac()
       if (this.story && (e.key === 'n' || e.key === 'N')) this.openJournal()
+      if (this.story && (e.key === 'i' || e.key === 'I')) {
+        e.preventDefault() // or the page's search has it typed in
+        this.people.open()
+      }
       if (this.story && (e.key === 'f' || e.key === 'F') && !this.focus) {
         this.focus = true
         this.updateHint()
@@ -1616,6 +1633,8 @@ export class AreaViewport {
     if (!this.book) return // there is no story to play (setStory)
     if (this.playing) this.play(false)
     this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? this.rules.body) }, clock: { ...(place?.clock ?? (place && this.tale.play.rest && this.tale.rested(place.done) ? sleep(clockStart(this.rules), this.rules) : clockStart(this.rules))) }, told: place?.told ?? '' }
+    this.lore = new Lore(this.tale.pack, place?.knows)
+    this.loreTick = 0
     // The light and the moons follow the story's clock
     this.storyDay = isDay(this.story.clock, this.rules)
     this.setLighting(this.storyDay ? 'day' : 'night')
@@ -1635,6 +1654,7 @@ export class AreaViewport {
     const begins = this.tale.play.begins
     const opening = this.words('opening')
     this.say(!next ? opening('over') : next === begins?.step || next === begins?.until ? opening('start') : this.tale.step(next).how)
+    this.people.setLore(this.lore)
     this.showStory()
     this.updateHint()
   }
@@ -1707,7 +1727,7 @@ export class AreaViewport {
     const moved = Math.hypot(p.x - this.saved.x, p.z - this.saved.z)
     const b = roundBody(this.story.body)
     const sb = this.bodySaved
-    const bodyMoved = !sb || sb.hum !== b.hum || Math.abs(sb.chill - b.chill) + Math.abs(sb.hunger - b.hunger) >= 5
+    const bodyMoved = !sb || sb.hum !== b.hum || Math.abs(sb.chill - b.chill) + Math.abs(sb.hunger - b.hunger) >= 5 || !!this.lore?.waiting
     if (!now && ((moved < 3 && !bodyMoved) || this.loopTime - this.saved.t < 15)) return
     if (now && moved < 0.5 && !bodyMoved) return
     this.saved = { x: p.x, z: p.z, t: this.loopTime }
@@ -1716,11 +1736,13 @@ export class AreaViewport {
 
   // --- The Hum, Chill and Hunger ---
 
-  // The body and the clock, sent with every save
-  private stateToSave(): { body?: Body; clock?: Clock } {
+  // The body, the clock and what was learned, sent with every save
+  private stateToSave(): { body?: Body; clock?: Clock; knows?: Learned } {
     const st = this.story
     if (!st) return {}
-    return { body: this.bodyToSave(), clock: { day: st.clock.day, hour: Math.round(st.clock.hour * 10) / 10 } }
+    this.learn()
+    const knows = this.lore?.toSave()
+    return { ...(knows && { knows }), body: this.bodyToSave(), clock: { day: st.clock.day, hour: Math.round(st.clock.hour * 10) / 10 } }
   }
 
   private bodyToSave(): Body | undefined {
@@ -1986,6 +2008,25 @@ export class AreaViewport {
     if (page.step && this.ready(page.step)) this.reach(page.step)
   }
 
+  // Learns what may be known by now, and where the player is
+  private learn(): void {
+    const s = this.storyState()
+    if (!s || !this.lore) return
+    this.loreTick = this.loopTime + 0.5
+    if (!this.resumeAt) {
+      const w = { area: this.area, set: this.set, start: this.story!.area, foes: this.tale.pack.creatures }
+      this.lore.be(Object.values(this.tale.pack.areas).find((a) => isArea(a, w))?.id)
+    }
+    const more = this.lore.learn(s)
+    this.people.refresh()
+    if (more) this.updateHint()
+  }
+
+  // I: people and places; an id opens it at that one, if it is known
+  openPeople(id?: string): void {
+    this.people.open(id)
+  }
+
   // What the story has drawn in the area, for tests
   storyLayers(): THREE.Object3D[] {
     return [this.things]
@@ -2007,6 +2048,7 @@ export class AreaViewport {
     }
     this.stepPlaces(p)
     this.stepSenses(p)
+    if (this.loopTime >= this.loreTick) this.learn()
     this.savePlace()
   }
 
@@ -2413,7 +2455,7 @@ export class AreaViewport {
     this.journal = new JournalScene(this.container, this.tale.notes(st.done), concluded, link, this.words('notes'), (c) => {
       this.say(c.text)
       if (c.step) this.reach(c.step)
-    })
+    }, (t) => this.people.named(t))
   }
 
   // M, the moon almanac
@@ -2613,6 +2655,7 @@ export class AreaViewport {
       this.tale.open('almanac', done) && words('almanac'),
       near && this.tale.rested(done) && canSleep(clock, this.rules) && words('sleep'),
       this.tale.open('notes', done) && words('notes'),
+      !!this.lore?.known.length && words('people'),
       this.offer,
       this.focus ? words('focusing') : this.tale.open('focus', done) && words('focus'),
     ]

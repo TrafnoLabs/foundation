@@ -10,9 +10,11 @@ export class DialoguePanel {
   private dialogue: Dialogue | null = null
   private node = ''
   private readonly onEnd: () => void
+  private readonly named: (text: string) => Node | string // a text with the names in it that can be pressed
 
-  constructor(container: HTMLElement, onEnd: () => void) {
+  constructor(container: HTMLElement, onEnd: () => void, named: (text: string) => Node | string = (t) => t) {
     this.onEnd = onEnd
+    this.named = named
     this.el = document.createElement('div')
     this.el.dataset.dialogue = 'true'
     this.el.style.cssText =
@@ -66,11 +68,11 @@ export class DialoguePanel {
     this.node = id
     this.el.replaceChildren()
     const who = document.createElement('div')
-    who.textContent = d.speaker
+    who.append(this.named(d.speaker))
     who.style.cssText = 'font:600 12px system-ui,sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#d8a85a;margin-bottom:6px'
     const text = document.createElement('div')
     text.dataset.dialogueText = 'true'
-    text.textContent = n.text
+    text.append(this.named(n.text))
     text.style.cssText = 'line-height:1.45;margin-bottom:10px'
     this.el.append(who, text)
     const choices = n.choices.length ? n.choices : [{ text: 'Farewell.' }]
