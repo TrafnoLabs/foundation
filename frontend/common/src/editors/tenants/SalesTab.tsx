@@ -3,12 +3,13 @@
 // subscription items pays for, and whom each subscription is for. Billing
 // says who paid; nothing here is typed by hand but these three.
 
-import { useState } from 'react'
-import { Alert, Autocomplete, Checkbox, CircularProgress, FormControlLabel, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Alert, Autocomplete, Checkbox, CircularProgress, FormControlLabel, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useQuery } from '../../live/useQuery.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
-import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type SaleItem } from '../../services/AppCatalog.ts'
+import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type SaleItem, type SaleTerms } from '../../services/AppCatalog.ts'
+import { Invitations, type InvitePreset } from '../../services/Invitations.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import Standing from './Standing.tsx'
@@ -56,17 +57,50 @@ function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seat
   )
 }
 
+// What the public sign-up page does with an item (forge 88k-2)
+function SignUpFields({ item, presets, onChange }: { item: SaleItem; presets: InvitePreset[]; onChange: (to: Partial<SaleTerms>) => void }) {
+  if (item.extra) return null
+  const box = (label: string, checked: boolean, to: (on: boolean) => Partial<SaleTerms>) => (
+    <FormControlLabel control={<Checkbox size="small" checked={checked} onChange={(e) => onChange(to(e.target.checked))} slotProps={{ input: { 'aria-label': `${label}: ${item.name}` } }} />} label={label} />
+  )
+  return (
+    <Stack direction="row" sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', columnGap: 1, rowGap: 1 }}>
+      {(!item.app || item.plan) && box("Each person's own plan", item.plan, (plan) => ({ plan, signUp: plan && item.signUp }))}
+      {(item.app || item.plan) && box('On the sign-up page', item.signUp, (signUp) => ({ signUp, trial: signUp && item.trial }))}
+      {item.signUp && !item.plan && box('With a free trial', item.trial, (trial) => ({ trial }))}
+      {item.signUp && presets.length > 0 && (
+        <TextField
+          select
+          size="small"
+          label="Workspace starts as"
+          value={presets.some((p) => p.id === item.preset) ? item.preset : ''}
+          onChange={(e) => onChange({ preset: e.target.value })}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+          sx={{ minWidth: 200 }}
+        >
+          <MenuItem value="">Only what it pays for</MenuItem>
+          {presets.map((p) => <MenuItem key={p.id} value={p.id}>{p.title}</MenuItem>)}
+        </TextField>
+      )}
+    </Stack>
+  )
+}
+
 function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
   const { data, error, loading } = useQuery<AppSales>('apps.sales')
   const { data: offers } = useQuery<{ apps: AppOffer[] }>('apps.offers')
   const [failed, setFailed] = useState<string>()
+  const [presets, setPresets] = useState<InvitePreset[]>([])
   const zone = useViewerZone()
+  // Only who may invite people can read them; without, a workspace has what was bought
+  useEffect(() => { Invitations.options().then((o) => setPresets(o.presets), () => undefined) }, [])
   const apps = [...(offers?.apps ?? [])].sort(bundlesFirst)
   const nameOf = (app: string) => apps.find((a) => a.app === app)?.name ?? app
   const run = (op: Promise<unknown>) => {
     setFailed(undefined)
     op.catch((err: unknown) => setFailed((err as Error).message))
   }
+  const change = (it: SaleItem, to: Partial<SaleTerms> & { app?: string }) => run(AppCatalog.setSale(it.item, to.app ?? it.app, { ...it, ...to }))
   const { shown, box } = useListSearch(data?.subscriptions ?? [], (x) => ({
     id: x.subscription,
     title: x.customer,
@@ -121,10 +155,11 @@ function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
                         groupBy={(a) => (a.kind === 'bundle' ? 'Bundles' : 'Applications')}
                         isOptionEqualToValue={(x, y) => x.app === y.app}
                         value={apps.find((a) => a.app === it.app) ?? null}
-                        onChange={(_, a) => run(AppCatalog.setSale(it.item, a?.app ?? ''))}
+                        onChange={(_, a) => change(it, { app: a?.app ?? '' })}
                         renderInput={(params) => <TextField {...params} label={`What ${it.name} pays for`} placeholder="Nothing" />}
                       />
-                      {apps.find((a) => a.app === it.app)?.named && <PeopleField item={it} onChange={(to) => run(AppCatalog.setSale(it.item, it.app, to))} />}
+                      {apps.find((a) => a.app === it.app)?.named && <PeopleField item={it} onChange={(to) => change(it, to)} />}
+                      {!it.ended && <SignUpFields item={it} presets={presets} onChange={(to) => change(it, to)} />}
                     </TableCell>
                   </TableRow>
                 ))}
