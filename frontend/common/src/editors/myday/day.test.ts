@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { colorsOf, dateIn, eventsOn, noticesOf, tasksOn, trouble, waiting, whenOf, type MyDay, type TenantDay } from './day.ts'
+import { colorsOf, dateIn, dueOf, eventsOn, groupsOn, noticesOf, tasksOn, trouble, waiting, whenOf, type MyDay, type TenantDay } from './day.ts'
 
 const tenant = (id: string, over: Partial<TenantDay> = {}): TenantDay => ({
-  id, name: `T${id}`, calendar: 'ready', events: [], tasks: 'ready', due: [], notices: 'ready', notifications: [], ...over,
+  id, name: `T${id}`, calendar: 'ready', events: [], tasks: 'ready', due: [], notices: 'ready', notifications: [], sections: [], ...over,
 })
 const event = (id: string, start: string, end: string, on: string[], allDay = false) => ({ id, title: id, start, end, on, allDay })
 const today = '2026-12-29'
@@ -59,4 +59,27 @@ test('when an event is, on each day it is on', () => {
   assert.equal(text('2026-12-30T04:00:00Z', '2026-12-30T06:00:00Z', today), '10:00 PM – 12:00 AM') // midnight is still that day
   assert.equal(text('2026-12-28T04:00:00Z', '2026-12-31T08:00:00Z', today), 'All day')
   assert.equal(dateIn(new Date('2026-12-30T04:00:00Z'), zone), today)
+})
+
+test('what applications add stands by section and day, late first', () => {
+  const s = (over: object) => ({ app: 'crm', query: 'crm.day', title: 'Follow-ups', state: 'ready' as const, items: [], ...over })
+  const d = day(
+    tenant('1', { sections: [s({ items: [{ id: 'a', title: 'a', due: '2026-12-29T15:00:00Z', on: today }, { id: 'n', title: 'n', due: tomorrow, on: tomorrow }], more: 3 })] }),
+    tenant('2', { sections: [s({ items: [{ id: 'l', title: 'l', due: '2026-12-20', on: today, late: true }, { id: 'u', title: 'u', on: today }] }), s({ app: 'x', query: 'x.day', title: 'Empty' })] }),
+  )
+  assert.deepEqual(groupsOn(d, today).map((g) => [g.title, g.items.map((x) => x.key), g.more]), [['Follow-ups', ['2/crm.day/l', '1/crm.day/a', '2/crm.day/u'], 0]])
+  assert.deepEqual(groupsOn(d, tomorrow).map((g) => [g.title, g.items.map((x) => x.id), g.more]), [['Follow-ups', ['n'], 3]])
+})
+
+test('a silent section is named, and one not answered yet waits', () => {
+  const s = (state: 'silent' | 'waiting') => ({ app: 'crm', query: 'crm.day', title: 'Follow-ups', state, items: [] })
+  assert.equal(trouble(tenant('1', { sections: [s('silent')] })), 'does not give its follow-ups')
+  assert.equal(waiting(day(tenant('1', { sections: [s('waiting')] }))), true)
+})
+
+test('when a thing is due is said in the reader\'s zone', () => {
+  assert.equal(dueOf({ due: '2026-12-29T15:00:00Z' }, 'America/Chicago', 'en-US')?.replace(/\s/g, ' '), '9:00 AM')
+  assert.equal(dueOf({ due: '2026-12-27T03:00:00Z', late: true }, 'America/Chicago', 'en-US'), 'Overdue since December 26')
+  assert.equal(dueOf({ due: '2026-12-29' }, 'America/Chicago', 'en-US'), undefined)
+  assert.equal(dueOf({}, 'UTC'), undefined)
 })

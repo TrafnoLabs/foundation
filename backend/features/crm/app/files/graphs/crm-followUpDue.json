@@ -1,0 +1,415 @@
+{
+  "id": "crm-followUpDue",
+  "name": "Remind of a follow-up",
+  "description": "A follow-up's time has come (a job crm-onFollowUp enqueued for it): when the activity is still there, not done and due at that same time, notifies its owner (who made it, when it has none) once for that time, the link opening the contact, else the deal, else the company, with Done on it. One moved meanwhile has a reminder of its own.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "activity",
+            "type": "string",
+            "description": "The activity's id"
+          },
+          {
+            "id": "due",
+            "type": "string",
+            "description": "The due time this reminder is for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "aq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmActivity\", where: {_id: activity}, limit: 1, expand: [\"contact\", \"company\", \"deal\"]}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "title": "The activity as it is now",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "note",
+      "type": "data.expression",
+      "title": "Whether, who and what",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = len(acts ?? []) \u003e 0 ? acts[0] : nil;\nlet has = a != nil \u0026\u0026 string(a?.due ?? \"\") != \"\" \u0026\u0026 string(due ?? \"\") != \"\";\nlet open = has \u0026\u0026 !(a?.done ?? true) \u0026\u0026 date(string(a.due)) == date(due);\nlet owner = string(a?.owner ?? \"\") != \"\" ? string(a.owner) : string(a?._createdBy ?? \"\");\nlet c = string(a?.contact ?? \"\");\nlet d = string(a?.deal ?? \"\");\nlet co = string(a?.company ?? \"\");\nlet names = filter([string(a?._expanded?.contact?.name ?? \"\"), string(a?._expanded?.deal?.name ?? \"\"), string(a?._expanded?.company?.name ?? \"\")], # != \"\");\n{go: open \u0026\u0026 owner != \"\" \u0026\u0026 owner != \"0\", to: [owner], title: \"Follow up: \" + string(a?.subject ?? \"\"), body: join(names, \" · \"),\n link: c != \"\" ? \"workbench:crmContact/\" + c : d != \"\" ? \"workbench:crmDeal/\" + d : co != \"\" ? \"workbench:crmCompany/\" + co : \"\",\n key: \"crm:followup:\" + string(activity) + \":\" + string(due),\n subject: {entity: \"crmActivity\", id: string(activity)},\n action: {title: \"Done\", command: \"crm.followUp.done\", target: string(activity), args: {}}}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "note.go"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "note.to"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.title"
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.body"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.link"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.key"
+      }
+    },
+    {
+      "id": "subject",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "note.subject"
+      }
+    },
+    {
+      "id": "action",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "note.action"
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "title": "Remind them, with Done",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "kind": "followUp",
+        "app": "crm"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "activity"
+      },
+      "to": {
+        "node": "aq",
+        "pin": "activity"
+      }
+    },
+    {
+      "from": {
+        "node": "aq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "note",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "due"
+      },
+      "to": {
+        "node": "note",
+        "pin": "due"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "activity"
+      },
+      "to": {
+        "node": "note",
+        "pin": "activity"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "to",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "title",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "body",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "key",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subject",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "action",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "subject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "action",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "action"
+      }
+    }
+  ]
+}
