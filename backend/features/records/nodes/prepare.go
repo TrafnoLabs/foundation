@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -25,7 +26,7 @@ func contributePrepare(reg *extensions.Registry, deps func() data.Deps) {
 	node(reg, 694, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PrepareRowsID}, Title: "Prepare rows",
 		Description: "Checks rows of values by field id against an entity type's published fields before an import, as record.create checks them, without writing: each value is normalized for its field (numbers, decimals, dates, enums by option id or name), unknown and computed fields are problems, and a required field without a value is one for a row that will be created. " +
-			"With resolve, a relation field's values may be the related records' titles (a contact's Company column holding company names): those found are replaced by their ids, and those not found are listed in missing, by field, for the graph to create (record.upsert matching the target's title field) before preparing again. With match, rows whose match value a record already holds are counted in matched, as record.upsert would update them. The read rule applies to every lookup.",
+			"With resolve, a relation field's values may be the related records' titles (a contact's Company column holding company names): those found are replaced by their ids, and those not found are left out of the row and listed in missing, by field, for the graph to create (record.upsert matching the target's title field) before preparing again. With match, rows whose match value a record already holds are counted in matched, as record.upsert would update them. The read rule applies to every lookup.",
 		Example:  "Prepare rows of the mapped CSV rows for contact with resolve on and match email, then show the problems in the preview, and send the OK rows with record.upsert in batches of 500",
 		Examples: cognition.ConfigExample(PrepareRowsID, `{"entity":"contact","resolve":true}`),
 		Tags:     []string{"import", "csv", "validate", "check", "rows", "records", "upsert"},
@@ -131,7 +132,11 @@ func prepareRows(args features.ServiceArgs, d data.Deps, entity string, rows []m
 				continue
 			}
 			if ids, ok := resolved[id]; ok {
-				v = relationValue(f, v, ids)
+				// a title no record has is in missing, not a problem of the
+				// row: its value is left out until there is one
+				if v = relationValue(f, v, ids); v == nil {
+					continue
+				}
 			}
 			out, err := records.CheckValue(f, v)
 			if err != nil {
@@ -262,20 +267,21 @@ func relationTexts(f records.Field, v json.RawMessage) []string {
 	return nil
 }
 
-// relationValue is a relation cell with its titles replaced by ids;
-// titles not found are left, for CheckValue to refuse.
+// relationValue is a relation cell with its titles replaced by ids, those
+// not found left out; nil when none is left.
 func relationValue(f records.Field, v json.RawMessage, ids map[string]string) json.RawMessage {
 	texts := relationTexts(f, v)
 	if texts == nil {
 		return v
 	}
-	out := make([]string, len(texts))
-	for i, t := range texts {
-		if id, ok := ids[strings.ToLower(t)]; ok {
-			out[i] = id
-		} else {
-			out[i] = t
+	out := []string{}
+	for _, t := range texts {
+		if id, ok := ids[strings.ToLower(strings.TrimSpace(t))]; ok {
+			out = append(out, id)
 		}
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	if f.Relation.Many {
 		b, _ := json.Marshal(out)
@@ -312,20 +318,30 @@ func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows
 	if problems != nil {
 		return nil, nil, fmt.Errorf("%s", problems[0].Message)
 	}
-	values, _ := json.Marshal(texts)
-	byID, err := data.Find(args, d, data.Query{Entity: target.ID, Filter: &data.Filter{Field: "_id", Op: "in", Value: values}, Fields: []string{"_id"}})
-	if err != nil {
-		return nil, nil, err
+	// Only a text that could be an id is looked up as one: a title such as
+	// "Birch & Co" is refused as an id, and would end the whole import
+	var maybe []string
+	for _, t := range texts {
+		if live.ValidToken(t) {
+			maybe = append(maybe, t)
+		}
 	}
-	for _, r := range byID.Records {
-		var id string
-		_ = json.Unmarshal(r["_id"], &id)
-		ids[strings.ToLower(id)] = id
+	if len(maybe) > 0 {
+		values, _ := json.Marshal(maybe)
+		byID, err := data.Find(args, d, data.Query{Entity: target.ID, Filter: &data.Filter{Field: "_id", Op: "in", Value: values}, Fields: []string{"_id"}})
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, r := range byID.Records {
+			var id string
+			_ = json.Unmarshal(r["_id"], &id)
+			ids[strings.ToLower(id)] = id
+		}
 	}
 	if target.TitleField != "" {
 		var rest []string
 		for _, t := range texts {
-			if _, ok := ids[strings.ToLower(t)]; !ok {
+			if _, ok := ids[strings.ToLower(strings.TrimSpace(t))]; !ok {
 				rest = append(rest, t)
 			}
 		}
@@ -356,7 +372,7 @@ func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows
 	}
 	var miss []string
 	for _, t := range texts {
-		if _, ok := ids[strings.ToLower(t)]; !ok {
+		if _, ok := ids[strings.ToLower(strings.TrimSpace(t))]; !ok {
 			miss = append(miss, t)
 		}
 	}
