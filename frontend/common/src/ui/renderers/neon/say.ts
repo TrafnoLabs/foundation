@@ -46,7 +46,8 @@ export function lasted(seconds: number): string {
 
 function time(v: number): string {
   if (v <= 0) return '0 ms'
-  if (v < 0.001) return '<1 ms'
+  if (v < 0.0001) return '<0.1 ms'
+  if (v < 0.01) return `${trim(v * 1000, 1)} ms`
   if (v < 1) return `${trim(v * 1000, 0)} ms`
   if (v < 10) return `${trim(v, 1)} s`
   return v < 120 ? `${trim(v, 0)} s` : lasted(v)
