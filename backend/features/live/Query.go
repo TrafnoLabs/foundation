@@ -224,12 +224,15 @@ func Apply(data any, d Delta) any {
 
 // StatusOf is the status a query that ended with err fails with: a
 // refusal is an answer to whoever asked (403), so nobody is alerted as if
-// the server had failed (forge 099-043); anything else is the server's (500).
+// the server had failed (forge 099-043), and so is a filter that cannot be
+// (400); anything else is the server's (500).
 func StatusOf(err error) uint16 {
 	if o, ok := oops.AsOops(err); ok {
 		switch o.Code() {
 		case "access_denied", "forbidden", "not_for_guests", "not_a_guest":
 			return http.StatusForbidden
+		case "bad_filter": // the question is wrong, and its text says how
+			return http.StatusBadRequest
 		}
 	}
 	return http.StatusInternalServerError

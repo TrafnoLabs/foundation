@@ -766,3 +766,20 @@ A query of records takes `titles`, the fields a view shows (`"*"` for all of the
 
 - ***Prepare rows***: a relation's cell is looked up as an id only when it could be one (`live.ValidToken`). A title with a space or an `&`, such as *Marsh & Sons*, made the whole run fail before. A title no record has is left out of the row and listed in `missing`; it no longer makes the row a problem, so a row is kept when its company cannot be found. Titles are compared without spaces around them.
 - ***Parse CSV*** says what to do with an Excel workbook: *this is a workbook, not a CSV file: open it, save or download the sheet as CSV (.csv), and upload that*. Before, it was read as text.
+
+## Changed in forge 099-126: not, and values from other records
+
+A query's `filter` takes two more things, everywhere a filter is taken (finds, live queries, aggregates, large tables, search, the *Query* node, `records.query`):
+
+- **`{not: filter}`**: whatever the filter does not match, records without a value included.
+- **`among`** in place of `value` in an `in` condition: the values come from other records, read as the caller. `{field: "_id", op: "in", among: {entity: "crmGroupMember", field: "contact", filter: {field: "group", value: "<id>"}, about: {entity: "crmGroup", id: "<id>"}}}` is the contacts of a group.
+  - `field` is whose values they are, `_id` when left out; a list field gives each item.
+  - **`about`** names the record the condition is about. When it is gone, or the caller may not read it, the query finds **nothing** and says why in `plan.problem`. Always give it: without it, *not in* a deleted group is everybody.
+  - **`saved`** `{entity, id, field?}` narrows the records read by that record's own `where` and `filter` as they are now (a saved view), or, with `field`, by those of the record that relation of it names (the view a group follows). Gone, it is as `about`.
+  - Conditions that name each other in a circle, or more than 4 deep, find nothing and say so too.
+- **`plan.problem`** is empty when the query was answered. A page shows it beside an empty list, since *nobody* and *not looked for* are different answers.
+- A live query with `among` is answered again when the values it takes change, debounced by `debounceMs`, and comes back by itself when a missing record does.
+- An index serves the condition as any `in`; `not` is checked on each record read. The caller needs `record.read` on the types named, and row rules apply to them.
+- A filter that is not one is refused with 400 `bad_filter`; over the live connection it was a 500.
+
+Tests: `TestAmong` (both storages), and `TestIndexesAnswerAsAScanDoes` compares random filters with `not` against a type without indexes.
