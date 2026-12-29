@@ -221,3 +221,7 @@ A call that offers many tools sends every description and schema with each messa
 ## Changed in forge 97g-1: one tool by its name
 
 `tools.Named(reg, args, id)` is the server tool `tools.Available` would give with that id. A `tools.Source` may set `Find` to give one without making all of them, as the installed apps' source does; *Call tool* uses it. *Ask model* without a level takes the default chat level, so it works on a server with any provider's key.
+
+## Changed in forge 97h-1: a tool's result is data
+
+What *Call tool* gives a graph is JSON-like values, however the tool made it: objects, lists and scalars, so an expression reads `#.code` of a problem. A tool that gave Go structs in its content failed there before. `uint64` ids keep their digits.

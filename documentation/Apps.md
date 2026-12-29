@@ -1053,3 +1053,8 @@ What is sold by subscription (*Built in forge 88j-2*) is seen and changed from t
 Since forge 88m-3 `SaveDiscount` takes `Lasts` (`untilEnd`, `forever`, `months`) with `From` and `Until`, a subscription also says the discount planned for it (`nextDiscount`), and an empty `discountUntil` means it is kept while they subscribe.
 
 `Billing.md` › *Built in forge 88m-2* and *Changed in forge 88m-3* have the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.
+
+## Changed in forge 97h-1: words that would stand twice
+
+- **A merge that would say one thing in two places** is a conflict (`Conflict.Twice`): both sides added the same words to a page, each somewhere else. Whoever settles it keeps one side's. A review says *the same words, on …* (`diff/Twice.go`).
+- `diff.Repeats(template)` gives the words that stand at more than one place of a page, and `forge.check` lists them as `twice`, beside its errors and warnings. They are no warning by themselves, since a page may show one or the other: whoever changed the page compares them with those from before the change.

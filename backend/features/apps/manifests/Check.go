@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/apps"
+	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -189,16 +190,40 @@ func ownedParts(ctx context.Context, store live.Store, tenant uint64, typ, owner
 // warnings: pages nothing reaches, parts of the app nothing uses, and
 // parts and pages with no description for a model (forge 06d question 2).
 func CheckDraft(ctx context.Context, store live.Store, tenant uint64, reg *extensions.Registry, app string) (errors, warnings []live.Problem, ok bool) {
+	c, ok := CheckAll(ctx, store, tenant, reg, app)
+	return c.Errors, c.Warnings, ok
+}
+
+// Checked is what a check of an app's draft found.
+type Checked struct {
+	Errors, Warnings []live.Problem
+	// Twice are the words a page has at two places (forge 97h-1). It is no
+	// fault by itself, since a page may show one or the other: whoever
+	// changed the page compares it with what was there before.
+	Twice []live.Problem
+}
+
+// CheckAll is CheckDraft with all that was found.
+func CheckAll(ctx context.Context, store live.Store, tenant uint64, reg *extensions.Registry, app string) (Checked, bool) {
 	doc, ok := DraftDocument(ctx, store, tenant, reg, app)
 	if !ok {
-		return nil, nil, false
+		return Checked{}, false
 	}
-	errors = apps.CheckDocument(doc, apps.DocumentEnvOf(reg))
-	if errors == nil {
-		errors = []live.Problem{}
+	c := Checked{Errors: apps.CheckDocument(doc, apps.DocumentEnvOf(reg)), Twice: []live.Problem{}}
+	if c.Errors == nil {
+		c.Errors = []live.Problem{}
 	}
-	warnings = append(Lint(doc), apps.ConnectorWarnings(doc.Manifest, apps.BuiltinContracts(reg))...)
-	return errors, warnings, true
+	c.Warnings = append(Lint(doc), apps.ConnectorWarnings(doc.Manifest, apps.BuiltinContracts(reg))...)
+	for _, g := range []apps.Parts{doc.Parts, doc.TenantParts} {
+		for _, p := range g.Prefabs {
+			for _, r := range diff.Repeats(p.Prefab.Template) {
+				c.Twice = append(c.Twice, live.Problem{Code: "said_twice", Path: fmt.Sprintf("parts.prefab[%s]%s", p.ID, r.Nodes[1]),
+					Message: fmt.Sprintf("%s says \"%s\" twice: %s says it too", p.ID, r.Text, strings.TrimPrefix(r.Nodes[0], ".")),
+					Fix:     "say it at one of the two places"})
+			}
+		}
+	}
+	return c, true
 }
 
 // Lint is the warnings of an app document: what does not stop it running
