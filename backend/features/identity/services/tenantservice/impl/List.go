@@ -35,5 +35,15 @@ func (s *service) List(args tenantservice.ListArgs) tenantservice.ListResponse {
 		}
 		out = managed
 	}
+	tenants := make([]identity.Tenant, len(out))
+	for i, t := range out {
+		tenants[i] = t.Tenant
+	}
+	if err := identity.HidePersonal(args.Context(), s.db, tenants, args.Principal.UserID); err != nil {
+		return tenantservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	for i, t := range tenants {
+		out[i].Tenant = t
+	}
 	return tenantservice.ListResponse{Common: features.OK(), Tenants: out}
 }

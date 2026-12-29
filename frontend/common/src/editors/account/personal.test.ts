@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { asked, listed, mayTurn, room, whyStay } from './personal.ts'
+import { asked, length, listed, mayTurn, room, whyStay } from './personal.ts'
 import type { PersonalQuestion, Question, Side } from '../../services/Tenants.ts'
 
-const side = (more: Partial<Side> = {}): Side => ({ id: '10', name: 'Books', owner: true, people: [], questions: [], problems: [], ...more })
+const side = (more: Partial<Side> = {}): Side => ({ id: '10', name: 'Books', owner: true, people: [], questions: [], helps: [], problems: [], ...more })
 const waits = (kind: PersonalQuestion['kind'], state: PersonalQuestion['state']): PersonalQuestion => ({ id: '1', kind, name: 'ben', state, expires: '' })
 const people = ['Ana', 'Ben'].map((name, i) => ({ userId: `${i}`, name }))
 
@@ -16,6 +16,11 @@ test('each question says what a yes does', () => {
   assert.match(asked(q('turn'), 3).text, /at most 3 people/)
   assert.match(asked(q('join'), 3).text, /^Ana and Ben are in it\./)
   assert.match(asked(q('own'), 3).title, /take over Books/)
+  const help = asked({ ...q('help'), helper: 'Claude', hours: 72, note: 'The board is empty' }, 3)
+  assert.match(help.title, /^Ana asks to let Claude help in Books$/)
+  assert.match(help.text, /“The board is empty”.*For 3 days, Claude would see.*no records, documents or chats/)
+  assert.match(asked({ ...q('help'), helper: 'Ana', hours: 24 }, 3).title, /let them help/)
+  assert.deepEqual([1, 5, 24, 30, 72].map(length), ['1 hour', '5 hours', '1 day', '30 hours', '3 days'])
   assert.equal(new Set((['turn', 'join', 'own'] as const).map((k) => asked(q(k), 3).yes)).size, 3)
 })
 

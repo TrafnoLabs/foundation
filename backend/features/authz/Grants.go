@@ -216,8 +216,9 @@ func Normalize(resource string) string {
 }
 
 // tenantOf is the tenant a path is in, 0 for the application.
-func tenantOf(resource string) uint64 {
-	path := Split(resource)
+func tenantOf(resource string) uint64 { return tenantIn(Split(resource)) }
+
+func tenantIn(path []string) uint64 {
 	if len(path) == 0 {
 		return 0
 	}

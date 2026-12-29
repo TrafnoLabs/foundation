@@ -22,12 +22,14 @@ const lengths = [1, 3, 7, 14] // days; the server allows no more than 14
 
 // Lets an account into a tenant for a while to look for the cause of a
 // defect (forge 77b-4): it reads how the tenant runs, holds the app roles
-// ticked, and leaves by itself. The tenant's Owners are told.
+// ticked, and leaves by itself. The tenant's Owners are told. For somebody's
+// personal tenant it asks them, and begins with their yes (forge 79a-2).
 function HelpDialog({ tenant, users, onClose, onStarted }: { tenant: TenantSummary; users: UserSummary[]; onClose: () => void; onStarted: () => void }) {
   const [roles, setRoles] = useState<HelpRole[]>([])
   const [user, setUser] = useState('')
   const [days, setDays] = useState(3)
   const [given, setGiven] = useState<string[]>([])
+  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   useEffect(() => {
@@ -37,7 +39,7 @@ function HelpDialog({ tenant, users, onClose, onStarted }: { tenant: TenantSumma
     setBusy(true)
     setError(undefined)
     try {
-      await Tenants.help({ tenantId: tenant.id, userId: user, roleIds: given, hours: days * 24 })
+      await Tenants.help({ tenantId: tenant.id, userId: user, roleIds: given, hours: days * 24, note: tenant.personal ? note.trim() : undefined })
       onStarted()
       onClose()
     } catch (err) {
@@ -48,12 +50,14 @@ function HelpDialog({ tenant, users, onClose, onStarted }: { tenant: TenantSumma
   }
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Help {tenant.name}</DialogTitle>
+      <DialogTitle>{tenant.personal ? 'Ask to help in a personal tenant' : `Help ${tenant.name}`}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
             The account sees who is in the tenant, its apps, graphs and data model, its logs and its background jobs. It opens no records, documents or chats, and changes
-            nothing, unless you give it a role in an app below. The tenant's Owners are told who, what and until when.
+            nothing{tenant.personal
+              ? '. Whose tenant it is gets the question, and nobody comes in unless they say yes. Everybody in it sees who helps and can end it.'
+              : ', unless you give it a role in an app below. The tenant’s Owners are told who, what and until when.'}
           </Typography>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField select autoFocus size="small" label="Account" value={user} onChange={(e) => setUser(e.target.value)}>
@@ -70,6 +74,12 @@ function HelpDialog({ tenant, users, onClose, onStarted }: { tenant: TenantSumma
               </MenuItem>
             ))}
           </TextField>
+          {tenant.personal && (
+            <TextField
+              size="small" label="Why, in your words" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2}
+              helperText="They read this with the question" slotProps={{ htmlInput: { maxLength: 300 } }}
+            />
+          )}
           {roles.length > 0 && (
             <FormGroup>
               <FormLabel>Roles in the tenant's apps, if the problem is in what they hold</FormLabel>
@@ -88,7 +98,7 @@ function HelpDialog({ tenant, users, onClose, onStarted }: { tenant: TenantSumma
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={!user || busy} onClick={() => void start()}>
-          Start helping
+          {tenant.personal ? 'Ask' : 'Start helping'}
         </Button>
       </DialogActions>
     </Dialog>

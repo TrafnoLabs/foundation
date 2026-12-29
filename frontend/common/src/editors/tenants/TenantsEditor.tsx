@@ -49,6 +49,7 @@ import SubscriptionTab from './SubscriptionTab.tsx'
 import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
 import UserDialog from '../users/UserDialog.tsx'
+import SomebodysOwn from './SomebodysOwn.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
 import GroupsTab from './groups/GroupsTab.tsx'
@@ -314,6 +315,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const search = useListSearch(tenants, (t) => ({ id: t.id, title: t.name }))
   // Who administers one tenant only has no list to choose from
   const tenant = tenants.find((t) => t.id === selected) ?? (tenants.length === 1 && selected !== everySubscriber && selected !== deletedOnes ? tenants[0] : undefined)
+  // Somebody else's personal tenant (forge 79a-2)
+  const closed = !!tenant?.personal && !can('tenant.read', `tenant:${tenant.id}`)
   const mayInstall = !!tenant && can('app.install', `tenant:${tenant.id}`)
   const mayGroups = !!tenant && can('tenant.manageGroups', `tenant:${tenant.id}`)
   const mayCredits = can('aiCredits.give', 'app')
@@ -344,7 +347,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         <ToolbarAction title="New tenant" disabled={!can('tenant.create', 'app')} onClick={() => setCreating(true)}>
           <AddIcon />
         </ToolbarAction>
-        <ToolbarAction title="Rename tenant" disabled={!tenant} onClick={() => setRenaming(true)}>
+        <ToolbarAction title="Rename tenant" disabled={!tenant || (!!tenant.personal && !can('tenant.update', `tenant:${tenant.id}`))} onClick={() => setRenaming(true)}>
           <EditIcon />
         </ToolbarAction>
         <ToolbarAction title={tenant?.id === defaultTenant ? 'The default tenant cannot be deleted' : 'Delete tenant'} disabled={!tenant || tenant.id === defaultTenant || !can('tenant.delete', `tenant:${tenant.id}`)} onClick={() => setDeleting(true)}>
@@ -386,7 +389,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         </List>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          {tenant && actions.length > 0 && (
+          {tenant && !closed && actions.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
               {actions.map((a) => (
                 <Button key={a.id} size="small" variant="outlined" onClick={() => setAsking(a)}>
@@ -427,6 +430,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
             <ApplicationsTab key={tenant.id} tenant={tenant} />
           ) : tenant && shown === 'groups' ? (
             <GroupsTab key={tenant.id} tenant={tenant} registry={tenant.id === (s.account?.tenantId ?? defaultTenant) ? registry : undefined} />
+          ) : tenant && closed ? (
+            <SomebodysOwn key={tenant.id} tenant={tenant} users={users} fail={fail} />
           ) : tenant ? (
             <Members tenant={tenant} users={users} current={tenant.id === (s.account?.tenantId ?? defaultTenant)} onChange={load} fail={fail} />
           ) : (
