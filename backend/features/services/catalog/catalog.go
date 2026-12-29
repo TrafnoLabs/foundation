@@ -672,6 +672,8 @@ var Services = []services.Spec{
 			{Name: "Removals"},
 			{Name: "Restore"},
 			{Name: "RemoveNow"},
+			{Name: "Suspend"},
+			{Name: "Lift"},
 			{Name: "Export"},
 			{Name: "Exports"},
 			{Name: "OpenExport", Local: true},

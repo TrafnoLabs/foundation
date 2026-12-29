@@ -267,6 +267,45 @@ func TestClosed(t *testing.T) {
 	}
 }
 
+// Stopping sign-ups (forge 88k-5) closes the page whatever is open, and the
+// links of places given; only who is at the card goes on.
+func TestStopped(t *testing.T) {
+	s := newServer(t)
+	s.st.Trials, s.st.Subscribe = "open", true
+	if _, err := signup.Give(super(), s.deps, "zoe@example.test", "Zoe", "ideas"); err != nil {
+		t.Fatal(err)
+	}
+	link := s.link("zoe@example.test")
+	card := s.browser()
+	r := card.toCard("/start/ideas?plan=subscribe", "ana@example.test")
+	proved := s.browser()
+	_, agree := proved.signUp("/start/ideas?plan=subscribe", "bo@example.test")
+	want(t, agree, "One more step")
+
+	s.st.Stopped = true
+	for _, p := range []string{"/start", "/start/ideas", "/start/plan", "/start/ideas?plan=subscribe", link} {
+		_, body := s.browser().get(p)
+		want(t, body, "not open to everybody yet")
+	}
+	if _, body := s.browser().send(http.MethodPost, "/start/ideas?plan=trial", who("cy@example.test")); !strings.Contains(body, "not open") {
+		t.Error("a form was taken")
+	}
+	if _, body := proved.send(http.MethodPost, "/start/pay", ticked(agree)); !strings.Contains(body, "not open") || s.row("bo@example.test").State != identity.SignUpProved {
+		t.Error("a card was asked for")
+	}
+	if _, err := signup.Give(super(), s.deps, "dee@example.test", "", ""); err == nil || !strings.Contains(err.Error(), "stopped") {
+		t.Errorf("a place was given: %v", err)
+	}
+	s.paid(r, "")
+	s.deps.Work(context.Background(), r.ID)
+	if s.row("ana@example.test").TenantID == 0 {
+		t.Error("who was at the card has no workspace")
+	}
+	s.st.Stopped = false
+	_, body := s.browser().get(link)
+	want(t, body, "Ideas, free for 30 days")
+}
+
 // Those who wait come before whoever arrives now.
 func TestOthersWait(t *testing.T) {
 	s := newServer(t)

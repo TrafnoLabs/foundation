@@ -23,6 +23,11 @@ func (s *service) SwitchTenant(args identityservice.SwitchTenantArgs) identityse
 		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	if !ok || tenant != args.TenantID {
+		if in, err := identity.InTenant(tx, args.TenantID, u.ID); err == nil && in {
+			if off, err := identity.IsSuspended(tx, args.TenantID); err == nil && off {
+				return identityservice.SwitchTenantResponse{Common: *tenantSuspended(args.ServiceArgs)}
+			}
+		}
 		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusNotFound,
 			log.Code("tenant_not_found").With("tenantId", args.TenantID).Public("You are not a member of that tenant").New("not a member of the tenant"))}
 	}

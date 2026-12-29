@@ -26,6 +26,7 @@ const PlacesQuery = "signup.places"
 
 // View is what whoever gives places sees.
 type View struct {
+	Stopped   bool    `json:"stopped"` // whatever the rest says
 	Trials    string  `json:"trials"`
 	Places    int     `json:"places"`
 	Subscribe bool    `json:"subscribe"`
@@ -56,7 +57,7 @@ type Named struct {
 // Look reads the places with what whoever gives them must know.
 func (d Deps) Look(ctx context.Context) (View, error) {
 	st := d.Settings(ctx)
-	v := View{Trials: st.Trials, Places: st.Places, Subscribe: st.Subscribe, OfferDays: st.OfferDays, Bundles: []Named{}, Mail: d.Guest.Configured != nil && d.Guest.Configured(ctx)}
+	v := View{Stopped: st.Stopped, Trials: st.Trials, Places: st.Places, Subscribe: st.Subscribe, OfferDays: st.OfferDays, Bundles: []Named{}, Mail: d.Guest.Configured != nil && d.Guest.Configured(ctx)}
 	var err error
 	if v.Held, err = d.Places.All(ctx); err != nil {
 		return v, err
@@ -116,6 +117,8 @@ func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place,
 	switch {
 	case err != nil:
 		return Place{}, log.Wrap(err)
+	case v.Stopped:
+		return Place{}, refuse("signups_stopped", "sign-ups are stopped, so the link would not work: allow them again first")
 	case !v.Mail:
 		return Place{}, refuse("no_mail", "this server has no mail sender, and a place is given by mail: set one in Settings › Deployment mail")
 	case len(v.Bundles) == 0:
@@ -162,7 +165,7 @@ func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place,
 func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: PlacesQuery, Source: source}, Title: "Places in the free trial",
-		Description: "For who may give places in Axiom's free trial: {trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace}. Empty for anybody else.",
+		Description: "For who may give places in Axiom's free trial: {stopped (sign-ups are stopped, whatever the rest says), trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace}. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Run: func(f live.Feed) error {

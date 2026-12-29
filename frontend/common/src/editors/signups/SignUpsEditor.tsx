@@ -10,6 +10,7 @@ import { SignUps, useTrialPlaces, type TrialPlace, type TrialPlaces } from '../.
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
+import { useCan } from '../../session/permissions.ts'
 import { giveAsk, type GiveAsk } from './askToGive.ts'
 
 const standing: Record<TrialPlace['kind'], { label: string; color: 'default' | 'info' | 'success' }> = {
@@ -80,6 +81,7 @@ function said(data: TrialPlaces): string {
 export default function SignUpsEditor() {
   const { data, error } = useTrialPlaces()
   const ask = giveAsk.use()
+  const mayStop = useCan()('config.write', 'app')
   const [giving, setGiving] = useState(false)
   const [notice, setNotice] = useState<{ severity: 'success' | 'error'; text: string }>()
   const [busy, setBusy] = useState('')
@@ -92,7 +94,8 @@ export default function SignUpsEditor() {
     setBusy(id)
     setNotice(undefined)
     try {
-      setNotice({ severity: 'success', text: await op() })
+      const text = await op()
+      if (text) setNotice({ severity: 'success', text })
     } catch (err) {
       setNotice({ severity: 'error', text: (err as Error).message })
     } finally {
@@ -107,9 +110,17 @@ export default function SignUpsEditor() {
     <Stack spacing={2} sx={{ p: 2, height: '100%', overflow: 'auto' }}>
       <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <Typography variant="h6" component="h1" sx={{ flex: 1 }}>Sign-ups</Typography>
-        <Button variant="contained" data-guide="signups.give" disabled={!data.mail || data.bundles.length === 0} onClick={() => setGiving(true)}>Give a place</Button>
+        {mayStop && !data.stopped && (
+          <Button color="error" data-guide="signups.stop" disabled={!!busy} onClick={() => void act('stop', async () => { await SignUps.stop(true); return '' })}>Stop sign-ups</Button>
+        )}
+        <Button variant="contained" data-guide="signups.give" disabled={data.stopped || !data.mail || data.bundles.length === 0} onClick={() => setGiving(true)}>Give a place</Button>
       </Stack>
-      <Typography variant="body2" color="text.secondary">{said(data)} Change this in Settings › Sign-up.</Typography>
+      {!data.stopped && <Typography variant="body2" color="text.secondary">{said(data)} Change this in Settings › Sign-up.</Typography>}
+      {data.stopped && (
+        <Alert severity="warning" action={mayStop && <Button color="inherit" size="small" disabled={!!busy} onClick={() => void act('stop', async () => { await SignUps.stop(false); return 'Sign-ups are as they were before.' })}>Allow again</Button>}>
+          Sign-ups are stopped. The page says it is closed, and links to places you gave do not work. Whoever is giving a card now can finish, and workspaces that exist go on.
+        </Alert>
+      )}
       {!data.mail && <Alert severity="warning">This server has no mail sender, so no place can be given: set one in Settings › Deployment mail.</Alert>}
       {data.problem && <Alert severity="warning">The sign-up page says it is closed, because no card can be taken: {data.problem}</Alert>}
       {!!data.stuck?.length && (

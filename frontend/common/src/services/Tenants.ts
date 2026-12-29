@@ -10,6 +10,18 @@ export { ServiceError } from './http/client.ts'
 
 export interface TenantSummary extends Tenant {
   members: number
+  // Its suspensions, the last first, for whoever may suspend it (forge
+  // 88k-5); one without liftedAt closes it now
+  suspensions?: TenantSuspension[]
+}
+
+export interface TenantSuspension {
+  why: string
+  by?: string
+  at: string
+  liftedWhy?: string
+  liftedBy?: string
+  liftedAt?: string
 }
 
 export interface ListResponse extends ResponseStatus {
@@ -219,6 +231,16 @@ export const Tenants = {
 
   async removals(): Promise<TenantRemovalsResponse> {
     return (await http.post<TenantRemovalsResponse>('/identity/removals/list', {})).data
+  },
+
+  // Closes a tenant until it is lifted, leaving all in it (forge 88k-5). Its
+  // Owners are mailed, with why.
+  async suspend(tenantId: string, why: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/suspend', { tenantId, why })).data
+  },
+
+  async lift(tenantId: string, why: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/lift', { tenantId, why })).data
   },
 
   async restore(tenantId: string): Promise<TenantResponse> {
