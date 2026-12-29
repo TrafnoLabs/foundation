@@ -3138,11 +3138,17 @@ Built 2026-12-29 (forge `plans/archive/099-119-crm-follow-ups.md`): a planned `c
 ### Forge 099-118
 Built 2026-12-29: the plan's numbers taken out of every description, message, command help and tool text, and `features/plainwords`, whose test keeps them out (`Find`, `Clean`, `Check`). **Later slices**: keep a slice's number in comments and documents only.
 
+### forge 89k: a shorter main menu
+Built 2026-12-29 (forge `plans/archive/089k-AShorterMenu.md`; `documentation/Workspaces.md` › *Changed in forge 89k*): the menu starts folded after every upgrade, with *What's New* and *Advanced*. **Later parts**: a `workbench.menuSection` has no `closed`; what a page keeps per release compares `releaseOf(document)`.
+
 ### Forge 099-123: importing a lead list
 Built 2026-12-29 (`ServerUI.md`, `Records.md`, `Enrichment.md`, `CRM.md`): *Go on* (`ui.goOn`), *Prepare rows* taking titles with spaces, *Verify email* within a handler's time, a message for workbooks, and `notes` on a CRM contact. **Later slices**: long work a person watches on a page goes on in steps with *Go on*; long work that must be finished is a job.
 
 ### Forge 099-124
 Built 2026-12-29: a `crmActivity` that is planned may have something to do first (`todo`, `todoAt`, and `task` when it is a task in Tasks too), and the type `linkedin`; `crm.followUp.ready` ticks the first part off; *Open link* takes `tel:` and `mailto:`. **Later slices**: whether both parts are finished is `done`; read what is still first from `crm.followUps`' `first`, and how to reach them from its `reach`.
+
+### forge 89l: plainer names
+Built 2026-12-29 (forge `plans/archive/089l-PlainerNames.md`; `documentation/Contributors.md` › *Changed in forge 89l*): a Volume is a Library, AgentOS is AI Assistant and Knowledge is Files and Notes wherever people read it. **Later parts**: write Library in any text a person or a model reads, never Volume; ids keep `volume`.
 
 ### Forge 099-121: a person's own CRM choices
 Built 2026-12-29 (`CRM.md`, `RBAC.md`): `crmPreference`, one record per person with their id, and *Has role* in prefab logic graphs. **Later slices**: a page decides once on mount what its viewer's role allows; another choice a person makes in the CRM is a field there.
