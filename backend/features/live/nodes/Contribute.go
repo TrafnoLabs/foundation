@@ -267,13 +267,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	node(reg, 540, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.readProjection"}, Title: "Read projection", Category: "Data",
-		Description: "Reads one value of a projection by its key (\"<type>.<id>\"); a query graph runs again when it changes",
+		Description: "Reads one value of a projection by its key (\"<type>.<id>\"), or several at once by a list of keys; a query graph runs again when one changes",
 		Example:     "Read projection counter.value at counter.main, giving {value}",
 		Examples:    cognition.ConfigExample("live.readProjection", `{"projector":"counter.value"}`),
 		Config:      json.RawMessage(`{"type":"object","properties":{"projector":{"type":"string","title":"Projector","description":"e.g. counter.value"}},"required":["projector"]}`),
 		Pins: cognition.Pins{
-			In:  []cognition.Pin{cognition.DataPin("key", "Key", "string", "The key, \"<type>.<id>\"")},
-			Out: []cognition.Pin{cognition.DataPin("value", "Value", "json", "The value; nothing when absent"), cognition.DataPin("exists", "Exists", "bool", "Whether the key has a value")},
+			In: []cognition.Pin{{ID: "key", Name: "Key", Type: "string", Optional: true, Description: "The key, \"<type>.<id>\""},
+				{ID: "keys", Name: "Keys", Type: "json", Optional: true, Description: "Several keys to read in one go, a list; Values then holds what was found"}},
+			Out: []cognition.Pin{cognition.DataPin("value", "Value", "json", "The value; nothing when absent"), cognition.DataPin("exists", "Exists", "bool", "Whether the key has a value"),
+				cognition.DataPin("values", "Values", "json", "Of Keys, an object of the values by their keys, without the absent ones")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			var c struct{ Projector string }
@@ -285,6 +287,17 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return nil, "", fmt.Errorf("a connected program cannot read %s; use Get record", c.Projector)
 			}
 			key, _ := cognition.Get[string](in, "key")
+			keys := []string{}
+			if list, ok := in["keys"].([]any); ok {
+				for _, k := range list {
+					if k, ok := k.(string); ok && k != "" {
+						keys = append(keys, k)
+					}
+				}
+			}
+			if in["key"] == nil && in["keys"] == nil {
+				return nil, "", fmt.Errorf("give the key to read, or keys")
+			}
 			d := deps()
 			if d.Store == nil {
 				return nil, "", fmt.Errorf("there is no projection store")
@@ -297,25 +310,47 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				// fold its stream (forge 26d-4)
 				st.SettleOnce(x.Context(), x.Principal.TenantID, c.Projector, 5*time.Second)
 			}
-			v, ok, err := get(x.Context(), x.Principal.TenantID, c.Projector, key)
-			if err != nil {
-				return nil, "", err
-			}
-			if q, isQ := x.Host.(*QueryHost); isQ {
-				read := Read{Projector: c.Projector, Key: key, Checked: true}
+			read := func(key string) (any, bool, error) {
+				v, ok, err := get(x.Context(), x.Principal.TenantID, c.Projector, key)
+				if err != nil {
+					return nil, false, err
+				}
+				if q, isQ := x.Host.(*QueryHost); isQ {
+					read := Read{Projector: c.Projector, Key: key, Checked: true}
+					if ok && v.Value != nil {
+						read.Seq = v.Seq
+					}
+					q.Reads = append(q.Reads, read)
+					if ok {
+						q.Pos = q.Pos.Merge(v.Position())
+					}
+				}
+				var value any
 				if ok && v.Value != nil {
-					read.Seq = v.Seq
+					_ = json.Unmarshal(v.Value, &value)
 				}
-				q.Reads = append(q.Reads, read)
+				return value, ok && v.Value != nil, nil
+			}
+			out := cognition.Values{"value": nil, "exists": false, "values": map[string]any{}}
+			if key != "" {
+				value, ok, err := read(key)
+				if err != nil {
+					return nil, "", err
+				}
+				out["value"], out["exists"] = value, ok
+			}
+			values := map[string]any{}
+			for _, k := range keys {
+				value, ok, err := read(k)
+				if err != nil {
+					return nil, "", err
+				}
 				if ok {
-					q.Pos = q.Pos.Merge(v.Position())
+					values[k] = value
 				}
 			}
-			var value any
-			if ok && v.Value != nil {
-				_ = json.Unmarshal(v.Value, &value)
-			}
-			return cognition.Values{"value": value, "exists": ok && v.Value != nil}, "", nil
+			out["values"] = values
+			return out, "", nil
 		},
 	})
 	node(reg, 545, cognition.NodeType{

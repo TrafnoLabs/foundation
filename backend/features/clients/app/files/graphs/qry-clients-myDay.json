@@ -1,0 +1,185 @@
+{
+  "id": "qry-clients-myDay",
+  "name": "myDay",
+  "description": "What the caller's own clients need: monthly reports made and not sent yet, and social accounts that stopped working, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:clients",
+  "spec": {
+    "query": "myDay",
+    "title": "Clients",
+    "description": "What the caller's own clients need: monthly reports made and not sent yet, and social accounts that stopped working, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"draft\"}, sort: [{field: \"month\"}], limit: 200, expand: [\"client\"]}"
+      }
+    },
+    {
+      "id": "reports",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "cwReport"
+      }
+    },
+    {
+      "id": "aq",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"error\"}, limit: 200, expand: [\"client\"]}"
+      }
+    },
+    {
+      "id": "accounts",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "cwAccount"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = {rs: filter(reports ?? [], {let c = #._expanded?.client; c != nil && string(c.status ?? \"\") != \"ended\" && string(c.owner ?? me) == me}), as: filter(accounts ?? [], {let c = #._expanded?.client; c != nil && string(c.status ?? \"\") != \"ended\" && string(c.owner ?? me) == me})};\n{items: concat(\n  map(mine.rs, ({id: #._id, title: \"Send \" + string(#._expanded.client.name ?? \"a client\") + \" the report of \" + string(#.name ?? #.month ?? \"\"), detail: \"Made and not sent yet\", link: \"workbench:cwClient/\" + string(#.client)})),\n  map(mine.as, ({id: #._id, title: string(#._expanded.client.name ?? \"A client\") + \": \" + (string(#.name ?? \"\") != \"\" ? string(#.name) : string(#.handle ?? \"an account\")) + \" stopped working\", detail: string(#.problem ?? \"\"), link: \"workbench:cwClient/\" + string(#.client)})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reports",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "aq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accounts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "reports",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "reports"
+      }
+    },
+    {
+      "from": {
+        "node": "accounts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "accounts"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

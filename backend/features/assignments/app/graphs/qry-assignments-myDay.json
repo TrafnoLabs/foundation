@@ -1,0 +1,238 @@
+{
+  "id": "qry-assignments-myDay",
+  "name": "myDay",
+  "description": "What agents at work wait for from the caller: questions about assignments they asked for, steps only a person can do, changes held for their yes, and assignments that ran out of budget or time, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:assignments",
+  "spec": {
+    "query": "myDay",
+    "title": "Agents waiting for you",
+    "description": "What agents at work wait for from the caller: questions about assignments they asked for, steps only a person can do, changes held for their yes, and assignments that ran out of budget or time, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. params {tomorrow, zone?}: the caller's dates and time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "tomorrow"
+      ],
+      "properties": {
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date for the caller, 2026-12-30"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's IANA time zone, UTC when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "tomorrow",
+            "name": "tomorrow",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"status\", op: \"in\", value: [\"waiting\", \"paused\"]}, {(\"or\"): [{field: \"askedBy\", op: \"eq\", value: me == \"\" ? \"0\" : me}, {field: \"person\", op: \"eq\", value: me == \"\" ? \"0\" : me}]}]}, limit: 300}"
+      }
+    },
+    {
+      "id": "waits",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "asgAssignment"
+      }
+    },
+    {
+      "id": "heldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"status\", op: \"eq\", value: \"planned\"}, {field: \"held\", op: \"eq\", value: nil}]}, limit: 500, fields: [\"assignment\", \"held\"], expand: [\"assignment\"]}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "asgCall"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let z = (zone ?? \"\") == \"\" ? \"UTC\" : zone;\nlet end = date(tomorrow, \"2006-01-02\", z).AddDate(0, 0, 1);\nlet asks = filter(waits ?? [], string(#.askedBy ?? \"\") == me && #.status == \"waiting\" && string(#.waitKind ?? \"\") in [\"answer\", \"approval\"]);\nlet steps = filter(waits ?? [], string(#.person ?? \"\") == me && #.status == \"waiting\" && string(#.task ?? \"\") == \"\" && string(#.waitKind ?? \"\") == \"person\");\nlet spent = filter(waits ?? [], string(#.askedBy ?? \"\") == me && #.status == \"paused\" && string(#.pausedWhy ?? \"\") in [\"budget\", \"deadline\"]);\nlet changes = groupBy(filter(held ?? [], #._expanded?.assignment != nil && string(#._expanded.assignment.askedBy ?? \"\") == me && !(string(#._expanded.assignment.status ?? \"\") in [\"failed\", \"cancelled\"])), string(#.assignment));\nlet name = \"workbench:asgAssignment/\";\n{items: concat(\n  map(asks, ({id: #._id, title: string(#.title ?? \"An assignment\"), detail: join(filter([string(#.agentName ?? \"\") == \"\" ? \"\" : string(#.agentName) + \" asks\", plainMarkdown(string(#.question ?? \"\"), 200)], # != \"\"), \": \"), link: name + #._id})),\n  map(steps, {let due = string(#.due ?? \"\"); let soon = due != \"\" && date(due) < end;\n    {id: #._id, title: string(#.title ?? \"A step for you\"), due: soon ? due : \"\", detail: join(filter([\"An agent waits for you to do this\", due == \"\" || soon ? \"\" : \"wanted by \" + date(due).In(timezone(z)).Format(\"January 2\")], # != \"\"), \" · \"), link: name + #._id}}),\n  map(keys(changes), {let c = changes[#]; {id: \"held-\" + #, title: string(c[0]._expanded.assignment.title ?? \"An assignment\"), detail: len(c) == 1 ? \"1 change waits for your yes\" : string(len(c)) + \" changes wait for your yes\", link: name + #}}),\n  map(spent, ({id: #._id, title: string(#.title ?? \"An assignment\"), detail: string(#.pausedWhy) == \"budget\" ? \"Stopped: its budget is spent\" : \"Stopped: its time is over\", link: name + #._id})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waits",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "heldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "waits",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "waits"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tomorrow"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tomorrow"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

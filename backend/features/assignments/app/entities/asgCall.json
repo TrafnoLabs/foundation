@@ -193,6 +193,12 @@
         "turn",
         "seq"
       ]
+    },
+    {
+      "id": "by_status",
+      "fields": [
+        "status"
+      ]
     }
   ],
   "access": {

@@ -148,7 +148,7 @@ func TestGoldenYearInTheApp(t *testing.T) {
 		}
 		for _, q := range d.Manifest.Queries {
 			var out any
-			s.ask(who, q.Name, o{"plan": plan, "id": plan, "month": "2027-01"}, &out)
+			s.ask(who, q.Name, o{"plan": plan, "id": plan, "month": "2027-01", "today": "2027-01-04", "tomorrow": "2027-01-05"}, &out)
 			if b, _ := json.Marshal(out); strings.Contains(string(b), mark) || strings.Contains(string(b), figures.Closing) || strings.Contains(string(b), plan) {
 				t.Errorf("%s tells %d: %s", q.Name, who, b)
 			}

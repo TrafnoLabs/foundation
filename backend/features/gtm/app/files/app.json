@@ -1216,6 +1216,14 @@
       "name": "growthStats",
       "graph": "qry-gtm-growthStats",
       "description": "The funnel of the last 90 days by first source, ROI of the last three months by channel, and the MRR forecast, for the Revenue tab: params {months?}"
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-gtm-myDay",
+      "description": "What the caller's marketing needs: their content due by the end of tomorrow and not ready, their posts that are held or failed, and their sales emails that wait for a yes, a section of My day: params {tomorrow, zone?}",
+      "day": {
+        "title": "Go to market"
+      }
     }
   ],
   "settings": {

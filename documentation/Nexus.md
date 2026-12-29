@@ -881,3 +881,6 @@ A space's Library shows a PDF's pages and a Word file as they are (`doc.file`), 
 ## Changed in forge 16e-4
 
 An agent answers a mention in the workspace the mentioner's tab showed, and carries out what was approved in the approver's: `nexus-onMention`, `nexus-onHeard` and `nexus-onApproval` set `inWorkspace` ([Workspaces.md](Workspaces.md#changed-in-forge-16e-4)). Tested by `TestAMentionKeepsItsWorkspace`.
+## Changed in forge 099-125: *Messages* in My day
+
+`nexus.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate. `nexusMessage` has the index `by_proposed`, so that proposals are found without reading every message.
