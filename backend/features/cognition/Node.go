@@ -254,6 +254,10 @@ type ExecHooks struct {
 	// CallAs is Call with the called run as another principal (forge 07j:
 	// an agent the caller may use, already checked).
 	CallAs func(graphID string, inputs Values, as features.Principal) (Values, error)
+	// CallIn is Call with the called run in another workspace (forge 16e-4:
+	// what its models are given follows that one), as another principal too
+	// when as is not nil.
+	CallIn func(graphID string, inputs Values, as *features.Principal, in features.WorkspaceRef) (Values, error)
 	// Setting reads a path of a configuration section as the run's
 	// principal sees it ("builder", "maxSteps"); an empty path is the
 	// whole section (forge 06i).
@@ -312,6 +316,14 @@ func (x *Exec) Call(graphID string, inputs Values) (Values, error) {
 		return nil, fmt.Errorf("%s needs the engine to call graph %s", x.Node.ID, graphID)
 	}
 	return x.Hooks.Call(graphID, inputs)
+}
+
+// CallIn runs another graph in another workspace (see ExecHooks.CallIn).
+func (x *Exec) CallIn(graphID string, inputs Values, as *features.Principal, in features.WorkspaceRef) (Values, error) {
+	if x.Hooks.CallIn == nil {
+		return nil, fmt.Errorf("%s needs the engine to call graph %s", x.Node.ID, graphID)
+	}
+	return x.Hooks.CallIn(graphID, inputs, as, in)
 }
 
 // CallAs runs another graph as another principal (see ExecHooks.CallAs).

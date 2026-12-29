@@ -517,4 +517,8 @@ type Sealing struct {
 const (
 	HeaderTrace = "Axiom-Trace"
 	HeaderStep  = "Axiom-Step"
+	// HeaderWorkspace is the workspace the person was in who asked for the
+	// change (forge 16e-4), a features.WorkspaceRef's text; none when it was
+	// asked for in no workspace.
+	HeaderWorkspace = "Axiom-Workspace"
 )

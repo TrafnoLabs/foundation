@@ -54,3 +54,38 @@ func TestJobsKeepTheirWorkspace(t *testing.T) {
 		}
 	}
 }
+
+// A trigger works in the workspace of the person whose change it is only
+// when its event node says so (forge 16e-4), and what it enqueues with it.
+func TestATriggerInItsPersonsWorkspace(t *testing.T) {
+	f := setup(t, fast)
+	on := func(more map[string]any) map[string]any {
+		config := map[string]any{"entity": "note", "events": []string{"created"}}
+		for k, v := range more {
+			config[k] = v
+		}
+		return node("event", "records.onChanged", config)
+	}
+	f.notes(map[string]map[string]any{"answers": on(map[string]any{"inWorkspace": true}), "everybody": on(nil)})
+	f.start("a", time.Second)
+	spring := features.WorkspaceRef{UserID: features.LocalUserID, ID: "spring"}
+	note := func(id string, in features.WorkspaceRef) {
+		as := args()
+		as.Meta.Workspace = in
+		raw, _ := json.Marshal(map[string]any{"entity": "note", "values": map[string]any{"text": id}})
+		if res := f.bus.Execute(bus.Request{ServiceArgs: as, ID: "make-" + id, Type: "record.create", Target: id, Args: raw}); res.Common.Code >= 300 {
+			t.Fatalf("%s %+v", res.Common.Message, res.Problems)
+		}
+	}
+	note("n1", spring)
+	note("n2", features.WorkspaceRef{})
+	for _, name := range []string{"answers", "everybody"} {
+		in := map[features.WorkspaceRef]int{}
+		for _, h := range f.hits.wait(t, name, 2, 15*time.Second) {
+			in[h.Workspace]++
+		}
+		if want := map[bool]int{true: 1, false: 0}[name == "answers"]; in[spring] != want {
+			t.Errorf("%s ran in %v", name, in)
+		}
+	}
+}

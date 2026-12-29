@@ -512,6 +512,19 @@
       }
     },
     {
+      "id": "askedIn",
+      "type": "data.expression",
+      "title": "The workspace it was asked for in",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(a?.workspace ?? \"\")"
+      }
+    },
+    {
       "id": "reach",
       "type": "data.expression",
       "position": {
@@ -1958,6 +1971,26 @@
       "to": {
         "node": "facts",
         "pin": "gate"
+      }
+    },
+    {
+      "from": {
+        "node": "a",
+        "pin": "record"
+      },
+      "to": {
+        "node": "askedIn",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "askedIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "run",
+        "pin": "inWorkspace"
       }
     }
   ]

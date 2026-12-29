@@ -188,3 +188,7 @@ NATS alone keeps the times of apps' *On schedule* triggers, and one whose timer 
 A delayed job is still mended only when a runner starts, not when NATS alone starts again.
 
 Test with `go test ./features/jobs -run 'Schedule|DueAfter'`: `TestStoppedSchedulesAreMended` empties NATS's own file of timers (`sched.db`) while it is stopped, and fails with a message of its own if a later NATS keeps them otherwise.
+
+## Changed in forge 16e-4
+
+*On record changed* takes `inWorkspace` (*In the person's workspace*): the run keeps to the workspace the change was sent from ([Workspaces.md](Workspaces.md#changed-in-forge-16e-4)). It is off by default, and a trigger without it is unchanged. In Go it is `livenodes.TriggerEvent.InWorkspace`.

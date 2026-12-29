@@ -536,7 +536,7 @@ func (b *Bus) commit(r Request, cmd live.Command, tg live.Target, stream jetstre
 		}
 		m.Header.Set(jetstream.MsgIDHeader, msgID)
 		m.Header.Set(jetstream.ExpectedStreamHeader, streamName)
-		traced(ctx, m)
+		traced(ctx, r.Meta.Workspace, m)
 		// A target's first event expects it as it was read; a later one
 		// on it in the batch follows that one (forge 06f: a command graph
 		// that creates a record and then updates it)

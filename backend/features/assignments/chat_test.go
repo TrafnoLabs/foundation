@@ -21,6 +21,7 @@ type scriptedChat struct {
 	release chan struct{}
 	prompts []string // each turn's first prompt
 	systems []string
+	places  []features.WorkspaceRef          // the workspace each of prompts was asked in (forge 16e-4)
 	routes  map[string][]chatservice.Message // scripts by a text in the turn's prompt (49c-1: a parent's and its children's)
 }
 
@@ -66,6 +67,7 @@ func (c *scriptedChat) next(a chatservice.CompleteArgs) chatservice.Message {
 	if len(a.Messages) == 1 {
 		c.prompts = append(c.prompts, a.Messages[0].Content)
 		c.systems = append(c.systems, a.System)
+		c.places = append(c.places, a.Meta.Workspace)
 	}
 	if c.held {
 		c.mu.Unlock()
