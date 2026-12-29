@@ -7,6 +7,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CallSplitIcon from '@mui/icons-material/CallSplit'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import EditIcon from '@mui/icons-material/Edit'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import RestoreIcon from '@mui/icons-material/RestoreFromTrash'
 import SearchIcon from '@mui/icons-material/Search'
 import { useChatFocus } from '../../chronicle/chatFocus.ts'
@@ -19,7 +20,7 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { useMinute, useViewerZone } from '../../time/zone.ts'
 import type { SideViewProps } from '../../workbench/points.ts'
 import { useWorkspace } from '../../workspace/workspaceStore.ts'
-import { openChat, startChat } from './requests.ts'
+import { openChat, openChatTab, startChat } from './requests.ts'
 import { useDeleteChat } from './useDeleteChat.tsx'
 
 const historyLog = log.In('chat').Tags('history')
@@ -31,16 +32,19 @@ interface Listed {
   more: boolean
 }
 
-// What a row's buttons sit under: shown on hover, always on a touch screen
+// A row's buttons: shown on hover, always on a touch screen, the name
+// giving way to them only then
 const actionsStyle = {
   '& .MuiListItemSecondaryAction-root': { opacity: 0 },
+  '& > .MuiListItemButton-root': { pr: 2 },
+  '&:hover > .MuiListItemButton-root, &:focus-within > .MuiListItemButton-root': { pr: '100px' },
   '&:hover .MuiListItemSecondaryAction-root, &:focus-within .MuiListItemSecondaryAction-root': { opacity: 1 },
-  '@media (hover: none)': { '& .MuiListItemSecondaryAction-root': { opacity: 1 } },
+  '@media (hover: none)': { '& .MuiListItemSecondaryAction-root': { opacity: 1 }, '& > .MuiListItemButton-root': { pr: '100px' } },
 }
 
 function Row({
-  conversation: c, open, from, onOpen, onRename, onDelete,
-}: { conversation: Conversation; open: boolean; from?: string; onOpen: () => void; onRename: (title: string) => void; onDelete: () => void }) {
+  conversation: c, open, from, onOpen, onOpenTab, onRename, onDelete,
+}: { conversation: Conversation; open: boolean; from?: string; onOpen: () => void; onOpenTab: () => void; onRename: (title: string) => void; onDelete: () => void }) {
   const [renaming, setRenaming] = useState(false)
   const title = c.title || untitled
   if (renaming) {
@@ -61,6 +65,11 @@ function Row({
       disablePadding
       secondaryAction={
         <>
+          <Tooltip title="Open in new tab">
+            <IconButton size="small" aria-label={`Open ${title} in new tab`} onClick={onOpenTab}>
+              <OpenInNewIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="Rename">
             <IconButton size="small" aria-label={`Rename ${title}`} onClick={() => setRenaming(true)}>
               <EditIcon sx={{ fontSize: 16 }} />
@@ -75,7 +84,14 @@ function Row({
       }
       sx={actionsStyle}
     >
-      <ListItemButton dense selected={open} aria-current={open || undefined} onClick={onOpen} sx={{ pl: 2, pr: '76px !important', minHeight: 44 }}>
+      <ListItemButton
+        dense
+        selected={open}
+        aria-current={open || undefined}
+        onClick={(e) => (e.ctrlKey || e.metaKey ? onOpenTab() : onOpen())}
+        onAuxClick={(e) => e.button === 1 && onOpenTab()}
+        sx={{ pl: 2, minHeight: 44 }}
+      >
         <Stack sx={{ minWidth: 0, width: '100%' }}>
           <Typography variant="body2" noWrap title={title}>
             {title}
@@ -150,7 +166,8 @@ function DeletedRow({ conversation: c, onRestore, onRemove }: { conversation: Co
 
 // The Chat history side view (forge 15m): the person's chats, the one used
 // last first, found by their name or by what was said in them. A click
-// opens one in the Chat tab, where it goes on.
+// opens one in the Chat tab, where it goes on; its button, a Ctrl- or
+// middle click, in a tab of its own (forge 099-115).
 function HistoryView({ registry }: SideViewProps) {
   const ws = useWorkspace()
   const focus = useChatFocus()
@@ -337,6 +354,7 @@ function HistoryView({ registry }: SideViewProps) {
               open={focus?.conversationId === c.id}
               from={all ? ws.workspaces.find((w) => w.id === c.workspace)?.name : undefined}
               onOpen={() => openChat(registry, c.id)}
+              onOpenTab={() => openChatTab(registry, c)}
               onRename={(title) => void rename(c, title)}
               onDelete={() => {
                 const wasOpen = focus?.conversationId === c.id

@@ -28,10 +28,11 @@ export function useModes(): readonly ChatMode[] {
   return modes
 }
 
-// The editor the user was in before the chat tab: its kind and subject type
+// The editor the user was in before the chat tab: its kind and subject
+// type. Another chat's tab is not it (forge 099-115).
 export function editorBefore(state: WorkbenchState, chatTab: string): { kind?: string; subject?: string } {
-  const tab = state.focusOrder.find((t) => t !== chatTab)
-  const editor = state.editors.find((e) => e.tab === tab)
+  const others = state.focusOrder.filter((t) => t !== chatTab).map((t) => state.editors.find((e) => e.tab === t))
+  const editor = others.find((e) => e && e.kind !== 'chat')
   return { kind: editor?.kind, subject: editor?.subject?.type }
 }
 

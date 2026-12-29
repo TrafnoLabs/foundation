@@ -59,6 +59,20 @@ export function withoutGone<T extends Thread>(all: readonly T[], asked: readonly
   return !last || gone(last) ? [...left, empty()] : left
 }
 
+interface HasStatus {
+  id: string
+  status: number // 0 while the reply is being written
+}
+
+// mergeRounds brings a conversation's rounds up to what the server has, when
+// it went on in another tab or window (forge 099-115): a reply that has
+// ended here keeps what only this tab knows of it, and so do local notes
+export function mergeRounds<T extends HasStatus>(shown: readonly T[], stored: readonly T[]): T[] {
+  const byId = new Map(stored.map((r) => [r.id, r]))
+  const have = new Set(shown.map((r) => r.id))
+  return [...shown.map((r) => (r.status === 0 ? (byId.get(r.id) ?? r) : r)), ...stored.filter((r) => !have.has(r.id))]
+}
+
 // mergeListed gives the scroll's conversations the names and places a list
 // has for them, leaving their settings and mode, which this tab may have
 // changed since
