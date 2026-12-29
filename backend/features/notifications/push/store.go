@@ -344,3 +344,28 @@ func (s *Store) Watch(ctx context.Context, user string, fn func()) error {
 		}
 	}
 }
+
+// Forget removes what is kept of a person's browsers and levels: their
+// account was deleted (forge 88k-9b).
+func Forget(ctx context.Context, js jetstream.JetStream, user uint64) error {
+	id := strconv.FormatUint(user, 10)
+	for _, bucket := range []string{SubscriptionsBucket, PrefsBucket, SentBucket} {
+		kv, err := js.KeyValue(ctx, bucket)
+		if errors.Is(err, jetstream.ErrBucketNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		keys, err := kv.ListKeysFiltered(ctx, id, id+".>")
+		if err != nil {
+			return err
+		}
+		for k := range keys.Keys() {
+			if err := kv.Purge(ctx, k); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -13,6 +13,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/controlplane"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
+	"github.com/SgtFlame/foundation/backend/features/identity/leaving"
 	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
@@ -51,7 +53,9 @@ func startRemoval(ctx context.Context, reg *extensions.Registry, env *Env) error
 	if err := identity.HearRemovals(ctx, gdb); err != nil {
 		return err
 	}
-	r := &removal.Remover{DB: gdb, Registry: reg, Forget: env.Forget, Automatic: func(ctx context.Context) bool {
+	r := &removal.Remover{DB: gdb, Registry: reg, Forget: env.Forget, Tell: func(ctx context.Context, u identity.User) error {
+		return factors.SendLetter(ctx, leaving.LastLetter(u))
+	}, Automatic: func(ctx context.Context) bool {
 		if env.Config == nil {
 			return false
 		}

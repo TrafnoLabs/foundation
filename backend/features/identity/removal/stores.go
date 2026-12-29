@@ -41,6 +41,10 @@ type Stores struct {
 	// Vault is where secret settings are kept, nil when they are in the
 	// databases.
 	Vault *vault.KV
+	// Entries is the search table of Chronicle entries (forge 88k-9b).
+	Entries interface {
+		Delete(ctx context.Context, id uint64) error
+	}
 }
 
 // kept are the tables a removed tenant stays in: what was paid for it is
@@ -158,29 +162,7 @@ func ContributeStores(reg *extensions.Registry, stores func() Stores) {
 	})
 	part(900, "secrets", "Its passwords and keys in Vault", Part{
 		Remove: func(ctx context.Context, t uint64) error {
-			kv := stores().Vault
-			if kv == nil {
-				return nil
-			}
-			names, err := kv.Walk(ctx, "config/"+scope(t).(string))
-			if err != nil {
-				return err
-			}
-			for _, name := range names {
-				err := kv.Destroy(ctx, name)
-				var refused *vault.Error
-				if errors.As(err, &refused) && refused.Status == http.StatusForbidden {
-					// Unreadable at least, until the policy allows the rest
-					if err := kv.Delete(ctx, name); err != nil {
-						return err
-					}
-					return fmt.Errorf("its secrets are deleted, but Vault does not let this server destroy their old versions: run scripts/secrets/init.sh again")
-				}
-				if err != nil {
-					return err
-				}
-			}
-			return nil
+			return stores().destroy(ctx, "config/"+scope(t).(string))
 		},
 		Left: func(ctx context.Context, t uint64) ([]string, error) {
 			kv := stores().Vault
@@ -190,6 +172,33 @@ func ContributeStores(reg *extensions.Registry, stores func() Stores) {
 			return kv.Walk(ctx, "config/"+scope(t).(string))
 		},
 	})
+}
+
+// destroy destroys every secret under a path, with its old versions.
+func (s Stores) destroy(ctx context.Context, path string) error {
+	kv := s.Vault
+	if kv == nil {
+		return nil
+	}
+	names, err := kv.Walk(ctx, path)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		err := kv.Destroy(ctx, name)
+		var refused *vault.Error
+		if errors.As(err, &refused) && refused.Status == http.StatusForbidden {
+			// Unreadable at least, until the policy allows the rest
+			if err := kv.Delete(ctx, name); err != nil {
+				return err
+			}
+			return fmt.Errorf("its secrets are deleted, but Vault does not let this server destroy their old versions: run scripts/secrets/init.sh again")
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // each calls do with the services' JetStream and a tenant's own account's.

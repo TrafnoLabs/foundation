@@ -3,9 +3,14 @@ package connections
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
 
 // A deleted connection is cleaned up at its service before its secrets
@@ -105,4 +110,54 @@ func cleanUp(ctx context.Context, d Deps, tenant uint64, id string) error {
 		}
 	}
 	return nil
+}
+
+// Forget deletes every connection a person has of their own and erases what
+// the tenant kept of it (forge 88k-9b): their account was deleted. It may be
+// run again, and finds what an earlier run left. Before the last trace goes,
+// also is given their ids, for what else names them.
+func Forget(ctx context.Context, d Deps, tenant, user uint64, also func(ids []string) error) error {
+	ids, there, err := ofPerson(ctx, d, tenant, user)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	for _, id := range there {
+		rep := d.Bus.Execute(bus.Request{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(tenant)}, ID: "leaving-" + strconv.FormatUint(features.NewTSID(), 10),
+			Type: "connection.delete", Target: id, Args: json.RawMessage(`{}`), Actor: "removal"})
+		if rep.Common.Code >= 300 && rep.Common.Code != http.StatusNotFound {
+			return log.With("connection", id).Errorf("the connection cannot be deleted: %s", rep.Common.Message)
+		}
+	}
+	// The follower ends it at its service first, with its last secrets
+	waited, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	if err := d.Projections.Passed(waited, tenant, live.AreaDefinitions); err != nil {
+		return err
+	}
+	if err := also(ids); err != nil {
+		return err
+	}
+	return d.Projections.EraseTargets(ctx, tenant, Projector, TargetType, ids, false)
+}
+
+// Kept are the connections of a person's own a tenant still knows of.
+func Kept(ctx context.Context, d Deps, tenant, user uint64) ([]string, error) {
+	ids, _, err := ofPerson(ctx, d, tenant, user)
+	return ids, err
+}
+
+func ofPerson(ctx context.Context, d Deps, tenant, user uint64) (ids, there []string, err error) {
+	err = d.Projections.Known(ctx, tenant, live.AreaDefinitions, TargetType, EventCreated, func(id string, e live.Event) error {
+		var c Connection
+		if json.Unmarshal(e.Data, &c) != nil || UserOf(c.Owner) != user {
+			return nil
+		}
+		ids = append(ids, id)
+		_, ok, err := d.Projections.Get(ctx, tenant, Projector, TargetType+"."+id)
+		if ok {
+			there = append(there, id)
+		}
+		return err
+	})
+	return ids, there, err
 }

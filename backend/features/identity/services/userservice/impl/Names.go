@@ -36,6 +36,15 @@ func (s *service) Names(args userservice.NamesArgs) userservice.NamesResponse {
 	for _, u := range users {
 		out[strconv.FormatUint(u.ID, 10)] = userservice.Name{Username: u.Username, DisplayName: u.DisplayName}
 	}
+	if len(out) < len(args.IDs) { // whoever wrote here and deleted their account since
+		gone, err := identity.Removed(s.db.WithContext(args.Context()), args.IDs)
+		if err != nil {
+			return userservice.NamesResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		}
+		for _, id := range gone {
+			out[strconv.FormatUint(id, 10)] = userservice.Name{DisplayName: identity.DeletedName}
+		}
+	}
 	if p.TenantID == features.GlobalTenantID && len(out) < len(args.IDs) {
 		roles, err := identity.RolesOn(res, args.IDs)
 		if err != nil {

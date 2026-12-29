@@ -135,6 +135,10 @@ type Event struct {
 	Seq    uint64 `json:"-"`
 }
 
+// ForgetCommand is the command that deletes what was a person's own when
+// their account is removed (forge 88k-9b). No app's trigger starts on it.
+const ForgetCommand = "record.forget"
+
 // Batch is an event's place in the atomic batch it was committed in: the
 // batch's events are stored one after another, so the first is at the
 // event's sequence less Index-1.
