@@ -71,15 +71,20 @@ export interface AppSales {
   manages: boolean // its Billing can change subscriptions and give discounts (forge 88m)
 }
 
-// A percentage off the monthly bills of some months (forge 88m-2)
+// How long whoever has a discount has it (forge 88m-3): for its months, until
+// it ends for everyone, or for as long as they subscribe
+export type DiscountLasts = 'months' | 'untilEnd' | 'forever'
+
+// A percentage off monthly bills, given between two times (forge 88m-2)
 export interface AppDiscount {
   id: string
   name: string
   percent: number
-  months: number
+  lasts: DiscountLasts
+  months: number // when it lasts months
   items: string[] // the items it is for; none for every monthly one
   offered: boolean // taken off by itself for new subscribers
-  from: string // RFC 3339, '' for no bound
+  from: string // when it begins and is over, RFC 3339, '' for no bound
   until: string
   active: boolean
 }
@@ -122,7 +127,8 @@ export interface AppSubscription {
   discount: string // the discount's id, while it has one
   discountName: string
   discountOff: number // percent
-  discountUntil: string
+  discountUntil: string // '' with a discount: kept while subscribed
+  nextDiscount: string // one that has not begun, given when it does
 }
 
 // The tenant's subscriptions that are not paid, and the applications they
@@ -177,7 +183,8 @@ export interface UpdatePick {
 export interface NewDiscount {
   name: string
   percent: number
-  months: number
+  lasts: DiscountLasts
+  months: number // when it lasts months
   items: string[]
   offered: boolean
   from?: string

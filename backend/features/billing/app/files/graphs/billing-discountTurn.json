@@ -1,0 +1,659 @@
+{
+  "id": "billing-discountTurn",
+  "name": "Begin or end a subscription's discount",
+  "description": "The job that gives a subscription the discount planned for it once that begins, or takes away one that ends for everyone on a day (forge 88m-3), enqueued by billing.subscription.plan and billing.subscription.apply for that moment. It decides from the records as they are when it runs, so running it twice, or after the plan changed, does nothing. Tried again until Stripe takes the change.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "subscription",
+            "type": "string",
+            "description": "The subscription's id (sub_...)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sub",
+      "type": "records.get",
+      "title": "The subscription",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSubscription"
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let x = string(b?.nextDiscount ?? \"\"); x == \"\" ? \"none\" : x"
+      }
+    },
+    {
+      "id": "next",
+      "type": "records.get",
+      "title": "The discount planned",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingDiscount"
+      }
+    },
+    {
+      "id": "hasId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let x = string(b?.discount ?? \"\"); x == \"\" ? \"none\" : x"
+      }
+    },
+    {
+      "id": "has",
+      "type": "records.get",
+      "title": "The discount it has",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingDiscount"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let today = date(string(clock));\nlet soon = today.Add(duration(\"2m\"));\nlet live = string(b?.status ?? \"\") in [\"active\", \"trialing\", \"pastDue\"];\nlet planned = string(b?.nextDiscount ?? \"\");\nlet good = planned != \"\" \u0026\u0026 n != nil \u0026\u0026 n?.active == true \u0026\u0026 (string(n?.until ?? \"\") == \"\" || today \u003c date(string(n.until)));\nlet from = string(n?.from ?? \"\");\nlet begins = live \u0026\u0026 good \u0026\u0026 (from == \"\" || date(from) \u003c= today);\nlet until = string(b?.discountUntil ?? \"\");\nlet mine = live \u0026\u0026 string(b?.discount ?? \"\") != \"\" \u0026\u0026 h?.lasts == \"untilEnd\" \u0026\u0026 until != \"\";\nlet ends = mine \u0026\u0026 date(until) \u003c= today;\n{want: begins ? planned : ends ? \"over\" : \"\",\n wait: !begins \u0026\u0026 !ends \u0026\u0026 ((live \u0026\u0026 good \u0026\u0026 from != \"\" \u0026\u0026 date(from) \u003c= soon) || (mine \u0026\u0026 date(until) \u003c= soon)),\n drop: planned != \"\" \u0026\u0026 !good}"
+      }
+    },
+    {
+      "id": "waits",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.wait"
+      }
+    },
+    {
+      "id": "waitIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "waitWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"it is a moment too early\""
+      }
+    },
+    {
+      "id": "wait",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "acts",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.want != \"\""
+      }
+    },
+    {
+      "id": "actIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "want",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.want"
+      }
+    },
+    {
+      "id": "change",
+      "type": "flow.callGraph",
+      "title": "Change it in Stripe",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-billing-changeSubscription",
+        "inputs": [
+          {
+            "id": "subscription",
+            "name": "subscription",
+            "type": "string",
+            "description": "The subscription's id (sub_...)"
+          },
+          {
+            "id": "quantity",
+            "name": "quantity",
+            "type": "number",
+            "optional": true,
+            "description": "How many it is for from now on; 0 or none leaves it"
+          },
+          {
+            "id": "ends",
+            "name": "ends",
+            "type": "string",
+            "optional": true,
+            "description": "yes ends it when its period does, no takes that back; empty leaves it"
+          },
+          {
+            "id": "discount",
+            "name": "discount",
+            "type": "string",
+            "optional": true,
+            "description": "A discount's id to give it, none to take away the one it has and what is planned, over only the one it has; empty leaves it"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "changed",
+            "name": "changed",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether it was changed"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why it was not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failed",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(err ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "failIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(err ?? \"\")"
+      }
+    },
+    {
+      "id": "retry",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "drops",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.drop"
+      }
+    },
+    {
+      "id": "dropIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "noArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{discount: \"\"}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommand",
+      "title": "It was stopped, plan none",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "command": "billing.subscription.plan"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "subscription"
+      },
+      "to": {
+        "node": "sub",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sub",
+        "pin": "record"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sub",
+        "pin": "record"
+      },
+      "to": {
+        "node": "hasId",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "hasId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sub",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waits",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "waitIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waits",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waitIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "waitIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "waitIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "actIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "actIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "want",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "actIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "subscription"
+      },
+      "to": {
+        "node": "change",
+        "pin": "subscription"
+      }
+    },
+    {
+      "from": {
+        "node": "want",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "discount"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "error"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "then"
+      },
+      "to": {
+        "node": "failIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "failIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drops",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "actIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "dropIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drops",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "noArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "subscription"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dropIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -1079,14 +1079,18 @@ func (x *Session) couponCreate(ctx adapter.Context, args json.RawMessage) (any, 
 	if err := needKey(in.Key); err != nil {
 		return nil, err
 	}
-	if in.Name == "" || utf8.RuneCountInString(in.Name) > 40 || in.PercentOff < 1 || in.PercentOff > 100 || in.Months < 1 || in.Months > 36 {
-		return nil, connectors.Errorf(connectors.CodeInvalid, "a coupon needs a name of at most 40 characters, a percentOff of 1 to 100 and 1 to 36 months")
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 40 || in.PercentOff < 1 || in.PercentOff > 100 || in.Months < 0 || in.Months > 36 {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "a coupon needs a name of at most 40 characters, a percentOff of 1 to 100 and at most 36 months")
 	}
 	f := form{}
 	f.set("name", in.Name)
 	f.num("percent_off", in.PercentOff)
-	f.set("duration", "repeating")
-	f.num("duration_in_months", in.Months)
+	if in.Months > 0 {
+		f.set("duration", "repeating")
+		f.num("duration_in_months", in.Months)
+	} else {
+		f.set("duration", "forever")
+	}
 	var c sCoupon
 	if err := x.call(ctx, http.MethodPost, "/v1/coupons", url.Values(f), "coupon-"+in.Key, &c); err != nil {
 		return nil, err
