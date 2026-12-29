@@ -3209,6 +3209,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *The land under an area*). Later parts
 
 Built 2026-12-29 for 0.7.x (`Manuscript.md` › *Built in forge 394f-1*, `Game.md` › *How it looks*). Later parts: whatever makes a picture or a model of something in a story reads its look through `story.LookInWords` (in a game, `Entry.Look`) and the game's `style`, never the quotes; a model that picks from a text gets numbered sentences and answers by number. An empty string is no value for an `enum` in a schema for Gemini.
 
+### Forge part 394f-2: Models made from a look, and checked against it
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Models from a look*). Later parts: whatever is made from a look takes its words from `gamelore.BriefOf`, says its price first with `ai/quote`, and is drawn for a model by `modelSheet`; a picture given to a model is at most `chatservice.MaxImageBytes`. A tick's `line` counts from 0. A list a model writes gives a shape its lengths alone, so the engine must have a default for all the rest.
+
 ### Forge part 79b-4: when nobody pays for a personal tenant any more
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-4*). `authz.SetPersonHolds`, `Hold.UserID`, dates on `app_personal_bills`, the table `app_personal_ends`, `Deps.Reach` and `End` of `appcatalogservice`, `DeleteArgs.Unpaid` of `tenantservice`, `factors.Keeper.Reach`. Later parts: the month's AI (79b-5) is a person's while `paidBy` names somebody or their free days last.
