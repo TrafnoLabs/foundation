@@ -3149,6 +3149,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/tools.go` (`game.lore.read`, `game.lore.check`) and `check.go` (the check, with no model, also `notices` of the `game.lore` query). `game.describe` and `game.readPart` leave out the lore parts whose entry is switched off in the workspace. Any later tool that gives a model something of an entry in a game (its look, its place on the map) goes through `readFor`, which knows what is closed and what is off, and gets its road in `manuscript/app/leak_test.go`.
 
+### Forge part 394b-4: People and places
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). The engine's `story/Lore.ts`, `PeopleAndPlaces.ts` and `PeoplePage.ts`, in areas and in worlds; `knows` of `game.reachStory`, `game.standAt`, `game.story` and `game.player` (`features/game/Knows.go`); lore in the sample and in the salt moon. Later parts: whatever shows a player something of the lore (a map's places, a portrait) asks `Lore.get`, which answers only for what they learned; an event that gains an optional field leaves it out when it is empty, or the recorded plays (`TestPlays`) differ. A test that counts a game's lore begins with `bare()`, since the sample has some.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
