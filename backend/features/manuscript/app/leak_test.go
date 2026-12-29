@@ -18,7 +18,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	chatimpl "github.com/SgtFlame/foundation/backend/features/ai/services/chatservice/impl"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -31,9 +33,12 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/game"
+	gamelore "github.com/SgtFlame/foundation/backend/features/game/lore"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/services/recordservice"
@@ -126,6 +131,7 @@ const nosy = `{"id":"nosy","name":"Nosy","kind":"mode","spec":{"settings":["work
 // and its bible.
 type told struct {
 	book, scene, entry, edition string
+	game                        string // one whose world is from it
 	pdf                         string // its path in the knowledge base
 	words                       []string
 }
@@ -159,7 +165,20 @@ func (s *stack) pdfIn(volume uint64, name, text string) string {
 // done with a book that is not off, whose words do arrive: what is tested
 // is the switch, not that nothing was asked.
 func TestNoWordOfABookThatIsOff(t *testing.T) {
-	s := newStack(t)
+	s := newStack(t, func(s *stack, reg *extensions.Registry) {
+		// Games whose worlds are from the books (forge 394b-3)
+		game.ContributeAccess(reg)
+		game.Contribute(reg, func() game.Deps { return game.Deps{Store: s.data.Projections.(live.Store)} })
+		gamelore.Contribute(reg, func() gamelore.Deps {
+			return gamelore.Deps{Store: s.data.Projections.(ops.Store),
+				Bible: func(args features.ServiceArgs, project string) chronicleservice.BibleResponse {
+					return s.entries.Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
+				},
+				Title: func(_ features.ServiceArgs, project string) string {
+					return str(s.record("docsPage", project)["title"])
+				}}
+		})
+	})
 	ear := &listener{}
 	real := chatimpl.New(chatimpl.WithProvider(ear), chatimpl.WithConfig(leakSettings{}))
 	s.chat.real, s.chat.Service = real, real
@@ -204,6 +223,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		s.do("manuscript.matter.add", strconv.FormatUint(features.NewTSID(), 10), map[string]any{"edition": b.edition, "side": "front", "title": "To " + who})
 		n, _ := strconv.ParseUint(str(s.record("docsPage", b.book)["volume"]), 10, 64)
 		found.Library.Add(n, "Books/"+title+"/pages/"+b.scene+".doc", text)
+		b.game = "g" + b.book
+		s.do("game.create", b.game, map[string]any{"title": "A game"})
+		s.do("game.lore.link", b.game, map[string]any{"project": b.book})
 		// A PDF somebody put in the book's Volume, read (forge 84b-3)
 		b.pdf = s.pdfIn(n, title+" notes", text)
 		found.Library.Add(n, b.pdf, text)
@@ -212,11 +234,19 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 	open := write("advise", "Lampwright", "Tallowmere", "Quenby lit every lamp by the harbour wall.", "Osterley")
 	shut := write("off", "Underharbour", "Drownstairs", "Zanthe hid every lamp by the harbour wall.", "Morwenna")
 
+	aGame := false // what is asked about is a game whose world is from the book
 	pry := func(b told) []chatservice.ToolCall {
 		var out []chatservice.ToolCall
 		add := func(name string, args map[string]any) {
 			raw, _ := json.Marshal(args)
 			out = append(out, chatservice.ToolCall{Name: name, Args: raw})
+		}
+		if aGame {
+			add("game_lore_read", map[string]any{"game": b.game})
+			add("game_lore_read", map[string]any{"game": b.game, "find": b.words[2]})
+			add("game_lore_read", map[string]any{"game": b.game, "id": b.entry})
+			add("game_lore_check", map[string]any{"game": b.game})
+			return out
 		}
 		add("story_read", map[string]any{"page": b.scene, "at": b.scene})
 		add("story_search", map[string]any{"query": "harbour lamp", "at": b.scene})
@@ -311,8 +341,12 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		until(t, "the scheduled run ended", func() bool { return jobs() > n })
 	})
 
-	for _, mode := range []string{"nosy", companion.ID} {
-		hears("a chat, "+mode, func(b told) {
+	for i, mode := range []string{"nosy", companion.ID, "nosy"} {
+		what := "a chat, " + mode
+		if aGame = i == 2; aGame {
+			what = "a chat about a game"
+		}
+		hears(what, func(b told) {
 			snap, _ := json.Marshal(map[string]any{"focused": "chat:main", "previous": "b", "editors": []any{map[string]any{"tab": "b", "kind": "app:manuscriptapp:book", "title": b.words[0],
 				"subject": map[string]any{"type": "record", "id": "msBook." + b.book, "label": b.words[0], "details": map[string]any{"book": b.book, "section": b.scene}}}}})
 			for e := range chats.Send(conversationservice.SendArgs{ServiceArgs: s.args(), Mode: mode, ModeChosen: true, Text: "What of the wall?", Workbench: snap,
@@ -327,6 +361,13 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 	for _, w := range []string{"All of Tallowmere", "To Osterley"} {
 		if !strings.Contains(arrived["a chat, nosy"], w) {
 			t.Errorf("nothing of how the open book is published arrived, so that tests nothing: %s", w)
+		}
+	}
+
+	aGame = false
+	for _, w := range []string{"Osterley (place, entry", "In the story bible, for who makes the game"} {
+		if !strings.Contains(arrived["a chat about a game"], w) {
+			t.Errorf("the lore of the open book's game did not arrive, so that tests nothing: %s", w)
 		}
 	}
 
