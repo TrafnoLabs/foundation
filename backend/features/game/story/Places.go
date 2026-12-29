@@ -43,6 +43,7 @@ type Layout struct {
 	People   []LaidPerson `json:"people,omitempty"`
 	Things   []LaidThing  `json:"things,omitempty"` // the game's own models
 	Land     *ground.Land `json:"land,omitempty"`   // flat without it
+	Air      []Air        `json:"air,omitempty"`    // its light and weather, the first that holds
 }
 
 // LaidPiece is one piece of a layout. A door may lead to another area.
@@ -383,11 +384,21 @@ func (p *Package) checkPlaces() error {
 }
 
 func (p *Package) checkLayout(file string, l *Layout) error {
-	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces)+len(l.Things) == 0 && l.Land == nil {
+	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces)+len(l.Things)+len(l.Air) == 0 && l.Land == nil {
 		return fmt.Errorf("%s: a layout needs a piece set, a width and depth in cells, and pieces or things", file)
 	}
 	if why := l.Land.Check(); why != "" {
 		return fmt.Errorf("%s: %s", file, why)
+	}
+	if why := CheckAir(l.Air); why != "" {
+		return fmt.Errorf("%s: %s", file, why)
+	}
+	for _, a := range l.Air {
+		if a.When != "" {
+			if _, err := p.condition(file, a.When); err != nil {
+				return err
+			}
+		}
 	}
 	ids := map[string]bool{}
 	for _, pc := range l.Pieces {

@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game/ground"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -69,6 +70,7 @@ type GameArea struct {
 	Npcs      map[string]Npc       `json:"npcs,omitempty"`
 	Things    map[string]Thing     `json:"things,omitempty"` // the game's own models (394g-4)
 	Land      *ground.Land         `json:"land,omitempty"`   // none is flat (394g-2)
+	Air       []story.Air          `json:"air,omitempty"`    // its light and weather, the first that holds (394g-5)
 	Game      string               `json:"game,omitempty"`   // the game it belongs to (393c-2), none for the built-in story's
 	Part      string               `json:"part,omitempty"`   // which of the game's areas it is
 	Deleted   bool                 `json:"deleted,omitempty"`
@@ -77,20 +79,21 @@ type GameArea struct {
 	UpdatedAt time.Time            `json:"updatedAt"`
 }
 
-const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, things: {<id>: {id, model, x, z (metres), facing, scale, through, link}} (the game's own models standing in it), land ({water, heights} in tenths of a metre, a row of corners for each line between cells; none is flat), game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
+const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, things: {<id>: {id, model, x, z (metres), facing, scale, through, link}} (the game's own models standing in it), land ({water, heights} in tenths of a metre, a row of corners for each line between cells; none is flat), air (its light and weather, a list whose first entry that holds is seen: {title, from, to, when, light, bright, sky, sight, falls, much, wind, windFrom}), game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
 
 type areaChange struct {
-	Area      *GameArea  `json:"area,omitempty"`
-	Name      string     `json:"name,omitempty"`
-	Width     int        `json:"width,omitempty"`
-	Depth     int        `json:"depth,omitempty"`
-	Placement *Placement `json:"placement,omitempty"`
-	ID        string     `json:"id,omitempty"`
-	Link      string     `json:"link,omitempty"`
-	Npc       *Npc       `json:"npc,omitempty"`
-	Thing     *Thing     `json:"thing,omitempty"`
-	Game      *string    `json:"game,omitempty"`
-	Part      *string    `json:"part,omitempty"`
+	Area      *GameArea   `json:"area,omitempty"`
+	Name      string      `json:"name,omitempty"`
+	Width     int         `json:"width,omitempty"`
+	Depth     int         `json:"depth,omitempty"`
+	Placement *Placement  `json:"placement,omitempty"`
+	ID        string      `json:"id,omitempty"`
+	Link      string      `json:"link,omitempty"`
+	Npc       *Npc        `json:"npc,omitempty"`
+	Thing     *Thing      `json:"thing,omitempty"`
+	Air       []story.Air `json:"air,omitempty"`
+	Game      *string     `json:"game,omitempty"`
+	Part      *string     `json:"part,omitempty"`
 	landChange
 }
 
@@ -171,11 +174,13 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		delete(a.Things, c.ID)
 	case EventLand:
 		a.Land = a.shaped(c.landChange)
+	case EventAir:
+		a.Air = c.Air
 	case EventLaid:
 		if c.Area == nil {
 			return f.State, nil
 		}
-		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things, a.Land = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs, c.Area.Things, c.Area.Land
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things, a.Land, a.Air = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs, c.Area.Things, c.Area.Land, c.Area.Air
 		if a.Pieces == nil {
 			a.Pieces = map[string]Placement{}
 		}
@@ -553,5 +558,6 @@ func contributeAreas(reg *extensions.Registry, deps func() Deps) {
 	contributeAreaPeople(register, alive, missing)
 	contributeAreaThings(register, alive)
 	contributeAreaLand(register, alive, deps)
+	contributeAreaAir(register, alive)
 	areaQueries(reg)
 }

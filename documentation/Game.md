@@ -71,6 +71,19 @@ A story game is laid out as areas, edited together and walked at night or by day
 - **Play** (`play(true)`) builds a walk grid from the placed pieces' blockers and stands a placeholder character on the area. A click on the ground walks it there along an A* path, straightened by line of sight, at 4 m/s; the camera follows. `walkTo(x, z)` and `player()` serve tests and tools. `nav/WalkGrid.ts` has 1 m cells, blocked rectangles grown by the walker's radius, and 8-way A* without cutting corners. It stands in for the Recast navigation mesh until areas have height levels, and it is deterministic, so the server can run the same grid when it takes movement over.
 - **Talking and travelling**: clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to it and calls `onTravel(area)`; the host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited.
 
+### Light and weather of an area (forge 394g-5)
+
+An area has **`air`**, a list of entries (`story.Air`, at most 24), and the first that holds now is what is seen: between two hours (`from` and `to`; a `to` before `from` lasts over midnight), while a condition of the story holds (`when`, as a step's `ready` is written), or always. So what the story brings stands before what comes every morning.
+
+- **An entry says** the light's color (`light`) and how much there is (`bright`, 1 as usual), the color of the sky and the fog (`sky`), how far one sees (`sight`, metres), what falls (`falls`, `rain` or `snow`, and `much`) and the wind (`wind`, `windFrom`). What it leaves out is as it is without any: an area without `air` is lit by the hour alone, as before.
+- **One command**, `game.setAir`, sets the list whole and is its own inverse; into a room (an interior set) come no rain, snow, wind or fog. It goes in the area's file as `air`, `game.describeArea` tells it, and in a merge the list is one question.
+- **It is drawn** by `area/Air.ts`: `airAt` gives the entry, `lookOf` what it makes of the usual light, and in play one look turns into the next over four seconds. Everything follows from the hour and the story, so it is the same for whoever plays that hour. By night the sky's color is drawn dark.
+- **Fog is counted from what the camera looks at**, not from the camera, which looks down from far off: thick fog would else hide the player.
+- **Rain and snow** are up to 1400 drops or flakes in one draw. They fall in the world, about what the camera looks at, slanted by the wind.
+- While an area is edited it is seen as at noon or at midnight, before anything has happened, or as the entry `showAir` names.
+
+**Tests**: `game/area_air_test.go`, `area/Air.test.ts`.
+
 ### A game's own models in an area (forge 394g-4)
 
 Besides its pieces and people an area has **things**: models of its game (`model` parts, those with files too) standing anywhere in it, over pieces as well. A thing is `{id, model, x, z}` in metres, `facing` in radians as a person's, `scale` (1 as it was made, from 0.05 to 50), `through` when a player walks through it, and `link`, the area its door leads to.

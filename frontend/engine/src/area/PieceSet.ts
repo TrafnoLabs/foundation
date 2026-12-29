@@ -1,3 +1,4 @@
+import type { Air } from './Air.ts'
 // Piece sets and the fit rules, the browser's copy of the
 // server's (backend/features/game/PieceSet.go): the editor checks a
 // placement before sending it, and the server's check decides. Keep the two
@@ -97,6 +98,7 @@ export interface AreaDef {
   npcs?: Record<string, Npc> // the people standing in it
   things?: Record<string, Thing> // the game's own models standing in it
   land?: Land // the land under it; flat without any
+  air?: readonly Air[] // its light and weather, the first that holds; none is lit by the hour alone
   game?: string // the game it belongs to; none plays the built-in story
   part?: string // which of that game's areas it is
   deleted?: boolean
