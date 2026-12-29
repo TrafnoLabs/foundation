@@ -118,6 +118,10 @@ export interface EntryType {
   custom?: boolean
 }
 
+// entryTypeKept says whether an app writes the entries of a type itself, so
+// that nobody changes one by hand: Story Desk's maps in words (forge 394g-1).
+export const entryTypeKept = (type: string) => type === 'worldMap'
+
 // A set of types a project copies, such as the fantasy story bible
 export interface Starter {
   id: string

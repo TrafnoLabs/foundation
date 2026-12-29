@@ -120,6 +120,7 @@ func oneOfField(k Kind, field, value string) bool {
 // read, and nothing that is for who makes the game.
 func (p *Package) Played() *Package {
 	out := *p
+	out.Maps = p.playedMaps()
 	out.Lore = maps.Clone(p.Lore)
 	for id, l := range out.Lore {
 		if l.Text == "" {

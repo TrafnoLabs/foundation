@@ -45,6 +45,8 @@ type stack struct {
 	mu      sync.Mutex
 	offers  []gamelore.Offer
 	rings   []func()
+	maps    []gamelore.StoryMap
+	drawn   []func()
 	links   []chronicle.EntryLink
 	bible   []chronicle.Entry // of the story "harbour", which person 1 may read and person 2 may not
 }
@@ -93,6 +95,17 @@ func newStack(t *testing.T) *stack {
 			StoriesChange: func(_ context.Context, _ uint64, ring func()) error {
 				st.mu.Lock()
 				st.rings = append(st.rings, ring)
+				st.mu.Unlock()
+				return nil
+			},
+			Maps: func(features.ServiceArgs, string) ([]gamelore.StoryMap, error) {
+				st.mu.Lock()
+				defer st.mu.Unlock()
+				return slices.Clone(st.maps), nil
+			},
+			MapsChange: func(_ context.Context, _ uint64, ring func()) error {
+				st.mu.Lock()
+				st.drawn = append(st.drawn, ring)
 				st.mu.Unlock()
 				return nil
 			},
@@ -171,6 +184,16 @@ func (st *stack) entry(id uint64, change func(*chronicle.Entry)) {
 	}
 	st.mu.Unlock()
 	st.changes.Publish(chronicle.Changed{TenantID: 1, Scope: chronicle.ScopeProject + "harbour", EntryID: id})
+}
+
+func (st *stack) mapsChange(change func()) {
+	st.mu.Lock()
+	change()
+	rings := slices.Clone(st.drawn)
+	st.mu.Unlock()
+	for _, ring := range rings {
+		ring()
+	}
 }
 
 // watch is one person's open query.

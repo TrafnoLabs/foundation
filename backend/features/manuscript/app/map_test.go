@@ -1,13 +1,18 @@
 package manuscriptapp_test
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -217,5 +222,110 @@ func TestPlacesThatCannotBe(t *testing.T) {
 	}
 	if a := s.atlas(s.args(), book, nil); !strings.HasPrefix(bearingStates(a), "clash: Tolland: south of Corrow") || len(a.Bearings[0].With) != 1 || a.Bearings[0].With[0].Scene.Title != "One" {
 		t.Errorf("on the map's page: %s", bearingStates(a))
+	}
+}
+
+// A story bible has an entry of each map, in words, which follows the map
+// and the names of its places, and which nobody changes by hand; one that is
+// switched off gives a model nothing (forge 394g-1).
+func TestTheMapInWords(t *testing.T) {
+	s := newStack(t)
+	s.runTriggers()
+	book := s.made("createBook", cognition.Values{"title": "Salt", "volume": volumeID})
+	one := s.made("createSection", cognition.Values{"parent": book, "title": "One", "markdown": "Ada left Corrow for Tolland, with the map of Salt in her coat."})
+	corrow := s.entry(book, "place", "Corrow", `{"kind":"city"}`)
+	s.entry(book, "place", "Tolland", `{"kind":"city"}`)
+	keep := s.entry(book, "place", "The Keep", `{"kind":"building"}`)
+	s.entry(book, "place", "The long hall", `{"kind":"building","located_in":"`+keep+`"}`)
+	ctx, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
+	m := s.draw(cognition.Values{"project": book, "shape": "coast", "seed": 7.0})
+
+	read := func(of string) *chronicle.Entry {
+		for _, e := range s.entries.Bible(chronicleservice.BibleArgs{ServiceArgs: s.args(), Scope: chronicle.ScopeProject + book}).Entries {
+			var fields struct{ Map string }
+			_ = json.Unmarshal([]byte(e.Fields), &fields)
+			if e.Type == chronicle.TypeWorldMap && fields.Map == of {
+				return &e
+			}
+		}
+		return nil
+	}
+	says := func(what string, words ...string) {
+		t.Helper()
+		until(t, what, func() bool {
+			e := read(m)
+			return e != nil && !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(e.FullSummary, w) })
+		})
+	}
+	says("the map has an entry", "Corrow: city (hidden from readers)", "Tolland: city", "of Corrow, ", "on foot", "How far apart they are")
+	first := read(m)
+	if first.Title != "Map of Salt" || !strings.HasPrefix(first.ShortSummary, "What the map of Salt shows: 3 places, ") || first.Status != chronicle.StatusActive {
+		t.Errorf("the entry: %+v", first)
+	}
+	// It follows the map, and what its places are called
+	at := worldmap.Point{0.1, 0.1}
+	change(s.args(), s, m, worldmap.Edit{Kind: worldmap.EditRegion, Name: "The Marches", At: &at})
+	change(s.args(), s, m, worldmap.Edit{Kind: worldmap.EditReader, Of: []string{corrow}, On: true})
+	says("it says what was added", "The Marches (hidden from readers)", "Corrow: city\n")
+	go story.WatchMaps(ctx, func() story.Deps { return s.story() }, func() ([]uint64, error) { return []uint64{features.LocalTenantID}, nil })
+	time.Sleep(200 * time.Millisecond)
+	id, _ := strconv.ParseUint(keep, 10, 64)
+	was := s.entries.Get(chronicleservice.GetArgs{ServiceArgs: s.args(), ID: id}).Entry
+	if c := s.entries.Update(chronicleservice.UpdateArgs{ServiceArgs: s.args(), ID: id, EntryInput: chronicleservice.EntryInput{Type: "place", Title: "The Lighthouse", Scope: was.Scope, Fields: json.RawMessage(was.Fields)}}).Common; c.Code >= 300 {
+		t.Fatal(c)
+	}
+	says("it says the new name", "The Lighthouse")
+	if again := read(m); again.ID != first.ID || strings.Contains(again.FullSummary, "The Keep") {
+		t.Errorf("after a new name: %+v", again)
+	}
+
+	// The map inside it has its own, under it
+	inner := s.draw(cognition.Values{"project": book, "place": keep, "shape": "inland"})
+	until(t, "the inner map has an entry", func() bool {
+		e := read(inner)
+		return e != nil && e.ParentID == first.ID && e.Title == "Map of The Lighthouse"
+	})
+
+	// Nobody in a scene goes by its name, and the story page lists none
+	if v := readStory[story.SceneView](s, s.args(), story.SceneQuery, map[string]any{"page": one}); v == nil || strings.Contains(fmt.Sprintf("%+v", v), "Map of Salt") {
+		t.Errorf("the scene: %+v", v)
+	}
+	// By hand it is neither changed nor deleted
+	if c := s.entries.Delete(chronicleservice.DeleteArgs{ServiceArgs: s.args(), ID: first.ID}).Common; c.ErrorCode != "entry_kept" {
+		t.Errorf("deleted by hand: %+v", c)
+	}
+	if c := s.entries.Update(chronicleservice.UpdateArgs{ServiceArgs: s.args(), ID: first.ID, EntryInput: chronicleservice.EntryInput{Type: first.Type, Title: "Mine", Scope: first.Scope}}).Common; c.ErrorCode != "entry_kept" {
+		t.Errorf("changed by hand: %+v", c)
+	}
+
+	// Switched off, a model is told nothing of the map
+	told := func() string {
+		n, _ := cognition.CatalogOf(s.reg).Type(story.SceneToCheckID)
+		as := s.args()
+		as.Meta.Workspace = features.WorkspaceRef{UserID: owner, ID: "w"}
+		out, _, err := n.Run(&cognition.Exec{ServiceArgs: as}, cognition.Values{"page": one})
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := json.Marshal(out["input"])
+		return string(raw)
+	}
+	off := map[uint64]bool{}
+	chronicle.SetSwitched(func(features.ServiceArgs) (map[uint64]bool, error) { return off, nil })
+	t.Cleanup(func() { chronicle.SetSwitched(nil) })
+	if got := told(); !strings.Contains(got, `"map":["Corrow to Tolland`) {
+		t.Errorf("switched on: %s", got)
+	}
+	off[first.ID] = true
+	if got := told(); strings.Contains(got, "Corrow to Tolland") {
+		t.Errorf("switched off: %s", got)
+	}
+
+	// Put away, its entry goes
+	s.do("manuscript.map.set", inner, map[string]any{"gone": true})
+	until(t, "the entry of a map put away is gone", func() bool { return read(inner) == nil })
+	if read(m) == nil {
+		t.Error("the other map's entry went too")
 	}
 }

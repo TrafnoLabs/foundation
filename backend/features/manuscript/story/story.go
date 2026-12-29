@@ -73,12 +73,14 @@ type Story struct {
 
 	Maps []Map // its maps of its world, once withMaps has read them (forge 81b-5)
 
-	scene  map[string]int // by page id
-	entry  map[string]int // by entry id, in View.Entries
-	finder *Finder
-	off    map[string]bool      // the entries left out, by id
-	abouts map[string][]string  // whom facts are about, by what they say
-	trips  map[[2]string]string // what the map says of a journey
+	scene    map[string]int // by page id
+	entry    map[string]int // by entry id, in View.Entries
+	finder   *Finder
+	off      map[string]bool      // the entries left out, by id
+	offMaps  []string             // the maps whose entry is, which a model is told nothing of
+	mapEntry map[string]string    // the entry of each of its maps, by the map
+	abouts   map[string][]string  // whom facts are about, by what they say
+	trips    map[[2]string]string // what the map says of a journey
 }
 
 // Book is one of the project's books.
@@ -223,11 +225,36 @@ func (s *Story) switchOff(args features.ServiceArgs) error {
 	for _, e := range s.Bible.View().Entries {
 		if !slices.ContainsFunc(active, func(a chronicle.Entry) bool { return strconv.FormatUint(a.ID, 10) == e.ID }) {
 			s.off[e.ID] = true
+			if chronicle.Kept(e.Type) {
+				s.offMaps = append(s.offMaps, mapOf(e.Fields))
+				continue // a map's title is no name to leave out
+			}
 			s.Off = append(s.Off, e.Names...)
 		}
 	}
 	s.Bible.Entries = active
 	return nil
+}
+
+// leaveKept takes out what the app writes in the bible itself (forge
+// 394g-1): a story reads its maps where they are, and nobody in a scene goes
+// by the name of a map's entry.
+func (s *Story) leaveKept() {
+	s.mapEntry = map[string]string{}
+	for _, e := range s.Bible.Entries {
+		if m := mapOf([]byte(e.Fields)); chronicle.Kept(e.Type) && m != "" {
+			s.mapEntry[m] = strconv.FormatUint(e.ID, 10)
+		}
+	}
+	s.Bible.Entries = slices.DeleteFunc(slices.Clone(s.Bible.Entries), func(e chronicle.Entry) bool { return chronicle.Kept(e.Type) })
+	s.Bible.Types = slices.DeleteFunc(slices.Clone(s.Bible.Types), func(t chronicle.EntryType) bool { return chronicle.Kept(t.ID) })
+}
+
+// mapOf is the map that the fields of its entry name.
+func mapOf(fields []byte) string {
+	var f struct{ Map string }
+	_ = json.Unmarshal(fields, &f)
+	return f.Map
 }
 
 // speaksOfOff says whether a fact kept of a scene is about an entry that is
@@ -263,6 +290,7 @@ func load(args features.ServiceArgs, d Deps, project string, ai bool) (*Story, e
 			return nil, err
 		}
 	}
+	s.leaveKept()
 	s.View = s.Bible.View()
 	slices.SortStableFunc(s.View.Types, func(a, b chronicleservice.TypeView) int { return typeRank(a.ID) - typeRank(b.ID) })
 	for i, e := range s.View.Entries {

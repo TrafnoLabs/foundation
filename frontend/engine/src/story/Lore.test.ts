@@ -43,7 +43,7 @@ test('what was learned is saved once, and stays after a pause', () => {
   assert.ok(lore.learn(at('miller', { dark: true, greater: 1 })))
   assert.ok(!lore.learn(at('miller')))
   assert.ok(lore.waiting)
-  assert.deepEqual(lore.toSave(), { lore: ['full-moon', 'tamsin'], areas: ['mill'] })
+  assert.deepEqual(lore.toSave(), { lore: ['full-moon', 'tamsin'], areas: ['mill'], way: ['mill'] })
   assert.equal(lore.toSave(), undefined)
   assert.ok(!lore.waiting)
   const later = new Lore(sample, { lore: { 'full-moon': true, tamsin: true, gone: true }, areas: { mill: true } })

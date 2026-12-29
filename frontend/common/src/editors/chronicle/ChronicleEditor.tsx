@@ -24,7 +24,7 @@ import ShareChronicleDialog from '../../chronicle/ShareChronicleDialog.tsx'
 import { userIdOf } from '../../session/permissions.ts'
 import { useSession } from '../../session/session.ts'
 import { log } from '../../logging/index.ts'
-import { Chronicle, type Entry, type EntryInput, type EntryType, type Link, type LinkedRound } from '../../services/Chronicle.ts'
+import { Chronicle, entryTypeKept, type Entry, type EntryInput, type EntryType, type Link, type LinkedRound } from '../../services/Chronicle.ts'
 import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts'
 import type { EditorProps } from '../../workbench/points.ts'
 import { ChronicleObject } from './ChronicleObject.ts'
@@ -174,7 +174,7 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
   const [sharing, setSharing] = useState(false)
   const session = useSession()
   // An entry shared with you is read-only: only its owner changes it
-  const mine = !entry || (entry.ownerId === userIdOf(session) && entry.tenantId === (session.account?.tenantId ?? '1'))
+  const mine = !entry || (!entryTypeKept(entry.type) && entry.ownerId === userIdOf(session) && entry.tenantId === (session.account?.tenantId ?? '1'))
 
   useEffect(() => {
     if (!object.entryId) return
@@ -288,7 +288,7 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
           {entry?.status === 'proposed' && <Chip size="small" color="info" label="Proposed by the memory update" />}
           {entry?.review && <Chip size="small" color="warning" label="Flagged for review" />}
           {entry && !mine && (
-            <Chip size="small" color="secondary" label={entry.shared === 'global' ? 'Shared with every tenant · read-only' : 'Shared with you · read-only'} />
+            <Chip size="small" color="secondary" label={entryTypeKept(entry.type) ? 'Story Desk writes it from the map · read-only' : entry.shared === 'global' ? 'Shared with every tenant · read-only' : 'Shared with you · read-only'} />
           )}
           {entry && mine && entry.shared === 'tenant' && <Chip size="small" variant="outlined" label="Shared with your tenant" />}
           {entry && !entry.indexed && entry.status === 'active' && (
@@ -331,7 +331,7 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
               <TextField size="small" label="Title" required value={form.title} onChange={(e) => set({ title: e.target.value })} sx={{ flex: 2, minWidth: 220 }} />
               <TextField size="small" select label="Type" value={form.type} onChange={(e) => set({ type: e.target.value })} sx={{ flex: 1, minWidth: 160 }}>
-                {types.map((t) => (
+                {types.filter((t) => !entryTypeKept(t.id) || t.id === form.type).map((t) => (
                   <MenuItem key={t.id} value={t.id}>
                     {t.icon} {t.title}
                   </MenuItem>

@@ -51,6 +51,17 @@ export function after(c: Clock, passes: { days: number; hour: number }): Clock {
   return { day: c.day + passes.days, hour: passes.hour }
 }
 
+// Of a day on the road, this many hours are walked
+export const ROAD_HOURS = 10
+
+// The clock at the end of a journey of so many days: what is left over the
+// whole ones is hours on the road
+export function arrived(c: Clock, days: number): Clock {
+  const whole = Math.floor(days)
+  const hour = c.hour + (days - whole) * ROAD_HOURS
+  return { day: c.day + whole + Math.floor(hour / 24), hour: hour % 24 }
+}
+
 // Night falls or is falling: a hearth will let you sleep
 export function canSleep(c: Clock, r: Rules): boolean {
   return c.hour >= r.clock.dusk - 1 || c.hour < r.clock.dawn
