@@ -67,7 +67,7 @@ func TestFileDocumentSharesTheFileRoom(t *testing.T) {
 		t.Errorf("an anonymous caller was let in")
 	}
 	if ro, failed := r.check(local); failed != nil || ro {
-		t.Errorf("a Volume writer: read-only %v, %+v", ro, failed)
+		t.Errorf("a Library writer: read-only %v, %+v", ro, failed)
 	}
 	// opened again as a page, the room does not add the page's access twice
 	_ = s.OpenDoc(collabservice.OpenDocArgs{ServiceArgs: guest, Kind: "page", Ref: json.RawMessage(`{}`)})

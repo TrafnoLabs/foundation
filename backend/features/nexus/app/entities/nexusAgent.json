@@ -10,7 +10,7 @@
     {"id": "instructions", "name": "Instructions", "type": "markdown", "description": "What it does, in plain language: the prompt's instructions"},
     {"id": "tools", "name": "Tools", "type": "list", "items": {"id": "item", "name": "Item", "type": "text"}, "description": "The tools it is offered, by name (calendar.proposeMeeting); it can call no other. Its reply is posted for it, so it needs no posting tool"},
     {"id": "level", "name": "Level", "type": "enum", "options": [{"id": "fast", "name": "Fast"}, {"id": "standard", "name": "Standard"}, {"id": "deep", "name": "Deep"}], "default": "standard", "description": "The chat level it runs at (ai.chat.levels)"},
-    {"id": "volumes", "name": "Knowledge", "type": "json", "description": "Volumes it may search with kb.search, as {id, name} items; none named searches none"},
+    {"id": "volumes", "name": "Knowledge", "type": "json", "description": "Libraries it may search with kb.search, as {id, name} items; none named searches none"},
     {"id": "graph", "name": "Blueprint", "type": "text", "description": "The id of an agent graph it runs in place of nexus-agentReply, with the same inputs and outputs; empty runs the standard one"},
     {"id": "enabled", "name": "Enabled", "type": "bool", "default": true, "description": "A disabled agent stays in its channels but answers no mention"},
     {"id": "personal", "name": "Personal", "type": "bool", "default": false, "description": "A person's own agent, made by them with person their user id: an outside chat bot mention they make plans and, once they confirm, runs as it, on their behalf, holding only the roles they grant it. When a person has several, the first made is used"},

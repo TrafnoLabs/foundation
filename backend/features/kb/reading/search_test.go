@@ -116,7 +116,7 @@ func TestFindAndCite(t *testing.T) {
 
 	mark(volumeservice.Marker{ID: 7, Closed: true})
 	if got := search("ninety days notice"); len(got) != 0 {
-		t.Errorf("a Volume closed to AI answers: %+v", got)
+		t.Errorf("a Library closed to AI answers: %+v", got)
 	}
 	mark(volumeservice.Marker{ID: 7})
 

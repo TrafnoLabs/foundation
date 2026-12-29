@@ -162,7 +162,7 @@ func Contribute(reg *extensions.Registry) {
 	node(40, cognition.NodeType{
 		Descriptor:  extensions.Descriptor{ID: GatherID},
 		Title:       "Gather context",
-		Description: "Runs the named context providers enabled for the conversation, concurrently: workbench (the editors open), rag (passages from Volumes and Chronicles); none named runs every provider that gathers",
+		Description: "Runs the named context providers enabled for the conversation, concurrently: workbench (the editors open), rag (passages from Libraries and Chronicles); none named runs every provider that gathers",
 		Example:     "Gather context from workbench and rag, into Add context",
 		Examples:    []json.RawMessage{json.RawMessage(`{"type":"chat.gather","config":{"providers":["workbench","rag"]}}`)},
 		Config:      json.RawMessage(`{"type":"object","properties":{"providers":{"type":"array","title":"Providers","items":{"type":"string"},"description":"chat.contextProvider ids; empty runs every provider that gathers"}}}`),

@@ -47,7 +47,7 @@ func TestWhatAnAIMayDo(t *testing.T) {
 	book := s.made("createBook", cognition.Values{"title": "The Salt Road"})
 	volume := str(s.record("docsPage", book)["volume"])
 	if volume == "" || volume == volumeID {
-		t.Fatalf("the book is in the Volume %q", volume)
+		t.Fatalf("the book is in the Library %q", volume)
 	}
 	if v := s.ai(s.args(), book); v == nil || v.AI != story.AIAdvise || v.Project != book || v.Series || !v.Write || v.Beside != "" {
 		t.Fatalf("a new book: %+v", v)
@@ -103,8 +103,8 @@ func TestWhatAnAIMayDo(t *testing.T) {
 	if why := s.setAI(s.args(), beside, "off"); !strings.Contains(why, "“Shared”") {
 		t.Errorf("turned off beside another: %q", why)
 	}
-	if out := s.call("fn-manuscript-createBook", cognition.Values{"title": "No", "volume": volumeID, "ai": "off"}); !strings.Contains(str(out["error"]), "Volume of its own") {
-		t.Errorf("off in a shared Volume: %v", out)
+	if out := s.call("fn-manuscript-createBook", cognition.Values{"title": "No", "volume": volumeID, "ai": "off"}); !strings.Contains(str(out["error"]), "Library of its own") {
+		t.Errorf("off in a shared Library: %v", out)
 	}
 	// Only a person says it, and only one who may write there
 	if why := s.setAI(features.ServiceArgs{Ctx: t.Context(), Principal: features.AppPrincipal(features.LocalTenantID, "manuscript")}, hidden, "draft"); !strings.Contains(why, "only a person") {
@@ -194,10 +194,10 @@ func TestImportClosedToAI(t *testing.T) {
 	// A page of a book that is off is not copied where an AI may read it
 	id = s.made("startImport", cognition.Values{"pages": []any{book}, "volume": volumeID})
 	if r = s.settled(id, "ready", "failed"); r.State != "failed" || !strings.Contains(r.Error, "AI is off") {
-		t.Errorf("into an open Volume: %+v", r)
+		t.Errorf("into an open Library: %+v", r)
 	}
 	id = s.made("startImport", cognition.Values{"pages": []any{book}})
 	if r = s.settled(id, "ready", "failed"); r.State != "ready" || str(s.record("msImport", id)["ai"]) != "off" {
-		t.Errorf("into a Volume of its own: %+v %v", r, s.record("msImport", id))
+		t.Errorf("into a Library of its own: %+v %v", r, s.record("msImport", id))
 	}
 }

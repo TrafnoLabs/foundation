@@ -227,7 +227,7 @@ The global documentation holds a guide for every application there is, and a ten
 - **`volumeservice.Guides`** decides for a principal (made by `wiring.DocumentationGuides` over the installs): their tenant's installs; in the global tenant, where nobody is a member, those of any tenant they are a member of; and every guide for whoever has no tenant there, a guest or an agent of a global space.
 - **It is what is offered, never access.** A link, a citation, an app's *Documentation* and `kb.read` open any guide, so nothing that worked stops working. Never use it to keep something from a reader.
 - **Searches** leave them out in the store itself (`indexservice.Filter.ExceptPaths`: files, and folders ending in `/`), so the passages that are left still fill the answer: the `library` source for chat, agents and `kb.search`, and `nexus.space.search`.
-- **Every guide** is the setting `documentation.everyApp` (*Settings › Knowledge › Documentation*; app, tenant or user), which the switch *Show all guides* in the Volumes editor and on the index page sets for the person. The live query `kb.documentation` gives the guides left out (`{left}`), whatever the setting, and follows installs within 15 seconds.
+- **Every guide** is the setting `documentation.everyApp` (*Settings › Files and Notes › Documentation*; app, tenant or user), which the switch *Show all guides* in the Volumes editor and on the index page sets for the person. The live query `kb.documentation` gives the guides left out (`{left}`), whatever the setting, and follows installs within 15 seconds.
 - **The index page** loses the list items that lead to those guides, only as it is drawn: Live Preview hides the lines (`editors/markdown/guides.ts`, `live/hiddenLines.ts`; *Source* shows the whole file), and `nexus.space.file` leaves them out (`volumeservice.WithoutGuides`, the same rule).
 - **A space's library** (Nexus) takes `all` on `nexus.space.library`, `nexus.space.file` and `nexus.space.search`, and `left` in the listing is how many guides are left out, for a page to offer them.
 
@@ -382,7 +382,7 @@ What was done through a program is said beside the person's name in Activity and
 
 ## Changed in forge 099-120: My day
 
-**My day** (AgentOS) is one screen of today and tomorrow for everybody: events, tasks due, what other applications add and unread notifications. Somebody in several tenants sees all of them together, each thing with its tenant's color and name, and a press opens it in its tenant, asking first about unsaved work.
+**My day** (at the top of the main menu) is one screen of today and tomorrow for everybody: events, tasks due, what other applications add and unread notifications. Somebody in several tenants sees all of them together, each thing with its tenant's color and name, and a press opens it in its tenant, asking first about unsaved work.
 
 - **`myday.mine {today, zone?}`** (`features/myday`) asks each tenant its own queries, as the person there, and joins the answers for the person's own live connection alone (`live.Query.Direct`, *Live.md*). Nothing of one tenant is kept in another: not in a session, the activity history, a log or a chat. Never give a page, a graph or a tool this query.
 - **Which tenants**: `identity.DayTenants`, those the person is a member of; never one where they are a guest or were let in to help. One that asks for two-factor sign-in they have not set up is named, and nothing of it is read. While nobody has an account it is the default tenant.

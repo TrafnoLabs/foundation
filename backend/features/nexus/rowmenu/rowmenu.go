@@ -38,7 +38,7 @@ var channel = [][]Item{
 }
 
 var space = [][]Item{
-	{{ID: Library, Label: "Library", Icon: "local_library"}, {ID: Notifications, Label: "Notifications…", Icon: "notifications"}},
+	{{ID: Library, Label: "Libraries", Icon: "local_library"}, {ID: Notifications, Label: "Notifications…", Icon: "notifications"}},
 	{{ID: "newChannel", Label: "New channel…", Icon: "add"}, {ID: Manage, Label: "Manage", Icon: "settings"}},
 	{{ID: "leave", Label: "Leave…", Icon: "logout"}},
 }

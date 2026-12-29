@@ -1,20 +1,20 @@
 {
   "id": "qry-docs-templates",
   "name": "templates",
-  "description": "The templates a page can start from: the built-in ones (SOP, Meeting notes, Project brief, Policy) first, then the Volume's pages marked template that the caller may read, by title.",
+  "description": "The templates a page can start from: the built-in ones (SOP, Meeting notes, Project brief, Policy) first, then the Library's pages marked template that the caller may read, by title.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "query": "templates",
     "title": "Page templates",
-    "description": "The built-in templates [{id: builtin:\u003cname\u003e, title, icon, description, builtin: true}] then a Volume's template pages [{_id, title, icon}] the caller may read; createPage takes either id as template. params {volume}",
+    "description": "The built-in templates [{id: builtin:\u003cname\u003e, title, icon, description, builtin: true}] then a Library's template pages [{_id, title, icon}] the caller may read; createPage takes either id as template. params {volume}",
     "params": {
       "type": "object",
       "properties": {
         "volume": {
           "type": "string",
-          "description": "The Volume whose template pages to add"
+          "description": "The Library whose template pages to add"
         }
       },
       "required": [

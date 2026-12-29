@@ -60,9 +60,9 @@
     },
     {
       "id": "volume",
-      "name": "Volume",
+      "name": "Library",
       "type": "text",
-      "description": "The Volume the books go in; empty until they have one of their own, made with their first page"
+      "description": "The Library the books go in; empty until they have one of their own, made with their first page"
     },
     {
       "id": "ai",

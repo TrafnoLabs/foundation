@@ -14,9 +14,9 @@
     },
     {
       "id": "volume",
-      "name": "Volume",
+      "name": "Library",
       "type": "text",
-      "description": "The page's Volume's id"
+      "description": "The page's Library's id"
     },
     {
       "id": "scope",

@@ -13,7 +13,7 @@ function ConnectedPrograms() {
   const { account } = useSession()
   const [state, setState] = useState<ListProgramsResponse>()
   const [error, setError] = useState<string>()
-  const { run, dialog } = useConfirmIdentity('let it search your Volumes and Chronicles')
+  const { run, dialog } = useConfirmIdentity('let it search your Libraries and Chronicles')
 
   useEffect(() => {
     let gone = false
@@ -89,7 +89,7 @@ function ConnectedPrograms() {
                   onChange={(_, on) => void change(() => Programs.update({ id: p.id, knowledge: on }))}
                 />
               }
-              label={<Typography variant="body2">Search my Volumes and Chronicles</Typography>}
+              label={<Typography variant="body2">Search my Libraries and Chronicles</Typography>}
             />
             {p.knowledge && !p.knowledgeOff && (
               <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />

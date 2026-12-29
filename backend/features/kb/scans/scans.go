@@ -97,7 +97,7 @@ func (s Scanner) Quote(args features.ServiceArgs, class dataclass.Class, picture
 	}
 	model, _, refused := policy.Decide(models, model, dataclass.Of(class))
 	if refused != nil {
-		return volumeservice.ScanQuote{Code: "model_not_allowed", Refused: "Your organization's AI rules do not let " + cmp.Or(model.Title, model.ID) + " read what this Volume holds."}, nil
+		return volumeservice.ScanQuote{Code: "model_not_allowed", Refused: "Your organization's AI rules do not let " + cmp.Or(model.Title, model.ID) + " read what this Library holds."}, nil
 	}
 	q := volumeservice.ScanQuote{Model: cmp.Or(model.Title, model.ID)}
 	if model.NoImages {

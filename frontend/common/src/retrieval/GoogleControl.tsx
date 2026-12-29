@@ -11,7 +11,7 @@ function GoogleControl({ value, onChange }: ContextControlProps) {
         label="Answer from Google"
       />
       <Typography variant="caption" color="text.secondary">
-        A Gemini 3 model searches Google and answers from what it finds and this chat alone, without your Volumes, Chronicles or tools. Google’s
+        A Gemini 3 model searches Google and answers from what it finds and this chat alone, without your Libraries, Chronicles or tools. Google’s
         terms let the answer be shown to you and kept in this chat, so nothing else uses it.
       </Typography>
     </Stack>

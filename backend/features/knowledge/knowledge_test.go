@@ -214,7 +214,7 @@ func TestSearchAsChat(t *testing.T) {
 	if titles(got) != strings.Join(chat, " | ") || len(chat) != 3 {
 		t.Errorf("found %s, and chat %s", titles(got), strings.Join(chat, " | "))
 	}
-	if got.How != "Searched Volumes, Chronicles and Axiom's guides by words alone, up to 8 passages." {
+	if got.How != "Searched Libraries, Chronicles and Axiom's guides by words alone, up to 8 passages." {
 		t.Errorf("how: %s", got.How)
 	}
 	if !strings.Contains(strings.Join(got.Notes, " "), "Only the words could be searched for") {
@@ -258,23 +258,23 @@ func TestSettings(t *testing.T) {
 	}
 	check(SearchArgs{}, 2, -1, 6, "chronicle library")
 	if !slices.Equal(d.asked.got.VolumeIDs, []uint64{guides}) {
-		t.Errorf("Volumes kept out of chat are searched: %v", d.asked.got.VolumeIDs)
+		t.Errorf("Libraries kept out of chat are searched: %v", d.asked.got.VolumeIDs)
 	}
 	check(SearchArgs{Preset: "look things up exactly"}, -4, 3, 5, "chronicle library")
 	check(SearchArgs{Preset: "code", Words: n(5), Count: 3}, 5, 3, 3, "chronicle library")
 	check(SearchArgs{In: []string{"volumes"}, Memory: n(-5)}, 2, -5, 6, "library")
 	if d.asked.got.VolumeIDs != nil || !slices.Contains(d.asked.got.ExceptVolumeIDs, guides) {
-		t.Errorf("only Volumes: %+v", d.asked.got)
+		t.Errorf("only Libraries: %+v", d.asked.got)
 	}
 	check(SearchArgs{In: []string{"records"}}, 2, -1, 6, "records")
 	for says, a := range map[string]SearchArgs{
-		`code (Look things up exactly)`:                  {Preset: "deep"},
-		`volumes, chronicles, guides, records`:           {In: []string{"mail"}},
-		`there are notes, plans, Axiom Documentation`:    {Volume: "legal"},
-		"words_or_meaning is from -5 to 5":               {Words: n(6)},
-		"count is from 1 to 20":                          {Count: 40},
-		"a volume is looked in with in: volumes":         {Volume: "notes", In: []string{"records"}},
-		"a book is looked for in volumes and chronicles": {Book: "Tides", In: []string{"guides"}},
+		`code (Look things up exactly)`:                    {Preset: "deep"},
+		`volumes, chronicles, guides, records`:             {In: []string{"mail"}},
+		`there are notes, plans, Axiom Documentation`:      {Volume: "legal"},
+		"words_or_meaning is from -5 to 5":                 {Words: n(6)},
+		"count is from 1 to 20":                            {Count: 40},
+		"a Library is looked in with in: volumes":          {Volume: "notes", In: []string{"records"}},
+		"a book is looked for in Libraries and Chronicles": {Book: "Tides", In: []string{"guides"}},
 	} {
 		a.Query = "pricing"
 		if _, failed := ask[Found](d, SearchID, a); !strings.Contains(failed, says) {
@@ -330,19 +330,19 @@ func TestLeftOut(t *testing.T) {
 	d := newDesk(t)
 	d.unchecked = []uint64{plans}
 	if got := d.search(SearchArgs{Query: "pricing"}); strings.Contains(titles(got), "launch") {
-		t.Errorf("an unchecked Volume: %s", titles(got))
+		t.Errorf("an unchecked Library: %s", titles(got))
 	}
-	if got := d.search(SearchArgs{Query: "pricing", Volume: "Plans"}); len(got.Passages) != 1 || !strings.Contains(got.How, "the Volume plans") {
-		t.Errorf("an unchecked Volume named: %s: %s", got.How, titles(got))
+	if got := d.search(SearchArgs{Query: "pricing", Volume: "Plans"}); len(got.Passages) != 1 || !strings.Contains(got.How, "the Library plans") {
+		t.Errorf("an unchecked Library named: %s: %s", got.How, titles(got))
 	}
 	d.unchecked = nil
 
 	d.mark("plans", volumeservice.Marker{ID: plans, Closed: true})
 	if got := d.search(SearchArgs{Query: "pricing"}); strings.Contains(titles(got), "launch") {
-		t.Errorf("a closed Volume: %s", titles(got))
+		t.Errorf("a closed Library: %s", titles(got))
 	}
 	if _, failed := ask[Found](d, SearchID, SearchArgs{Query: "pricing", Volume: "plans"}); failed == "" || strings.Contains(failed, "notes, plans") {
-		t.Errorf("a closed Volume named: %q", failed)
+		t.Errorf("a closed Library named: %q", failed)
 	}
 	if _, failed := ask[Text](d, ReadID, ReadArgs{What: "plans/launch.md"}); !strings.Contains(failed, "closed to AI") {
 		t.Errorf("a closed file: %q", failed)

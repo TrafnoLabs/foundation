@@ -92,7 +92,7 @@ func TestSharedFiles(t *testing.T) {
 	// Submitters hold no grants
 	ctx := features.ServiceArgs{Ctx: context.Background(), Principal: features.SubmitterPrincipal(5, "f")}.CallContext()
 	if authz.Check(ctx, features.SubmitterPrincipal(5, "f"), "volume.read", "tenant:5/volume:5").Allowed {
-		t.Fatal("this caller must not read Volumes")
+		t.Fatal("this caller must not read Libraries")
 	}
 	got, err := retrieval.Sources.All(reg)[0].KeywordSearch(ctx, "x", 5, retrieval.Filter{ExceptVolumeIDs: []uint64{6}})
 	if err != nil {

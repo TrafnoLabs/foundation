@@ -32,7 +32,7 @@ func TestWhatIsLeftOut(t *testing.T) {
 		{what: "the book named", rule: Rule{Only: "book"}, note: true, memoir: true, plan: true},
 		{what: "the series named", rule: Rule{Only: "series"}, note: true, memoir: true},
 		{what: "inside it", rule: Rule{Also: []string{"project:series"}}},
-		{what: "its Volume named", volumes: []uint64{7}},
+		{what: "its Library named", volumes: []uint64{7}},
 		{what: "switched off", rule: Rule{Never: []string{"project:series"}, Also: []string{"project:series"}}, scene: true, plan: true},
 		{what: "switched off and named", rule: Rule{Never: []string{"project:series"}, Only: "book"}, scene: true, note: true, memoir: true, plan: true},
 	} {
