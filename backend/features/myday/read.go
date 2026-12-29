@@ -53,7 +53,8 @@ func (p part) state(late bool) string {
 // calendarsOf are the calendars that are part of this person's day, by id
 // with their names: their own, those shared with them and the team's. A
 // tenant's Owner may read everybody's, which are not theirs. Rooms are left
-// out, and the planner's blocks, whose tasks are listed themselves.
+// out, the planner's blocks, whose tasks are listed themselves, and the times
+// a tenant is shown they are busy (forge 79c-2), which are of what is listed.
 func (h *day) calendarsOf(v any) map[string]string {
 	var r struct {
 		Records []struct {
@@ -75,7 +76,7 @@ func (h *day) calendarsOf(v any) map[string]string {
 		for _, s := range c.Shared {
 			shared = shared || text(s.User) == me
 		}
-		if owner := text(c.Owner); c.ID != "" && !c.Room && c.Kind != "planner" && (owner == "" || owner == me || shared) {
+		if owner := text(c.Owner); c.ID != "" && !c.Room && c.Kind != "planner" && c.Kind != "busy" && (owner == "" || owner == me || shared) {
 			out[c.ID] = c.Name
 		}
 	}

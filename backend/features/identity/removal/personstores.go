@@ -51,6 +51,7 @@ var (
 		{Table: "app_personal_bills", Where: "user_id = @id"},
 		{Table: "role_grants", Where: "user_id = @id"},
 		{Table: "exports", Where: "user_id = @id"},
+		{Table: "busy_shares", Where: "user_id = @id"},
 		{Table: "invitations", Where: "user_id = @id OR (@email <> '' AND LOWER(email) = @email)"},
 		// One a workspace came of holds their yes to being charged, which stays
 		// as long as signup.Purge keeps it

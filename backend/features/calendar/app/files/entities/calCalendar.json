@@ -43,7 +43,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "planner for a person's Planner calendar (forge 46c), which the planner writes its blocks to and does not count as busy; calendar for every other",
+      "description": "planner for a person's Planner calendar (forge 46c), which the planner writes its blocks to and does not count as busy; busy for the times somebody chose to show here from elsewhere (forge 79c-2), which the server keeps and everybody who uses Calendar may read; calendar for every other",
       "options": [
         {
           "id": "calendar",
@@ -52,6 +52,10 @@
         {
           "id": "planner",
           "name": "Planner"
+        },
+        {
+          "id": "busy",
+          "name": "Busy times"
         }
       ],
       "default": "calendar"
@@ -141,8 +145,9 @@
     }
   ],
   "access": {
-    "read": "principal.kind == 'app' || principal.owner || record.owner == principal.user || principal.hasRole('calWriter', record._id) || principal.hasRole('calReader', record._id) || principal.hasRole('calFreeBusy', record._id)",
-    "update": "principal.kind == 'app' || record.owner == principal.user || principal.hasRole('calWriter', record._id)",
-    "delete": "principal.kind == 'app' || (string(record.kind ?? 'calendar') != 'planner' && (string(record.owner ?? '') == '' ? string(record._createdBy ?? '') == principal.user || principal.owner : record.owner == principal.user))"
+    "read": "principal.kind == 'app' || principal.owner || string(record.kind ?? '') == 'busy' || record.owner == principal.user || principal.hasRole('calWriter', record._id) || principal.hasRole('calReader', record._id) || principal.hasRole('calFreeBusy', record._id)",
+    "create": "principal.kind == 'app' || string(record.kind ?? '') != 'busy'",
+    "update": "principal.kind == 'app' || (string(record.kind ?? '') != 'busy' && (record.owner == principal.user || principal.hasRole('calWriter', record._id)))",
+    "delete": "principal.kind == 'app' || (!(string(record.kind ?? 'calendar') in ['planner', 'busy']) && (string(record.owner ?? '') == '' ? string(record._createdBy ?? '') == principal.user || principal.owner : record.owner == principal.user))"
   }
 }
