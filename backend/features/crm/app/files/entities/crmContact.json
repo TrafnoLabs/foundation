@@ -56,6 +56,12 @@
       "description": "Free-form tags"
     },
     {
+      "id": "notes",
+      "name": "Notes",
+      "type": "longText",
+      "description": "What to remember about them, in plain text, such as the remarks of an imported list; what happened with them is their activities"
+    },
+    {
       "id": "source",
       "name": "Source",
       "type": "text",

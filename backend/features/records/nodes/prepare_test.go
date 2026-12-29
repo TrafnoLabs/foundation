@@ -31,7 +31,7 @@ func TestPrepareRows(t *testing.T) {
 
 	rows := []any{
 		map[string]any{"name": "Ada L", "email": "ada@example.com", "company": "acme"},     // updates Ada; title ignoring case
-		map[string]any{"email": "bob@example.com", "company": "Globex"},                    // created without a name: required
+		map[string]any{"email": "bob@example.com", "company": "Globex & Sons"},             // created without a name: required
 		map[string]any{"name": "Cy", "email": "cy@example.com", "age": "twelve"},           // a bad number
 		map[string]any{"email": "ada@example.com", "age": 40},                              // matched, so no name needed
 		map[string]any{"name": "Di", "email": "di@example.com", "company": "acme", "x": 1}, // an unknown field
@@ -75,6 +75,11 @@ func TestPrepareRows(t *testing.T) {
 	if len(got.OK) != 2 || got.OKIndex[0] != 0 || got.OKIndex[1] != 3 || got.OK[0]["company"] != "acme" {
 		t.Errorf("ok rows: %s", out)
 	}
+	for _, p := range got.Problems {
+		if p.Field == "company" {
+			t.Errorf("a title no record has is a problem of its row: %s", out)
+		}
+	}
 	if got.Matched != 2 {
 		t.Errorf("matched %d, want 2: %s", got.Matched, out)
 	}
@@ -87,7 +92,7 @@ func TestPrepareRows(t *testing.T) {
 	if len(want) > 0 || len(got.Failed) != 3 {
 		t.Errorf("problems missing %v: %s", want, out)
 	}
-	if len(got.Missing) != 1 || got.Missing[0].Field != "company" || got.Missing[0].TitleField != "name" || len(got.Missing[0].Titles) != 1 || got.Missing[0].Titles[0] != "Globex" {
+	if len(got.Missing) != 1 || got.Missing[0].Field != "company" || got.Missing[0].TitleField != "name" || len(got.Missing[0].Titles) != 1 || got.Missing[0].Titles[0] != "Globex & Sons" {
 		t.Errorf("missing: %s", out)
 	}
 }
