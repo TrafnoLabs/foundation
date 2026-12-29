@@ -3162,3 +3162,6 @@ Built 2026-12-29 (`CRM.md`, `Records.md`): `crm.pipeline.update|delete` and `crm
 
 ### forge 099-126: a filter asks not, and what other records say
 Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a records filter's `not`, and `among`, an `in` condition's values from other records (`Records.md` › *Changed in forge 099-126*). **Later parts**: build who is in a group, a segment or a project into a filter with `among`, never by reading the ids first and sending them.
+
+### Forge 099-130
+Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `from` and `list`, `crm.todo.add` plans several things at once, and `record.form` takes `fieldActions`. **Later slices**: a feature that plans CRM work from a text sets `about`, and `from` when the text is an activity.
