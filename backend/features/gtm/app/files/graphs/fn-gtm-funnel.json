@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-funnel",
   "name": "Marketing funnel",
-  "description": "The funnel from visit to customer as the caller (forge 62j-3), for the contacts first reached between from and to (dates, yyyy-mm-dd; the last 90 days when left out): visitors the tracking snippet saw, contacts, leads, qualified, opportunities (or a deal with the contact), trials (who began a free trial of a subscription, whatever became of it, forge 88k-8) and customers (or a won deal, or a new subscription at the contact's company), in total and by the contacts' first source, first campaign or that campaign's channel, with each step's conversion. A contact counts at every step up to its stage, but as a trial only when there was one. Answers {funnel: {from, to, by, steps, total, groups}}.",
+  "description": "The funnel from visit to customer as the caller, for the contacts first reached between from and to (dates, yyyy-mm-dd; the last 90 days when left out): visitors the tracking snippet saw, contacts, leads, qualified, opportunities (or a deal with the contact), trials (who began a free trial of a subscription, whatever became of it) and customers (or a won deal, or a new subscription at the contact's company), in total and by the contacts' first source, first campaign or that campaign's channel, with each step's conversion. A contact counts at every step up to its stage, but as a trial only when there was one. Answers {funnel: {from, to, by, steps, total, groups}}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

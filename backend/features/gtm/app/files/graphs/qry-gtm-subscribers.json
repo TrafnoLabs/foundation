@@ -1,14 +1,14 @@
 {
   "id": "qry-gtm-subscribers",
   "name": "subscribers",
-  "description": "Everybody who signed up for the business's subscriptions and everybody who has one (forge 88k-7), live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators.",
+  "description": "Everybody who signed up for the business's subscriptions and everybody who has one, live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",
   "spec": {
     "query": "subscribers",
     "title": "Who signed up",
-    "description": "Everybody who signed up for the business's subscriptions and everybody who has one (forge 88k-7), live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators.",
+    "description": "Everybody who signed up for the business's subscriptions and everybody who has one, live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators.",
     "params": {
       "type": "object",
       "properties": {
@@ -344,7 +344,7 @@
           {
             "id": "result",
             "type": "json",
-            "description": "Everybody who signed up for the business's subscriptions and everybody who has one (forge 88k-7), live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators."
+            "description": "Everybody who signed up for the business's subscriptions and everybody who has one, live, with where each one stands, and the figures over them: {allowed, rows: [{id, customer, company, contact, email, bundle, bundleName, plan, source, campaign, campaignName, signedUpAt, trialStartedAt, trialEndsAt, state, trial, firstPaidAt, monthly, mrr, currency, paid, endedAt, why, leftOut, leftOutWhy}], figures, months, byBundle, bySource, byCampaign, bundles, sources}. A customer counts as paying from their first payment. allowed is false, and there is nothing, for anybody but the Owner and administrators."
           }
         ]
       }

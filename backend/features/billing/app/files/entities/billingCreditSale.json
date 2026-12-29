@@ -3,7 +3,7 @@
   "name": "Sale of AI credits",
   "owner": "app:billing",
   "titleField": "tenantName",
-  "description": "AI credits a tenant of this Axiom buys by card from the tenant that sells its applications (forge 250b-4). Made when somebody presses Buy, paid when Stripe says so, and followed by Axiom, which gives the tenant the credits, or takes back what is left of them when the money goes back. Written only by billing's own graphs.",
+  "description": "AI credits a tenant of this Axiom buys by card from the tenant that sells its applications. Made when somebody presses Buy, paid when Stripe says so, and followed by Axiom, which gives the tenant the credits, or takes back what is left of them when the money goes back. Written only by billing's own graphs.",
   "fields": [
     {
       "id": "tenant",

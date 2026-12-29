@@ -286,14 +286,14 @@
       "graph": "cmd-gtm-signup-record",
       "action": "entity:gtmSignup.create",
       "title": "Record a sign-up",
-      "description": "Keeps a sign-up of the website at the target id, or a step it passed: args {email, name?, item?, itemName?, plan?, source?, medium?, code?, campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, company?, contact?, reason?, reasonText?}; sent only by the app (forge 88k-7)"
+      "description": "Keeps a sign-up of the website at the target id, or a step it passed: args {email, name?, item?, itemName?, plan?, source?, medium?, code?, campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, company?, contact?, reason?, reasonText?}; sent only by the app"
     },
     {
       "type": "signup.leaveOut",
       "graph": "cmd-gtm-signup-leaveOut",
       "action": "entity:gtmSignup.update",
       "title": "Leave a customer out of the figures",
-      "description": "Leaves a row of the Subscribers page out of every figure, or puts it back, the target its id: args {out, why?}; for the Owner and administrators (forge 88k-7)"
+      "description": "Leaves a row of the Subscribers page out of every figure, or puts it back, the target its id: args {out, why?}; for the Owner and administrators"
     },
     {
       "type": "join.record",
@@ -568,7 +568,7 @@
       "id": "signupKeeper",
       "title": "Sign-up keeper",
       "byApp": true,
-      "description": "Held by the app itself (forge 88k-7, 88k-8) so it can keep the website's sign-ups and make the contact, company, touch and consent of each; grant it to no one",
+      "description": "Held by the app itself so it can keep the website's sign-ups and make the contact, company, touch and consent of each; grant it to no one",
       "actions": [
         "entity:gtmSignup.*",
         "entity:crmContact.read",
@@ -621,7 +621,7 @@
       "id": "trialKeeper",
       "title": "Trial keeper",
       "byApp": true,
-      "description": "Held by the app itself (forge 88k-8) so it can write on a contact's timeline that their free trial ended unpaid; grant it to no one",
+      "description": "Held by the app itself so it can write on a contact's timeline that their free trial ended unpaid; grant it to no one",
       "actions": [
         "entity:crmActivity.create"
       ]
@@ -1077,13 +1077,13 @@
       "id": "onSubscriptionInvoice",
       "graph": "gtm-onSubscriptionInvoice",
       "title": "A subscription was paid",
-      "description": "Counts a customer from their first payment: keeps the subscription's MRR again when billing records money on one of its invoices (forge 88k-7)"
+      "description": "Counts a customer from their first payment: keeps the subscription's MRR again when billing records money on one of its invoices"
     },
     {
       "id": "onTrialHour",
       "graph": "gtm-onTrialHour",
       "title": "Trials about to end",
-      "description": "Every hour, notes each trial that ends within three days and will go on, once, and brings subscriptions kept before forge 88k-7 up to date"
+      "description": "Every hour, notes each trial that ends within three days and will go on, once, and brings subscriptions kept before they were counted from their first payment up to date"
     },
     {
       "id": "onRevenueMovement",
@@ -1107,19 +1107,19 @@
       "id": "onJoin",
       "graph": "gtm-onJoin",
       "title": "Someone joined a space from a landing page",
-      "description": "When a join to a Nexus space from a landing page or with ticked consent topics is recorded, makes or matches the person's CRM contact, keeps a join touch and records their consents, once per join (forge 68u-1)"
+      "description": "When a join to a Nexus space from a landing page or with ticked consent topics is recorded, makes or matches the person's CRM contact, keeps a join touch and records their consents, once per join"
     },
     {
       "id": "onTrial",
       "graph": "gtm-onTrial",
       "title": "A trial started or ended unpaid",
-      "description": "Moves a company's contacts to the stage trial when a subscription's free trial starts, and back to qualified, with a note on their timeline, when it ends unpaid (forge 88k-8)"
+      "description": "Moves a company's contacts to the stage trial when a subscription's free trial starts, and back to qualified, with a note on their timeline, when it ends unpaid"
     },
     {
       "id": "onSignup",
       "graph": "gtm-onSignup",
       "title": "Someone signed up for a subscription",
-      "description": "Makes or matches the CRM contact and company of a website sign-up, keeps its campaign and a sign-up touch, and records consent for news only when they ticked it (forge 88k-8)"
+      "description": "Makes or matches the CRM contact and company of a website sign-up, keeps its campaign and a sign-up touch, and records consent for news only when they ticked it"
     }
   ],
   "requires": {

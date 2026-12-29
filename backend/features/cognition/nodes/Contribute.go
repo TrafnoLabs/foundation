@@ -346,9 +346,9 @@ func contributeFlow(reg *extensions.Registry) {
 				cognition.Pin{ID: ReachPin, Name: "Reach", Type: "json", Optional: true,
 					Description: "With As agent: what the agent's run is about, the subjects {entity, id} (one, or a list) its host's tools confine its writes to; Current user gives it as reach. An agent's own reach is kept, never widened"},
 				cognition.Pin{ID: MemoryOfPin, Name: "Memory of", Type: "string", Optional: true,
-					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search (forge 15a); empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"},
+					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search; empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"},
 				cognition.Pin{ID: WorkspacePin, Name: "Workspace", Type: "string", Optional: true,
-					Description: "The workspace the graph works in, as Current user gives it (forge 16e-4): its models are given only the Chronicles switched on there. For work that goes on after its person asked, whose workspace a record keeps. Empty keeps the run's own; a person may name only a workspace of theirs"})
+					Description: "The workspace the graph works in, as Current user gives it: its models are given only the Chronicles switched on there. For work that goes on after its person asked, whose workspace a record keeps. Empty keeps the run's own; a person may name only a workspace of theirs"})
 			out := append([]cognition.Pin{cognition.ExecPin(cognition.Then, "")}, c.Outputs...)
 			for i := 1; i < len(out); i++ {
 				out[i].Exec, out[i].Optional = false, false

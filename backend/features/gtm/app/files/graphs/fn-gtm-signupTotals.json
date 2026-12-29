@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-signupTotals",
   "name": "Sign-up totals",
-  "description": "What came of the sign-ups for the business's subscriptions with nobody in it (forge 88k-7), to be quoted outside: figures, what each one counts, months and groups; no name, address, company or id, and groups of fewer than 5 people under Other. As the caller, who is the Owner or an administrator.",
+  "description": "What came of the sign-ups for the business's subscriptions with nobody in it, to be quoted outside: figures, what each one counts, months and groups; no name, address, company or id, and groups of fewer than 5 people under Other. As the caller, who is the Owner or an administrator.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

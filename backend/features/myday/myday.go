@@ -133,7 +133,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: Query, Source: "myday"},
 		Title:       "My day in every tenant",
-		Description: "Today and tomorrow in every tenant the caller belongs to (forge 79c-1): {today, tomorrow, tenants: [{id, name, personal, current, asks, calendar, events: [{id, title, start, end, allDay, location, calendar, on, link}], tasks, due: [{id, title, due, priority, link}], notices, notifications: [{id, title, body, link, created}]}]}. calendar, tasks and notices say how that part stands: waiting, ready, none (no such application there) or silent (it does not answer). Only the person's own live connection may open it, never a page, graph or tool.",
+		Description: "Today and tomorrow in every tenant the caller belongs to: {today, tomorrow, tenants: [{id, name, personal, current, asks, calendar, events: [{id, title, start, end, allDay, location, calendar, on, link}], tasks, due: [{id, title, due, priority, link}], notices, notifications: [{id, title, body, link, created}]}]}. calendar, tasks and notices say how that part stands: waiting, ready, none (no such application there) or silent (it does not answer). Only the person's own live connection may open it, never a page, graph or tool.",
 		Params:      json.RawMessage(`{"type":"object","required":["today"],"properties":{"today":{"type":"string","description":"The person's date, 2026-12-29"},"zone":{"type":"string","description":"Their IANA time zone, UTC when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"today":"2026-12-29","zone":"America/Chicago"}`)},
 		Action:      "account.switchTenant",

@@ -43,7 +43,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "planner for a person's Planner calendar (forge 46c), which the planner writes its blocks to and does not count as busy; busy for the times somebody chose to show here from elsewhere (forge 79c-2), which the server keeps and everybody who uses Calendar may read; calendar for every other",
+      "description": "planner for a person's Planner calendar, which the planner writes its blocks to and does not count as busy; busy for the times somebody chose to show here from elsewhere, which the server keeps and everybody who uses Calendar may read; calendar for every other",
       "options": [
         {
           "id": "calendar",

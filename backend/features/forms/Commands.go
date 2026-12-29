@@ -95,7 +95,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 			`"form":{"type":"string","description":"The form's id"},` +
 			`"answers":{"type":"object","description":"Answers by form field id"},` +
 			`"query":{"type":"object","description":"The link's query string, which hidden fields read (such as utm_campaign)"},` +
-			`"source":{"type":"object","description":"Where the submission came from: {referrer, ipHash, visitor?, page?, utm?} (visitor: the Go to market tracking id, forge 62f-2; page: the page the form was embedded on, forge 62f-4; utm: the campaign its link names, {source, medium, campaign, term, content}, forge 88k-8)"}},"required":["form"]}`),
+			`"source":{"type":"object","description":"Where the submission came from: {referrer, ipHash, visitor?, page?, utm?} (visitor: the Go to market tracking id; page: the page the form was embedded on; utm: the campaign its link names, {source, medium, campaign, term, content})"}},"required":["form"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"form":"7349201","answers":{"email":"dana@example.com","name":"Dana"}}`)},
 		Events:   []string{data.EventCreated, data.EventUpdated},
 		Area:     live.AreaRecords, TargetType: EntitySubmission, Projection: data.Projector, Action: SubmitAction,

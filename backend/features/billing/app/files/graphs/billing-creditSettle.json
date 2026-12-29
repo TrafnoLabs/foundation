@@ -1,7 +1,7 @@
 {
   "id": "billing-creditSettle",
   "name": "See whether AI credits are paid",
-  "description": "Asks Stripe about a sale's payment page and does what it says (forge 250b-4): paid, with the sale and its journal entry kept at once; over, and closed; or nothing yet. It runs for each of Stripe's events and once a day later, one at a time for a sale, and changes nothing the second time.",
+  "description": "Asks Stripe about a sale's payment page and does what it says: paid, with the sale and its journal entry kept at once; over, and closed; or nothing yet. It runs for each of Stripe's events and once a day later, one at a time for a sale, and changes nothing the second time.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

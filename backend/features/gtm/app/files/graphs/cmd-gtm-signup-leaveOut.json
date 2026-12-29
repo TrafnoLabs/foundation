@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-signup-leaveOut",
   "name": "gtm.signup.leaveOut",
-  "description": "Leaves one row of the Subscribers page out of every figure, or puts it back (forge 88k-7): a gift, a test or the business's own subscription. The target is the row's id: a sign-up's, or sub-\u003csubscription\u003e for a subscription nobody signed up for on the page, whose mark it makes. Only the row's mark changes. For the Owner and administrators.",
+  "description": "Leaves one row of the Subscribers page out of every figure, or puts it back: a gift, a test or the business's own subscription. The target is the row's id: a sign-up's, or sub-\u003csubscription\u003e for a subscription nobody signed up for on the page, whose mark it makes. Only the row's mark changes. For the Owner and administrators.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

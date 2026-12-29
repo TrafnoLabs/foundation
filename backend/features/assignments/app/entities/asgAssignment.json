@@ -80,7 +80,7 @@
       "id": "workspace",
       "name": "Workspace",
       "type": "text",
-      "description": "The workspace it was asked for in, as Current user gives it: every turn of it, and of what it hands on, uses only the Chronicles switched on there, whoever steers it from elsewhere (forge 16e-4); empty when it was asked for in none"
+      "description": "The workspace it was asked for in, as Current user gives it: every turn of it, and of what it hands on, uses only the Chronicles switched on there, whoever steers it from elsewhere; empty when it was asked for in none"
     },
     {
       "id": "followers",

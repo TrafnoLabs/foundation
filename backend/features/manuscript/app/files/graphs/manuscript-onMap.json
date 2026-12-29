@@ -1,7 +1,7 @@
 {
   "id": "manuscript-onMap",
   "name": "A map changed",
-  "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when a map is made, named or put away.",
+  "description": "Keeps a story bible's entry of a map, in words, as the map is, as the app: when a map is made, named or put away.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:manuscript",

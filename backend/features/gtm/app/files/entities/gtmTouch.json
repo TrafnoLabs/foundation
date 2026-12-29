@@ -24,7 +24,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "view (a page view), form (a form sign-up), signup (a sign-up for a subscription, forge 88k-8) or join (joined a space by invite from a landing page, forge 68u-1)",
+      "description": "view (a page view), form (a form sign-up), signup (a sign-up for a subscription) or join (joined a space by invite from a landing page)",
       "options": [
         {
           "id": "view",

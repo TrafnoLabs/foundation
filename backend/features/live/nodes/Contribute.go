@@ -410,10 +410,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("reach", "Reach", "json", "An agent run's subjects, [{entity, id}], when its run is confined to them; else an empty list (not confined)"),
 			cognition.DataPin("memoryOf", "Memory of", "string", "The user id whose Chronicle memory an agent's run may search; empty when none, and for every other principal"),
 			cognition.DataPin("owner", "Owner", "bool", "Whether the user holds the tenant's Owner role (or is the Super Administrator), as row rules' principal.owner says"),
-			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)"),
-			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take"),
-			cognition.DataPin("secondStep", "Second step", "bool", "Whether the user signs in with a second step, as row rules' principal.secondStep() says (forge 83b-1), so that a page can say why something is not shown; true for every principal that is no person"),
-			cognition.DataPin("workspace", "Workspace", "string", "The workspace this was asked for in (forge 16e-4), for a record to keep when the work goes on later and to give to Call graph then; empty when it was asked for in none")}},
+			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (a guest's messages carry standing guest)"),
+			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves: for a step only a person's own press may take"),
+			cognition.DataPin("secondStep", "Second step", "bool", "Whether the user signs in with a second step, as row rules' principal.secondStep() says, so that a page can say why something is not shown; true for every principal that is no person"),
+			cognition.DataPin("workspace", "Workspace", "string", "The workspace this was asked for in, for a record to keep when the work goes on later and to give to Call graph then; empty when it was asked for in none")}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			p := x.Principal
 			user, agent := "", ""

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-sellCredits",
   "name": "Sell AI credits",
-  "description": "Begins a sale of AI credits to a tenant and makes the Stripe Checkout session it is paid on (forge 250b-4), on the business settings' connection, keyed by the sale so that asking again makes one. The session names the sale in its metadata and has no client reference, which is an invoice's. Answers {page} or {error}.",
+  "description": "Begins a sale of AI credits to a tenant and makes the Stripe Checkout session it is paid on, on the business settings' connection, keyed by the sale so that asking again makes one. The session names the sale in its metadata and has no client reference, which is an invoice's. Answers {page} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

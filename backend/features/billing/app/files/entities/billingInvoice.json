@@ -247,7 +247,7 @@
       "id": "subscription",
       "name": "Subscription",
       "type": "text",
-      "description": "The billing subscription whose paid period it is, when Stripe charged one (forge 88k-7)"
+      "description": "The billing subscription whose paid period it is, when Stripe charged one"
     }
   ],
   "indexes": [

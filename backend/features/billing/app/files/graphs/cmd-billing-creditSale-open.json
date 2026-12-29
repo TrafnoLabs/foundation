@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-creditSale-open",
   "name": "billing.creditSale.open",
-  "description": "Begins a sale of AI credits (forge 250b-4), and has Stripe asked about it in a day, so that one whose event never came is not lost.",
+  "description": "Begins a sale of AI credits, and has Stripe asked about it in a day, so that one whose event never came is not lost.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

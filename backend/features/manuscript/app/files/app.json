@@ -665,13 +665,13 @@
     {
       "id": "onMap",
       "title": "A map changed",
-      "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when a map is made, named or put away.",
+      "description": "Keeps a story bible's entry of a map, in words, as the map is, as the app: when a map is made, named or put away.",
       "graph": "manuscript-onMap"
     },
     {
       "id": "onMapChange",
       "title": "What is on a map changed",
-      "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when somebody changed what is on the map, or took a change back.",
+      "description": "Keeps a story bible's entry of a map, in words, as the map is, as the app: when somebody changed what is on the map, or took a change back.",
       "graph": "manuscript-onMapChange"
     }
   ],

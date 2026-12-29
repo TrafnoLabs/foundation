@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-creditSale-step",
   "name": "billing.creditSale.step",
-  "description": "Keeps what Stripe says of a sale of AI credits (forge 250b-4). A refund's share of the credits is worked out from all that was given back, so that parts add up to the whole. What is there already is refused, so that the journal entry sent with it is never posted twice.",
+  "description": "Keeps what Stripe says of a sale of AI credits. A refund's share of the credits is worked out from all that was given back, so that parts add up to the whole. What is there already is refused, so that the journal entry sent with it is never posted twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

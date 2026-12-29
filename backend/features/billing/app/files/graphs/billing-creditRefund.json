@@ -1,7 +1,7 @@
 {
   "id": "billing-creditRefund",
   "name": "Money for AI credits goes back",
-  "description": "Keeps a refund Stripe told of on its sale and posts it (forge 250b-4), or takes one back that failed after all. One at a time for a sale, and nothing twice.",
+  "description": "Keeps a refund Stripe told of on its sale and posts it, or takes one back that failed after all. One at a time for a sale, and nothing twice.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

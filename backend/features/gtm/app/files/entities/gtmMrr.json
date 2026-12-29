@@ -2,7 +2,7 @@
   "id": "gtmMrr",
   "name": "Subscription MRR",
   "owner": "app:gtm",
-  "description": "What one billing subscription brings in each month (forge 62i-1), its id the subscription's: its MRR now (counted while active or past due, and since forge 88k-7 only from its first payment on), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription and its invoices, in the order of Stripe's events.",
+  "description": "What one billing subscription brings in each month, its id the subscription's: its MRR now (counted while active or past due, and only from its first payment on), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription and its invoices, in the order of Stripe's events.",
   "titleField": "name",
   "fields": [
     {
@@ -128,7 +128,7 @@
     {
       "id": "interval",
       "name": "Paid every",
-      "description": "How often it is paid: day, week, month or year (forge 88k-7)",
+      "description": "How often it is paid: day, week, month or year",
       "type": "text"
     },
     {

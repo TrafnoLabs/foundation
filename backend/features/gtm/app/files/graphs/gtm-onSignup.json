@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSignup",
   "name": "Someone signed up for a subscription",
-  "description": "When a sign-up of the website is kept or learns something new of the person (forge 88k-8), enqueues its follow-up (gtm-signupFollow) as the app, one at a time per sign-up and once per change. What the follow-up itself keeps on the sign-up starts nothing.",
+  "description": "When a sign-up of the website is kept or learns something new of the person, enqueues its follow-up (gtm-signupFollow) as the app, one at a time per sign-up and once per change. What the follow-up itself keeps on the sign-up starts nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
