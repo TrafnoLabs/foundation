@@ -21,7 +21,7 @@ import (
 func ContributeLive(reg *extensions.Registry, service func() uiservice.Service) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "ui.editorKinds", Source: "ui"}, Title: "Apps and their editor kinds",
-		Description: "The apps of this tenant, Go and installed, and the kinds of top-level tab their pages open as: {apps: [{id, title, description, icon, reach}], kinds: [{id, app, kind, title, icon, page}]}. Replaced whole when an app is installed, upgraded or uninstalled. reach is what a user needs to use an app, any one of them.",
+		Description: "The apps of this tenant, Go and installed, and the kinds of top-level tab their pages open as: {apps: [{id, title, description, icon, reach, version, installedAt, updatedAt}], kinds: [{id, app, kind, title, icon, page}]}. Replaced whole when an app is installed, upgraded or uninstalled. reach is what a user needs to use an app, any one of them.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "ui.read",
 		Model:       live.ModelMay,

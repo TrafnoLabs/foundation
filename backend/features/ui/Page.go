@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -53,6 +54,10 @@ type App struct {
 	// Reach is what a user needs to use it, any one of them; none is
 	// everyone who may read the UI. The Apps section shows it by them.
 	Reach []Reach
+	// Version, InstalledAt and UpdatedAt are an installed app's here (forge
+	// 89k); a Go app has none.
+	Version                int
+	InstalledAt, UpdatedAt time.Time
 }
 
 // Reach is an action on a resource below the tenant ("app:tasks/entity:task"),

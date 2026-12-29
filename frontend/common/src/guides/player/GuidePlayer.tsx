@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { parseAnchor } from '../anchors.ts'
 import { layoutModel } from '../layouts.ts'
-import { findTab, findTabset, resolve, reveal, type Rect } from '../resolve.ts'
+import { findTab, findTabset, resolve, reveal, SHOW_ENTRY, type Rect } from '../resolve.ts'
 import { holds } from '../until.ts'
 import { guideClips, type StepClips } from './clips.ts'
 import { calloutText, elapsed, inlineMarks, narrationText, plainMarks, nudgeDue, showing, speeds, uiOnly, waitsOnNext, type GuideStep, type Showing } from './machine.ts'
@@ -115,7 +115,7 @@ function Playing({ run }: { run: Run }) {
   const [placed, setPlaced] = useState<Placed>({ cues: {} })
   const [now, setNow] = useState(() => Date.now())
   const [failed, setFailed] = useState<string>()
-  const stepStart = useRef({ index: -1, at: 0, revealed: false })
+  const stepStart = useRef({ index: -1, at: 0, revealed: false, asked: false })
   const audio = useRef<HTMLAudioElement | null>(null)
   // The step's narration clips (170k-5): their lengths time the step's
   // cues and nudges, and they play in order
@@ -133,7 +133,7 @@ function Playing({ run }: { run: Run }) {
       const s = r.state
       const st = r.guide.steps[s.index]
       if (!st || (s.phase !== 'play' && s.phase !== 'missing' && s.phase !== 'held')) return
-      if (stepStart.current.index !== s.index) stepStart.current = { index: s.index, at: t, revealed: false }
+      if (stepStart.current.index !== s.index) stepStart.current = { index: s.index, at: t, revealed: false, asked: false }
       const next: Placed = { cues: {} }
       if (st.anchor) {
         let a = resolve(st.anchor)
@@ -142,6 +142,10 @@ function Playing({ run }: { run: Run }) {
           a = reveal(st.anchor)
         }
         if (!a.found) {
+          if (!stepStart.current.asked) {
+            stepStart.current.asked = true
+            window.dispatchEvent(new CustomEvent(SHOW_ENTRY, { detail: { anchor: st.anchor } }))
+          }
           if (s.phase === 'play' && t - stepStart.current.at > MISSING_AFTER) dispatch({ type: 'missing', reason: a.reason ?? `${st.anchor} is not on the page` })
         } else {
           if (s.phase === 'missing') dispatch({ type: 'found', at: t })

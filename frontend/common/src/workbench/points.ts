@@ -64,10 +64,10 @@ export interface SideViewProps extends WorkbenchContext {
 }
 
 // A section of the main menu (forge 89a); the contribution's id is the name
-// commands and side views give as their section
+// commands and side views give as their section. Every section starts
+// closed, and all but Apps are under Advanced (forge 89k)
 export interface MenuSectionContribution extends Contribution {
   icon: ComponentType<{ fontSize?: 'small' | 'medium' }> // all that shows of it in the collapsed menu
-  closed?: boolean // starts closed, until the person opens it
 }
 
 export const menuSections = defineExtensionPoint<MenuSectionContribution>(

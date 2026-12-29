@@ -10,4 +10,4 @@ const source = 'workbench'
 extensions.contribute(menuSections, { id: 'Apps', source, order: 100, icon: AppsIcon })
 extensions.contribute(menuSections, { id: 'Knowledge', source, order: 200, icon: LibraryBooksIcon })
 extensions.contribute(menuSections, { id: 'AgentOS', source, order: 300, icon: SmartToyIcon })
-extensions.contribute(menuSections, { id: 'Administration', source, order: 900, icon: AdminPanelSettingsIcon, closed: true })
+extensions.contribute(menuSections, { id: 'Administration', source, order: 900, icon: AdminPanelSettingsIcon })
