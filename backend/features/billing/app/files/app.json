@@ -360,6 +360,14 @@
       "name": "statementCheck",
       "graph": "qry-billing-statementCheck",
       "description": "Whether the books agree with the bank at the end of a month: {account, name, owed, currency, month, from, to, months: [the months with lines, newest first], known (the bank's balance is known), said: file or typed or empty, opening, lines, closing, worked (closing is worked out, not said), ledger, difference, agrees, start (held before the first line and not in the books), startDate, startReady (no line of the first five days is still to match, which could change it), missing, open, ignored, later, earlier, extra, openLines: [{id, date, amount, description}], extraEntries: [{id, date, amount, memo, back: the later day it was taken back, or empty}]}. Amounts are above zero for money held or in; a card's are below zero for money owed. The difference is start + missing + open + ignored + later - earlier - extra. params {account?, month?: YYYY-MM, that of the newest line when left out}."
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-billing-myDay",
+      "description": "What the business's money needs today, for those who may change Billing: unpaid invoices past their due date, quotes about to expire without an answer, and how many receipts, expenses, other income and card payments are to be checked, a section of My day: params {today, tomorrow}",
+      "day": {
+        "title": "Billing"
+      }
     }
   ],
   "tools": [

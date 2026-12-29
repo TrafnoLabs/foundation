@@ -1,0 +1,322 @@
+{
+  "id": "qry-support-myDay",
+  "name": "myDay",
+  "description": "The tickets whose customer waits for an answer, the caller's own and, for those who answer tickets, those nobody has taken (of no team or of one of theirs), the urgent and the longest waiting first, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "query": "myDay",
+    "title": "Tickets to answer",
+    "description": "The tickets whose customer waits for an answer, the caller's own and, for those who answer tickets, those nobody has taken (of no team or of one of theirs), the urgent and the longest waiting first, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. params {today, zone?}: the caller's dates and time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "today"
+      ],
+      "properties": {
+        "today": {
+          "type": "string",
+          "description": "Today's date for the caller, 2026-12-29"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's IANA time zone, UTC when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "today",
+            "name": "today",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "supLead"
+      }
+    },
+    {
+      "id": "agent",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "supAgent"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "lead || agent"
+      }
+    },
+    {
+      "id": "teams",
+      "type": "records.query",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = {field: \"assignee\", op: \"eq\", value: me == \"\" ? \"0\" : me};\n{filter: {(\"and\"): [{field: \"status\", op: \"in\", value: [\"new\", \"open\"]}, {field: \"waitingSince\", op: \"ne\", value: nil}, answers || owner ? {(\"or\"): [mine, {field: \"assignee\", op: \"eq\", value: nil}]} : mine]}, sort: [{field: \"waitingSince\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "tickets",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let others = map(filter(teams ?? [], len(#.members ?? []) > 0 && !(me in map(#.members, string(#)))), string(#._id));\nlet end = date(today, \"2006-01-02\", (zone ?? \"\") == \"\" ? \"UTC\" : zone).AddDate(0, 0, 1);\nlet rank = {urgent: 0, high: 1, normal: 2, low: 3};\nlet waits = filter(tickets ?? [], string(#.assignee ?? \"\") != \"\" || !(string(#.team ?? \"\") in others));\n{items: map(sortBy(waits, rank[string(#.priority ?? \"normal\")] ?? 2), {\n  let days = int((end - date(string(#.waitingSince))).Hours() / 24);\n  let who = string(#.requesterName ?? \"\") != \"\" ? string(#.requesterName) : string(#.requesterEmail ?? \"\");\n  let subject = trim(string(#.subject ?? \"\"));\n  {id: #._id, title: subject != \"\" ? subject : who != \"\" ? \"Ticket from \" + who : \"Ticket\",\n   detail: join(filter([string(#.priority ?? \"\") == \"urgent\" ? \"Urgent\" : string(#.priority ?? \"\") == \"high\" ? \"High priority\" : \"\", who, days <= 0 ? \"waiting since today\" : days == 1 ? \"waiting since yesterday\" : \"waiting \" + string(days) + \" days\", string(#.assignee ?? \"\") == \"\" ? \"nobody has it yet\" : \"\"], # != \"\"), \" · \"),\n   link: \"workbench:supTicket/\" + #._id}})}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "agent",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "lead",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "lead"
+      }
+    },
+    {
+      "from": {
+        "node": "agent",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "q",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "answers"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "teams",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "teams"
+      }
+    },
+    {
+      "from": {
+        "node": "tickets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tickets"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "today"
+      },
+      "to": {
+        "node": "out",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -162,3 +162,7 @@ Built 2026-12-28. `testdata/year/` is one invented year: pay by the hour every t
 | common's `src/sheets/golden.test.ts` | the workbook, with a person's own formulas beside the tables (`book.json`, written with `GOLDEN=write`) |
 
 `TestGoldenYearInTheApp` also looks for the year's names and amounts as an administrator would: every query and entity as the tenant's Owner and as another member, and the traces, logs and streams other than the records' own. A new thing the app keeps or logs is held to it by itself; a new query is added to its list.
+
+## Changed in forge 099-125: *Bills due* in My day
+
+`budget.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): bills that fall today or tomorrow in the budgets the person reads; the graph is private. The bills come from *Bills due* (`budget.due`, `budget.Due`), which gives the lines of kind bill that fall between two days as the forecast places them, a month typed over included, one that was set to nothing left out.

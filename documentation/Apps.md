@@ -1062,3 +1062,32 @@ A manifest query may be a section of *My day*: `{"name": "myDay", "graph": "qry-
 - **It returns** `{items: [{id, title, detail?, due?, link?}]}`. `due` is a date or an instant: what is before today is late, what is after tomorrow is dropped, and what has none stands last under today. `link` is a `workbench:` link; any other is dropped. At most 50 are shown for each tenant, with how many more there are.
 - **It follows the installs** (`installs.FollowDaySections`): installing, upgrading or uninstalling an application changes everybody's day at once. A section the person may not read is left out.
 - The CRM's `crm.myDay` is the example.
+
+## Changed in forge 099-125: which applications are in My day
+
+Every application in which something waits for a person has a section of *My day*, its query `<app>.myDay`:
+
+| Application | Section | What it holds | Links |
+|---|---|---|---|
+| CRM | *Follow-ups* | the person's own, due by the end of tomorrow ([CRM.md](CRM.md)) | `crmContact`, `crmCompany`, `crmDeal` |
+| Support | *Tickets to answer* | new and open tickets whose customer waits: the person's own and, for whoever answers tickets, those nobody has taken (of no team or of theirs); urgent first, then the longest waiting ([Support.md](Support.md)) | `supTicket` |
+| Billing | *Billing* | for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished ([Billing.md](Billing.md)) | `billingInvoice`, `billingQuote`, `billing/<page>` |
+| Approvals | *To approve* | requests that wait for the person's own decision, with when they are wanted ([Approvals.md](Approvals.md)) | `apprRequest` |
+| Store | *Orders* | for whoever runs the shop, orders of the live shop: a payment the buyer's bank asks about (due when Stripe wants the answer), something to look at, things to send or get ready, services on their day ([Store.md](Store.md)) | `storeOrder` |
+| Client work | *Clients* | of the person's own clients: reports made and not sent, social accounts that stopped working ([Clients.md](Clients.md)) | `cwClient` |
+| Go to market | *Go to market* | the person's own content due by the end of tomorrow and still an idea or a draft, their posts held or failed, and sales emails that wait for their yes ([GTM.md](GTM.md)) | `gtmContentItem`, `gtmSequence` |
+| Assignments | *Agents waiting for you* | questions agents ask the person, steps only they can do (not those that are a task already), changes held for their yes, and work stopped by its budget or time ([Assignments.md](Assignments.md)) | `asgAssignment` |
+| Messaging | *Messages* | direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate ([Nexus.md](Nexus.md)) | `nexusChannel` |
+| Docs | *Comments for you* | comments assigned to the person and not resolved, on pages they may read ([Docs.md](Docs.md)) | `docsPage` |
+| Time tracking | *Timesheets* | weeks of others that wait for a Time manager, and the person's own weeks that were sent back, with the note ([TimeTracking.md](TimeTracking.md)) | `taskboard/approvals`, `taskboard/time` |
+| Budget | *Bills due* | bills that fall today or tomorrow in the budgets the person reads; the graph is private ([Budget.md](Budget.md)) | `budgetPlan` |
+
+Forge's own applications add *Mail* and *Merges waiting* (Requirements); Calendar's events and Tasks' tasks are parts of the screen itself.
+
+- **A section asks for the person's own things, or what only their role can settle**, never everything they may read: a tenant's Owner reads every ticket and mailbox, and is shown what is theirs to do.
+- **Many small things are one row with their number** (*3 receipts to check*), which opens the page where they are done. Unread mail is one row for each inbox.
+- **What tells people already is left out**: alerts, workflows, infrastructure. So is what is never due: Ideas and Story Desk remind nobody, on purpose.
+- **A new application** with something that waits for a person has a section from the start. Its test shows it to who it is for, and shows somebody else nothing of theirs.
+- The screen shows the first 5 of a section under each day, with *Show N more* (`shownOf` in `editors/myday/day.ts`).
+
+Tested in Foundation by `TestComments` (docs) and `TestMyDay` (budget), and in forge by `TestMyDaySupport`, `TestMyDayBilling`, `TestMyDayApprovalsAndClients`, `TestMyDayGoToMarketAndStore`, `TestMyDayAssignments` (`starter/crm`), `TestMessagingMyDay` (`starter`), `TestPrivacyAndMembers` (`starter/mail`), `TestTimesheetsInMyDay` (`starter/taskboard`) and `TestMergesInMyDay` (`starter/requirements`).

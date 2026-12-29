@@ -1,0 +1,291 @@
+{
+  "id": "qry-gtm-myDay",
+  "name": "myDay",
+  "description": "What the caller's marketing needs: their content due by the end of tomorrow and not ready, their posts that are held or failed, and their sales emails that wait for a yes, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:gtm",
+  "spec": {
+    "query": "myDay",
+    "title": "Go to market",
+    "description": "What the caller's marketing needs: their content due by the end of tomorrow and not ready, their posts that are held or failed, and their sales emails that wait for a yes, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. params {tomorrow, zone?}: the caller's dates and time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "tomorrow"
+      ],
+      "properties": {
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date for the caller, 2026-12-30"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's IANA time zone, UTC when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "tomorrow",
+            "name": "tomorrow",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "itemQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let end = date(tomorrow, \"2006-01-02\", (zone ?? \"\") == \"\" ? \"UTC\" : zone).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\");\n{filter: {(\"and\"): [{field: \"status\", op: \"in\", value: [\"idea\", \"draft\"]}, {field: \"date\", op: \"ne\", value: nil}, {field: \"date\", op: \"lt\", value: end}, {field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}]}, sort: [{field: \"date\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "contents",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmContentItem"
+      }
+    },
+    {
+      "id": "postQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"held\", \"failed\"]}, limit: 200, expand: [\"item\"]}"
+      }
+    },
+    {
+      "id": "posts",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmSocialPost"
+      }
+    },
+    {
+      "id": "sendQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"held\", owner: me == \"\" ? \"0\" : me}, sort: [{field: \"_createdAt\"}], limit: 200, expand: [\"contact\", \"sequence\"]}"
+      }
+    },
+    {
+      "id": "sends",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmSequenceSend"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let networks = {bluesky: \"Bluesky\", mastodon: \"Mastodon\", linkedin: \"LinkedIn\", x: \"X\"};\nlet mine = filter(posts ?? [], #._expanded?.item != nil && string(#._expanded.item.owner ?? \"\") == me);\n{items: concat(\n  map(contents ?? [], ({id: #._id, due: string(#.date), title: trim(string(#.title ?? \"\")) == \"\" ? \"Content without a title\" : string(#.title), detail: string(#.status) == \"idea\" ? \"Still an idea\" : \"Still a draft\", link: \"workbench:gtmContentItem/\" + #._id})),\n  map(mine, ({id: #._id, title: (networks[string(#.network)] ?? \"Social\") + \" post \" + (#.status == \"held\" ? \"held\" : \"failed\") + \": \" + string(#._expanded.item.title ?? \"Untitled\"), detail: string(#.problem ?? \"\"), link: \"workbench:gtmContentItem/\" + string(#.item)})),\n  map(sends ?? [], ({id: #._id, title: \"Email to \" + (string(#._expanded?.contact?._title ?? \"\") != \"\" ? string(#._expanded.contact._title) : string(#.to ?? \"\")) + \" waits for your yes\", detail: join(filter([string(#._expanded?.sequence?._title ?? \"\"), string(#.subject ?? \"\")], # != \"\"), \" · \"), link: \"workbench:gtmSequence/\" + string(#.sequence)})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tomorrow"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "tomorrow"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "itemQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "postQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "posts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "sendQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "sendQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "contents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "contents"
+      }
+    },
+    {
+      "from": {
+        "node": "posts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "posts"
+      }
+    },
+    {
+      "from": {
+        "node": "sends",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "sends"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -46,7 +46,7 @@ Decided while building:
 - **Commands** (`live/nodes`):
   - *Send command* (config `command`, `target`; inputs target and args; exec out *OK* or *Rejected*, with `problems` and `message`). In a handler it sends as the session's user; elsewhere, through the bus as the run's principal.
   - *Emit event* and *Reject* (command graphs only).
-- **Reading**: *Read projection* (config `projector`; key → value, exists) and *Run query* (a one-time read).
+- **Reading**: *Read projection* (config `projector`; key → value, exists; since forge 099-125 also `keys`, a list → `values`, an object of those found by their keys) and *Run query* (a one-time read).
 - **UI** (`ui/nodes`, for `ui.handler` and `prefab.logic`): *Get state*, *Set state*, *Get local* (the payload at a path); the effects *Toast*, *Open editor*, *Confirm* (the answer goes to another handler graph), *Download* and *Copy*.
 - **Data** (`cognitionnodes`, every kind): *Expression*, *Make object*, *Get field*, *Set field*, *Map*, *Filter*, *Sort*, *Group*, *Reduce*, *Template string*, *Compare*, *Math*, *Format*, *Parse*, *Now* and *New id*.
 - **Expression** compiles an `expr` expression once per source. The names it reads become its input pins (`cognitionnodes.Identifiers`: not call names, not `let` names), and an input named like a builtin shadows it. It runs sandboxed, with no I/O.

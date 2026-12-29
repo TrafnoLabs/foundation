@@ -65,6 +65,14 @@
       "name": "today",
       "graph": "qry-timetrack-today",
       "description": "What day it is for the viewer, in the zone of their profile: {zone, today, week (this week's Monday)}. No params"
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-timetrack-myDay",
+      "description": "The weeks of others that wait for the caller's approval, for a Time manager, and the caller's own weeks that were sent back, with the note, a section of My day",
+      "day": {
+        "title": "Timesheets"
+      }
     }
   ],
   "roles": [

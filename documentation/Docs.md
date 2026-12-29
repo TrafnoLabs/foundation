@@ -386,3 +386,7 @@ Chat and agents that search Volumes cite a page as a page (`docs.ContributeSearc
 - A page in the trash is not found, however well it matches. It stays in the index, so one restored is found again at once.
 - Somebody given a page by a page role, but not its Volume, finds that page and the pages under it, and nothing else of the Volume. Which pages those are is asked at each search that leaves a Volume out, from the person's own grants (`authz.HeldRecords`, the records of a type on which a person holds an app role), so it costs the same however many pages the Volume holds.
 - `docs.PageOfPath`, `docs.PageLink` and `docs.PageTitle` are what everything that cites a page uses.
+
+## Changed in forge 099-125: *Comments for you* in My day
+
+`docs.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): comments assigned to the person and not resolved, on pages they may read.
