@@ -1,1 +1,1 @@
-| a library app for business: Calendar, Planner, CRM, Go to market, Forms, Clients, Approvals, Billing, Store, Support, Dashboards, Ideas, Budget | [documentation/BusinessRules.md](documentation/BusinessRules.md) |
+| a library app for business: Calendar, Planner, CRM, Follow-up plans, Go to market, Forms, Clients, Approvals, Billing, Store, Support, Dashboards, Ideas, Budget | [documentation/BusinessRules.md](documentation/BusinessRules.md) |

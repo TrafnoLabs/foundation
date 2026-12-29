@@ -1,0 +1,277 @@
+{
+  "id": "qry-followups-template",
+  "name": "template",
+  "description": "One template with its steps: params {id}. {template: {id, name, description, for, shared, archived, owner, ownerName, steps, mayChange}, going (how many plans begun from it are going on)}; template is null when it is not there or not for the caller.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "query": "template",
+    "title": "A follow-up template",
+    "description": "One template with its steps: params {id}. {template: {id, name, description, for, shared, archived, owner, ownerName, steps, mayChange}, going (how many plans begun from it are going on)}; template is null when it is not there or not for the caller.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The template's id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "fuLead"
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: string(id)}, limit: 1, expand: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuTemplate"
+      }
+    },
+    {
+      "id": "nq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"template\", op: \"eq\", value: string(id)}, {field: \"status\", op: \"in\", value: [\"active\", \"paused\"]}]}}"
+      }
+    },
+    {
+      "id": "n",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuPlan",
+        "aggregates": [
+          {
+            "as": "n",
+            "op": "count"
+          }
+        ]
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{template: first(map(rows ?? [], ({id: string(#._id), name: string(#.name), description: string(#.description ?? \"\"), \"for\": string(#[\"for\"] ?? \"\"), shared: #.shared != false, archived: #.archived == true, owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), steps: #.steps ?? [], mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}))), going: int(v?.n ?? 0)}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "nq",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "n",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "values"
+      },
+      "to": {
+        "node": "out",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "lead",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "lead"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "out",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

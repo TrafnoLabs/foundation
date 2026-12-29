@@ -1,0 +1,306 @@
+{
+  "id": "fuPlan",
+  "name": "Follow-up plan",
+  "owner": "app:followups",
+  "description": "One person's plan of follow-ups about something: its own copy of a template's steps, which may differ from the template's. The step it is at is a follow-up in the CRM (a crmActivity whose source names the plan), and ticking that off moves the plan on. Changed only by the app's commands (followups.plan.* and followups.step.*).",
+  "titleField": "name",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called: its template's name unless another is given",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "template",
+      "name": "Template",
+      "type": "text",
+      "description": "The id of the template it was begun from; empty for one begun without"
+    },
+    {
+      "id": "templateName",
+      "name": "Template name",
+      "type": "text",
+      "description": "That template's name then, which stays when the template is deleted"
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "The person it is about keeping in touch with",
+      "relation": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "company",
+      "name": "Company",
+      "type": "relation",
+      "description": "Their company",
+      "relation": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "deal",
+      "name": "Deal",
+      "type": "relation",
+      "description": "The deal it concerns",
+      "relation": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "aboutEntity",
+      "name": "About",
+      "type": "text",
+      "description": "What kind of record it is about besides them, such as supTicket; empty for nothing else"
+    },
+    {
+      "id": "aboutId",
+      "name": "About which",
+      "type": "text",
+      "description": "That record's id"
+    },
+    {
+      "id": "aboutTitle",
+      "name": "About what",
+      "type": "text",
+      "description": "What it is about in a few words, which its texts call {{about}}"
+    },
+    {
+      "id": "aboutLink",
+      "name": "Link",
+      "type": "text",
+      "description": "A workbench: link to it"
+    },
+    {
+      "id": "channel",
+      "name": "Reached by",
+      "type": "enum",
+      "description": "How this person is reached, for the steps that do not say",
+      "options": [
+        {
+          "id": "email",
+          "name": "Email"
+        },
+        {
+          "id": "call",
+          "name": "Call"
+        },
+        {
+          "id": "linkedin",
+          "name": "LinkedIn message"
+        },
+        {
+          "id": "message",
+          "name": "Message"
+        },
+        {
+          "id": "meeting",
+          "name": "Meeting"
+        }
+      ]
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "user",
+      "description": "Who does its steps, but for those that name somebody else",
+      "required": true
+    },
+    {
+      "id": "zone",
+      "name": "Zone",
+      "type": "text",
+      "description": "The time zone of whoever began it, for an owner whose profile names none"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "Where it stands",
+      "options": [
+        {
+          "id": "active",
+          "name": "Going on"
+        },
+        {
+          "id": "paused",
+          "name": "Paused"
+        },
+        {
+          "id": "finished",
+          "name": "Finished"
+        },
+        {
+          "id": "stopped",
+          "name": "Stopped"
+        }
+      ],
+      "default": "active",
+      "required": true
+    },
+    {
+      "id": "why",
+      "name": "Why",
+      "type": "text",
+      "description": "Why it was paused or stopped"
+    },
+    {
+      "id": "outcome",
+      "name": "How it went",
+      "type": "enum",
+      "description": "What they said when asked",
+      "options": [
+        {
+          "id": "happy",
+          "name": "They are happy"
+        },
+        {
+          "id": "notYet",
+          "name": "Not yet"
+        },
+        {
+          "id": "noAnswer",
+          "name": "No answer"
+        }
+      ]
+    },
+    {
+      "id": "current",
+      "name": "Step",
+      "type": "text",
+      "description": "The id of the step it is at"
+    },
+    {
+      "id": "step",
+      "name": "At",
+      "type": "text",
+      "description": "That step in a few words"
+    },
+    {
+      "id": "due",
+      "name": "Due",
+      "type": "dateTime",
+      "description": "When that step is due, or a wait is over"
+    },
+    {
+      "id": "startedAt",
+      "name": "Begun",
+      "type": "dateTime",
+      "description": "When it began",
+      "required": true
+    },
+    {
+      "id": "endedAt",
+      "name": "Ended",
+      "type": "dateTime",
+      "description": "When it finished or was stopped"
+    },
+    {
+      "id": "steps",
+      "name": "Steps",
+      "type": "json",
+      "description": "Its steps in order, as a template's, each with where it stands: state (ahead, now, done, skipped), why, followUp (its CRM activity), began, due, at, by, outcome, from (the template's step) and own (changed for this person)"
+    },
+    {
+      "id": "round",
+      "name": "Rounds",
+      "type": "number",
+      "description": "How many steps have begun, which names each one's follow-up"
+    },
+    {
+      "id": "dropped",
+      "name": "To take away",
+      "type": "json",
+      "description": "Follow-ups no step wants any more, for the app to delete"
+    },
+    {
+      "id": "ticked",
+      "name": "To tick off",
+      "type": "json",
+      "description": "Follow-ups of steps that were over, for the app to tick off"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byContact",
+      "fields": [
+        "contact",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "byCompany",
+      "fields": [
+        "company",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "byDeal",
+      "fields": [
+        "deal",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "byAbout",
+      "fields": [
+        "aboutId"
+      ]
+    },
+    {
+      "id": "byOwner",
+      "fields": [
+        "owner",
+        "status",
+        "due"
+      ]
+    },
+    {
+      "id": "byStatus",
+      "fields": [
+        "status",
+        "due"
+      ]
+    },
+    {
+      "id": "byTemplate",
+      "fields": [
+        "template",
+        "status"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user || principal.kind == 'user' && (principal.hasRole('rep', 'tenant') || any(record.steps ?? [], string(#.who ?? '') == principal.user))",
+    "create": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "commands": [
+      "followups.plan.start",
+      "followups.plan.update",
+      "followups.plan.pause",
+      "followups.plan.resume",
+      "followups.plan.stop",
+      "followups.plan.delete",
+      "followups.plan.outcome",
+      "followups.step.add",
+      "followups.step.update",
+      "followups.step.move",
+      "followups.step.remove",
+      "followups.step.skip",
+      "followups.step.reset",
+      "followups.step.goBack",
+      "followups.plan.keep",
+      "followups.plan.forget"
+    ]
+  }
+}

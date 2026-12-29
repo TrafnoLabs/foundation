@@ -1,0 +1,63 @@
+# Follow-ups by template
+
+The follow-ups library app (forge iteration 61): templates of steps for keeping in touch with somebody, and plans of one's own for each person. Foundation holds the `followups` library app: its entity types, roles, commands, queries and triggers as graphs, over what `features/followups` works out. Forge seeds it into every tenant after the `crm`.
+
+## Built in forge 61a: templates and plans
+
+`features/followups/app` (`followupsapp`, app id `followups`) is laid out as `crm`'s: `files/app.json`, `files/entities/*.json`, `files/graphs/*.json`, embedded as `followupsapp.Files`, and given as an export document by `followupsapp.Document()`. Forge's `starter.LoadApps` loads it right after `crmapp.Files`, since it requires `crm` (`crmContact`, `crmCompany`, `crmDeal`, `crmActivity`); `people` is optional, for hours, days off and holidays. It has no page of its own.
+
+A **template** is a list of steps for keeping in touch with somebody. Put on a contact, a company or a deal it becomes a **plan** of theirs, whose steps may then differ. **A plan's step is a CRM follow-up** (`crmActivity`) while it is being done, so reminders, the *Follow-ups* page, *My day* and the timeline work as they do for any follow-up; nothing is ever sent by itself.
+
+### Entity types (owner `app:followups`)
+- ***Follow-up template*** (`fuTemplate`): `name`, `description` (when to use it), `for` (what a plan of it is about), `owner`, `shared` (else its owner's alone), `archived`, `steps`.
+- ***Follow-up plan*** (`fuPlan`): `name`, `template` and `templateName` (which stays when the template is deleted), `contact`, `company`, `deal`, `aboutEntity`, `aboutId`, `aboutTitle` and `aboutLink` (what it is about, in any app), `channel` (how this person is reached), `owner`, `zone`, `status` (`active`, `paused`, `finished`, `stopped`), `why`, `outcome` (`happy`, `notYet`, `noAnswer`), `current`, `step`, `due`, `startedAt`, `endedAt`, `steps`, and for the app's bookkeeping `round`, `dropped` and `ticked`.
+- Both are written only by the app's commands (`access.commands`). **Their steps are one JSON list in the record**, so every change to a plan goes through one expected sequence. At most 50 steps; a title of 200 characters, a text of 20 000.
+
+A step is `{id, kind, title, message, text, channel, who, after, unit}`. `after` and `unit` (`hours`, `days`, `workdays`, `weeks`) say when it is due after the one before it is over; `who` does it when that is not the plan's owner.
+
+| `kind` | What it is | Its follow-up | It is over when |
+|---|---|---|---|
+| `do` | Something to do, then a message or none | `todo` the title and the message as `subject`, or a note with the title when there is no message | the follow-up is done |
+| `tell` | A message to them | `subject` the title, `body` the text, `type` the channel | the follow-up is done |
+| `wait` | Wait | none | the time has passed |
+| `ask` | Ask how it went | as `tell` | the follow-up is done, or an outcome is chosen |
+
+In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `followUp`, `began`, `due`, `at`, `by` and `outcome`, and `from` (the template's step) and `own` (changed for this plan), by which a page marks what is different for this person.
+
+### Commands (installed as `followups.<type>`)
+- `template.create {name, description?, for?, shared?, steps?, template?, plan?}` takes the steps given, or copies another template's or a plan's without what happened to that person; `template.update|archive|restore|delete`; `templateStep.add|update|move|remove`. A change to a template changes no plan already begun.
+- `plan.start {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}` copies the steps and begins the first. It refuses an archived template and a second active plan of one template on the same person and thing.
+- `plan.update {name?, channel?, owner?, about?}`, `plan.pause {why?}`, `plan.resume` (a paused or a stopped one), `plan.stop {why?}`, `plan.delete`, `plan.outcome {outcome, goBackTo?}`: *happy* finishes the plan and skips the rest, *not yet* goes back to a step or on with those left, *no answer* goes on.
+- `step.add|update|move|remove|skip|reset|goBack` change one person's plan. A step that is over cannot be changed or removed, and nothing moves before it; `reset` puts a step back to what its template says now. A step's place is `behind`, the step it follows (empty for the first).
+- `plan.keep` and `plan.forget` are the app's own (anyone else is refused with `app_only`).
+
+### How a plan moves
+**`followups.plan.keep {plan}` is the one way a plan moves**, and is worked out by the pure `followups.Keep(plan, around)` from the plan, its follow-ups, the owner's hours and days off, the holidays and the clock. It is level-triggered: it looks at how things are, never at which event came, so sending it twice, late or from two processes changes nothing more. In one commit it settles the step whose follow-up is done, begins the next, writes and deletes follow-ups with the sequence it read them at (`expect`), and enqueues the next look at the time a wait ends (`followups-wake`, id `followups-<plan>-<unix time>`).
+
+- It is sent after each change (`onPlan`), when a follow-up of a plan changes or goes (`onFollowUp`), and by that job. Nothing polls.
+- A follow-up's id is `fu-<plan>-<round>`, so a retry makes one. It names the plan in `source`.
+- Its texts are filled when the step begins: `{{firstName}}`, `{{name}}`, `{{company}}`, `{{about}}`, `{{me}}`, each a stranger's text.
+- **What a person types in the CRM is kept**: a follow-up's text, channel or date changed there stays, unless that part of the step is changed in the plan; a date moved there becomes the step's.
+- *Done* taken back in the CRM opens the step again, unless the next one was already acted on. A follow-up deleted there skips its step, and the plan says why.
+- A step is due at the start of its owner's working day; `workdays` leave out the days without hours, days off and the tenant's holidays (9:00, Monday to Friday, for whoever has no hours).
+- A pause takes the open follow-up away and keeps when it was due. A plan with nothing left to do is finished, and goes on when a step is added or gone back to.
+
+### What deleting does
+| Deleted | What happens |
+|---|---|
+| A template | Plans begun from it go on, with its name as text |
+| A plan | Its open follow-up goes too; what was done or sent stays on the timeline |
+| A step | Its open follow-up goes; one that is over cannot be removed, since it says what happened: skip or go back instead |
+| A contact, or the company or deal of a plan with nobody else | Their plans go with it |
+
+### Queries
+`followups.templates`, `followups.template`, `followups.plans`, `followups.plan` and `followups.on {entity, id}` (the plans of a contact, company or deal, or about any other record).
+
+### Roles
+*Follow-up lead* (`fuLead`, the installer's) changes every template and plan. *Follow-up user* (`fuUser`, every member's) reads the shared templates, makes templates and plans and changes their own. A plan is read by its owner, leads, the tenant's owner, whoever has a step in it, and CRM sales reps. *Follow-up keeper* (`fuKeeper`, `byApp`) is the app's own.
+
+### Nodes (`features/followups/nodes`, wired in `wiring/followups.go`; both pure)
+- *Change follow-up steps* (`followups.steps`): one change to a template's or a plan's steps, giving the fields to `set` or the `problem`.
+- *Keep follow-up plan* (`followups.keep`): what `Keep` says, as `set`, `writes` for *Write records*, `wake` and `changed`.
+
+Tests: `go test ./features/followups/...` (what a plan does next, each change, the nodes, the document), and Forge's `go test ./features/starter/crm -run 'TestFollowUpPlans$'`: templates, plans of two people from one template, one of them changed, follow-ups ticked off and taken back in the CRM, a wait, a pause, the outcomes, the rights, and what each deletion takes with it.
