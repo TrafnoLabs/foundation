@@ -12,6 +12,7 @@ import { ClickWatch } from '../logging/vitals.ts'
 import { viewerZone } from '../time/zone.ts'
 import { formFactor as windowFormFactor, onFormFactor } from './formFactor.ts'
 import type { FormFactor } from './formFactorRule.ts'
+import { workspaces } from '../workspace/workspaceStore.ts'
 import { WindowTag } from './windowTag.ts'
 import { applyPatch, type UiAction, type UiNode, type UiOn, type UiPatch, type UiSubject } from './types.ts'
 
@@ -92,6 +93,7 @@ export class UiSession {
   // The form factor the page is drawn for (forge 87a-1): the window's,
   // unless the session was opened for one (a phone preview)
   private formFactor: FormFactor
+  private workspace = workspaces.get().current?.id
   // Asked where its nodes came from, and asked again when it is reopened
   private inspected = false
   private readonly formListeners = new Set<() => void>()
@@ -113,7 +115,7 @@ export class UiSession {
       this.offs.push(
         onFormFactor(() => {
           this.formFactor = windowFormFactor()
-          live.send({ type: 'ui.client', session: this.session, client: { formFactor: this.formFactor, zone: viewerZone() } })
+          live.send({ type: 'ui.client', session: this.session, client: this.client() })
           for (const l of this.formListeners) l()
         }),
       )
@@ -171,8 +173,21 @@ export class UiSession {
         if (f.session === this.session) this.clicks.done(f.trace)
       }),
       live.onReopen(() => this.open()),
+      // Another workspace: the server reads it when a session opens
+      workspaces.subscribe(() => {
+        const id = workspaces.get().current?.id
+        if (id === this.workspace) return
+        this.workspace = id
+        this.open()
+      }),
     )
     this.open()
+  }
+
+  // What the browser says about itself. The workspace the tab shows says
+  // which Chronicles the AI the page starts may use (forge 16e-3)
+  private client() {
+    return { formFactor: this.formFactor, zone: viewerZone(), ...(this.workspace ? { workspace: this.workspace } : {}) }
   }
 
   private get session(): string {
@@ -180,7 +195,7 @@ export class UiSession {
   }
 
   private open() {
-    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor, zone: viewerZone() }, ...(this.inspected ? { inspect: true } : {}), trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: this.client(), ...(this.inspected ? { inspect: true } : {}), trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
   }
 
   getState = () => this.state

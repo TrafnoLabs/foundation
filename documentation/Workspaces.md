@@ -295,3 +295,11 @@ The Context view shows and sets the switches (2026-12-29; forge's [016e-2-Switch
 - **`chronicle/switches.ts`** decides in the browser as `chronicle.OffIn` does on the server; both pass the cases in `backend/features/chronicle/testdata/switches.json`, so change them together.
 - Forge's `forge workspaces --context` shows what is off and sets switches (`chronicleActive:<id or title>`, `chronicleActive:project:<page>`).
 - Tested by `switches.test.ts`, `context.test.ts`, `TestOffIn` and forge's walk `walks/16e.json`.
+
+## Changed in forge 16e-3
+What a person starts from a page of an app keeps to the workspace their tab shows (2026-12-29; forge's [016e-3-StoryDesk.md](../../forge/documentation/plans/archive/016e-3-StoryDesk.md)).
+
+- **The browser says which workspace** the tab shows when it opens a page (`client.workspace` of `ui.open`), and opens it again when that changes. The session puts it in `features.Meta.Workspace` with the caller's own id, so nobody can name another person's; a guest, an agent, an app and a service have none. A page never reads it.
+- **Jobs carry it** (`Workspace` of `jobs.Request` and of a command's `live.Job`): filled from the call that enqueues them, given back to each run, a retry in another process included, and passed on to what that run enqueues. A job from before, and one of a schedule or a trigger, has none and is unchanged.
+- **`chronicle.OnSwitched(args, changed)`** tells a live query that the switches of its caller's workspace changed (`workspace.WatchSwitches`, joined in `wiring/activememory.go`), and not that it was saved for something else.
+- Tested by `TestAPageStartsInItsWorkspace`, `TestJobsKeepTheirWorkspace`, `TestSwitches` and [Manuscript.md](Manuscript.md#changed-in-forge-16e-3)'s.

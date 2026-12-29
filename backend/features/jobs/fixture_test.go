@@ -48,6 +48,7 @@ type hit struct {
 	Job       string
 	Attempt   int
 	Principal features.Principal
+	Workspace features.WorkspaceRef
 	Value     any
 	Start     time.Time
 	End       time.Time
@@ -255,7 +256,7 @@ func contributeHit(reg *extensions.Registry, h *hits) {
 			if c.SleepMs > 0 {
 				time.Sleep(time.Duration(c.SleepMs) * time.Millisecond)
 			}
-			h.add(hit{Name: c.Name, Job: info.ID, Attempt: info.Attempt, Principal: x.Principal, Value: in["value"], Start: start, End: time.Now()})
+			h.add(hit{Name: c.Name, Job: info.ID, Attempt: info.Attempt, Principal: x.Principal, Workspace: x.Meta.Workspace, Value: in["value"], Start: start, End: time.Now()})
 			return nil, cognition.Then, nil
 		},
 	})

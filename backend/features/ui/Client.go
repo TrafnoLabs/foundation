@@ -1,6 +1,11 @@
 package ui
 
-import "time"
+import (
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/live"
+)
 
 // Client is what the browser tells a session about itself (forge 87a-1):
 // its form factor, from the window's width and pointer, and the time zone
@@ -11,6 +16,11 @@ import "time"
 type Client struct {
 	FormFactor string `json:"formFactor,omitempty"` // phone, tablet or desktop
 	Zone       string `json:"zone,omitempty"`       // an IANA time zone, such as America/Chicago
+	// Workspace is the workspace the tab shows (forge 16e-3), read on
+	// opening: the browser opens a session again when it changes. What the
+	// page starts carries it (features.Meta.Workspace), always as one of
+	// the person's own, and pages never read it.
+	Workspace string `json:"workspace,omitempty"`
 }
 
 // The form factors a browser may send.
@@ -33,6 +43,9 @@ func (c Client) Normal() Client {
 	}
 	if _, err := time.LoadLocation(c.Zone); err != nil || c.Zone == "Local" {
 		c.Zone = ""
+	}
+	if !live.ValidToken(c.Workspace) {
+		c.Workspace = ""
 	}
 	return c
 }
@@ -86,4 +99,15 @@ func (s *Session) SetClient(c Client) {
 	s.state[clientState] = c.value()
 	s.changed = append(s.changed, "state."+clientState)
 	s.flush(nil)
+}
+
+// workspaceOf is the workspace a session's work is asked for in: the
+// caller's own by that id, since a workspace is only ever looked up among
+// theirs, and none for anyone but a person.
+func workspaceOf(p features.Principal, c Client) features.WorkspaceRef {
+	id := c.Normal().Workspace
+	if p.Kind != features.PrincipalUser || p.UserID == 0 || p.Guest || id == "" {
+		return features.WorkspaceRef{}
+	}
+	return features.WorkspaceRef{UserID: p.UserID, ID: id}
 }

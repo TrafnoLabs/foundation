@@ -61,6 +61,26 @@ func SwitchedOff(args features.ServiceArgs) (map[uint64]bool, error) {
 	return (*fn)(args)
 }
 
+// WatchSwitches tells, until the context ends, when what is said in the
+// workspace args' work was asked for in changes.
+type WatchSwitches func(args features.ServiceArgs, changed func()) error
+
+var watched atomic.Pointer[WatchSwitches]
+
+// SetWatchSwitches sets what follows a workspace's switches.
+func SetWatchSwitches(fn WatchSwitches) { watched.Store(&fn) }
+
+// OnSwitched calls changed whenever the switches of the workspace args' work
+// was asked for in change, for a page that shows what a model would be
+// given there.
+func OnSwitched(args features.ServiceArgs, changed func()) error {
+	fn := watched.Load()
+	if fn == nil || *fn == nil || args.Meta.Workspace.ID == "" {
+		return nil
+	}
+	return (*fn)(args, changed)
+}
+
 // ActiveOnly are entries without those switched off in the workspace args'
 // work was asked for in: what goes before a model there. It is asked beside
 // OpenToAI, after who may read the entries is settled: it only ever takes
