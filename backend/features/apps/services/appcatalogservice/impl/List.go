@@ -95,12 +95,19 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 
 	out := []appcatalogservice.Item{}
 	for _, p := range catalog.Packages.All(d.Registry) {
+		offered, err := o.to(p.ID, tenant)
+		if err != nil {
+			return nil, err
+		}
 		it := appcatalogservice.Item{App: p.ID, Name: p.Title, Description: p.Description, Icon: p.Icon, Kind: p.Kind,
-			Offered: o.to(p.ID, tenant), OfferedAll: o.audience[p.ID] == catalog.OfferAll, Included: !p.Offerable(), Contains: []string{}, Installs: []string{}, NeededBy: []string{}}
+			Offered: offered, OfferedAll: o.audience[p.ID] == catalog.OfferAll, Included: !p.Offerable(), Contains: []string{}, Installs: []string{}, NeededBy: []string{}}
 		if !o.itself(p.ID, tenant) {
 			it.OfferedWith = o.with(p.ID, tenant)
 		}
 		it.ByHand = o.byHand(p.ID, tenant)
+		if it.Personal, err = o.personal(p.ID, tenant); err != nil {
+			return nil, err
+		}
 		if sub := o.paying(p.ID, tenant); sub != nil && p.Offerable() {
 			it.Paid = &sub.paid
 		}

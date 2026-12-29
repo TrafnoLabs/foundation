@@ -82,6 +82,14 @@ func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identity
 	}
 	var asks int64
 	err = identity.OpenAsks(tx).Model(&identity.PersonalAsk{}).Where("user_id = ?", u.ID).Count(&asks).Error
+	if err != nil {
+		return identityservice.Account{}, err
+	}
+	// That they may have a personal tenant waits as a question does (forge 79b-2)
+	offer, err := identity.OfferPersonal(tx.Statement.Context, tx, u)
+	if offer {
+		asks++
+	}
 	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until, Asks: int(asks)}, err
 }
 

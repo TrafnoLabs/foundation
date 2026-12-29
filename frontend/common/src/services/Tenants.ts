@@ -13,6 +13,7 @@ export interface TenantSummary extends Tenant {
   // Its suspensions, the last first, for whoever may suspend it (forge
   // 88k-5); one without liftedAt closes it now
   suspensions?: TenantSuspension[]
+  sponsors?: boolean // its members have what a paid seat includes though nobody pays (forge 79b-2)
 }
 
 export interface TenantSuspension {
@@ -47,6 +48,7 @@ export interface Member extends User {
 export interface TenantSeats {
   total: number
   taken: number
+  personal?: boolean // each paid one includes a personal tenant (forge 79b-2)
 }
 
 // An account let into a tenant for a while to find a defect's cause (forge 77b-4)
@@ -214,11 +216,14 @@ export interface MySidesResponse extends ResponseStatus {
   mayMake?: boolean // the caller may make a new personal tenant
   off?: boolean // no more personal tenants are made on this server
   most: number // people in one at most
+  sponsored?: boolean // a business pays for the caller, so one of their own costs nothing (forge 79b-2)
+  offer?: boolean // and they have not answered yet that they may have one
 }
 
 export interface MakePersonalResponse extends ResponseStatus {
   tenant?: Tenant
   waiting?: string[] // who has still to say yes
+  covered?: boolean // the Personal plan may be installed in it (forge 79b-2)
 }
 
 export const Tenants = {
@@ -319,6 +324,16 @@ export const Tenants = {
   // Makes a tenant of the caller's their own, or a new one when none is named
   async makePersonal(tenantId?: string, name?: string): Promise<MakePersonalResponse> {
     return (await http.post<MakePersonalResponse>('/identity/tenants/make-personal', { tenantId, name })).data
+  },
+
+  // Not now, to being told that they may have one
+  async laterPersonal(): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/later-personal', {})).data
+  },
+
+  // Gives a tenant's members what a paid seat includes, or stops it
+  async sponsor(tenantId: string, on: boolean): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/sponsor', { tenantId, on })).data
   },
 
   // Asks somebody in by their username, or mails a link to an address. The

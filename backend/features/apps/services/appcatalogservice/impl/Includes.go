@@ -32,7 +32,11 @@ func (s *service) Offered(args appcatalogservice.OfferedArgs) appcatalogservice.
 	if err != nil {
 		return appcatalogservice.OfferedResponse{Common: *internal(args.ServiceArgs, err)}
 	}
-	return appcatalogservice.OfferedResponse{Common: features.OK(), Offered: o.to(args.App, args.TenantID)}
+	offered, err := o.to(args.App, args.TenantID)
+	if err != nil {
+		return appcatalogservice.OfferedResponse{Common: *internal(args.ServiceArgs, err)}
+	}
+	return appcatalogservice.OfferedResponse{Common: features.OK(), Offered: offered}
 }
 
 // Includes tells whether a tenant has the use of an app, and by what.
@@ -50,7 +54,13 @@ func (s *service) Includes(args appcatalogservice.IncludesArgs) appcatalogservic
 		return appcatalogservice.IncludesResponse{Common: *internal(args.ServiceArgs, err)}
 	}
 	out := appcatalogservice.IncludesResponse{Common: features.OK()}
+	covered := false
 	take := func(app string) {
+		if yes, e := o.personal(app, args.TenantID); e != nil {
+			err = e
+		} else if yes {
+			covered = true
+		}
 		if o.byHand(app, args.TenantID) {
 			out.Included, out.By = true, appcatalogservice.ByOffer
 		}
@@ -61,9 +71,18 @@ func (s *service) Includes(args appcatalogservice.IncludesArgs) appcatalogservic
 			}
 		}
 	}
+	answer := func() appcatalogservice.IncludesResponse {
+		if err != nil {
+			return appcatalogservice.IncludesResponse{Common: *internal(args.ServiceArgs, err)}
+		}
+		if !out.Included && covered {
+			out.Included, out.By = true, appcatalogservice.ByPersonal
+		}
+		return out
+	}
 	if p.Offerable() {
 		take(args.App)
-		return out
+		return answer()
 	}
 	// a library is included by any app that needs it
 	for _, over := range catalog.Packages.All(reg) {
@@ -71,5 +90,5 @@ func (s *service) Includes(args appcatalogservice.IncludesArgs) appcatalogservic
 			take(over.ID)
 		}
 	}
-	return out
+	return answer()
 }

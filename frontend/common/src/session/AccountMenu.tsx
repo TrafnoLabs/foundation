@@ -36,7 +36,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const mine = useAvailability(me ? [me] : [])[me]
   const status = useStatusMenu(close)
   const theme = useThemeMenu(registry, close)
-  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · you are asked something' : ''}` : 'Single-user mode'
+  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · something waits for your answer' : ''}` : 'Single-user mode'
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
   return (
@@ -61,7 +61,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
             ...status.items,
             <MenuItem key="account" onClick={() => { close(); registry.edit(new AccountObject()) }}>
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
-              <ListItemText secondary={account.asks ? (account.asks === 1 ? 'Somebody asks you something' : `${account.asks} questions wait for you`) : undefined}>Account…</ListItemText>
+              <ListItemText secondary={account.asks ? (account.asks === 1 ? 'Something waits for your answer' : `${account.asks} things wait for your answer`) : undefined}>Account…</ListItemText>
             </MenuItem>,
             theme.item,
             <MenuItem key="out" onClick={() => { close(); void session.logout() }}>

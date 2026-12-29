@@ -656,3 +656,19 @@ Tests: `go test ./features/identity/services/tenantservice/impl -run TestSeats`,
 - `tenantservice.Delete` refuses a personal tenant with others in it (409 `personal_people`), and deleting an account asks to close or hand it over first.
 
 Tests: `go test ./features/identity/services/tenantservice/impl -run 'TestClosePersonal|TestNotClosed|TestDeletePersonal'`, `./features/takeout -run TestParting`, `./features/authz -run TestKept`.
+
+## Built in forge 79b-2: a personal tenant while a business pays
+
+**Who may have one for nothing** (`identity/Sponsor.go`): `identity.Sponsored(tx, user)` is true while the person is a member of at least one tenant that pays a seat for them (`HasPaidSeat`, forge 79b-1), or of one whose `Tenant.Sponsors` is set. It is worked out whenever it is asked and kept nowhere. A guest, a helper, a free trial, a personal tenant and an application given by hand sponsor nobody.
+
+- **A tenant that is given away** has no seats that anybody pays, so a Super Administrator says that its members count as if it had: *Its members may have a personal tenant for nothing*, in Administration › Tenants › Subscription (`tenantservice.Sponsor`, `POST /identity/tenants/sponsor`, action `tenant.sponsor` on `app`). Its own Owner neither sets nor sees it.
+- **Making one**: `MakePersonal` with no tenant is allowed to whoever is sponsored, as to whoever may make tenants.
+- **Told once** (`OfferPersonal`, `User.PersonalOfferedAt`): `GET /identity/tenants/mine` has `offer` until the person makes one or answers *Not now* (`later-personal`), and the account menu its dot. Only they are told: no notification is written, since those are records of a business's tenant.
+
+**What the Personal plan holds** is the bundle `personalbundle` (`catalog.PersonalPlan`), a package like any other, so its contents are data. It is open to a personal tenant while `identity.PersonalCovered` says that somebody in it is sponsored (`appcatalogservice.Deps.Covered`; an item's `by` is `personal`). Nobody else is offered it for that reason. What is offered to a tenant by hand stays as it was. When nobody covers it any longer the plan is no longer offered; what becomes of what is installed is forge 79b-4's. A sale of the plan (forge 79b-3) names this bundle as its application.
+
+The browser installs the bundle once the tenant is made, and tries again (three times) when the server's own library applications were being put into the new tenant at that moment (as `installApp` in `wiring/invitations.go` does).
+
+**What a business is told**: beside its seats, that each paid one includes a personal tenant (`seats.personal`, a yes or no about the plan). Never who has one, how many do, or that anybody does: a new query, tool, export or page that a business reads must not ask `Sponsored`, `PersonalCovered` or `PersonalTenant` about its members.
+
+Tests: `go test ./features/identity/services/tenantservice/impl -run TestSponsored`, `./features/apps/services/appcatalogservice/impl -run TestPersonalPlan`.
