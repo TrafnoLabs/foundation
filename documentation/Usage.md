@@ -183,6 +183,19 @@ Whoever may pay for a tenant buys credits in Account › *AI*: packs of 1,000 fo
 - **Notices** to the tenant's owners and administrators: `ai-credits:<grant>:low` at a fifth of the last credits added, `ai-credits:<grant>:out` when none are left, both opening `workbench:account/ai`. None are sent while restored work is held.
 - **Tests**: `credits/sales_test.go` (what a sale gives and takes, the levels) and forge's `TestBillingSellsCredits` (two processes, the pages, refunds, a dispute, the books). Forge's walk is `walks/250b-4.cjs`. Never tried with a real Stripe account.
 
+## Built in forge 79b-5: the month's AI in a personal tenant
+
+In a personal tenant each person who is paid for has some AI credits every month that are **theirs alone** (`credits/monthly.go`). How many is the setting `identity.personal.monthlyCredits` (Settings › System › Sign-in › Personal tenants, 100 at first, 0 for none).
+
+- **Nothing is given.** What a person used is one key of theirs, `p<user>`, in the KV bucket `ai_credits_3`, by month in UTC. A new month begins at nothing used, so no job has to run, and no number of processes gives it twice. One key per person, whatever tenant they are in: two personal tenants, or a new one, never give more.
+- **Used before what was bought.** `Meter.Reserve` holds the person's month first and only what does not fit of the tenant's credits, each by compare-and-set; `Settle` charges them in the same order. If the second hold is refused the first is given back.
+- **A hold names its month** (`held.Month`), so a call begun on the 31st and done on the 1st uses the old month.
+- **Who has it** is `Deps.Monthly`, which asks `appcatalogservice.Covers` (server only; `wiring` keeps the answer for 30 seconds): a member of a personal tenant who is paid for by a business, by themselves or by somebody in it, or whose free days after that last (79b-4). Not in a free trial, and never in a business's tenant.
+- **Whose work.** A person's own calls, and those of an agent working for them (`OnBehalfOf`). Work that is nobody's, such as indexing or an app's own jobs, uses bought credits only. A guest has none.
+- **Refused** with `ai_credits_used_up`, which says how many more there are and on what day.
+
+The `ai.credits` query gives `mine: {each, left, next}`, which *Account › AI* shows first. An account that is deleted takes its key with it (`credits.Forget`, a `removal.PersonPart`).
+
 ## Changed in forge 73b-2: private calls are not captured
 
 A model call made by a graph marked `private` (`Cognition.md` › *Changed in forge 73b-1*) carries `features.Meta.Private`, and `usage.capture` never keeps its prompt or reply, whatever the setting says. Its tokens and cost are recorded as ever.

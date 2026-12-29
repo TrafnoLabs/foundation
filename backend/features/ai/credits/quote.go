@@ -37,5 +37,9 @@ func (d Deps) Quote(ctx context.Context, p features.Principal, model aisettings.
 	if err != nil {
 		return q, err
 	}
-	return Quote{Price: a.price(cost) * int64(calls), Credits: true, Left: max(0, b.Left)}, nil
+	m, err := d.Month(ctx, p)
+	if err != nil {
+		return q, err
+	}
+	return Quote{Price: a.price(cost) * int64(calls), Credits: true, Left: max(0, b.Left) + m.Left}, nil
 }

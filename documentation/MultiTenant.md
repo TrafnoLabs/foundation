@@ -719,3 +719,5 @@ Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestPersona
 **Held to nothing**: a personal tenant in which nobody was ever paid for, and every one of them where the Personal plan is not sold.
 
 Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestUnpaid`, `TestHeldForOne` in `authz`, `TestUnpaidPersonal` in `tenantservice`.
+
+**The month's AI** (forge 79b-5): whoever is paid for, or is in the free days after that, has some AI credits each month for themselves ([Usage.md](Usage.md) › *Built in forge 79b-5*). `appcatalogservice.Covers` tells who.

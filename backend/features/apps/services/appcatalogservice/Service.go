@@ -161,6 +161,11 @@ type Service interface {
 	// them stopped (forge 88j-3), and what tenants are yet to be told.
 	//svc:idempotent
 	Holds(args HoldsArgs) HoldsResponse
+	// Covers tells whether somebody has what the Personal plan holds in a
+	// personal tenant: they are paid for there, or are in the free days after
+	// (forge 79b-5).
+	//svc:idempotent
+	Covers(args CoversArgs) CoversResponse
 	// Told records that a tenant was told of a step.
 	//svc:idempotent
 	Told(args ToldArgs) ToldResponse
@@ -751,6 +756,17 @@ type SubscribedArgs struct {
 
 type SubscribedResponse struct {
 	Common features.ServiceResponse
+}
+
+type CoversArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	UserID   uint64
+}
+
+type CoversResponse struct {
+	Common  features.ServiceResponse
+	Covered bool // false in every tenant that is not a personal one
 }
 
 type HoldsArgs struct {
