@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/conversation/nodes"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 )
@@ -173,12 +175,23 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			In:  []cognition.Pin{cognition.DataPin("selection", "Selection", TypeSelection, "The entries stage 1 chose")},
 			Out: []cognition.Pin{cognition.DataPin("items", "Items", conversationnodes.TypeContextItems, "The entries as pinned context items")},
 		},
-		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			sel, err := cognition.Get[chroniclesteps.Selection](in, "selection")
 			if err != nil {
 				return nil, "", err
 			}
-			return cognition.Values{"items": ContextItems(sel)}, "", nil
+			items := ContextItems(sel)
+			for i, c := range sel.Entries { // forge 77g-8
+				if c.Entry.Scope == "" {
+					continue
+				}
+				retrieval.MarkFiction(x.Context(), x.Principal.TenantID, items[i].Segment, c.Entry.Scope)
+				items[i].Title = items[i].Segment.Title
+			}
+			if slices.ContainsFunc(items, func(i conversation.ContextItem) bool { return i.Segment.Fiction != "" }) {
+				items = append(items, conversation.ContextItem{Kind: "note", Title: "About the fiction here", Text: fiction.Told})
+			}
+			return cognition.Values{"items": items}, "", nil
 		},
 	})
 	node(340, cognition.NodeType{

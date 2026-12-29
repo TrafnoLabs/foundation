@@ -161,7 +161,8 @@ func Contribute(reg *extensions.Registry) {
 			}
 			return apps.Resource(p, q.App)
 		},
-		Run: run,
+		Model: live.ModelMay,
+		Run:   run,
 	})
 }
 

@@ -224,6 +224,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
   "contract":{"type":"string","description":"Only connections whose type implements this contract, id@version"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"contract":"mail.mailbox@1"}`)},
 		Action:   "connection.read",
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Type, Contract string }
 			if len(f.Params()) > 0 {
@@ -244,6 +245,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The connection's id"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"123"}`)},
 		Action:      "connection.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ ID string }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -294,6 +296,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"provider":{"type":"string","description":"The provider's id, such as google"}},"required":["provider"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"provider":"google"}`)},
 		Action:      "connection.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Provider string }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -315,6 +318,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "job.manage",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d := deps()
 			return rerun(f, d, 2*time.Second, func(ctx context.Context) (any, error) {

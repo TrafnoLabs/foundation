@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	chatimpl "github.com/SgtFlame/foundation/backend/features/ai/services/chatservice/impl"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
@@ -29,6 +30,7 @@ import (
 	conversationnodes "github.com/SgtFlame/foundation/backend/features/conversation/nodes"
 	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
 	conversationimpl "github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/dataclass/things"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/docs"
@@ -179,7 +181,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 				Look: story.LookInWords,
 				Title: func(_ features.ServiceArgs, project string) string {
 					return str(s.record("docsPage", project)["title"])
-				}}
+				},
+				Stories:  func(features.ServiceArgs) ([]gamelore.Offer, error) { return nil, nil },
+				MayStart: func(features.ServiceArgs) bool { return false }}
 		}
 		gamelore.Contribute(reg, lore)
 	})
@@ -400,6 +404,7 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 			t.Errorf("a place is laid out from what the book that is off says: %v %+v", err, place)
 		}
 	}
+	s.asked(open, shut)
 
 	// A chat about the open book, whose tools find what they can
 	ear.take(pry(shut)...)
@@ -446,5 +451,82 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 	}
 	if heard := say(open, "Now again?"); !strings.Contains(heard, "Who is Quenby") {
 		t.Errorf("a book opened again is not back in what the chat remembers:\n%.2000s", heard)
+	}
+}
+
+// asked asks every query there is, Axiom's and the installed apps', about
+// both books as a model outside Axiom does (forge 77g-1), and finds no word
+// of the one that is off; a person who asks the same finds it.
+func (s *stack) asked(open, shut told) {
+	s.t.Helper()
+	type query struct {
+		name   string
+		params json.RawMessage
+	}
+	var all []query
+	for _, q := range live.Queries.All(s.reg) {
+		all = append(all, query{q.ID, q.Params})
+	}
+	for _, app := range []string{"chronicle", docs.AppID, "manuscript", "nexus", "tasks"} {
+		in, ok := installs.Get(s.args().Ctx, s.p, features.LocalTenantID, app)
+		if !ok {
+			continue
+		}
+		for _, q := range in.Version.Manifest.Queries {
+			if lq, ok := s.subs.Resolve(s.args(), app+"."+q.Name); ok {
+				all = append(all, query{app + "." + q.Name, lq.Params})
+			}
+		}
+	}
+	// hears is who hears a word of b's in which queries' answers
+	hears := func(who string, a features.ServiceArgs, b told) map[string]bool {
+		out := map[string]bool{}
+		for _, q := range all {
+			var schema struct{ Properties map[string]json.RawMessage }
+			_ = json.Unmarshal(q.params, &schema)
+			for _, id := range [][2]string{{"docsPage", b.book}, {"docsPage", b.scene}, {"msBook", b.book}, {"msSection", b.scene}, {"msEdition", b.edition}, {"msMatter", b.edition}} {
+				bag := map[string]any{"entity": id[0], "id": id[1], "record": id[1], "book": b.book, "project": b.book, "page": id[1], "at": b.scene, "game": b.game,
+					"section": b.scene, "scene": b.scene, "entry": b.entry, "edition": b.edition, "query": "harbour lamp", "search": b.words[0], "text": "harbour",
+					"path": b.pdf, "aggregates": []any{map[string]any{"op": "count"}}}
+				if q.name == "records.aggregate" {
+					bag["groupBy"] = "title"
+				}
+				params := map[string]any{}
+				for k := range schema.Properties {
+					if v, ok := bag[k]; ok {
+						params[k] = v
+					}
+				}
+				raw, _ := json.Marshal(params)
+				ctx, cancel := context.WithTimeout(a.Context(), 3*time.Second)
+				one := a
+				one.Ctx = ctx
+				v, _, fail := s.subs.Once(one, q.name, raw)
+				cancel()
+				said, _ := json.Marshal(v)
+				if fail != nil {
+					said = []byte(fail.Message)
+				}
+				for _, w := range b.words {
+					if strings.Contains(string(said), w) {
+						if b.book == shut.book && who == "a model" && !out[q.name] {
+							s.t.Errorf("%s %s told a model %q", q.name, raw, w)
+						}
+						out[q.name] = true
+					}
+				}
+			}
+		}
+		return out
+	}
+	model := s.args()
+	model.Ctx = dataclass.ForModel(model.Ctx)
+	hears("a model", model, shut)
+	person, ofOpen := hears("a person", s.args(), shut), hears("a model", model, open)
+	s.t.Logf("%d queries; a person hears of the book that is off in %d, a model of the open one in %d", len(all), len(person), len(ofOpen))
+	for _, name := range []string{"records.find", "records.get", "records.aggregate", "manuscript.outline"} {
+		if !person[name] || !ofOpen[name] {
+			s.t.Errorf("%s: a person hears of the book that is off (%v) and a model of the open one (%v), or this tests nothing", name, person[name], ofOpen[name])
+		}
 	}
 }

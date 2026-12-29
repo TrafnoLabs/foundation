@@ -101,6 +101,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Description: "The caller's tenant's mail on Axiom's own servers: {manager (whether they may make mailboxes), domains: [{domain, sending, receiving, state (new, preparing, ready, problem, off), note, mailboxLimit, storageMB, hourlyLimit, most (people one message may go to), mostLater (the same for one of a letter to a group), mailboxes, unknown (the mailbox that gets mail for addresses nobody has)}], mailboxes: [{id, address, aliases, name, person (a user's id, absent for a shared one), personName, on, madeAt, domain, state (ready, waiting, off, problem), note, passwords: [{id, name, createdAt, usedAt}] (its device passwords, never what they are)}], mine, host (the mail server for phones and mail programs)}. mailboxes are all for a mail administrator and the caller's own for others; mine are the caller's own. No domains when a super administrator turned it on for none.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d := deps()
 			args := f.Args()
@@ -126,6 +127,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Description: "Every tenant, for a super administrator choosing whose domain it is: {tenants: [{id, name}]} by name. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d := deps()
 			var changed <-chan struct{}

@@ -162,6 +162,7 @@ func ContributeQuotes(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"message":{"type":"string","description":"A message whose docQuote is located"},"source":{"type":"string","description":"The quote's source link, when no message is named"},"text":{"type":"string","description":"The quoted passage"},"headingPath":{"type":"array","items":{"type":"string"},"description":"The headings the passage was under"},"context":{"type":"string","description":"Words near the passage when quoted"},"channel":{"type":"string","description":"The channel the quote is posted in, for warn"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"message":"1797000000000000003"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Message, Source, Text, Context, Channel string

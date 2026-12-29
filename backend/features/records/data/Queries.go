@@ -38,6 +38,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"entity":"task","id":"1234"}`)},
 		Action:      "record.read", Resource: entityResource,
 		Guests: true, // decided by the guest's own roles and row rules (forge 68g-2)
+		Model:  live.ModelMay,
 		Run: republished(deps, queryReads, func(f live.Feed) error {
 			var p getParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -61,6 +62,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string"},"where":{"type":"object","description":"Field id → value the records must have"},"filter":{"type":"object","description":"{field, op, value}, or {and: [filters]} or {or: [filters]}"}},"required":["entity"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"entity":"task","where":{"done":false}}`), json.RawMessage(`{"entity":"task","filter":{"field":"due","op":"lt","value":"2026-12-01"}}`)},
 		Action:      "record.read", Resource: entityResource,
+		Model: live.ModelMay,
 		Run: republished(deps, queryReads, func(f live.Feed) error {
 			d := deps()
 			args := f.Args()
@@ -130,6 +132,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"entity":"task","where":{"done":false},"sort":[{"field":"due"}],"limit":20}`), json.RawMessage(`{"entity":"task","sort":[{"field":"due"}],"limit":20,"expand":["assignee"]}`)},
 		Action:      "record.read", Resource: entityResource,
 		Guests: true, // decided by the guest's own roles and row rules (forge 68g-2)
+		Model:  live.ModelMay,
 		Run:    republished(deps, queryReads, runFind(deps)),
 	})
 
@@ -139,7 +142,8 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string"},"where":{"type":"object","description":"Field id → value the records must have"},"filter":{"type":"object","description":"{field, op, value}, or {and: [filters]} or {or: [filters]}"},"groupBy":{"type":"string","description":"The field id to group by"},"bucket":{"type":"object","description":"Cuts a date or dateTime groupBy into periods, each keyed by the date it starts on","properties":{"unit":{"type":"string","enum":["day","week","month","quarter","year"]},"zone":{"type":"string","description":"The IANA zone a dateTime is cut in; UTC when left out"}},"required":["unit"]},"aggregates":{"type":"array","items":{"type":"object","properties":{"op":{"type":"string","enum":["count","sum","avg","min","max"]},"field":{"type":"string"},"as":{"type":"string"}},"required":["op"]}}},"required":["entity","aggregates"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"entity":"task","groupBy":"done","aggregates":[{"op":"count"}]}`), json.RawMessage(`{"entity":"task","groupBy":"due","bucket":{"unit":"week","zone":"America/Chicago"},"aggregates":[{"op":"count"}]}`)},
 		Action:      "record.read", Resource: entityResource,
-		Run: republished(deps, queryReads, runAggregate(deps)),
+		Model: live.ModelMay,
+		Run:   republished(deps, queryReads, runAggregate(deps)),
 	})
 }
 

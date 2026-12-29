@@ -164,6 +164,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			"For those who may read the project; null for anyone else, and when there is none.",
 		Params:   json.RawMessage(`{"type":"object","properties":{"project":{"type":"string","description":"The writing project's page id"},"page":{"type":"string","description":"A page of the book, by id: run is about what checking it would take"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Project, Page string }
 			_ = json.Unmarshal(f.Params(), &p)

@@ -42,6 +42,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Resource: func(p features.Principal, params json.RawMessage) string {
 			return authz.Resource("tenant", tenantOf(p, params))
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			tenant := tenantOf(f.Args().Principal, f.Params())
 			moved, err := f.Store().Watch(f.Context(), tenant, installs.Projector, installs.TargetType+".*")
@@ -60,6 +61,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Offers(appcatalogservice.OffersArgs{ServiceArgs: f.Args()})
@@ -73,6 +75,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Sales(appcatalogservice.SalesArgs{ServiceArgs: f.Args()})
@@ -89,6 +92,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Resource: func(p features.Principal, params json.RawMessage) string {
 			return authz.Resource("tenant", tenantOf(p, params))
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			tenant := tenantOf(f.Args().Principal, f.Params())
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
@@ -102,6 +106,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Description: "The subscriptions of your tenant that are not paid, and the applications they alone include: {stopped: [{subscription, paid: {with, standing (grace: the applications work as before until until; stopped: they can be read and exported only), until}, apps (ids)}], mayPay (whether you may ask for a link to pay), trial (its free trial, left out when it is in none: {until, ends (canceled: nothing is charged then), stops (what of it is canceled while the rest goes on), charges: [{name, amount, interval}] with their total and currency (for who may pay), limits (until the first payment: {members, guests, invites (a day), storageMB, assignments and jobs (at once)}, 0 for no limit; left out when it has none)}), left (the ids of its applications that can be read and exported only, since it changed to a bundle without them), and for who may pay: has: [{subscription, name, item, app, bundle (false for what is charged beside one), amount, interval, quantity, until (when it is billed next, or ends), ends, trial, unpaid, next: {name, amount, interval} (what it changes to then), change and end (whether it can be changed or ended now)}] in currency}. stopped is empty while everything is paid or was given.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "app.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Standing(appcatalogservice.StandingArgs{ServiceArgs: f.Args(), TenantID: f.Args().Principal.TenantID})

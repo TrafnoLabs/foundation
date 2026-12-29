@@ -379,6 +379,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		live.Queries.Register(reg, live.Query{
 			Descriptor: extensions.Descriptor{ID: id, Source: source}, Title: title, Description: description,
 			Params: json.RawMessage(`{"type":"object","properties":{}}`), Examples: []json.RawMessage{json.RawMessage(`{}`)},
+			Model: live.ModelMay,
 			Run: func(f live.Feed) error {
 				d, args := deps(), f.Args()
 				if !d.Here(f.Context()) || !who(args, d) {

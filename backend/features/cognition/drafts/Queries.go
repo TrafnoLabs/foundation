@@ -120,6 +120,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 			id, _ := idOf(params)
 			return Resource(p, id)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			id, err := idOf(f.Params())
 			if err != nil {
@@ -169,6 +170,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"kind":{"type":"string","description":"Only graphs of this kind"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"kind":"ui.handler"}`)},
 		Action:      "cognition.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Kind string }
 			_ = json.Unmarshal(f.Params(), &p)

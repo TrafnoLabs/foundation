@@ -8,6 +8,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/records"
@@ -162,6 +163,9 @@ func visible(args features.ServiceArgs, d Deps, hits []SearchHit, limit int, kee
 		if keep != nil && !keep(r) {
 			continue
 		}
+		if dataclass.LeavesOut(args.Context()) && len(KeepOpen(args, d, h.Entity, []Record{r})) == 0 {
+			continue
+		}
 		r["_score"] = raw(h.Score)
 		out = append(out, r)
 		if len(out) == limit {
@@ -187,6 +191,7 @@ func contributeSearch(reg *extensions.Registry, deps func() Deps) {
 			return records.Resource(p, q.Entity)
 		},
 		Guests: true, // decided by the guest's own roles and row rules (forge 68g-2)
+		Model:  live.ModelMay,
 		Run: republished(deps, func(features.ServiceArgs, Deps, json.RawMessage) []string { return nil }, func(f live.Feed) error {
 			var q SearchQuery
 			_ = json.Unmarshal(f.Params(), &q)

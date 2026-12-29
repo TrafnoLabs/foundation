@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
@@ -71,7 +72,7 @@ func search(ctx context.Context, reg *extensions.Registry, stores Stores, base s
 			except = append(except, id)
 		}
 	}
-	matches, described, err := found(ctx, Files.All(reg), k, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except, ExceptPaths: f.ExceptPaths},
+	matches, described, err := found(ctx, f, Files.All(reg), k, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except, ExceptPaths: f.ExceptPaths},
 		func(k int, filter indexservice.Filter) ([]indexservice.Match, error) { return run(store, k, filter) })
 	if err != nil {
 		return nil, err
@@ -149,8 +150,9 @@ const rounds = 5
 // the files that are a feature's own are cited. What may not be found (a
 // Volume they may not read, a page in the trash) is taken out of the filter
 // and the search run again, so that it never leaves the results short
-// (forge 84a-1).
-func found(ctx context.Context, owners []FileOwner, k int, filter indexservice.Filter,
+// (forge 84a-1). So is what is of a work of fiction the search leaves out
+// (forge 77g-8).
+func found(ctx context.Context, f retrieval.Filter, owners []FileOwner, k int, filter indexservice.Filter,
 	run func(int, indexservice.Filter) ([]indexservice.Match, error)) ([]indexservice.Match, map[string]Described, error) {
 	p, _, ok := features.CallFrom(ctx)
 	if !ok {
@@ -208,11 +210,30 @@ func found(ctx context.Context, owners []FileOwner, k int, filter indexservice.F
 		if len(files) > 0 {
 			for _, o := range owners {
 				for path, d := range o.Cite(ctx, p, files) {
+					w, _ := fiction.Of(f.Works, d.RecordID, d.Above)
+					if w.Fiction {
+						d.Fiction = w.Title
+					}
+					d.Hidden = d.Hidden || f.Fiction.LeavesOut(w, f.VolumeIDs) || (f.WorksUnknown && !f.Fiction.All)
 					described[path] = d
 					if d.Hidden {
 						filter.ExceptPaths = append(filter.ExceptPaths, path)
 					}
 				}
+			}
+		}
+		for _, file := range files { // what is no page
+			if d, page := described[file.Path]; page && d.RecordID != "" {
+				continue
+			}
+			w, _ := fiction.InVolume(f.Works, file.VolumeID)
+			if f.Fiction.LeavesOut(w, f.VolumeIDs) {
+				described[file.Path] = Described{Hidden: true}
+				filter.ExceptPaths = append(filter.ExceptPaths, file.Path)
+			} else if w.Fiction {
+				d := described[file.Path]
+				d.Fiction = w.Title
+				described[file.Path] = d
 			}
 		}
 		out = slices.DeleteFunc(out, func(m indexservice.Match) bool { return described[m.Path].Hidden })
@@ -247,7 +268,7 @@ func (s source) segments(matches []indexservice.Match, described map[string]Desc
 			loc.Page, loc.PageEnd, loc.Scan = c.Page, c.PageEnd, c.Scan
 		}
 		name := title(m.Path, loc)
-		if d, ok := described[m.Path]; ok {
+		if d, ok := described[m.Path]; ok && d.RecordID != "" {
 			name = headed(d.Title, loc.Heading)
 			loc.Entity, loc.RecordID, loc.Link = d.Entity, d.RecordID, linkAt(d.Link, m.Text)
 		}
@@ -259,6 +280,7 @@ func (s source) segments(matches []indexservice.Match, described map[string]Desc
 			Text:     m.Text,
 			Location: loc,
 			Class:    s.classOf(m.VolumeID, m.Path, classes),
+			Fiction:  described[m.Path].Fiction,
 		})
 	}
 	return out

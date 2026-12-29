@@ -55,7 +55,7 @@ func HoldsAppRole(p features.Principal, app string) bool {
 	if pol == nil || app == "" || p.Kind != features.PrincipalUser {
 		return false
 	}
-	grants, err := pol.GrantsOf(p.UserID)
+	grants, err := pol.userGrants(p)
 	if err != nil {
 		return false
 	}

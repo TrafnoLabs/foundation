@@ -26,6 +26,10 @@ func (s *service) Create(args chronicleservice.CreateArgs) chronicleservice.Entr
 	if failed := s.apply(args.ServiceArgs, args.EntryInput, &entry); failed != nil {
 		return chronicleservice.EntryResponse{Common: *failed}
 	}
+	entry.ID = args.ID
+	if args.DryRun {
+		return chronicleservice.EntryResponse{Common: features.OK(), Entry: entry}
+	}
 	if err := s.db.WithContext(args.Context()).Create(&entry).Error; err != nil {
 		return chronicleservice.EntryResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}

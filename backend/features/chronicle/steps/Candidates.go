@@ -85,6 +85,7 @@ func (s Steps) Candidates(in CandidatesIn) (Candidates, error) {
 			resp := service.Retrieve(retrievalservice.RetrieveArgs{
 				ServiceArgs: in.ServiceArgs, Query: in.Text, TopK: min(in.Retrieve, 50),
 				LexicalSemantic: max(-5, min(in.LexicalSemantic, 5)), Sources: []string{SourceID},
+				Fiction: retrieval.FictionFrom(in.Context()),
 			})
 			if resp.Common.Code == http.StatusOK {
 				for _, seg := range resp.Segments {

@@ -153,6 +153,54 @@ func (h *Holder) Set() Set {
 // to AI (forge 81c-1), and what a person reads when they ask for its work.
 var ErrClosed = errors.New("this is closed to AI: the people who write here have turned AI off, so it can be neither read nor changed by one. Say so, and work without it")
 
+type modelKey struct{}
+
+// How a run's reads are for a model.
+const (
+	reads = iota + 1
+	decides
+)
+
+// ForModel is ctx for work whose answer goes to a model outside Axiom, such
+// as a connected program's (forge 77g-1): what is closed to AI is left out
+// of what it reads (records/data), and what notes that it is closed is not
+// answered at all (live/subscribe, liveservice). Only the server marks a
+// connection; no client says it of itself, or leaves it out.
+func ForModel(ctx context.Context) context.Context { return context.WithValue(ctx, modelKey{}, reads) }
+
+// Deciding is ctx, when it is for a model, for deciding commands: a command
+// must see every record it needs to decide right, so what is closed is not
+// left out but noted, and the whole is refused. Any other ctx is itself.
+func Deciding(ctx context.Context) context.Context {
+	if !IsForModel(ctx) {
+		return ctx
+	}
+	return context.WithValue(ctx, modelKey{}, decides)
+}
+
+// Unmarked is ctx for the server's own reading on the way to such an
+// answer, such as telling what is closed.
+func Unmarked(ctx context.Context) context.Context {
+	if !IsForModel(ctx) {
+		return ctx
+	}
+	return context.WithValue(ctx, modelKey{}, 0)
+}
+
+func model(ctx context.Context) int {
+	if ctx == nil {
+		return 0
+	}
+	n, _ := ctx.Value(modelKey{}).(int)
+	return n
+}
+
+// IsForModel tells whether what ctx's work answers goes to a model outside.
+func IsForModel(ctx context.Context) bool { return model(ctx) != 0 }
+
+// LeavesOut tells whether reads on ctx leave out what is closed to AI.
+func LeavesOut(ctx context.Context) bool { return model(ctx) == reads }
+
 type holderKey struct{}
 
 // With is ctx carrying a new, empty Holder.

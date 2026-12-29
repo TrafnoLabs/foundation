@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/fuse"
@@ -71,6 +72,13 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	if len(sources) == 0 {
 		return resp
 	}
+	filter, err := s.fiction(args, &resp)
+	if err != nil {
+		return fail(args, http.StatusNotFound, log.Code("book_not_found").Wrap(err))
+	}
+	if filter.Fiction.Only != "" { // only a book's text and its story bible
+		sources = slices.DeleteFunc(sources, func(src retrieval.Source) bool { return src.ID != "library" && src.ID != "chronicle" })
+	}
 
 	// Axis 1: the vector search's share of each ranking; at either end the
 	// unused search is skipped
@@ -84,7 +92,6 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	}
 
 	k := max(conf.CandidateFactor*topK, conf.MinCandidates, topK)
-	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, ExceptPaths: args.ExceptPaths, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed}
 	ctx := args.CallContext()
 	ranked := make([][]fuse.Ranked[retrieval.Segment], len(sources))
 	notes := make([]string, len(sources))
@@ -146,6 +153,7 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 			if r.Item.Class == dataclass.Closed && !args.Closed {
 				continue
 			}
+			r.Item.Title = fiction.Marked(r.Item.Title, r.Item.Fiction) // forge 77g-8
 			c := counts[r.Item.Key]
 			g := grounding.Grounding(c[0], c[1])
 			candidates = append(candidates, retrieval.Scored{
@@ -159,6 +167,46 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	// A run that retrieves holds what it found (forge 64f-2)
 	retrieval.Hold(args.Context(), resp.Segments)
 	return resp
+}
+
+// fiction is what the sources search, with the invented works they leave out
+// (forge 77g-8): a book the search names alone, else what the call's rule
+// gives. A search that leaves out fiction its caller could have named says so.
+func (s *service) fiction(args retrievalservice.RetrieveArgs, resp *retrievalservice.RetrieveResponse) (retrieval.Filter, error) {
+	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, ExceptPaths: args.ExceptPaths, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed, Fiction: args.Fiction}
+	ctx := args.CallContext()
+	if strings.TrimSpace(args.Book) != "" {
+		w, err := fiction.Named(ctx, args.Principal, args.Book)
+		if err != nil {
+			return filter, err
+		}
+		filter.Fiction.Only = w.Page
+	}
+	var err error
+	if filter.Works, err = fiction.Works(ctx, args.Principal.TenantID); err != nil {
+		log.Warn(args.Context(), "it cannot be told what is fiction, so writing projects are left out: %v", err)
+		filter.WorksUnknown = true
+	}
+	if args.Closed && filter.Fiction.Only == "" {
+		filter.Fiction = fiction.Rule{All: true}
+	}
+	if len(filter.VolumeIDs) == 0 {
+		for _, w := range filter.Works {
+			if w.Page == filter.Fiction.Only {
+				filter.VolumeIDs = []uint64{w.Volume}
+			}
+		}
+	}
+	if filter.Fiction.All || filter.Fiction.Only != "" {
+		return filter, nil
+	}
+	left := slices.DeleteFunc(slices.Clone(filter.Works), func(w fiction.Work) bool {
+		return !w.Fiction || !filter.Fiction.LeavesOut(w, args.VolumeIDs) || slices.Contains(filter.Fiction.Never, w.Scope())
+	})
+	if len(fiction.Readable(ctx, args.Principal, left)) > 0 {
+		resp.Notes = append(resp.Notes, fiction.NotSearched)
+	}
+	return filter, nil
 }
 
 var searches = metrics.Operation("axiom_search", "Searches for context, by what was searched (source)", "source")

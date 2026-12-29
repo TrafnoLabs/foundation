@@ -35,6 +35,7 @@ func ContributeQueries(reg *extensions.Registry, deps func() data.Deps) {
 		Description: "A form as the builder and the Form view show it, kept current: {form (its record), fields (in page and rank order), targets (its extra records), problems ([{path, code, message}]: what form.publish would refuse, and whether its publisher can still write its records), changed (whether a published form has changes form.publish has not published, which form.revert drops)}. Each key changes as a whole.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"form":{"type":"string","description":"The form's id"}},"required":["form"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"form":"7349201"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Form string }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -62,6 +63,7 @@ func ContributeQueries(reg *extensions.Registry, deps func() data.Deps) {
 		Description: "A form's submissions, newest first, as records.find gives them ({records, next, plan}, changing by insert, update, move and remove): each with answers (by field id), records ([{entity, id}] it made or updated), submitter, source and at. limit is the page's size (50 when left out).",
 		Params:      json.RawMessage(`{"type":"object","properties":{"form":{"type":"string","description":"The form's id"},"limit":{"type":"integer","description":"The page's size, 50 when left out"},"cursor":{"type":"string","description":"A previous result's next"}},"required":["form"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"form":"7349201","limit":20}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Form   string

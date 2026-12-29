@@ -100,6 +100,12 @@
       ]
     },
     {
+      "id": "factual",
+      "name": "True, not invented",
+      "type": "bool",
+      "description": "Whether what it tells is true, a memoir or a history, rather than invented (forge 77g-8). Fiction is left out of what an AI is given unless it is named, and marked as fiction. Without a choice, a project of the kinds fiction, fantasy and scifi is invented, and so is every book of the writing app"
+    },
+    {
       "id": "audience",
       "name": "Audience",
       "type": "text",

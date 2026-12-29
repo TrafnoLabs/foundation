@@ -39,6 +39,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"search":{"type":"string","description":"Words every contract listed holds in its id, title, description, tags or operations"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"search":"mail"}`)},
 		Action:      "connector.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Search string }
 			_ = json.Unmarshal(orEmpty(f.Params()), &p)
@@ -66,6 +67,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
   "direction":{"type":"string","enum":["outbound","inbound"],"description":"outbound lists only types, inbound only surfaces"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"contract":"mail.mailbox@1"}`)},
 		Action:   "connector.read",
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Contract, Search, Direction string }
 			_ = json.Unmarshal(orEmpty(f.Params()), &p)
@@ -102,6 +104,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"ref":{"type":"string","description":"contract:<id[@version]>, connector:<type>, surface:<id> or connection:<id>"}},"required":["ref"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"ref":"contract:mail.mailbox@1"}`)},
 		Action:      "connector.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Ref string }
 			if err := json.Unmarshal(orEmpty(f.Params()), &p); err != nil || p.Ref == "" {

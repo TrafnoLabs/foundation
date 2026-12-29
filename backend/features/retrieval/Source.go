@@ -10,6 +10,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 )
 
 // Sources is the retrieval.source point: every place retrieval searches.
@@ -71,6 +72,14 @@ type Filter struct {
 	// person's own search whose results no model sees; without it a source
 	// leaves such things out.
 	Closed bool
+	// Fiction says which invented works are searched (forge 77g-8), and
+	// Works are the tenant's: a source of pages or story bibles leaves out
+	// what Fiction.LeavesOut says and sets Segment.Fiction on the rest.
+	Fiction fiction.Rule
+	Works   []fiction.Work
+	// WorksUnknown is that they could not be told now: a source then leaves
+	// out what may be fiction.
+	WorksUnknown bool
 }
 
 // Segment is one piece of content a source found.
@@ -85,6 +94,9 @@ type Segment struct {
 	// Volume's class; empty counts as dataclass.Default. A run that puts
 	// the segment before a model holds it (dataclass.Note).
 	Class dataclass.Class
+	// Fiction is the title of the invented work the text is from (forge
+	// 77g-8), empty for what is not; retrieval marks Title with it.
+	Fiction string
 }
 
 // Location is where a citation opens: a Volume file's lines, or a Chronicle

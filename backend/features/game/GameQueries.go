@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -310,6 +311,7 @@ func gameQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted games, which game.restore brings back"},"game":{"type":"string","description":"One game alone"},"branch":{"type":"string","description":"With game: the game as that branch of it has it (game.branches); left out, main"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -333,6 +335,7 @@ func gameQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},"kind":{"type":"string","description":"One kind of part alone, e.g. dialogue"},` + branchParam + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill","kind":"step"}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -344,8 +347,8 @@ func gameQueries(reg *extensions.Registry) {
 			sent := map[string]mark{}
 			return followGame(f, p, false, func(w *WholeGame, pos live.Position, first bool) {
 				now := map[string]Part{}
-				if w.Game.ID != "" {
-					for key, part := range w.Parts {
+				if shown, err := forReader(f, w); err == nil && w.Game.ID != "" {
+					for key, part := range shown.Parts {
 						if p.Kind == "" || part.Kind == p.Kind {
 							now[key] = part
 						}
@@ -385,6 +388,7 @@ func gameQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			kinds := PartKinds()
 			for i := range kinds {
@@ -401,6 +405,7 @@ func gameQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},` + branchParam + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -416,6 +421,14 @@ func followPackage(f live.Feed, p gameParams) error {
 		p, err := w.Build()
 		if err != nil {
 			return nil
+		}
+		shown, err := forReader(f, w)
+		if err != nil {
+			return nil
+		}
+		if shown != w {
+			maps.DeleteFunc(p.Lore, func(id string, _ *story.Lore) bool { return shown.Parts["lore/"+id].ID == "" })
+			maps.DeleteFunc(p.Maps, func(id string, _ *story.Map) bool { return shown.Parts["map/"+id].ID == "" })
 		}
 		return p.Played()
 	})

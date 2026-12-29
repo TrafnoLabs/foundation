@@ -207,6 +207,16 @@ func TestMetadata(t *testing.T) {
 	}
 }
 
+// Every query says whether a model outside Axiom may read it (forge 77g-1):
+// one that says nothing is refused to models, which should be a decision.
+func TestQueriesSayWhetherModelsMayRead(t *testing.T) {
+	for _, q := range live.Queries.All(everything(t)) {
+		if q.Model != live.ModelMay && q.Model != live.ModelNever {
+			t.Errorf("query %s: set Model to live.ModelMay (it leaves out or notes what is closed to AI) or live.ModelNever", q.ID)
+		}
+	}
+}
+
 // The connector check refuses a builtin type whose contract has an
 // undescribed operation, or one past a tool name's length.
 func TestMetadataRefusesBadConnectors(t *testing.T) {

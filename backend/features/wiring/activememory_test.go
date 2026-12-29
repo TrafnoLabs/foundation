@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	chronicleimpl "github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -59,10 +60,11 @@ func TestSwitchedOffInAWorkspace(t *testing.T) {
 	conns.Projections = project.New(natsd.StartTest(t).JS(), reg)
 	defer conns.Projections.Close()
 	conns.Bus = bus.New(conns.Projections)
+	target := "spring"
 	do := func(id, typ string, args map[string]any) {
 		t.Helper()
 		raw, _ := json.Marshal(args)
-		if res := conns.Bus.Execute(bus.Request{ServiceArgs: ana, ID: id, Type: typ, Target: "spring", Args: raw}); res.Common.Code >= 300 {
+		if res := conns.Bus.Execute(bus.Request{ServiceArgs: ana, ID: id, Type: typ, Target: target, Args: raw}); res.Common.Code >= 300 {
 			t.Fatalf("%s: %s", typ, res.Common.Message)
 		}
 		if err := conns.Projections.Settle(t.Context(), 1, workspace.Projector); err != nil {
@@ -82,5 +84,29 @@ func TestSwitchedOffInAWorkspace(t *testing.T) {
 		if got, err := chronicle.ActiveOnly(in(id), entries); err != nil || len(got) != 3 {
 			t.Errorf("in %q: %v %v", id, got, err)
 		}
+	}
+
+	// A program they connected (forge 77g) follows their Default workspace
+	program := ana
+	program.Ctx = dataclass.ForModel(ana.Ctx)
+	if got, err := chronicle.ActiveOnly(program, entries); err != nil || len(got) != 3 {
+		t.Errorf("for a program, nothing off in Default: %v %v", got, err)
+	}
+	target = workspace.DefaultID
+	if fail := workspace.EnsureDefault(ana, conns.Bus); fail != nil {
+		t.Fatal(fail.Message)
+	}
+	if err := conns.Projections.Settle(t.Context(), 1, workspace.Projector); err != nil {
+		t.Fatal(err)
+	}
+	if w, ok = workspace.Get(ana, conns.Projections, workspace.DefaultID); !ok {
+		t.Fatal("no Default workspace")
+	}
+	do("3", "workspace.update", map[string]any{"version": w.Version, "context": map[string]any{workspace.KindChronicleActive: map[string]bool{"53": false}}})
+	if got, err := chronicle.ActiveOnly(program, entries); err != nil || len(got) != 2 || got[1].ID != 52 {
+		t.Errorf("for a program: %v %v", got, err)
+	}
+	if got, err := chronicle.ActiveOnly(ana, entries); err != nil || len(got) != 3 {
+		t.Errorf("for the person: %v %v", got, err)
 	}
 }

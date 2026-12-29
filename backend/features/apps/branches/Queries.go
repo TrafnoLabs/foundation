@@ -221,6 +221,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			app, _, err := param(f)
 			if err != nil {
@@ -258,6 +259,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 			_ = json.Unmarshal(raw, &a)
 			return o.resource(p, AppOfCommit(a.Commit))
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			var a struct{ Commit, Type, ID string }
 			_ = json.Unmarshal(f.Params(), &a)
@@ -283,6 +285,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},` + changesParams + `},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks","branch":"refund-limits","since":"main"}`)},
 		Action:      "app.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			app, _, err := param(f)
 			if err != nil {
@@ -335,6 +338,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			app, _, err := param(f)
 			if err != nil {
@@ -366,6 +370,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"Only the commits this branch's head reaches"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			app, branch, err := param(f)
 			if err != nil {

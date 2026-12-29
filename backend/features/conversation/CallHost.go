@@ -143,6 +143,7 @@ func (h *CallHost) Gather(named []string) []ContextItem {
 	providers := ContextProviders.All(h.Registry)
 	results := make([][]ContextItem, len(providers))
 	var wg sync.WaitGroup
+	var runs []func()
 	for i, p := range providers {
 		if p.Gather == nil || (len(named) > 0 && !slices.Contains(named, p.ID)) {
 			continue
@@ -156,7 +157,8 @@ func (h *CallHost) Gather(named []string) []ContextItem {
 			continue
 		}
 		ga := GatherArgs{ServiceArgs: h.Args, Text: h.Message, Window: h.Window, Workbench: h.Workbench, Settings: settings, ContextWindow: h.ContextWindow}
-		wg.Go(func() {
+		NoteInside(p, named, ga)
+		runs = append(runs, func() {
 			items, err := p.Gather(ga)
 			if err != nil {
 				callLog.With("provider", p.ID).Warn(h.Args.Context(), "context provider %s failed, so Run mode goes without it: %v", p.ID, err)
@@ -164,6 +166,9 @@ func (h *CallHost) Gather(named []string) []ContextItem {
 			}
 			results[i] = items
 		})
+	}
+	for _, run := range runs { // once it is known what the run is about
+		wg.Go(run)
 	}
 	wg.Wait()
 	return slices.Concat(results...)

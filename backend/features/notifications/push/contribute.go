@@ -112,6 +112,7 @@ func Contribute(reg *extensions.Registry, deps func() LiveDeps) {
 		Description: "The caller's web push settings, the same in every tenant they are in (forge 68l-1): publicKey (the server's VAPID key, the applicationServerKey to subscribe with), browsers ([{id, label, host, created}], no keys), levels ({\"<tenant>/<scope>\": all|mentions|nothing, \"*\": their default}; mentions when unset) and quiet ({from, to, zone} or null). Kept current.",
 		Guests:      true,
 		Tenantless:  true,
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			args := f.Args()
 			u, fail := user(args)
