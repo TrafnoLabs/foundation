@@ -35,7 +35,7 @@ func TestToldAtEachStep(t *testing.T) {
 	}
 	b := s.browser()
 	f := who("ana@example.test")
-	for k, v := range map[string]string{"from": "launch", "utm_source": "bluesky", "utm_medium": "post", "heard": " A friend\nof mine ", "news": "yes"} {
+	for k, v := range map[string]string{"from": "pricing", "utm_campaign": "launch", "utm_source": "bluesky", "utm_medium": "post", "heard": " A friend\nof mine ", "news": "yes"} {
 		f.Set(k, v)
 	}
 	b.send(http.MethodPost, "/start/ideas?plan=trial", f)

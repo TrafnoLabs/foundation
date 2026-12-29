@@ -1,21 +1,23 @@
 import { useState } from 'react'
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material'
-import { AppCatalog, type AppTrial } from '../../services/AppCatalog.ts'
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
+import { AppCatalog, type AppTrial, type Subscribed } from '../../services/AppCatalog.ts'
 import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
+import { ChangeButton } from './ChangeSubscription.tsx'
 import { PayButton } from './PayButton.tsx'
-import { chargeLines, limitsLine, reasons, trialLine, trialPrice } from './subscriptionText.ts'
+import ReasonFields from './ReasonFields.tsx'
+import { noReason } from './reason.ts'
+import { chargeLines, limitsLine, trialLine, trialPrice } from './subscriptionText.ts'
 
 // A tenant's free trial (forge 88k-5b, 88k-4a): until when, what it will
 // cost, what it limits, and, for who may pay, Start now, which charges the
-// card today, Change card, and Cancel, which can be taken back until its end.
-export function TrialNotice({ trial, tenant, mayPay }: { trial: AppTrial; tenant: string; mayPay: boolean }) {
+// card today, Change card, Change (forge 88k-4c), and Cancel, which can be taken back until its end.
+export function TrialNotice({ trial, tenant, mayPay, bundle }: { trial: AppTrial; tenant: string; mayPay: boolean; bundle?: Subscribed }) {
   const zone = useViewerZone()
   const [asking, setAsking] = useState<'start' | 'cancel'>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [reason, setReason] = useState('')
-  const [text, setText] = useState('')
+  const [why, setWhy] = useState(noReason)
   const ask = (what: 'start' | 'cancel') => {
     setError(undefined)
     setAsking(what)
@@ -57,6 +59,7 @@ export function TrialNotice({ trial, tenant, mayPay }: { trial: AppTrial; tenant
               Start now
             </Button>
             <PayButton tenant={tenant} subscription={trial.subscription} onError={setError} label="Change card" />
+            {bundle?.change && <ChangeButton tenant={tenant} from={bundle} />}
             {(trial.ends || trial.stops.length > 0) && (
               <Button color="inherit" size="small" disabled={busy} onClick={() => void run(() => AppCatalog.cancelTrial(tenant, true))}>
                 Keep it after all
@@ -97,15 +100,7 @@ export function TrialNotice({ trial, tenant, mayPay }: { trial: AppTrial; tenant
             <Typography variant="body2">
               Nothing is charged, and everything can still be used until {until}. After that, what was made here can be read and exported, but not changed.
             </Typography>
-            <FormControl>
-              <FormLabel>Would you tell us why? (optional)</FormLabel>
-              <RadioGroup value={reason} onChange={(e) => setReason(e.target.value)}>
-                {reasons.map((r) => (
-                  <FormControlLabel key={r.id} value={r.id} control={<Radio size="small" />} label={r.label} />
-                ))}
-              </RadioGroup>
-            </FormControl>
-            <TextField label="Anything else?" size="small" multiline maxRows={4} value={text} onChange={(e) => setText(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
+            <ReasonFields why={why} onChange={setWhy} />
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
         </DialogContent>
@@ -113,7 +108,7 @@ export function TrialNotice({ trial, tenant, mayPay }: { trial: AppTrial; tenant
           <Button onClick={close} disabled={busy}>
             Go on with the trial
           </Button>
-          <Button variant="contained" onClick={() => void run(() => AppCatalog.cancelTrial(tenant, false, reason, text))} disabled={busy}>
+          <Button variant="contained" onClick={() => void run(() => AppCatalog.cancelTrial(tenant, false, why.reason, why.text))} disabled={busy}>
             Cancel the trial
           </Button>
         </DialogActions>

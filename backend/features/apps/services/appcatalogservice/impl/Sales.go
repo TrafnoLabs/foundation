@@ -184,6 +184,9 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 			x.Discount, x.DiscountName, x.DiscountOff, x.DiscountUntil = b.Discount, b.DiscountName, b.DiscountOff, b.DiscountUntil
 		}
 		x.NextDiscount = b.NextDiscount
+		if e.NextItem != "" {
+			x.Next = or(names[e.NextItem], e.NextItem)
+		}
 		x.Monthly = monthly(x)
 		out.Subscriptions = append(out.Subscriptions, x)
 	}

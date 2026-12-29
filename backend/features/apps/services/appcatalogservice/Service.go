@@ -186,6 +186,21 @@ type Service interface {
 	// StartAgain subscribes to it again, everything that ended together, on
 	// the card its customer gave. It needs app.install on the tenant.
 	StartAgain(args StartAgainArgs) StartAgainResponse
+	// Changes are the bundles one of the tenant's subscriptions can change
+	// to. It needs app.install on the tenant (forge 88k-4c).
+	Changes(args ChangesArgs) ChangesResponse
+	// PreviewChange tells what changing to one does: what is charged today
+	// and from when what, and what it opens and closes. It changes nothing
+	// and needs app.install on the tenant.
+	PreviewChange(args PreviewChangeArgs) PreviewChangeResponse
+	// ChangeBundle changes to it as previewed, at once or when the paid
+	// period ends; naming what the subscription is for now takes back a
+	// change that waits. It needs app.install on the tenant.
+	ChangeBundle(args ChangeBundleArgs) ChangeBundleResponse
+	// EndSubscription has a subscription of the tenant's end with its paid
+	// period, or, with Keep, go on after all; a tenant's last bundle takes
+	// what is charged beside it along. It needs app.install on the tenant.
+	EndSubscription(args EndSubscriptionArgs) EndSubscriptionResponse
 }
 
 // The states of an application in a tenant.
@@ -443,6 +458,7 @@ type Subscription struct {
 	DiscountOff   int       // percent
 	DiscountUntil time.Time // zero while it has one: kept as long as it is subscribed
 	NextDiscount  string    // the id of one that has not begun, given when it does
+	Next          string    // the name of the item it changes to when its period ends
 }
 
 // How long whoever has a discount has it (forge 88m-3).
@@ -748,6 +764,7 @@ type Hold struct {
 	Name     string
 	With     string    // what its subscription was for, by name
 	Since    time.Time // the end of the grace
+	Left     bool      // its subscription is for something else now (forge 88k-4c)
 }
 
 // Tell is a step a tenant's administrators are to be told of.
@@ -811,6 +828,115 @@ type StandingResponse struct {
 	// Goes is the day it is deleted, as its payers were told, since its
 	// trial ended unpaid; zero otherwise (forge 88k-4b)
 	Goes time.Time
+	// Left are the ids of the applications held since the tenant changed to
+	// a bundle without them (forge 88k-4c)
+	Left []string
+	// Has is what the tenant subscribes to, for who may pay, in Currency.
+	Has      []Subscribed
+	Currency string
+}
+
+// Subscribed is a subscription as its tenant reads it.
+type Subscribed struct {
+	Subscription string
+	Name         string
+	Item, App    string
+	Bundle       bool   // it opens applications, rather than being charged beside one that does
+	Amount       string // what it is billed each Interval, its quantity and discount in it
+	Interval     string
+	Quantity     int
+	Until        time.Time // when it is billed next, or ends
+	Ends         bool
+	Trial        bool
+	Unpaid       bool    // its last bill is not paid
+	Next         *Charge // what it changes to at Until
+	Change       bool    // it can change to another now
+	End          bool    // it can be ended, or kept, by itself
+}
+
+type ChangesArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+}
+
+// Bundle is something a subscription can change to.
+type Bundle struct {
+	Item        string
+	App         string
+	Name        string
+	Description string
+	Holds       []string // the names of the applications in it
+	Amount      string
+	Interval    string
+	Now         bool // it begins at once, rather than when the paid period ends
+}
+
+type ChangesResponse struct {
+	Common   features.ServiceResponse
+	Currency string
+	Bundles  []Bundle
+}
+
+type PreviewChangeArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+	Item         string
+}
+
+// Change is what changing a subscription does.
+type Change struct {
+	Name     string
+	Now      bool   // it begins at once
+	Trial    bool   // and is not paid until the free trial ends
+	Today    string // what is charged now
+	Currency string
+	// Then is what it is billed each time from At on.
+	Then     Charge
+	At       time.Time
+	Loses    []string // the names of applications that can then only be read and exported
+	Gains    []string
+	Discount string // the name of the discount that goes with it, if one does
+	Card     *Card
+	// Prorate is the moment this was worked out for: ChangeBundle is given
+	// it, so that the same is charged.
+	Prorate string
+}
+
+type PreviewChangeResponse struct {
+	Common features.ServiceResponse
+	Change Change
+}
+
+// ChangeBundleArgs change to it; Today and Prorate are of the Change the
+// person saw.
+type ChangeBundleArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+	Item         string
+	Today        string
+	Prorate      string
+}
+
+type ChangeBundleResponse struct {
+	Common features.ServiceResponse
+}
+
+// EndSubscriptionArgs end one, or with Keep take that back. Reason and Text
+// are as in CancelTrialArgs.
+type EndSubscriptionArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+	Keep         bool
+	Reason       string
+	Text         string
+}
+
+type EndSubscriptionResponse struct {
+	Common features.ServiceResponse
 }
 
 // Trial is a tenant's free trial, whatever it subscribes to as one.

@@ -67,6 +67,7 @@ function OneSubscription({ x, sales, onDiscount }: { x: AppSubscription; sales: 
           {x.extra ? '' : `. Includes ${x.people ? people(x.people) : 'as many people as there are'}`}
           {x.discount ? `. ${x.discountName}: ${hasLine(x, day)}` : ''}
           {next ? `. ${next.name} begins ${day(next.from)}: ${offLine(next, day)}` : ''}
+          {x.next ? `. Changes to ${x.next} on ${stampText(x.paid.until, 'date', { zone })}` : ''}
         </Typography>
         {may && (
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>

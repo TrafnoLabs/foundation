@@ -128,7 +128,9 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 <form method="post" action="/start/pay">
 <input type="hidden" name="terms" value="{{.Agree}}">
 <label class="choice"><input type="checkbox" name="agree" value="yes" required{{if .Problem}} aria-describedby="e-agree"{{end}}><span>{{.Agree}}</span></label>
-<p><button type="submit">Go on to your card</button></p>
+{{if .Terms}}<p class="help">By going on you agree to the <a href="{{.Terms}}" target="_blank" rel="noopener">terms of service</a>.{{with .Privacy}} The <a href="{{.}}" target="_blank" rel="noopener">privacy policy</a> says what we keep about you.{{end}}</p>
+{{else}}{{with .Privacy}}<p class="help">The <a href="{{.}}" target="_blank" rel="noopener">privacy policy</a> says what we keep about you.</p>
+{{end}}{{end}}<p><button type="submit">Go on to your card</button></p>
 </form>
 <p class="help"><a href="{{.Back}}">Choose something else</a></p>
 
