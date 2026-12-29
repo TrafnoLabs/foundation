@@ -91,6 +91,7 @@ body {
 h1,
 h2 {
   font-family: var(--heading);
+  word-spacing: var(--heading-words, 0);
   font-weight: 500;
   color: var(--text-h);
 }
