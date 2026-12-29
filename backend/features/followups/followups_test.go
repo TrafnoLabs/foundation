@@ -322,7 +322,7 @@ func TestSteps(t *testing.T) {
 		s    Step
 		says string
 	}{
-		{Step{Kind: "until", Title: "x"}, "no kind"}, {Step{Kind: Do}, "in a few words"}, {Step{Kind: Wait}, "how long"},
+		{Step{Kind: "maybe", Title: "x"}, "no kind"}, {Step{Kind: Until}, "taken, doing"}, {Step{Kind: Until, Stage: "sold"}, "sold"}, {Step{Kind: Do}, "in a few words"}, {Step{Kind: Wait}, "how long"},
 		{Step{Kind: Tell, Title: "x", Channel: "fax"}, "fax"}, {Step{Kind: Tell, Title: "x", Unit: "years"}, "years"},
 		{Step{Kind: Tell, Title: "x", Who: "Ana"}, "user id"}, {Step{Kind: Tell, Title: strings.Repeat("x", 201)}, "200"},
 		{Step{Kind: Tell, Title: "x", After: -1}, "0 to"},

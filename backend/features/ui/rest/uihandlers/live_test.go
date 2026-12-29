@@ -80,6 +80,26 @@ func TestAskedAsItOpens(t *testing.T) {
 	}
 }
 
+// Closed and opened again before it was open, as a page drawn twice does: the
+// one opened last stays, and what is asked of it is answered.
+func TestOpenedAgainAsItOpens(t *testing.T) {
+	u, c, s := testHandler()
+	u.Handle("ui.open", json.RawMessage(`{"session":"a","page":"p"}`))
+	next(t, c.sent)
+	u.Handle("ui.close", json.RawMessage(`{"session":"a"}`))
+	u.Handle("ui.open", json.RawMessage(`{"session":"a","page":"p"}`))
+	next(t, c.sent)
+	s.let <- struct{}{}
+	s.let <- struct{}{}
+	u.Handle("ui.event", json.RawMessage(`{"session":"a","handler":"press"}`))
+	if got := next(t, s.seen); got != "press" {
+		t.Fatalf("it %s", got)
+	}
+	if len(c.sent) > 0 {
+		t.Fatalf("refused: %+v", <-c.sent)
+	}
+}
+
 // A connection that ends while a session opens leaves none behind.
 func TestEndsAsItOpens(t *testing.T) {
 	u, c, s := testHandler()

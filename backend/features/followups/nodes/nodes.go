@@ -28,7 +28,7 @@ const (
 func Contribute(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: StepsID, Source: source, Order: 497}, Title: "Change follow-up steps", Category: "Data",
-		Description: "One change to the steps of a follow-up template, or of a person's plan: copied from another, one added, changed, moved or removed, and in a plan skipped, set back to the template's, gone back to, or answered with how it went, and the plan paused, resumed or stopped. Gives the record's fields as they are then, or in words why it cannot be done, such as a step that is over. Reads and writes nothing.",
+		Description: "One change to the steps of a follow-up template, or of a person's plan: copied from another, one added, changed, moved or removed, and in a plan skipped, passed because the work got there, set back to the template's, gone back to, or answered with how it went, and the plan paused, resumed or stopped. Gives the record's fields as they are then, or in words why it cannot be done, such as a step that is over. Reads and writes nothing.",
 		Example:     "Change follow-up steps of the plan a command is sent to with {op: \"skip\", step}, and update the plan with the fields",
 		Examples:    cognition.ConfigExample(StepsID, `{"of":"plan"}`),
 		Tags:        []string{"follow-up", "plan", "template", "steps", "crm"},
@@ -37,7 +37,7 @@ func Contribute(reg *extensions.Registry) {
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				{ID: "record", Name: "Record", Type: "json", Optional: true, Description: "The template or plan as it is; empty for a new one"},
-				{ID: "change", Name: "Change", Type: "json", Description: "{op: copy, add, update, move, remove, skip, reset, goBack, outcome, owner, pause, resume or stop; step (its id); set (the step's fields: kind, title, message, text, channel, who, after, unit, from); after (the step to put it after, \"\" for first); steps (those to copy, or the template's for reset); why; outcome (happy, notYet, noAnswer); fields (of the plan that changed, for owner); id (for a new step); now; by}"},
+				{ID: "change", Name: "Change", Type: "json", Description: "{op: copy, add, update, move, remove, skip, pass, reset, goBack, outcome, owner, pause, resume or stop; step (its id); set (the step's fields: kind, title, message, text, channel, who, after, unit, stage, always, from); after (the step to put it after, \"\" for first); steps (those to copy, or the template's for reset); why; outcome (happy, notYet, noAnswer); fields (of the plan that changed, for owner, watch when it follows other work); id (for a new step); now; by}"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("set", "Set", "json", "The record's fields as they are after the change: steps, and of a plan status, why, outcome, current, endedAt, dropped and ticked"),
@@ -65,7 +65,7 @@ func Contribute(reg *extensions.Registry) {
 	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: KeepID, Source: source, Order: 498}, Title: "Keep follow-up plan", Category: "Data",
-		Description: "Works out what brings a person's follow-up plan in step with its follow-ups in the CRM and with the clock: a step whose follow-up is ticked off is done, the next one begins with a follow-up of its own, a wait that has passed is over, and a follow-up no step wants any more is taken away. It goes by how things are, so asking twice changes nothing more. Reads and writes nothing itself.",
+		Description: "Works out what brings a person's follow-up plan in step with its follow-ups in the CRM and with the clock: a step whose follow-up is ticked off is done, the next one begins with a follow-up of its own, a wait that has passed is over, one for the work it follows is over once the work got there and reminds when that takes too long, a message the work has overtaken is skipped, and a follow-up no step wants any more is taken away. It goes by how things are, so asking twice changes nothing more. Reads and writes nothing itself.",
 		Example:     "Keep follow-up plan with the plan, its follow-ups and the time, then write what it gives in one commit",
 		Tags:        []string{"follow-up", "plan", "steps", "crm", "due"},
 		Sample:      cognition.Values{"set": map[string]any{}, "writes": []any{}, "wake": "", "changed": false},
@@ -76,6 +76,7 @@ func Contribute(reg *extensions.Registry) {
 				in("profiles", "Profiles", "The People app's profiles of whoever does its steps, for their zone and working hours"),
 				in("away", "Away", "The times they are away: [{user, start, end}]"),
 				in("holidays", "Holidays", "The holidays nobody works on"),
+				in("work", "Work", "The task or ticket it follows as it is now: {entity: taskItem or supTicket, category (of the task's status: todo, doing or done), record (null when it was deleted)}; null when it follows none, or its app is not there"),
 				in("values", "Values", "What fills the fields of its texts: {firstName, name, company, about, me}"),
 				{ID: "now", Name: "Now", Type: "string", Description: "The time now"},
 			},
@@ -91,12 +92,13 @@ func Contribute(reg *extensions.Registry) {
 				p      followups.Plan
 				a      followups.Around
 				values map[string]any
+				work   *followups.Watched
 				now    string
 			)
 			for _, read := range []struct {
 				pin  string
 				into any
-			}{{"plan", &p}, {"followUps", &a.FollowUps}, {"profiles", &a.Profiles}, {"away", &a.Away}, {"holidays", &a.Holidays}, {"values", &values}, {"now", &now}} {
+			}{{"plan", &p}, {"followUps", &a.FollowUps}, {"profiles", &a.Profiles}, {"away", &a.Away}, {"holidays", &a.Holidays}, {"work", &work}, {"values", &values}, {"now", &now}} {
 				if err := decode(in[read.pin], read.into); err != nil {
 					return nil, "", fmt.Errorf("%s: %w", read.pin, err)
 				}
@@ -110,6 +112,10 @@ func Contribute(reg *extensions.Registry) {
 				if v != nil {
 					a.Values[k] = fmt.Sprint(v)
 				}
+			}
+			if work != nil && work.Entity != "" {
+				got := work.Work()
+				a.Work = &got
 			}
 			k, err := followups.Keep(p, a)
 			if err != nil {

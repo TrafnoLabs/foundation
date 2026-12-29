@@ -1,14 +1,14 @@
 {
   "id": "qry-followups-plans",
   "name": "plans",
-  "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, owner, ownerName, status, why, outcome, current, step, due, startedAt, endedAt, total, over, mayChange}]}.",
+  "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, watch: {entity, id}, owner, ownerName, status, why, outcome, current, step, waits (its step waits for work to get somewhere, and due is when it reminds), due, startedAt, endedAt, total, over, mayChange}]}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "query": "plans",
     "title": "Follow-up plans",
-    "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, owner, ownerName, status, why, outcome, current, step, due, startedAt, endedAt, total, over, mayChange}]}.",
+    "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, watch: {entity, id}, owner, ownerName, status, why, outcome, current, step, waits (its step waits for work to get somewhere, and due is when it reminds), due, startedAt, endedAt, total, over, mayChange}]}.",
     "params": {
       "type": "object",
       "properties": {
@@ -116,7 +116,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{plans: map(concat(filter(rows ?? [], string(#.due ?? \"\") != \"\"), filter(rows ?? [], string(#.due ?? \"\") == \"\")), ({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}))}"
+        "expr": "{plans: map(concat(filter(rows ?? [], string(#.due ?? \"\") != \"\"), filter(rows ?? [], string(#.due ?? \"\") == \"\")), ({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, watch: {entity: string(#.watchEntity ?? \"\"), id: string(#.watchId ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), waits: string(first(filter(#.steps ?? [], !(#.state in [\"done\", \"skipped\"])))?.kind ?? \"\") == \"until\", due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}))}"
       }
     },
     {
