@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-list",
   "name": "List tasks",
-  "description": "Lists the tasks the caller may see, each with its id, number (KEY-n), title, project, status, assignees, due date, priority and state: of one project, or assigned to someone (me for the caller), or both; active ones by default (state proposed for proposals, archived, or all), finished ones only with includeDone. Also lists the caller's projects with their statuses, so a task can be made in or moved to one.",
+  "description": "Lists the tasks the caller may see, each with its id, number (KEY-n), title, project, status, assignees, due date, priority and state: of one project, or assigned to someone (me for the caller), or both; active ones by default (state proposed for proposals, archived, or all), finished ones only with includeDone, each with whether it is done and, once it reached the people it is for, since when it is out and in what. Also lists the caller's projects with their statuses, so a task can be made in or moved to one.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",
@@ -117,7 +117,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = (state ?? \"\") == \"\" ? \"active\" : state;\nlet n = int(limit ?? 0) \u003e 0 ? int(limit) : 100;\nlet pkeys = fromPairs(map(projects ?? [], [#._id, string(#.key ?? \"\")]));\nlet names = fromPairs(map(statuses ?? [], [#._id, #.name]));\nlet rows = filter(tasks ?? [], (st == \"all\" || (#.state ?? \"active\") == st) \u0026\u0026 ((includeDone ?? false) || (#.completedAt ?? \"\") == \"\"));\n{tasks: map(rows[:min(n, len(rows))], ({id: #._id, ref: (pkeys[string(#.project)] ?? \"\") + \"-\" + string(#.number ?? \"\"), title: #.title, project: #.project,\n   status: names[string(#.status ?? \"\")] ?? \"\", statusId: #.status ?? \"\", assignees: #.assignees ?? [], due: #.due ?? \"\", priority: #.priority ?? \"none\", state: #.state ?? \"active\"})),\n more: len(rows) \u003e n,\n projects: map(filter(projects ?? [], !(#.archived ?? false)), { let p = #; ({id: p._id, name: p.name, key: p.key ?? \"\", statuses: map(filter(statuses ?? [], string(#.project) == p._id), ({id: #._id, name: #.name, category: #.category}))}) })}"
+        "expr": "let st = (state ?? \"\") == \"\" ? \"active\" : state;\nlet n = int(limit ?? 0) \u003e 0 ? int(limit) : 100;\nlet pkeys = fromPairs(map(projects ?? [], [#._id, string(#.key ?? \"\")]));\nlet names = fromPairs(map(statuses ?? [], [#._id, #.name]));\nlet rows = filter(tasks ?? [], (st == \"all\" || (#.state ?? \"active\") == st) \u0026\u0026 ((includeDone ?? false) || (#.completedAt ?? \"\") == \"\"));\n{tasks: map(rows[:min(n, len(rows))], ({id: #._id, ref: (pkeys[string(#.project)] ?? \"\") + \"-\" + string(#.number ?? \"\"), title: #.title, project: #.project,\n   status: names[string(#.status ?? \"\")] ?? \"\", statusId: #.status ?? \"\", assignees: #.assignees ?? [], due: #.due ?? \"\", priority: #.priority ?? \"none\", state: #.state ?? \"active\", done: string(#.completedAt ?? \"\") != \"\", outAt: string(#.outAt ?? \"\"), outIn: string(#.outIn ?? \"\")})),\n more: len(rows) \u003e n,\n projects: map(filter(projects ?? [], !(#.archived ?? false)), { let p = #; ({id: p._id, name: p.name, key: p.key ?? \"\", statuses: map(filter(statuses ?? [], string(#.project) == p._id), ({id: #._id, name: #.name, category: #.category}))}) })}"
       }
     },
     {

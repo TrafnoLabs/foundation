@@ -1,14 +1,14 @@
 {
   "id": "qry-followups-templates",
   "name": "templates",
-  "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), mayChange}]}.",
+  "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), begins (ticket when a plan of it begins by itself for new support tickets), mayChange}]}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "query": "templates",
     "title": "Follow-up templates",
-    "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), mayChange}]}.",
+    "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), begins (ticket when a plan of it begins by itself for new support tickets), mayChange}]}.",
     "params": {
       "type": "object",
       "properties": {
@@ -108,7 +108,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{templates: map(sortBy(filter(rows ?? [], (f ?? \"\") == \"\" || string(#[\"for\"] ?? \"\") in [\"\", f]), lower(string(#.name))), ({id: string(#._id), name: string(#.name), description: string(#.description ?? \"\"), \"for\": string(#[\"for\"] ?? \"\"), shared: #.shared != false, archived: #.archived == true, owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), steps: len(#.steps ?? []), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}))}"
+        "expr": "{templates: map(sortBy(filter(rows ?? [], (f ?? \"\") == \"\" || string(#[\"for\"] ?? \"\") in [\"\", f]), lower(string(#.name))), ({id: string(#._id), name: string(#.name), description: string(#.description ?? \"\"), \"for\": string(#[\"for\"] ?? \"\"), shared: #.shared != false, archived: #.archived == true, owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), steps: len(#.steps ?? []), begins: string(#.begins ?? \"\"), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}))}"
       }
     },
     {
