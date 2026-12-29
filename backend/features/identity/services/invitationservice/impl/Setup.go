@@ -158,6 +158,9 @@ func (s *service) steps(ctx context.Context, inv *identity.Invitation) error {
 
 // mail sends the link and records whether it went.
 func (s *service) mail(ctx context.Context, inv identity.Invitation) error {
+	if inv.Personal {
+		inv.TenantName = identity.TenantName(ctx, s.db, inv.TenantID)
+	}
 	by := s.userName(s.db.WithContext(ctx), inv.InvitedBy)
 	if by == "" {
 		by = "An administrator"

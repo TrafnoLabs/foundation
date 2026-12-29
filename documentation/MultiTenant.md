@@ -579,6 +579,8 @@ REST: `GET /identity/private-address`, `POST /identity/private-address/give {add
 
 Going back to 0.5.x keeps the addresses, but that release does not ask for the code.
 
+**Since forge 88k-12** the $5 plan bought alone on the website makes one too, with an account that has only a private address ([SignUp.md](SignUp.md) › *A plan alone*). `identity.HasAccount(tx, address)` tells the server, never a page, whether any account has an address, own or private.
+
 ## Built in forge 79c-1: *My day*, over all of a person's tenants
 
 `myday.mine {today, zone}` (`features/myday`) is a live query that gives today's and tomorrow's events, the tasks due by tomorrow and the unread notifications of **every tenant the caller belongs to**, joined for their own connection:

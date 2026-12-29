@@ -404,7 +404,7 @@ func TestOnlyWaysIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(into) != "map[impl/Help.go:true impl/Personal.go:true]" {
+	if fmt.Sprint(into) != "map[identity/Join.go:true impl/Create.go:true impl/Help.go:true impl/Personal.go:true]" {
 		t.Errorf("people are put in a tenant in %v", into)
 	}
 }

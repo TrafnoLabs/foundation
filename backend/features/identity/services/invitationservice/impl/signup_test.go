@@ -1,6 +1,8 @@
 package impl
 
 import (
+	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -87,4 +89,60 @@ func TestPaidPlan(t *testing.T) {
 	if got := paidPlan("", invitationservice.Preset{}, apps); len(got.Install) != 0 {
 		t.Errorf("a plan alone installs %q", got.Install)
 	}
+}
+
+// Who signs up for a plan alone gets a personal tenant and an account that
+// says nothing of their address (forge 79a-3), and staff learn neither its
+// name nor its link.
+func TestSignUpPersonal(t *testing.T) {
+	h := newHome(t)
+	f := h.fixture
+	args := invitationservice.SignUpArgs{ServiceArgs: features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(features.LocalTenantID)}, SignUp: 90, Email: "ana@home.example", Name: "Ana Lima",
+		Personal: true, Base: "https://axiom.example.com", Ready: true}
+	r := f.svc.SignUp(args)
+	if r.Common.Code != 200 || r.Invitation.TenantName != "A personal tenant" {
+		t.Fatalf("%+v", r)
+	}
+	if again := f.process().SignUp(args); again.Invitation.ID != r.Invitation.ID {
+		t.Fatalf("made twice: %+v", again)
+	}
+	var side identity.Tenant
+	var u identity.User
+	f.db.First(&side, r.Invitation.TenantID)
+	f.db.First(&u, r.Invitation.UserID)
+	if !side.Personal() || side.PersonalOf != u.ID || side.Name != "Ana’s own" || u.Email != "" || strings.Contains(u.Username, "ana") || !identity.IsMember(context.Background(), f.db, side.ID, u.ID) {
+		t.Fatalf("%+v of %+v", side, u)
+	}
+	if row, _ := identity.PrivateAddressOf(f.db, u.ID); row.Address != "ana@home.example" {
+		t.Errorf("the private address: %+v", row)
+	}
+	inv := f.until(r.Invitation.ID, "mailed", mailed)
+	if m := f.mails[0]; !strings.Contains(m.Body, "Ana’s own") {
+		t.Errorf("the email: %s", m.Body)
+	}
+	list := f.svc.List(invitationservice.ListArgs{ServiceArgs: as(tony)})
+	if len(list.Invitations) != 1 || strings.Contains(fmt.Sprintf("%+v", list.Invitations), "own") {
+		t.Errorf("staff are told %+v", list.Invitations)
+	}
+	h.want("its link", f.svc.Link(invitationservice.LinkArgs{ServiceArgs: as(tony), ID: inv.ID}).Common, "personal_side")
+	// a second sign-up with an address that an account has, private or not
+	for id, address := range map[uint64]string{91: "ana@home.example", 92: "mia@home.example", 93: "mia@example.com"} {
+		args.SignUp, args.Email = id, address
+		h.want(address, f.svc.SignUp(args).Common, "account_exists")
+	}
+	_, token, _ := strings.Cut(r.URL, "#")
+	if look := f.svc.Look(invitationservice.LookArgs{ServiceArgs: nobody(), Token: token}); look.TenantName != "Ana’s own" || !look.SignUp {
+		t.Errorf("look: %+v", look)
+	}
+	in := f.svc.Accept(invitationservice.AcceptArgs{ServiceArgs: nobody(), Token: token, Username: "ana.l", DisplayName: "Ana Lima", Password: "correct horse battery"})
+	if in.Common.Code != 200 || in.Account.TenantID != side.ID || in.Account.User.Username != "ana.l" {
+		t.Errorf("went in: %+v", in)
+	}
+	// one that is taken back leaves nothing in the way of another
+	args.SignUp, args.Email = 94, "bo@home.example"
+	r = f.svc.SignUp(args)
+	h.want("bo's", r.Common, "")
+	h.want("taken back", f.svc.Cancel(invitationservice.CancelArgs{ServiceArgs: args.ServiceArgs, ID: r.Invitation.ID}).Common, "")
+	args.SignUp = 95
+	h.want("bo's second", f.svc.SignUp(args).Common, "")
 }

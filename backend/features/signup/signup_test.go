@@ -562,6 +562,23 @@ func TestPurge(t *testing.T) {
 	}
 }
 
+// A card that had its trial is remembered for 24 months, and no longer.
+func TestPurgeClaims(t *testing.T) {
+	s := newServer(t)
+	for key, at := range map[string]time.Time{"old": s.at.AddDate(0, -24, -1), "late": s.at.AddDate(0, -24, 1)} {
+		if err := s.gdb.Create(&identity.SignUpClaim{Model: db.Model{CreatedAt: at}, Key: key, SignUpID: 1}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := signup.Purge(context.Background(), s.deps); err != nil {
+		t.Fatal(err)
+	}
+	var left []identity.SignUpClaim
+	if s.gdb.Find(&left); len(left) != 1 || left[0].Key != "late" {
+		t.Errorf("left %+v", left)
+	}
+}
+
 // The yes to being charged outlives the workspace, for three years.
 func TestPurgeAfterTheWorkspace(t *testing.T) {
 	s := newServer(t)

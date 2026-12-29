@@ -108,6 +108,7 @@ type Invitation struct {
 	MailedAt   *time.Time `json:"mailedAt,omitempty"`
 	MailError  string     `json:"mailError,omitempty"`
 	AcceptedAt *time.Time `json:"acceptedAt,omitempty"`
+	Personal   bool       `json:"personal,omitempty"`
 }
 
 type ListResponse struct {
@@ -121,7 +122,7 @@ func ListResponseFrom(r invitationservice.ListResponse) ListResponse {
 		v := it.Invitation
 		out.Invitations[i] = Invitation{ID: v.ID, Email: v.Email, Name: v.Name, TenantID: v.TenantID, TenantName: v.TenantName, UserID: v.UserID,
 			Preset: v.Preset, InvitedBy: it.InvitedBy, Status: it.Status, Step: v.Step, Error: v.Error, Plan: PlanFrom(it.Plan),
-			CreatedAt: v.CreatedAt, ExpiresAt: v.ExpiresAt, MailedAt: v.MailedAt, MailError: v.MailError, AcceptedAt: v.AcceptedAt}
+			CreatedAt: v.CreatedAt, ExpiresAt: v.ExpiresAt, MailedAt: v.MailedAt, MailError: v.MailError, AcceptedAt: v.AcceptedAt, Personal: v.Personal}
 	}
 	return out
 }
