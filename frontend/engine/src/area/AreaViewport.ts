@@ -13,7 +13,9 @@ import { NightHud } from '../defence/NightHud.ts'
 import { whistle } from '../defence/Whistle.ts'
 import { DialoguePanel } from './DialoguePanel.ts'
 import { Lore, type Knows, type Learned } from '../story/Lore.ts'
+import { MapPage, timeText } from '../story/MapPage.ts'
 import { PeoplePage } from '../story/PeoplePage.ts'
+import { journey, pinOf } from '../story/WorldMap.ts'
 import { StepsPanel } from '../objectives/Steps.ts'
 import { JournalScene } from '../story/Journal.ts'
 import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type NightDef, type PagesDef, type Rules } from '../story/Rules.ts'
@@ -32,7 +34,7 @@ import { GameFiles } from '../story/Files.ts'
 import { buildParts, dispose, glowAt } from '../story/Props.ts'
 import { waitForNewMoon } from '../story/NewMoon.ts'
 import { clarity, ReadingScene } from '../story/Reading.ts'
-import { after, canSleep, clockStart, clockText, dayOf, isDay, nightOf, showAlmanac, sleep, stepClock, type Clock } from '../story/Clock.ts'
+import { after, arrived, canSleep, clockStart, clockText, dayOf, isDay, nightOf, showAlmanac, sleep, stepClock, type Clock } from '../story/Clock.ts'
 import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCooking, stepBody, type Body } from '../story/Hum.ts'
 import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
@@ -253,6 +255,7 @@ export class AreaViewport {
   private lore: Lore | null = null
   private loreTick = 0
   private readonly people: PeoplePage
+  private readonly map: MapPage
   private senses: SensesLayer | null = null // The smells and sounds at the screen's edge
   private focus = false // F held
   private readonly storyPanel: StepsPanel
@@ -320,6 +323,7 @@ export class AreaViewport {
       'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;white-space:nowrap'
     container.appendChild(this.hint)
     this.people = new PeoplePage(container, wordsOf('people', () => this.book?.pack.scenes.people?.texts), { model: (id) => this.book?.pack.models[id], item: (id) => this.book?.pack.items[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.savePlace(true) })
+    this.map = new MapPage(container, { words: wordsOf('map', () => this.book?.pack.scenes.map?.texts), open: (id) => this.people.open(id), picture: (id) => this.files.address(id) })
     this.talk = new DialoguePanel(container, () => this.talkEnded(), (t) => this.people.named(t))
     this.hud = new CombatHud(container, (s) => this.setStance(s))
     this.nightHud = new NightHud(container)
@@ -551,6 +555,12 @@ export class AreaViewport {
     this.grid.visible = false
     this.startCombat()
     this.forgetPlaces()
+    const took = resume ? '' : this.journeyed()
+    if (took) {
+      this.learn()
+      this.savePlace(true)
+      this.say(took)
+    }
     const bySign = this.via === 'signpost'
     this.via = ''
     if (!bySign || !this.story) return
@@ -632,6 +642,7 @@ export class AreaViewport {
       this.journal = null
       this.lore = null
       this.people.setLore(null)
+      this.map.set({}, null)
       this.focus = false
       this.storyPanel.show('', [], false)
       this.caption.style.display = 'none'
@@ -797,6 +808,7 @@ export class AreaViewport {
     for (const n of this.npcs.values()) n.label.remove()
     this.talk.dispose()
     this.people.dispose()
+    this.map.dispose()
     this.hud.dispose()
     this.nightHud.dispose()
     this.storyPanel.dispose()
@@ -1339,6 +1351,7 @@ export class AreaViewport {
         e.preventDefault() // or the page's search has it typed in
         this.people.open()
       }
+      if (this.story && (e.key === 'l' || e.key === 'L')) this.map.toggle()
       if (this.story && (e.key === 'f' || e.key === 'F') && !this.focus) {
         this.focus = true
         this.updateHint()
@@ -2008,17 +2021,37 @@ export class AreaViewport {
     if (page.step && this.ready(page.step)) this.reach(page.step)
   }
 
+  // Which of the story's areas this is
+  private areaId(): string | undefined {
+    const w = { area: this.area, set: this.set, start: this.story!.area, foes: this.tale.pack.creatures }
+    return Object.values(this.tale.pack.areas).find((a) => isArea(a, w))?.id
+  }
+
+  // Going from one place on the map to another takes the time it takes
+  // there; by the last area that is on it, since a room in between is not
+  private journeyed(): string {
+    const { story: st, lore } = this
+    const to = st && lore && this.areaId()
+    if (!to) return ''
+    const { pack } = this.tale
+    const from = lore.way.findLast((a) => Object.values(pack.maps ?? {}).some((m) => pinOf(pack, m, a)))
+    const days = journey(pack, (m) => this.map.over(m), from, to, st.items)
+    if (!days) return ''
+    st.clock = arrived(st.clock, days)
+    const words = this.words('map')
+    return words('travelled', { time: timeText(days, words) })
+  }
+
   // Learns what may be known by now, and where the player is
   private learn(): void {
     const s = this.storyState()
     if (!s || !this.lore) return
     this.loreTick = this.loopTime + 0.5
-    if (!this.resumeAt) {
-      const w = { area: this.area, set: this.set, start: this.story!.area, foes: this.tale.pack.creatures }
-      this.lore.be(Object.values(this.tale.pack.areas).find((a) => isArea(a, w))?.id)
-    }
+    const area = this.resumeAt ? undefined : this.areaId()
+    this.lore.be(area)
     const more = this.lore.learn(s)
     this.people.refresh()
+    this.map.set(this.tale.pack, this.lore, area, s.items)
     if (more) this.updateHint()
   }
 
@@ -2656,6 +2689,7 @@ export class AreaViewport {
       near && this.tale.rested(done) && canSleep(clock, this.rules) && words('sleep'),
       this.tale.open('notes', done) && words('notes'),
       !!this.lore?.known.length && words('people'),
+      this.map.any && words('map'),
       this.offer,
       this.focus ? words('focusing') : this.tale.open('focus', done) && words('focus'),
     ]

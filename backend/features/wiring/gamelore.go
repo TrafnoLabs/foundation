@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gamelore "github.com/SgtFlame/foundation/backend/features/game/lore"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 )
@@ -66,6 +67,31 @@ func gameLoreDeps(reg *extensions.Registry, env *Env) gamelore.Deps {
 		Bible: func(args foundation.ServiceArgs, project string) chronicleservice.BibleResponse {
 			return env.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 		},
+		Maps: func(args foundation.ServiceArgs, project string) ([]gamelore.StoryMap, error) {
+			maps, err := story.ReaderMaps(args, storyDepsOf(env)(), project)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]gamelore.StoryMap, len(maps))
+			for i, m := range maps {
+				out[i] = gamelore.StoryMap{Entry: m.Entry, Title: m.Title, Of: m.Of, Mark: m.Mark, Places: map[string][2]float64{}}
+				for id, at := range m.Places {
+					out[i].Places[id] = at
+				}
+				// the sheet's fields are the part's
+				raw, err := json.Marshal(m.Sheet)
+				if err == nil {
+					err = json.Unmarshal(raw, &out[i].Value)
+				}
+				if err != nil {
+					return nil, err
+				}
+			}
+			return out, nil
+		},
+		MapsChange: func(ctx context.Context, tenant uint64, ring func()) error {
+			return recordsChange(ctx, env, tenant, ring, manuscript.EntityMap, manuscript.EntityMapChange)
+		},
 		Title: func(args foundation.ServiceArgs, project string) string {
 			id, _ := json.Marshal(project)
 			got, err := data.Find(args, env.RecordDeps(), data.Query{Entity: docs.EntityPage, Filter: &data.Filter{Field: "_id", Op: "eq", Value: id}, Fields: []string{"title"}, Limit: 1})
@@ -111,18 +137,7 @@ func gameLoreDeps(reg *extensions.Registry, env *Env) gamelore.Deps {
 			}), nil
 		},
 		StoriesChange: func(ctx context.Context, tenant uint64, ring func()) error {
-			for _, entity := range []string{docs.EntityProject, docs.EntityPage} {
-				updates, err := env.RecordDeps().Projections.Updates(ctx, tenant, data.Projector, entity+".*")
-				if err != nil {
-					return err
-				}
-				go func() {
-					for range updates {
-						ring()
-					}
-				}()
-			}
-			return nil
+			return recordsChange(ctx, env, tenant, ring, docs.EntityProject, docs.EntityPage)
 		},
 		MayStart: func(args foundation.ServiceArgs) bool { _, ok := start(args); return ok },
 		Start: func(args foundation.ServiceArgs, title string) (string, error) {
@@ -145,4 +160,21 @@ func gameLoreDeps(reg *extensions.Registry, env *Env) gamelore.Deps {
 			return id, nil
 		},
 	}
+}
+
+// recordsChange rings at each change of records of these types, until ctx
+// ends.
+func recordsChange(ctx context.Context, env *Env, tenant uint64, ring func(), entities ...string) error {
+	for _, entity := range entities {
+		updates, err := env.RecordDeps().Projections.Updates(ctx, tenant, data.Projector, entity+".*")
+		if err != nil {
+			return err
+		}
+		go func() {
+			for range updates {
+				ring()
+			}
+		}()
+	}
+	return nil
 }

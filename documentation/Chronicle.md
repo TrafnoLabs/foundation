@@ -173,3 +173,6 @@ A workspace may switch entries and story bibles off for its AI (2026-12-29, [Wor
 - **People see everything they may read**, whatever is switched off.
 - **Known limit**: a story's text, an earlier reply and another entry's facts may still name an entry that is off.
 - Tested by `TestOffIn`, `TestActiveOnly`, `TestSwitchedOff`, `TestSwitchedOffMemory`, `TestMemoryOff` and `TestTheCompanionKeepsToTheWorkspace`.
+
+## Changed in forge 394g-1: entries a feature keeps
+`Keep {key, parentKey, gone, …}` (Go and service principals only) writes an entry that a feature keeps from something of its own, found again by its key, and does nothing when it is so already. `chronicle.Kept` names such types: people and models read its entries, find them and switch them off, but `create`, `update`, `delete` and the memory update refuse them, saying where to change them. The first is `worldMap` ([Manuscript.md](Manuscript.md)).

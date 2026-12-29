@@ -131,6 +131,7 @@ func readFor(args features.ServiceArgs, d Deps, id, branch string) (forModel, er
 		return true
 	})
 	with := d
+	with.Maps, t.maps = nil, nil // a map is read as a part of the game, which its workspace may switch off
 	with.Bible = func(features.ServiceArgs, string) chronicleservice.BibleResponse { return bible }
 	if out.View, err = view(args, with, id, link, t); err != nil {
 		return out, failed(err, "the story bible cannot be read")
