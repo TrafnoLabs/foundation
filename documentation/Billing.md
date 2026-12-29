@@ -290,3 +290,7 @@ Every discount has `from` (when it begins; empty is at once) and `until` (when i
 - A subscription with a `discount` and no `discountUntil` keeps it while it lasts.
 
 **A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.
+
+## Changed in forge 88k-7: which subscription an invoice is for
+
+`billingInvoice.subscription` names the subscription an invoice was made for (set when Stripe's invoice is taken in), so that what a subscription has paid can be read; older ones are told by their note.
