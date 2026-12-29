@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-revoke",
   "name": "Revoke review links",
-  "description": "Revokes the caller's review links that still work (forge 66c-3): those they sent to a guest approver, for a client, or both, so the links open nothing; a link someone else sent is left alone. Gives the ids of the links revoked.",
+  "description": "Revokes the caller's review links that still work: those they sent to a guest approver, for a client, or both, so the links open nothing; a link someone else sent is left alone. Gives the ids of the links revoked.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

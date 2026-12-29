@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-recurring-billNow",
   "name": "billing.recurring.billNow",
-  "description": "Bills a recurring invoice schedule's due date now (forge 55d-2) instead of waiting for the daily run: in the same commit as askedAt, enqueues billing-recurringRun with the id the daily run would use (billing-rec-<schedule>-<date>), so the date is billed once whoever asks first. Refused when the schedule no longer bills or nothing is due yet.",
+  "description": "Bills a recurring invoice schedule's due date now instead of waiting for the daily run: in the same commit as askedAt, enqueues billing-recurringRun with the id the daily run would use (billing-rec-<schedule>-<date>), so the date is billed once whoever asks first. Refused when the schedule no longer bills or nothing is due yet.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

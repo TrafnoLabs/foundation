@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-rule-set",
   "name": "budget.rule.set",
-  "description": "Says which category bank lines with certain words belong to (forge 83b-2), or changes such a rule.",
+  "description": "Says which category bank lines with certain words belong to, or changes such a rule.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

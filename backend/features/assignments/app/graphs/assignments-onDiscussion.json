@@ -1,7 +1,7 @@
 {
   "id": "assignments-onDiscussion",
   "name": "A suggestion is to be applied",
-  "description": "When someone on a board asks for a discussion's suggestion to be applied (forge 49e-2), enqueues assignments-applySuggestion as the app, keyed by the discussion and its post count, so each request runs once.",
+  "description": "When someone on a board asks for a discussion's suggestion to be applied, enqueues assignments-applySuggestion as the app, keyed by the discussion and its post count, so each request runs once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

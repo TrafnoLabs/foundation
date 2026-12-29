@@ -1,7 +1,7 @@
 {
   "id": "gtm-onShopTimes",
   "name": "A time bought in the shop",
-  "description": "Keeps the times bought in the shop as its orders are (forge 74c-3): one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs.",
+  "description": "Keeps the times bought in the shop as its orders are: one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

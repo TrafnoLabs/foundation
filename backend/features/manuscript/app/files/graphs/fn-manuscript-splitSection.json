@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-splitSection",
   "name": "Split a scene",
-  "description": "Splits a page of a book in two at a place (forge 81a-1), as the caller: what is after the place becomes a new page directly after it, with the comments on that text, and the new page is said to be what the old one is. A version of the page is kept first. The new page is made before the old one is cut, so what fails halfway leaves text twice, never lost. Merging the two gives the page back as it was. Refused when the page has subpages, when someone's typing in it is not saved yet, or when the text at the place is not what the caller saw.",
+  "description": "Splits a page of a book in two at a place, as the caller: what is after the place becomes a new page directly after it, with the comments on that text, and the new page is said to be what the old one is. A version of the page is kept first. The new page is made before the old one is cut, so what fails halfway leaves text twice, never lost. Merging the two gives the page back as it was. Refused when the page has subpages, when someone's typing in it is not saved yet, or when the text at the place is not what the caller saw.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

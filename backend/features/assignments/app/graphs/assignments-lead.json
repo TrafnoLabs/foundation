@@ -1,7 +1,7 @@
 {
   "id": "assignments-lead",
   "name": "The Lead takes a turn",
-  "description": "The agent graph a lead assignment's turns run (forge 49e-3) in place of assignments-turnAgent, at the Deep level, as its agent confined to it: plans the goal as parts, lists the agents it may give work to (assignments.agents) and spawns each part to the one whose description fits, opening a board and a lead of its own for a part with several pieces; writes the plan and who does what on the tree's board; waits for its sub-assignments, reviews each result against the goal, asks for rework (assignments.rework) or gives a failed part to another agent, and finishes when the parts together meet the goal. Every call goes to its transcript like a turn's. Edit its templates to change how leads work.",
+  "description": "The agent graph a lead assignment's turns run in place of assignments-turnAgent, at the Deep level, as its agent confined to it: plans the goal as parts, lists the agents it may give work to (assignments.agents) and spawns each part to the one whose description fits, opening a board and a lead of its own for a part with several pieces; writes the plan and who does what on the tree's board; waits for its sub-assignments, reviews each result against the goal, asks for rework (assignments.rework) or gives a failed part to another agent, and finishes when the parts together meet the goal. Every call goes to its transcript like a turn's. Edit its templates to change how leads work.",
   "kind": "agent",
   "version": 1,
   "owner": "app:assignments",
@@ -28,7 +28,7 @@
           {
             "id": "facts",
             "type": "json",
-            "description": "What the turn works from: {title, goal, turn, summary, budget: {usd, spentUsd, turns, spentTurns, until}, woke: {kind, question, timedOut} when it woke from a wait, steers: [{kind: steer|answer|message, text, by}], heard: [unverified replies in its thread], plan: [{id, text, status, owner}], recent: [{turn, decision, text}], notes: [last turn's notes], children: [{id, title, status, mode, result, error, spentUsd, agent, lead, reworkOf, person, due, task}], people: {asker, followers} (49c-2), autonomy (49b-2), boards: [{id, title, role, version, changed, text, discussions: [{id, quote, status, suggestion, posts: [{by, text}]}], claims: [{item, by}]}] (49e-1, 49e-2), standing: {wakes, scheduled, period: {usd, spentUsd, turns, spentTurns}} for a standing assignment, wakes: {count, more, items: [{source, text}]}, what woke it since its last turn (49f-1)}"
+            "description": "What the turn works from: {title, goal, turn, summary, budget: {usd, spentUsd, turns, spentTurns, until}, woke: {kind, question, timedOut} when it woke from a wait, steers: [{kind: steer|answer|message, text, by}], heard: [unverified replies in its thread], plan: [{id, text, status, owner}], recent: [{turn, decision, text}], notes: [last turn's notes], children: [{id, title, status, mode, result, error, spentUsd, agent, lead, reworkOf, person, due, task}], people: {asker, followers}, autonomy, boards: [{id, title, role, version, changed, text, discussions: [{id, quote, status, suggestion, posts: [{by, text}]}], claims: [{item, by}]}], standing: {wakes, scheduled, period: {usd, spentUsd, turns, spentTurns}} for a standing assignment, wakes: {count, more, items: [{source, text}]}, what woke it since its last turn}"
           }
         ]
       }
@@ -60,7 +60,7 @@
     {
       "id": "include",
       "type": "data.expression",
-      "title": "Its tools, and those its agent record names (49b-2)",
+      "title": "Its tools, and those its agent record names",
       "position": {
         "x": 340,
         "y": 400
@@ -114,7 +114,7 @@
     {
       "id": "plan?",
       "type": "data.expression",
-      "title": "Hold its writes? (autonomy propose, 49b-2)",
+      "title": "Hold its writes? (autonomy propose)",
       "position": {
         "x": 340,
         "y": 800

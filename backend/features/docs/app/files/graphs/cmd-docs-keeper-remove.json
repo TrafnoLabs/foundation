@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-keeper-remove",
   "name": "docs.keeper.remove",
-  "description": "Removes the target page's keeper (forge 62m-2a); its agent is retired and holds nothing more. Refused unless the sender may change the page or set the keeper.",
+  "description": "Removes the target page's keeper; its agent is retired and holds nothing more. Refused unless the sender may change the page or set the keeper.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

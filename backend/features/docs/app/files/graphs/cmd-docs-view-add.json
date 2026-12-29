@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-view-add",
   "name": "docs.view.add",
-  "description": "Adds a view to a database (forge 35c-3), after its other views. Refused unless the sender may change the database's page.",
+  "description": "Adds a view to a database, after its other views. Refused unless the sender may change the database's page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

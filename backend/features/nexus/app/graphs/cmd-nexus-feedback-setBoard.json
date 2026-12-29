@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-setBoard",
   "name": "nexus.feedback.setBoard",
-  "description": "Sets the Tasks project a space's feedback goes to in one tenant (forge 68n-1), its target \u003cspace\u003e-\u003ctenant\u003e. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Sets the Tasks project a space's feedback goes to in one tenant, its target \u003cspace\u003e-\u003ctenant\u003e. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.setBoard",
     "title": "Set a space's feedback board",
-    "description": "Sets the Tasks project a space's feedback goes to in one tenant (forge 68n-1), its target \u003cspace\u003e-\u003ctenant\u003e. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Sets the Tasks project a space's feedback goes to in one tenant, its target \u003cspace\u003e-\u003ctenant\u003e. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {

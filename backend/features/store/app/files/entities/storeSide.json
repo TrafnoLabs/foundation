@@ -2,7 +2,7 @@
   "id": "storeSide",
   "owner": "app:store",
   "name": "Shop looked at",
-  "description": "Which of the two shops somebody looks at in the Store (forge 74g-2), its id their user id: the sandbox, where products are made and tried, or the live one.",
+  "description": "Which of the two shops somebody looks at in the Store, its id their user id: the sandbox, where products are made and tried, or the live one.",
   "fields": [
     {
       "id": "user",

@@ -1,6 +1,6 @@
 {
   "name": "Space member",
-  "description": "One membership of a space (forge 26k-1), with its role there (viewer, writer, moderator or owner, forge 68a-1). Its id is <space>-<user>. Made by space.create, space.join and space.addMember, its role changed by space.setRole; the app then makes the person a member of the space's channels that are not private themselves, and takes them out when the membership goes",
+  "description": "One membership of a space, with its role there (viewer, writer, moderator or owner). Its id is <space>-<user>. Made by space.create, space.join and space.addMember, its role changed by space.setRole; the app then makes the person a member of the space's channels that are not private themselves, and takes them out when the membership goes",
   "owner": "app:nexus",
   "titleField": "user",
   "fields": [
@@ -42,7 +42,7 @@
         },
         {
           "id": "member",
-          "name": "Writer (before forge 68a)"
+          "name": "Writer (older)"
         },
         {
           "id": "custom",
@@ -50,31 +50,31 @@
         }
       ],
       "default": "writer",
-      "description": "Forge 68a-1: viewers read and react but never post; writers post; moderators also add and remove viewers and writers, make channels and moderate; the owner also makes moderators. A guest is at most a moderator; in the global tenant, where everyone who joined is a guest, only who is a member of no tenant is held to that. member, from before 68a, counts as writer. custom (forge 68x-2) names a role of the tenant in customRole"
+      "description": "Viewers read and react but never post; writers post; moderators also add and remove viewers and writers, make channels and moderate; the owner also makes moderators. A guest is at most a moderator; in the global tenant, where everyone who joined is a guest, only who is a member of no tenant is held to that. member, an older role, counts as writer. custom names a role of the tenant in customRole"
     },
     {
       "id": "customRole",
       "name": "Custom role",
       "type": "text",
-      "description": "Forge 68x-2: the id of the tenant's custom role, when role is custom"
+      "description": "The id of the tenant's custom role, when role is custom"
     },
     {
       "id": "reach",
       "name": "Reach",
       "type": "text",
-      "description": "Forge 68x-2: what the role lets them do that the app keeps in step elsewhere, noted by the app when a role's permissions change: m when it manages the space, c when it is in the moderators' channels; empty reads as the built-in role's"
+      "description": "What the role lets them do that the app keeps in step elsewhere, noted by the app when a role's permissions change: m when it manages the space, c when it is in the moderators' channels; empty reads as the built-in role's"
     },
     {
       "id": "via",
       "name": "Via",
       "type": "text",
-      "description": "Forge 68a-2: audience when the person joined through one of the space's audiences, so the hourly sweep keeps the role in step with it and removes the membership when no audience reaches them; empty for someone added, who joined an open space or whose role was set by hand"
+      "description": "Audience when the person joined through one of the space's audiences, so the hourly sweep keeps the role in step with it and removes the membership when no audience reaches them; empty for someone added, who joined an open space or whose role was set by hand"
     },
     {
       "id": "invite",
       "name": "Invite",
       "type": "text",
-      "description": "Forge 68c-1: the invite (nexusInvite id) the person joined or was added by; the app makes such memberships, vouched for by the invite's maker"
+      "description": "The invite (nexusInvite id) the person joined or was added by; the app makes such memberships, vouched for by the invite's maker"
     },
     {
       "id": "status",
@@ -91,7 +91,7 @@
         }
       ],
       "default": "active",
-      "description": "Forge 68c-2: requested while a person who joined by an invite needing approval waits for a moderator (space.approve lets them in, space.removeMember turns them away); they get the space's channels only once active"
+      "description": "Requested while a person who joined by an invite needing approval waits for a moderator (space.approve lets them in, space.removeMember turns them away); they get the space's channels only once active"
     },
     {
       "id": "private",
@@ -104,7 +104,7 @@
       "id": "owner",
       "name": "Space owner",
       "type": "text",
-      "description": "The space's first owner when they joined (a user id). No rule reads it: who manages the space's people is asked of the space (space.manageMembers; forge 68x-3)"
+      "description": "The space's first owner when they joined (a user id). No rule reads it: who manages the space's people is asked of the space (space.manageMembers)"
     },
     {
       "id": "createdAt",
@@ -115,13 +115,13 @@
       "id": "askedAt",
       "name": "Asked to write",
       "type": "dateTime",
-      "description": "When a viewer asked to write (forge 68f-1, space.askToWrite); cleared when a moderator answers with space.setRole"
+      "description": "When a viewer asked to write (space.askToWrite); cleared when a moderator answers with space.setRole"
     },
     {
       "id": "about",
       "name": "A few words",
       "type": "text",
-      "description": "Forge 81n-3: what the person says about themselves on their author's page in the space (author.setAbout), plain text"
+      "description": "What the person says about themselves on their author's page in the space (author.setAbout), plain text"
     }
   ],
   "indexes": [

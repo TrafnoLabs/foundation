@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-share-kept",
   "name": "manuscript.share.kept",
-  "description": "Keeps whether a channel has a shared book as its author wants it, or why not (forge 81n-2). Only the app sends it, from Send book to its channel.",
+  "description": "Keeps whether a channel has a shared book as its author wants it, or why not. Only the app sends it, from Send book to its channel.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

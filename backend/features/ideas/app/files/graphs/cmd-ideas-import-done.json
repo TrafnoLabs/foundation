@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-done",
   "name": "ideas.import.done",
-  "description": "Says that every idea of a list is there (forge 73b-3), and forgets the list. The app does this itself.",
+  "description": "Says that every idea of a list is there, and forgets the list. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

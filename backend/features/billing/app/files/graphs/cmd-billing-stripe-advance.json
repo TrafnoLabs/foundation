@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-stripe-advance",
   "name": "billing.stripe.advance",
-  "description": "Moves the reading of a Stripe balance on (forge 55f-1), sent only by the billing app's run billing-stripeSync: cursor is the last change taken in, start the day it began, ranAt now, and pending names the run that goes on when Stripe has more. Refused when the cursor is no longer the one the run started from, so a run overtaken by another keeps nothing. With error it only says why the last run stopped.",
+  "description": "Moves the reading of a Stripe balance on, sent only by the billing app's run billing-stripeSync: cursor is the last change taken in, start the day it began, ranAt now, and pending names the run that goes on when Stripe has more. Refused when the cursor is no longer the one the run started from, so a run overtaken by another keeps nothing. With error it only says why the last run stopped.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

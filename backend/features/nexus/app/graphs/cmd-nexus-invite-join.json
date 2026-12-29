@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-invite-join",
   "name": "nexus.invite.join",
-  "description": "Joins a person to the target invite's space (forge 68c-2), sent only by the app once the person proved the address with a code: args.user (a user id) and args.email. Checks the invite (not revoked, not expired, not used up, a personal one only for its email, an open one only for its domains), counts the use in the same commit so two joiners never take the last use, and makes the membership with the invite's role (and the badges it gives, forge 68j-2, unless it waits for approval; and, forge 68j-1, one in each more space of its community the invite names, those the person is not in yet), waiting as requested when the invite needs approval. Someone already in the space is left as they are and uses nothing.",
+  "description": "Joins a person to the target invite's space, sent only by the app once the person proved the address with a code: args.user (a user id) and args.email. Checks the invite (not revoked, not expired, not used up, a personal one only for its email, an open one only for its domains), counts the use in the same commit so two joiners never take the last use, and makes the membership with the invite's role (and the badges it gives, unless it waits for approval; and, one in each more space of its community the invite names, those the person is not in yet), waiting as requested when the invite needs approval. Someone already in the space is left as they are and uses nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "invite.join",
     "title": "Join a space by invite",
-    "description": "Joins a person to the target invite's space (forge 68c-2), sent only by the app once the person proved the address with a code: args.user (a user id) and args.email. Checks the invite (not revoked, not expired, not used up, a personal one only for its email, an open one only for its domains), counts the use in the same commit so two joiners never take the last use, and makes the membership with the invite's role (and the badges it gives, forge 68j-2, unless it waits for approval; and, forge 68j-1, one in each more space of its community the invite names, those the person is not in yet), waiting as requested when the invite needs approval. Someone already in the space is left as they are and uses nothing.",
+    "description": "Joins a person to the target invite's space, sent only by the app once the person proved the address with a code: args.user (a user id) and args.email. Checks the invite (not revoked, not expired, not used up, a personal one only for its email, an open one only for its domains), counts the use in the same commit so two joiners never take the last use, and makes the membership with the invite's role (and the badges it gives, unless it waits for approval; and, one in each more space of its community the invite names, those the person is not in yet), waiting as requested when the invite needs approval. Someone already in the space is left as they are and uses nothing.",
     "args": {
       "type": "object",
       "properties": {
@@ -119,7 +119,7 @@
     {
       "id": "held",
       "type": "records.query",
-      "title": "The person's memberships (forge 68j-1)",
+      "title": "The person's memberships",
       "position": {
         "x": 680,
         "y": 400
@@ -167,7 +167,7 @@
     {
       "id": "ibds",
       "type": "records.query",
-      "title": "The invite's badges (forge 68j-2)",
+      "title": "The invite's badges",
       "position": {
         "x": 680,
         "y": 600

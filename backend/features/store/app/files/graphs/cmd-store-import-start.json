@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-import-start",
   "name": "store.import.start",
-  "description": "Starts bringing the listings of an Etsy file into the shop (forge 74e-1), as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after.",
+  "description": "Starts bringing the listings of an Etsy file into the shop, as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

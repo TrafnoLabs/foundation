@@ -1,7 +1,7 @@
 {
   "id": "fn-store-readEtsy",
   "name": "Read an Etsy listings file",
-  "description": "Reads the listings file a seller downloaded from Etsy (forge 74e-1) and says for each row whether it is new, a draft nobody touched since it was brought, already here, or needs something first. A listing is known by its SKU, else by its title. Changes nothing.",
+  "description": "Reads the listings file a seller downloaded from Etsy and says for each row whether it is new, a draft nobody touched since it was brought, already here, or needs something first. A listing is known by its SKU, else by its title. Changes nothing.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

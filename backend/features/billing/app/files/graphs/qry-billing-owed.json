@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-owed",
   "name": "owed",
-  "description": "What customers owe (forge 55g-1), live, read as the viewer: the balance of every open and partly paid invoice, added up in exact decimal, by how many days late it is in the business's time zone: not due yet (due today counts here), 1 to 30, 31 to 60 and over 60 days late. With them the invoices of one of those (bucket), or every late one, the longest waiting first. It runs again when an invoice changes and when the business's next day begins.",
+  "description": "What customers owe, live, read as the viewer: the balance of every open and partly paid invoice, added up in exact decimal, by how many days late it is in the business's time zone: not due yet (due today counts here), 1 to 30, 31 to 60 and over 60 days late. With them the invoices of one of those (bucket), or every late one, the longest waiting first. It runs again when an invoice changes and when the business's next day begins.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

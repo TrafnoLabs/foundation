@@ -1,7 +1,7 @@
 {
   "id": "cmd-clients-reports-schedule",
   "name": "clients.reports.schedule",
-  "description": "Turns the target client's monthly reports on or off in one commit (forge 66e-1): keeps reportsOn, reportsZone and a raised reportsVersion on the client and, when on, enqueues the monthly job (clients-monthlyReport), as the sender, for the next 1st of the month at 06:00 in the zone, at the id cw-rep-\u003cclient\u003e-\u003cperiod\u003e-v\u003cversion\u003e; a job of an earlier version does nothing. Refused for a client that does not exist or a zone that is not one.",
+  "description": "Turns the target client's monthly reports on or off in one commit: keeps reportsOn, reportsZone and a raised reportsVersion on the client and, when on, enqueues the monthly job (clients-monthlyReport), as the sender, for the next 1st of the month at 06:00 in the zone, at the id cw-rep-\u003cclient\u003e-\u003cperiod\u003e-v\u003cversion\u003e; a job of an earlier version does nothing. Refused for a client that does not exist or a zone that is not one.",
   "kind": "command",
   "version": 1,
   "owner": "app:clients",

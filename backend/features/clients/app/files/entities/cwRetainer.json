@@ -2,7 +2,7 @@
   "id": "cwRetainer",
   "name": "Retainer line",
   "owner": "app:clients",
-  "description": "One line of a client's retainer (forge 66a): how many of one kind of deliverable a month, from a date until a date. Its id is <client>-<kind>. Done counts come from the client's content items (gtmContentItem by company): a post or thread once published, other kinds once approved.",
+  "description": "One line of a client's retainer: how many of one kind of deliverable a month, from a date until a date. Its id is <client>-<kind>. Done counts come from the client's content items (gtmContentItem by company): a post or thread once published, other kinds once approved.",
   "titleField": "kind",
   "fields": [
     {

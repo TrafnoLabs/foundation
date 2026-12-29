@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-taskState",
   "name": "Read a person's task",
-  "description": "Reads a Tasks task for the Assignments app's check of a person's step (forge 49c-2), run as the agent that made it (the parent's, through its Assignee role): whether it still exists for that agent, and whether it was completed or dismissed (archived without being completed). The entity type is given as data, so the app names no Tasks type and installs where Tasks is not.",
+  "description": "Reads a Tasks task for the Assignments app's check of a person's step, run as the agent that made it (the parent's, through its Assignee role): whether it still exists for that agent, and whether it was completed or dismissed (archived without being completed). The entity type is given as data, so the app names no Tasks type and installs where Tasks is not.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

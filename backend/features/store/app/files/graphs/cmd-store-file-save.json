@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-file-save",
   "name": "store.file.save",
-  "description": "Adds a file to a digital product (forge 74a-1), or gives one it has a new version or name. Buyers of the one before get the new one from the same link.",
+  "description": "Adds a file to a digital product, or gives one it has a new version or name. Buyers of the one before get the new one from the same link.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-rework",
   "name": "Ask for rework",
-  "description": "Asks for an ended sub-assignment of the assignment the agent's run is confined to to be done again (forge 49e-3): spawns a new sub-assignment on the same agent with assignments.agent.spawn and reworkOf, its goal the old goal, the old result and the feedback; costUsd and turns out of what the budget has left. It starts when this turn ends; wait for it with wait for children.",
+  "description": "Asks for an ended sub-assignment of the assignment the agent's run is confined to to be done again: spawns a new sub-assignment on the same agent with assignments.agent.spawn and reworkOf, its goal the old goal, the old result and the feedback; costUsd and turns out of what the budget has left. It starts when this turn ends; wait for it with wait for children.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

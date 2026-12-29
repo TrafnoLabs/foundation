@@ -2,7 +2,7 @@
   "id": "formsField",
   "name": "Form field",
   "owner": "app:forms",
-  "description": "One field of a form (forge 45a), a record of its own so that people edit different fields at once: its kind, label, help, validation, options, condition and the target field its answer fills.",
+  "description": "One field of a form, a record of its own so that people edit different fields at once: its kind, label, help, validation, options, condition and the target field its answer fills.",
   "titleField": "label",
   "fields": [
     {

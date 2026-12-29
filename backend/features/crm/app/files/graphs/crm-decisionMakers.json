@@ -1,7 +1,7 @@
 {
   "id": "crm-decisionMakers",
   "name": "Decision makers",
-  "description": "The decision-maker agent (forge 63m-3), an editable agent graph at the Fast level: given a company, the buyer roles that decide to buy (else the brief), and the posts and pages read about it, asks the model for the people they name with a role that decides, each with the page or post it came from and the sentence that names them. A person whose source was not given, whose sentence is not in that source, or whose name is not in the sentence is dropped (named in dropped). It never asks for, or keeps, an email address, phone number or personal profile.",
+  "description": "The decision-maker agent, an editable agent graph at the Fast level: given a company, the buyer roles that decide to buy (else the brief), and the posts and pages read about it, asks the model for the people they name with a role that decides, each with the page or post it came from and the sentence that names them. A person whose source was not given, whose sentence is not in that source, or whose name is not in the sentence is dropped (named in dropped). It never asks for, or keeps, an email address, phone number or personal profile.",
   "kind": "agent",
   "version": 1,
   "owner": "app:crm",

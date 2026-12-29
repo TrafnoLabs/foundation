@@ -2,7 +2,7 @@
   "id": "tasksOutsider",
   "owner": "app:tasks",
   "name": "Tracker member",
-  "description": "Someone on a project's tracker board, listed by the sync so a project admin can say which person here they are (part 30h)",
+  "description": "Someone on a project's tracker board, listed by the sync so a project admin can say which person here they are",
   "titleField": "name",
   "fields": [
     {

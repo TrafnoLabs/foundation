@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-remove",
   "name": "billing.statement.remove",
-  "description": "Removes lines of an import that are not matched yet (forge 55l-1), for a file read into the wrong account or with the wrong columns; a line matched meanwhile refuses it. The function removeStatement sends it.",
+  "description": "Removes lines of an import that are not matched yet, for a file read into the wrong account or with the wrong columns; a line matched meanwhile refuses it. The function removeStatement sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-held-decide",
   "name": "assignments.held.decide",
-  "description": "Approves or dismisses the target asgCall, a write its assignment's agent held for approval (forge 49b-2: with autonomy propose a turn's writes are planned, not made): decision approve or dismiss, note. Its askers, followers and managers decide, once, while the assignment goes on. The app's onHeld trigger then makes an approved one as the agent (heldMake) and wakes the agent; a dismissed one is a steer note its next turn reads first.",
+  "description": "Approves or dismisses the target asgCall, a write its assignment's agent held for approval (with autonomy propose a turn's writes are planned, not made): decision approve or dismiss, note. Its askers, followers and managers decide, once, while the assignment goes on. The app's onHeld trigger then makes an approved one as the agent (heldMake) and wakes the agent; a dismissed one is a steer note its next turn reads first.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "held.decide",
     "title": "Approve or dismiss a held change",
-    "description": "Approves or dismisses the target asgCall, a write its assignment's agent held for approval (forge 49b-2: with autonomy propose a turn's writes are planned, not made): decision approve or dismiss, note. Its askers, followers and managers decide, once, while the assignment goes on. The app's onHeld trigger then makes an approved one as the agent (heldMake) and wakes the agent; a dismissed one is a steer note its next turn reads first.",
+    "description": "Approves or dismisses the target asgCall, a write its assignment's agent held for approval (with autonomy propose a turn's writes are planned, not made): decision approve or dismiss, note. Its askers, followers and managers decide, once, while the assignment goes on. The app's onHeld trigger then makes an approved one as the agent (heldMake) and wakes the agent; a dismissed one is a steer note its next turn reads first.",
     "args": {
       "type": "object",
       "properties": {

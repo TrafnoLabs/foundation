@@ -1,7 +1,7 @@
 {
   "id": "manuscript-shareNext",
   "name": "Share the next chapter by itself",
-  "description": "Shares the next chapter with words of a book in its channel at the time its author set (forge 81n-2), as the author. A time that was changed meanwhile does nothing.",
+  "description": "Shares the next chapter with words of a book in its channel at the time its author set, as the author. A time that was changed meanwhile does nothing.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

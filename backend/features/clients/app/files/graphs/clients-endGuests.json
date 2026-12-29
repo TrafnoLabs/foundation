@@ -1,7 +1,7 @@
 {
   "id": "clients-endGuests",
   "name": "Take an ended client's people out of its space",
-  "description": "The job fn-clients-end enqueues (forge 66g-1), run as the person who ended the client, the days they chose later: takes the client's people out of its space, unless the client was started again since (its status is no longer ended, or ended on another day).",
+  "description": "The job fn-clients-end enqueues, run as the person who ended the client, the days they chose later: takes the client's people out of its space, unless the client was started again since (its status is no longer ended, or ended on another day).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:clients",

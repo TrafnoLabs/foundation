@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-statusText",
   "name": "An assignment's status",
-  "description": "An assignment's short status (forge 49b-2), read as the caller: its title and state, the step it is on, its sub-assignments, what it has spent and the writes waiting for approval, and how to control it by reply. Its status message in its home thread holds it (cardText), and a reply of status is answered with it.",
+  "description": "An assignment's short status, read as the caller: its title and state, the step it is on, its sub-assignments, what it has spent and the writes waiting for approval, and how to control it by reply. Its status message in its home thread holds it (cardText), and a reply of status is answered with it.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

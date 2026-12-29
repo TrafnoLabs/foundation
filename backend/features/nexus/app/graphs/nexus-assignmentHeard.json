@@ -1,7 +1,7 @@
 {
   "id": "nexus-assignmentHeard",
   "name": "Pass a reply on to an assignment",
-  "description": "The job nexus-onAssignmentReply enqueues as the agent holding an assignment in a thread (forge 49b-1): sends assignments.agent.heard as the agent with the reply, and the agent's listen wait (listenSeconds, 30 when empty) as how long a waiting assignment waits for more replies before it wakes.",
+  "description": "The job nexus-onAssignmentReply enqueues as the agent holding an assignment in a thread: sends assignments.agent.heard as the agent with the reply, and the agent's listen wait (listenSeconds, 30 when empty) as how long a waiting assignment waits for more replies before it wakes.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

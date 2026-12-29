@@ -2,7 +2,7 @@
   "id": "gtmJoin",
   "name": "Space join",
   "owner": "app:gtm",
-  "description": "A person who joined a Nexus space by invite from a landing page, or ticking consent topics on the join page (forge 68u-1): their proved email and name, the space, the invite, the landing page visitor and page, and the topics they ticked. Its id is the space membership's, so joining the same space again records nothing more. Made only by the app (gtm.join.record), which then makes or matches the CRM contact, keeps a join touch and records the consents.",
+  "description": "A person who joined a Nexus space by invite from a landing page, or ticking consent topics on the join page: their proved email and name, the space, the invite, the landing page visitor and page, and the topics they ticked. Its id is the space membership's, so joining the same space again records nothing more. Made only by the app (gtm.join.record), which then makes or matches the CRM contact, keeps a join touch and records the consents.",
   "titleField": "email",
   "fields": [
     {

@@ -1,7 +1,7 @@
 {
   "id": "nexus-botConfirm",
   "name": "The bot acts on a plan's button",
-  "description": "The job acting on a press of a bot plan's button on an outside chat service (forge 26j-3b), as the app. Only the person who asked may press, only on the newest plan of the thread (others are told so), and only within a day. Cancel closes the plan. Confirm claims the plan once (an update expecting its sequence, so a second press or a redelivered event runs nothing), then runs the mode again as the asker's personal agent, on their behalf and without holding its writes (nexus-botRun), given the plan they confirmed: its writes are made as the agent's own roles allow, never the app's. The outcome is kept on the nexusBotRun and posted in the thread, keyed so it is posted once.",
+  "description": "The job acting on a press of a bot plan's button on an outside chat service, as the app. Only the person who asked may press, only on the newest plan of the thread (others are told so), and only within a day. Cancel closes the plan. Confirm claims the plan once (an update expecting its sequence, so a second press or a redelivered event runs nothing), then runs the mode again as the asker's personal agent, on their behalf and without holding its writes (nexus-botRun), given the plan they confirmed: its writes are made as the agent's own roles allow, never the app's. The outcome is kept on the nexusBotRun and posted in the thread, keyed so it is posted once.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

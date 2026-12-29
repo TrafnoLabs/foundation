@@ -94,7 +94,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CaptureID, Source: "apps", Order: 490}, Title: "Capture change", Category: "Apps", Kinds: kinds, Volatile: true,
-		Description: "What was done on an app's branch since it was made, as a change that can be kept and done again on a newer version (forge 97c-2), with its size: how many parts and operations, whether it changes what data is kept, and whether it takes something away. Work taken back on the branch is left out.",
+		Description: "What was done on an app's branch since it was made, as a change that can be kept and done again on a newer version, with its size: how many parts and operations, whether it changes what data is kept, and whether it takes something away. Work taken back on the branch is left out.",
 		Example:     "Capture change of the branch the builder worked on, kept in the change's record",
 		Tags:        []string{"app", "branch", "change", "capture", "requirement"},
 		Sample:      cognition.Values{"change": map[string]any{"app": "tasks", "ops": []any{}, "parts": []any{}}, "parts": 1, "ops": 1, "data": false, "removes": false, "unknown": false},

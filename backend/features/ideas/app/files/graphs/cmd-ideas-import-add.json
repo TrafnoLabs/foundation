@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-add",
   "name": "ideas.import.add",
-  "description": "Makes a few ideas of a list being brought in, all or none (forge 73b-3): those already made are passed over. The app does this itself.",
+  "description": "Makes a few ideas of a list being brought in, all or none: those already made are passed over. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

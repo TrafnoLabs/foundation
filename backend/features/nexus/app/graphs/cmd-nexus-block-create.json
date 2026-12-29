@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-block-create",
   "name": "nexus.block.create",
-  "description": "Blocks an email address in the tenant from the target space (forge 68c-1, Block this email): args.email, args.reason; or args.user, a guest of the tenant, whose own address is blocked (forge 68f-1, Block on the Access tab's People). No personal invite is mailed to it and no one joins any space of the tenant with it. Only the space's owner and moderators (whose role holds space.block) block.",
+  "description": "Blocks an email address in the tenant from the target space (Block this email): args.email, args.reason; or args.user, a guest of the tenant, whose own address is blocked (Block on the Access tab's People). No personal invite is mailed to it and no one joins any space of the tenant with it. Only the space's owner and moderators (whose role holds space.block) block.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "block.create",
     "title": "Block an email address",
-    "description": "Blocks an email address in the tenant from the target space (forge 68c-1, Block this email): args.email, args.reason; or args.user, a guest of the tenant, whose own address is blocked (forge 68f-1, Block on the Access tab's People). No personal invite is mailed to it and no one joins any space of the tenant with it. Only the space's owner and moderators (whose role holds space.block) block.",
+    "description": "Blocks an email address in the tenant from the target space (Block this email): args.email, args.reason; or args.user, a guest of the tenant, whose own address is blocked (Block on the Access tab's People). No personal invite is mailed to it and no one joins any space of the tenant with it. Only the space's owner and moderators (whose role holds space.block) block.",
     "args": {
       "type": "object",
       "properties": {
@@ -22,7 +22,7 @@
         },
         "user": {
           "type": "string",
-          "description": "A guest's user id, in place of email (forge 68f-1)"
+          "description": "A guest's user id, in place of email"
         }
       }
     },

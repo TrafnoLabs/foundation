@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-triage-settle",
   "name": "nexus.triage.settle",
-  "description": "Accepts or dismisses the triage agent's proposal for the target message (forge 68n-3): accepted once the message became a task. Settling one already settled, or a message without a proposal, changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Accepts or dismisses the triage agent's proposal for the target message: accepted once the message became a task. Settling one already settled, or a message without a proposal, changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "triage.settle",
     "title": "Settle a proposal",
-    "description": "Accepts or dismisses the triage agent's proposal for the target message (forge 68n-3): accepted once the message became a task. Settling one already settled, or a message without a proposal, changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Accepts or dismisses the triage agent's proposal for the target message: accepted once the message became a task. Settling one already settled, or a message without a proposal, changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {

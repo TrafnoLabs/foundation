@@ -1,6 +1,6 @@
 {
   "name": "Post version",
-  "description": "An earlier version of a post (forge 26k-2), id <post>-v<n>: its subject, body and text before the author's n-th edit, kept by nexus.message.edit so a post's history can be read.",
+  "description": "An earlier version of a post, id <post>-v<n>: its subject, body and text before the author's n-th edit, kept by nexus.message.edit so a post's history can be read.",
   "owner": "app:nexus",
   "titleField": "subject",
   "fields": [
@@ -29,7 +29,7 @@
       "name": "Draft",
       "type": "bool",
       "default": false,
-      "description": "Whether its post is taken back to a draft (forge 68z-3), kept by the app: it is hidden with it"
+      "description": "Whether its post is taken back to a draft, kept by the app: it is hidden with it"
     },
     {
       "id": "version",

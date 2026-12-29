@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-step-move",
   "name": "assignments.step.move",
-  "description": "Moves the target step in its plan (forge 49a-1): after or before another step of the same assignment. Its assignment's askers, managers and agent move steps; refused once it has ended.",
+  "description": "Moves the target step in its plan: after or before another step of the same assignment. Its assignment's askers, managers and agent move steps; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "step.move",
     "title": "Move a step",
-    "description": "Moves the target step in its plan (forge 49a-1): after or before another step of the same assignment. Its assignment's askers, managers and agent move steps; refused once it has ended.",
+    "description": "Moves the target step in its plan: after or before another step of the same assignment. Its assignment's askers, managers and agent move steps; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

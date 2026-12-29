@@ -2,7 +2,7 @@
   "id": "billingQuote",
   "name": "Quote",
   "owner": "app:billing",
-  "description": "A quote (estimate) to a customer (forge 55c): lines priced from items, valid until it expires. Accepting it (billing.quote.accept) makes a draft invoice with the same lines. Changed only by its commands.",
+  "description": "A quote (estimate) to a customer: lines priced from items, valid until it expires. Accepting it (billing.quote.accept) makes a draft invoice with the same lines. Changed only by its commands.",
   "titleField": "number",
   "fields": [
     {

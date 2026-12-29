@@ -79,7 +79,7 @@ func ControlContract() connectors.Contract {
 				Errors:   []string{connectors.CodeInvalid},
 			},
 			{
-				ID: "tag", Title: "Tag a commit", Description: "Points a tag at a commit (the default branch's head when ref is left out), as someone pushing a tag would, raising git.repo's pushed event for refs/tags/<name> (forge 68p-1: releases).",
+				ID: "tag", Title: "Tag a commit", Description: "Points a tag at a commit (the default branch's head when ref is left out), as someone pushing a tag would, raising git.repo's pushed event for refs/tags/<name> (releases).",
 				Effect: connectors.EffectWrite,
 				Args: j(`{"type":"object","properties":{
   "name":{"type":"string","description":"The tag's name, v1.2.0"},
@@ -135,14 +135,14 @@ func ControlContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound, connectors.CodeConflict, connectors.CodeInvalid},
 			},
 			{
-				ID: "conflict", Title: "Open a conflicting pull request", Description: "Opens a pull request from outside whose branch and the default branch have both changed README.md since they parted, so it cannot merge until that is settled (forge 393f).",
+				ID: "conflict", Title: "Open a conflicting pull request", Description: "Opens a pull request from outside whose branch and the default branch have both changed README.md since they parted, so it cannot merge until that is settled.",
 				Effect:   connectors.EffectWrite,
 				Args:     j(`{"type":"object","properties":{}}`),
 				Result:   j(`{"type":"object","properties":{"number":{"type":"integer","description":"The pull request's number"},"branch":{"type":"string","description":"The branch it merges from"}},"required":["number","branch"]}`),
 				Examples: []connectors.Example{{Args: j(`{}`), Result: j(`{"number":2,"branch":"outside/readme-1"}`)}},
 			},
 			{
-				ID: "check", Title: "Report a check", Description: "Reports a check of a pull request's last commit, or of the commit a ref names, as a build at the host would, raising checked (forge 393f).",
+				ID: "check", Title: "Report a check", Description: "Reports a check of a pull request's last commit, or of the commit a ref names, as a build at the host would, raising checked.",
 				Effect: connectors.EffectWrite,
 				Args: j(`{"type":"object","properties":{
   "number":{"type":"integer","description":"The pull request whose last commit was checked"},
@@ -154,7 +154,7 @@ func ControlContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound},
 			},
 			{
-				ID: "review", Title: "Review from outside", Description: "Reviews a pull request as somebody at the host would, or comments on it when no verdict is given, raising reviewed (forge 393f).",
+				ID: "review", Title: "Review from outside", Description: "Reviews a pull request as somebody at the host would, or comments on it when no verdict is given, raising reviewed.",
 				Effect: connectors.EffectWrite,
 				Args: j(`{"type":"object","properties":{
   "number":{"type":"integer","description":"The pull request's number"},

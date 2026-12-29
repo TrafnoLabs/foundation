@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-line-move",
   "name": "budget.line.move",
-  "description": "Moves a line among the others of its budget (forge 83a-1).",
+  "description": "Moves a line among the others of its budget.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

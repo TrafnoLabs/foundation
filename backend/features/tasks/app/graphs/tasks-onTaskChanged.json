@@ -1,7 +1,7 @@
 {
   "id": "tasks-onTaskChanged",
   "name": "A task changed here",
-  "description": "Sends a task's change to its project's tracker (part 30h): when a task of a project connected to a board is made or its title, description, due date, status or state changes, by anyone but the app itself (so the sync's own writes never echo back), enqueues tasks-syncPush, one push at a time per task.",
+  "description": "Sends a task's change to its project's tracker: when a task of a project connected to a board is made or its title, description, due date, status or state changes, by anyone but the app itself (so the sync's own writes never echo back), enqueues tasks-syncPush, one push at a time per task.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

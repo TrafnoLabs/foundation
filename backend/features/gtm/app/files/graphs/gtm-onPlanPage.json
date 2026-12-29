@@ -1,7 +1,7 @@
 {
   "id": "gtm-onPlanPage",
   "name": "A plan's living page was linked",
-  "description": "When a plan's planPage is set to a page with a keeper (forge 62m-2c), gives that keeper's agent the Plan reader role on the plan, as the app, once: the keeper then reads the plan and its goals, campaigns, decisions and other records, and nothing of other plans.",
+  "description": "When a plan's planPage is set to a page with a keeper, gives that keeper's agent the Plan reader role on the plan, as the app, once: the keeper then reads the plan and its goals, campaigns, decisions and other records, and nothing of other plans.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lessonSection-remove",
   "name": "nexus.lessonSection.remove",
-  "description": "Removes the target lesson section (forge 170j-2), once it holds no lessons. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Removes the target lesson section, once it holds no lessons. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lessonSection.remove",
     "title": "Remove a lesson section",
-    "description": "Removes the target lesson section (forge 170j-2), once it holds no lessons. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Removes the target lesson section, once it holds no lessons. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {}

@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-importContacts",
   "name": "Import contacts",
-  "description": "Imports up to 500 contacts as one batch through record.upsert, matched on email (trimmed and lower-cased first), so importing the same people again updates them rather than adding them twice. Rows without an email are refused. Every row commits or none does; send more than 500 as several calls. With verify (forge 62k-3), each email is checked first without a provider (Verify email): invalid and throwaway addresses are skipped and listed with why, never imported, and the rest keep their emailStatus. With enrich, every imported contact is marked for enrichment, so the CRM looks each up at the data provider in its own job, within the month's budget.",
+  "description": "Imports up to 500 contacts as one batch through record.upsert, matched on email (trimmed and lower-cased first), so importing the same people again updates them rather than adding them twice. Rows without an email are refused. Every row commits or none does; send more than 500 as several calls. With verify, each email is checked first without a provider (Verify email): invalid and throwaway addresses are skipped and listed with why, never imported, and the rest keep their emailStatus. With enrich, every imported contact is marked for enrichment, so the CRM looks each up at the data provider in its own job, within the month's budget.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

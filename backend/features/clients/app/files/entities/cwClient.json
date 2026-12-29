@@ -2,7 +2,7 @@
   "id": "cwClient",
   "name": "Client",
   "owner": "app:clients",
-  "description": "A client the business does work for (forge 66a): one CRM company, with the people who approve drafts, the retainer of monthly quotas (cwRetainer) and the parts of its client space (a Tasks project, a Docs page tree, a Nexus space). Its id is its company's, so a company is a client once. A won deal on the Client work pipeline proposes one (status proposed); clients.makeSpace makes the rest.",
+  "description": "A client the business does work for: one CRM company, with the people who approve drafts, the retainer of monthly quotas (cwRetainer) and the parts of its client space (a Tasks project, a Docs page tree, a Nexus space). Its id is its company's, so a company is a client once. A won deal on the Client work pipeline proposes one (status proposed); clients.makeSpace makes the rest.",
   "titleField": "name",
   "fields": [
     {
@@ -75,7 +75,7 @@
       "id": "reviewers",
       "name": "Reviewers",
       "type": "relation",
-      "description": "The client's approvers invited as guests of the tenant (forge 66c-1, clients.inviteApprover): asking for approval of the client's drafts asks them, and they decide by a review link",
+      "description": "The client's approvers invited as guests of the tenant (clients.inviteApprover): asking for approval of the client's drafts asks them, and they decide by a review link",
       "relation": {
         "entity": "user",
         "many": true
@@ -85,13 +85,13 @@
       "id": "reviewerContacts",
       "name": "Reviewers by contact",
       "type": "json",
-      "description": "Forge 66g-1: which reviewer each approving contact is, {contact id: user id}, kept by clients.inviteApprover so clients.removeApprover finds them"
+      "description": "Which reviewer each approving contact is, {contact id: user id}, kept by clients.inviteApprover so clients.removeApprover finds them"
     },
     {
       "id": "reviewConnection",
       "name": "Review links sent through",
       "type": "connection",
-      "description": "The outgoing mail connection review links and their codes are sent through (forge 66c-3): the sender's own mailbox",
+      "description": "The outgoing mail connection review links and their codes are sent through: the sender's own mailbox",
       "contract": "mail.transport@1"
     },
     {
@@ -122,13 +122,13 @@
       "id": "space",
       "name": "Space",
       "type": "text",
-      "description": "The id of the client's Nexus space: private, with the client's approvers invited as writers once it is open (forge 66g-1)"
+      "description": "The id of the client's Nexus space: private, with the client's approvers invited as writers once it is open"
     },
     {
       "id": "spaceOpen",
       "name": "Space open to the client",
       "type": "bool",
-      "description": "Forge 66g-1: the client's space has a client space's channels and its approvers may be invited into it (clients.openSpace; spaces made since 66g are)"
+      "description": "The client's space has a client space's channels and its approvers may be invited into it (clients.openSpace; newer spaces are)"
     },
     {
       "id": "notes",
@@ -152,7 +152,7 @@
       "id": "reportsOn",
       "name": "Monthly reports",
       "type": "bool",
-      "description": "Make last month's report on the 1st of each month (forge 66e-1), as the person who turned it on"
+      "description": "Make last month's report on the 1st of each month, as the person who turned it on"
     },
     {
       "id": "reportsZone",

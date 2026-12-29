@@ -2,7 +2,7 @@
   "id": "calCalendar",
   "name": "Calendar",
   "owner": "app:calendar",
-  "description": "A calendar of the Calendar library app (forge 28e): a person's own, a team's (no owner) or a room's, native or mirrored from an outside calendar through a connection. Who may see and change it is its grants: whoever made it holds Calendar writer on it, and sharing grants writer, reader or free/busy (calendar.share).",
+  "description": "A calendar of the Calendar library app: a person's own, a team's (no owner) or a room's, native or mirrored from an outside calendar through a connection. Who may see and change it is its grants: whoever made it holds Calendar writer on it, and sharing grants writer, reader or free/busy (calendar.share).",
   "titleField": "name",
   "fields": [
     {
@@ -43,7 +43,7 @@
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "planner for a person's Planner calendar (forge 46c), which the planner writes its blocks to and does not count as busy; busy for the times somebody chose to show here from elsewhere (forge 79c-2), which the server keeps and everybody who uses Calendar may read; calendar for every other",
+      "description": "planner for a person's Planner calendar, which the planner writes its blocks to and does not count as busy; busy for the times somebody chose to show here from elsewhere, which the server keeps and everybody who uses Calendar may read; calendar for every other",
       "options": [
         {
           "id": "calendar",
@@ -77,7 +77,7 @@
       "id": "syncCursor",
       "name": "Sync cursor",
       "type": "text",
-      "description": "The outside calendar's change cursor (28f)"
+      "description": "The outside calendar's change cursor"
     },
     {
       "id": "windowFrom",
@@ -101,7 +101,7 @@
       "id": "lastSync",
       "name": "Last sync",
       "type": "dateTime",
-      "description": "When the outside calendar was last synced (28f)"
+      "description": "When the outside calendar was last synced"
     },
     {
       "id": "syncState",

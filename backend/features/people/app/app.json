@@ -2,7 +2,7 @@
   "id": "people",
   "name": "People",
   "icon": "people",
-  "description": "Who the tenant's people are and whether they are around (forge 26l): each member's profile (time zone, working hours, pronouns, title, phone, avatar and status, such as Do not disturb until 5 PM) and the times they are away, read by every member and changed only by their person, and the holidays everybody has; a library app the Nexus, the Calendar and others read.",
+  "description": "Who the tenant's people are and whether they are around: each member's profile (time zone, working hours, pronouns, title, phone, avatar and status, such as Do not disturb until 5 PM) and the times they are away, read by every member and changed only by their person, and the holidays everybody has; a library app the Nexus, the Calendar and others read.",
   "entities": [
     "peopleProfile",
     "peopleAway",
@@ -14,70 +14,70 @@
       "graph": "cmd-people-away-add",
       "action": "entity:peopleAway.read",
       "title": "Plan time away",
-      "description": "Plans a time the caller is away (forge 26l-2a), its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned."
+      "description": "Plans a time the caller is away, its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned."
     },
     {
       "type": "away.remove",
       "graph": "cmd-people-away-remove",
       "action": "entity:peopleAway.read",
       "title": "Cancel time away",
-      "description": "Removes one of the caller's planned away periods (forge 26l-2a), the target. Time off HR approved is removed only there."
+      "description": "Removes one of the caller's planned away periods, the target. Time off HR approved is removed only there."
     },
     {
       "type": "away.update",
       "graph": "cmd-people-away-update",
       "action": "entity:peopleAway.read",
       "title": "Change time away",
-      "description": "Changes one of the caller's planned away periods (forge 26l-2a), the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there."
+      "description": "Changes one of the caller's planned away periods, the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there."
     },
     {
       "type": "profile.update",
       "graph": "cmd-people-profile-update",
       "action": "entity:peopleProfile.read",
       "title": "Update your profile",
-      "description": "Changes the caller's own profile (forge 26l-2a), its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile."
+      "description": "Changes the caller's own profile, its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile."
     },
     {
       "type": "status.clear",
       "graph": "cmd-people-status-clear",
       "action": "entity:peopleProfile.read",
       "title": "Clear your status",
-      "description": "Clears the caller's status (forge 26l-2a) on their own profile, its target their user id. Clearing none does nothing."
+      "description": "Clears the caller's status on their own profile, its target their user id. Clearing none does nothing."
     },
     {
       "type": "status.set",
       "graph": "cmd-people-status-set",
       "action": "entity:peopleProfile.read",
       "title": "Set your status",
-      "description": "Sets the caller's status (forge 26l-2a) on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none."
+      "description": "Sets the caller's status on their own profile, its target their user id: kind available, dnd (do not disturb), busy or custom, an emoji and a text (\"🎧 Heads down\"), and until (an instant, RFC 3339) after which it reads as cleared. Makes the profile when it has none."
     },
     {
       "type": "zone.set",
       "graph": "cmd-people-zone-set",
       "action": "entity:peopleProfile.read",
       "title": "Set your time zone",
-      "description": "Sets the caller's time zone (forge 26l-2a), its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked."
+      "description": "Sets the caller's time zone, its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked."
     },
     {
       "type": "holiday.add",
       "graph": "cmd-people-holiday-add",
       "action": "entity:peopleHoliday.create",
       "title": "Add a holiday",
-      "description": "Adds a day off everybody in the tenant has (forge 26l-5), its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add."
+      "description": "Adds a day off everybody in the tenant has, its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add."
     },
     {
       "type": "holiday.remove",
       "graph": "cmd-people-holiday-remove",
       "action": "entity:peopleHoliday.delete",
       "title": "Remove a holiday",
-      "description": "Removes one of the tenant's holidays (forge 26l-5), the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year."
+      "description": "Removes one of the tenant's holidays, the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year."
     },
     {
       "type": "holiday.update",
       "graph": "cmd-people-holiday-update",
       "action": "entity:peopleHoliday.update",
       "title": "Change a holiday",
-      "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts."
+      "description": "Changes one of the tenant's holidays, the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts."
     }
   ],
   "roles": [

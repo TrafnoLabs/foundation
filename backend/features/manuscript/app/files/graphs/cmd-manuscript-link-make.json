@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-link-make",
   "name": "manuscript.link.make",
-  "description": "Makes a link by which one person reads a copy of a book with no account (forge 81n-4), from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it.",
+  "description": "Makes a link by which one person reads a copy of a book with no account, from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

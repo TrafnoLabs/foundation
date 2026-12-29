@@ -2,7 +2,7 @@
   "id": "calPlanner",
   "name": "Planner profile",
   "owner": "app:calendar",
-  "description": "A person's planner preferences (forge 46a): focus windows, a daily meeting cap, breaks, how far ahead to plan and whether to; its id is the person's user id. Working hours stay in Availability.",
+  "description": "A person's planner preferences: focus windows, a daily meeting cap, breaks, how far ahead to plan and whether to; its id is the person's user id. Working hours stay in Availability.",
   "titleField": "user",
   "fields": [
     {
@@ -54,7 +54,7 @@
       "id": "briefing",
       "name": "Morning briefing",
       "type": "bool",
-      "description": "Whether they get a notification at 07:00 in their zone with the day's planned blocks and the tasks at risk (forge 46e)"
+      "description": "Whether they get a notification at 07:00 in their zone with the day's planned blocks and the tasks at risk"
     },
     {
       "id": "windows",

@@ -1,7 +1,7 @@
 {
   "id": "assignments-applySuggestion",
   "name": "Apply a suggestion",
-  "description": "The job applying a discussion's suggestion to its board's draft, as the app (forge 49e-2): Edit text together with the suggestion's find and replace, so whoever has the draft open sees it at once, then board.applied with the outcome. A discussion no longer applying is left alone.",
+  "description": "The job applying a discussion's suggestion to its board's draft, as the app: Edit text together with the suggestion's find and replace, so whoever has the draft open sees it at once, then board.applied with the outcome. A discussion no longer applying is left alone.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

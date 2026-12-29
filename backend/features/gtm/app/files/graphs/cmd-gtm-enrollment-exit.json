@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-enrollment-exit",
   "name": "gtm.enrollment.exit",
-  "description": "Takes a contact out of a sequence (forge 62e-1): the target enrollment ends as exited with the reason and time; the workflows app then cancels its run, so no later step sends. Refused when it is not active or paused.",
+  "description": "Takes a contact out of a sequence: the target enrollment ends as exited with the reason and time; the workflows app then cancels its run, so no later step sends. Refused when it is not active or paused.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-bookingPage",
   "name": "Make or change a booking page",
-  "description": "Makes a booking page as the caller (a Marketer), or changes the one named by page (forge 62g-1): only the fields given change. Reps are user ids; questions at most 6, each {id, label, kind text, longText or choice, options, required}; meeting links must be https. Gives the page's id and what is still missing before it can take bookings (reps, a meeting link per rep, a mail connection and from address for confirmations).",
+  "description": "Makes a booking page as the caller (a Marketer), or changes the one named by page: only the fields given change. Reps are user ids; questions at most 6, each {id, label, kind text, longText or choice, options, required}; meeting links must be https. Gives the page's id and what is still missing before it can take bookings (reps, a meeting link per rep, a mail connection and from address for confirmations).",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

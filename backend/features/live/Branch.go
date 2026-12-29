@@ -157,7 +157,7 @@ type Branching struct {
 }
 
 // Branchings is the live.branching point.
-var Branchings = extensions.NewPoint[Branching]("live.branching", "Branches of definitions: what a branch reads where it has no draft, and what it may change (forge 19a)")
+var Branchings = extensions.NewPoint[Branching]("live.branching", "Branches of definitions: what a branch reads where it has no draft, and what it may change")
 
 // BranchingOf is the registry's branching, if any contributes one.
 func BranchingOf(reg *extensions.Registry) (Branching, bool) {

@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-createDatabase",
   "name": "Create a database",
-  "description": "Makes a database in a Docs page as the caller, for chat and agents (forge 35e): its rows' entity type with a Name property and a first Table view (docs-createDatabase), then each property asked for (docs-addProperty, published at once) and each further view, such as a Board grouped by a property. Gives the database's and its entity type's ids, and what could not be added.",
+  "description": "Makes a database in a Docs page as the caller, for chat and agents: its rows' entity type with a Name property and a first Table view (docs-createDatabase), then each property asked for (docs-addProperty, published at once) and each further view, such as a Board grouped by a property. Gives the database's and its entity type's ids, and what could not be added.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

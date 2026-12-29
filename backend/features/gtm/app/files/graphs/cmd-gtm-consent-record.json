@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-consent-record",
   "name": "gtm.consent.record",
-  "description": "Records a contact's consent for a topic as a new gtmConsent at the target id (forge 62b-1): granted, withdrawn or pending, with its basis, how and where it was given, the words shown (the topic's consent text when none is given), the time and who recorded it. Consents are evidence: nothing changes or deletes one, and a contact's consent for a topic is its latest. Refused for a missing contact or topic, an unknown state, or a grant of a retired topic.",
+  "description": "Records a contact's consent for a topic as a new gtmConsent at the target id: granted, withdrawn or pending, with its basis, how and where it was given, the words shown (the topic's consent text when none is given), the time and who recorded it. Consents are evidence: nothing changes or deletes one, and a contact's consent for a topic is its latest. Refused for a missing contact or topic, an unknown state, or a grant of a retired topic.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

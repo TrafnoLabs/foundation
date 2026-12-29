@@ -1,6 +1,6 @@
 {
   "name": "Blocked person",
-  "description": "One person's block of another in the tenant (forge 68k-1): the blocked person can no longer start a direct conversation with them, write in one they share, or notify them by a mention. Its id is <by>-<user>; made by user.block, removed by user.unblock; read by both",
+  "description": "One person's block of another in the tenant: the blocked person can no longer start a direct conversation with them, write in one they share, or notify them by a mention. Its id is <by>-<user>; made by user.block, removed by user.unblock; read by both",
   "owner": "app:nexus",
   "titleField": "user",
   "fields": [

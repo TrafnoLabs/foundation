@@ -1,7 +1,7 @@
 {
   "id": "gtm-onTrialHour",
   "name": "Trials about to end",
-  "description": "Every hour, as the app (forge 88k-7 and 88k-8), has the MRR kept again of each subscription kept before first payments were, once; and of each trial that ends within three days and will go on, once per trial end, so that workflows hear of it. Runs only while billing is installed.",
+  "description": "Every hour, as the app, has the MRR kept again of each subscription kept before first payments were, once; and of each trial that ends within three days and will go on, once per trial end, so that workflows hear of it. Runs only while billing is installed.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-ignore",
   "name": "billing.statement.ignore",
-  "description": "Leaves a bank line out, or puts it back (forge 55l-1): for one that is no business of the books. The month's check goes on naming it as part of the difference.",
+  "description": "Leaves a bank line out, or puts it back: for one that is no business of the books. The month's check goes on naming it as part of the difference.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

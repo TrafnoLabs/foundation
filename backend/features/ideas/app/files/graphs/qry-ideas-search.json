@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-search",
   "name": "search",
-  "description": "Ideas the caller may read, their own and those shared with them, that match a text by words or meaning (forge 73a-1), best first.",
+  "description": "Ideas the caller may read, their own and those shared with them, that match a text by words or meaning, best first.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

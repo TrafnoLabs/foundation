@@ -2,7 +2,7 @@
   "id": "infraNatsAccount",
   "owner": "app:infrastructure",
   "name": "NATS account",
-  "description": "A tenant's NATS account: its limits and placement (forge 20e)",
+  "description": "A tenant's NATS account: its limits and placement",
   "titleField": "tenant",
   "fields": [
     {

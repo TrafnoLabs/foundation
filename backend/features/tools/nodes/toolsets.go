@@ -87,7 +87,7 @@ func contributeToolSets(reg *extensions.Registry, deps func() Deps) {
 			In: []cognition.Pin{
 				{ID: "from", Name: "From", Type: TypeToolSet, Optional: true, Description: "The set to select from; the server's and browser's tools when not joined"},
 				{ID: "enabled", Name: "Enabled", Type: "bool", Optional: true, Description: "False gives no tools, e.g. the conversation's tools setting"},
-				{ID: "include", Name: "Include", Type: "json", Optional: true, Description: "Tool names or prefixes, in place of the config's include (forge 7m: an agent record's tools); when joined, an empty list selects nothing"},
+				{ID: "include", Name: "Include", Type: "json", Optional: true, Description: "Tool names or prefixes, in place of the config's include (an agent record's tools); when joined, an empty list selects nothing"},
 			},
 			Out: []cognition.Pin{outSet("The tools selected")},
 		},

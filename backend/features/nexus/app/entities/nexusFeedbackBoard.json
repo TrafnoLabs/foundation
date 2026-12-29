@@ -2,7 +2,7 @@
   "name": "Feedback board",
   "owner": "app:nexus",
   "titleField": "name",
-  "description": "Forge 68n-1: the Tasks project a space's feedback goes to in one tenant, its id <space>-<tenant>. Set only by the app (feedback.setBoard) for someone the space lets manage feedback",
+  "description": "The Tasks project a space's feedback goes to in one tenant, its id <space>-<tenant>. Set only by the app (feedback.setBoard) for someone the space lets manage feedback",
   "fields": [
     {
       "id": "space",

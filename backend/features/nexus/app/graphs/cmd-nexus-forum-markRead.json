@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-forum-markRead",
   "name": "nexus.forum.markRead",
-  "description": "Marks how far the caller has read in the target forum channel (forge 26k-3b): a topic (args.topic) up to reply number args.number (its replies count, so all of them when it is the topic's replies), or a board (args.board) as seen now. The mark only moves forward. The forum shows topics with replies past it as new, and a board with activity after it.",
+  "description": "Marks how far the caller has read in the target forum channel: a topic (args.topic) up to reply number args.number (its replies count, so all of them when it is the topic's replies), or a board (args.board) as seen now. The mark only moves forward. The forum shows topics with replies past it as new, and a board with activity after it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "forum.markRead",
     "title": "Mark read in a forum",
-    "description": "Marks how far the caller has read in the target forum channel (forge 26k-3b): a topic (args.topic) up to reply number args.number (its replies count, so all of them when it is the topic's replies), or a board (args.board) as seen now. The mark only moves forward. The forum shows topics with replies past it as new, and a board with activity after it.",
+    "description": "Marks how far the caller has read in the target forum channel: a topic (args.topic) up to reply number args.number (its replies count, so all of them when it is the topic's replies), or a board (args.board) as seen now. The mark only moves forward. The forum shows topics with replies past it as new, and a board with activity after it.",
     "args": {
       "type": "object",
       "properties": {

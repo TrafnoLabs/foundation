@@ -1,7 +1,7 @@
 {
   "id": "docsWriter",
   "name": "Writer",
-  "description": "The ✍️ Writer chat mode (forge 35b-5): helps write the open document, a Docs page, putting every change in as suggestions (docs.suggest) its people accept or reject in place. Its instructions and tools are the nodes instructions and toolList; the specific writer modes (35f) start from it.",
+  "description": "Helps you write the document you have open: drafts, rewrites and shortens. Every change is a suggestion that you accept or reject in place.",
   "kind": "mode",
   "version": 1,
   "spec": {

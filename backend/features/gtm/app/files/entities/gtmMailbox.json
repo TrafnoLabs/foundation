@@ -2,7 +2,7 @@
   "id": "gtmMailbox",
   "name": "Mailbox",
   "owner": "app:gtm",
-  "description": "A rep's own mailbox for sequences (forge 62e-1), id the rep's user id: the outgoing and incoming mail connections their sequence emails go out through and replies come back on, the sender name and address, the daily cap and the sending window.",
+  "description": "A rep's own mailbox for sequences, id the rep's user id: the outgoing and incoming mail connections their sequence emails go out through and replies come back on, the sender name and address, the daily cap and the sending window.",
   "titleField": "from",
   "fields": [
     {
@@ -36,7 +36,7 @@
       "id": "mailbox",
       "name": "Incoming mail",
       "type": "connection",
-      "description": "The mailbox connection replies are read from (forge 62e-3)",
+      "description": "The mailbox connection replies are read from",
       "contract": "mail.mailbox@1"
     },
     {

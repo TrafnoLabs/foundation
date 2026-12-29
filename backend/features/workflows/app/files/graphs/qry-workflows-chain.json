@@ -1,7 +1,7 @@
 {
   "id": "qry-workflows-chain",
   "name": "chain",
-  "description": "A workflow's steps as the simple view draws them, live (forge 50b-1): Step chain over its wfNode and wfConnection records, running again when they change. params {workflow}.",
+  "description": "A workflow's steps as the simple view draws them, live: Step chain over its wfNode and wfConnection records, running again when they change. params {workflow}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:workflows",

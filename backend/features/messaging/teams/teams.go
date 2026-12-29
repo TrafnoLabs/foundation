@@ -76,7 +76,7 @@ const ChatFilesFolder = "Microsoft Teams Chat Files"
 // sees.
 const SettingsSchema = `{"type":"object","properties":{
   "team":{"type":"string","title":"Team","description":"The id of the Microsoft Teams team whose channels this connection lists and follows (Teams › the team › … › Get link to team: the groupId in the link); empty for chats only"},
-  "botAppId":{"type":"string","title":"Bot app id","description":"The Microsoft app id of the Azure Bot that answers mentions and posts buttons in this team (forge 26j-3d); empty for none"},
+  "botAppId":{"type":"string","title":"Bot app id","description":"The Microsoft app id of the Azure Bot that answers mentions and posts buttons in this team; empty for none"},
   "botAppPassword":{"type":"secret","title":"Bot app password","description":"That Azure Bot's client secret"},
   "botTenant":{"type":"string","title":"Bot tenant","description":"The Microsoft Entra tenant of a single-tenant bot; empty for a multi-tenant one"}}}`
 

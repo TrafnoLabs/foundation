@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-addCustomer",
   "name": "Add a customer",
-  "description": "Makes a customer for a quote or an invoice (forge 55g-2), as the caller: a company of the CRM and, when a person or an email address is given, a contact in it. A company that already has the name is used, not made again, and so is a contact there with the same email address.",
+  "description": "Makes a customer for a quote or an invoice, as the caller: a company of the CRM and, when a person or an email address is given, a contact in it. A company that already has the name is used, not made again, and so is a contact there with the same email address.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

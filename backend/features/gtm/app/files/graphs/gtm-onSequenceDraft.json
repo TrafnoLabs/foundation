@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceDraft",
   "name": "A sequence email waits for its draft",
-  "description": "When a sequence email is queued for its SDR agent to draft (status drafting, forge 62e-4), runs the agent on it in the background (gtm-sdrDraft) as the app, with an id naming the email, so it is drafted once.",
+  "description": "When a sequence email is queued for its SDR agent to draft (status drafting), runs the agent on it in the background (gtm-sdrDraft) as the app, with an id naming the email, so it is drafted once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

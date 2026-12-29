@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-save",
   "name": "crm.prospect.save",
-  "description": "Writes one run of the target prospect watch in one commit (forge 63m-2), sent by the watch job as the app: the new prospects (creates, ids from the watch and the company's domain, so a company is one prospect per watch), new posts on prospects it found before (updates), and the watch's cursors, seen posts, last run, count and note, its run done. Refused when the watch ran since the job read it (readRun is not its lastRun), so two runs never save twice.",
+  "description": "Writes one run of the target prospect watch in one commit, sent by the watch job as the app: the new prospects (creates, ids from the watch and the company's domain, so a company is one prospect per watch), new posts on prospects it found before (updates), and the watch's cursors, seen posts, last run, count and note, its run done. Refused when the watch ran since the job read it (readRun is not its lastRun), so two runs never save twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

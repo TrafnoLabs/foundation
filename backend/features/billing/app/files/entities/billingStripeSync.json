@@ -2,7 +2,7 @@
   "id": "billingStripeSync",
   "name": "Stripe reading",
   "owner": "app:billing",
-  "description": "How far the Stripe balance has been taken into the books (forge 55f-1), its id the Stripe connection's: the last change taken in, the day reading began, when it last ran and why it stopped. billing.stripe.sync reads now, or starts again at a day.",
+  "description": "How far the Stripe balance has been taken into the books, its id the Stripe connection's: the last change taken in, the day reading began, when it last ran and why it stopped. billing.stripe.sync reads now, or starts again at a day.",
   "titleField": "name",
   "fields": [
     {

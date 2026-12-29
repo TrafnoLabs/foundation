@@ -2,7 +2,7 @@
   "id": "calHold",
   "name": "Hold",
   "owner": "app:calendar",
-  "description": "Tentative time held on someone's calendar while a meeting is being agreed (forge 28h); declared in 28e, used from 28h.",
+  "description": "Tentative time held on someone's calendar while a meeting is being agreed.",
   "titleField": "title",
   "fields": [
     {

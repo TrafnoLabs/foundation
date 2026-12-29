@@ -1,7 +1,7 @@
 {
   "id": "store-onShop",
   "name": "A shop gets its sandbox",
-  "description": "Gives a new shop's sandbox an address nobody can guess (forge 74g-2), once.",
+  "description": "Gives a new shop's sandbox an address nobody can guess, once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

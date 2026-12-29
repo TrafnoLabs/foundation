@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-trialBalance",
   "name": "Trial balance",
-  "description": "A month's trial balance (forge 55a), read as the caller: each account's debits, credits and net in the month, in exact decimal, the totals, and whether debits equal credits.",
+  "description": "A month's trial balance, read as the caller: each account's debits, credits and net in the month, in exact decimal, the totals, and whether debits equal credits.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

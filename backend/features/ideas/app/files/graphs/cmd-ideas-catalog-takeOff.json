@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-takeOff",
   "name": "ideas.catalog.takeOff",
-  "description": "Takes an idea off a catalog (forge 73a-1): its own owner may, and the catalog's owner. The idea stays its owner's, and those who read it only through this catalog no longer do.",
+  "description": "Takes an idea off a catalog: its own owner may, and the catalog's owner. The idea stays its owner's, and those who read it only through this catalog no longer do.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

@@ -42,7 +42,7 @@ func contributeEverywhere(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: EverywhereQuery, Source: source},
 		Title:       "Your workspaces in every tenant",
-		Description: "The tenants you belong to, by name, each with your own workspaces there (forge 89j): {tenants: [{id, name, personal, workspaces: [{id, name, isDefault}]}]}. Reading it makes nothing: a tenant you have not opened yet shows the Default it will have. The menu that switches tenant and workspace reads it while it is open.",
+		Description: "The tenants you belong to, by name, each with your own workspaces there: {tenants: [{id, name, personal, workspaces: [{id, name, isDefault}]}]}. Reading it makes nothing: a tenant you have not opened yet shows the Default it will have. The menu that switches tenant and workspace reads it while it is open.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "workspace.read",

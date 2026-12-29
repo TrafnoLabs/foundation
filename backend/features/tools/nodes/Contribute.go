@@ -88,7 +88,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: AgentID, Order: 300, Source: "tools"},
 		Title:       "Agent",
 		Category:    "LLM",
-		Description: "Asks the model, letting it call tools until it answers: its Tools set when joined, else its config's. Its model, temperature, max output tokens and thinking budget win over the level's. Its Retrieval group (a preset or the dials) says how kb.search searches in this call; the Retrieval input narrows it to the run's Volumes. Passages are numbered once per run, as chat numbers a round's: one found twice keeps its number. Tools that change data and ask first are denied (a run cannot ask for approval), unless the run is an agent's: then its own roles decide, and a call it lacks the rights for fails with forbidden. With Plan on, no write is made: each is held, its call planned (forge 26j-3c).",
+		Description: "Asks the model, letting it call tools until it answers: its Tools set when joined, else its config's. Its model, temperature, max output tokens and thinking budget win over the level's. Its Retrieval group (a preset or the dials) says how kb.search searches in this call; the Retrieval input narrows it to the run's Volumes. Passages are numbered once per run, as chat numbers a round's: one found twice keeps its number. Tools that change data and ask first are denied (a run cannot ask for approval), unless the run is an agent's: then its own roles decide, and a call it lacks the rights for fails with forbidden. With Plan on, no write is made: each is held, its call planned.",
 		Example:     "Agent with the prompt \"Summarize the open tasks\" and the kb.search tool",
 		Effects:     true,
 		External:    true,
@@ -102,12 +102,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				{ID: "system", Name: "System", Type: "string", Optional: true, Description: "The instructions"},
 				{ID: "maxSteps", Name: "Steps", Type: "number", Optional: true, Description: "How many times it may call tools before it must answer, in place of its config's"},
 				{ID: "tools", Name: "Tools", Type: TypeToolSet, Optional: true, Description: "The tools it may call, in place of its config's"},
-				{ID: "level", Name: "Level", Type: "string", Optional: true, Description: "An ai.chat.levels id, in place of its config's (forge 7m: an agent record's level)"},
-				{ID: "plan", Name: "Plan", Type: "bool", Optional: true, Description: "Makes no change (forge 26j-3c): every write it would make is held, its call's status planned, for someone to agree to before a second run without Plan"},
-				{ID: "planExcept", Name: "Plan except", Type: "json", Optional: true, Description: "With Plan on, the tools still made (forge 49b-2): names, or prefixes ending in . such as assignments., so a run whose writes are held keeps its own state"},
-				{ID: "recorder", Name: "Recorder", Type: "string", Optional: true, Description: "A function graph (On call inputs call and context) handed each model call and tool call once it ends, whole (kind model: step, system and tools on the first, the messages new since the last call, reply, toolCalls, model, tokens, costUsd, ms; kind tool: id, tool, args, output, status, approval, error, ms), and while it runs a live view (kind live: step, the text so far, the tool calls running) at most every 0.4 s (forge 49a-3: an assignment's transcript). A failing recorder never fails the run"},
+				{ID: "level", Name: "Level", Type: "string", Optional: true, Description: "An ai.chat.levels id, in place of its config's (an agent record's level)"},
+				{ID: "plan", Name: "Plan", Type: "bool", Optional: true, Description: "Makes no change: every write it would make is held, its call's status planned, for someone to agree to before a second run without Plan"},
+				{ID: "planExcept", Name: "Plan except", Type: "json", Optional: true, Description: "With Plan on, the tools still made: names, or prefixes ending in . such as assignments., so a run whose writes are held keeps its own state"},
+				{ID: "recorder", Name: "Recorder", Type: "string", Optional: true, Description: "A function graph (On call inputs call and context) handed each model call and tool call once it ends, whole (kind model: step, system and tools on the first, the messages new since the last call, reply, toolCalls, model, tokens, costUsd, ms; kind tool: id, tool, args, output, status, approval, error, ms), and while it runs a live view (kind live: step, the text so far, the tool calls running) at most every 0.4 s (an assignment's transcript). A failing recorder never fails the run"},
 				{ID: "recordContext", Name: "Record context", Type: cognition.Any, Optional: true, Description: "Given to the recorder with every call, such as the assignment and turn"},
-				{ID: "retrieval", Name: "Retrieval", Type: "json", Optional: true, Description: "Narrows how kb.search searches during the run (forge 15a, 15b): {sources, volumeIds} from an agent's record, never from the model. Its Volumes are searched, and its sources are intersected with the Retrieval group's: it never widens them. Whose memory the chronicle source reads is the run's principal's (Call graph's Memory of)"},
+				{ID: "retrieval", Name: "Retrieval", Type: "json", Optional: true, Description: "Narrows how kb.search searches during the run: {sources, volumeIds} from an agent's record, never from the model. Its Volumes are searched, and its sources are intersected with the Retrieval group's: it never widens them. Whose memory the chronicle source reads is the run's principal's (Call graph's Memory of)"},
 			}, ModelPins()...),
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
@@ -142,7 +142,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				{ID: "system", Name: "System", Type: "string", Optional: true, Description: "The instructions"},
 				{ID: "level", Name: "Level", Type: "string", Optional: true, Description: "An ai.chat.levels id, in place of its config's"},
 				{ID: "jsonSchema", Name: "JSON schema", Type: "json", Optional: true, Description: "A JSON Schema the reply must match, in place of its config's"},
-				{ID: "pictures", Name: "Pictures", Type: TypePictures, Optional: true, Description: "Pictures to show the model with the prompt (forge 55f-2), as a node that reads a file in a child process gives them, such as Read receipt"},
+				{ID: "pictures", Name: "Pictures", Type: TypePictures, Optional: true, Description: "Pictures to show the model with the prompt, as a node that reads a file in a child process gives them, such as Read receipt"},
 			}, ModelPins()...),
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
@@ -162,12 +162,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: RunPassagesID, Order: 345, Source: "tools"},
 		Title:       "Run passages",
 		Category:    "Tools",
-		Description: "The passages the agent run this graph is part of has numbered so far, across all its model calls (forge 15a, 15b), as its tools found them: [{number, sourceId, key, title, entryId, volumeId, path, startLine, endLine}], numbers as the run's replies cite them. A tool an agent calls reads them to see what a text it is given cites, such as a draft citing a person's private memory (sourceId chronicle). Empty outside an agent's run.",
+		Description: "The passages the agent run this graph is part of has numbered so far, across all its model calls, as its tools found them: [{number, sourceId, key, title, entryId, volumeId, path, startLine, endLine}], numbers as the run's replies cite them. A tool an agent calls reads them to see what a text it is given cites, such as a draft citing a person's private memory (sourceId chronicle). Empty outside an agent's run.",
 		Example:     "Run passages, then refuse to send a draft whose cited numbers name a chronicle passage",
 		Tags:        []string{"tools", "citations", "agents", "retrieval"},
 		Pins: cognition.Pins{Out: []cognition.Pin{
 			cognition.DataPin("passages", "Passages", "json", "The run's numbered passages, in order; empty outside an agent's run"),
-			cognition.DataPin("segments", "Segments", "json", "The same as a chat round's segments (forge 15b), for an agent run's record: [{number, sourceId, key, title, snippet, location: {volumeId, path, startLine, endLine, entryId, page and pageEnd for a PDF, and entity, recordId and link for a record's passage}}], the snippet cut to 400 bytes and left out for Chronicle memory"),
+			cognition.DataPin("segments", "Segments", "json", "The same as a chat round's segments, for an agent run's record: [{number, sourceId, key, title, snippet, location: {volumeId, path, startLine, endLine, entryId, page and pageEnd for a PDF, and entity, recordId and link for a record's passage}}], the snippet cut to 400 bytes and left out for Chronicle memory"),
 		}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			out := []any{}
@@ -211,7 +211,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: AmountsID, Order: 346, Source: "tools"},
 		Title:       "AI amounts",
 		Category:    "Tools",
-		Description: "Whether what AI use costs is told to the run's principal in AI credits rather than dollars (forge 250b-3): their tenant pays with credits. Give it to aiAmount(usd, credits) in an Expression that writes such an amount for people, in place of a dollar sign.",
+		Description: "Whether what AI use costs is told to the run's principal in AI credits rather than dollars: their tenant pays with credits. Give it to aiAmount(usd, credits) in an Expression that writes such an amount for people, in place of a dollar sign.",
 		Example:     "AI amounts, then an Expression \"Spent \" + aiAmount(a.spentUsd, credits, a.budgetUsd)",
 		Tags:        []string{"cost", "credits", "budget", "money"},
 		Pins: cognition.Pins{Out: []cognition.Pin{
@@ -225,7 +225,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: CallToolID, Order: 340, Source: "tools"},
 		Title:       "Call tool",
 		Category:    "Tools",
-		Description: "Calls one server tool by name with arguments, as the run's principal, and gives its result; leaves by Failed with the error when there is no such tool, the arguments do not fit, the principal may not, or it fails. A tool that asks first (a write) is refused unless the run is an agent's, whose own roles decide (forge 7m: an agent graph reads its subject through the host app's Describe subject tool).",
+		Description: "Calls one server tool by name with arguments, as the run's principal, and gives its result; leaves by Failed with the error when there is no such tool, the arguments do not fit, the principal may not, or it fails. A tool that asks first (a write) is refused unless the run is an agent's, whose own roles decide (an agent graph reads its subject through the host app's Describe subject tool).",
 		Example:     "Call tool mail.describeThread with {id} to put the thread's text in an agent's prompt",
 		Tags:        []string{"tools", "function calling"},
 		Effects:     true,
@@ -234,7 +234,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("name", "Name", "string", "The tool's name, such as tasks.readTask"),
 				{ID: "args", Name: "Args", Type: cognition.Any, Optional: true, Description: "Its arguments, an object"},
-				{ID: "key", Name: "Key", Type: "string", Optional: true, Description: "Makes the call idempotent where the tool can be: a command tool's command takes the id tool-<key>, so a call made again commits once (forge 50a-2)"},
+				{ID: "key", Name: "Key", Type: "string", Optional: true, Description: "Makes the call idempotent where the tool can be: a command tool's command takes the id tool-<key>, so a call made again commits once"},
 			},
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
@@ -256,7 +256,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: StartToolID, Order: 341, Source: "tools"},
 		Title:      "Start tool",
 		Category:   "Tools",
-		Description: "Calls one server tool by name in the background, as Call tool does, and continues at once, giving a handle that Await collects (forge 49d-1); " +
+		Description: "Calls one server tool by name in the background, as Call tool does, and continues at once, giving a handle that Await collects; " +
 			"Await's outputs for it are {result, summary, error}, and a tool that fails is an error there. It runs as this run's principal, sandboxed or dry when this run is, and ends with this run.",
 		Example: "Start tool web.read on three addresses, then Await all three",
 		Tags:    []string{"tools", "parallel", "background", "async"},

@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-callPrep",
   "name": "Prepare for a call",
-  "description": "What to know before calling a company (forge 63l-2), as the caller: what it does (its researched summary, offerings, headquarters and founding year, with the page each came from), its news of the last 90 days with why each matters, and our history with it (its active deals and latest activities). Each comes back as a citable passage, so talking points drawn from them cite their source; nothing here is made up by a model.",
+  "description": "What to know before calling a company, as the caller: what it does (its researched summary, offerings, headquarters and founding year, with the page each came from), its news of the last 90 days with why each matters, and our history with it (its active deals and latest activities). Each comes back as a citable passage, so talking points drawn from them cite their source; nothing here is made up by a model.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

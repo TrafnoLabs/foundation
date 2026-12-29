@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-proposal-make",
   "name": "store.proposal.make",
-  "description": "Keeps words for a product beside the ones it has (forge 74e-2), for whoever runs the shop to use or drop. Changes nothing a buyer sees, and takes no price. Parts proposed before and not given again stay.",
+  "description": "Keeps words for a product beside the ones it has, for whoever runs the shop to use or drop. Changes nothing a buyer sees, and takes no price. Parts proposed before and not given again stay.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

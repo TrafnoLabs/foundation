@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-proposeAssignee",
   "name": "Ask someone to take a task",
-  "description": "Asks a person to take a task, as the caller (tasks.task.proposeAssignee, forge 46f): user is who is asked, from the assignee they would take it from (empty adds them), why a short reason they see. They are notified and take it or decline on the task; nobody is assigned without saying yes. An agent's run confined to some records asks only about a task among them or of a project among them.",
+  "description": "Asks a person to take a task, as the caller (tasks.task.proposeAssignee): user is who is asked, from the assignee they would take it from (empty adds them), why a short reason they see. They are notified and take it or decline on the task; nobody is assigned without saying yes. An agent's run confined to some records asks only about a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",

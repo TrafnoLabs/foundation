@@ -2,7 +2,7 @@
   "id": "forms",
   "name": "Forms",
   "icon": "assignment",
-  "description": "The Forms library app (forge 45a): forms with their fields, pages, conditions and targets, and their submissions. form.publish checks a form and freezes what it serves; form.submit maps answers onto the form's records (a CRM contact and a task, say) as the form's publisher. Forge's Forms app (45d) requires it for its pages; public links are 45b's.",
+  "description": "The Forms library app: forms with their fields, pages, conditions and targets, and their submissions. form.publish checks a form and freezes what it serves; form.submit maps answers onto the form's records (a CRM contact and a task, say) as the form's publisher. Forge's Forms app requires it for its pages.",
   "entities": [
     "formsForm",
     "formsField",

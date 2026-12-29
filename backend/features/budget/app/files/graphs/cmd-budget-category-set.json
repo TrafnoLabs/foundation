@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-category-set",
   "name": "budget.category.set",
-  "description": "Adds a category to a budget (forge 83a-1), after its others, or changes its name or colour.",
+  "description": "Adds a category to a budget, after its others, or changes its name or colour.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

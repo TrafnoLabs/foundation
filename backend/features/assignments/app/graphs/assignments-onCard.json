@@ -1,7 +1,7 @@
 {
   "id": "assignments-onCard",
   "name": "Its status changed",
-  "description": "Keeps an assignment's status message in its home thread current (forge 49b-2), as the app: on any change to an assignment homed in a thread, enqueues cardText as its agent, in 5-second windows (job asg-\u003cid\u003e-card-\u003cwindow\u003e), so a burst of changes edits the message once.",
+  "description": "Keeps an assignment's status message in its home thread current, as the app: on any change to an assignment homed in a thread, enqueues cardText as its agent, in 5-second windows (job asg-\u003cid\u003e-card-\u003cwindow\u003e), so a burst of changes edits the message once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-takeBackSorting",
   "name": "Take the sorting back",
-  "description": "Takes back the last sorting of the caller's ideas whole (forge 73c-1).",
+  "description": "Takes back the last sorting of the caller's ideas whole.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

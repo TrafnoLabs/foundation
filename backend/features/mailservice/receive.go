@@ -277,10 +277,10 @@ func bucketName(what string) string {
 }
 
 var bucketConfigs = map[string]jetstream.KeyValueConfig{
-	removedBucket:   {Description: "Mailboxes on Axiom's servers that were removed, whose mail is cleared after thirty days (forge 23h)"},
-	usedBucket:      {Description: "When each device password of a mailbox was last used, to the hour (forge 23h)", TTL: 400 * 24 * time.Hour},
-	triesBucket:     {Description: "Wrong passwords given to Axiom's mail server, by mailbox and address, for a quarter of an hour (forge 23h)", TTL: lockedFor},
-	deliveredBucket: {Description: "Mail that arrived in the last three days, so that a message sent again is kept once (forge 23h)", TTL: 72 * time.Hour},
+	removedBucket:   {Description: "Mailboxes on Axiom's servers that were removed, whose mail is cleared after thirty days"},
+	usedBucket:      {Description: "When each device password of a mailbox was last used, to the hour", TTL: 400 * 24 * time.Hour},
+	triesBucket:     {Description: "Wrong passwords given to Axiom's mail server, by mailbox and address, for a quarter of an hour", TTL: lockedFor},
+	deliveredBucket: {Description: "Mail that arrived in the last three days, so that a message sent again is kept once", TTL: 72 * time.Hour},
 }
 
 func (d Deps) bucket(ctx context.Context, name string) (jetstream.KeyValue, error) {

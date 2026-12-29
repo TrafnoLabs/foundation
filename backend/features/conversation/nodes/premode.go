@@ -40,7 +40,7 @@ func contributePreMode(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: KindPreMode, Order: 15, Source: source},
 		Title:      "Chat pre-mode",
 		Events:     []string{cognition.EventCall},
-		Description: "Runs before each chat round (forge 15f), from On call with the message, the conversation's mode, the modes offered and where the message was sent, " +
+		Description: "Runs before each chat round, from On call with the message, the conversation's mode, the modes offered and where the message was sent, " +
 			"and decides whether the round stays in its mode, switches to another, or asks the person which. The chat section's preMode names the graph; keep it to one quick model call, since the round waits for it",
 		Returns: "decision (stay, switch or ask), mode (the mode the message needs), confidence (0 to 1) and reason (one sentence for the person)",
 	})

@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-importPages",
   "name": "Make some of an import's pages",
-  "description": "Makes the next 40 pages and comments of an import (forge 81a-3), as its person: a page or comment that is there already is left as it is, so it may run twice.",
+  "description": "Makes the next 40 pages and comments of an import, as its person: a page or comment that is there already is left as it is, so it may run twice.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

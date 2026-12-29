@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-checkImportPlan",
   "name": "Check a plan for an import",
-  "description": "Checks a plan of how an import's files make books (forge 81a-5) and shows the books it would make; keeps nothing. Refused with every problem named when a file is left out or used twice, or a place is not in its file.",
+  "description": "Checks a plan of how an import's files make books and shows the books it would make; keeps nothing. Refused with every problem named when a file is left out or used twice, or a place is not in its file.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

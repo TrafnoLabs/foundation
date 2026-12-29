@@ -1,7 +1,7 @@
 {
  "id": "gtmStrategist",
  "name": "GTM strategist",
- "description": "The 🧭 GTM strategist chat mode (forge 62a-3): interviews the owner about who buys, why, what they use now and what it costs, then fills in the plan there is with gtm.updatePlan or, when there is none, proposes a whole go-to-market plan as one draft with gtm.draftPlan, which the owner keeps on the plan canvas or takes back whole with gtm.discardDraft. Its instructions and tools are the nodes instructions and toolList.",
+ "description": "Interviews you about who buys, why, what they use now and what it costs, then fills in your go-to-market plan, or drafts a whole one that you keep or discard.",
  "kind": "mode",
  "version": 1,
  "spec": {

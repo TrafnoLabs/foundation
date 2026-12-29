@@ -1,7 +1,7 @@
 {
   "id": "assignments-onBoardVersion",
   "name": "A board version was committed",
-  "description": "Has the app describe what a new board version changed (forge 49e-1): enqueues the assignments-boardDiff job for it, the job's id and key naming the version, so it runs once.",
+  "description": "Has the app describe what a new board version changed: enqueues the assignments-boardDiff job for it, the job's id and key naming the version, so it runs once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

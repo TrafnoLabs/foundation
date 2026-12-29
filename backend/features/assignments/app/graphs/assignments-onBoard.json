@@ -1,7 +1,7 @@
 {
   "id": "assignments-onBoard",
   "name": "A board was made or joined",
-  "description": "Grants the agents and people on a board the Board member role on it, as the app (forge 49e-1), when it is made and when its agents or people change; granting again changes nothing. Their access reaches its versions through the role's row rule.",
+  "description": "Grants the agents and people on a board the Board member role on it, as the app, when it is made and when its agents or people change; granting again changes nothing. Their access reaches its versions through the role's row rule.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

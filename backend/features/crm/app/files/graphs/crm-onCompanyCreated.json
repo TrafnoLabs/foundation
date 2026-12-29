@@ -1,7 +1,7 @@
 {
   "id": "crm-onCompanyCreated",
   "name": "A company with a website was made",
-  "description": "When a person makes a company with a website or domain and the app's researchOnCreate setting is on (forge 63l-2), starts its research (crm.company.research) as the app.",
+  "description": "When a person makes a company with a website or domain and the app's researchOnCreate setting is on, starts its research (crm.company.research) as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

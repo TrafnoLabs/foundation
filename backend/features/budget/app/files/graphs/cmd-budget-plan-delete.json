@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-plan-delete",
   "name": "budget.plan.delete",
-  "description": "Deletes one of the sender's budgets with all that is in it (forge 83a-1). Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was.",
+  "description": "Deletes one of the sender's budgets with all that is in it. Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-joinEveryone",
   "name": "nexus.space.joinEveryone",
-  "description": "Joins a person to the target global space (forge 68e-1), sent only by the app once a member of any tenant opened it from their workbench: args.user, already made a guest of the global tenant. Only a space with a members audience (in the global tenant, every Axiom member) takes them, with that audience's role, at most writer, and via audience so the hourly sweep keeps it. Someone already in the space is left as they are.",
+  "description": "Joins a person to the target global space, sent only by the app once a member of any tenant opened it from their workbench: args.user, already made a guest of the global tenant. Only a space with a members audience (in the global tenant, every Axiom member) takes them, with that audience's role, at most writer, and via audience so the hourly sweep keeps it. Someone already in the space is left as they are.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.joinEveryone",
     "title": "Join a global space as an Axiom member",
-    "description": "Joins a person to the target global space (forge 68e-1), sent only by the app once a member of any tenant opened it from their workbench: args.user, already made a guest of the global tenant. Only a space with a members audience (in the global tenant, every Axiom member) takes them, with that audience's role, at most writer, and via audience so the hourly sweep keeps it. Someone already in the space is left as they are.",
+    "description": "Joins a person to the target global space, sent only by the app once a member of any tenant opened it from their workbench: args.user, already made a guest of the global tenant. Only a space with a members audience (in the global tenant, every Axiom member) takes them, with that audience's role, at most writer, and via audience so the hourly sweep keeps it. Someone already in the space is left as they are.",
     "args": {
       "type": "object",
       "properties": {

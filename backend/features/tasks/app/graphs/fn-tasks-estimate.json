@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-estimate",
   "name": "Estimate a task",
-  "description": "Suggests how long a task takes (forge 46e), for the planner: reads the task (title, description, checklist) and up to 30 finished tasks of its project with their estimates and the minutes actually spent where known, and asks the model for estimateMinutes, minChunkMinutes (the shortest block it may be split into; 0 keeps it whole), a priority and a one-line why. Writes nothing: the caller applies it (tasks.setPlanning) or proposes it. Args {task}.",
+  "description": "Suggests how long a task takes, for the planner: reads the task (title, description, checklist) and up to 30 finished tasks of its project with their estimates and the minutes actually spent where known, and asks the model for estimateMinutes, minChunkMinutes (the shortest block it may be split into; 0 keeps it whole), a priority and a one-line why. Writes nothing: the caller applies it (tasks.setPlanning) or proposes it. Args {task}.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",

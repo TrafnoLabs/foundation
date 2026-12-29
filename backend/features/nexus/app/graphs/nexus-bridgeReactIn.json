@@ -1,7 +1,7 @@
 {
   "id": "nexus-bridgeReactIn",
   "name": "Take a reaction from a bridge",
-  "description": "The job taking a reaction added or taken back on an outside chat service into the bridged message it was made on (forge 26f-2), as the app. The outside member is kept under the emoji in outsideReactions and the message's reactions are counted again with them, so the chips show both sides. The bridge connection's own reactions (the echo of nexus-bridgeReact) are left out; while the channel does not know the connection's account, the first added echo of an emoji someone here holds teaches it (bridgeAccount). Skipped for a message the channel does not hold.",
+  "description": "The job taking a reaction added or taken back on an outside chat service into the bridged message it was made on, as the app. The outside member is kept under the emoji in outsideReactions and the message's reactions are counted again with them, so the chips show both sides. The bridge connection's own reactions (the echo of nexus-bridgeReact) are left out; while the channel does not know the connection's account, the first added echo of an emoji someone here holds teaches it (bridgeAccount). Skipped for a message the channel does not hold.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

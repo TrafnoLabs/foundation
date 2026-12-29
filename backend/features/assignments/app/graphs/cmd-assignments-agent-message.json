@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-message",
   "name": "assignments.agent.message",
-  "description": "Sends the target assignment a message from another assignment of the same tree (forge 49b-1), from that one's agent in its running turn: from (the sending assignment), text. Its next turn reads it among its steer notes, it wakes when the sender's turn ends (turn.end wakes the waiting assignments of its tree with notes pending, since a run confined to one assignment cannot start another's turn), and its next report in its home thread shows it.",
+  "description": "Sends the target assignment a message from another assignment of the same tree, from that one's agent in its running turn: from (the sending assignment), text. Its next turn reads it among its steer notes, it wakes when the sender's turn ends (turn.end wakes the waiting assignments of its tree with notes pending, since a run confined to one assignment cannot start another's turn), and its next report in its home thread shows it.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.message",
     "title": "Message another assignment",
-    "description": "Sends the target assignment a message from another assignment of the same tree (forge 49b-1), from that one's agent in its running turn: from (the sending assignment), text. Its next turn reads it among its steer notes, it wakes when the sender's turn ends (turn.end wakes the waiting assignments of its tree with notes pending, since a run confined to one assignment cannot start another's turn), and its next report in its home thread shows it.",
+    "description": "Sends the target assignment a message from another assignment of the same tree, from that one's agent in its running turn: from (the sending assignment), text. Its next turn reads it among its steer notes, it wakes when the sender's turn ends (turn.end wakes the waiting assignments of its tree with notes pending, since a run confined to one assignment cannot start another's turn), and its next report in its home thread shows it.",
     "args": {
       "type": "object",
       "properties": {

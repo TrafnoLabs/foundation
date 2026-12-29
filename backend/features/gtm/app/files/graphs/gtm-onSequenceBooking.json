@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceBooking",
   "name": "A meeting was booked: leave sequences",
-  "description": "When a booking names its contact (forge 62e-3), takes the contact out of every sequence they are active or paused in that exits on a meeting (exitOnMeeting), as the app, with why meeting.",
+  "description": "When a booking names its contact, takes the contact out of every sequence they are active or paused in that exits on a meeting (exitOnMeeting), as the app, with why meeting.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

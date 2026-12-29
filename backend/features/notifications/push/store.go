@@ -190,13 +190,13 @@ func Open(ctx context.Context, js jetstream.JetStream) (*Store, error) {
 	}
 	s := &Store{js: js}
 	var err error
-	if s.subs, err = kvOf(ctx, js, SubscriptionsBucket, "People's browsers subscribed to web push (forge 68l-1)", 0); err != nil {
+	if s.subs, err = kvOf(ctx, js, SubscriptionsBucket, "People's browsers subscribed to web push", 0); err != nil {
 		return nil, err
 	}
-	if s.pref, err = kvOf(ctx, js, PrefsBucket, "People's push levels and quiet hours (forge 68l-1)", 0); err != nil {
+	if s.pref, err = kvOf(ctx, js, PrefsBucket, "People's push levels and quiet hours", 0); err != nil {
 		return nil, err
 	}
-	if s.sent, err = kvOf(ctx, js, SentBucket, "Pushes sent, one key per browser and notification (forge 68l-1)", 7*24*time.Hour); err != nil {
+	if s.sent, err = kvOf(ctx, js, SentBucket, "Pushes sent, one key per browser and notification", 7*24*time.Hour); err != nil {
 		return nil, err
 	}
 	return s, nil

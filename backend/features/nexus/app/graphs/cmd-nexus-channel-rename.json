@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-rename",
   "name": "Rename a channel or conversation",
-  "description": "Names the target channel or conversation args.name (forge 26m-3). A conversation of several people is renamed by anyone in it, and an empty name gives it its people's names again; a channel by its owner or, in a space, whoever may manage its channels (space.manageChannels). A direct conversation of two is called by the other person's name.",
+  "description": "Names the target channel or conversation args.name. A conversation of several people is renamed by anyone in it, and an empty name gives it its people's names again; a channel by its owner or, in a space, whoever may manage its channels (space.manageChannels). A direct conversation of two is called by the other person's name.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.rename",
     "title": "Rename a channel or conversation",
-    "description": "Names the target channel or conversation args.name (forge 26m-3). A conversation of several people is renamed by anyone in it, and an empty name gives it its people's names again; a channel by its owner or, in a space, whoever may manage its channels (space.manageChannels). A direct conversation of two is called by the other person's name.",
+    "description": "Names the target channel or conversation args.name. A conversation of several people is renamed by anyone in it, and an empty name gives it its people's names again; a channel by its owner or, in a space, whoever may manage its channels (space.manageChannels). A direct conversation of two is called by the other person's name.",
     "args": {
       "type": "object",
       "properties": {

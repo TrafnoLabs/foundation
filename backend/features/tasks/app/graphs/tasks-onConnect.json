@@ -1,7 +1,7 @@
 {
   "id": "tasks-onConnect",
   "name": "A project was connected to a board",
-  "description": "Starts a project's import from its tracker (part 30h) when its tracker connection and board are set or changed, or when its sync state is set to retry: enqueues tasks-syncImport, one import at a time per project.",
+  "description": "Starts a project's import from its tracker when its tracker connection and board are set or changed, or when its sync state is set to retry: enqueues tasks-syncImport, one import at a time per project.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

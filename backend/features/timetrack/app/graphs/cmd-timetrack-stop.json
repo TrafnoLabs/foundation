@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-stop",
   "name": "timetrack.stop",
-  "description": "Stops the caller's timer (forge 47c-1), its target their user id: the running entry gets its end and minutes (and note, when given), and the timer is cleared, in one commit. Refused with no_timer when none runs.",
+  "description": "Stops the caller's timer, its target their user id: the running entry gets its end and minutes (and note, when given), and the timer is cleared, in one commit. Refused with no_timer when none runs.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

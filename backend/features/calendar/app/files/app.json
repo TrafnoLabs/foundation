@@ -2,7 +2,7 @@
   "id": "calendar",
   "name": "Calendar",
   "icon": "calendar_month",
-  "description": "The calendar library app (forge 28e): calendars, events with recurring series and their exceptions, the occurrences views and tools read, sharing at freeBusy, read or write, and the tools chat and agents use. Forge's Calendar app requires it for its pages.",
+  "description": "The calendar library app: calendars, events with recurring series and their exceptions, the occurrences views and tools read, sharing at freeBusy, read or write, and the tools chat and agents use. Forge's Calendar app requires it for its pages.",
   "entities": [
     "calCalendar",
     "calEvent",
@@ -236,7 +236,7 @@
       "id": "planner",
       "title": "Planner",
       "byApp": true,
-      "description": "What the app itself needs to plan people's time (forge 46c): reads the Tasks app's tasks and projects, and writes Task plans. The app holds it; people need Calendar user instead.",
+      "description": "What the app itself needs to plan people's time: reads the Tasks app's tasks and projects, and writes Task plans. The app holds it; people need Calendar user instead.",
       "actions": [
         "entity:taskItem.read",
         "entity:tasksProject.read",
@@ -261,7 +261,7 @@
     {
       "id": "onCalendarDeleted",
       "title": "A calendar was deleted",
-      "description": "Takes back its sharing and deletes its events, occurrences and holds (forge 099-089); an outside calendar keeps its own",
+      "description": "Takes back its sharing and deletes its events, occurrences and holds; an outside calendar keeps its own",
       "graph": "calendar-onCalendarDeleted"
     },
     {

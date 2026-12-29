@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-log",
   "name": "timetrack.log",
-  "description": "Logs time the caller spent (forge 47c-1), its target the new entry's id: title, start (RFC 3339) and either end or minutes (1 to 1440), optionally a subject (entity and id), project, note, billable, and source manual (the default) or block with the planned block's event id. The entry counts in the week of its start.",
+  "description": "Logs time the caller spent, its target the new entry's id: title, start (RFC 3339) and either end or minutes (1 to 1440), optionally a subject (entity and id), project, note, billable, and source manual (the default) or block with the planned block's event id. The entry counts in the week of its start.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

@@ -1,7 +1,7 @@
 {
   "id": "operator",
   "name": "Operator",
-  "description": "The 🩺 Operator chat mode (forge 72f-1): says how the deployment is and what went wrong, from health, figures, logs, NATS, alerts, slow requests and what changed, with the read-only monitoring tools. Offered to whoever may operate the infrastructure. It changes nothing. Its instructions and tools are the nodes instructions and toolList.",
+  "description": "Says how the deployment is and what went wrong, from its health, figures, logs, alerts, slow requests and recent changes. It only reads and changes nothing.",
   "kind": "mode",
   "version": 1,
   "spec": {

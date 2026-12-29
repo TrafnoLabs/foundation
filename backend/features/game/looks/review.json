@@ -1,7 +1,7 @@
 {
  "id": "gameLookReview",
  "name": "Check a model against a look",
- "description": "Says of each line of how something looks whether a picture of its model shows it (forge 394f-2), in a job of its own, by a call that did not make the model and is not told so. Edit it to change the model that looks, or what counts as there.",
+ "description": "Says of each line of how something looks whether a picture of its model shows it, in a job of its own, by a call that did not make the model and is not told so. Edit it to change the model that looks, or what counts as there.",
  "kind": "server.action",
  "private": true,
  "version": 1,

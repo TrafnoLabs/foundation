@@ -1,7 +1,7 @@
 {
   "id": "fn-store-billRest",
   "name": "Invoice the rest of a deposit",
-  "description": "Makes the Billing invoice for what is left to pay after a deposit (forge 74c-3), as the person who asks, and issues it, which puts it in the books and gives it its Pay now link; with Stripe Tax it stays a draft for its tax to be looked at. Once for each thing in an order.",
+  "description": "Makes the Billing invoice for what is left to pay after a deposit, as the person who asks, and issues it, which puts it in the books and gives it its Pay now link; with Stripe Tax it stays a draft for its tax to be looked at. Once for each thing in an order.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-reverseDocument",
   "name": "Reverse an expense, income or transfer",
-  "description": "Takes a posted expense, income or transfer back (forge 55f-1), as the caller: posts the opposite of its entry in an open month and marks it reversed in the same commit (billing.entry.post with reverses). Nothing posted is ever edited; enter it again to correct it. Answers {kind, id, entry, reverses} or {error}.",
+  "description": "Takes a posted expense, income or transfer back, as the caller: posts the opposite of its entry in an open month and marks it reversed in the same commit (billing.entry.post with reverses). Nothing posted is ever edited; enter it again to correct it. Answers {kind, id, entry, reverses} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

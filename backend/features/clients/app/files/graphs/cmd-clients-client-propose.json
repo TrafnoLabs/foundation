@@ -1,7 +1,7 @@
 {
   "id": "cmd-clients-client-propose",
   "name": "clients.client.propose",
-  "description": "Proposes the target CRM company as a client (forge 66a): a cwClient at the company's id with status proposed, its name, the won deal and the deal's owner. Refused when the company is a client, or proposed, already. Sent by the onDealWon trigger, as the app.",
+  "description": "Proposes the target CRM company as a client: a cwClient at the company's id with status proposed, its name, the won deal and the deal's owner. Refused when the company is a client, or proposed, already. Sent by the onDealWon trigger, as the app.",
   "kind": "command",
   "version": 1,
   "owner": "app:clients",

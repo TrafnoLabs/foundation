@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-startBalance",
   "name": "Put the starting balance in the books",
-  "description": "Puts what a bank account held, or a card owed, before its first statement line into the books (forge 55l-1) against 3000 Owner's equity, dated the day before that line, as the caller: without it every month's check is off by it. It takes the amount billing.statementCheck names, and is refused when that changed meanwhile.",
+  "description": "Puts what a bank account held, or a card owed, before its first statement line into the books against 3000 Owner's equity, dated the day before that line, as the caller: without it every month's check is off by it. It takes the amount billing.statementCheck names, and is refused when that changed meanwhile.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

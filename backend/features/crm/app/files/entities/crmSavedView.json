@@ -2,7 +2,7 @@
   "id": "crmSavedView",
   "name": "Saved view",
   "owner": "app:crm",
-  "description": "A saved filter over one of the CRM's lists (forge 40d): its owner's own, or shared with everyone using the CRM.",
+  "description": "A saved filter over one of the CRM's lists: its owner's own, or shared with everyone using the CRM.",
   "titleField": "name",
   "fields": [
     {

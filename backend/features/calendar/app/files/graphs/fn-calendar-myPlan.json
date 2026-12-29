@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-myPlan",
   "name": "Read my plan",
-  "description": "The caller's plan as the planner last wrote it (forge 46e), for a chat or agent that explains or changes it: the task blocks on their Planner calendar from from to to (now and the next 14 days when left out), each with its block id (to move or pin with calendar.moveBlock), task, title, start, end and pinned; and every task the plan places or could not, with its status (scheduled, atRisk, late, unplanned), the reasons for it, minutes planned, when it ends and its due date. Empty when they do not auto-plan.",
+  "description": "The caller's plan as the planner last wrote it, for a chat or agent that explains or changes it: the task blocks on their Planner calendar from from to to (now and the next 14 days when left out), each with its block id (to move or pin with calendar.moveBlock), task, title, start, end and pinned; and every task the plan places or could not, with its status (scheduled, atRisk, late, unplanned), the reasons for it, minutes planned, when it ends and its due date. Empty when they do not auto-plan.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

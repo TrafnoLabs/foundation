@@ -1,7 +1,7 @@
 {
   "id": "billing-stripeSync",
   "name": "Take the Stripe balance into the books",
-  "description": "The job reading what changed the Stripe balance (forge 55f-1), as the app, one at a time per connection: the next 50 changes after the cursor, oldest first (balance.list of payments.stripe@1), each posted once by fn-billing-postStripe. The first run starts at the first Stripe payment in the books, or the day a person chose, or today. With recheck, payments and refunds kept for checking are tried again first, since a payment's own record may come after its change of the balance. Then the cursor moves on (billing.stripe.advance), which asks for the next run when there is more. A change that cannot be posted yet fails the job, which tries again from the same cursor.",
+  "description": "The job reading what changed the Stripe balance, as the app, one at a time per connection: the next 50 changes after the cursor, oldest first (balance.list of payments.stripe@1), each posted once by fn-billing-postStripe. The first run starts at the first Stripe payment in the books, or the day a person chose, or today. With recheck, payments and refunds kept for checking are tried again first, since a payment's own record may come after its change of the balance. Then the cursor moves on (billing.stripe.advance), which asks for the next run when there is more. A change that cannot be posted yet fails the job, which tries again from the same cursor.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

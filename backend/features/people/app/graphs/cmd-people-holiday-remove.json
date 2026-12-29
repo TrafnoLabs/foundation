@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-holiday-remove",
   "name": "people.holiday.remove",
-  "description": "Removes one of the tenant's holidays (forge 26l-5), the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year.",
+  "description": "Removes one of the tenant's holidays, the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "holiday.remove",
     "title": "Remove a holiday",
-    "description": "Removes one of the tenant's holidays (forge 26l-5), the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year.",
+    "description": "Removes one of the tenant's holidays, the target, with every year it comes back: people work on those days again. To give up one year only, change it to begin after that year.",
     "args": {
       "type": "object",
       "properties": {}

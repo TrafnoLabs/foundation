@@ -292,7 +292,7 @@ func contributeEditions(reg *extensions.Registry, deps func() Deps) {
 	tags := []string{"book", "novel", "manuscript", "epub", "publish", "edition", "cover"}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NewEditionID, Source: manuscript.AppID, Order: 1432}, Title: "Plan new edition", Category: "Writing",
-		Description: "What a new edition of a book begins with (forge 81d-2), for manuscript.edition.make: a copy of its newest one, pictures included, but for its ISBN and the files made of it; or, for its first, the pages most books have. Reads as the run's principal.",
+		Description: "What a new edition of a book begins with, for manuscript.edition.make: a copy of its newest one, pictures included, but for its ISBN and the files made of it; or, for its first, the pages most books have. Reads as the run's principal.",
 		Example:     "Plan new edition with the book, then Send command manuscript.edition.make with its values and matter",
 		Tags:        tags, Kinds: kinds, Effects: true, External: true,
 		Sample: cognition.Values{"values": map[string]any{"name": "First edition"}, "matter": []any{}, "ok": true, "error": ""},
@@ -317,7 +317,7 @@ func contributeEditions(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MakeEditionID, Source: manuscript.AppID, Order: 1433}, Title: "Make EPUB of edition", Category: "Writing",
-		Description: "Makes the EPUB file of an edition of a book (forge 81d-2), as the run's principal, who must be able to write the book: its cover, front pages, contents, chapters with their pictures, and back pages, held to the rules shops check. Notes, synopses, comments, suggestions nobody accepted and scenes left out are never in it. What stops it is said in plain words. The file is then given to manuscript.edition.keep.",
+		Description: "Makes the EPUB file of an edition of a book, as the run's principal, who must be able to write the book: its cover, front pages, contents, chapters with their pictures, and back pages, held to the rules shops check. Notes, synopses, comments, suggestions nobody accepted and scenes left out are never in it. What stops it is said in plain words. The file is then given to manuscript.edition.keep.",
 		Example:     "Make EPUB of edition with the edition, then Send command manuscript.edition.keep with its file, words and stamp",
 		Tags:        tags, Kinds: kinds, Effects: true, External: true,
 		Sample: cognition.Values{"file": map[string]any{"id": "f1", "name": "The Salt Road.epub", "size": 412000.0, "contentType": kind.EPUB}, "words": 91000.0, "stamp": "3f", "ok": true, "error": ""},

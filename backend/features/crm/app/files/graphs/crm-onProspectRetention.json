@@ -1,7 +1,7 @@
 {
   "id": "crm-onProspectRetention",
   "name": "Old prospects are deleted",
-  "description": "Every day at 03:00 UTC (forge 63m-2), deletes (crm.prospect.purge, as the app) the new and dismissed prospects found more than the app's prospectRetentionDays (90) ago, with their quotes, at most 500 a day; kept and added prospects stay.",
+  "description": "Every day at 03:00 UTC, deletes (crm.prospect.purge, as the app) the new and dismissed prospects found more than the app's prospectRetentionDays (90) ago, with their quotes, at most 500 a day; kept and added prospects stay.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

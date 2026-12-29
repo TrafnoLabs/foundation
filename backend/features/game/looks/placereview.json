@@ -1,7 +1,7 @@
 {
  "id": "gamePlaceReview",
  "name": "Hold a laid-out place against its words",
- "description": "Says of each line of what a story tells of a place whether it is there in the area laid out from it (forge 394g-3), from a picture of it and the list of what is in it. Another call than the one that laid it out, which is never told what that one meant to do. Edit it to change the model or how strict it is.",
+ "description": "Says of each line of what a story tells of a place whether it is there in the area laid out from it, from a picture of it and the list of what is in it. Another call than the one that laid it out, which is never told what that one meant to do. Edit it to change the model or how strict it is.",
  "kind": "server.action",
  "private": true,
  "version": 1,

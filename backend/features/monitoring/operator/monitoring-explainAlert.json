@@ -1,7 +1,7 @@
 {
   "id": "monitoring-explainAlert",
   "name": "Explain an alert",
-  "description": "The job that explains an alert (forge 72f-1), asked for with Explain on its page or by itself for urgent ones where that is on: calls monitoring-explainer and writes what it says, with its sources, beside the alert, never into a person's note. When it fails it says why there instead.",
+  "description": "The job that explains an alert, asked for with Explain on its page or by itself for urgent ones where that is on: calls monitoring-explainer and writes what it says, with its sources, beside the alert, never into a person's note. When it fails it says why there instead.",
   "kind": "server.action",
   "version": 1,
   "nodes": [

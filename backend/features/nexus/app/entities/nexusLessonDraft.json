@@ -1,6 +1,6 @@
 {
   "name": "Lesson working copy",
-  "description": "A lesson's article as its leads are writing it together (forge 170j-7): its id is the lesson's; the lesson's room (nexusDoc {lesson}) saves into it as people type, through nexus.lessonDraft.save, sent only by the app (its leads may change it too, as they do by typing); nexus.lesson.publishChanges (and publishing an unpublished lesson) copies it into the lesson. Read only by whoever may change the lesson: its author, the channel's owner, its space's moderators and tenant administrators; readers see only the published lesson.",
+  "description": "A lesson's article as its leads are writing it together: its id is the lesson's; the lesson's room (nexusDoc {lesson}) saves into it as people type, through nexus.lessonDraft.save, sent only by the app (its leads may change it too, as they do by typing); nexus.lesson.publishChanges (and publishing an unpublished lesson) copies it into the lesson. Read only by whoever may change the lesson: its author, the channel's owner, its space's moderators and tenant administrators; readers see only the published lesson.",
   "owner": "app:nexus",
   "titleField": "lesson",
   "fields": [

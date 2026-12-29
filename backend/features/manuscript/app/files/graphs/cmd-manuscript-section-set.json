@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-set",
   "name": "manuscript.section.set",
-  "description": "Says what a page of a book is (forge 81a-1): its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book.",
+  "description": "Says what a page of a book is: its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

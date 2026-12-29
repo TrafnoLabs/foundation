@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-step-remove",
   "name": "assignments.step.remove",
-  "description": "Removes the target step from its plan (forge 49a-1). Its assignment's askers, managers and agent remove steps; refused once it has ended.",
+  "description": "Removes the target step from its plan. Its assignment's askers, managers and agent remove steps; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "step.remove",
     "title": "Remove a step",
-    "description": "Removes the target step from its plan (forge 49a-1). Its assignment's askers, managers and agent remove steps; refused once it has ended.",
+    "description": "Removes the target step from its plan. Its assignment's askers, managers and agent remove steps; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {}

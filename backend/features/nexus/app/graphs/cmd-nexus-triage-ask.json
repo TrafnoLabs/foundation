@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-triage-ask",
   "name": "nexus.triage.ask",
-  "description": "Has the space's triage agent check the target message again (forge 68n-3), one older than the agent too: marks it checking and enqueues nexus-triageRun once per run, a key the caller makes. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Has the space's triage agent check the target message again, one older than the agent too: marks it checking and enqueues nexus-triageRun once per run, a key the caller makes. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "triage.ask",
     "title": "Check a message for duplicates",
-    "description": "Has the space's triage agent check the target message again (forge 68n-3), one older than the agent too: marks it checking and enqueues nexus-triageRun once per run, a key the caller makes. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Has the space's triage agent check the target message again, one older than the agent too: marks it checking and enqueues nexus-triageRun once per run, a key the caller makes. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {

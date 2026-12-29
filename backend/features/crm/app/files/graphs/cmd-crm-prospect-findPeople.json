@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-findPeople",
   "name": "crm.prospect.findPeople",
-  "description": "Starts looking for the target company prospect's decision makers (forge 63m-3): marks it looking and counts the run; the crm-onPeopleAsked trigger then enqueues the decision-maker job as the app, keyed by the prospect and its run count, so pressing twice while it looks starts one job. The watch job marks prospects with a fit of 60 or more and a website looking as it makes them. Refused for a person prospect and for a company with neither a website nor a post.",
+  "description": "Starts looking for the target company prospect's decision makers: marks it looking and counts the run; the crm-onPeopleAsked trigger then enqueues the decision-maker job as the app, keyed by the prospect and its run count, so pressing twice while it looks starts one job. The watch job marks prospects with a fit of 60 or more and a website looking as it makes them. Refused for a person prospect and for a company with neither a website nor a post.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

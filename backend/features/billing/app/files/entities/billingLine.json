@@ -2,7 +2,7 @@
   "id": "billingLine",
   "name": "Journal line",
   "owner": "app:billing",
-  "description": "One line of a journal entry (forge 55a), id <entry>-<n>: a debit or a credit to one account, in exact decimal. Never changed or deleted; written only by billing.entry.post.",
+  "description": "One line of a journal entry, id <entry>-<n>: a debit or a credit to one account, in exact decimal. Never changed or deleted; written only by billing.entry.post.",
   "titleField": "memo",
   "fields": [
     {

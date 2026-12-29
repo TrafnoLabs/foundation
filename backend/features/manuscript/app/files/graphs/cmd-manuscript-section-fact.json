@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-fact",
   "name": "manuscript.section.fact",
-  "description": "Says of something a check noted in a scene (forge 81b-3) that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page.",
+  "description": "Says of something a check noted in a scene that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

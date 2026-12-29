@@ -120,7 +120,7 @@ func ControlContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound},
 			},
 			{
-				ID: "addChannel", Title: "Make a channel", Description: "Makes a channel at the service, raising channelChanged. Every member of the workspace joins it unless members are given. A posts or forum style makes it like a Teams channel or a Discord forum (forge 26k-4a).",
+				ID: "addChannel", Title: "Make a channel", Description: "Makes a channel at the service, raising channelChanged. Every member of the workspace joins it unless members are given. A posts or forum style makes it like a Teams channel or a Discord forum.",
 				Effect: connectors.EffectWrite,
 				Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"Its name"},

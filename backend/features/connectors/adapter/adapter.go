@@ -250,11 +250,11 @@ type Gateway interface {
 type noGateway struct{}
 
 func (noGateway) Request(context.Context, Credential, string, string, json.RawMessage) (json.RawMessage, error) {
-	return nil, connectors.Errorf(connectors.CodeNotSupported, "the gateway is not built yet (iteration 75)")
+	return nil, connectors.Errorf(connectors.CodeNotSupported, "the gateway is not built yet")
 }
 
 func (noGateway) Notify(context.Context, string, func(json.RawMessage)) (func(), error) {
-	return nil, connectors.Errorf(connectors.CodeNotSupported, "the gateway is not built yet (iteration 75)")
+	return nil, connectors.Errorf(connectors.CodeNotSupported, "the gateway is not built yet")
 }
 
 // Options are what an adapter serves.

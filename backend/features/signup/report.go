@@ -129,7 +129,7 @@ func report(v *visit) {
 }
 
 func (d Deps) mayReport(ctx context.Context, visitor string) (bool, error) {
-	kv, err := guest.KV(ctx, d.Guest.JetStream, reportsBucket, "How many pages each visitor reported, by day, the visitor as a hash (forge 88k-5)", invitesKept)
+	kv, err := guest.KV(ctx, d.Guest.JetStream, reportsBucket, "How many pages each visitor reported, by day, the visitor as a hash", invitesKept)
 	if err != nil {
 		return false, err
 	}

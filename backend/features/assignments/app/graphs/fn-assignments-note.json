@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-note",
   "name": "Note in the journal",
-  "description": "Writes a note in the journal of the assignment the agent's run is confined to (forge 49a-2): text, and summary to replace the running summary its later turns read.",
+  "description": "Writes a note in the journal of the assignment the agent's run is confined to: text, and summary to replace the running summary its later turns read.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

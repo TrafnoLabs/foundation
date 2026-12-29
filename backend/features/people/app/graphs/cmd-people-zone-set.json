@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-zone-set",
   "name": "people.zone.set",
-  "description": "Sets the caller's time zone (forge 26l-2a), its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked.",
+  "description": "Sets the caller's time zone, its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "zone.set",
     "title": "Set your time zone",
-    "description": "Sets the caller's time zone (forge 26l-2a), its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked.",
+    "description": "Sets the caller's time zone, its target their user id: the browser's zone on their first sign-in, refused (zone_set) when the profile has one already unless replace is true, so a second computer does not move it unasked.",
     "args": {
       "type": "object",
       "properties": {

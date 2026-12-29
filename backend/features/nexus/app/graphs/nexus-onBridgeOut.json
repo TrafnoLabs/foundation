@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBridgeOut",
   "name": "A message to send through a bridge",
-  "description": "Sends a message's change out through its channel's bridge (forge 26f-2): when a message of a bridged channel is posted, or its text or subject (forge 26k-4a) changes or it is deleted, by anyone but the app itself (so what the bridge brought in, and its own bookkeeping, never goes back out), enqueues nexus-bridgePush, one at a time per message. An agent's proposed reply stays inside (forge 26j-2).",
+  "description": "Sends a message's change out through its channel's bridge: when a message of a bridged channel is posted, or its text or subject changes or it is deleted, by anyone but the app itself (so what the bridge brought in, and its own bookkeeping, never goes back out), enqueues nexus-bridgePush, one at a time per message. An agent's proposed reply stays inside.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

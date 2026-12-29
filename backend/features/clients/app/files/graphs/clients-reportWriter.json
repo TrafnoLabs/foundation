@@ -1,7 +1,7 @@
 {
   "id": "clients-reportWriter",
   "name": "Write a client report's sections",
-  "description": "The report agent (forge 66e-2), an editable agent graph: given a client's month as facts (its numbers as the report keeps them, last month's, its most liked posts and the numbers it may state), asks the model for What happened, What worked and Next month as short Markdown, citing posts by quoting their text, and gives them as the sections the report's page starts with as suggestions. A What happened or What worked that states a number the facts do not hold is left out and named in dropped, so the page never shows a number it did not read from the report.",
+  "description": "The report agent, an editable agent graph: given a client's month as facts (its numbers as the report keeps them, last month's, its most liked posts and the numbers it may state), asks the model for What happened, What worked and Next month as short Markdown, citing posts by quoting their text, and gives them as the sections the report's page starts with as suggestions. A What happened or What worked that states a number the facts do not hold is left out and named in dropped, so the page never shows a number it did not read from the report.",
   "kind": "agent",
   "version": 1,
   "owner": "app:clients",

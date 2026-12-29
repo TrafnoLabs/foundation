@@ -1,7 +1,7 @@
 {
   "id": "nexus-bridgeReact",
   "name": "Send reactions through a bridge",
-  "description": "The job keeping the bridge connection's reactions on a bridged message in step with the reactions made here (forge 26f-2), as the app, one at a time per message. Each emoji someone here reacted with is added as the connection's account (by its short name, chat.messaging's), each one no one here holds any more is taken back, and the names sent are kept (reactionsSent). Skipped when the message has no outside id yet (its post enqueues nothing, but the next reaction catches up), is deleted, or nothing changed.",
+  "description": "The job keeping the bridge connection's reactions on a bridged message in step with the reactions made here, as the app, one at a time per message. Each emoji someone here reacted with is added as the connection's account (by its short name, chat.messaging's), each one no one here holds any more is taken back, and the names sent are kept (reactionsSent). Skipped when the message has no outside id yet (its post enqueues nothing, but the next reaction catches up), is deleted, or nothing changed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

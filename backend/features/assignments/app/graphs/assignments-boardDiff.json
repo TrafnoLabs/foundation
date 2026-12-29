@@ -1,7 +1,7 @@
 {
   "id": "assignments-boardDiff",
   "name": "Describe a board version's changes",
-  "description": "The job writing a board version's semantic diff, as the app, once per version (forge 49e-1): reads the version and the one before it (none for a first), runs Text diff by lines, asks the model through this graph's templates for the changes as JSON (the board's title and role, the hunks and both texts, cut to 12000 characters each), keeps only the before and after quotes Anchor resolve finds in the texts, and writes it with board.setDiff. A version whose text did not change, or one already described, needs no model; a model failure is written as the version's diff error. Edit its templates to change how changes are described.",
+  "description": "The job writing a board version's semantic diff, as the app, once per version: reads the version and the one before it (none for a first), runs Text diff by lines, asks the model through this graph's templates for the changes as JSON (the board's title and role, the hunks and both texts, cut to 12000 characters each), keeps only the before and after quotes Anchor resolve finds in the texts, and writes it with board.setDiff. A version whose text did not change, or one already described, needs no model; a model failure is written as the version's diff error. Edit its templates to change how changes are described.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

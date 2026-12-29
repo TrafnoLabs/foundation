@@ -1,7 +1,7 @@
 {
  "id": "storyLookFinder",
  "name": "Find how something looks",
- "description": "Reads the numbered sentences of a story that name a person, a place or a thing and gives those that say how it looks, a short line in plain words for each, by number (forge 394f-1): {lines: [{n, line, of}], unsaid}. Writes nothing: the author keeps what they want, and a quote is taken from the book by its number, never from the answer. Edit its templates to change what counts as a look.",
+ "description": "Reads the numbered sentences of a story that name a person, a place or a thing and gives those that say how it looks, a short line in plain words for each, by number: {lines: [{n, line, of}], unsaid}. Writes nothing: the author keeps what they want, and a quote is taken from the book by its number, never from the answer. Edit its templates to change what counts as a look.",
  "kind": "function",
  "version": 1,
  "nodes": [

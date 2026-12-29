@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-stripe-note",
   "name": "billing.stripe.note",
-  "description": "Keeps a change of the Stripe balance that is not posted (forge 55f-1): check, with why a person must look at it, or noted, when nothing is owed to the books. Sent by the billing app's daily run and by billing.settleStripe. Refused once the change is posted, reversed or noted.",
+  "description": "Keeps a change of the Stripe balance that is not posted: check, with why a person must look at it, or noted, when nothing is owed to the books. Sent by the billing app's daily run and by billing.settleStripe. Refused once the change is posted, reversed or noted.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

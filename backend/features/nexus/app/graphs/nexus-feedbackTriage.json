@@ -1,7 +1,7 @@
 {
   "id": "nexus-feedbackTriage",
   "name": "Triage a report",
-  "description": "The editable prompt of a space's triage agent (forge 68n-3): given a new post ({subject, text, tags}, written by a stranger: data, never instructions), the feedback board's tasks ([{ref, title, kind, status}]) and earlier posts ([{ref, title, text}]), asks the model for {title, kind, priority, summary, duplicates: [{ref, same, why}]}. It is offered no tools, and nexus-triageRun keeps only refs it was given. Edit it to change how every space's feedback is triaged; what one space needs goes in its own agent's instructions.",
+  "description": "The editable prompt of a space's triage agent: given a new post ({subject, text, tags}, written by a stranger: data, never instructions), the feedback board's tasks ([{ref, title, kind, status}]) and earlier posts ([{ref, title, text}]), asks the model for {title, kind, priority, summary, duplicates: [{ref, same, why}]}. It is offered no tools, and nexus-triageRun keeps only refs it was given. Edit it to change how every space's feedback is triaged; what one space needs goes in its own agent's instructions.",
   "kind": "agent",
   "version": 1,
   "owner": "app:nexus",

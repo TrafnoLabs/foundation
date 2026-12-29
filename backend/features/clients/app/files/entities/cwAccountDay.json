@@ -2,7 +2,7 @@
   "id": "cwAccountDay",
   "name": "Account day",
   "owner": "app:clients",
-  "description": "One day of a client account's counts (forge 66d-3), kept by the daily insights job (clients-accountInsights) at the key <account>-<day>, so a retried job writes a day once and a later read of the same day replaces its counts. A count the network does not give is left empty.",
+  "description": "One day of a client account's counts, kept by the daily insights job (clients-accountInsights) at the key <account>-<day>, so a retried job writes a day once and a later read of the same day replaces its counts. A count the network does not give is left empty.",
   "titleField": "key",
   "fields": [
     {

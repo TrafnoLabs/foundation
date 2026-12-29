@@ -1,7 +1,7 @@
 {
   "id": "qry-store-preview",
   "name": "preview",
-  "description": "A page of the shop as visitors would see it, drafts too, drawn again as it changes (forge 74d-1).",
+  "description": "A page of the shop as visitors would see it, drafts too, drawn again as it changes.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

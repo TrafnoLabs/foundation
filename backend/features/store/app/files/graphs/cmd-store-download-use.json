@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-download-use",
   "name": "store.download.use",
-  "description": "Counts one download of a file by a buyer (forge 74c-1), before its first byte is sent. The same visitor starting again within ten minutes is not counted twice.",
+  "description": "Counts one download of a file by a buyer, before its first byte is sent. The same visitor starting again within ten minutes is not counted twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

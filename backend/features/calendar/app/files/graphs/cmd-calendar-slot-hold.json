@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-slot-hold",
   "name": "calendar.slot.hold",
-  "description": "Keeps a time of a booking link for a buyer of the shop while they pay (forge 28n-5), so that nobody is charged for a time that is gone: every half hour it lasts is claimed at once, and of two buyers wanting it one is told it was taken. Held again for the same buyer, it is kept longer. Nobody has to free it: it counts as free once its time is over.",
+  "description": "Keeps a time of a booking link for a buyer of the shop while they pay, so that nobody is charged for a time that is gone: every half hour it lasts is claimed at once, and of two buyers wanting it one is told it was taken. Held again for the same buyer, it is kept longer. Nobody has to free it: it counts as free once its time is over.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",

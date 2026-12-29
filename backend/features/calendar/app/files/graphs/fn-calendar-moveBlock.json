@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-moveBlock",
   "name": "Move or pin a block",
-  "description": "Moves or pins one of the caller's planned task blocks (forge 46e), by its block id from calendar.myPlan: start (RFC 3339, keeping its length unless end is given), end, and pinned (true when moved unless given; false lets the planner move it again). The rest of their plan is made again around it within half a minute. Args {block, start?, end?, pinned?}.",
+  "description": "Moves or pins one of the caller's planned task blocks, by its block id from calendar.myPlan: start (RFC 3339, keeping its length unless end is given), end, and pinned (true when moved unless given; false lets the planner move it again). The rest of their plan is made again around it within half a minute. Args {block, start?, end?, pinned?}.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

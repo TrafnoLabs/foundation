@@ -1,7 +1,7 @@
 {
   "id": "qry-store-products",
   "name": "products",
-  "description": "The shop's products in their order, live (forge 74a-1), all or those of one status, kind or collection, or with some words in their title.",
+  "description": "The shop's products in their order, live, all or those of one status, kind or collection, or with some words in their title.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

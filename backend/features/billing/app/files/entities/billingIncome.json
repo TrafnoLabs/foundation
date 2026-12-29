@@ -2,7 +2,7 @@
   "id": "billingIncome",
   "name": "Other income",
   "owner": "app:billing",
-  "description": "Money that arrived without an invoice (forge 55f-1): a craft fair, a marketplace's payout, bank interest. A draft, changed by billing.income.save, counts nowhere; posting it (billing.postDocument) makes its journal entry in the same commit, and a posted one is reversed and entered again, never edited.",
+  "description": "Money that arrived without an invoice: a craft fair, a marketplace's payout, bank interest. A draft, changed by billing.income.save, counts nowhere; posting it (billing.postDocument) makes its journal entry in the same commit, and a posted one is reversed and entered again, never edited.",
   "titleField": "name",
   "fields": [
     {

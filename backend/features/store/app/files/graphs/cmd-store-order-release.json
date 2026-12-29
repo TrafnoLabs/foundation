@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-release",
   "name": "store.order.release",
-  "description": "Says that an order was not paid (forge 74b-1) and puts what it held back in stock, once however often it is sent. One that is paid stays.",
+  "description": "Says that an order was not paid and puts what it held back in stock, once however often it is sent. One that is paid stays.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

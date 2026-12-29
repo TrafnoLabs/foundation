@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-createInvoice",
   "name": "Draft an invoice",
-  "description": "Drafts an invoice (forge 55c), as the caller, through billing.invoice.save: a proposal a person checks and issues; nothing posts to the ledger until it is issued. Answers {invoice} (the draft's id) or {error}.",
+  "description": "Drafts an invoice, as the caller, through billing.invoice.save: a proposal a person checks and issues; nothing posts to the ledger until it is issued. Answers {invoice} (the draft's id) or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

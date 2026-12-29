@@ -1,6 +1,6 @@
 {
   "name": "Votes",
-  "description": "One person's vote on the slots a message's card proposes (forge 28m), set by message.vote. Its id is <message>-<user>",
+  "description": "One person's vote on the slots a message's card proposes, set by message.vote. Its id is <message>-<user>",
   "owner": "app:nexus",
   "titleField": "message",
   "fields": [

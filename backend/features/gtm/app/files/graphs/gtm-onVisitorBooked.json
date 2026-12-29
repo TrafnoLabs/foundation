@@ -1,7 +1,7 @@
 {
   "id": "gtm-onVisitorBooked",
   "name": "A tracked visitor booked a demo",
-  "description": "When a booking made from a tracked visit (the snippet passes its visitor id to booking links and embeds, forge 62l-2) is given its CRM contact by the booking's follow-up, as the app: keeps a booking touch (once per booking, its source, landing page and campaign from the visitor's last view), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Tries again in a few seconds while the contact's marketing profile is not made yet.",
+  "description": "When a booking made from a tracked visit (the snippet passes its visitor id to booking links and embeds) is given its CRM contact by the booking's follow-up, as the app: keeps a booking touch (once per booking, its source, landing page and campaign from the visitor's last view), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Tries again in a few seconds while the contact's marketing profile is not made yet.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

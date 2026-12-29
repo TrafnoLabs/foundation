@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-category-remove",
   "name": "budget.category.remove",
-  "description": "Removes a category from its budget (forge 83a-1). Its lines stay, in none.",
+  "description": "Removes a category from its budget. Its lines stay, in none.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

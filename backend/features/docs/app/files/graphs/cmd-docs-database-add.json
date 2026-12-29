@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-database-add",
   "name": "docs.database.add",
-  "description": "Adds a database to a page (forge 35c-3): the record holding the user-defined entity type its rows are (made just before by the docs app's createDatabase action with Create entity type). Refused unless the sender may change the page, when the page is in the trash, or when entity is not a user-defined type.",
+  "description": "Adds a database to a page: the record holding the user-defined entity type its rows are (made just before by the docs app's createDatabase action with Create entity type). Refused unless the sender may change the page, when the page is in the trash, or when entity is not a user-defined type.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

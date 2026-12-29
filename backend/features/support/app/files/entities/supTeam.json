@@ -2,7 +2,7 @@
   "id": "supTeam",
   "name": "Support team",
   "owner": "app:support",
-  "description": "A group of the people who answer tickets, such as Billing or Technical (forge 60a). Support leads make and change them.",
+  "description": "A group of the people who answer tickets, such as Billing or Technical. Support leads make and change them.",
   "titleField": "name",
   "fields": [
     {

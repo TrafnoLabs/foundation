@@ -88,7 +88,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	}
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: "hold"}, Title: "Whether work is held",
-		Description: "Whether this server was restored from a backup and holds its jobs, triggers and event sources until an administrator releases them (forge 23d-7d): {held, since (when the backup was taken)}. Only who may release them is told; for everyone else held is false.",
+		Description: "Whether this server was restored from a backup and holds its jobs, triggers and event sources until an administrator releases them: {held, since (when the backup was taken)}. Only who may release them is told; for everyone else held is false.",
 		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			ctx, h := f.Context(), deps().Hold

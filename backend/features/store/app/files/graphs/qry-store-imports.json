@@ -1,7 +1,7 @@
 {
   "id": "qry-store-imports",
   "name": "imports",
-  "description": "The last imports from Etsy and how the newest is going (forge 74e-1).",
+  "description": "The last imports from Etsy and how the newest is going.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

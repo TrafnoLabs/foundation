@@ -1,7 +1,7 @@
 {
   "id": "fn-people-addHoliday",
   "name": "Add a holiday",
-  "description": "Adds a day off everybody in the tenant has (people.holiday.add, forge 26l-5): its name, first day, last day, how it comes back each year and which day is off when it falls on a weekend. Gives the holiday's id.",
+  "description": "Adds a day off everybody in the tenant has (people.holiday.add): its name, first day, last day, how it comes back each year and which day is off when it falls on a weekend. Gives the holiday's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

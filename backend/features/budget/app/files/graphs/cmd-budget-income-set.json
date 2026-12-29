@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-income-set",
   "name": "budget.income.set",
-  "description": "Adds a source of money coming in to a budget (forge 83a-1), or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows.",
+  "description": "Adds a source of money coming in to a budget, or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

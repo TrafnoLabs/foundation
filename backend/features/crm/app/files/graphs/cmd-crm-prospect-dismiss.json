@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-dismiss",
   "name": "crm.prospect.dismiss",
-  "description": "Dismisses the target prospect (forge 63m-2) with why: the reason teaches the watch's triage agent what does not fit, and a dismissed prospect is deleted after the retention setting. Refused for a prospect already added to the CRM.",
+  "description": "Dismisses the target prospect with why: the reason teaches the watch's triage agent what does not fit, and a dismissed prospect is deleted after the retention setting. Refused for a prospect already added to the CRM.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

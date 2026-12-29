@@ -1,6 +1,6 @@
 {
   "name": "Space invite",
-  "description": "An invitation into a space (forge 68c-1): personal (to one email, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud). Made and revoked only by invite.create and invite.revoke, by the space's owner and moderators; the app mails personal ones and counts uses",
+  "description": "An invitation into a space: personal (to one email, mailed a join link on the guest host, used once) or open (a link and an eight-letter code to post or say aloud). Made and revoked only by invite.create and invite.revoke, by the space's owner and moderators; the app mails personal ones and counts uses",
   "owner": "app:nexus",
   "titleField": "email",
   "fields": [
@@ -34,25 +34,25 @@
         }
       ],
       "default": "writer",
-      "description": "The role a joiner gets: viewer or writer; moderator only on a personal invite from the space's owner. custom (forge 68x-2) names a role of the tenant in customRole"
+      "description": "The role a joiner gets: viewer or writer; moderator only on a personal invite from the space's owner. custom names a role of the tenant in customRole"
     },
     {
       "id": "customRole",
       "name": "Custom role",
       "type": "text",
-      "description": "Forge 68x-2: the id of the tenant's custom role, when role is custom"
+      "description": "The id of the tenant's custom role, when role is custom"
     },
     {
       "id": "spaces",
       "name": "More spaces",
       "type": "json",
-      "description": "Forge 68j-1: more spaces of the space's community the joiner is placed in, [{space, role}]"
+      "description": "More spaces of the space's community the joiner is placed in, [{space, role}]"
     },
     {
       "id": "badges",
       "name": "Badges",
       "type": "tags",
-      "description": "Forge 68j-2: badges the joiner gets"
+      "description": "Badges the joiner gets"
     },
     {
       "id": "topics",
@@ -63,7 +63,7 @@
         "name": "Item",
         "type": "text"
       },
-      "description": "Forge 68u-1: the Go to market app's consent topics (gtmTopic ids) the join page asks about, each unticked; what the joiner ticks is recorded as their consent on their CRM contact"
+      "description": "The Go to market app's consent topics (gtmTopic ids) the join page asks about, each unticked; what the joiner ticks is recorded as their consent on their CRM contact"
     },
     {
       "id": "kind",
@@ -183,7 +183,7 @@
           "name": "Not sent"
         }
       ],
-      "description": "open for an open invite; a personal one is sending, then sent (mailed), added (the address was a member's of the tenant, added at once) or failed (see error); ready for a quiet one (forge 66g-1), whose link its inviter mails"
+      "description": "open for an open invite; a personal one is sending, then sent (mailed), added (the address was a member's of the tenant, added at once) or failed (see error); ready for a quiet one, whose link its inviter mails"
     },
     {
       "id": "member",

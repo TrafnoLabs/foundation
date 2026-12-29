@@ -2,7 +2,7 @@
   "id": "crmPipeline",
   "name": "Pipeline",
   "owner": "app:crm",
-  "description": "A sales pipeline of the CRM library app (forge 40d): its stages are crmStage records in order. Made with pipeline.create; only Sales managers change pipelines.",
+  "description": "A sales pipeline of the CRM library app: its stages are crmStage records in order. Made with pipeline.create; only Sales managers change pipelines.",
   "titleField": "name",
   "fields": [
     {

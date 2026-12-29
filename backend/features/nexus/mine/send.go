@@ -22,7 +22,7 @@ var log = logging.In("nexus").Tags("mine")
 func contributeSend(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "nexus.send", Source: "nexus"}, Title: "Send in a space's tenant", Category: "Live", Effects: true,
-		Description: "Sends a Nexus command as the person running the page (forge 26m-4), in their own tenant or, when tenant is 2, in the global one as whoever they are there: its guest or a Global spaces administrator. It is refused for somebody who is neither, and it sends nothing but the Nexus app's own commands (nexus.…). Continues by OK, or by Refused with why. For a command of the person's own tenant alone use Send command.",
+		Description: "Sends a Nexus command as the person running the page, in their own tenant or, when tenant is 2, in the global one as whoever they are there: its guest or a Global spaces administrator. It is refused for somebody who is neither, and it sends nothing but the Nexus app's own commands (nexus.…). Continues by OK, or by Refused with why. For a command of the person's own tenant alone use Send command.",
 		Example:     "Send in a space's tenant with command nexus.channel.markRead, the row's channel as target and its tenant",
 		Tags:        []string{"nexus", "space", "channel", "global", "command"},
 		Kinds:       []string{"ui.handler", "server.action"},

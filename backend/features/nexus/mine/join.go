@@ -15,7 +15,7 @@ import (
 func contributeJoin(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "nexus.joinGlobal", Source: "nexus"}, Title: "Join global space", Category: "Live", Effects: true,
-		Description: "Joins the person running the page to a global Nexus space open to every Axiom member (forge 26m), as the nexus.global.join call does: they become a guest of the global tenant and hold the role its members audience gives. Continues by OK, or by Refused with why. For a space of the caller's own tenant send nexus.space.join. In a test run it joins nothing.",
+		Description: "Joins the person running the page to a global Nexus space open to every Axiom member, as the nexus.global.join call does: they become a guest of the global tenant and hold the role its members audience gives. Continues by OK, or by Refused with why. For a space of the caller's own tenant send nexus.space.join. In a test run it joins nothing.",
 		Example:     "Join global space with the id of the row pressed, then Toast its message when Refused",
 		Tags:        []string{"nexus", "space", "join", "global"},
 		Kinds:       []string{"ui.handler", "server.action"},

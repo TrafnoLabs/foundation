@@ -2,7 +2,7 @@
   "id": "budgetPlan",
   "owner": "app:budget",
   "name": "Budget",
-  "description": "A budget somebody keeps (forge 83a-1): what is in the account and since when; what comes in and goes out are records of their own. Read by nobody but its owner and those they share it with, an administrator included.",
+  "description": "A budget somebody keeps: what is in the account and since when; what comes in and goes out are records of their own. Read by nobody but its owner and those they share it with, an administrator included.",
   "fields": [
     {
       "id": "name",

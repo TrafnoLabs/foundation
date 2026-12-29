@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-day-credit",
   "name": "manuscript.day.credit",
-  "description": "Adds words to a person's day on a book (forge 81a-1), its target \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent.",
+  "description": "Adds words to a person's day on a book, its target \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

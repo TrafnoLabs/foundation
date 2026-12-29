@@ -1,7 +1,7 @@
 {
   "id": "docs-onKeeperHour",
   "name": "Page keepers' hour",
-  "description": "Every hour, as the app (forge 62m-2b), enqueues docs-keeperRun for each enabled page keeper whose schedule is due: daily, or on weekdays (Monday to Friday), at its hour in its zone. The job id is keeper-\u003cpage\u003e-\u003clocal date\u003eT\u003chour\u003e, so an hour runs a keeper once however often this fires.",
+  "description": "Every hour, as the app, enqueues docs-keeperRun for each enabled page keeper whose schedule is due: daily, or on weekdays (Monday to Friday), at its hour in its zone. The job id is keeper-\u003cpage\u003e-\u003clocal date\u003eT\u003chour\u003e, so an hour runs a keeper once however often this fires.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:docs",

@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-setPlannerProfile",
   "name": "Change my planner profile",
-  "description": "Changes the caller's planner profile (calendar.planner.update, forge 46a): set holds any of focusWindows, maxMeetingMinutesPerDay, breakMinutes, planDays, freezeMinutes, autoPlan, briefing (a morning briefing at 07:00) and windows; null clears one.",
+  "description": "Changes the caller's planner profile (calendar.planner.update): set holds any of focusWindows, maxMeetingMinutesPerDay, breakMinutes, planDays, freezeMinutes, autoPlan, briefing (a morning briefing at 07:00) and windows; null clears one.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",
