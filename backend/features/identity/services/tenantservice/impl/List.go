@@ -54,5 +54,10 @@ func (s *service) List(args tenantservice.ListArgs) tenantservice.ListResponse {
 			out[i].Suspensions = all[t.ID]
 		}
 	}
+	if check(args.ServiceArgs, "tenant.sponsor", 0) != nil {
+		for i := range out {
+			out[i].Sponsors = false
+		}
+	}
 	return tenantservice.ListResponse{Common: features.OK(), Tenants: out}
 }

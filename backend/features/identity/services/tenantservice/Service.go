@@ -106,6 +106,12 @@ type Service interface {
 	ClosePersonal(args ClosePersonalArgs) ClosePersonalResponse
 	// KeepPersonal takes a closing back that is still to come.
 	KeepPersonal(args KeepPersonalArgs) KeepPersonalResponse
+	// LaterPersonal answers *Not now* to being told, once, that a business's
+	// seat includes a personal side (forge 79b-2).
+	LaterPersonal(args LaterPersonalArgs) LaterPersonalResponse
+	// Sponsor gives a tenant's members what a paid seat includes without a
+	// subscription, or stops it (tenant.sponsor on app).
+	Sponsor(args SponsorArgs) SponsorResponse
 	// SweepPersonal closes those whose day has come, once everybody's copy of
 	// what they made is there; every process asks for it now and then.
 	//svc:local
@@ -294,6 +300,9 @@ type MembersResponse struct {
 	Seats    identity.Seats
 	Taken    int
 	Unseated map[uint64]bool
+	// Personal tells that a paid seat includes a personal side: that they
+	// include one, and never who has it (forge 79b-2).
+	Personal bool
 }
 
 type SecondFactorArgs struct {
@@ -490,6 +499,11 @@ type MySidesResponse struct {
 	Sides     []MySide
 	Questions []MyQuestion
 	MayMake   bool // the caller may make a new personal side
+	// Sponsored tells that a business pays for the caller, who has none yet,
+	// so making one costs nothing (forge 79b-2), and Offer that they have not
+	// been told, or not answered.
+	Sponsored bool
+	Offer     bool
 	Off       bool // no more are made on this server (identity.PersonalOn)
 	Most      int  // how many people one has at most
 }
@@ -506,6 +520,27 @@ type MakePersonalResponse struct {
 	// Waiting are those who were asked and have not answered; it is personal
 	// once the last says yes.
 	Waiting []string
+	// Covered tells that what the Personal plan holds may be installed in the
+	// new one (forge 79b-2).
+	Covered bool
+}
+
+type LaterPersonalArgs struct {
+	features.ServiceArgs
+}
+
+type LaterPersonalResponse struct {
+	Common features.ServiceResponse
+}
+
+type SponsorArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	On       bool
+}
+
+type SponsorResponse struct {
+	Common features.ServiceResponse
 }
 
 // AskPersonalArgs asks an account by its Username, or whoever reads Email,

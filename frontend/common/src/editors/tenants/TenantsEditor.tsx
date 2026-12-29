@@ -48,6 +48,7 @@ import DeleteTenantDialog from './DeleteTenantDialog.tsx'
 import { deletedText } from './deleted.ts'
 import Subscribers from './Subscribers.tsx'
 import { SuspendDialog, Suspensions } from './Suspending.tsx'
+import SponsorSwitch from './SponsorSwitch.tsx'
 import SubscriptionTab from './SubscriptionTab.tsx'
 import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
@@ -56,7 +57,7 @@ import SomebodysOwn from './SomebodysOwn.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
 import SeatDialog from './SeatDialog.tsx'
-import { takenLine } from './seatText.ts'
+import { takenLine, personalLine } from './seatText.ts'
 import GroupsTab from './groups/GroupsTab.tsx'
 import PersonAccess from './groups/PersonAccess.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
@@ -200,6 +201,11 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
             </Button>
           )}
         </Stack>
+      )}
+      {seats?.personal && (
+        <Typography variant="body2" color="text.secondary">
+          {personalLine}
+        </Typography>
       )}
       {seating && (
         <SeatDialog
@@ -474,7 +480,10 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
               }}
             />
           ) : tenant && shown === 'subscription' ? (
-            <SubscriptionTab key={tenant.id} tenant={tenant} sales={sales} error={salesError?.message} />
+            <>
+              {!tenant.personal && !['2', '3'].includes(tenant.id) && can('tenant.sponsor', 'app') && <SponsorSwitch tenant={tenant} onChange={load} fail={fail} />}
+              <SubscriptionTab key={tenant.id} tenant={tenant} sales={sales} error={salesError?.message} />
+            </>
           ) : tenant && shown === 'bulkMail' ? (
             <BulkMailTab key={tenant.id} tenant={tenant} />
           ) : tenant && shown === 'credits' ? (

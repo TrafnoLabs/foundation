@@ -105,6 +105,9 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	find := func(id string) (catalog.Package, bool) { return catalog.Find(d.Registry, id) }
 	p, isPackage := find(args.App)
 	here := all[args.App].Installed()
+	if args.App == catalog.PersonalPlan && !isPackage && !here {
+		return appcatalogservice.InstallResponse{Common: features.OK(), Installed: []string{}} // the plan holds nothing on this server
+	}
 	if isPackage && !p.Offerable() && !(p.Kind == catalog.KindLibrary && here && args.Update) {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "app_included", "%s comes with the applications that need it", p.Title))
 	}
@@ -113,7 +116,11 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 		if err != nil {
 			return refuse(internal(args.ServiceArgs, err))
 		}
-		if !o.to(args.App, args.TenantID) {
+		ok, err := o.to(args.App, args.TenantID)
+		if err != nil {
+			return refuse(internal(args.ServiceArgs, err))
+		}
+		if !ok {
 			return refuse(fail(args.ServiceArgs, http.StatusForbidden, "app_not_offered", "%s is not offered to this tenant: a Super Administrator offers it first", p.Title))
 		}
 	}

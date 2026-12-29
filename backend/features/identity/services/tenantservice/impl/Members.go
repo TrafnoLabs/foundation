@@ -60,5 +60,6 @@ func (s *service) Members(args tenantservice.MembersArgs) tenantservice.MembersR
 	for _, id := range people[seated:] {
 		unseated[id] = true
 	}
-	return tenantservice.MembersResponse{Common: features.OK(), Users: users, Roles: roles, Guests: guests, Until: until, Seats: seats, Taken: len(people), Unseated: unseated}
+	return tenantservice.MembersResponse{Common: features.OK(), Users: users, Roles: roles, Guests: guests, Until: until, Seats: seats, Taken: len(people), Unseated: unseated,
+		Personal: seats.Paid > 0 && identity.PersonalOn(args.Context())}
 }

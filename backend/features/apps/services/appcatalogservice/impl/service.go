@@ -75,7 +75,17 @@ type offers struct {
 	tenants  map[string][]uint64
 	within   map[string][]catalog.Package // app → the bundles that hold it
 	sales    []sold
-	extra    []sold // those that only add people
+	extra    []sold                            // those that only add people
+	covered  func(tenant uint64) (bool, error) // remembered while the offers are used
+}
+
+// personal tells whether the app is the Personal plan or in it, and the
+// tenant a personal one where that is paid for (forge 79b-2).
+func (o offers) personal(app string, tenant uint64) (bool, error) {
+	if o.covered == nil || app != catalog.PersonalPlan && !slices.ContainsFunc(o.within[app], func(b catalog.Package) bool { return b.ID == catalog.PersonalPlan }) {
+		return false, nil
+	}
+	return o.covered(tenant)
 }
 
 // sold is a subscription joined to a tenant and an application.
@@ -93,14 +103,17 @@ func (s sold) live() bool {
 	return s.paid.Standing == catalog.StandingPaid || s.paid.Standing == catalog.StandingGrace
 }
 
-// to tells whether a tenant may install an app: a person offered it, or a
-// subscription pays for it, itself or with a bundle that holds it.
-func (o offers) to(app string, tenant uint64) bool {
+// to tells whether a tenant may install an app: a person offered it, a
+// subscription pays for it, itself or with a bundle that holds it, or the
+// Personal plan has it where that is paid for.
+func (o offers) to(app string, tenant uint64) (bool, error) {
 	if o.byHand(app, tenant) {
-		return true
+		return true, nil
 	}
-	s := o.paying(app, tenant)
-	return s != nil && s.live()
+	if s := o.paying(app, tenant); s != nil && s.live() {
+		return true, nil
+	}
+	return o.personal(app, tenant)
 }
 
 // byHand tells whether a person offered it, itself or with a bundle.
@@ -209,6 +222,19 @@ func (s *service) offers(ctx context.Context) (offers, error) {
 	}
 	var err error
 	o.sales, o.extra, err = s.sold(ctx)
+	if ask := s.deps().Covered; ask != nil {
+		known := map[uint64]bool{}
+		o.covered = func(tenant uint64) (bool, error) {
+			if yes, ok := known[tenant]; ok {
+				return yes, nil
+			}
+			yes, err := ask(ctx, tenant)
+			if err == nil {
+				known[tenant] = yes
+			}
+			return yes, err
+		}
+	}
 	return o, err
 }
 

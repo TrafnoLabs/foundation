@@ -30,6 +30,12 @@ const (
 	KindRoot = "root"
 )
 
+// PersonalPlan is the id of the bundle the Personal plan holds: what a
+// person's own tenant has while the plan is paid for, by them or by a
+// business that pays for their seat (forge 79b-2). Which applications those
+// are is the bundle's to say; a deployment without it offers none.
+const PersonalPlan = "personalbundle"
+
 // Package is an application the deployment can put into a tenant. Its id
 // is the app's.
 type Package struct {

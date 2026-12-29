@@ -105,3 +105,20 @@ func (th *TenantHandler) KeepPersonal(c *gin.Context) {
 	resp := th.service.KeepPersonal(req.ToKeepPersonalArgs(args))
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
+
+// LaterPersonal handles POST /api/v1/identity/tenants/later-personal.
+func (th *TenantHandler) LaterPersonal(c *gin.Context) {
+	resp := th.service.LaterPersonal(tenantservice.LaterPersonalArgs{ServiceArgs: rest.Args(c)})
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
+// Sponsor handles POST /api/v1/identity/tenants/sponsor.
+func (th *TenantHandler) Sponsor(c *gin.Context) {
+	var req tenantdto.SponsorRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := th.service.Sponsor(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}

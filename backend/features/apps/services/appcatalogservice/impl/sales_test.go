@@ -26,6 +26,8 @@ type shop struct {
 	s   appcatalogservice.Service
 	now time.Time
 	seq uint64
+	// covered are the personal tenants the Personal plan is paid for in
+	covered map[uint64]bool
 }
 
 func newShop(t *testing.T) *shop {
@@ -47,6 +49,7 @@ func newShop(t *testing.T) *shop {
 	}
 	catalog.Packages.Register(reg, catalog.Package{Descriptor: extensions.Descriptor{ID: "write"}, Title: "Write", Kind: catalog.KindBundle, Requires: []string{"docs", "words"}})
 	catalog.Packages.Register(reg, catalog.Package{Descriptor: extensions.Descriptor{ID: "sell"}, Title: "Sell", Kind: catalog.KindBundle, Requires: []string{"docs", "till"}})
+	catalog.Packages.Register(reg, catalog.Package{Descriptor: extensions.Descriptor{ID: catalog.PersonalPlan}, Title: "Personal", Kind: catalog.KindBundle, Requires: []string{"docs", "till"}})
 	pol := authz.NewPolicy(gdb, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })
@@ -59,9 +62,10 @@ func newShop(t *testing.T) *shop {
 		return apps.Install{App: id, Status: apps.InstallInstalled, Version: apps.Version{Version: 1}}
 	}
 	store := fakeStore{10: {"base": in("base"), "docs": in("docs"), "words": in("words")}}
-	h := &shop{t: t, now: time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)}
+	h := &shop{t: t, now: time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC), covered: map[uint64]bool{}}
 	deps := Deps{Projections: store, Registry: reg, Policy: pol, Always: []string{"base"}, Now: func() time.Time { return h.now },
-		Tenant: func(_ context.Context, id uint64) (bool, error) { return id >= 5 && id < 20, nil },
+		Covered: func(_ context.Context, tenant uint64) (bool, error) { return h.covered[tenant], nil },
+		Tenant:  func(_ context.Context, id uint64) (bool, error) { return id >= 5 && id < 20, nil },
 		// tenants 15 on are made from the test's clock on
 		TenantMade: func(_ context.Context, id uint64) (time.Time, error) {
 			return time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC).AddDate(0, int(id)-15, 0), nil
@@ -340,6 +344,53 @@ func TestIncludes(t *testing.T) {
 	h.ok(h.s.OfferTenant(appcatalogservice.OfferTenantArgs{ServiceArgs: h.as(1, 10), App: "write", TenantID: 10, Offered: true}).Common)
 	if by("words", 10) != appcatalogservice.ByOffer {
 		t.Error("a person's offer of the bundle does not include its app")
+	}
+}
+
+// Where the Personal plan is paid for, its applications may be installed,
+// are included and are not held for another subscription that stopped; once
+// it is not, what a person offered stays (forge 79b-2).
+func TestPersonalPlan(t *testing.T) {
+	h := newShop(t)
+	h.sells()
+	by := func(app string) string {
+		t.Helper()
+		r := h.s.Includes(appcatalogservice.IncludesArgs{ServiceArgs: h.server(), App: app, TenantID: 10})
+		h.ok(r.Common)
+		return r.By
+	}
+	if h.offered("docs", 10) || by("docs") != "" {
+		t.Fatal("offered before it is covered")
+	}
+	h.covered[10] = true
+	if !h.offered(catalog.PersonalPlan, 10) || !h.offered("docs", 10) || h.offered("words", 10) || h.offered("docs", 11) {
+		t.Error("the plan is not what is offered")
+	}
+	if by("docs") != appcatalogservice.ByPersonal || by("words") != "" {
+		t.Errorf("included: docs %q, words %q", by("docs"), by("words"))
+	}
+	l := h.s.List(appcatalogservice.ListArgs{ServiceArgs: h.as(2, 10), TenantID: 10})
+	h.ok(l.Common)
+	for _, it := range l.Apps {
+		if want := it.App == "docs" || it.App == "till" || it.App == catalog.PersonalPlan; it.Personal != want || it.ByHand {
+			t.Errorf("listed: %+v", it)
+		}
+	}
+
+	h.send("sub-1", active("ana", "i-write", h.now.AddDate(0, 1, 0)))
+	h.join("sub-1", 10)
+	if by("docs") != appcatalogservice.BySubscription {
+		t.Errorf("paid for beside it: %q", by("docs"))
+	}
+	h.send("sub-1", map[string]any{"status": "canceled"})
+	h.now = h.now.Add(catalog.Grace + time.Hour)
+	if held, _ := h.holds(); !slices.Equal(held, []string{"words", "write"}) || by("docs") != appcatalogservice.ByPersonal {
+		t.Errorf("held %v beside the plan, docs by %q", held, by("docs"))
+	}
+	h.ok(h.s.OfferTenant(appcatalogservice.OfferTenantArgs{ServiceArgs: h.as(1, 10), App: "till", TenantID: 10, Offered: true}).Common)
+	h.covered[10] = false
+	if h.offered("docs", 10) || !h.offered("till", 10) {
+		t.Error("only what a person offered stays offered")
 	}
 }
 
