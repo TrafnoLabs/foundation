@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-delete",
   "name": "ideas.catalog.delete",
-  "description": "Deletes one of the sender's catalogs (forge 73a-1). The ideas on it stay, and are shared through it no longer; the shelf is kept 30 days and can be brought back as it was.",
+  "description": "Deletes one of the sender's catalogs. The ideas on it stay, and are shared through it no longer; the shelf is kept 30 days and can be brought back as it was.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

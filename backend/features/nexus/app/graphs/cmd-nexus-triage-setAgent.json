@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-triage-setAgent",
   "name": "nexus.triage.setAgent",
-  "description": "Sets a space's triage agent (forge 68n-3), its target the agent's id: made the first time, on or off (enabled), the tags of the topics it reads and what else it should know (instructions). Sent only by the Nexus app, for someone whose role in the space holds space.manageRoles.",
+  "description": "Sets a space's triage agent, its target the agent's id: made the first time, on or off (enabled), the tags of the topics it reads and what else it should know (instructions). Sent only by the Nexus app, for someone whose role in the space holds space.manageRoles.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "triage.setAgent",
     "title": "Set a space's triage agent",
-    "description": "Sets a space's triage agent (forge 68n-3), its target the agent's id: made the first time, on or off (enabled), the tags of the topics it reads and what else it should know (instructions). Sent only by the Nexus app, for someone whose role in the space holds space.manageRoles.",
+    "description": "Sets a space's triage agent, its target the agent's id: made the first time, on or off (enabled), the tags of the topics it reads and what else it should know (instructions). Sent only by the Nexus app, for someone whose role in the space holds space.manageRoles.",
     "args": {
       "type": "object",
       "properties": {

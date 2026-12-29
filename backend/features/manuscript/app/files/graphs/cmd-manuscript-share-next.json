@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-share-next",
   "name": "manuscript.share.next",
-  "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own (forge 81n-2). The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none.",
+  "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own. The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

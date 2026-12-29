@@ -2,7 +2,7 @@
   "id": "assignments",
   "name": "Assignments",
   "icon": "assignment",
-  "description": "Lasting work given to agents (forge 49): an agent takes on an assignment from a thread, the chat or a record, works on it in turns over minutes or days, keeps a plan the team can edit and steer, waits on times, messages, approvals and its sub-assignments, and keeps a journal of every turn with each model and tool call, readable while it runs and after. Its agents take assignments on in Nexus threads and report there (49b-1). Each tree shares boards its agents and people edit together and commit as versions (49e-1). A library app other apps' agents take assignments in; a step only a person can do is asked of them as a sub-assignment, a Tasks task or a notification with Done, waited on like any other (49c-2); its status card shows the plan, waits, budget, children, its board and the writes held for approval, live, with its actions, and its thread's status message is edited in place (49b-2); a standing assignment has no end: it sleeps between turns and wakes on a schedule, on record changes and on connector events, within a budget a day, with a daily digest in its home thread (49f-1).",
+  "description": "Lasting work given to agents: an agent takes on an assignment from a thread, the chat or a record, works on it in turns over minutes or days, keeps a plan the team can edit and steer, waits on times, messages, approvals and its sub-assignments, and keeps a journal of every turn with each model and tool call, readable while it runs and after. Its agents take assignments on in Nexus threads and report there. Each tree shares boards its agents and people edit together and commit as versions. A library app other apps' agents take assignments in; a step only a person can do is asked of them as a sub-assignment, a Tasks task or a notification with Done, waited on like any other; its status card shows the plan, waits, budget, children, its board and the writes held for approval, live, with its actions, and its thread's status message is edited in place; a standing assignment has no end: it sleeps between turns and wakes on a schedule, on record changes and on connector events, within a budget a day, with a daily digest in its home thread.",
   "entities": [
     "asgAssignment",
     "asgStep",
@@ -48,7 +48,7 @@
       "graph": "cmd-assignments-cancel",
       "action": "entity:asgAssignment.update",
       "title": "Cancel an assignment",
-      "description": "Cancels the target assignment for good, with an optional reason: no turn starts again and its waits are dropped, and its running children are cancelled too (49c-1). Its askers and managers cancel, and the app for a cancelled parent."
+      "description": "Cancels the target assignment for good, with an optional reason: no turn starts again and its waits are dropped, and its running children are cancelled too. Its askers and managers cancel, and the app for a cancelled parent."
     },
     {
       "type": "setBudget",
@@ -97,7 +97,7 @@
       "graph": "cmd-assignments-turn-start",
       "action": "entity:asgAssignment.update",
       "title": "Start a turn",
-      "description": "Starts turn n of the target assignment (49a-2), sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from a wait, and n is the next turn (or the one running, when a job is retried). Its steer notes and answers count as read, and the turn's journal entry is <id>-t<n>."
+      "description": "Starts turn n of the target assignment, sent by its turn job as its agent: refused unless the sender is its agent, it is planning, working or woken from a wait, and n is the next turn (or the one running, when a job is retried). Its steer notes and answers count as read, and the turn's journal entry is <id>-t<n>."
     },
     {
       "type": "turn.stop",
@@ -111,210 +111,210 @@
       "graph": "cmd-assignments-turn-end",
       "action": "entity:asgAssignment.update",
       "title": "End a turn",
-      "description": "Ends turn n of the target assignment (49a-2), sent by its turn job as its agent: adds the turn's cost and calls to what it spent, writes the agent's reply into the turn's journal entry and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until its timeout; else working), pausing it when its budget is spent or its deadline passed. Enqueues its next turn: now when working, at the wait's timeout when waiting."
+      "description": "Ends turn n of the target assignment, sent by its turn job as its agent: adds the turn's cost and calls to what it spent, writes the agent's reply into the turn's journal entry and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until its timeout; else working), pausing it when its budget is spent or its deadline passed. Enqueues its next turn: now when working, at the wait's timeout when waiting."
     },
     {
       "type": "turn.summary",
       "graph": "cmd-assignments-turn-summary",
       "action": "entity:asgAssignment.update",
       "title": "Compact the journal",
-      "description": "Sets an assignment's summary compacted from its journal up to a turn (49f-1), from its agent: summary, upTo. Sent by fn-assignments-compact."
+      "description": "Sets an assignment's summary compacted from its journal up to a turn, from its agent: summary, upTo. Sent by fn-assignments-compact."
     },
     {
       "type": "wake",
       "graph": "cmd-assignments-wake",
       "action": "entity:asgAssignment.update",
       "title": "Wake a standing assignment",
-      "description": "Wakes a standing assignment on something it watches (49f-1), from the app alone: source record or connector, what (what happened, read by its next turn), ref. A burst of wakes is one turn."
+      "description": "Wakes a standing assignment on something it watches, from the app alone: source record or connector, what (what happened, read by its next turn), ref. A burst of wakes is one turn."
     },
     {
       "type": "turn.place",
       "graph": "cmd-assignments-turn-place",
       "action": "entity:asgAssignment.update",
       "title": "Hand a turn to its worker",
-      "description": "Hands turn job job of the target placed assignment (49i-1) to its own queue, sent by the turn job as its agent when it runs elsewhere: enqueues job-p on the assignment's queue, which only its worker takes, with the same turn and ended. Refused unless the sender is its agent and it has a queue."
+      "description": "Hands turn job job of the target placed assignment to its own queue, sent by the turn job as its agent when it runs elsewhere: enqueues job-p on the assignment's queue, which only its worker takes, with the same turn and ended. Refused unless the sender is its agent and it has a queue."
     },
     {
       "type": "worker.set",
       "graph": "cmd-assignments-worker-set",
       "action": "entity:asgAssignment.update",
       "title": "Report its worker",
-      "description": "Records where the target placed assignment's worker runs and how it is (49i-2): worker {state, pool, host, instance, problem}, sent by the control plane as the tenant's service principal; a new state goes into its journal."
+      "description": "Records where the target placed assignment's worker runs and how it is: worker {state, pool, host, instance, problem}, sent by the control plane as the tenant's service principal; a new state goes into its journal."
     },
     {
       "type": "agent.note",
       "graph": "cmd-assignments-agent-note",
       "action": "entity:asgAssignment.update",
       "title": "Note in the journal",
-      "description": "Writes a note into the target assignment's journal during a turn (49a-2), from its agent: what it found or did; summary replaces the running summary its later turns read."
+      "description": "Writes a note into the target assignment's journal during a turn, from its agent: what it found or did; summary replaces the running summary its later turns read."
     },
     {
       "type": "agent.wait",
       "graph": "cmd-assignments-agent-wait",
       "action": "entity:asgAssignment.update",
       "title": "Wait",
-      "description": "Ends the running turn of the target assignment in a wait (49a-2), from its agent: for a time (minutes or until), a message in its home, or an answer to a question with optional choices; it wakes when that comes or at the timeout (the deadline at the latest), with no shorter ceiling."
+      "description": "Ends the running turn of the target assignment in a wait, from its agent: for a time (minutes or until), a message in its home, or an answer to a question with optional choices; it wakes when that comes or at the timeout (the deadline at the latest), with no shorter ceiling."
     },
     {
       "type": "agent.finish",
       "graph": "cmd-assignments-agent-finish",
       "action": "entity:asgAssignment.update",
       "title": "Finish",
-      "description": "Ends the target assignment as done after the running turn (49a-2), from its agent, with its result."
+      "description": "Ends the target assignment as done after the running turn, from its agent, with its result."
     },
     {
       "type": "agent.fail",
       "graph": "cmd-assignments-agent-fail",
       "action": "entity:asgAssignment.update",
       "title": "Give up",
-      "description": "Ends the target assignment as failed after the running turn (49a-2), from its agent, with why."
+      "description": "Ends the target assignment as failed after the running turn, from its agent, with why."
     },
     {
       "type": "agent.spawn",
       "graph": "cmd-assignments-agent-spawn",
       "action": "entity:asgAssignment.update",
       "title": "Spawn a sub-assignment",
-      "description": "Spawns a sub-assignment of the target assignment during its running turn (49c-1), from its agent: goal, title, the agent (its own when left out; another it may use), a budget (costUsd set aside from what the parent has left, turns) and mode (sync: the parent waits for it; async: it reports back). Refused past the app's maxDepth or maxChildren. The child is <id>-k<n>; its first turn starts when the parent's turn ends."
+      "description": "Spawns a sub-assignment of the target assignment during its running turn, from its agent: goal, title, the agent (its own when left out; another it may use), a budget (costUsd set aside from what the parent has left, turns) and mode (sync: the parent waits for it; async: it reports back). Refused past the app's maxDepth or maxChildren. The child is <id>-k<n>; its first turn starts when the parent's turn ends."
     },
     {
       "type": "child.report",
       "graph": "cmd-assignments-child-report",
       "action": "entity:asgAssignment.update",
       "title": "A child reports",
-      "description": "Records in the target assignment's journal that its child (child) ended (49c-1), sent by the app's onEnded trigger: its status and result or error, once; gives back what the child did not spend of its budget and adds what it spent."
+      "description": "Records in the target assignment's journal that its child (child) ended, sent by the app's onEnded trigger: its status and result or error, once; gives back what the child did not spend of its budget and adds what it spent."
     },
     {
       "type": "agent.askPerson",
       "graph": "cmd-assignments-agent-askPerson",
       "action": "entity:asgAssignment.update",
       "title": "Ask a person",
-      "description": "Asks a person to do a step of the target assignment during its running turn (49c-2), from its agent: a sub-assignment <id>-k<n> with the person and no agent, waiting until they are done; the person is its asker, a follower or someone who steered it in its thread, never a guest. due, when it is due; step, the plan step it does; task, the Tasks task the agent made for it (else the person is notified with Done)."
+      "description": "Asks a person to do a step of the target assignment during its running turn, from its agent: a sub-assignment <id>-k<n> with the person and no agent, waiting until they are done; the person is its asker, a follower or someone who steered it in its thread, never a guest. due, when it is due; step, the plan step it does; task, the Tasks task the agent made for it (else the person is notified with Done)."
     },
     {
       "type": "person.done",
       "graph": "cmd-assignments-person-done",
       "action": "entity:asgAssignment.update",
       "title": "Done with a person's step",
-      "description": "Ends a person's step (49c-2): outcome done or declined from the person, or from the app done (its task was completed), declined (dismissed), timedOut or cancelled (its parent ended); note, what they say. Its end wakes the parent."
+      "description": "Ends a person's step: outcome done or declined from the person, or from the app done (its task was completed), declined (dismissed), timedOut or cancelled (its parent ended); note, what they say. Its end wakes the parent."
     },
     {
       "type": "person.set",
       "graph": "cmd-assignments-person-set",
       "action": "entity:asgAssignment.update",
       "title": "Keep a person's step",
-      "description": "Keeps what the app knows of a person's step (49c-2), from the app: task (cleared when Tasks went away and the person was notified instead) and reminders sent."
+      "description": "Keeps what the app knows of a person's step, from the app: task (cleared when Tasks went away and the person was notified instead) and reminders sent."
     },
     {
       "type": "held.decide",
       "graph": "cmd-assignments-held-decide",
       "action": "entity:asgCall.update",
       "title": "Approve or dismiss a held change",
-      "description": "Approves or dismisses one write an assignment's agent held for approval (49b-2): decision approve or dismiss, note. Its askers, followers and managers decide; the app then makes an approved one as the agent and wakes it."
+      "description": "Approves or dismisses one write an assignment's agent held for approval: decision approve or dismiss, note. Its askers, followers and managers decide; the app then makes an approved one as the agent and wakes it."
     },
     {
       "type": "held.done",
       "graph": "cmd-assignments-held-done",
       "action": "entity:asgCall.update",
       "title": "Report a held change made",
-      "description": "Reports an approved held write made (or failed) by the app's heldMake job, from the agent (49b-2): outcome, result, error. Its next turn reads it first."
+      "description": "Reports an approved held write made (or failed) by the app's heldMake job, from the agent: outcome, result, error. Its next turn reads it first."
     },
     {
       "type": "agent.heard",
       "graph": "cmd-assignments-agent-heard",
       "action": "entity:asgAssignment.update",
       "title": "Pass on a reply",
-      "description": "Puts a reply in the target assignment's home thread (message, a Nexus message's id) into its journal (49b-1), from its agent: a member's reply is a steer note that wakes it after quietSeconds when it waits; an outsider's is a note marked unverified that steers nothing. Once per message."
+      "description": "Puts a reply in the target assignment's home thread (message, a Nexus message's id) into its journal, from its agent: a member's reply is a steer note that wakes it after quietSeconds when it waits; an outsider's is a note marked unverified that steers nothing. Once per message."
     },
     {
       "type": "agent.message",
       "graph": "cmd-assignments-agent-message",
       "action": "entity:asgAssignment.update",
       "title": "Message another assignment",
-      "description": "Sends the target assignment a message from another assignment of its tree (49b-1), from that one's agent in a running turn (from, text): its next turn reads it among its steer notes, it wakes when it waits, and its home thread shows it."
+      "description": "Sends the target assignment a message from another assignment of its tree, from that one's agent in a running turn (from, text): its next turn reads it among its steer notes, it wakes when it waits, and its home thread shows it."
     },
     {
       "type": "board.open",
       "graph": "cmd-assignments-board-open",
       "action": "entity:asgAssignment.update",
       "title": "Open a board",
-      "description": "Opens a board for a role or sub-team in the target assignment's tree (49e-1), from its agent in a running turn: title, role. It is <root>-board-<slug>, on the target alone until sub-assignments are spawned onto it."
+      "description": "Opens a board for a role or sub-team in the target assignment's tree, from its agent in a running turn: title, role. It is <root>-board-<slug>, on the target alone until sub-assignments are spawned onto it."
     },
     {
       "type": "board.commit",
       "graph": "cmd-assignments-board-commit",
       "action": "entity:asgBoard.update",
       "title": "Commit a board",
-      "description": "Commits the target board's draft as its next version (49e-1), <board>-v<n>, with a summary: by a person on it, or by the agent of an assignment on it (assignment) during its turn. Refused when the draft did not change since the last version. The app then describes the version's changes."
+      "description": "Commits the target board's draft as its next version, <board>-v<n>, with a summary: by a person on it, or by the agent of an assignment on it (assignment) during its turn. Refused when the draft did not change since the last version. The app then describes the version's changes."
     },
     {
       "type": "board.setDiff",
       "graph": "cmd-assignments-board-setDiff",
       "action": "entity:asgBoardVersion.update",
       "title": "Write a version's changes",
-      "description": "Writes the target board version's semantic diff (diff) or why it could not be made (error), from the app's boardDiff job only (49e-1)."
+      "description": "Writes the target board version's semantic diff (diff) or why it could not be made (error), from the app's boardDiff job only."
     },
     {
       "type": "board.discuss",
       "graph": "cmd-assignments-board-discuss",
       "action": "entity:asgDiscussion.create",
       "title": "Start a discussion",
-      "description": "Starts a discussion on a board (49e-2): board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment)."
+      "description": "Starts a discussion on a board: board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment)."
     },
     {
       "type": "board.reply",
       "graph": "cmd-assignments-board-reply",
       "action": "entity:asgDiscussion.update",
       "title": "Reply in a discussion",
-      "description": "Posts in the target discussion (49e-2): text, mentions, assignment (an agent's), as board.discuss allows."
+      "description": "Posts in the target discussion: text, mentions, assignment (an agent's), as board.discuss allows."
     },
     {
       "type": "board.resolve",
       "graph": "cmd-assignments-board-resolve",
       "action": "entity:asgDiscussion.update",
       "title": "Resolve a discussion",
-      "description": "Resolves the target discussion (49e-2), by someone on its board."
+      "description": "Resolves the target discussion, by someone on its board."
     },
     {
       "type": "board.apply",
       "graph": "cmd-assignments-board-apply",
       "action": "entity:asgDiscussion.update",
       "title": "Apply a suggestion",
-      "description": "Has the app apply the target discussion's suggestion to the board's draft (49e-2), by someone on its board; the app's job edits it in and posts the outcome."
+      "description": "Has the app apply the target discussion's suggestion to the board's draft, by someone on its board; the app's job edits it in and posts the outcome."
     },
     {
       "type": "board.applied",
       "graph": "cmd-assignments-board-applied",
       "action": "entity:asgDiscussion.update",
       "title": "A suggestion applied",
-      "description": "Records the outcome of applying the target discussion's suggestion (49e-2), from the app's job only."
+      "description": "Records the outcome of applying the target discussion's suggestion, from the app's job only."
     },
     {
       "type": "board.claim",
       "graph": "cmd-assignments-board-claim",
       "action": "entity:asgClaim.create",
       "title": "Claim an item",
-      "description": "Claims an item of a board for an assignment (49e-2), target <board>-c-<slug>: board, item, assignment; from its agent in its turn. Refused while another assignment holds it."
+      "description": "Claims an item of a board for an assignment, target <board>-c-<slug>: board, item, assignment; from its agent in its turn. Refused while another assignment holds it."
     },
     {
       "type": "board.release",
       "graph": "cmd-assignments-board-release",
       "action": "entity:asgClaim.update",
       "title": "Release a claim",
-      "description": "Releases the target claim (49e-2): by its holder's agent in a turn (assignment), or by the app when the holder ends."
+      "description": "Releases the target claim: by its holder's agent in a turn (assignment), or by the app when the holder ends."
     },
     {
       "type": "agent.handOff",
       "graph": "cmd-assignments-agent-handOff",
       "action": "entity:asgAssignment.update",
       "title": "Hand off",
-      "description": "Hands the target assignment to another agent (49e-2), from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept."
+      "description": "Hands the target assignment to another agent, from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept."
     },
     {
       "type": "turn.call",
       "graph": "cmd-assignments-turn-call",
       "action": "entity:asgCall.create",
       "title": "Record a call",
-      "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript (49a-3), from its agent's recorder: an asgCall <id>-t<n>-c<seq>. Refused unless the sender is its agent and turn n is running."
+      "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript, from its agent's recorder: an asgCall <id>-t<n>-c<seq>. Refused unless the sender is its agent and turn n is running."
     }
   ],
   "tools": [
@@ -477,35 +477,35 @@
       "graph": "fn-assignments-list",
       "title": "Lists assignments",
       "effect": "read",
-      "description": "Lists the lasting assignments the caller may read (forge 49g-2), newest change first: those they asked for or follow, or all they may read, optionally only open ones or one status; each with its id, title, agent, status, turn, spending against budget, open question and a workbench link."
+      "description": "Lists the lasting assignments the caller may read, newest change first: those they asked for or follow, or all they may read, optionally only open ones or one status; each with its id, title, agent, status, turn, spending against budget, open question and a workbench link."
     },
     {
       "name": "describe",
       "graph": "fn-assignments-describe",
       "title": "Describes an assignment",
       "effect": "read",
-      "description": "Describes one assignment the caller may read (forge 49g-2): its goal, status, agent, spending, open question and choices, result or error, its plan's steps, its sub-assignments and its last 20 journal entries, with a workbench link."
+      "description": "Describes one assignment the caller may read: its goal, status, agent, spending, open question and choices, result or error, its plan's steps, its sub-assignments and its last 20 journal entries, with a workbench link."
     },
     {
       "name": "steer",
       "graph": "fn-assignments-steer",
       "title": "Steers an assignment",
       "effect": "write",
-      "description": "Steers an assignment the caller asked for or may manage (forge 49g-2: assignments.steer): a note its next turn reads first, over its plan; a waiting assignment takes a turn at once. While it asks a question, answer with the answer tool's choice instead: a steer does not answer it."
+      "description": "Steers an assignment the caller asked for or may manage (assignments.steer): a note its next turn reads first, over its plan; a waiting assignment takes a turn at once. While it asks a question, answer with the answer tool's choice instead: a steer does not answer it."
     },
     {
       "name": "answer",
       "graph": "fn-assignments-answer",
       "title": "Answers an assignment's question",
       "effect": "write",
-      "description": "Answers the question an assignment the caller asked for is waiting on (forge 49g-2: assignments.answer): one of its choices, or text."
+      "description": "Answers the question an assignment the caller asked for is waiting on (assignments.answer): one of its choices, or text."
     },
     {
       "name": "cancel",
       "graph": "fn-assignments-cancel",
       "title": "Cancels an assignment",
       "effect": "write",
-      "description": "Cancels an assignment the caller asked for or may manage, and its open sub-assignments (forge 49g-2: assignments.cancel), with the reason its journal keeps."
+      "description": "Cancels an assignment the caller asked for or may manage, and its open sub-assignments (assignments.cancel), with the reason its journal keeps."
     }
   ],
   "roles": [
@@ -626,7 +626,7 @@
       "title": "Board member",
       "agentWarning": "It lets the agent read and edit one board of an assignment tree and read its versions.",
       "byApp": true,
-      "description": "Granted by the app on one board (49e-1) to the agents and people of the assignments on it: reads and edits its draft and reads its versions",
+      "description": "Granted by the app on one board to the agents and people of the assignments on it: reads and edits its draft and reads its versions",
       "actions": [
         "entity:asgBoard.read",
         "entity:asgBoard.update",
@@ -654,37 +654,37 @@
       "id": "onEnded",
       "graph": "assignments-onEnded",
       "title": "An assignment ended",
-      "description": "When an assignment ends (49c-1): reports a child's end to its parent (child.report) and, when it was cancelled, cancels its children still running, as the app."
+      "description": "When an assignment ends: reports a child's end to its parent (child.report) and, when it was cancelled, cancels its children still running, as the app."
     },
     {
       "id": "onBoard",
       "graph": "assignments-onBoard",
       "title": "A board was made or joined",
-      "description": "Grants the agents and people on a board the Board member role on it, as the app (49e-1)."
+      "description": "Grants the agents and people on a board the Board member role on it, as the app."
     },
     {
       "id": "onBoardVersion",
       "graph": "assignments-onBoardVersion",
       "title": "A board version was committed",
-      "description": "Enqueues the job describing a new board version's changes, once per version, as the app (49e-1)."
+      "description": "Enqueues the job describing a new board version's changes, once per version, as the app."
     },
     {
       "id": "onDiscussion",
       "graph": "assignments-onDiscussion",
       "title": "A suggestion is to be applied",
-      "description": "Enqueues the job applying a discussion's suggestion to its board's draft, as the app, once per request (49e-2)."
+      "description": "Enqueues the job applying a discussion's suggestion to its board's draft, as the app, once per request."
     },
     {
       "id": "onHandOff",
       "graph": "assignments-onHandOff",
       "title": "An assignment was handed off",
-      "description": "Grants the new agent the Assignee role on a handed-off assignment and puts it on the assignment's boards, as the app (49e-2)."
+      "description": "Grants the new agent the Assignee role on a handed-off assignment and puts it on the assignment's boards, as the app."
     },
     {
       "id": "onClaimsEnded",
       "graph": "assignments-onClaimsEnded",
       "title": "Claims of an ended assignment",
-      "description": "Releases the claims an assignment holds when it ends, as the app (49e-2)."
+      "description": "Releases the claims an assignment holds when it ends, as the app."
     },
     {
       "id": "onPersonStep",
@@ -696,19 +696,19 @@
       "id": "onCard",
       "graph": "assignments-onCard",
       "title": "Its status changed",
-      "description": "Keeps an assignment's status message in its home thread current (49b-2), as the app: enqueues cardText as its agent at most every 5 seconds."
+      "description": "Keeps an assignment's status message in its home thread current, as the app: enqueues cardText as its agent at most every 5 seconds."
     },
     {
       "id": "onCardStep",
       "graph": "assignments-onCardStep",
       "title": "Its plan changed",
-      "description": "Keeps the status message current when a plan step changes (49b-2)."
+      "description": "Keeps the status message current when a plan step changes."
     },
     {
       "id": "onHeld",
       "graph": "assignments-onHeld",
       "title": "A held change was planned or decided",
-      "description": "When a write is held, keeps the status message current; when one is approved, makes it as the agent (heldMake); when one is dismissed or made, wakes the agent (49b-2), as the app."
+      "description": "When a write is held, keeps the status message current; when one is approved, makes it as the agent (heldMake); when one is dismissed or made, wakes the agent, as the app."
     }
   ],
   "settings": {
@@ -825,19 +825,19 @@
     {
       "name": "transcript",
       "graph": "qry-assignments-transcript",
-      "description": "An assignment's transcript (49a-3), live: every model call and tool call of its turns in order, or of one turn ({assignment, turn?}): [{id, turn, seq, kind, title, model, system, messages, tools, reply, tool, args, output, approval, status, error, tokensIn, tokensOut, costUsd, startedAt, ms}], read as the viewer."
+      "description": "An assignment's transcript, live: every model call and tool call of its turns in order, or of one turn ({assignment, turn?}): [{id, turn, seq, kind, title, model, system, messages, tools, reply, tool, args, output, approval, status, error, tokensIn, tokensOut, costUsd, startedAt, ms}], read as the viewer."
     },
     {
       "name": "card",
       "graph": "qry-assignments-card",
-      "description": "What an assignment's status card shows (49b-2), live, read as the viewer ({assignment}): {assignment: {id, title, status, ...}, status (the short status text), steps, children (at most 10) and more, held (the writes waiting for approval), board (its latest version), may: {steer, manage}}."
+      "description": "What an assignment's status card shows, live, read as the viewer ({assignment}): {assignment: {id, title, status, ...}, status (the short status text), steps, children (at most 10) and more, held (the writes waiting for approval), board (its latest version), may: {steer, manage}}."
     }
   ],
   "ephemeral": [
     {
       "topic": "live",
       "title": "A turn, live",
-      "description": "The model call under way in an assignment's running turn (49a-3), keyed by the assignment's id: {turn, step, text (its text so far, the last 8 KB), running: [{id, name, status, args}]}, sent by its agent's recorder at most every 0.4 s, never stored; the transcript keeps each call once it ends. Read by whoever may read the assignment",
+      "description": "The model call under way in an assignment's running turn, keyed by the assignment's id: {turn, step, text (its text so far, the last 8 KB), running: [{id, name, status, args}]}, sent by its agent's recorder at most every 0.4 s, never stored; the transcript keeps each call once it ends. Read by whoever may read the assignment",
       "read": "entity:asgAssignment.read",
       "write": "entity:asgAssignment.update"
     }

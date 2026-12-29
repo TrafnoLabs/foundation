@@ -230,7 +230,7 @@ func (d Deps) files(args features.ServiceArgs, r data.Record, to string) ([]reco
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PeopleID, Source: "nexus", Order: 999}, Title: "Conversation people", Category: "Access",
-		Description: "What a private conversation needs to know of the people in it, or about to be (forge 26m-3): who has blocked whom among them, which are guests of the tenant, which are not in it at all, their names, and which stretches of an existing conversation the run's principal cannot read. A person added to a conversation is shown only new messages by hiding the stretches before them, so whoever adds somebody to the whole conversation passes on no more than they see themselves. Only the app's own graphs pass User, to ask for another person.",
+		Description: "What a private conversation needs to know of the people in it, or about to be: who has blocked whom among them, which are guests of the tenant, which are not in it at all, their names, and which stretches of an existing conversation the run's principal cannot read. A person added to a conversation is shown only new messages by hiding the stretches before them, so whoever adds somebody to the whole conversation passes on no more than they see themselves. Only the app's own graphs pass User, to ask for another person.",
 		Example:     "Conversation people of the members and those being added, then refuse when blocks names one of the new ones",
 		Tags:        []string{"nexus", "conversation", "people", "block", "guest"},
 		Kinds:       []string{livenodes.KindCommand, livenodes.KindQuery, livenodes.KindAction, livenodes.KindTrigger},
@@ -252,7 +252,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CopyID, Source: "nexus", Order: 1000}, Title: "Copy conversation", Category: "Live", Effects: true,
-		Description: "Copies every message of one conversation into another, oldest first, each under its author with the time it was written, its thread and its files, marked copied so nobody is told of it again (forge 26m-3: a conversation of two carried into one of several, whole). Running again adds only what is missing. For the app's own triggers, after the command that asked has checked that whoever asked is in the first conversation. In a test run it copies nothing.",
+		Description: "Copies every message of one conversation into another, oldest first, each under its author with the time it was written, its thread and its files, marked copied so nobody is told of it again (a conversation of two carried into one of several, whole). Running again adds only what is missing. For the app's own triggers, after the command that asked has checked that whoever asked is in the first conversation. In a test run it copies nothing.",
 		Example:     "Copy conversation from the direct one into the one just made, before anybody is let into it",
 		Tags:        []string{"nexus", "conversation", "copy", "history"},
 		Kinds:       []string{livenodes.KindTrigger},

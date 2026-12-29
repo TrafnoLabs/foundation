@@ -1,7 +1,7 @@
 {
   "id": "gtm-onBulkComplained",
   "name": "Bulk email event: complained",
-  "description": "Takes mail.bulk's complained event from any bulk email connection (forge 62c-1c): enqueues gtm-sendEvent as the app, once per event, keyed by the message so one message's events are taken in turn.",
+  "description": "Takes mail.bulk's complained event from any bulk email connection: enqueues gtm-sendEvent as the app, once per event, keyed by the message so one message's events are taken in turn.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

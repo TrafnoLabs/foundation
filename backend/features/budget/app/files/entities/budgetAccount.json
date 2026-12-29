@@ -2,7 +2,7 @@
   "id": "budgetAccount",
   "owner": "app:budget",
   "name": "Bank account",
-  "description": "An account at a connected bank (forge 83b-1), with its balance as the bank last gave it and at most the last four digits of its number. Read only by those who sign in with a second step.",
+  "description": "An account at a connected bank, with its balance as the bank last gave it and at most the last four digits of its number. Read only by those who sign in with a second step.",
   "fields": [
     {
       "id": "plan",
@@ -113,7 +113,7 @@
       "id": "apart",
       "name": "Put aside",
       "type": "bool",
-      "description": "Whether what is in it is put aside, and not what the budget lives on; by its kind when nobody said (forge 83b-2)"
+      "description": "Whether what is in it is put aside, and not what the budget lives on; by its kind when nobody said"
     },
     {
       "id": "audience",

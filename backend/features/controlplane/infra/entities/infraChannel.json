@@ -2,7 +2,7 @@
   "id": "infraChannel",
   "owner": "app:infrastructure",
   "name": "Channel",
-  "description": "A first-party repository channel: the version of each package published to it (forge 20f-2). Kept from the repository each time it is published; a package pin or unit naming the channel moves to a new version only through a rollout.",
+  "description": "A first-party repository channel: the version of each package published to it. Kept from the repository each time it is published; a package pin or unit naming the channel moves to a new version only through a rollout.",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "stable or candidate", "required": true},

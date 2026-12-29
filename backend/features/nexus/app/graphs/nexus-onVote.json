@@ -1,7 +1,7 @@
 {
   "id": "nexus-onVote",
   "name": "Someone voted for a time",
-  "description": "Counts the votes on a message's slot card, as the app (forge 28m): keeps them in the card's votes, and once everyone the card asks has voted for one slot, or the person who asked has, enqueues nexus-slotsSettle once per message (job id settle-\u003cmessage\u003e).",
+  "description": "Counts the votes on a message's slot card, as the app: keeps them in the card's votes, and once everyone the card asks has voted for one slot, or the person who asked has, enqueues nexus-slotsSettle once per message (job id settle-\u003cmessage\u003e).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

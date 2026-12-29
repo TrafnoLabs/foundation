@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-plannerProfile",
   "name": "My planner profile",
-  "description": "Reads the caller's planner profile (forge 46a) with the defaults filled in (breakMinutes 10, planDays 14, freezeMinutes 30, autoPlan false, briefing false, no meeting cap), and their zone and working hours from their availability, for a chat or agent that plans their time.",
+  "description": "Reads the caller's planner profile with the defaults filled in (breakMinutes 10, planDays 14, freezeMinutes 30, autoPlan false, briefing false, no meeting cap), and their zone and working hours from their availability, for a chat or agent that plans their time.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

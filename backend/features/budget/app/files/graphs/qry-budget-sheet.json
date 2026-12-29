@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-sheet",
   "name": "sheet",
-  "description": "Whether a budget has its own spreadsheet (forge 83a-1).",
+  "description": "Whether a budget has its own spreadsheet.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

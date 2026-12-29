@@ -1,14 +1,14 @@
 {
   "id": "qry-gtm-signupTotals",
   "name": "signupTotals",
-  "description": "What came of the sign-ups for the business's subscriptions, with nobody in it (forge 88k-7): {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators.",
+  "description": "What came of the sign-ups for the business's subscriptions, with nobody in it: {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",
   "spec": {
     "query": "signupTotals",
     "title": "Sign-up totals",
-    "description": "What came of the sign-ups for the business's subscriptions, with nobody in it (forge 88k-7): {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators.",
+    "description": "What came of the sign-ups for the business's subscriptions, with nobody in it: {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators.",
     "params": {
       "type": "object",
       "properties": {
@@ -344,7 +344,7 @@
           {
             "id": "result",
             "type": "json",
-            "description": "What came of the sign-ups for the business's subscriptions, with nobody in it (forge 88k-7): {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators."
+            "description": "What came of the sign-ups for the business's subscriptions, with nobody in it: {allowed, asOf, figures, meaning (what each figure counts), months, byBundle, bySource, byCampaign}; a group of fewer than 5 people is under Other. For the Owner and administrators."
           }
         ]
       }

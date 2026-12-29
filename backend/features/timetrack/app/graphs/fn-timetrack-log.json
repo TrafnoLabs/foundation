@@ -1,7 +1,7 @@
 {
   "id": "fn-timetrack-log",
   "name": "Log time",
-  "description": "Logs time the caller spent (timetrack.log, forge 47c-1): title, start (RFC 3339 with their offset) and end or minutes, and optionally a subject (entity and id), project, note and billable. For \"log 90 minutes on the launch plan this morning\".",
+  "description": "Logs time the caller spent (timetrack.log): title, start (RFC 3339 with their offset) and end or minutes, and optionally a subject (entity and id), project, note and billable. For \"log 90 minutes on the launch plan this morning\".",
   "kind": "function",
   "version": 1,
   "owner": "app:timetrack",

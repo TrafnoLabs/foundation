@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-stripe-sync",
   "name": "billing.stripe.sync",
-  "description": "Reads what changed the Stripe balance now (forge 55f-1) instead of waiting for the daily run: asks for a run in the background as the billing app. With from, reading starts again at that day: what is already in the books is not posted twice. Refused for a connection that is not the business settings' Stripe connection.",
+  "description": "Reads what changed the Stripe balance now instead of waiting for the daily run: asks for a run in the background as the billing app. With from, reading starts again at that day: what is already in the books is not posted twice. Refused for a connection that is not the business settings' Stripe connection.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

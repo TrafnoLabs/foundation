@@ -1,7 +1,7 @@
 {
   "id": "qry-dashboards-widget",
   "name": "widget",
-  "description": "One widget's groups, live (forge 48a-1), as the viewer reads them: its spec with its dashboard's filters through Read widget, running again when the records it reads change and when the date range moves. params {id, view?}: view {range?, person?} replaces the dashboard's date range or person for this reader alone (forge 099-017: a viewer looks at another period without changing the dashboard).",
+  "description": "One widget's groups, live, as the viewer reads them: its spec with its dashboard's filters through Read widget, running again when the records it reads change and when the date range moves. params {id, view?}: view {range?, person?} replaces the dashboard's date range or person for this reader alone (a viewer looks at another period without changing the dashboard).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:dashboards",

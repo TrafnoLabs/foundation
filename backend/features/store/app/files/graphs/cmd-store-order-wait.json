@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-wait",
   "name": "store.order.wait",
-  "description": "Says that a buyer has finished but their payment takes time (forge 74b-1), as a bank payment does: what it holds stays held.",
+  "description": "Says that a buyer has finished but their payment takes time, as a bank payment does: what it holds stays held.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

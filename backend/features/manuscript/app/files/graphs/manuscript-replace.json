@@ -1,7 +1,7 @@
 {
   "id": "manuscript-replace",
   "name": "Replace words over a book",
-  "description": "Replaces some words over a whole book as a job of its person's (forge 81a-2): works out every change and keeps it before it makes any, so that it can be undone however it ends; or puts back what it changed.",
+  "description": "Replaces some words over a whole book as a job of its person's: works out every change and keeps it before it makes any, so that it can be undone however it ends; or puts back what it changed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

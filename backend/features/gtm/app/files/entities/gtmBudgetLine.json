@@ -2,7 +2,7 @@
   "id": "gtmBudgetLine",
   "name": "Budget line",
   "owner": "app:gtm",
-  "description": "Money a plan sets aside for a channel or a campaign over a period (forge 62a).",
+  "description": "Money a plan sets aside for a channel or a campaign over a period.",
   "titleField": "name",
   "fields": [
     {

@@ -50,7 +50,7 @@ type ResourceKind struct {
 }
 
 // ResourceKinds is the infra.resourceKind point.
-var ResourceKinds = extensions.NewPoint[ResourceKind]("infra.resourceKind", "A kind of infrastructure resource a configuration expands into (forge 22d): its expansion, compared properties and order")
+var ResourceKinds = extensions.NewPoint[ResourceKind]("infra.resourceKind", "A kind of infrastructure resource a configuration expands into: its expansion, compared properties and order")
 
 // Resource kinds built in.
 const (

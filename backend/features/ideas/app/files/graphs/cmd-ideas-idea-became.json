@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-idea-became",
   "name": "ideas.idea.became",
-  "description": "Keeps what one of the sender's ideas became in another app (forge 73d-1), and marks the idea as became something. The idea stays as it is.",
+  "description": "Keeps what one of the sender's ideas became in another app, and marks the idea as became something. The idea stays as it is.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

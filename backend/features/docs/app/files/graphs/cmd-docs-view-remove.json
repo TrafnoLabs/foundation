@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-view-remove",
   "name": "docs.view.remove",
-  "description": "Removes a database view (forge 35c-3); a database keeps at least one. Refused unless the sender may change the database's page.",
+  "description": "Removes a database view; a database keeps at least one. Refused unless the sender may change the database's page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

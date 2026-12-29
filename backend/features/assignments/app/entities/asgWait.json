@@ -2,7 +2,7 @@
   "id": "asgWait",
   "name": "Wait",
   "owner": "app:assignments",
-  "description": "What an assignment waits on before its next turn (forge 49a): a time, a message in its home, its children, an approval, a person's task or a record change, until a timeout. There is no ceiling on how long but the assignment's deadline. Written by the app alone: the wake that meets it enqueues the next turn once.",
+  "description": "What an assignment waits on before its next turn: a time, a message in its home, its children, an approval, a person's task or a record change, until a timeout. There is no ceiling on how long but the assignment's deadline. Written by the app alone: the wake that meets it enqueues the next turn once.",
   "titleField": "kind",
   "fields": [
     {

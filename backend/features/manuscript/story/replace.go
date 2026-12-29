@@ -452,7 +452,7 @@ func contributeReplace(reg *extensions.Registry, deps func() Deps) {
 	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PlanReplaceID, Source: manuscript.AppID, Order: 1424}, Title: "Plan replacing words", Category: "Writing",
-		Description: "Works out what replacing some words over a whole book would change (forge 81a-2), scene by scene, as the run's principal, who must be able to change it. It changes nothing: keep what it gives, then hand it to Replace words, and to Put words back to undo it. It holds keys and the words replaced, never the text around them. Refused in a settled book and past 2,000 places.",
+		Description: "Works out what replacing some words over a whole book would change, scene by scene, as the run's principal, who must be able to change it. It changes nothing: keep what it gives, then hand it to Replace words, and to Put words back to undo it. It holds keys and the words replaced, never the text around them. Refused in a settled book and past 2,000 places.",
 		Example:     `Plan replacing words over The Salt Road: Sela by Sella`,
 		Tags:        []string{"book", "find", "replace", "rename", "text"},
 		Kinds:       kinds,
@@ -495,10 +495,10 @@ func contributeReplace(reg *extensions.Registry, deps func() Deps) {
 		})
 	}
 	step(ReplaceID, "Replace words", 1425,
-		"Makes the changes Plan replacing words worked out (forge 81a-2), as the run's principal: in each scene as it was read then, keeping everything else of its document, while people who have it open see it change. A scene written in meanwhile is left whole and said. Run again after it was cut short, it changes nothing twice.",
+		"Makes the changes Plan replacing words worked out, as the run's principal: in each scene as it was read then, keeping everything else of its document, while people who have it open see it change. A scene written in meanwhile is left whole and said. Run again after it was cut short, it changes nothing twice.",
 		`Replace words in the 60 scenes Plan replacing words found`, replaceWords)
 	step(PutBackID, "Put words back", 1426,
-		"Undoes Replace words (forge 81a-2), as the run's principal: puts back what was there in every place that still has what was put in, with the text around it as it was left. A place somebody rewrote since stays as they wrote it, and its scene is said.",
+		"Undoes Replace words, as the run's principal: puts back what was there in every place that still has what was put in, with the text around it as it was left. A place somebody rewrote since stays as they wrote it, and its scene is said.",
 		`Put words back where Sela became Sella`, putBackWords)
 }
 

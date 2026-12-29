@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-send-pause",
   "name": "gtm.send.pause",
-  "description": "Pauses the target email send (forge 62c-1c): a scheduled or sending send becomes paused with the reason, and its next batch job, finding it paused, sends nothing. The app sends it too, as itself, when bounces or complaints pass the send's limits.",
+  "description": "Pauses the target email send: a scheduled or sending send becomes paused with the reason, and its next batch job, finding it paused, sends nothing. The app sends it too, as itself, when bounces or complaints pass the send's limits.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

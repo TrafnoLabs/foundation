@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-bookingTell",
   "name": "Tell people about a booking",
-  "description": "Tells the two people about one booking (forge 28n-1), as the app whose booking it is: puts the meeting on the person's calendar, moves it there or cancels it (the event's id is key, so a retry makes nothing twice), notifies the person, and mails the visitor in their own time zone with the invitation (.ics, REQUEST or CANCEL), or the reminder without one. Gives the event, whether the mail went and why it did not, and remindAt: when to remind the visitor, a day before, empty when that is less than an hour away.",
+  "description": "Tells the two people about one booking, as the app whose booking it is: puts the meeting on the person's calendar, moves it there or cancels it (the event's id is key, so a retry makes nothing twice), notifies the person, and mails the visitor in their own time zone with the invitation (.ics, REQUEST or CANCEL), or the reminder without one. Gives the event, whether the mail went and why it did not, and remindAt: when to remind the visitor, a day before, empty when that is less than an hour away.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

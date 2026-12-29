@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-unpublish",
   "name": "nexus.message.unpublish",
-  "description": "Takes the target post of a posts channel back to a draft (forge 68z-3): from then on it, its earlier versions and its replies are hidden from the channel's readers, and only its author, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators) read the draft, until its author publishes it again with nexus.message.post and fromDraft. Its unpublished changes, if any, are kept. Only its author, and not a post already sent to an outside chat.",
+  "description": "Takes the target post of a posts channel back to a draft: from then on it, its earlier versions and its replies are hidden from the channel's readers, and only its author, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators) read the draft, until its author publishes it again with nexus.message.post and fromDraft. Its unpublished changes, if any, are kept. Only its author, and not a post already sent to an outside chat.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.unpublish",
     "title": "Take a post back to a draft",
-    "description": "Takes the target post of a posts channel back to a draft (forge 68z-3): from then on it, its earlier versions and its replies are hidden from the channel's readers, and only its author, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators) read the draft, until its author publishes it again with nexus.message.post and fromDraft. Its unpublished changes, if any, are kept. Only its author, and not a post already sent to an outside chat.",
+    "description": "Takes the target post of a posts channel back to a draft: from then on it, its earlier versions and its replies are hidden from the channel's readers, and only its author, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators) read the draft, until its author publishes it again with nexus.message.post and fromDraft. Its unpublished changes, if any, are kept. Only its author, and not a post already sent to an outside chat.",
     "args": {
       "type": "object",
       "properties": {}

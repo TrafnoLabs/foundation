@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-share",
   "name": "Share a document with guests",
-  "description": "Shares a finished document with guests (a client's reviewers) on their review pages (forge 66e-3), as the caller: an apprShare holding a copy of the document as sent, which the guests named read on their review page as a web page or a Word file. Sharing the same record (entity and record) again replaces the caller's earlier copy, its guests and note, and shows it again if it was revoked. Gives the share's id.",
+  "description": "Shares a finished document with guests (a client's reviewers) on their review pages, as the caller: an apprShare holding a copy of the document as sent, which the guests named read on their review page as a web page or a Word file. Sharing the same record (entity and record) again replaces the caller's earlier copy, its guests and note, and shows it again if it was revoked. Gives the share's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

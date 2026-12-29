@@ -1,7 +1,7 @@
 {
   "id": "billing-onCreditDispute",
   "name": "A dispute over AI credits is over",
-  "description": "When a buyer's bank takes the money for AI credits back for good, the sale says so (forge 250b-4). One that is won changes nothing. The money itself is in the Stripe balance's changes.",
+  "description": "When a buyer's bank takes the money for AI credits back for good, the sale says so. One that is won changes nothing. The money itself is in the Stripe balance's changes.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

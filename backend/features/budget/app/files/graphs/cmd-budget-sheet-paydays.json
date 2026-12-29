@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-sheet-paydays",
   "name": "budget.sheet.paydays",
-  "description": "Takes what one gesture typed in a budget's table Paydays in a spreadsheet (forge 83c-1): the hours of paychecks, or what arrives, all of it or none. One that came already is refused.",
+  "description": "Takes what one gesture typed in a budget's table Paydays in a spreadsheet: the hours of paychecks, or what arrives, all of it or none. One that came already is refused.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

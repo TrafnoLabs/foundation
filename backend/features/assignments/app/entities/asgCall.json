@@ -2,7 +2,7 @@
   "id": "asgCall",
   "name": "Call",
   "owner": "app:assignments",
-  "description": "One model call or tool call of an assignment's turn (forge 49a), kept with the assignment so anyone who may read it sees exactly what its agent was asked and answered: a model call's system prompt, messages, tools offered, reply and reasoning summary with tokens and cost; a tool call's arguments, result and approval. Written by the app alone; secrets and sealed values never enter it. A tool call planned while the agent's writes are held (49b-2) waits here for a person to approve or dismiss it.",
+  "description": "One model call or tool call of an assignment's turn, kept with the assignment so anyone who may read it sees exactly what its agent was asked and answered: a model call's system prompt, messages, tools offered, reply and reasoning summary with tokens and cost; a tool call's arguments, result and approval. Written by the app alone; secrets and sealed values never enter it. A tool call planned while the agent's writes are held waits here for a person to approve or dismiss it.",
   "titleField": "title",
   "fields": [
     {
@@ -158,7 +158,7 @@
       "id": "held",
       "name": "Held",
       "type": "text",
-      "description": "A held write (49b-2): empty while it waits for a person, then approved or dismissed (held.decide), then made or failed once the app made it as the agent"
+      "description": "A held write: empty while it waits for a person, then approved or dismissed (held.decide), then made or failed once the app made it as the agent"
     },
     {
       "id": "heldBy",

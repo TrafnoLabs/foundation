@@ -35,7 +35,7 @@ func secretRef(tenant uint64, connection, field, version string) config.SecretRe
 
 func secretsKV(ctx context.Context, js jetstream.JetStream, tenant uint64) (jetstream.KeyValue, error) {
 	return connectors.KV(ctx, js, natsd.KV(jetstream.KeyValueConfig{Bucket: connectors.SecretsBucket(tenant), History: 1,
-		Description: "Connection secrets' SecretStore placeholders: <connection>.<field>.<version>, never values (forge 07c)"}))
+		Description: "Connection secrets' SecretStore placeholders: <connection>.<field>.<version>, never values"}))
 }
 
 // secretArg is one secret in arguments: a value to seal, a reference to

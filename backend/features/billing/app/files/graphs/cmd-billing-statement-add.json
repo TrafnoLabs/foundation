@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-add",
   "name": "billing.statement.add",
-  "description": "Keeps the lines Read bank statement gave of one file (forge 55l-1), at most 400 at a time, in one commit; those already here are passed over, so a file read twice adds nothing. The first of a file's commands also keeps which columns hold what and the balances the file gives, without changing one a person typed. The function importStatement sends it.",
+  "description": "Keeps the lines Read bank statement gave of one file, at most 400 at a time, in one commit; those already here are passed over, so a file read twice adds nothing. The first of a file's commands also keeps which columns hold what and the balances the file gives, without changing one a person typed. The function importStatement sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

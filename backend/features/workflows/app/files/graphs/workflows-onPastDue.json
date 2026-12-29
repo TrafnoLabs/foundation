@@ -1,7 +1,7 @@
 {
   "id": "workflows-onPastDue",
   "name": "A subscription payment failed (workflows)",
-  "description": "When a billing subscription turns pastDue, its payment having failed (forge 62i-2), starts the workflows whose revenue trigger listens to pastDue (or any), as the app, with {event, id, company: {id, name}, subscription} as their trigger data.",
+  "description": "When a billing subscription turns pastDue, its payment having failed, starts the workflows whose revenue trigger listens to pastDue (or any), as the app, with {event, id, company: {id, name}, subscription} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

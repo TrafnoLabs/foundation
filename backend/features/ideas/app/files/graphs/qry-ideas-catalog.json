@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-catalog",
   "name": "catalog",
-  "description": "One catalog and the ideas on it, in order (forge 73a-1), live; nothing when the caller may not read it.",
+  "description": "One catalog and the ideas on it, in order, live; nothing when the caller may not read it.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

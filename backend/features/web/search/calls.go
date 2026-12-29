@@ -38,7 +38,7 @@ type Store interface {
 func KV(js func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)) Store {
 	return &kvStore{buckets: buckets{js: js, config: func(tenant uint64) jetstream.KeyValueConfig {
 		return natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("web_search_%d", tenant), History: 1, TTL: CacheTTL, MaxValueSize: 2 << 20,
-			Description: "Web searches' results, kept a while so a retry or a second agent pays once (forge 67a)"})
+			Description: "Web searches' results, kept a while so a retry or a second agent pays once"})
 	}}}
 }
 

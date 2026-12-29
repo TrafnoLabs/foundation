@@ -1,7 +1,7 @@
 {
   "id": "calendar-plan",
   "name": "Plan a person's time",
-  "description": "Plans one person's tasks again and writes the plan, as a job (forge 46c): gathers their input (Gather a plan's input), places it with Plan schedule, keeping their Planner calendar's blocks where moving gains nothing and pinned blocks until they end, and sends calendar.plan.apply with the blocks and each task's status, granting the person Calendar writer on their Planner calendar (the app makes it, so no trigger does); with auto-plan off it clears their future blocks. Then notifies them once per task that became at risk or late (key planner:\u003ctask\u003e:\u003cstatus\u003e:\u003cdue\u003e), and once per week planned over 110% of their available time, counting the work due that week it could not place, (key planner:\u003cuser\u003e:\u003cweek\u003e:over, forge 47d-1). It also gives calendar.plan.apply their load per week (Capacity), kept as calCapacity records. Enqueued by the app's triggers, keyed by the person (planner_\u003cuser\u003e), so one person's plans run one at a time in every process; it reads everything fresh, so any number of triggers give one correct plan.",
+  "description": "Plans one person's tasks again and writes the plan, as a job: gathers their input (Gather a plan's input), places it with Plan schedule, keeping their Planner calendar's blocks where moving gains nothing and pinned blocks until they end, and sends calendar.plan.apply with the blocks and each task's status, granting the person Calendar writer on their Planner calendar (the app makes it, so no trigger does); with auto-plan off it clears their future blocks. Then notifies them once per task that became at risk or late (key planner:\u003ctask\u003e:\u003cstatus\u003e:\u003cdue\u003e), and once per week planned over 110% of their available time, counting the work due that week it could not place, (key planner:\u003cuser\u003e:\u003cweek\u003e:over). It also gives calendar.plan.apply their load per week (Capacity), kept as calCapacity records. Enqueued by the app's triggers, keyed by the person (planner_\u003cuser\u003e), so one person's plans run one at a time in every process; it reads everything fresh, so any number of triggers give one correct plan.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:calendar",
@@ -267,7 +267,7 @@
     {
       "id": "capacity",
       "type": "planner.capacity",
-      "title": "Their load per week (forge 47d-1)",
+      "title": "Their load per week",
       "position": {
         "x": 1700,
         "y": 0

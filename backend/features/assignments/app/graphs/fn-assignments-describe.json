@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-describe",
   "name": "Describes an assignment",
-  "description": "Describes one assignment the caller may read (forge 49g-2): its goal, status, agent, spending, open question and choices, result or error, its plan's steps, its sub-assignments and its last 20 journal entries, with a workbench link.",
+  "description": "Describes one assignment the caller may read: its goal, status, agent, spending, open question and choices, result or error, its plan's steps, its sub-assignments and its last 20 journal entries, with a workbench link.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-matter-remove",
   "name": "manuscript.matter.remove",
-  "description": "Removes a page somebody added to an edition (forge 81d-2); those every edition has are only left out. Refused unless the sender may change the book.",
+  "description": "Removes a page somebody added to an edition; those every edition has are only left out. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

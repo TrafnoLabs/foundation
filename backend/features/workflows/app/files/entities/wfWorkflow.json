@@ -2,7 +2,7 @@
   "id": "wfWorkflow",
   "name": "Workflow",
   "owner": "app:workflows",
-  "description": "A workflow (forge 50a): a trigger followed by steps, kept as its own wfNode and wfConnection records so two people editing two steps never collide. Publishing snapshots the steps into `published`, which runs use, so a draft being edited never changes a run. Each workflow is an agent: its steps run as it, holding only the app roles its publisher gave it.",
+  "description": "A workflow: a trigger followed by steps, kept as its own wfNode and wfConnection records so two people editing two steps never collide. Publishing snapshots the steps into `published`, which runs use, so a draft being edited never changes a run. Each workflow is an agent: its steps run as it, holding only the app roles its publisher gave it.",
   "titleField": "name",
   "fields": [
     {
@@ -121,20 +121,20 @@
       "id": "maxRunsPerHour",
       "name": "Runs per hour",
       "type": "number",
-      "description": "Runs past this many in an hour are skipped (forge 50a-3)",
+      "description": "Runs past this many in an hour are skipped",
       "default": 500
     },
     {
       "id": "nextRunAt",
       "name": "Next run",
       "type": "dateTime",
-      "description": "When a schedule trigger is next due; the minute tick starts a run then and moves it on (forge 50a-3)"
+      "description": "When a schedule trigger is next due; the minute tick starts a run then and moves it on"
     },
     {
       "id": "hookSecret",
       "name": "Webhook secret",
       "type": "text",
-      "description": "The secret in a webhook trigger's address, /hooks/wf/<tenant>.<workflow>.<secret>, made when it is first published (forge 50a-3)"
+      "description": "The secret in a webhook trigger's address, /hooks/wf/<tenant>.<workflow>.<secret>, made when it is first published"
     },
     {
       "id": "principal",

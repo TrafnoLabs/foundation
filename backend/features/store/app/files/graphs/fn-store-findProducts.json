@@ -1,7 +1,7 @@
 {
   "id": "fn-store-findProducts",
   "name": "Find products",
-  "description": "Finds what the shop sells, by words in the title, status or kind (forge 74a-1).",
+  "description": "Finds what the shop sells, by words in the title, status or kind.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

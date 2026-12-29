@@ -2,7 +2,7 @@
   "id": "gtmSignup",
   "name": "Sign-up",
   "owner": "app:gtm",
-  "description": "Somebody who signed up for one of the business's own subscriptions on its website (forge 88k-7), or a subscription's mark that it is left out of the figures (id sub-<subscription>): who they are, what they chose, where they came from, the steps they passed and the subscription it became. Written only by the app (gtm.signup.record), once per sign-up, and marked by gtm.signup.leaveOut. Read by the Owner and administrators alone: no role of the app reads it.",
+  "description": "Somebody who signed up for one of the business's own subscriptions on its website, or a subscription's mark that it is left out of the figures (id sub-<subscription>): who they are, what they chose, where they came from, the steps they passed and the subscription it became. Written only by the app (gtm.signup.record), once per sign-up, and marked by gtm.signup.leaveOut. Read by the Owner and administrators alone: no role of the app reads it.",
   "titleField": "email",
   "fields": [
     {

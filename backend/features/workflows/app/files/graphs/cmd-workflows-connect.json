@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-connect",
   "name": "workflows.connect",
-  "description": "Makes the target connection from one step's output to another step of the same workflow (forge 50a-1). Refused when either step is missing, they are of different workflows, a step would be joined to itself or to the trigger, or that output already leads to that step.",
+  "description": "Makes the target connection from one step's output to another step of the same workflow. Refused when either step is missing, they are of different workflows, a step would be joined to itself or to the trigger, or that output already leads to that step.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

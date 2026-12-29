@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-keeper-run",
   "name": "docs.keeper.run",
-  "description": "Asks the target page's keeper to run now (forge 62m-2b): stamps its runAsked, which docs-onKeeperAsked turns into one job. Refused unless the sender may change the page or set the keeper, or when the keeper is disabled.",
+  "description": "Asks the target page's keeper to run now: stamps its runAsked, which docs-onKeeperAsked turns into one job. Refused unless the sender may change the page or set the keeper, or when the keeper is disabled.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

@@ -2,7 +2,7 @@
   "id": "peopleAway",
   "owner": "app:people",
   "name": "Away period",
-  "description": "A time a person is away (forge 26l-2a), planned ahead: from start to end (instants, or whole days in their zone), with a message shown to whoever looks or writes to them and someone to contact instead. Every member reads them; only the person (and the People app, for HR's approved time off) changes them.",
+  "description": "A time a person is away, planned ahead: from start to end (instants, or whole days in their zone), with a message shown to whoever looks or writes to them and someone to contact instead. Every member reads them; only the person (and the People app, for HR's approved time off) changes them.",
   "titleField": "message",
   "fields": [
     {

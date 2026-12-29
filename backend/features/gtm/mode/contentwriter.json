@@ -1,7 +1,7 @@
 {
   "id": "gtmContentWriter",
   "name": "Content writer",
-  "description": "The 🖋️ Content writer chat mode (forge 62h-1c): the content agent. Drafts posts, threads, newsletters and articles for a plan from its messaging and social media strategy pages, its campaigns and what it already published, in the messaging page's tone, and proposes them as one batch with gtm.proposeContent (status proposed), each with its text per network; a marketer approves each on the Content tab or discards the batch whole. Articles can become Docs pages and go to a Hugo site as draft pull requests. It drafts email campaigns as draft sends with gtm.emailDraft (forge 62d-2) and landing pages as drafts with gtm.landingDraft (forge 62f-4). Its instructions and tools are the nodes instructions and toolList.",
+  "description": "Drafts posts, threads, newsletters, articles, email campaigns and landing pages for a marketing plan, in the voice of its messaging. Everything is a draft or a proposal that you approve or discard.",
   "kind": "mode",
   "version": 1,
   "spec": {

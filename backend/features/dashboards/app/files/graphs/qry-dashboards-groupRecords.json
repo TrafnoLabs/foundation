@@ -1,7 +1,7 @@
 {
   "id": "qry-dashboards-groupRecords",
   "name": "groupRecords",
-  "description": "The records behind one group of a widget, live (forge 48b-2c), as the viewer reads them: the widget's spec with its dashboard's filters narrowed to the group through Widget records, for the Dashboards app's drill-down. params {id, key, view?}: view {range?, person?} replaces the dashboard's date range or person for this reader alone (forge 099-017); key is the group's key as JSON text (null for the group without a value), empty for none chosen.",
+  "description": "The records behind one group of a widget, live, as the viewer reads them: the widget's spec with its dashboard's filters narrowed to the group through Widget records, for the Dashboards app's drill-down. params {id, key, view?}: view {range?, person?} replaces the dashboard's date range or person for this reader alone; key is the group's key as JSON text (null for the group without a value), empty for none chosen.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:dashboards",

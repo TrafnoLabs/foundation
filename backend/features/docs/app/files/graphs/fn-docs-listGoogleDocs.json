@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-listGoogleDocs",
   "name": "List Google Docs",
-  "description": "Lists the Google Docs a docs.drive@1 connection reaches, the most recently changed first, a page at a time (forge 35d-2), for picking which to import with importGoogleDocs. Gives the documents {id, name, modified} and the next page's cursor, or why the drive could not be read.",
+  "description": "Lists the Google Docs a docs.drive@1 connection reaches, the most recently changed first, a page at a time, for picking which to import with importGoogleDocs. Gives the documents {id, name, modified} and the next page's cursor, or why the drive could not be read.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-askToWrite",
   "name": "nexus.space.askToWrite",
-  "description": "A viewer of the target space asks its moderators to let them write (forge 68f-1, Ask to write under a viewer's read-only composer): marks their membership askedAt, and the app tells the space's owner and moderators (whose role holds space.manageMembers), who answer on the Access tab's Requests (space.setRole writer lets them, viewer declines; either clears the ask). Only a viewer who joined asks, once until answered.",
+  "description": "A viewer of the target space asks its moderators to let them write (Ask to write under a viewer's read-only composer): marks their membership askedAt, and the app tells the space's owner and moderators (whose role holds space.manageMembers), who answer on the Access tab's Requests (space.setRole writer lets them, viewer declines; either clears the ask). Only a viewer who joined asks, once until answered.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.askToWrite",
     "title": "Ask to write in a space",
-    "description": "A viewer of the target space asks its moderators to let them write (forge 68f-1, Ask to write under a viewer's read-only composer): marks their membership askedAt, and the app tells the space's owner and moderators (whose role holds space.manageMembers), who answer on the Access tab's Requests (space.setRole writer lets them, viewer declines; either clears the ask). Only a viewer who joined asks, once until answered.",
+    "description": "A viewer of the target space asks its moderators to let them write (Ask to write under a viewer's read-only composer): marks their membership askedAt, and the app tells the space's owner and moderators (whose role holds space.manageMembers), who answer on the Access tab's Requests (space.setRole writer lets them, viewer declines; either clears the ask). Only a viewer who joined asks, once until answered.",
     "args": {
       "type": "object",
       "properties": {}

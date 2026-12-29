@@ -1,7 +1,7 @@
 {
   "id": "nexus-onPruneIdentities",
   "name": "Links of people who left are removed",
-  "description": "Every hour, as the app, deletes the outside chat accounts (nexusIdentity) linked to a person who is no longer a member or guest of the tenant (forge 26j-4): their user no longer expands, since identity names only the tenant's people. Such a link already counts for nothing (the bot treats the account as an outsider); this removes it, so a person who comes back links again. At most 500 an hour; the next run takes the rest.",
+  "description": "Every hour, as the app, deletes the outside chat accounts (nexusIdentity) linked to a person who is no longer a member or guest of the tenant: their user no longer expands, since identity names only the tenant's people. Such a link already counts for nothing (the bot treats the account as an outsider); this removes it, so a person who comes back links again. At most 500 an hour; the next run takes the rest.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

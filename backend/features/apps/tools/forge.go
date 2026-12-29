@@ -298,7 +298,7 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "forge.history", Source: "apps"}, Title: "Read an app's history", Effect: tools.EffectRead,
-		Description: "Lists an app's branches and commits (forge 19c): each branch with its status, base, head and the parts it changed since its last commit (what a commit now would hold), and the commits newest first with their branch, message, author, parents and the parts each froze (type.id@seq). branch keeps the commits that branch's head reaches. Commit a branch with app.commit; only main's head commit is published (app.publish {commit}).",
+		Description: "Lists an app's branches and commits: each branch with its status, base, head and the parts it changed since its last commit (what a commit now would hold), and the commits newest first with their branch, message, author, parents and the parts each froze (type.id@seq). branch keeps the commits that branch's head reaches. Commit a branch with app.commit; only main's head commit is published (app.publish {commit}).",
 		Input:       json.RawMessage(`{"type":"object","properties":{"appId":{"type":"string","description":"The app's id (app.list)"},"branch":{"type":"string","description":"Only the commits this branch's head reaches"}},"required":["appId"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[struct{ AppID, Branch string }](call)
@@ -330,7 +330,7 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "forge.approvals", Source: "apps"}, Title: "Read an app's approvals", Effect: tools.EffectRead,
-		Description: "Lists an app's commits with what each needs approved (forge 19d), newest first: its id, branch, message, the part kinds it touches (entities, pages, access, graphs), whether it is approved, the kinds still waiting, its approvals (who, kinds, comment), its semantic diff (summary and changes) and how many structured changes it holds; and the kinds the caller approves (mine). branch keeps the commits that branch's head reaches; pending keeps those not yet approved. Approve with app.approve {commit, comment}.",
+		Description: "Lists an app's commits with what each needs approved, newest first: its id, branch, message, the part kinds it touches (entities, pages, access, graphs), whether it is approved, the kinds still waiting, its approvals (who, kinds, comment), its semantic diff (summary and changes) and how many structured changes it holds; and the kinds the caller approves (mine). branch keeps the commits that branch's head reaches; pending keeps those not yet approved. Approve with app.approve {commit, comment}.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"appId":{"type":"string","description":"The app's id (app.list)"},"branch":{"type":"string","description":"Only the commits this branch's head reaches"},"pending":{"type":"boolean","description":"Only commits not yet approved"}},"required":["appId"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[struct {

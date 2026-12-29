@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-invoice-void",
   "name": "billing.invoice.void",
-  "description": "Voids a draft invoice (forge 55c), keeping its number so the count has no gap. An issued invoice is never voided: take its amount off with a credit note (issueCreditNote).",
+  "description": "Voids a draft invoice, keeping its number so the count has no gap. An issued invoice is never voided: take its amount off with a credit note (issueCreditNote).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-refund-failed",
   "name": "store.refund.failed",
-  "description": "Says that Stripe could not give the money back (forge 74b-2), at once or days later: the order has it again as money that can be given back, and says so to the shop.",
+  "description": "Says that Stripe could not give the money back, at once or days later: the order has it again as money that can be given back, and says so to the shop.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

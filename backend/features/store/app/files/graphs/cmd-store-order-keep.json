@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-keep",
   "name": "store.order.keep",
-  "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written (forge 74b-2).",
+  "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

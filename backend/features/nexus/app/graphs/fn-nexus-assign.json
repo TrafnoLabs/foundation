@@ -1,7 +1,7 @@
 {
   "id": "fn-nexus-assign",
   "name": "Ask an agent to take work on",
-  "description": "Asks one of the caller's Nexus agents to take work on as a lasting assignment (forge 49g-2: /assign from the main chat): opens the caller's own conversation with the agent and posts the goal there, so the agent makes it an assignment homed in that thread, where it reports and is steered by replies. The agent is named by its id or its name (any case). Gives the message's id, its channel and a workbench link to the thread, or why it was refused (no such agent of the caller's, turned off).",
+  "description": "Asks one of the caller's Nexus agents to take work on as a lasting assignment (/assign from the main chat): opens the caller's own conversation with the agent and posts the goal there, so the agent makes it an assignment homed in that thread, where it reports and is steered by replies. The agent is named by its id or its name (any case). Gives the message's id, its channel and a workbench link to the thread, or why it was refused (no such agent of the caller's, turned off).",
   "kind": "function",
   "version": 1,
   "owner": "app:nexus",

@@ -2,7 +2,7 @@
   "id": "peopleHoliday",
   "owner": "app:people",
   "name": "Holiday",
-  "description": "A day off everybody in the tenant has (forge 26l-5): a public holiday or a day the business is closed, once or every year. Whatever places work or meetings by people's working hours leaves these days out, each in the person's own zone. Every member reads them; People managers and the tenant's Owner and Administrators keep them.",
+  "description": "A day off everybody in the tenant has: a public holiday or a day the business is closed, once or every year. Whatever places work or meetings by people's working hours leaves these days out, each in the person's own zone. Every member reads them; People managers and the tenant's Owner and Administrators keep them.",
   "titleField": "name",
   "fields": [
     {

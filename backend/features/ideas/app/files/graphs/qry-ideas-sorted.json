@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-sorted",
   "name": "sorted",
-  "description": "What the last sorting of the caller's ideas in one step made (forge 73c-1), while it can be taken back.",
+  "description": "What the last sorting of the caller's ideas in one step made, while it can be taken back.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

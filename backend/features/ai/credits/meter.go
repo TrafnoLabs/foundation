@@ -108,7 +108,7 @@ func (d Deps) bucket(ctx context.Context) (jetstream.KeyValue, error) {
 	if err == nil {
 		return kv, nil
 	}
-	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "What each tenant used of its AI credits, and what its calls under way may use (forge 250b-1)"}))
+	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "What each tenant used of its AI credits, and what its calls under way may use"}))
 	if errors.Is(err, jetstream.ErrBucketExists) {
 		return js.KeyValue(ctx, Bucket)
 	}

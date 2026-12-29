@@ -1,6 +1,6 @@
 {
   "name": "Reactions",
-  "description": "One person's emoji reactions to one message (forge 26d-3), toggled by reaction.toggle. Its id is <message>-<user>",
+  "description": "One person's emoji reactions to one message, toggled by reaction.toggle. Its id is <message>-<user>",
   "owner": "app:nexus",
   "titleField": "message",
   "fields": [
@@ -9,7 +9,7 @@
     {"id": "user", "name": "User", "type": "relation", "relation": {"entity": "user"}, "required": true},
     {"id": "emoji", "name": "Emoji", "type": "tags", "description": "The emoji they reacted with"},
     {"id": "private", "name": "Private", "type": "bool", "default": false},
-    {"id": "part", "name": "Stretch", "type": "text", "description": "In a conversation of several people (forge 26m-3), the stretch it belongs to, <channel>-p<n>: a person added to see only new messages holds the latecomer role on each stretch before theirs, which hides it"}
+    {"id": "part", "name": "Stretch", "type": "text", "description": "In a conversation of several people, the stretch it belongs to, <channel>-p<n>: a person added to see only new messages holds the latecomer role on each stretch before theirs, which hides it"}
   ],
   "indexes": [
     {"id": "by_message", "fields": ["message"]},

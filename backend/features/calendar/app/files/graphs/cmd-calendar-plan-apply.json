@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-plan-apply",
   "name": "calendar.plan.apply",
-  "description": "Writes a person's plan (forge 46c; the target: their user id, whose planner profile it is): makes their Planner calendar (planner_\u003cuser\u003e) when they have none, then makes, changes and deletes its task blocks to match the blocks given, in one batch (a block's event id is pb_\u003cuser\u003e_\u003ctask\u003e_\u003cstart as yyyymmddhhmm\u003e, so a retry or two processes writing the same plan agree), leaving blocks that have ended; and keeps a Task plan (\u003ctask\u003e_u\u003cuser\u003e) per task with its status and reasons, deleting those of tasks no longer planned; and (forge 47d) a Capacity row per week of capacity given (\u003cuser\u003e_\u003cweek start\u003e), deleting their rows for weeks no longer given. Sent by the app's planning job; running it twice changes nothing.",
+  "description": "Writes a person's plan (the target: their user id, whose planner profile it is): makes their Planner calendar (planner_\u003cuser\u003e) when they have none, then makes, changes and deletes its task blocks to match the blocks given, in one batch (a block's event id is pb_\u003cuser\u003e_\u003ctask\u003e_\u003cstart as yyyymmddhhmm\u003e, so a retry or two processes writing the same plan agree), leaving blocks that have ended; and keeps a Task plan (\u003ctask\u003e_u\u003cuser\u003e) per task with its status and reasons, deleting those of tasks no longer planned; and a Capacity row per week of capacity given (\u003cuser\u003e_\u003cweek start\u003e), deleting their rows for weeks no longer given. Sent by the app's planning job; running it twice changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",
@@ -36,7 +36,7 @@
         },
         "capacity": {
           "type": "array",
-          "description": "Their load per week (forge 47d): [{start, workMinutes, busyMinutes, availableMinutes, plannedMinutes, unplacedMinutes, percent}] as Capacity gives it; kept as a Capacity record (\u003cuser\u003e_\u003cweek start\u003e) each",
+          "description": "Their load per week: [{start, workMinutes, busyMinutes, availableMinutes, plannedMinutes, unplacedMinutes, percent}] as Capacity gives it; kept as a Capacity record (\u003cuser\u003e_\u003cweek start\u003e) each",
           "items": {
             "type": "object"
           }

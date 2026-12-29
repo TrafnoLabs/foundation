@@ -107,7 +107,7 @@ func MailSenderCommand(use string) *cobra.Command {
 		Short: "Set and test what the deployment's own mail is sent with",
 		Long: `Sign in to a running serve as --username (the password read from stdin's
 first line, never from the command line) and set the deployment's mail
-sender (the identity.mail setting, forge 23k-1): the root tenant's
+sender (the identity.mail setting): the root tenant's
 mail.transport@1 connection that sign-in codes and invitations go out
 through, as made by infra connect --type mail.smtp. A flag left out leaves
 its field as it is. --test sends one mail with fixed words there and tries

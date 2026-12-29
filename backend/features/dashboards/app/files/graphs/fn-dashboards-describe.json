@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-describe",
   "name": "Describe a dashboard",
-  "description": "One dashboard the caller may read (forge 48a-1) with its widgets in order: each widget's id, title, kind, size, note and query spec.",
+  "description": "One dashboard the caller may read with its widgets in order: each widget's id, title, kind, size, note and query spec.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

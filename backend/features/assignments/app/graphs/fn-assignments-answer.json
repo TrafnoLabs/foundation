@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-answer",
   "name": "Answers an assignment's question",
-  "description": "Answers the question an assignment the caller asked for is waiting on (forge 49g-2: assignments.answer): one of its choices, or text.",
+  "description": "Answers the question an assignment the caller asked for is waiting on (assignments.answer): one of its choices, or text.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

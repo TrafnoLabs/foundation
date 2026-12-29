@@ -2,7 +2,7 @@
   "id": "gtmContentItem",
   "name": "Content item",
   "owner": "app:gtm",
-  "description": "A piece of content on the plan's calendar (forge 62h-1): a post, thread, newsletter, article or video with its date, campaign, channel and status. Its social posts hold the text for each network. The content agent proposes items in batches (status proposed, gtm.content.propose); a marketer approves them (gtm.content.approve) or discards a batch whole (gtm.content.discard).",
+  "description": "A piece of content on the plan's calendar: a post, thread, newsletter, article or video with its date, campaign, channel and status. Its social posts hold the text for each network. The content agent proposes items in batches (status proposed, gtm.content.propose); a marketer approves them (gtm.content.approve) or discards a batch whole (gtm.content.discard).",
   "titleField": "title",
   "fields": [
     {
@@ -125,7 +125,7 @@
       "id": "company",
       "name": "Client",
       "type": "relation",
-      "description": "The client company it is for; empty for the business's own marketing (forge 66)",
+      "description": "The client company it is for; empty for the business's own marketing",
       "relation": {
         "entity": "crmCompany"
       }
@@ -165,7 +165,7 @@
       "id": "color",
       "name": "Colour",
       "type": "formula",
-      "description": "The theme colour the content calendar draws it in, by kind (forge 62h-1b)",
+      "description": "The theme colour the content calendar draws it in, by kind",
       "formula": "kind == \"post\" ? \"primary\" : kind == \"thread\" ? \"info\" : kind == \"newsletter\" ? \"success\" : kind == \"article\" ? \"secondary\" : \"warning\""
     }
   ],

@@ -183,7 +183,7 @@ func open(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, erro
 	kv, err := js.KeyValue(ctx, "mail_moves")
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
 		kv, err = js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: "mail_moves", History: 1,
-			Description: "Mail accounts on their way to another tenant: <user>-<account> (forge 7t)"}))
+			Description: "Mail accounts on their way to another tenant: <user>-<account>"}))
 	}
 	if err != nil {
 		return nil, log.Wrapf(err, "the moves cannot be read")

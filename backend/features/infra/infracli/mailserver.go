@@ -57,7 +57,7 @@ func MailServerCommand(use string) *cobra.Command {
 		Short: "Say where the deployment's own mail server is",
 		Long: `Sign in to a running serve as --username (the password read from stdin's
 first line, never from the command line) and set the mail server's name and
-public address (the mail.service setting, forge 23h-5). From then on a super
+public address (the mail.service setting). From then on a super
 administrator can have a domain's mail arrive there. Run again with the same
 values it changes nothing.`,
 		Args: cobra.NoArgs,

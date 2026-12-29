@@ -1,7 +1,7 @@
 {
   "id": "ideaCompanion",
   "name": "Idea companion",
-  "description": "The 🌱 Idea companion chat mode (forge 73c-1), for the Ideas app: talks an idea through, finds what the person already has on something, compares several without choosing for them, sorts a pile onto shelves in one step they approve once and can take back whole, and offers one small next step. Its instructions and tools are the nodes instructions and toolList; its runs keep no words of the ideas.",
+  "description": "Talks an idea through with you, finds what you already have on something, compares several without choosing for you, sorts a pile onto shelves in one step you approve and can take back, and offers one small next step.",
   "kind": "mode",
   "version": 1,
   "spec": {

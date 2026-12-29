@@ -1,14 +1,14 @@
 {
   "id": "cmd-docs-project-set",
   "name": "docs.project.set",
-  "description": "Makes a page a writing project, or changes its project (forge 35f-1): kind, mode, Draft new text, the style profile and the glossary, the reference subpage. Refused unless the sender may change the page, when the page is in the trash, or when reference is not under the page.",
+  "description": "Makes a page a writing project, or changes its project: kind, mode, Draft new text, the style profile and the glossary, the reference subpage. Refused unless the sender may change the page, when the page is in the trash, or when reference is not under the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "command": "project.set",
     "title": "Set a page's writing project",
-    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Volume's mark, 81c-1), factual? (true for what is true rather than invented, such as a memoir, 77g-8), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style, 35f-2), checks? [continuity check graph ids, 35f-3], hardness? (soft, medium or hard, a sci-fi project's, 35f-4)}",
+    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Volume's mark), factual? (true for what is true rather than invented, such as a memoir), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style), checks? [continuity check graph ids], hardness? (soft, medium or hard, a sci-fi project's)}",
     "args": {
       "type": "object",
       "properties": {
@@ -116,19 +116,19 @@
         },
         "styleGuide": {
           "type": "string",
-          "description": "A page whose text is the house style the technical writer follows (forge 35f-2); the built-in house style when empty"
+          "description": "A page whose text is the house style the technical writer follows; the built-in house style when empty"
         },
         "checks": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The continuity check graphs a fiction project runs on a chapter (forge 35f-3), by id; the built-ins for its kind when empty"
+          "description": "The continuity check graphs a fiction project runs on a chapter, by id; the built-ins for its kind when empty"
         },
         "hardness": {
           "type": "string",
           "enum": ["", "soft", "medium", "hard"],
-          "description": "A sci-fi project's hardness (forge 35f-4): soft checks only the book's own rules, medium also light's speed where the book is silent, hard real physics throughout; soft when empty"
+          "description": "A sci-fi project's hardness: soft checks only the book's own rules, medium also light's speed where the book is silent, hard real physics throughout; soft when empty"
         }
       }
     },

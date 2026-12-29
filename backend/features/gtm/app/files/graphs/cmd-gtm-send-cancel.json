@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-send-cancel",
   "name": "gtm.send.cancel",
-  "description": "Cancels the target email send (forge 62c-1c): one not yet sent becomes cancelled, and nothing more of it is sent.",
+  "description": "Cancels the target email send: one not yet sent becomes cancelled, and nothing more of it is sent.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

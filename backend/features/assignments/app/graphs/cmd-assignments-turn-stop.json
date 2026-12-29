@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-stop",
   "name": "assignments.turn.stop",
-  "description": "Pauses the target assignment before a turn because its budget is spent or its deadline passed (forge 49a-2): why is budget or deadline. Sent by its turn job as its agent; setBudget then resume brings it back.",
+  "description": "Pauses the target assignment before a turn because its budget is spent or its deadline passed: why is budget or deadline. Sent by its turn job as its agent; setBudget then resume brings it back.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.stop",
     "title": "Stop for the budget",
-    "description": "Pauses the target assignment before a turn because its budget is spent or its deadline passed (forge 49a-2): why is budget or deadline. Sent by its turn job as its agent; setBudget then resume brings it back.",
+    "description": "Pauses the target assignment before a turn because its budget is spent or its deadline passed: why is budget or deadline. Sent by its turn job as its agent; setBudget then resume brings it back.",
     "args": {
       "type": "object",
       "properties": {

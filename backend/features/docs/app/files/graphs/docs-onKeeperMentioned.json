@@ -1,7 +1,7 @@
 {
   "id": "docs-onKeeperMentioned",
   "name": "A comment mentioned a page keeper",
-  "description": "When a person's comment on a page mentions its keeper (forge 62m-2b): its id in the comment's mentions (or agent:\u003cid\u003e), or @ and its name in the text, enqueues docs-keeperRun as the app with the comment, job id keeper-comment-\u003ccomment\u003e, so the keeper answers once in the comment's thread. The keeper's own answers (ids keeper-…) wake nothing.",
+  "description": "When a person's comment on a page mentions its keeper: its id in the comment's mentions (or agent:\u003cid\u003e), or @ and its name in the text, enqueues docs-keeperRun as the app with the comment, job id keeper-comment-\u003ccomment\u003e, so the keeper answers once in the comment's thread. The keeper's own answers (ids keeper-…) wake nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:docs",

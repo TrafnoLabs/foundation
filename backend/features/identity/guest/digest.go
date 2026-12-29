@@ -61,7 +61,7 @@ func SendDigests(ctx context.Context, d DigestDeps) (int, error) {
 	if len(users) == 0 {
 		return 0, nil
 	}
-	kv, err := kvOf(ctx, d.JetStream, digestsBucket, "Which guest got which period's mention digest (forge 68d-2)", 9*24*time.Hour)
+	kv, err := kvOf(ctx, d.JetStream, digestsBucket, "Which guest got which period's mention digest", 9*24*time.Hour)
 	if err != nil {
 		return 0, err
 	}

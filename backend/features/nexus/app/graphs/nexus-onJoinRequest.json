@@ -1,7 +1,7 @@
 {
   "id": "nexus-onJoinRequest",
   "name": "Tell the moderators someone asks to join",
-  "description": "Tells a space's owner and moderators, as the app, that someone joined by an invite needing approval and waits as requested (forge 68c-2); key nexus:\u003cspace\u003e:join:\u003cuser\u003e, so a retry tells them once.",
+  "description": "Tells a space's owner and moderators, as the app, that someone joined by an invite needing approval and waits as requested; key nexus:\u003cspace\u003e:join:\u003cuser\u003e, so a retry tells them once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

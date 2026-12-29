@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-read",
   "name": "budget.bank.read",
-  "description": "Reads one of the sender's connected banks now instead of tomorrow (forge 83b-1), in the background.",
+  "description": "Reads one of the sender's connected banks now instead of tomorrow, in the background.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

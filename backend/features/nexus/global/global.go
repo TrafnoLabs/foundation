@@ -54,7 +54,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor:  extensions.Descriptor{ID: JoinCall, Source: "nexus"},
 		Title:       "Join a global space",
-		Description: "Joins the caller, a member of a tenant, to a global space open to every Axiom member (forge 68e-1): {space}. They become a guest of the global tenant, with no email to answer since their session proved it, and join with the role the space's members audience gives (viewer or writer). Ends with one joined event {space, tenant, role}.",
+		Description: "Joins the caller, a member of a tenant, to a global space open to every Axiom member: {space}. They become a guest of the global tenant, with no email to answer since their session proved it, and join with the role the space's members audience gives (viewer or writer). Ends with one joined event {space, tenant, role}.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var req struct {
 				Space string `json:"space"`

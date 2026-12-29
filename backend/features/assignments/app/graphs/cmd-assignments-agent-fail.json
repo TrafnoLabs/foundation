@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-fail",
   "name": "assignments.agent.fail",
-  "description": "Ends the target assignment as failed once the running turn ends (forge 49a-2), from its agent, with why it cannot be done.",
+  "description": "Ends the target assignment as failed once the running turn ends, from its agent, with why it cannot be done.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.fail",
     "title": "Give up",
-    "description": "Ends the target assignment as failed once the running turn ends (forge 49a-2), from its agent, with why it cannot be done.",
+    "description": "Ends the target assignment as failed once the running turn ends, from its agent, with why it cannot be done.",
     "args": {
       "type": "object",
       "properties": {

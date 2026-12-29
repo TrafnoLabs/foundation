@@ -1,7 +1,7 @@
 {
   "id": "docs-addRow",
   "name": "Add a database row",
-  "description": "Adds a row to a database as the caller (forge 35c-3): its row page first (createPage under the database's page, with database set, so it stays out of the tree), then the row, a record of the database's entity type naming the page. Gives the row's and its page's ids.",
+  "description": "Adds a row to a database as the caller: its row page first (createPage under the database's page, with database set, so it stays out of the tree), then the row, a record of the database's entity type naming the page. Gives the row's and its page's ids.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",
@@ -194,7 +194,7 @@
             "name": "database",
             "type": "string",
             "optional": true,
-            "description": "A database's id (35c-3): the page is a row page of that database, under its page (parent)"
+            "description": "A database's id: the page is a row page of that database, under its page (parent)"
           },
           {
             "id": "document",

@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-addWidget",
   "name": "Add a widget",
-  "description": "Adds a widget to a dashboard as the caller (forge 48a-1), after reading its spec once with the dashboard's filters: a spec that does not fit its entity type is not added, and the problem is given so it can be fixed. Gives the widget's id and its first numbers.",
+  "description": "Adds a widget to a dashboard as the caller, after reading its spec once with the dashboard's filters: a spec that does not fit its entity type is not added, and the problem is given so it can be fixed. Gives the widget's id and its first numbers.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

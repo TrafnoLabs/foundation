@@ -2,7 +2,7 @@
   "id": "billingInvoice",
   "name": "Invoice",
   "owner": "app:billing",
-  "description": "An invoice to a customer (forge 55c). A draft is edited by billing.invoice.save; issuing it (the issueInvoice tool) posts Accounts receivable against Sales and Sales tax payable and opens it; each payment and credit note posts against it and lowers its balance until it is paid. Never deleted: a draft is voided, an issued one is credited.",
+  "description": "An invoice to a customer. A draft is edited by billing.invoice.save; issuing it (the issueInvoice tool) posts Accounts receivable against Sales and Sales tax payable and opens it; each payment and credit note posts against it and lowers its balance until it is paid. Never deleted: a draft is voided, an issued one is credited.",
   "titleField": "number",
   "fields": [
     {
@@ -247,7 +247,7 @@
       "id": "subscription",
       "name": "Subscription",
       "type": "text",
-      "description": "The billing subscription whose paid period it is, when Stripe charged one (forge 88k-7)"
+      "description": "The billing subscription whose paid period it is, when Stripe charged one"
     }
   ],
   "indexes": [

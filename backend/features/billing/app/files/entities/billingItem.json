@@ -2,7 +2,7 @@
   "id": "billingItem",
   "name": "Item",
   "owner": "app:billing",
-  "description": "A product or service sold (forge 55c): its name, rate, default tax rate and the income account its lines credit. Quotes and invoices copy what they use, so changing an item later changes no sent document. Subscriptions (forge 55d): an item billed every day, week, month or year gets a Stripe product and a recurring price, made again whenever its rate or period changes.",
+  "description": "A product or service sold: its name, rate, default tax rate and the income account its lines credit. Quotes and invoices copy what they use, so changing an item later changes no sent document. Subscriptions: an item billed every day, week, month or year gets a Stripe product and a recurring price, made again whenever its rate or period changes.",
   "titleField": "name",
   "fields": [
     {

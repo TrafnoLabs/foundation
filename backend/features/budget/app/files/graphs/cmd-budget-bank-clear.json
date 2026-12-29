@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-clear",
   "name": "budget.bank.clear",
-  "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself (forge 83b-1). The app sends it, and then erases what was removed from the history.",
+  "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself. The app sends it, and then erases what was removed from the history.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

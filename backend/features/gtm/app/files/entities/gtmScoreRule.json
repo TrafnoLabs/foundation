@@ -2,7 +2,7 @@
   "id": "gtmScoreRule",
   "name": "Scoring rule",
   "owner": "app:gtm",
-  "description": "A lead scoring rule (forge 62b-4): when something happens to a contact (a form submitted, an activity logged, a lifecycle stage reached, a topic granted), optionally only a given form, activity type, stage or topic, the contact's score gains its points (negative points take some away). A rule counts once per contact and thing that happened; changing a rule does not score past events again.",
+  "description": "A lead scoring rule: when something happens to a contact (a form submitted, an activity logged, a lifecycle stage reached, a topic granted), optionally only a given form, activity type, stage or topic, the contact's score gains its points (negative points take some away). A rule counts once per contact and thing that happened; changing a rule does not score past events again.",
   "titleField": "name",
   "fields": [
     {

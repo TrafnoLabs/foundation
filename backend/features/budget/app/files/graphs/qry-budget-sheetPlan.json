@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-sheetPlan",
   "name": "sheetPlan",
-  "description": "A budget's table Plan for a spreadsheet (forge 83a-1).",
+  "description": "A budget's table Plan for a spreadsheet.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

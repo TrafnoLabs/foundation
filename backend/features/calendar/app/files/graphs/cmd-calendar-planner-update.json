@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-planner-update",
   "name": "calendar.planner.update",
-  "description": "Changes the caller's own planner profile (forge 46a), its target their user id: any of focusWindows ({mon: [{start: \"09:00\", end: \"11:00\"}], …} in their zone), maxMeetingMinutesPerDay, breakMinutes, planDays (1 to 60), freezeMinutes, autoPlan (true or false), briefing (true or false: a morning briefing at 07:00, forge 46e) and windows ({Evenings: {mon: [{start, end}]}, …}) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile; working hours stay in their availability.",
+  "description": "Changes the caller's own planner profile, its target their user id: any of focusWindows ({mon: [{start: \"09:00\", end: \"11:00\"}], …} in their zone), maxMeetingMinutesPerDay, breakMinutes, planDays (1 to 60), freezeMinutes, autoPlan (true or false), briefing (true or false: a morning briefing at 07:00) and windows ({Evenings: {mon: [{start, end}]}, …}) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile; working hours stay in their availability.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",

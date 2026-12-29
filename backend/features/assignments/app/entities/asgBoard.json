@@ -2,7 +2,7 @@
   "id": "asgBoard",
   "name": "Board",
   "owner": "app:assignments",
-  "description": "A blackboard of an assignment tree (forge 49e-1): a Markdown draft its agents and people edit together (in its room, or with the boardEdit tool), committed as versions (asgBoardVersion) with a semantic diff. Every tree has one, <root>-board, made with its root; an agent opens more with board.open (one per role or sub-team, <root>-board-<slug>), and a sub-assignment spawned onto one joins it. Every turn of an assignment on a board reads it.",
+  "description": "A blackboard of an assignment tree: a Markdown draft its agents and people edit together (in its room, or with the boardEdit tool), committed as versions (asgBoardVersion) with a semantic diff. Every tree has one, <root>-board, made with its root; an agent opens more with board.open (one per role or sub-team, <root>-board-<slug>), and a sub-assignment spawned onto one joins it. Every turn of an assignment on a board reads it.",
   "titleField": "title",
   "fields": [
     {

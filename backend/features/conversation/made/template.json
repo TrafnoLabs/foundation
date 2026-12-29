@@ -1,7 +1,7 @@
 {
   "id": "chatModeTemplate",
   "name": "Made mode template",
-  "description": "The graph a mode made in the Mode Builder starts from (forge 15h): Gather context with the context it may look at, its instructions as a template after the chat's system prompt, the tools it may use (Tools to offer, a list; empty offers none), then the reply and the conversation's title. chat.mode.create sets the nodes gather, instructions and toolList of a copy; change this template here to change what new modes start from.",
+  "description": "The graph a mode made in the Mode Builder starts from: Gather context with the context it may look at, its instructions as a template after the chat's system prompt, the tools it may use (Tools to offer, a list; empty offers none), then the reply and the conversation's title. chat.mode.create sets the nodes gather, instructions and toolList of a copy; change this template here to change what new modes start from.",
   "kind": "mode",
   "version": 1,
   "spec": {

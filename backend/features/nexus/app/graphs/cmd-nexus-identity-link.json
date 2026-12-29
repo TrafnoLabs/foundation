@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-identity-link",
   "name": "nexus.identity.link",
-  "description": "Claims the one-time link whose token is the target (forge 26j-3a): the person who opened the link the bot sent them, signed in, links that outside chat account to themselves. It records their claim; the app then checks the link (unused, not expired) and links the account, or says why not on the claim. A link is claimed once.",
+  "description": "Claims the one-time link whose token is the target: the person who opened the link the bot sent them, signed in, links that outside chat account to themselves. It records their claim; the app then checks the link (unused, not expired) and links the account, or says why not on the claim. A link is claimed once.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "identity.link",
     "title": "Link my chat account",
-    "description": "Claims the one-time link whose token is the target (forge 26j-3a): the person who opened the link the bot sent them, signed in, links that outside chat account to themselves. It records their claim; the app then checks the link and links the account, or says why not on the claim. A link is claimed once.",
+    "description": "Claims the one-time link whose token is the target: the person who opened the link the bot sent them, signed in, links that outside chat account to themselves. It records their claim; the app then checks the link and links the account, or says why not on the claim. A link is claimed once.",
     "args": {
       "type": "object",
       "properties": {}

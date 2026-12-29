@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-income-remove",
   "name": "budget.income.remove",
-  "description": "Removes an income from its budget (forge 83a-1), with the paychecks of it that were typed over.",
+  "description": "Removes an income from its budget, with the paychecks of it that were typed over.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

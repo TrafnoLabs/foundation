@@ -2,7 +2,7 @@
   "id": "billingSubscription",
   "name": "Subscription",
   "owner": "app:billing",
-  "description": "A customer's Stripe subscription to an item (forge 55d), its id Stripe's (sub_...). Kept only by billing.subscription.apply from Stripe's subscription events, in the order they happened: an older event never undoes a newer one, and a canceled subscription stays canceled. Each paid period becomes an issued, paid invoice.",
+  "description": "A customer's Stripe subscription to an item, its id Stripe's (sub_...). Kept only by billing.subscription.apply from Stripe's subscription events, in the order they happened: an older event never undoes a newer one, and a canceled subscription stays canceled. Each paid period becomes an issued, paid invoice.",
   "titleField": "name",
   "fields": [
     {
@@ -126,13 +126,13 @@
       "name": "Rate",
       "type": "decimal",
       "scale": 2,
-      "description": "The price's amount per unit and period (62i), from the item when the price billed is its current one"
+      "description": "The price's amount per unit and period, from the item when the price billed is its current one"
     },
     {
       "id": "interval",
       "name": "Billed every",
       "type": "text",
-      "description": "The price's period: day, week, month or year (62i)"
+      "description": "The price's period: day, week, month or year"
     },
     {
       "id": "discount",
@@ -162,7 +162,7 @@
       "id": "nextDiscount",
       "name": "Discount planned",
       "type": "text",
-      "description": "The id of a discount that has not begun, given to it when it does (forge 88m-3)"
+      "description": "The id of a discount that has not begun, given to it when it does"
     }
   ],
   "access": {

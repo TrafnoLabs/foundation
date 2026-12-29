@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-threads-look",
   "name": "ideas.threads.look",
-  "description": "Looks for what recurs across the sender's ideas (forge 73b-2), when they ask: an AI reads the titles and first words of the 200 last alive, and names a few threads, each with the ideas it rests on. It judges none of them.",
+  "description": "Looks for what recurs across the sender's ideas, when they ask: an AI reads the titles and first words of the 200 last alive, and names a few threads, each with the ideas it rests on. It judges none of them.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

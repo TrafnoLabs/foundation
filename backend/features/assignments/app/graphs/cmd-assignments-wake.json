@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-wake",
   "name": "assignments.wake",
-  "description": "Wakes the target standing assignment on something it watches (forge 49f-1), from the app alone (its follower of record changes and connector events): source record or connector, what (what happened, ids and a short payload, never a record's values it may not read), ref. It is a wake entry its next turn reads under What woke you; a waiting one takes that turn after the app's wakeSeconds, once per turn, so a burst of wakes is one turn.",
+  "description": "Wakes the target standing assignment on something it watches, from the app alone (its follower of record changes and connector events): source record or connector, what (what happened, ids and a short payload, never a record's values it may not read), ref. It is a wake entry its next turn reads under What woke you; a waiting one takes that turn after the app's wakeSeconds, once per turn, so a burst of wakes is one turn.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "wake",
     "title": "Wake a standing assignment",
-    "description": "Wakes the target standing assignment on something it watches (forge 49f-1), from the app alone (its follower of record changes and connector events): source record or connector, what (what happened, ids and a short payload, never a record's values it may not read), ref. It is a wake entry its next turn reads under What woke you; a waiting one takes that turn after the app's wakeSeconds, once per turn, so a burst of wakes is one turn.",
+    "description": "Wakes the target standing assignment on something it watches, from the app alone (its follower of record changes and connector events): source record or connector, what (what happened, ids and a short payload, never a record's values it may not read), ref. It is a wake entry its next turn reads under What woke you; a waiting one takes that turn after the app's wakeSeconds, once per turn, so a burst of wakes is one turn.",
     "args": {
       "type": "object",
       "properties": {

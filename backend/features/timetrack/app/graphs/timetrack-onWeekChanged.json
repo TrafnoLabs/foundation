@@ -1,7 +1,7 @@
 {
   "id": "timetrack-onWeekChanged",
   "name": "A timesheet changed",
-  "description": "Keeps a week's entries in its state (forge 47c-2) when a timesheet is submitted, approved or sent back: each entry of that person's week gets the week's state, so a submitted or approved week's entries are read-only to their person. A week submitted while the app's approval setting is off is approved at once.",
+  "description": "Keeps a week's entries in its state when a timesheet is submitted, approved or sent back: each entry of that person's week gets the week's state, so a submitted or approved week's entries are read-only to their person. A week submitted while the app's approval setting is off is approved at once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:timetrack",

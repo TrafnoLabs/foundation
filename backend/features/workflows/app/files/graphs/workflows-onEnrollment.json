@@ -1,7 +1,7 @@
 {
   "id": "workflows-onEnrollment",
   "name": "A contact was enrolled in or left a sequence (workflows)",
-  "description": "When a contact is enrolled in a sales sequence (a gtmEnrollment made active, or made active again with a new round), starts the sequence's workflow for it, as the app (forge 62e-1), with {enrollment, sequence, round, owner, email, contact} as its trigger data and the run id the enrollment names (\u003csequence\u003e-\u003cenrollment\u003e-\u003cround\u003e); when the enrollment leaves active or paused (exited), cancels that run, so no later step sends.",
+  "description": "When a contact is enrolled in a sales sequence (a gtmEnrollment made active, or made active again with a new round), starts the sequence's workflow for it, as the app, with {enrollment, sequence, round, owner, email, contact} as its trigger data and the run id the enrollment names (\u003csequence\u003e-\u003cenrollment\u003e-\u003cround\u003e); when the enrollment leaves active or paused (exited), cancels that run, so no later step sends.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

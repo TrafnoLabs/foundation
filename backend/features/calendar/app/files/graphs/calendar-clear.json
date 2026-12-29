@@ -1,7 +1,7 @@
 {
   "id": "calendar-clear",
   "name": "Clear a deleted calendar",
-  "description": "Deletes what was on a calendar that is gone (forge 099-089), as a job: first takes back every role held on it, so nobody sees what is left, then deletes its occurrences, its holds and its events, at most 250 in one commit, and enqueues itself for the rest. When nothing is left it plans its owner's time again if they auto-plan. Nothing is sent to an outside calendar: the app's own deletions are never pushed. Does nothing while the calendar is there.",
+  "description": "Deletes what was on a calendar that is gone, as a job: first takes back every role held on it, so nobody sees what is left, then deletes its occurrences, its holds and its events, at most 250 in one commit, and enqueues itself for the rest. When nothing is left it plans its owner's time again if they auto-plan. Nothing is sent to an outside calendar: the app's own deletions are never pushed. Does nothing while the calendar is there.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:calendar",

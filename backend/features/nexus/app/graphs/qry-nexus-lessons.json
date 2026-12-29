@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-lessons",
   "name": "lessons",
-  "description": "A lessons channel's sections and lessons (forge 170j-2), params {channel}: {found, lead, sections: [{id, title, lessons: [{id, title, kind, guide (a guided lesson's guide), minutes, draft, done, replies, author, doneCount (leads only), changes (whether its working copy has unpublished changes; leads only)}], done, total}], done, total, next (the first published lesson the caller has not marked done)}, kept current; drafts only for the channel's owner, its space's moderators and tenant administrators.",
+  "description": "A lessons channel's sections and lessons, params {channel}: {found, lead, sections: [{id, title, lessons: [{id, title, kind, guide (a guided lesson's guide), minutes, draft, done, replies, author, doneCount (leads only), changes (whether its working copy has unpublished changes; leads only)}], done, total}], done, total, next (the first published lesson the caller has not marked done)}, kept current; drafts only for the channel's owner, its space's moderators and tenant administrators.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "lessons",
     "title": "A lessons channel",
-    "description": "A lessons channel's sections and lessons (forge 170j-2), params {channel}: {found, lead, sections: [{id, title, lessons: [{id, title, kind, guide (a guided lesson's guide), minutes, draft, done, replies, author, doneCount (leads only), changes (whether its working copy has unpublished changes; leads only)}], done, total}], done, total, next (the first published lesson the caller has not marked done)}, kept current; drafts only for the channel's owner, its space's moderators and tenant administrators.",
+    "description": "A lessons channel's sections and lessons, params {channel}: {found, lead, sections: [{id, title, lessons: [{id, title, kind, guide (a guided lesson's guide), minutes, draft, done, replies, author, doneCount (leads only), changes (whether its working copy has unpublished changes; leads only)}], done, total}], done, total, next (the first published lesson the caller has not marked done)}, kept current; drafts only for the channel's owner, its space's moderators and tenant administrators.",
     "params": {
       "type": "object",
       "properties": {

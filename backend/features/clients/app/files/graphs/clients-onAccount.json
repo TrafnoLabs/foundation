@@ -1,7 +1,7 @@
 {
   "id": "clients-onAccount",
   "name": "A client account was added",
-  "description": "When a client account (cwAccount) is made, or moves to another connection (forge 66d-3), or stops waiting for the client to sign in (forge 66d-4b; the app's own changes too, since onConnected makes it active as the app), reads its last 30 days of counts at once, as the app: enqueues the insights job (clients-accountInsights) with an id naming the account and its connection, so it is read once however often the trigger runs.",
+  "description": "When a client account (cwAccount) is made, or moves to another connection, or stops waiting for the client to sign in (the app's own changes too, since onConnected makes it active as the app), reads its last 30 days of counts at once, as the app: enqueues the insights job (clients-accountInsights) with an id naming the account and its connection, so it is read once however often the trigger runs.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:clients",

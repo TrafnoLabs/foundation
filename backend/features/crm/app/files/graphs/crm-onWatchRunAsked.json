@@ -1,7 +1,7 @@
 {
   "id": "crm-onWatchRunAsked",
   "name": "A watch run was asked for",
-  "description": "When a prospect watch's runState becomes running (crm.prospect.watch.run, forge 63m-2), enqueues the watch job (crm-prospectWatch) as the app, keyed by the watch, the day and its run count, so it runs once per request; jobs of one watch run one at a time (key crm-watch-\u003cwatch\u003e).",
+  "description": "When a prospect watch's runState becomes running (crm.prospect.watch.run), enqueues the watch job (crm-prospectWatch) as the app, keyed by the watch, the day and its run count, so it runs once per request; jobs of one watch run one at a time (key crm-watch-\u003cwatch\u003e).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

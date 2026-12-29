@@ -1,7 +1,7 @@
 {
   "id": "docsCheckPhysics",
   "name": "Physics and distances",
-  "description": "A sci-fi continuity check (forge 35f-4), Physics and distances: the model only extracts the chapter's journeys and messages across distances, with what the story bible says of its drives, and Plausibility (text.plausibility) works out the times against light's speed at the project's hardness, so no arithmetic is the model's. Copy it to make a check of your own.",
+  "description": "A sci-fi continuity check, Physics and distances: the model only extracts the chapter's journeys and messages across distances, with what the story bible says of its drives, and Plausibility (text.plausibility) works out the times against light's speed at the project's hardness, so no arithmetic is the model's. Copy it to make a check of your own.",
   "kind": "docs.check",
   "version": 1,
   "nodes": [

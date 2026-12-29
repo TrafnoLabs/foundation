@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-bank",
   "name": "bank",
-  "description": "The banks connected to a budget (forge 83a-1).",
+  "description": "The banks connected to a budget.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

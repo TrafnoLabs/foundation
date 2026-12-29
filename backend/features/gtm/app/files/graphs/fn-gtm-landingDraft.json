@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-landingDraft",
   "name": "Draft a landing page",
-  "description": "Makes a draft landing page from sections, or changes a landing page's draft (forge 62f-4), as the caller: name, address (slug), title and description for search results, the sections and theme Render landing page draws, campaign when given. Visitors see nothing of it until a marketer publishes it. Gives the page's id, whether it was made, its address once published, and what Render landing page left out of the design (path and message), to fix before it can be published.",
+  "description": "Makes a draft landing page from sections, or changes a landing page's draft, as the caller: name, address (slug), title and description for search results, the sections and theme Render landing page draws, campaign when given. Visitors see nothing of it until a marketer publishes it. Gives the page's id, whether it was made, its address once published, and what Render landing page left out of the design (path and message), to fix before it can be published.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

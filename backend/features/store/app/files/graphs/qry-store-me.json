@@ -1,7 +1,7 @@
 {
   "id": "qry-store-me",
   "name": "me",
-  "description": "What whoever asks may do in the shop, for its pages (forge 74d-1).",
+  "description": "What whoever asks may do in the shop, for its pages.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-list",
   "name": "List workflows",
-  "description": "The workflows the caller may read (forge 50a-1), by name: each with its status, whether active, its published version, its trigger kind and its number of steps.",
+  "description": "The workflows the caller may read, by name: each with its status, whether active, its published version, its trigger kind and its number of steps.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

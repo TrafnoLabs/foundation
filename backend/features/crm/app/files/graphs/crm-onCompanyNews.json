@@ -1,7 +1,7 @@
 {
   "id": "crm-onCompanyNews",
   "name": "A new press release on a company",
-  "description": "When research again finds a new press release on a company it had researched before (a crmCompanyNews marked announce, forge 63l-2), notifies the company's owner once (key crm:\u003ccompany\u003e:news:\u003citem\u003e), the link opening the company.",
+  "description": "When research again finds a new press release on a company it had researched before (a crmCompanyNews marked announce), notifies the company's owner once (key crm:\u003ccompany\u003e:news:\u003citem\u003e), the link opening the company.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

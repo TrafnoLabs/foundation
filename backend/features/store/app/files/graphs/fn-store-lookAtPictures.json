@@ -1,7 +1,7 @@
 {
   "id": "fn-store-lookAtPictures",
   "name": "Look at a product's pictures",
-  "description": "Says what a product's pictures plainly show (forge 74e-2), with words for each for those who cannot see it.",
+  "description": "Says what a product's pictures plainly show, with words for each for those who cannot see it.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

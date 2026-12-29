@@ -1,7 +1,7 @@
 {
   "id": "ideas-findThreads",
   "name": "Look through the ideas",
-  "description": "Looks for the threads through someone's ideas, as them (forge 73b-2): the titles and first words of the 200 last alive. Private: no trace holds a word of them.",
+  "description": "Looks for the threads through someone's ideas, as them: the titles and first words of the 200 last alive. Private: no trace holds a word of them.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

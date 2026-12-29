@@ -2,7 +2,7 @@
   "id": "gtmBookingSlot",
   "name": "Booked slot",
   "owner": "app:gtm",
-  "description": "A claimed half hour of a rep (forge 62g-1), id <rep>-<its start as YYYYMMDDHHMM UTC>: made in the same commit as the booking, so two visitors claiming one time cannot both win; removed when the booking is cancelled. A booking claims every half hour it lasts (forge 74c-3), and a claim without a booking is a hold: a time kept for a buyer of the shop while they pay, until the time it names.",
+  "description": "A claimed half hour of a rep, id <rep>-<its start as YYYYMMDDHHMM UTC>: made in the same commit as the booking, so two visitors claiming one time cannot both win; removed when the booking is cancelled. A booking claims every half hour it lasts, and a claim without a booking is a hold: a time kept for a buyer of the shop while they pay, until the time it names.",
   "titleField": "start",
   "fields": [
     {

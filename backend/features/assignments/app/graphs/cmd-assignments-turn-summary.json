@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-summary",
   "name": "assignments.turn.summary",
-  "description": "Sets the target assignment's summary, compacted from its journal up to a turn (forge 49f-1), from its agent (fn-assignments-compact sends it after a turn): summary, upTo (the last turn it covers). Its later turns read the summary in place of the journal it covers.",
+  "description": "Sets the target assignment's summary, compacted from its journal up to a turn, from its agent (fn-assignments-compact sends it after a turn): summary, upTo (the last turn it covers). Its later turns read the summary in place of the journal it covers.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.summary",
     "title": "Compact the journal",
-    "description": "Sets the target assignment's summary, compacted from its journal up to a turn (forge 49f-1), from its agent (fn-assignments-compact sends it after a turn): summary, upTo (the last turn it covers). Its later turns read the summary in place of the journal it covers.",
+    "description": "Sets the target assignment's summary, compacted from its journal up to a turn, from its agent (fn-assignments-compact sends it after a turn): summary, upTo (the last turn it covers). Its later turns read the summary in place of the journal it covers.",
     "args": {
       "type": "object",
       "properties": {

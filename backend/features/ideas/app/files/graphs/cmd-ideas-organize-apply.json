@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-organize-apply",
   "name": "ideas.organize.apply",
-  "description": "Puts many of the sender's ideas on shelves of theirs in one step (forge 73c-1), making the shelves that are not there. Ideas stay on the shelves they were on, and nothing is shared by it: a shelf somebody else reads is refused. The whole can be taken back with ideas.organize.undo until the next time.",
+  "description": "Puts many of the sender's ideas on shelves of theirs in one step, making the shelves that are not there. Ideas stay on the shelves they were on, and nothing is shared by it: a shelf somebody else reads is refused. The whole can be taken back with ideas.organize.undo until the next time.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

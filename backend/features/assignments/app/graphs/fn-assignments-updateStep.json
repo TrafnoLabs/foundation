@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-updateStep",
   "name": "Change a step of the plan",
-  "description": "Changes a step of the plan of the assignment the agent's run is confined to (forge 49a-2): id, and text, status (todo, doing, done, skipped) or note.",
+  "description": "Changes a step of the plan of the assignment the agent's run is confined to: id, and text, status (todo, doing, done, skipped) or note.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

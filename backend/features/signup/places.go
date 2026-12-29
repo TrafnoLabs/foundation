@@ -95,7 +95,7 @@ func (p Places) now() time.Time {
 }
 
 func (p Places) bucket(ctx context.Context) (jetstream.KeyValue, error) {
-	return guest.KV(ctx, p.JetStream, placesBucket, "Places in Axiom's free trial: who was offered one, who is giving a card, whose trial runs (forge 88k-2)", 0)
+	return guest.KV(ctx, p.JetStream, placesBucket, "Places in Axiom's free trial: who was offered one, who is giving a card, whose trial runs", 0)
 }
 
 func (p Places) read(ctx context.Context) (jetstream.KeyValue, book, uint64, error) {

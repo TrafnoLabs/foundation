@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-changeSubscription",
   "name": "Change a subscription",
-  "description": "Changes a customer's subscription in Stripe (forge 88m-1, 88m-2), as the caller: how many it is for (the difference for the rest of the period goes on the next bill), whether it ends when its period does, whether its free trial ends now and is paid (forge 88k-5b), or its discount (one replaces the one it has; only on monthly bills; one that has not begun is planned with billing.subscription.plan and given when it does, forge 88m-3). Billing's record follows from Stripe's event, never from here. Keyed by the change and the last event the subscription had, so asking again before Stripe answered changes it once. Answers {changed, error}: changed is false when it was so already.",
+  "description": "Changes a customer's subscription in Stripe, as the caller: how many it is for (the difference for the rest of the period goes on the next bill), whether it ends when its period does, whether its free trial ends now and is paid, or its discount (one replaces the one it has; only on monthly bills; one that has not begun is planned with billing.subscription.plan and given when it does). Billing's record follows from Stripe's event, never from here. Keyed by the change and the last event the subscription had, so asking again before Stripe answered changes it once. Answers {changed, error}: changed is false when it was so already.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -42,13 +42,13 @@
             "id": "start",
             "type": "bool",
             "optional": true,
-            "description": "true ends its free trial now: the card is charged and the first period begins (forge 88k-5b)"
+            "description": "true ends its free trial now: the card is charged and the first period begins"
           },
           {
             "id": "once",
             "type": "string",
             "optional": true,
-            "description": "An id of the caller's for this change alone: the quantity and ends it gives then go to Stripe even when the record here says the same, since the record hears of an earlier change only from Stripe (forge 79b-3)"
+            "description": "An id of the caller's for this change alone: the quantity and ends it gives then go to Stripe even when the record here says the same, since the record hears of an earlier change only from Stripe"
           }
         ]
       }

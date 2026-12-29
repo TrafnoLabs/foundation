@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-changeImport",
   "name": "Change an import",
-  "description": "Changes the books an import will make before they are made (forge 81a-3), as the caller: titles, kinds, where chapters and scenes begin, which file is which, what is left out, and where they go. A layout that would lose or repeat a paragraph is refused, with every problem named.",
+  "description": "Changes the books an import will make before they are made, as the caller: titles, kinds, where chapters and scenes begin, which file is which, what is left out, and where they go. A layout that would lose or repeat a paragraph is refused, with every problem named.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

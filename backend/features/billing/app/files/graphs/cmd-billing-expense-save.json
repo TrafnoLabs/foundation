@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-expense-save",
   "name": "billing.expense.save",
-  "description": "Makes or changes a draft expense (forge 55f-1): money the business paid. A vendor typed by name is found among the vendors, whatever its capitals, or made in the same commit, and its usual category is taken when none is given. What is left out keeps its value. A draft counts nowhere until it is posted (billing.postDocument). Refused when it is no longer a draft, a date or an amount cannot be read, the tax is not below the amount, or an account is missing, inactive or of the wrong kind.",
+  "description": "Makes or changes a draft expense: money the business paid. A vendor typed by name is found among the vendors, whatever its capitals, or made in the same commit, and its usual category is taken when none is given. What is left out keeps its value. A draft counts nowhere until it is posted (billing.postDocument). Refused when it is no longer a draft, a date or an amount cannot be read, the tax is not below the amount, or an account is missing, inactive or of the wrong kind.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

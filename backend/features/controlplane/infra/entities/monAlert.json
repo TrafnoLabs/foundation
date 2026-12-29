@@ -2,7 +2,7 @@
   "id": "monAlert",
   "owner": "app:infrastructure",
   "name": "Alert",
-  "description": "A rule that was broken by one thing, such as a machine or a tenant, from when it began to when all was well again (forge 72d-1). Opened, closed and told of by the server; a person marks it seen and writes a note.",
+  "description": "A rule that was broken by one thing, such as a machine or a tenant, from when it began to when all was well again. Opened, closed and told of by the server; a person marks it seen and writes a note.",
   "titleField": "title",
   "fields": [
     {"id": "title", "name": "Title", "type": "text", "description": "The rule's title when it opened", "required": true},
@@ -33,7 +33,7 @@
     {"id": "remindedAt", "name": "Told again", "type": "dateTime", "description": "Reported: when they last were"},
     {"id": "endToldAt", "name": "End told", "type": "dateTime", "description": "Reported: when people were told it is over"},
     {"id": "mailProblem", "name": "Mail problem", "type": "text", "description": "Reported: why a mail about it could not be sent"},
-    {"id": "explained", "name": "Explanation", "type": "longText", "description": "Reported: what the assistant found when it was asked to explain the alert (forge 72f-1); a person's own words are in the note"},
+    {"id": "explained", "name": "Explanation", "type": "longText", "description": "Reported: what the assistant found when it was asked to explain the alert; a person's own words are in the note"},
     {"id": "explainSources", "name": "Explanation's sources", "type": "json", "description": "Reported: what the explanation cites as [n], a list of {number, title, snippet, location: {link}}"},
     {"id": "explainedAt", "name": "Explained", "type": "dateTime", "description": "Reported: when the explanation, or why there is none, was written"},
     {"id": "explainAskedAt", "name": "Explanation asked", "type": "dateTime", "description": "When an explanation was last asked for, by a person or by itself"},

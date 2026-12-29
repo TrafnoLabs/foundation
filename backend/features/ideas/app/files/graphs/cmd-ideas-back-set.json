@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-back-set",
   "name": "ideas.back.set",
-  "description": "Turns on or off that a few ideas the sender left come back to them once a week (forge 73b-2). Off until they say so. Turned on, the first ones come at once.",
+  "description": "Turns on or off that a few ideas the sender left come back to them once a week. Off until they say so. Turned on, the first ones come at once.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

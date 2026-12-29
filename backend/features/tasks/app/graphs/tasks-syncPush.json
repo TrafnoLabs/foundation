@@ -1,7 +1,7 @@
 {
   "id": "tasks-syncPush",
   "name": "Push a task to its tracker",
-  "description": "The job sending a task's change to its project's tracker board (part 30h), as the app, one at a time per task. Skipped when the project has no board, or when the task holds what the sync last wrote (outside.synced) (unless force, from a pull that kept our change). A task with no card yet gets one (card.create keyed by the task's id, so a retry makes one) in its status's list; else its title, description and due date go to its card with the version last seen (card.update) and, when its status's list differs, the card moves (card.move). The card's new version is kept on the task, so the tracker's echo of the change is dropped. A conflict (the card changed since) enqueues the card's pull, which keeps the later change; any other refusal is logged.",
+  "description": "The job sending a task's change to its project's tracker board, as the app, one at a time per task. Skipped when the project has no board, or when the task holds what the sync last wrote (outside.synced) (unless force, from a pull that kept our change). A task with no card yet gets one (card.create keyed by the task's id, so a retry makes one) in its status's list; else its title, description and due date go to its card with the version last seen (card.update) and, when its status's list differs, the card moves (card.move). The card's new version is kept on the task, so the tracker's echo of the change is dropped. A conflict (the card changed since) enqueues the card's pull, which keeps the later change; any other refusal is logged.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:tasks",

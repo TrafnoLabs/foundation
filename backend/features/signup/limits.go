@@ -93,7 +93,7 @@ func Invite(ctx context.Context, js jetstream.JetStream, tenant uint64, now time
 	if !ok || l.Invites <= 0 {
 		return nil
 	}
-	kv, err := guest.KV(ctx, js, invitesBucket, "How many invitations each tenant in its free trial had mailed, by day (forge 88k-5)", invitesKept)
+	kv, err := guest.KV(ctx, js, invitesBucket, "How many invitations each tenant in its free trial had mailed, by day", invitesKept)
 	if err != nil {
 		return err
 	}

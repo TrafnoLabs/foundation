@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-savePeople",
   "name": "crm.prospect.savePeople",
-  "description": "Writes the decision makers found for the target company prospect in one commit (forge 63m-3), sent by the decision-maker job as the app: a person prospect for each (id from the company prospect and the name, so a person is found once), with their role, the company prospect, the page or post that names them and the sentence that does, the company's fit, watch and owner; a person found before gets the new source and role. Never an email, phone or profile. Marks the company prospect's look done (or failed with the note).",
+  "description": "Writes the decision makers found for the target company prospect in one commit, sent by the decision-maker job as the app: a person prospect for each (id from the company prospect and the name, so a person is found once), with their role, the company prospect, the page or post that names them and the sentence that does, the company's fit, watch and owner; a person found before gets the new source and role. Never an email, phone or profile. Marks the company prospect's look done (or failed with the note).",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

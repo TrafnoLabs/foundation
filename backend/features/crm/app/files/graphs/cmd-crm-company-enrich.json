@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-company-enrich",
   "name": "crm.company.enrich",
-  "description": "Asks to enrich the target company (forge 62k-3): sets its domain from its website when empty and marks it running; the crm-onCompanyEnrichAsked trigger then enqueues the enrichment job as the app (so it may save with crm.company.saveEnrichment), keyed by the company and this change. Refused when the company has no domain or website.",
+  "description": "Asks to enrich the target company: sets its domain from its website when empty and marks it running; the crm-onCompanyEnrichAsked trigger then enqueues the enrichment job as the app (so it may save with crm.company.saveEnrichment), keyed by the company and this change. Refused when the company has no domain or website.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

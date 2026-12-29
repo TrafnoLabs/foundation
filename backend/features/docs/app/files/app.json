@@ -2,7 +2,7 @@
   "id": "docs",
   "name": "Docs",
   "icon": "description",
-  "description": "The docs library app (forge 35a-2): pages, each a document file in a Volume, in a tree per Volume held in the page records, with icons, covers, templates, favourites and a trash purged after trashDays. A Volume's grants are the floor of who may read and change its pages. A page may also be shared with someone by a page role (Member, Commenter, Guest) that reaches its subpages (forge 35a-3), links between pages are kept as backlinks, and pages take comments with threads, mentions and assignment (forge 35b-3), and a page's versions are kept as it is saved, named and restored (forge 35b-4). A page may hold databases whose rows are pages, with their views (forge 35c-3). Forge's Docs app requires it for its pages; writing projects (forge 35f-1): a page subtree with its kind, style profile, glossary and reference pages, which the writer modes read.",
+  "description": "The docs library app: pages, each a document file in a Volume, in a tree per Volume held in the page records, with icons, covers, templates, favourites and a trash purged after trashDays. A Volume's grants are the floor of who may read and change its pages. A page may also be shared with someone by a page role (Member, Commenter, Guest) that reaches its subpages, links between pages are kept as backlinks, and pages take comments with threads, mentions and assignment, and a page's versions are kept as it is saved, named and restored. A page may hold databases whose rows are pages, with their views. Forge's Docs app requires it for its pages; writing projects: a page subtree with its kind, style profile, glossary and reference pages, which the writer modes read.",
   "entities": [
     "docsPage",
     "docsFavourite",
@@ -54,7 +54,7 @@
       "graph": "cmd-docs-comment-add",
       "action": "entity:docsComment.create",
       "title": "Comment on a page",
-      "description": "Adds a comment on a page (forge 35b-3): a thread's first comment, anchored to a range or on the whole page, or a reply; args {page, body, thread?, anchor?, quote?, mentions?, assignee?}"
+      "description": "Adds a comment on a page: a thread's first comment, anchored to a range or on the whole page, or a reply; args {page, body, thread?, anchor?, quote?, mentions?, assignee?}"
     },
     {
       "type": "comment.update",
@@ -138,7 +138,7 @@
       "graph": "cmd-docs-keep",
       "action": "entity:docsKeeper.update",
       "title": "Keep a page current",
-      "description": "Sets a page keeper on the target page (forge 62m-2a), or changes only the fields given: args {name?, sections? [headings it owns], sources?, mode? (suggest or edit), schedule? (off, daily or weekdays), hour?, zone?, instructions?, level?, enabled?}; the keeper is an agent made Page member of the page"
+      "description": "Sets a page keeper on the target page, or changes only the fields given: args {name?, sections? [headings it owns], sources?, mode? (suggest or edit), schedule? (off, daily or weekdays), hour?, zone?, instructions?, level?, enabled?}; the keeper is an agent made Page member of the page"
     },
     {
       "type": "keeper.remove",
@@ -152,7 +152,7 @@
       "graph": "cmd-docs-keeper-run",
       "action": "entity:docsKeeper.update",
       "title": "Run a page keeper now",
-      "description": "Asks the target page's keeper to bring its sections up to date now (forge 62m-2b): one job, as the keeper"
+      "description": "Asks the target page's keeper to bring its sections up to date now: one job, as the keeper"
     },
     {
       "type": "keeper.wrote",
@@ -279,7 +279,7 @@
       "graph": "fn-docs-checkContinuity",
       "title": "Check continuity",
       "effect": "write",
-      "description": "Checks a chapter (a Docs page) against its story bible (forge 35f-3): runs the writing project's continuity checks (physical traits, who knows what, timeline, magic rules, dead and absent characters, names and spellings) and adds a comment on each contradiction's quote. Gives the comments' count and the findings; checks names which continuity check graphs to run in place of the project's."
+      "description": "Checks a chapter (a Docs page) against its story bible: runs the writing project's continuity checks (physical traits, who knows what, timeline, magic rules, dead and absent characters, names and spellings) and adds a comment on each contradiction's quote. Gives the comments' count and the findings; checks names which continuity check graphs to run in place of the project's."
     },
     {
       "name": "createDatabase",
@@ -365,7 +365,7 @@
       "id": "pageCommenter",
       "title": "Commenter",
       "byApp": true,
-      "description": "Granted on one page: reads it and every page under it, comments on them and suggests changes to their text (forge 35b-3)",
+      "description": "Granted on one page: reads it and every page under it, comments on them and suggests changes to their text",
       "actions": [
         "entity:docsPage.read",
         "entity:docsComment.*",
@@ -439,7 +439,7 @@
     {
       "id": "onComment",
       "title": "A comment was made or changed",
-      "description": "Notifies the people a comment mentions and the person its thread is assigned to, once each (forge 35b-3)",
+      "description": "Notifies the people a comment mentions and the person its thread is assigned to, once each",
       "graph": "docs-onComment"
     },
     {
@@ -451,31 +451,31 @@
     {
       "id": "onSaved",
       "title": "A page was saved",
-      "description": "Keeps a version of a page as it is saved, at most every versionMinutes, and thins its unnamed versions as they age (forge 35b-4)",
+      "description": "Keeps a version of a page as it is saved, at most every versionMinutes, and thins its unnamed versions as they age",
       "graph": "docs-onSaved"
     },
     {
       "id": "onKeeper",
       "title": "A page keeper was set or removed",
-      "description": "Gives a page keeper's agent the Page member role on its page when it is set, as the app; a removed keeper's agent is retired and holds no role (forge 62m-2a)",
+      "description": "Gives a page keeper's agent the Page member role on its page when it is set, as the app; a removed keeper's agent is retired and holds no role",
       "graph": "docs-onKeeper"
     },
     {
       "id": "onKeeperHour",
       "title": "Page keepers' hour",
-      "description": "Every hour, runs the page keepers whose schedule is due at this hour in their zone, once each (forge 62m-2b)",
+      "description": "Every hour, runs the page keepers whose schedule is due at this hour in their zone, once each",
       "graph": "docs-onKeeperHour"
     },
     {
       "id": "onKeeperAsked",
       "title": "A page keeper was asked to run",
-      "description": "Runs a page keeper when docs.keeper.run asks it to (forge 62m-2b)",
+      "description": "Runs a page keeper when docs.keeper.run asks it to",
       "graph": "docs-onKeeperAsked"
     },
     {
       "id": "onKeeperMentioned",
       "title": "A comment mentioned a page keeper",
-      "description": "Runs a page's keeper when a person's comment on it mentions the keeper, so it answers in the comment's thread (forge 62m-2b)",
+      "description": "Runs a page's keeper when a person's comment on it mentions the keeper, so it answers in the comment's thread",
       "graph": "docs-onKeeperMentioned"
     }
   ],

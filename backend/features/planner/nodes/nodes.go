@@ -146,7 +146,7 @@ func plain(v any) ([]any, error) {
 func contributeCapacity(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CapacityID, Source: source, Order: 481}, Title: "Capacity", Category: "Time",
-		Description: "A person's load per week or day in their zone (forge 47d-1): their working hours in the window, the busy time within them (meetings, time off), what is left available, the minutes their planned blocks take, the work due then that the plan could not place, and planned plus unplaced as a percent of available (999 when something is planned with nothing available). Pure: give it the same profile and busy time Plan schedule reads, and the blocks it gave. Writes nothing.",
+		Description: "A person's load per week or day in their zone: their working hours in the window, the busy time within them (meetings, time off), what is left available, the minutes their planned blocks take, the work due then that the plan could not place, and planned plus unplaced as a percent of available (999 when something is planned with nothing available). Pure: give it the same profile and busy time Plan schedule reads, and the blocks it gave. Writes nothing.",
 		Example:     "Capacity of a person's next three weeks from their planner profile, busy time and planned blocks, for a workload heatmap",
 		Tags:        []string{"capacity", "workload", "load", "utilization", "planner", "working hours", "time"},
 		Sample:      cognition.Values{"loads": []any{map[string]any{"start": "2026-12-07", "workMinutes": 2400, "busyMinutes": 540, "availableMinutes": 1860, "plannedMinutes": 300, "percent": 16}}},

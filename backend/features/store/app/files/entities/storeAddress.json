@@ -2,7 +2,7 @@
   "id": "storeAddress",
   "owner": "app:store",
   "name": "Address in the shop",
-  "description": "One address a product, a collection or the shop has or had (forge 74a-1), its id made of the shop, what it is of and the address, so no two share one. An old one stays and leads to where it is now.",
+  "description": "One address a product, a collection or the shop has or had, its id made of the shop, what it is of and the address, so no two share one. An old one stays and leads to where it is now.",
   "fields": [
     {
       "id": "shop",

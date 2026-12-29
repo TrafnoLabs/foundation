@@ -103,7 +103,7 @@ func contributeRun(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PrepareID, Source: "workflows", Order: 982}, Title: "Prepare step",
 		Category:    "Workflows",
-		Description: "Gets one step of a run ready (forge 50a-2): finds the node in the workflow's published snapshot, fills its parameters once per item (Expand parameters over the item, the trigger, earlier steps' outputs by name, the variables and the clock), and, for a built-in step or the trigger, runs it at once and gives its items per output, how long to wait before the next steps and why the run fails when it does. A tool's step comes out as calls, one per item, for the graph to make.",
+		Description: "Gets one step of a run ready: finds the node in the workflow's published snapshot, fills its parameters once per item (Expand parameters over the item, the trigger, earlier steps' outputs by name, the variables and the clock), and, for a built-in step or the trigger, runs it at once and gives its items per output, how long to wait before the next steps and why the run fails when it does. A tool's step comes out as calls, one per item, for the graph to make.",
 		Example:     "Prepare step in workflows-runStep, then Call graph per call when builtin is false",
 		Tags:        []string{"workflows", "run", "expression"},
 		Kinds:       kinds,
@@ -171,7 +171,7 @@ func contributeRun(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NextID, Source: "workflows", Order: 983}, Title: "Next steps",
 		Category:    "Workflows",
-		Description: "The steps that follow a step of a run (forge 50a-2): for each connection from one of its outputs that holds items, the next node with those items and the id its job and record take, made from the step that leads to it, so a step run again enqueues nothing new.",
+		Description: "The steps that follow a step of a run: for each connection from one of its outputs that holds items, the next node with those items and the id its job and record take, made from the step that leads to it, so a step run again enqueues nothing new.",
 		Example:     "Next steps into workflows.execution.stepDone's next",
 		Tags:        []string{"workflows", "run"},
 		Kinds:       kinds,
@@ -202,7 +202,7 @@ func contributeSchedule(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NextRunID, Source: "workflows", Order: 984}, Title: "Next run time",
 		Category:    "Workflows",
-		Description: "When a schedule trigger is next due after a time (forge 50a-3), to the minute, in UTC: every n minutes (aligned to the hour) or hours, or daily or weekly at a time of day in a time zone. A schedule that does not make sense gives no time and a problem saying why.",
+		Description: "When a schedule trigger is next due after a time, to the minute, in UTC: every n minutes (aligned to the hour) or hours, or daily or weekly at a time of day in a time zone. A schedule that does not make sense gives no time and a problem saying why.",
 		Example:     "Next run time from the trigger's parameters after now, kept as the workflow's nextRunAt",
 		Tags:        []string{"workflows", "schedule", "time"},
 		Kinds:       kinds,
@@ -264,7 +264,7 @@ func contributeChain(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ChainID, Source: "workflows", Order: 985}, Title: "Step chain",
 		Category:    "Workflows",
-		Description: "Orders a workflow's steps as the simple view draws them (forge 50b-1): the trigger, then each step in the order runs reach it, a branch's steps indented under the output they hang from, steps nothing leads to last; each row has the step it follows, its outputs and the variables a field there may insert ($json, $trigger, $node[\"Name\"].json and their fields, with sample values from the samples earlier steps keep).",
+		Description: "Orders a workflow's steps as the simple view draws them: the trigger, then each step in the order runs reach it, a branch's steps indented under the output they hang from, steps nothing leads to last; each row has the step it follows, its outputs and the variables a field there may insert ($json, $trigger, $node[\"Name\"].json and their fields, with sample values from the samples earlier steps keep).",
 		Example:     "Step chain over Query wfNode and Query wfConnection in qry-workflows-chain",
 		Tags:        []string{"workflows", "view", "variables"},
 		Kinds:       kinds,
@@ -287,7 +287,7 @@ func contributeTestInput(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TestInputID, Source: "workflows", Order: 986}, Title: "Test input",
 		Category:    "Workflows",
-		Description: "What Test step runs one step of a workflow's draft on (forge 50b-2): the draft as a snapshot, the items the step before it last gave on the output that leads here (the trigger's sample data after the trigger), the earlier steps' samples for $node, and the trigger's data for $trigger; or why it cannot run yet (the step before it is untested, or nothing leads to it).",
+		Description: "What Test step runs one step of a workflow's draft on: the draft as a snapshot, the items the step before it last gave on the output that leads here (the trigger's sample data after the trigger), the earlier steps' samples for $node, and the trigger's data for $trigger; or why it cannot run yet (the step before it is untested, or nothing leads to it).",
 		Example:     "Test input into Prepare step in fn-workflows-testStep",
 		Tags:        []string{"workflows", "test"},
 		Kinds:       kinds,
@@ -323,7 +323,7 @@ func contributeParamValue(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ParamValueID, Source: "workflows", Order: 987}, Title: "Parameter value",
 		Category:    "Workflows",
-		Description: "What a step's settings keep for a field a person typed in (forge 50b-1), by the field's JSON Schema type: a boolean as a boolean; text with a {{ expression }} as it is; for a number, list or object, the JSON value when the text is one, else the text as one {{ expression }} so it keeps its type when the step runs; empty text as nothing, which takes the field out.",
+		Description: "What a step's settings keep for a field a person typed in, by the field's JSON Schema type: a boolean as a boolean; text with a {{ expression }} as it is; for a number, list or object, the JSON value when the text is one, else the text as one {{ expression }} so it keeps its type when the step runs; empty text as nothing, which takes the field out.",
 		Example:     "Parameter value before merging a field into a wfNode's params",
 		Tags:        []string{"workflows", "settings"},
 		Kinds:       kinds,
@@ -349,7 +349,7 @@ func contributeTemplates(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TemplatesID, Source: "workflows", Order: 988}, Title: "Workflow templates",
 		Category:    "Workflows",
-		Description: "The built-in workflow templates (forge 50b-3), each {id, title, description, apps, trigger, steps, fill}: the trigger and steps as {name, action, output, params, sample}, steps in order each following the one before by its output, and fill the settings a person must fill in (\"<step>: <field>\"). Given an id, also that one template, or nothing for an unknown id.",
+		Description: "The built-in workflow templates, each {id, title, description, apps, trigger, steps, fill}: the trigger and steps as {name, action, output, params, sample}, steps in order each following the one before by its output, and fill the settings a person must fill in (\"<step>: <field>\"). Given an id, also that one template, or nothing for an unknown id.",
 		Example:     "Workflow templates listing the templates for the app's New from a template menu",
 		Tags:        []string{"workflows", "templates"},
 		Kinds:       kinds,

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-spawn",
   "name": "assignments.agent.spawn",
-  "description": "Spawns a sub-assignment of the target assignment during its running turn (forge 49c-1), from its agent: goal, title, agent (its own when left out; another it may use, with agentEntity), budget {costUsd, turns} (costUsd set aside from what the parent has left; when left out, half of that, at most the app's default) and mode (sync: the parent will wait for it; async: it reports back). It is \u003cid\u003e-k\u003cn\u003e, asked by the parent's askers, with the parent's deadline and autonomy; refused past the app's maxDepth or maxChildren. Its first turn starts when the parent's turn ends. A parent homed in a Nexus thread gives it a thread of its own in the same channel, \u003cchild\u003e-h, started by its first report (49b-1). It joins the tree's board, and board, one more of the tree the parent is on (49e-1); lead, to have it lead a sub-team, and reworkOf, an ended sub-assignment it redoes (49e-3); placement container, to run its turns on a worker of its own (49i-1).",
+  "description": "Spawns a sub-assignment of the target assignment during its running turn, from its agent: goal, title, agent (its own when left out; another it may use, with agentEntity), budget {costUsd, turns} (costUsd set aside from what the parent has left; when left out, half of that, at most the app's default) and mode (sync: the parent will wait for it; async: it reports back). It is \u003cid\u003e-k\u003cn\u003e, asked by the parent's askers, with the parent's deadline and autonomy; refused past the app's maxDepth or maxChildren. Its first turn starts when the parent's turn ends. A parent homed in a Nexus thread gives it a thread of its own in the same channel, \u003cchild\u003e-h, started by its first report. It joins the tree's board, and board, one more of the tree the parent is on; lead, to have it lead a sub-team, and reworkOf, an ended sub-assignment it redoes; placement container, to run its turns on a worker of its own.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.spawn",
     "title": "Spawn a sub-assignment",
-    "description": "Spawns a sub-assignment of the target assignment during its running turn (forge 49c-1), from its agent: goal, title, agent (its own when left out; another it may use, with agentEntity), budget {costUsd, turns} (costUsd set aside from what the parent has left; when left out, half of that, at most the app's default) and mode (sync: the parent will wait for it; async: it reports back). It is \u003cid\u003e-k\u003cn\u003e, asked by the parent's askers, with the parent's deadline and autonomy; refused past the app's maxDepth or maxChildren. Its first turn starts when the parent's turn ends. A parent homed in a Nexus thread gives it a thread of its own in the same channel, \u003cchild\u003e-h, started by its first report (49b-1). It joins the tree's board, and board, one more of the tree the parent is on (49e-1); lead, to have it lead a sub-team, and reworkOf, an ended sub-assignment it redoes (49e-3); placement container, to run its turns on a worker of its own (49i-1).",
+    "description": "Spawns a sub-assignment of the target assignment during its running turn, from its agent: goal, title, agent (its own when left out; another it may use, with agentEntity), budget {costUsd, turns} (costUsd set aside from what the parent has left; when left out, half of that, at most the app's default) and mode (sync: the parent will wait for it; async: it reports back). It is \u003cid\u003e-k\u003cn\u003e, asked by the parent's askers, with the parent's deadline and autonomy; refused past the app's maxDepth or maxChildren. Its first turn starts when the parent's turn ends. A parent homed in a Nexus thread gives it a thread of its own in the same channel, \u003cchild\u003e-h, started by its first report. It joins the tree's board, and board, one more of the tree the parent is on; lead, to have it lead a sub-team, and reworkOf, an ended sub-assignment it redoes; placement container, to run its turns on a worker of its own.",
     "args": {
       "type": "object",
       "properties": {
@@ -38,19 +38,19 @@
         },
         "board": {
           "type": "string",
-          "description": "A board of the tree the parent is on that the child joins too, besides the tree's own (49e-1)"
+          "description": "A board of the tree the parent is on that the child joins too, besides the tree's own"
         },
         "lead": {
           "type": "boolean",
-          "description": "true to have the child lead a sub-team of its own (49e-3)"
+          "description": "true to have the child lead a sub-team of its own"
         },
         "reworkOf": {
           "type": "string",
-          "description": "A sub-assignment of the parent that ended, which the child redoes (49e-3)"
+          "description": "A sub-assignment of the parent that ended, which the child redoes"
         },
         "placement": {
           "type": "string",
-          "description": "container to run the child's turns on a worker of its own, in its own process or container (49i-1); here (the default) on the tenant's runners"
+          "description": "container to run the child's turns on a worker of its own, in its own process or container; here (the default) on the tenant's runners"
         }
       },
       "required": [
@@ -334,7 +334,7 @@
     {
       "id": "treeBoard",
       "type": "records.get",
-      "title": "The tree's board (49e-1)",
+      "title": "The tree's board",
       "position": {
         "x": 680,
         "y": 200
@@ -439,7 +439,7 @@
     {
       "id": "rw",
       "type": "records.get",
-      "title": "The sub-assignment it reworks (49e-3)",
+      "title": "The sub-assignment it reworks",
       "position": {
         "x": 680,
         "y": 600

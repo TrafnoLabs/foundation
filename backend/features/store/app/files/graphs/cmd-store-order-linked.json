@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-linked",
   "name": "store.order.linked",
-  "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service (forge 74c-3), so that neither is made twice.",
+  "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service, so that neither is made twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

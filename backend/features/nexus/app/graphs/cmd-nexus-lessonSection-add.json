@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lessonSection-add",
   "name": "nexus.lessonSection.add",
-  "description": "Adds a section at the end of a lessons channel (forge 170j-2), its target the id the browser made: args.channel and args.title (at most 200 characters). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add one.",
+  "description": "Adds a section at the end of a lessons channel, its target the id the browser made: args.channel and args.title (at most 200 characters). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add one.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lessonSection.add",
     "title": "Add a lesson section",
-    "description": "Adds a section at the end of a lessons channel (forge 170j-2), its target the id the browser made: args.channel and args.title (at most 200 characters). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add one.",
+    "description": "Adds a section at the end of a lessons channel, its target the id the browser made: args.channel and args.title (at most 200 characters). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add one.",
     "args": {
       "type": "object",
       "properties": {

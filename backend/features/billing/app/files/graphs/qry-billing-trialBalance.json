@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-trialBalance",
   "name": "trialBalance",
-  "description": "A month's trial balance (forge 55a), live, read as the viewer: each account's debits, credits and net in the month, in exact decimal, the totals, and whether they balance. params {period}.",
+  "description": "A month's trial balance, live, read as the viewer: each account's debits, credits and net in the month, in exact decimal, the totals, and whether they balance. params {period}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

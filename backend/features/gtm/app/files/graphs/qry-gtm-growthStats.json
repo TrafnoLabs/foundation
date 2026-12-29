@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-growthStats",
   "name": "growthStats",
-  "description": "The funnel, ROI and forecast for the Revenue tab (forge 62j-5), live, as the viewer: gtm.funnel for the last 90 days by first source, gtm.roi for the last three months by channel, and gtm.forecast for the months ahead (params {months?}, 6 when left out). Composed from the three tools' graphs.",
+  "description": "The funnel, ROI and forecast for the Revenue tab, live, as the viewer: gtm.funnel for the last 90 days by first source, gtm.roi for the last three months by channel, and gtm.forecast for the months ahead (params {months?}, 6 when left out). Composed from the three tools' graphs.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

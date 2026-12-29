@@ -2,7 +2,7 @@
   "id": "dashDashboard",
   "name": "Dashboard",
   "owner": "app:dashboards",
-  "description": "A dashboard (forge 48a-1): a titled grid of widgets, each a live aggregate of records, with filters every widget may follow (a date range and a person). Its owner and those granted Dashboard editor on it change it; Dashboard viewer reads it. Made only by dashboards.dashboard.create, so its owner is who made it.",
+  "description": "A dashboard: a titled grid of widgets, each a live aggregate of records, with filters every widget may follow (a date range and a person). Its owner and those granted Dashboard editor on it change it; Dashboard viewer reads it. Made only by dashboards.dashboard.create, so its owner is who made it.",
   "titleField": "title",
   "fields": [
     {

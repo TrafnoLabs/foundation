@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-block-set",
   "name": "calendar.block.set",
-  "description": "Moves or pins one of the caller's planned task blocks (forge 46d), its target the block's event on their Planner calendar: start (RFC 3339; the block keeps its length unless end is given), end, and pinned (true when the block is moved unless given). A pinned block stays where it is when the plan is made again, until it ends or its task is done; pinned false lets the planner move it again. Refused for an event that is not a task block.",
+  "description": "Moves or pins one of the caller's planned task blocks, its target the block's event on their Planner calendar: start (RFC 3339; the block keeps its length unless end is given), end, and pinned (true when the block is moved unless given). A pinned block stays where it is when the plan is made again, until it ends or its task is done; pinned false lets the planner move it again. Refused for an event that is not a task block.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-booking-cancel",
   "name": "gtm.booking.cancel",
-  "description": "Cancels the target booking (forge 62g-1): from the public page (as the app) only with the token of the visitor's cancel link, by a Marketer without one. Marks it cancelled with the time and reason and frees its claimed time in the same commit; the app then cancels the calendar event and tells the visitor. Refused when it is already cancelled.",
+  "description": "Cancels the target booking: from the public page (as the app) only with the token of the visitor's cancel link, by a Marketer without one. Marks it cancelled with the time and reason and frees its claimed time in the same commit; the app then cancels the calendar event and tells the visitor. Refused when it is already cancelled.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

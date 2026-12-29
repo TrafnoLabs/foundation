@@ -1,7 +1,7 @@
 {
   "id": "gtm-sdrDraft",
   "name": "Draft a sequence email",
-  "description": "The job a sequence's SDR agent drafts one email in (forge 62e-4), as the app, enqueued by gtm-onSequenceDraft: reads the email, its enrollment, contact and sequence, the company's research with crm.callPrep and the emails already sent this round, then calls gtm-sdrAgent as the sequence's SDR agent, its reach the email alone. An email whose agent is gone or turned off goes as the step wrote it; one the agent wrote no draft for is held for a person (gtm-sdrSettle).",
+  "description": "The job a sequence's SDR agent drafts one email in, as the app, enqueued by gtm-onSequenceDraft: reads the email, its enrollment, contact and sequence, the company's research with crm.callPrep and the emails already sent this round, then calls gtm-sdrAgent as the sequence's SDR agent, its reach the email alone. An email whose agent is gone or turned off goes as the step wrote it; one the agent wrote no draft for is held for a person (gtm-sdrSettle).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

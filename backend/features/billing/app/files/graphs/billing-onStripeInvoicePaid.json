@@ -1,7 +1,7 @@
 {
   "id": "billing-onStripeInvoicePaid",
   "name": "A subscription's period was paid",
-  "description": "Takes payments.stripe@1's invoicePaid event (forge 55d): a paid Stripe invoice of a subscription, for more than nothing (a trial's first invoice is 0), enqueues billing-stripeInvoicePaid as the app once per Stripe invoice (id billing-sin-\u003cinvoice\u003e), one at a time per subscription (key billing-sin-\u003csubscription\u003e). Its key is not the one of the subscription's own events: a job that waits to be tried again holds its key, and this one waits for them.",
+  "description": "Takes payments.stripe@1's invoicePaid event: a paid Stripe invoice of a subscription, for more than nothing (a trial's first invoice is 0), enqueues billing-stripeInvoicePaid as the app once per Stripe invoice (id billing-sin-\u003cinvoice\u003e), one at a time per subscription (key billing-sin-\u003csubscription\u003e). Its key is not the one of the subscription's own events: a job that waits to be tried again holds its key, and this one waits for them.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

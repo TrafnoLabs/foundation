@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-link",
   "name": "Join two ideas",
-  "description": "Joins two ideas for the caller (forge 73c-1), with a word for how they go together.",
+  "description": "Joins two ideas for the caller, with a word for how they go together.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

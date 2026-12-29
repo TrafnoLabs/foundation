@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-proposeAssignee",
   "name": "tasks.task.proposeAssignee",
-  "description": "Asks a person to take a task (forge 46f), its target the task: user is who is asked (not already an assignee), from the assignee they would take it from (empty: they join the assignees), why a short reason shown to them. Kept on the task as proposedAssignee {user, by, from, why, at} and proposedTo until they answer with tasks.task.answerAssignee or someone asks another; nobody is assigned without saying yes. Refused for a done or archived task.",
+  "description": "Asks a person to take a task, its target the task: user is who is asked (not already an assignee), from the assignee they would take it from (empty: they join the assignees), why a short reason shown to them. Kept on the task as proposedAssignee {user, by, from, why, at} and proposedTo until they answer with tasks.task.answerAssignee or someone asks another; nobody is assigned without saying yes. Refused for a done or archived task.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

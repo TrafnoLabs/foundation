@@ -1,7 +1,7 @@
 {
   "id": "gtm-onContact",
   "name": "A contact was added",
-  "description": "When a CRM contact is added (forge 62b-1), makes its marketing profile as the app (gtm.profile.stage at the contact's id): a subscriber when its source is newsletter, else a lead, with the contact's source as the lead source. A contact that already has a profile keeps it. Contacts the app makes itself (a demo booking, forge 62l-2) get one too.",
+  "description": "When a CRM contact is added, makes its marketing profile as the app (gtm.profile.stage at the contact's id): a subscriber when its source is newsletter, else a lead, with the contact's source as the lead source. A contact that already has a profile keeps it. Contacts the app makes itself (a demo booking) get one too.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

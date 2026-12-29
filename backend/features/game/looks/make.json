@@ -1,7 +1,7 @@
 {
  "id": "gameLookMake",
  "name": "Make a model from a look",
- "description": "Makes a game's model out of plain shapes from how something in its story looks, or makes it better by what was found missing (forge 394f-2), in a job of its own, as whoever asked for it. One model call without tools, whose answer Keep look checks. Edit it to change the model, the instructions or what a model is made of; what people are told it may cost follows its settings.",
+ "description": "Makes a game's model out of plain shapes from how something in its story looks, or makes it better by what was found missing, in a job of its own, as whoever asked for it. One model call without tools, whose answer Keep look checks. Edit it to change the model, the instructions or what a model is made of; what people are told it may cost follows its settings.",
  "kind": "server.action",
  "private": true,
  "version": 1,

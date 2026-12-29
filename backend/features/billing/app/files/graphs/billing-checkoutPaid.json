@@ -1,7 +1,7 @@
 {
   "id": "billing-checkoutPaid",
   "name": "Record a Pay now payment",
-  "description": "The job recording a paid Checkout session against its invoice (forge 55c-2), as the app, enqueued by billing-onCheckoutCompleted once per session. Only a session on the connection the business settings name counts. Records the payment through fn-billing-recordPayment (method stripe, so it debits Stripe balance 1050 and credits Accounts receivable) with the session's id as its key, so the event delivered twice records one payment; an amount above what is still owed is refused there and returned.",
+  "description": "The job recording a paid Checkout session against its invoice, as the app, enqueued by billing-onCheckoutCompleted once per session. Only a session on the connection the business settings name counts. Records the payment through fn-billing-recordPayment (method stripe, so it debits Stripe balance 1050 and credits Accounts receivable) with the session's id as its key, so the event delivered twice records one payment; an amount above what is still owed is refused there and returned.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

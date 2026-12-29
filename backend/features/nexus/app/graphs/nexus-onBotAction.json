@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBotAction",
   "name": "Someone pressed a bot button",
-  "description": "Takes a press of a button on a message the bot posted on an outside chat service (forge 26j-3b): a bot plan's Confirm or Cancel (action ids confirm:\u003cmessage\u003e and cancel:\u003cmessage\u003e, the mention that made the plan) enqueues nexus-botConfirm once per press, which acts only for the person who asked, on the newest plan, within a day.",
+  "description": "Takes a press of a button on a message the bot posted on an outside chat service: a bot plan's Confirm or Cancel (action ids confirm:\u003cmessage\u003e and cancel:\u003cmessage\u003e, the mention that made the plan) enqueues nexus-botConfirm once per press, which acts only for the person who asked, on the newest plan, within a day.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

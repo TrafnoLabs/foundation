@@ -2,7 +2,7 @@
   "id": "gtmConsent",
   "name": "Consent",
   "owner": "app:gtm",
-  "description": "One piece of evidence about a contact and a topic (forge 62b-1): granted, withdrawn or pending (waiting for a double opt-in confirmation), when, how, from which form or page, and the words shown. Never changed or deleted: a contact's consent for a topic is its latest record, read at the moment it is asked (gtm.mayEmail).",
+  "description": "One piece of evidence about a contact and a topic: granted, withdrawn or pending (waiting for a double opt-in confirmation), when, how, from which form or page, and the words shown. Never changed or deleted: a contact's consent for a topic is its latest record, read at the moment it is asked (gtm.mayEmail).",
   "titleField": "state",
   "fields": [
     {

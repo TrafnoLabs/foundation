@@ -2,7 +2,7 @@
   "id": "billingPayment",
   "name": "Payment",
   "owner": "app:billing",
-  "description": "Money received against an invoice (forge 55c): by Stripe, bank transfer, cash or check. Recorded only with its journal entry (Bank or Stripe balance against Accounts receivable) by billing.entry.post, once: a Stripe payment's id names its Checkout session.",
+  "description": "Money received against an invoice: by Stripe, bank transfer, cash or check. Recorded only with its journal entry (Bank or Stripe balance against Accounts receivable) by billing.entry.post, once: a Stripe payment's id names its Checkout session.",
   "titleField": "reference",
   "fields": [
     {

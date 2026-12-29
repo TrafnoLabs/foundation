@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-bank-keep",
   "name": "budget.bank.keep",
-  "description": "Keeps one page of what a connected bank gave (forge 83b-1), with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice.",
+  "description": "Keeps one page of what a connected bank gave, with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "budget-reach",
   "name": "Bring a budget's readers in step",
-  "description": "For a budget that was shared, deleted or opened to AI (forge 83a-1): the guests it is shared with are let in and those it no longer is go (forge 83d-1), then what is in it follows, some at a time until nothing is left. It is given the budget's id and reads only who may read it.",
+  "description": "For a budget that was shared, deleted or opened to AI: the guests it is shared with are let in and those it no longer is go, then what is in it follows, some at a time until nothing is left. It is given the budget's id and reads only who may read it.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "calendar-onCalendarShared",
   "name": "A calendar's sharing changed",
-  "description": "Keeps a calendar's grants in step with it, as the app: whoever made it (a Planner calendar's owner, forge 46c; nobody for busy times, forge 79c-2) holds Calendar writer on it, and each person in sharedWith holds Calendar writer, Calendar reader or Free/busy by their level; a level changed or a person removed loses the role they had.",
+  "description": "Keeps a calendar's grants in step with it, as the app: whoever made it (a Planner calendar's owner; nobody for busy times) holds Calendar writer on it, and each person in sharedWith holds Calendar writer, Calendar reader or Free/busy by their level; a level changed or a person removed loses the role they had.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

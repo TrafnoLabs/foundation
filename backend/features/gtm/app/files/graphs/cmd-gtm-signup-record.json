@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-signup-record",
   "name": "gtm.signup.record",
-  "description": "Keeps one sign-up of the website and each step it passes (forge 88k-7), at the sign-up's own id: what is given is set, what is left out stays. The first time a step was reached stays, so a step reported twice changes nothing, and one that says nothing new is refused as unchanged. Sent only by the app.",
+  "description": "Keeps one sign-up of the website and each step it passes, at the sign-up's own id: what is given is set, what is left out stays. The first time a step was reached stays, so a step reported twice changes nothing, and one that says nothing new is refused as unchanged. Sent only by the app.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-away-update",
   "name": "people.away.update",
-  "description": "Changes one of the caller's planned away periods (forge 26l-2a), the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there.",
+  "description": "Changes one of the caller's planned away periods, the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "away.update",
     "title": "Change time away",
-    "description": "Changes one of the caller's planned away periods (forge 26l-2a), the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there.",
+    "description": "Changes one of the caller's planned away periods, the target: any of start, end, allDay, message and cover. Time off HR approved is changed only there.",
     "args": {
       "type": "object",
       "properties": {

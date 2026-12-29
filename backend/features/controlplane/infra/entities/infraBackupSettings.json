@@ -2,7 +2,7 @@
   "id": "infraBackupSettings",
   "owner": "app:infrastructure",
   "name": "Backup settings",
-  "description": "When a host's backups are taken and how long they are kept (forge 23d-7c); its id is the host's. Made from what the host uses when it first reports its backups. Saving changes nothing by itself: a run of the built-in script backup-settings takes them to the host, which reports them back in applied.",
+  "description": "When a host's backups are taken and how long they are kept; its id is the host's. Made from what the host uses when it first reports its backups. Saving changes nothing by itself: a run of the built-in script backup-settings takes them to the host, which reports them back in applied.",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "The host's name", "required": true},
@@ -25,7 +25,7 @@
     {"id": "nextAt", "name": "Next backup", "type": "dateTime", "description": "Reported: when the host's timer takes the next one"},
     {"id": "account", "name": "Storage account", "type": "text", "description": "Reported: the storage account the backups are in"},
     {"id": "copies", "name": "Copies", "type": "text", "description": "Reported: the storage account's redundancy as its provider last answered, such as Standard_GRS"},
-    {"id": "drilledAt", "name": "Last restore drill", "type": "dateTime", "description": "When a restore drill (forge 23d-7d) last brought a backup of this host back on a machine of its own and read from it; empty when none has passed"},
+    {"id": "drilledAt", "name": "Last restore drill", "type": "dateTime", "description": "When a restore drill last brought a backup of this host back on a machine of its own and read from it; empty when none has passed"},
     {"id": "drillSeconds", "name": "Drill time", "type": "number", "description": "Seconds that drill took from no machine at all to an Axiom that answers"},
     {"id": "drilledBackup", "name": "Drilled backup", "type": "text", "description": "The id in the storage of the backup the drill brought back"}
   ],

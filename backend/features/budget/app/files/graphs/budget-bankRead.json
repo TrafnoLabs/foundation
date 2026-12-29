@@ -1,7 +1,7 @@
 {
   "id": "budget-bankRead",
   "name": "Read a bank",
-  "description": "Reads what is new at one connected bank (forge 83b-1), page after page, as the app: each page is kept at once with how far it was read, so a run begun again goes on where the last one stopped and keeps nothing twice. A bank that asks to sign in again is noted, and its owner told once; one that does not answer is tried again. It is given ids only.",
+  "description": "Reads what is new at one connected bank, page after page, as the app: each page is kept at once with how far it was read, so a run begun again goes on where the last one stopped and keeps nothing twice. A bank that asks to sign in again is noted, and its owner told once; one that does not answer is tried again. It is given ids only.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",

@@ -2,7 +2,7 @@
   "id": "clients",
   "name": "Clients",
   "icon": "work",
-  "description": "The clients library app (forge 66a): the clients a freelancer or studio works for, each a CRM company with the people who approve drafts, a retainer of monthly quotas and a client space (a Tasks project, a Docs page tree, a private Nexus space). A won deal on the Client work pipeline proposes a client; Make client space makes the rest. Forge's Clients app requires it for its pages.",
+  "description": "The clients library app: the clients a freelancer or studio works for, each a CRM company with the people who approve drafts, a retainer of monthly quotas and a client space (a Tasks project, a Docs page tree, a private Nexus space). A won deal on the Client work pipeline proposes a client; Make client space makes the rest. Forge's Clients app requires it for its pages.",
   "entities": [
     "cwClient",
     "cwRetainer",
@@ -45,7 +45,7 @@
       "graph": "cmd-clients-client-end",
       "action": "entity:cwClient.update",
       "title": "End a client",
-      "description": "Ends the target client (forge 66g-1): status ended with today's date and, args.days later (30 when left out, 0 never), the clients-endGuests job takes the client's people out of its space as the sender; refused when it has ended already. clients.end sends it"
+      "description": "Ends the target client: status ended with today's date and, args.days later (30 when left out, 0 never), the clients-endGuests job takes the client's people out of its space as the sender; refused when it has ended already. clients.end sends it"
     }
   ],
   "queries": [
@@ -154,7 +154,7 @@
       "graph": "fn-clients-askConnect",
       "title": "Ask a client to connect an account",
       "effect": "write",
-      "description": "Asks a client to sign their own account in from their review link (args {client, network: facebook|instagram, guest?: a reviewer's user id, the client's first reviewer when left out}), as the caller: makes a tenant connection for the network, keeps it on the client as a waiting account, and asks the reviewer through the approvals app; once they sign in, the account is read and its counts follow. Needs the approvals app and an invited reviewer. Gives the connection's and the request's ids; since forge 66g-3 also posted as a connect card in the client's space (general channel) when it is open to them"
+      "description": "Asks a client to sign their own account in from their review link (args {client, network: facebook|instagram, guest?: a reviewer's user id, the client's first reviewer when left out}), as the caller: makes a tenant connection for the network, keeps it on the client as a waiting account, and asks the reviewer through the approvals app; once they sign in, the account is read and its counts follow. Needs the approvals app and an invited reviewer. Gives the connection's and the request's ids; also posted as a connect card in the client's space (general channel) when it is open to them"
     },
     {
       "name": "accounts",
@@ -182,14 +182,14 @@
       "graph": "fn-clients-sendReport",
       "title": "Send a monthly report to the client",
       "effect": "external",
-      "description": "Sends a client their monthly report (args {report: a cwReport's id, note?}), as the caller: refused while its page holds suggestions; shares the page as it is now with the client's reviewers on their review pages (to read, print or download as Word), marks the report sent so its numbers never change, and emails each approver a fresh review link. Gives the share's id and the emails that did not go; since forge 66g-3 also posted as a card in the client's space (reports channel) when it is open to them"
+      "description": "Sends a client their monthly report (args {report: a cwReport's id, note?}), as the caller: refused while its page holds suggestions; shares the page as it is now with the client's reviewers on their review pages (to read, print or download as Word), marks the report sent so its numbers never change, and emails each approver a fresh review link. Gives the share's id and the emails that did not go; also posted as a card in the client's space (reports channel) when it is open to them"
     },
     {
       "name": "openSpace",
       "graph": "fn-clients-openSpace",
       "title": "Open a client's space to the client",
       "effect": "write",
-      "description": "Makes a client's space one its people join (forge 66g-1; args {client}), as its owner or a moderator: adds the approvals, reports and team channels it lacks, once, and marks it open so approvers can be invited; nothing is moved or deleted, and the channels it had are shown to those who join. Spaces made since 66g are open already. Gives the space and the channels made"
+      "description": "Makes a client's space one its people join (args {client}), as its owner or a moderator: adds the approvals, reports and team channels it lacks, once, and marks it open so approvers can be invited; nothing is moved or deleted, and the channels it had are shown to those who join. A newer space is open already. Gives the space and the channels made"
     },
     {
       "name": "inviteToSpace",
@@ -224,19 +224,19 @@
       "id": "onAccount",
       "graph": "clients-onAccount",
       "title": "A client account was added",
-      "description": "Reads a new client account's last 30 days of counts at once, as the app, by the insights job (forge 66d-3)"
+      "description": "Reads a new client account's last 30 days of counts at once, as the app, by the insights job"
     },
     {
       "id": "onInsightsDay",
       "graph": "clients-onInsightsDay",
       "title": "Client accounts' daily counts",
-      "description": "Every day at 07:00 UTC, as the app, enqueues the insights job for each client account, once per account and day (forge 66d-3)"
+      "description": "Every day at 07:00 UTC, as the app, enqueues the insights job for each client account, once per account and day"
     },
     {
       "id": "onConnected",
       "graph": "clients-onConnected",
       "title": "A client connected an account",
-      "description": "When a client signs in an account asked of them (an approvals connect request turning connected), reads the account from the network and makes the client's waiting account active, as the app (forge 66d-4b)"
+      "description": "When a client signs in an account asked of them (an approvals connect request turning connected), reads the account from the network and makes the client's waiting account active, as the app"
     }
   ],
   "requires": {

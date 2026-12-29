@@ -2,7 +2,7 @@
   "id": "billingStatementMatch",
   "name": "Matched entry",
   "owner": "app:billing",
-  "description": "Says which bank line an entry of the books is, in one account (forge 55l-1). Its id is <account>-<entry>, so an entry is matched once in each account however many people match at once.",
+  "description": "Says which bank line an entry of the books is, in one account. Its id is <account>-<entry>, so an entry is matched once in each account however many people match at once.",
   "titleField": "line",
   "fields": [
     {

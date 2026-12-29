@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-community-setSpaces",
   "name": "nexus.community.setSpaces",
-  "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles; forge 68x-3).",
+  "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "community.setSpaces",
     "title": "Set a community's spaces",
-    "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles; forge 68x-3).",
+    "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles).",
     "args": {
       "type": "object",
       "properties": {

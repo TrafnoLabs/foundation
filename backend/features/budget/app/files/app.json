@@ -2,7 +2,7 @@
   "id": "budget",
   "name": "Budget",
   "icon": "savings",
-  "description": "A budget of one's own (forge 83): what each paycheck will be from an hourly rate and the days off, what goes out and when, and what is left on every day ahead. Nobody but its owner reads it, an administrator included, unless it is shared with them, and AI reads it only when its owner says so.",
+  "description": "A budget of one's own: what each paycheck will be from an hourly rate and the days off, what goes out and when, and what is left on every day ahead. Nobody but its owner reads it, an administrator included, unless it is shared with them, and AI reads it only when its owner says so.",
   "entities": [
     "budgetPlan",
     "budgetIncome",
@@ -24,245 +24,245 @@
       "graph": "cmd-budget-plan-set",
       "action": "entity:budgetPlan.update",
       "title": "Make or change a budget",
-      "description": "Makes a budget of the sender's own (forge 83a-1), or changes its name, currency, time zone or what is in the account and since when. A new one is read by nobody else, is closed to AI and has a few categories to begin with. Those it is shared with to change may change it too; only its owner says whether AI may read it."
+      "description": "Makes a budget of the sender's own, or changes its name, currency, time zone or what is in the account and since when. A new one is read by nobody else, is closed to AI and has a few categories to begin with. Those it is shared with to change may change it too; only its owner says whether AI may read it."
     },
     {
       "type": "plan.share",
       "graph": "cmd-budget-plan-share",
       "action": "entity:budgetPlan.delete",
       "title": "Share a budget",
-      "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it (forge 83a-1). Only its owner may."
+      "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it. Only its owner may."
     },
     {
       "type": "plan.delete",
       "graph": "cmd-budget-plan-delete",
       "action": "entity:budgetPlan.delete",
       "title": "Delete a budget",
-      "description": "Deletes one of the sender's budgets with all that is in it (forge 83a-1). Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was."
+      "description": "Deletes one of the sender's budgets with all that is in it. Nobody it was shared with reads it from then on; it is kept 30 days and can be brought back as it was."
     },
     {
       "type": "plan.restore",
       "graph": "cmd-budget-plan-restore",
       "action": "entity:budgetPlan.delete",
       "title": "Bring a budget back",
-      "description": "Brings back a budget its owner deleted (forge 83a-1), shared as it was."
+      "description": "Brings back a budget its owner deleted, shared as it was."
     },
     {
       "type": "income.set",
       "graph": "cmd-budget-income-set",
       "action": "entity:budgetIncome.update",
       "title": "Add or change income",
-      "description": "Adds a source of money coming in to a budget (forge 83a-1), or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows."
+      "description": "Adds a source of money coming in to a budget, or changes one: a rate for the hours worked, the same every period, or once. Every paycheck nobody typed over follows."
     },
     {
       "type": "line.set",
       "graph": "cmd-budget-line-set",
       "action": "entity:budgetLine.update",
       "title": "Add or change a line",
-      "description": "Adds money that goes out or is put aside to a budget (forge 83a-1), after its other lines, or changes one: a bill on its day, spending spread over the days, or saving. Months typed over stay as they are."
+      "description": "Adds money that goes out or is put aside to a budget, after its other lines, or changes one: a bill on its day, spending spread over the days, or saving. Months typed over stay as they are."
     },
     {
       "type": "category.set",
       "graph": "cmd-budget-category-set",
       "action": "entity:budgetCategory.update",
       "title": "Add or change a category",
-      "description": "Adds a category to a budget (forge 83a-1), after its others, or changes its name or colour."
+      "description": "Adds a category to a budget, after its others, or changes its name or colour."
     },
     {
       "type": "line.move",
       "graph": "cmd-budget-line-move",
       "action": "entity:budgetLine.update",
       "title": "Arrange lines",
-      "description": "Moves a line among the others of its budget (forge 83a-1)."
+      "description": "Moves a line among the others of its budget."
     },
     {
       "type": "category.move",
       "graph": "cmd-budget-category-move",
       "action": "entity:budgetCategory.update",
       "title": "Arrange categories",
-      "description": "Moves a category among the others of its budget (forge 83a-1)."
+      "description": "Moves a category among the others of its budget."
     },
     {
       "type": "income.remove",
       "graph": "cmd-budget-income-remove",
       "action": "entity:budgetIncome.delete",
       "title": "Remove an income",
-      "description": "Removes an income from its budget (forge 83a-1), with the paychecks of it that were typed over."
+      "description": "Removes an income from its budget, with the paychecks of it that were typed over."
     },
     {
       "type": "line.remove",
       "graph": "cmd-budget-line-remove",
       "action": "entity:budgetLine.delete",
       "title": "Remove a line",
-      "description": "Removes a line from its budget (forge 83a-1), with the months of it that were typed over."
+      "description": "Removes a line from its budget, with the months of it that were typed over."
     },
     {
       "type": "category.remove",
       "graph": "cmd-budget-category-remove",
       "action": "entity:budgetCategory.delete",
       "title": "Remove a category",
-      "description": "Removes a category from its budget (forge 83a-1). Its lines stay, in none."
+      "description": "Removes a category from its budget. Its lines stay, in none."
     },
     {
       "type": "dayOff.set",
       "graph": "cmd-budget-dayOff-set",
       "action": "entity:budgetDayOff.update",
       "title": "Take days off",
-      "description": "Takes one or more days off in a budget (forge 83a-1), whole or in part, paid or not; a day taken already is replaced. The paychecks they fall in follow, unless somebody typed them over."
+      "description": "Takes one or more days off in a budget, whole or in part, paid or not; a day taken already is replaced. The paychecks they fall in follow, unless somebody typed them over."
     },
     {
       "type": "dayOff.remove",
       "graph": "cmd-budget-dayOff-remove",
       "action": "entity:budgetDayOff.update",
       "title": "Work days after all",
-      "description": "Takes back days off in a budget (forge 83a-1): they are worked as usual."
+      "description": "Takes back days off in a budget: they are worked as usual."
     },
     {
       "type": "month.set",
       "graph": "cmd-budget-month-set",
       "action": "entity:budgetMonth.update",
       "title": "Change a line's months",
-      "description": "Types over what a line of a budget is in one month, or several at once (forge 83a-1), or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked."
+      "description": "Types over what a line of a budget is in one month, or several at once, or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked."
     },
     {
       "type": "paycheck.set",
       "graph": "cmd-budget-paycheck-set",
       "action": "entity:budgetPaycheck.update",
       "title": "Type over a paycheck",
-      "description": "Types over one paycheck of a budget (forge 83a-1): its hours, or what arrives; with neither, what is worked out counts again. The others are not touched."
+      "description": "Types over one paycheck of a budget: its hours, or what arrives; with neither, what is worked out counts again. The others are not touched."
     },
     {
       "type": "rule.set",
       "graph": "cmd-budget-rule-set",
       "action": "entity:budgetRule.update",
       "title": "Add or change a rule",
-      "description": "Says which category bank lines with certain words belong to (forge 83b-2), or changes such a rule."
+      "description": "Says which category bank lines with certain words belong to, or changes such a rule."
     },
     {
       "type": "rule.remove",
       "graph": "cmd-budget-rule-remove",
       "action": "entity:budgetRule.delete",
       "title": "Remove a rule",
-      "description": "Removes a rule for bank lines (forge 83b-2); what it sorted goes by the bank's own word again."
+      "description": "Removes a rule for bank lines; what it sorted goes by the bank's own word again."
     },
     {
       "type": "actual.say",
       "graph": "cmd-budget-actual-say",
       "action": "entity:budgetTransaction.update",
       "title": "Say what bank lines are",
-      "description": "Says which category bank lines of a budget belong to, and which planned paychecks and bills they are (forge 83b-2), all at once or none; and, if asked, that lines with certain words always belong to a category. Only what a person says is kept, and it is taken back by saying nothing."
+      "description": "Says which category bank lines of a budget belong to, and which planned paychecks and bills they are, all at once or none; and, if asked, that lines with certain words always belong to a category. Only what a person says is kept, and it is taken back by saying nothing."
     },
     {
       "type": "bank.connect",
       "graph": "cmd-budget-bank-connect",
       "action": "entity:budgetBank.update",
       "title": "Connect a bank",
-      "description": "Reads a bank into one of the sender's own budgets through a connection of theirs (forge 83b-1), which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background."
+      "description": "Reads a bank into one of the sender's own budgets through a connection of theirs, which they signed in on the bank's own page; the bank's record has the connection's id. One connected already is read again. The lines come in the background."
     },
     {
       "type": "bank.read",
       "graph": "cmd-budget-bank-read",
       "action": "entity:budgetBank.update",
       "title": "Read a bank now",
-      "description": "Reads one of the sender's connected banks now instead of tomorrow (forge 83b-1), in the background."
+      "description": "Reads one of the sender's connected banks now instead of tomorrow, in the background."
     },
     {
       "type": "bank.remove",
       "graph": "cmd-budget-bank-remove",
       "action": "entity:budgetBank.update",
       "title": "Take a bank away",
-      "description": "Takes one of the sender's connected banks out of its budget (forge 83b-1): its accounts and every line it gave are erased for good, also from the history, and cannot be brought back. The budget itself stays. The connection is deleted by itself."
+      "description": "Takes one of the sender's connected banks out of its budget: its accounts and every line it gave are erased for good, also from the history, and cannot be brought back. The budget itself stays. The connection is deleted by itself."
     },
     {
       "type": "account.leaveOut",
       "graph": "cmd-budget-account-leaveOut",
       "action": "entity:budgetAccount.update",
       "title": "Leave a bank account out",
-      "description": "Leaves one account of a connected bank out of the budget (forge 83b-1): its lines are erased for good and no more are kept; or takes it in again, which reads the bank from the beginning."
+      "description": "Leaves one account of a connected bank out of the budget: its lines are erased for good and no more are kept; or takes it in again, which reads the bank from the beginning."
     },
     {
       "type": "account.use",
       "graph": "cmd-budget-account-use",
       "action": "entity:budgetAccount.update",
       "title": "Say what a bank account is for",
-      "description": "Says whether an account of a connected bank is what the budget lives on, or put aside such as savings (forge 83b-2). The budget is played forward from what is in the first kind."
+      "description": "Says whether an account of a connected bank is what the budget lives on, or put aside such as savings. The budget is played forward from what is in the first kind."
     },
     {
       "type": "bank.keep",
       "graph": "cmd-budget-bank-keep",
       "action": "entity:budgetBank.update",
       "title": "Keep what a bank gave",
-      "description": "Keeps one page of what a connected bank gave (forge 83b-1), with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice."
+      "description": "Keeps one page of what a connected bank gave, with how far it was read, all at once. The app sends it while it reads. Refused when the bank was read further meanwhile, so nothing is kept twice."
     },
     {
       "type": "bank.note",
       "graph": "cmd-budget-bank-note",
       "action": "entity:budgetBank.update",
       "title": "Note how reading a bank went",
-      "description": "Notes that a connected bank asks its owner to sign in again, or could not be read, or has to be read from the beginning (forge 83b-1). The lines kept stay. The app sends it while it reads."
+      "description": "Notes that a connected bank asks its owner to sign in again, or could not be read, or has to be read from the beginning. The lines kept stay. The app sends it while it reads."
     },
     {
       "type": "bank.clear",
       "graph": "cmd-budget-bank-clear",
       "action": "entity:budgetBank.update",
       "title": "Take away what a bank gave",
-      "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself (forge 83b-1). The app sends it, and then erases what was removed from the history."
+      "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself. The app sends it, and then erases what was removed from the history."
     },
     {
       "type": "file.keep",
       "graph": "cmd-budget-file-keep",
       "action": "entity:budgetFile.update",
       "title": "Keep lines of a bank's file",
-      "description": "Keeps lines of a bank's file in one of the sender's own budgets (forge 83b-4), some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step."
+      "description": "Keeps lines of a bank's file in one of the sender's own budgets, some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step."
     },
     {
       "type": "file.remove",
       "graph": "cmd-budget-file-remove",
       "action": "entity:budgetFile.update",
       "title": "Take a bank's file away",
-      "description": "Takes one file the sender brought in out of the budget (forge 83b-4): the lines only that file gave are erased for good, also from the history, and those another file or the connected bank gave too stay."
+      "description": "Takes one file the sender brought in out of the budget: the lines only that file gave are erased for good, also from the history, and those another file or the connected bank gave too stay."
     },
     {
       "type": "file.clear",
       "graph": "cmd-budget-file-clear",
       "action": "entity:budgetFile.update",
       "title": "Take away what a file gave",
-      "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it (forge 83b-4). The app sends it, and then erases what was removed from the history."
+      "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it. The app sends it, and then erases what was removed from the history."
     },
     {
       "type": "reach.apply",
       "graph": "cmd-budget-reach-apply",
       "action": "entity:budgetPlan.delete",
       "title": "Say who reads what is in a budget",
-      "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time."
+      "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI, or removes it when the budget is gone for good. The app does this itself, some at a time."
     },
     {
       "type": "reach.guests",
       "graph": "cmd-budget-reach-guests",
       "action": "entity:budgetPlan.delete",
       "title": "Say who of a budget's people are guests",
-      "description": "Keeps which of the people a budget is shared with are guests, once they were let in (forge 83d-1). The app does this itself."
+      "description": "Keeps which of the people a budget is shared with are guests, once they were let in. The app does this itself."
     },
     {
       "type": "sheet.make",
       "graph": "cmd-budget-sheet-make",
       "action": "entity:budgetSheet.update",
       "title": "Make a budget's spreadsheet",
-      "description": "Gives a budget its own spreadsheet (forge 83c-1), with its tables Plan and Paydays to start from. It is read by those the budget is shared with and nobody else. A budget has one."
+      "description": "Gives a budget its own spreadsheet, with its tables Plan and Paydays to start from. It is read by those the budget is shared with and nobody else. A budget has one."
     },
     {
       "type": "sheet.plan",
       "graph": "cmd-budget-sheet-plan",
       "action": "entity:budgetLine.update",
       "title": "Type in the table Plan",
-      "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet (forge 83c-1): a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it."
+      "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet: a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it."
     },
     {
       "type": "sheet.paydays",
       "graph": "cmd-budget-sheet-paydays",
       "action": "entity:budgetLine.update",
       "title": "Type in the table Paydays",
-      "description": "Takes what one gesture typed in a budget's table Paydays in a spreadsheet (forge 83c-1): the hours of paychecks, or what arrives, all of it or none. One that came already is refused."
+      "description": "Takes what one gesture typed in a budget's table Paydays in a spreadsheet: the hours of paychecks, or what arrives, all of it or none. One that came already is refused."
     }
   ],
   "queries": [

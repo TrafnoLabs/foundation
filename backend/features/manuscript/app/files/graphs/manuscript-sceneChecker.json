@@ -1,7 +1,7 @@
 {
   "id": "manuscript-sceneChecker",
   "name": "Scene checker",
-  "description": "Reads one scene of a story against its story bible, what earlier scenes told and what the settled books of its series say, and names what cannot be so, with the notes later scenes are read with (forge 81b-2): an editable graph of one model call. What it says is checked before anything is kept: words that are not in the scene are dropped.",
+  "description": "Reads one scene of a story against its story bible, what earlier scenes told and what the settled books of its series say, and names what cannot be so, with the notes later scenes are read with: an editable graph of one model call. What it says is checked before anything is kept: words that are not in the scene are dropped.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

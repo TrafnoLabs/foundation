@@ -1,7 +1,7 @@
 {
   "id": "store-onFileTold",
   "name": "Buyers are told of a new version",
-  "description": "When somebody asks for it, everybody who bought a file is written to that there is a new version (forge 74c-1).",
+  "description": "When somebody asks for it, everybody who bought a file is written to that there is a new version.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "shopHelper",
   "name": "Shop helper",
-  "description": "The 🛍️ Shop helper chat mode (forge 74e-2), for the Store app: writes and improves listings from what the seller says and what the pictures show, finds what a product still lacks, compares what is left of a sale on Etsy and in the own shop, and answers what sold. It proposes; the seller decides. Its instructions and tools are the nodes instructions and toolList. What it may not invent is checked by the tools themselves.",
+  "description": "Helps you run your shop: writes and improves listings from what you say and what the pictures show, finds what a product still lacks, compares what you keep from a sale on Etsy and in your own shop, and answers what sold. It proposes; you decide.",
   "kind": "mode",
   "version": 1,
   "spec": {

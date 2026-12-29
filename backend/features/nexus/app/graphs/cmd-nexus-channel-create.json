@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-create",
   "name": "nexus.channel.create",
-  "description": "Makes a channel, its target the new channel's id: its name (lower case, without #), topic, whether it is private (seen only by its members; fixed once made), its style (chat, posts, forum or lessons (forge 170j-2); chat when left out, forge 26k-1), the space it belongs to (only those whose role there holds space.makeChannels, its owner and moderators, make channels; a channel of a private space is private to the space's members) whether only the space's owner and moderators start posts there (announcements) or post at all (postRole moderator, forge 68a-1) and, for a forum, the tags its topics may carry (forge 26k-3a). A moderators' channel (moderators, forge 66g-1) is private and in a space: the space's owner and moderators join it and nobody else. Its maker becomes its owner and first member, an admin.",
+  "description": "Makes a channel, its target the new channel's id: its name (lower case, without #), topic, whether it is private (seen only by its members; fixed once made), its style (chat, posts, forum or lessons; chat when left out), the space it belongs to (only those whose role there holds space.makeChannels, its owner and moderators, make channels; a channel of a private space is private to the space's members) whether only the space's owner and moderators start posts there (announcements) or post at all (postRole moderator) and, for a forum, the tags its topics may carry. A moderators' channel (moderators) is private and in a space: the space's owner and moderators join it and nobody else. Its maker becomes its owner and first member, an admin.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.create",
     "title": "New channel",
-    "description": "Makes a channel, its target the new channel's id: its name (lower case, without #), topic, whether it is private (seen only by its members; fixed once made), its style (chat, posts, forum or lessons (forge 170j-2); chat when left out, forge 26k-1), the space it belongs to (only those whose role there holds space.makeChannels, its owner and moderators, make channels; a channel of a private space is private to the space's members) whether only the space's owner and moderators start posts there (announcements) or post at all (postRole moderator, forge 68a-1) and, for a forum, the tags its topics may carry (forge 26k-3a). A moderators' channel (moderators, forge 66g-1) is private and in a space: the space's owner and moderators join it and nobody else. Its maker becomes its owner and first member, an admin.",
+    "description": "Makes a channel, its target the new channel's id: its name (lower case, without #), topic, whether it is private (seen only by its members; fixed once made), its style (chat, posts, forum or lessons; chat when left out), the space it belongs to (only those whose role there holds space.makeChannels, its owner and moderators, make channels; a channel of a private space is private to the space's members) whether only the space's owner and moderators start posts there (announcements) or post at all (postRole moderator) and, for a forum, the tags its topics may carry. A moderators' channel (moderators) is private and in a space: the space's owner and moderators join it and nobody else. Its maker becomes its owner and first member, an admin.",
     "args": {
       "type": "object",
       "properties": {
@@ -26,7 +26,7 @@
         },
         "moderators": {
           "type": "boolean",
-          "description": "Forge 66g-1: in a space, a private channel for its owner and moderators only, who join it as they become moderators"
+          "description": "In a space, a private channel for its owner and moderators only, who join it as they become moderators"
         },
         "style": {
           "type": "string",
@@ -42,14 +42,14 @@
         },
         "postRole": {
           "type": "string",
-          "description": "moderator: only the space's owner, its moderators and the channel's admins post there at all (forge 68a-1); everyone who may write when left out"
+          "description": "moderator: only the space's owner, its moderators and the channel's admins post there at all; everyone who may write when left out"
         },
         "tags": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "A forum's tags, which its topics may carry (forge 26k-3a)"
+          "description": "A forum's tags, which its topics may carry"
         }
       },
       "required": [

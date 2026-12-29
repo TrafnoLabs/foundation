@@ -24,7 +24,7 @@ const MakeVolumeID = "kb.makeVolume"
 func ContributeMakeVolume(reg *extensions.Registry, volumes func() volumeservice.Service) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MakeVolumeID, Source: source, Order: 477}, Title: "Make Volume", Category: "Knowledge",
-		Description: "Makes a new Volume as the run's principal, for what an app keeps apart: a folder named for Name under Folder (made when it is not there), or with a number after it when there is one of that name already. Closed to AI makes it one no model is ever given a word of (forge 81c-1). Failed carries why not, for someone who may not make Volumes.",
+		Description: "Makes a new Volume as the run's principal, for what an app keeps apart: a folder named for Name under Folder (made when it is not there), or with a number after it when there is one of that name already. Closed to AI makes it one no model is ever given a word of. Failed carries why not, for someone who may not make Volumes.",
 		Example:     "Make Volume The Salt Road in Books, for a new book",
 		Tags:        []string{"knowledge", "volume", "folder", "create", "kb"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction},

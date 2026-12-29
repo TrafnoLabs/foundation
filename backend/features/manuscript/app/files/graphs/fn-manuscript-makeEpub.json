@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-makeEpub",
   "name": "Make the EPUB of an edition",
-  "description": "Makes the EPUB file of an edition of a book and keeps it (forge 81d-2), as the caller: held to the rules shops check, with nothing in it that is only its author's.",
+  "description": "Makes the EPUB file of an edition of a book and keeps it, as the caller: held to the rules shops check, with nothing in it that is only its author's.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-note",
   "name": "assignments.agent.note",
-  "description": "Writes a note into the target assignment's journal during a turn (forge 49a-2), from its agent: text, what it found or did; summary replaces the running summary its later turns read.",
+  "description": "Writes a note into the target assignment's journal during a turn, from its agent: text, what it found or did; summary replaces the running summary its later turns read.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.note",
     "title": "Note in the journal",
-    "description": "Writes a note into the target assignment's journal during a turn (forge 49a-2), from its agent: text, what it found or did; summary replaces the running summary its later turns read.",
+    "description": "Writes a note into the target assignment's journal during a turn, from its agent: text, what it found or did; summary replaces the running summary its later turns read.",
     "args": {
       "type": "object",
       "properties": {

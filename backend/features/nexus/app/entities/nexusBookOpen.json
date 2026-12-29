@@ -1,6 +1,6 @@
 {
   "name": "Shared book opened",
-  "description": "Which chapters of a shared book one person opened (forge 81n-2), its id <book>-<user>. The app alone reads it, to tell the book's author how many people opened each chapter: nobody is told who, an administrator neither.",
+  "description": "Which chapters of a shared book one person opened, its id <book>-<user>. The app alone reads it, to tell the book's author how many people opened each chapter: nobody is told who, an administrator neither.",
   "owner": "app:nexus",
   "titleField": "book",
   "fields": [

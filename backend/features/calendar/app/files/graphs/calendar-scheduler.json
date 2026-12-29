@@ -1,7 +1,7 @@
 {
   "id": "calendar-scheduler",
   "name": "The scheduler answers in a channel",
-  "description": "The blueprint of a channel agent that schedules meetings (forge 28m): set it as a Nexus agent's graph, with calendar.proposeMeeting and calendar.choose among its tools. Asked in a channel (\"@Scheduler find an hour for the three of us this week\"), it reads how long, when and what for with one model call, proposes times for the person who asked and the channel members they mention (never anyone outside the channel) with calendar.proposeMeeting, the Hold's subject being the message, and posts the slots in the thread as a slot card people vote on; the Nexus app settles the slot everyone agrees on with calendar.choose, as the agent. It keeps nexus-agentReply's inputs and outputs.",
+  "description": "The blueprint of a channel agent that schedules meetings: set it as a Nexus agent's graph, with calendar.proposeMeeting and calendar.choose among its tools. Asked in a channel (\"@Scheduler find an hour for the three of us this week\"), it reads how long, when and what for with one model call, proposes times for the person who asked and the channel members they mention (never anyone outside the channel) with calendar.proposeMeeting, the Hold's subject being the message, and posts the slots in the thread as a slot card people vote on; the Nexus app settles the slot everyone agrees on with calendar.choose, as the agent. It keeps nexus-agentReply's inputs and outputs.",
   "kind": "agent",
   "version": 1,
   "owner": "app:calendar",

@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-importCopy",
   "name": "Copy some of a folder's files",
-  "description": "Copies the next ten files an import takes from an online drive (forge 81a-4), as its person, into their uploads. A file the drive will not give is named with why; the drive being busy or signed out stops it, for the job to try again.",
+  "description": "Copies the next ten files an import takes from an online drive, as its person, into their uploads. A file the drive will not give is named with why; the drive being busy or signed out stops it, for the job to try again.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

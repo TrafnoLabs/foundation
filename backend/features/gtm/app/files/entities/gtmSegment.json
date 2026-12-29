@@ -2,7 +2,7 @@
   "id": "gtmSegment",
   "name": "Segment",
   "owner": "app:gtm",
-  "description": "A group of buyers a plan targets (forge 62a), with its ideal customer profile as a CRM saved view over companies or contacts.",
+  "description": "A group of buyers a plan targets, with its ideal customer profile as a CRM saved view over companies or contacts.",
   "titleField": "name",
   "fields": [
     {
@@ -55,7 +55,7 @@
       "id": "rules",
       "name": "Rules",
       "type": "json",
-      "description": "The Segment builder's rules over the ideal customer profile's contacts (forge 62b-3): stages (lifecycle stages to keep), minScore, source (text the source contains) and topic (the topic whose consent counts)",
+      "description": "The Segment builder's rules over the ideal customer profile's contacts: stages (lifecycle stages to keep), minScore, source (text the source contains) and topic (the topic whose consent counts)",
       "schema": {
         "type": "object",
         "properties": {

@@ -2,7 +2,7 @@
   "id": "billingStripeTxn",
   "name": "Stripe balance change",
   "owner": "app:billing",
-  "description": "One change of the Stripe balance (forge 55f-1), its id Stripe's (txn_...): a payment with the fee Stripe took, a refund, a payout to the bank, a fee, a dispute. posted when the books have it (its entry st-<id>), noted when there is nothing to post, check when a person must say what it is (billing.settleStripe). Kept only by the billing app's daily reading.",
+  "description": "One change of the Stripe balance, its id Stripe's (txn_...): a payment with the fee Stripe took, a refund, a payout to the bank, a fee, a dispute. posted when the books have it (its entry st-<id>), noted when there is nothing to post, check when a person must say what it is (billing.settleStripe). Kept only by the billing app's daily reading.",
   "titleField": "description",
   "fields": [
     {

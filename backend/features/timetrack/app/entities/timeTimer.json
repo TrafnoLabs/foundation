@@ -2,7 +2,7 @@
   "id": "timeTimer",
   "owner": "app:timetrack",
   "name": "Timer",
-  "description": "A person's timer (forge 47c), its id their user id: the entry it is running, if any, and since when. Only the timetrack.start and timetrack.stop commands change it, so a person has one running entry however many devices start one.",
+  "description": "A person's timer, its id their user id: the entry it is running, if any, and since when. Only the timetrack.start and timetrack.stop commands change it, so a person has one running entry however many devices start one.",
   "titleField": "title",
   "fields": [
     {

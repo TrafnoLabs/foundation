@@ -2,7 +2,7 @@
   "id": "gtmEnrollment",
   "name": "Enrollment",
   "owner": "app:gtm",
-  "description": "A contact in a sequence (forge 62e-1), id <sequence>-<contact>: made active by gtm.enroll (each enrollment a new round with its own run), ended by gtm.enrollment.exit or when its run ends; the Workflows app starts and cancels the run from it.",
+  "description": "A contact in a sequence, id <sequence>-<contact>: made active by gtm.enroll (each enrollment a new round with its own run), ended by gtm.enrollment.exit or when its run ends; the Workflows app starts and cancels the run from it.",
   "titleField": "email",
   "storage": {
     "projection": "sql"
@@ -89,13 +89,13 @@
       "id": "step",
       "name": "Step",
       "type": "text",
-      "description": "The last step that ran for it (forge 62e-2)"
+      "description": "The last step that ran for it"
     },
     {
       "id": "sent",
       "name": "Sent",
       "type": "number",
-      "description": "Emails sent this round (forge 62e-2)",
+      "description": "Emails sent this round",
       "default": 0
     },
     {
@@ -120,7 +120,7 @@
       "id": "thread",
       "name": "Thread",
       "type": "text",
-      "description": "The Message-ID of the round's first email, which later ones reply under (forge 62e-2)"
+      "description": "The Message-ID of the round's first email, which later ones reply under"
     },
     {
       "id": "threadSubject",
@@ -144,7 +144,7 @@
       "id": "resumeAt",
       "name": "Resume at",
       "type": "dateTime",
-      "description": "When a not-now reply has the contact enrolled again (forge 62e-3)"
+      "description": "When a not-now reply has the contact enrolled again"
     }
   ],
   "indexes": [

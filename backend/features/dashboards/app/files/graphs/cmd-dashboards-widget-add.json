@@ -1,7 +1,7 @@
 {
   "id": "cmd-dashboards-widget-add",
   "name": "dashboards.widget.add",
-  "description": "Adds a widget at the target to a dashboard (forge 48a-1), after its other widgets, with the dashboard's owner copied so the owner's rule reaches it. Refused for a dashboard the sender cannot see, an unknown kind or size, or a spec without an entity type; whether the spec fits its type is shown on the widget (and checked first by the dashboards.addWidget tool). A viewer's add is refused by the widget's rules.",
+  "description": "Adds a widget at the target to a dashboard, after its other widgets, with the dashboard's owner copied so the owner's rule reaches it. Refused for a dashboard the sender cannot see, an unknown kind or size, or a spec without an entity type; whether the spec fits its type is shown on the widget (and checked first by the dashboards.addWidget tool). A viewer's add is refused by the widget's rules.",
   "kind": "command",
   "version": 1,
   "owner": "app:dashboards",

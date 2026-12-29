@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-threads",
   "name": "threads",
-  "description": "What recurs across the caller's ideas (forge 73b-2), found when they last asked, each thread with the ideas it rests on; nothing until they ask.",
+  "description": "What recurs across the caller's ideas, found when they last asked, each thread with the ideas it rests on; nothing until they ask.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

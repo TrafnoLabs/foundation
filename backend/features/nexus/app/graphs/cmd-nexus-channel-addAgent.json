@@ -1,7 +1,7 @@
 {
   "id": "cmd-nexus-channel-addAgent",
   "name": "nexus.channel.addAgent",
-  "description": "Adds an agent (args.agent, its record's id: a nexusAgent's, a workflow's or any other agent's) to the target channel as a member (forge 28m; any agent since 099-021): only someone who may run the agent (its creator, or whoever holds agent.use on its record) adds it, and only to a channel they are a member of (or own); never to a direct conversation or an archived channel. The app then gives the agent the Channel agent role on this channel alone. Adding it again changes nothing.",
+  "description": "Adds an agent (args.agent, its record's id: a nexusAgent's, a workflow's or any other agent's) to the target channel as a member (any agent): only someone who may run the agent (its creator, or whoever holds agent.use on its record) adds it, and only to a channel they are a member of (or own); never to a direct conversation or an archived channel. The app then gives the agent the Channel agent role on this channel alone. Adding it again changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",

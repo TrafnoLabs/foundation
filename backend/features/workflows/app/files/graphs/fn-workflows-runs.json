@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-runs",
   "name": "Workflow runs",
-  "description": "A workflow's last runs (forge 50a-2), newest first, with their status, what started them, when, how many steps ran and why one failed; or, given a run, that run with each of its steps in the order they settled: their items in, items out per output, attempts and errors.",
+  "description": "A workflow's last runs, newest first, with their status, what started them, when, how many steps ran and why one failed; or, given a run, that run with each of its steps in the order they settled: their items in, items out per output, attempts and errors.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

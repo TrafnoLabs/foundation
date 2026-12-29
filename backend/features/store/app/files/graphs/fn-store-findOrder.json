@@ -1,7 +1,7 @@
 {
   "id": "fn-store-findOrder",
   "name": "Find orders",
-  "description": "Finds paid orders by number, buyer or what was bought (forge 74b-2), newest first.",
+  "description": "Finds paid orders by number, buyer or what was bought, newest first.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

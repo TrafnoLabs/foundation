@@ -5,7 +5,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "mui.kanban", title: "Kanban board", category: "Collection",
 		tags: []string{"kanban", "board", "columns", "cards", "drag", "drop", "tasks", "status", "pipeline"},
-		description: "Columns of cards dragged between and within columns (forge 30b). Its one child is the card template, evaluated per card under as (a repeat's row), so a card is a prefab people can edit. " +
+		description: "Columns of cards dragged between and within columns. Its one child is the card template, evaluated per card under as (a repeat's row), so a card is a prefab people can edit. " +
 			"cards are records (bind a records.find page sorted by the rank field); columnField names the field a card's column is read from. Columns are {id, title, color, count, limit}. " +
 			"A drop sends one move {id, from, to, index, after, before}, after and before being the cards it was dropped between (for record.move): the blueprint decides what a drop means. " +
 			"The dropped card stays where it was dropped until its record changes (or 5 s pass, then it goes back), and a change by someone else to a held card wins. Others' moves slide into place. " +

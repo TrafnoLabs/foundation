@@ -1,7 +1,7 @@
 {
   "id": "fn-store-connectSandbox",
   "name": "Connect Stripe's sandbox",
-  "description": "Asks Stripe whether a connection works and takes no real money (forge 74g-2), and only then has the sandbox shop paid on it.",
+  "description": "Asks Stripe whether a connection works and takes no real money, and only then has the sandbox shop paid on it.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

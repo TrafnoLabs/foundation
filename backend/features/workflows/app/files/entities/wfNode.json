@@ -2,7 +2,7 @@
   "id": "wfNode",
   "name": "Workflow step",
   "owner": "app:workflows",
-  "description": "One step of a workflow, or its trigger (forge 50a): what it runs (a built-in such as wf.if, a tool such as crm.contact.create, or a trigger such as trigger.manual), its parameters (which may hold {{ expressions }}), and where it sits on the canvas. Steps are joined by wfConnection records; the simple view follows them from the trigger.",
+  "description": "One step of a workflow, or its trigger: what it runs (a built-in such as wf.if, a tool such as crm.contact.create, or a trigger such as trigger.manual), its parameters (which may hold {{ expressions }}), and where it sits on the canvas. Steps are joined by wfConnection records; the simple view follows them from the trigger.",
   "titleField": "name",
   "fields": [
     {
@@ -79,7 +79,7 @@
       "id": "sample",
       "name": "Sample output",
       "type": "json",
-      "description": "The items it gave when last tested, which later steps offer as variables (forge 50b-2)"
+      "description": "The items it gave when last tested, which later steps offer as variables"
     }
   ],
   "indexes": [

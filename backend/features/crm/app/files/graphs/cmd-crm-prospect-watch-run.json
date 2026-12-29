@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-watch-run",
   "name": "crm.prospect.watch.run",
-  "description": "Runs the target prospect watch now (forge 63m-2): marks it running and counts the run; the crm-onWatchRunAsked trigger then enqueues the watch job as the app, keyed by the watch, the day and the run count, so pressing twice while it runs starts one job. Refused while it has nothing to read (no post kinds, searches, Who is hiring or feeds is fine: launch and show posts are read then).",
+  "description": "Runs the target prospect watch now: marks it running and counts the run; the crm-onWatchRunAsked trigger then enqueues the watch job as the app, keyed by the watch, the day and the run count, so pressing twice while it runs starts one job. Refused while it has nothing to read (no post kinds, searches, Who is hiring or feeds is fine: launch and show posts are read then).",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

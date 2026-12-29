@@ -2,7 +2,7 @@
   "id": "peopleProfile",
   "owner": "app:people",
   "name": "Profile",
-  "description": "A person's profile in the tenant (forge 26l-2a), its id the person's user id: their time zone, working hours, pronouns, title, phone, avatar and status. Every member reads it; only its person (and the People app) changes it.",
+  "description": "A person's profile in the tenant, its id the person's user id: their time zone, working hours, pronouns, title, phone, avatar and status. Every member reads it; only its person (and the People app) changes it.",
   "titleField": "user",
   "fields": [
     {

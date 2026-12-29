@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-person-set",
   "name": "assignments.person.set",
-  "description": "Keeps what the app knows of a person's step (forge 49c-2), the target being the sub-assignment asked of them, from the app alone: task, set to empty when its Tasks task is gone (Tasks uninstalled, or the task deleted) and the person was notified with Done instead; reminders, how many were sent.",
+  "description": "Keeps what the app knows of a person's step, the target being the sub-assignment asked of them, from the app alone: task, set to empty when its Tasks task is gone (Tasks uninstalled, or the task deleted) and the person was notified with Done instead; reminders, how many were sent.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "person.set",
     "title": "Keep a person's step",
-    "description": "Keeps what the app knows of a person's step (forge 49c-2), the target being the sub-assignment asked of them, from the app alone: task, set to empty when its Tasks task is gone (Tasks uninstalled, or the task deleted) and the person was notified with Done instead; reminders, how many were sent.",
+    "description": "Keeps what the app knows of a person's step, the target being the sub-assignment asked of them, from the app alone: task, set to empty when its Tasks task is gone (Tasks uninstalled, or the task deleted) and the person was notified with Done instead; reminders, how many were sent.",
     "args": {
       "type": "object",
       "properties": {

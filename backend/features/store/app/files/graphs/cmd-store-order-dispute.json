@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-dispute",
   "name": "store.order.dispute",
-  "description": "Keeps what a buyer's bank says of an order it took back or asks about (forge 74b-2). The money itself is Billing's to post once a person said what it is.",
+  "description": "Keeps what a buyer's bank says of an order it took back or asks about. The money itself is Billing's to post once a person said what it is.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "nexus-onDmAsk",
   "name": "Make a direct conversation asked for in a space",
-  "description": "Makes the direct conversation nexus.dm.start asked for (forge 68k-1), as the app: the channel (kind direct, private, its dmSpace the space both share) and both memberships, each skipped when already there, and gives both people the member role on it; a guest's Channel guest role follows from onGuestMember.",
+  "description": "Makes the direct conversation nexus.dm.start asked for, as the app: the channel (kind direct, private, its dmSpace the space both share) and both memberships, each skipped when already there, and gives both people the member role on it; a guest's Channel guest role follows from onGuestMember.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

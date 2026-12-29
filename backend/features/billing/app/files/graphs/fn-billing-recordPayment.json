@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-recordPayment",
   "name": "Record a payment",
-  "description": "Records money received against an open invoice (forge 55c), as the caller: one journal entry debits Bank (1000), or Stripe balance (1050) for a Stripe payment, and credits Accounts receivable (1100), and the same commit records the payment and lowers the invoice's balance (billing.entry.post with effects.apply and effects.record). With a key it is recorded once: the payment's id is p-<key>, and asking again answers the payment already there. Answers {payment, invoice, amount, duplicate} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2).",
+  "description": "Records money received against an open invoice, as the caller: one journal entry debits Bank (1000), or Stripe balance (1050) for a Stripe payment, and credits Accounts receivable (1100), and the same commit records the payment and lowers the invoice's balance (billing.entry.post with effects.apply and effects.record). With a key it is recorded once: the payment's id is p-<key>, and asking again answers the payment already there. Answers {payment, invoice, amount, duplicate} or {error}. Without a date it counts on today in the business's time zone.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

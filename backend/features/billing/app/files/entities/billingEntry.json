@@ -2,7 +2,7 @@
   "id": "billingEntry",
   "name": "Journal entry",
   "owner": "app:billing",
-  "description": "A posted journal entry (forge 55a): its lines (billingLine) debit and credit accounts by exactly equal totals. Never edited: a mistake is reversed (billing.entry.post with reverses), which posts the opposite lines and marks this one reversed. Written only by billing.entry.post.",
+  "description": "A posted journal entry: its lines (billingLine) debit and credit accounts by exactly equal totals. Never edited: a mistake is reversed (billing.entry.post with reverses), which posts the opposite lines and marks this one reversed. Written only by billing.entry.post.",
   "titleField": "memo",
   "fields": [
     {

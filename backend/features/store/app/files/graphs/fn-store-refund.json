@@ -1,7 +1,7 @@
 {
   "id": "fn-store-refund",
   "name": "Give money back",
-  "description": "Gives a buyer money back on an order, named by its number (forge 74b-2).",
+  "description": "Gives a buyer money back on an order, named by its number.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

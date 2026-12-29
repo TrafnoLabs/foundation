@@ -2,7 +2,7 @@
   "id": "asgStep",
   "name": "Step",
   "owner": "app:assignments",
-  "description": "One step of an assignment's plan (forge 49a), in order: what is to be done, who does it (the agent, a child assignment or a person) and how far it is. Its askers edit, add, move and remove steps with the app's commands; the agent edits them through its turn tools.",
+  "description": "One step of an assignment's plan, in order: what is to be done, who does it (the agent, a child assignment or a person) and how far it is. Its askers edit, add, move and remove steps with the app's commands; the agent edits them through its turn tools.",
   "titleField": "text",
   "fields": [
     {

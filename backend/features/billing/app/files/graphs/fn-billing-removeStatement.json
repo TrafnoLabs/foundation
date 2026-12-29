@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-removeStatement",
   "name": "Take a bank's file back",
-  "description": "Removes the lines a file brought that are not matched yet (forge 55l-1), for one read into the wrong account or with the wrong columns. What was matched stays.",
+  "description": "Removes the lines a file brought that are not matched yet, for one read into the wrong account or with the wrong columns. What was matched stays.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

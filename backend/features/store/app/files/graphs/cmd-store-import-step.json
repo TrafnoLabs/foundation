@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-import-step",
   "name": "store.import.step",
-  "description": "Keeps how far an import from Etsy is (forge 74e-1), and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it.",
+  "description": "Keeps how far an import from Etsy is, and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

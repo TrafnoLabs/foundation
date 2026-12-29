@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sequenceSteps",
   "name": "Add a sequence's steps",
-  "description": "Adds steps to a sales sequence (forge 62e-6), as the caller (a Marketer and Workflow builder), at the end of its workflow, in the order given: email (gtm.sequenceEmail with its subject and body; an empty subject follows up in the thread), wait (wf.delay of days), call or linkedin (a tasks.create task for the contact's owner, the workflow then allowed tasks:user). Each through workflows.step.insert, so a refusal stops the rest. Gives how many were added and why it stopped.",
+  "description": "Adds steps to a sales sequence, as the caller (a Marketer and Workflow builder), at the end of its workflow, in the order given: email (gtm.sequenceEmail with its subject and body; an empty subject follows up in the thread), wait (wf.delay of days), call or linkedin (a tasks.create task for the contact's owner, the workflow then allowed tasks:user). Each through workflows.step.insert, so a refusal stops the rest. Gives how many were added and why it stopped.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "billing-renderPdf",
   "name": "Draw an invoice or quote PDF",
-  "description": "The job drawing an invoice's or quote's PDF (forge 55e), as the app, enqueued by billing-onInvoiceDoc and billing-onQuoteDoc. Reads the document as it is now with its customer, contact and the business settings; does nothing when its PDF already shows it (pdfOf). Lays it out (the business's name, address and brand colour; the customer; number, dates and status; the lines as a table; subtotal, tax, total and for an invoice what is paid, credited and due; a Pay now link while an invoice is unpaid; notes and the settings' footer), draws it with Render PDF in a child process, uploads it and keeps it with billing.invoice.setPdf or billing.quote.setPdf, which refuse it when the document changed meanwhile (a later job draws that). A layout Render PDF refuses is returned as failed.",
+  "description": "The job drawing an invoice's or quote's PDF, as the app, enqueued by billing-onInvoiceDoc and billing-onQuoteDoc. Reads the document as it is now with its customer, contact and the business settings; does nothing when its PDF already shows it (pdfOf). Lays it out (the business's name, address and brand colour; the customer; number, dates and status; the lines as a table; subtotal, tax, total and for an invoice what is paid, credited and due; a Pay now link while an invoice is unpaid; notes and the settings' footer), draws it with Render PDF in a child process, uploads it and keeps it with billing.invoice.setPdf or billing.quote.setPdf, which refuse it when the document changed meanwhile (a later job draws that). A layout Render PDF refuses is returned as failed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

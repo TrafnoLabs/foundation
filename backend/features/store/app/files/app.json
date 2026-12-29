@@ -2,7 +2,7 @@
   "id": "store",
   "name": "Store",
   "icon": "storefront",
-  "description": "What a small shop sells (forge 74): products to download, to post or to be done for someone, each with its options, prices, pictures and files. A price is one price: it is the item Billing puts on an invoice too. Nothing is on sale until a person says so, and until it has what a buyer needs. Everything is made and tried in a sandbox first, on Stripe's own, and carried to the live shop when a person presses Go Live.",
+  "description": "What a small shop sells: products to download, to post or to be done for someone, each with its options, prices, pictures and files. A price is one price: it is the item Billing puts on an invoice too. Nothing is on sale until a person says so, and until it has what a buyer needs. Everything is made and tried in a sandbox first, on Stripe's own, and carried to the live shop when a person presses Go Live.",
   "entities": [
     "storeShop",
     "storeProduct",
@@ -50,350 +50,350 @@
       "graph": "cmd-store-shop-save",
       "action": "entity:storeShop.update",
       "title": "Set the shop up",
-      "description": "Makes or changes the shop (forge 74a-1), the target main: its name, address, introduction, email, policies and where it sells to. Only what is given changes. While anything is on sale its returns policy cannot be emptied."
+      "description": "Makes or changes the shop, the target main: its name, address, introduction, email, policies and where it sells to. Only what is given changes. While anything is on sale its returns policy cannot be emptied."
     },
     {
       "type": "product.save",
       "graph": "cmd-store-product-save",
       "action": "entity:storeProduct.update",
       "title": "Make or change a product",
-      "description": "Makes a product, a draft nobody sees (forge 74a-1), or changes only what is given of one, with its prices, options and pictures, in one commit. Each price is kept in Billing's item too, so an invoice charges the same. A price changed here changes no order already placed. One on sale is refused a change that would leave it without what a buyer needs. What it is, to download, post or a service, changes only while it is a draft."
+      "description": "Makes a product, a draft nobody sees, or changes only what is given of one, with its prices, options and pictures, in one commit. Each price is kept in Billing's item too, so an invoice charges the same. A price changed here changes no order already placed. One on sale is refused a change that would leave it without what a buyer needs. What it is, to download, post or a service, changes only while it is a draft."
     },
     {
       "type": "product.setStatus",
       "graph": "cmd-store-product-setStatus",
       "action": "entity:storeProduct.update",
       "title": "Put a product on sale or take it off",
-      "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again (forge 74a-1). It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy."
+      "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again. It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy."
     },
     {
       "type": "product.move",
       "graph": "cmd-store-product-move",
       "action": "entity:storeProduct.update",
       "title": "Move a product",
-      "description": "Moves a product to another place in the shop (forge 74a-1), after one and before another."
+      "description": "Moves a product to another place in the shop, after one and before another."
     },
     {
       "type": "product.delete",
       "graph": "cmd-store-product-delete",
       "action": "entity:storeProduct.update",
       "title": "Delete a draft",
-      "description": "Deletes a product that was never on sale (forge 74a-1), with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices."
+      "description": "Deletes a product that was never on sale, with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices."
     },
     {
       "type": "variant.follow",
       "graph": "cmd-store-variant-follow",
       "action": "entity:storeVariant.update",
       "title": "Keep a price as Billing has it",
-      "description": "Sets a variant's price to that of its Billing item (forge 74a-1), when somebody changed it there. The app sends it; it reads the item itself, so a late one does no harm."
+      "description": "Sets a variant's price to that of its Billing item, when somebody changed it there. The app sends it; it reads the item itself, so a late one does no harm."
     },
     {
       "type": "file.save",
       "graph": "cmd-store-file-save",
       "action": "entity:storeFile.update",
       "title": "Add or replace a file people buy",
-      "description": "Adds a file to a digital product (forge 74a-1), or gives one it has a new version or name. Buyers of the one before get the new one from the same link."
+      "description": "Adds a file to a digital product, or gives one it has a new version or name. Buyers of the one before get the new one from the same link."
     },
     {
       "type": "file.remove",
       "graph": "cmd-store-file-remove",
       "action": "entity:storeFile.update",
       "title": "Remove a file people buy",
-      "description": "Removes a file from a digital product (forge 74a-1). The last file of one on sale stays until it is hidden."
+      "description": "Removes a file from a digital product. The last file of one on sale stays until it is hidden."
     },
     {
       "type": "collection.save",
       "graph": "cmd-store-collection-save",
       "action": "entity:storeCollection.update",
       "title": "Make or change a collection",
-      "description": "Makes a collection of products, after the others, or changes only what is given of one (forge 74a-1)."
+      "description": "Makes a collection of products, after the others, or changes only what is given of one."
     },
     {
       "type": "collection.move",
       "graph": "cmd-store-collection-move",
       "action": "entity:storeCollection.update",
       "title": "Move a collection",
-      "description": "Moves a collection to another place in the shop (forge 74a-1), after one and before another."
+      "description": "Moves a collection to another place in the shop, after one and before another."
     },
     {
       "type": "collection.remove",
       "graph": "cmd-store-collection-remove",
       "action": "entity:storeCollection.update",
       "title": "Remove a collection",
-      "description": "Removes a collection (forge 74a-1). Its products stay in the shop."
+      "description": "Removes a collection. Its products stay in the shop."
     },
     {
       "type": "shop.design",
       "graph": "cmd-store-shop-design",
       "action": "entity:storeShop.update",
       "title": "Design the shop's front page",
-      "description": "Saves the shop's front page and theme as a draft (forge 74a-2): visitors see it once it is published."
+      "description": "Saves the shop's front page and theme as a draft: visitors see it once it is published."
     },
     {
       "type": "shop.publish",
       "graph": "cmd-store-shop-publish",
       "action": "entity:storeShop.update",
       "title": "Publish the shop's front page",
-      "description": "Makes the front page and theme as saved what visitors see (forge 74a-2). Refused while the design holds something a page cannot show, naming it."
+      "description": "Makes the front page and theme as saved what visitors see. Refused while the design holds something a page cannot show, naming it."
     },
     {
       "type": "shop.setOpen",
       "graph": "cmd-store-shop-setOpen",
       "action": "entity:storeShop.update",
       "title": "Open or close the shop",
-      "description": "Lets anybody into the shop at its address, or closes it (forge 74a-2). It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks."
+      "description": "Lets anybody into the shop at its address, or closes it. It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks."
     },
     {
       "type": "checkout.start",
       "graph": "cmd-store-checkout-start",
       "action": "entity:storeOrder.create",
       "title": "Start an order",
-      "description": "Makes an order from what a buyer has in the cart (forge 74b-1), the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid."
+      "description": "Makes an order from what a buyer has in the cart, the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid."
     },
     {
       "type": "checkout.opened",
       "graph": "cmd-store-checkout-opened",
       "action": "entity:storeOrder.update",
       "title": "Keep where an order is paid",
-      "description": "Keeps the Stripe page an order is paid on (forge 74b-1)."
+      "description": "Keeps the Stripe page an order is paid on."
     },
     {
       "type": "order.wait",
       "graph": "cmd-store-order-wait",
       "action": "entity:storeOrder.update",
       "title": "A payment is on its way",
-      "description": "Says that a buyer has finished but their payment takes time (forge 74b-1), as a bank payment does: what it holds stays held."
+      "description": "Says that a buyer has finished but their payment takes time, as a bank payment does: what it holds stays held."
     },
     {
       "type": "order.release",
       "graph": "cmd-store-order-release",
       "action": "entity:storeOrder.update",
       "title": "Let an unpaid order go",
-      "description": "Says that an order was not paid (forge 74b-1) and puts what it held back in stock, once however often it is sent. One that is paid stays."
+      "description": "Says that an order was not paid and puts what it held back in stock, once however often it is sent. One that is paid stays."
     },
     {
       "type": "order.paid",
       "graph": "cmd-store-order-paid",
       "action": "entity:storeOrder.update",
       "title": "An order is paid",
-      "description": "Marks an order paid because Stripe said so (forge 74b-1), once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it."
+      "description": "Marks an order paid because Stripe said so, once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it."
     },
     {
       "type": "refund.start",
       "graph": "cmd-store-refund-start",
       "action": "entity:storeRefund.create",
       "title": "Give money back",
-      "description": "Asks Stripe to give a buyer their money back (forge 74b-2): all that is left of the order, some of the things in it, or an amount. Tax goes back in proportion, and the last of several refunds takes the last cent. The refund is on its way until Stripe has made it."
+      "description": "Asks Stripe to give a buyer their money back: all that is left of the order, some of the things in it, or an amount. Tax goes back in proportion, and the last of several refunds takes the last cent. The refund is on its way until Stripe has made it."
     },
     {
       "type": "refund.done",
       "graph": "cmd-store-refund-done",
       "action": "entity:storeRefund.update",
       "title": "Money was given back",
-      "description": "Says that Stripe has made a refund (forge 74b-2), once however often it is sent: the order says how much was given back, and what came back is in stock again."
+      "description": "Says that Stripe has made a refund, once however often it is sent: the order says how much was given back, and what came back is in stock again."
     },
     {
       "type": "refund.failed",
       "graph": "cmd-store-refund-failed",
       "action": "entity:storeRefund.update",
       "title": "A refund did not go through",
-      "description": "Says that Stripe could not give the money back (forge 74b-2), at once or days later: the order has it again as money that can be given back, and says so to the shop."
+      "description": "Says that Stripe could not give the money back, at once or days later: the order has it again as money that can be given back, and says so to the shop."
     },
     {
       "type": "refund.found",
       "graph": "cmd-store-refund-found",
       "action": "entity:storeRefund.create",
       "title": "A refund made at Stripe",
-      "description": "Keeps a refund somebody made on Stripe's own pages (forge 74b-2), so that the order and the books say what the buyer has."
+      "description": "Keeps a refund somebody made on Stripe's own pages, so that the order and the books say what the buyer has."
     },
     {
       "type": "order.keep",
       "graph": "cmd-store-order-keep",
       "action": "entity:storeOrder.update",
       "title": "Keep what was done for an order",
-      "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written (forge 74b-2)."
+      "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written."
     },
     {
       "type": "order.dispute",
       "graph": "cmd-store-order-dispute",
       "action": "entity:storeOrder.update",
       "title": "A payment is disputed",
-      "description": "Keeps what a buyer's bank says of an order it took back or asks about (forge 74b-2). The money itself is Billing's to post once a person said what it is."
+      "description": "Keeps what a buyer's bank says of an order it took back or asks about. The money itself is Billing's to post once a person said what it is."
     },
     {
       "type": "order.send",
       "graph": "cmd-store-order-send",
       "action": "entity:storeOrder.update",
       "title": "Mark an order as sent",
-      "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done (forge 74d-1): all that is left, or a parcel with some of it (forge 74c-2), with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already."
+      "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done: all that is left, or a parcel with some of it, with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already."
     },
     {
       "type": "order.looked",
       "graph": "cmd-store-order-looked",
       "action": "entity:storeOrder.update",
       "title": "Say an order was looked at",
-      "description": "Takes away what a person was asked to look at on an order (forge 74d-1), once they have, and keeps what it said."
+      "description": "Takes away what a person was asked to look at on an order, once they have, and keeps what it said."
     },
     {
       "type": "variant.setStock",
       "graph": "cmd-store-variant-setStock",
       "action": "entity:storeVariant.update",
       "title": "Change how many there are",
-      "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom (forge 74c-2)."
+      "description": "Sets how many there are of a thing, or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom."
     },
     {
       "type": "products.change",
       "graph": "cmd-store-products-change",
       "action": "entity:storeProduct.update",
       "title": "Change several products",
-      "description": "Changes the status or the prices of up to 50 products at once (forge 74d-1), all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back."
+      "description": "Changes the status or the prices of up to 50 products at once, all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back."
     },
     {
       "type": "keys.add",
       "graph": "cmd-store-keys-add",
       "action": "entity:storeKey.create",
       "title": "Add licence keys",
-      "description": "Adds keys to give with a thing sold (forge 74c-1), one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same."
+      "description": "Adds keys to give with a thing sold, one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same."
     },
     {
       "type": "keys.remove",
       "graph": "cmd-store-keys-remove",
       "action": "entity:storeKey.delete",
       "title": "Take keys back",
-      "description": "Takes keys nobody has out of the list (forge 74c-1), the last added first, such as after a mistake in pasting. Those buyers have, and those kept for somebody who is paying, stay."
+      "description": "Takes keys nobody has out of the list, the last added first, such as after a mistake in pasting. Those buyers have, and those kept for somebody who is paying, stay."
     },
     {
       "type": "order.deliver",
       "graph": "cmd-store-order-deliver",
       "action": "entity:storeOrder.update",
       "title": "Hand over what is not posted",
-      "description": "Gives a buyer what they paid for that is not posted (forge 74c-1): a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are."
+      "description": "Gives a buyer what they paid for that is not posted: a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are."
     },
     {
       "type": "download.use",
       "graph": "cmd-store-download-use",
       "action": "entity:storeDownload.update",
       "title": "Count a download",
-      "description": "Counts one download of a file by a buyer (forge 74c-1), before its first byte is sent. The same visitor starting again within ten minutes is not counted twice."
+      "description": "Counts one download of a file by a buyer, before its first byte is sent. The same visitor starting again within ten minutes is not counted twice."
     },
     {
       "type": "download.ask",
       "graph": "cmd-store-download-ask",
       "action": "entity:storeDownload.update",
       "title": "Ask to download again",
-      "description": "A buyer whose downloads are used up, or whose time is over, asks the shop for more (forge 74c-1), with one press. Asking again changes nothing."
+      "description": "A buyer whose downloads are used up, or whose time is over, asks the shop for more, with one press. Asking again changes nothing."
     },
     {
       "type": "download.renew",
       "graph": "cmd-store-download-renew",
       "action": "entity:storeDownload.update",
       "title": "Let a buyer download again",
-      "description": "Gives a buyer their downloads again (forge 74c-1): as many as they had when they bought it, for as many days from now."
+      "description": "Gives a buyer their downloads again: as many as they had when they bought it, for as many days from now."
     },
     {
       "type": "file.tell",
       "graph": "cmd-store-file-tell",
       "action": "entity:storeFile.update",
       "title": "Tell buyers of a new version",
-      "description": "Writes to everybody who can still download a file that there is a new version of it (forge 74c-1), once for each version, when a person asks for it."
+      "description": "Writes to everybody who can still download a file that there is a new version of it, once for each version, when a person asks for it."
     },
     {
       "type": "postage.set",
       "graph": "cmd-store-postage-set",
       "action": "entity:storeShop.update",
       "title": "Say what posting costs",
-      "description": "Sets where the shop posts to and what each way costs a buyer (forge 74c-2), in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else."
+      "description": "Sets where the shop posts to and what each way costs a buyer, in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else."
     },
     {
       "type": "print.keep",
       "graph": "cmd-store-print-keep",
       "action": "entity:storePrint.create",
       "title": "Keep what is printed",
-      "description": "Keeps the PDF of packing slips or labels somebody made (forge 74c-2), in place of their last one, so that only they can open it."
+      "description": "Keeps the PDF of packing slips or labels somebody made, in place of their last one, so that only they can open it."
     },
     {
       "type": "order.timed",
       "graph": "cmd-store-order-timed",
       "action": "entity:storeOrder.update",
       "title": "What became of a time",
-      "description": "Keeps on the order what became of the time it bought (forge 74c-3): booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone."
+      "description": "Keeps on the order what became of the time it bought: booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone."
     },
     {
       "type": "order.callOff",
       "graph": "cmd-store-order-callOff",
       "action": "entity:storeOrder.update",
       "title": "Call a booked time off",
-      "description": "Lets a buyer call off the time they booked (forge 74c-3), from their order's page. Until the notice the product gave, their money goes back by itself; later the shop decides, and is asked to."
+      "description": "Lets a buyer call off the time they booked, from their order's page. Until the notice the product gave, their money goes back by itself; later the shop decides, and is asked to."
     },
     {
       "type": "order.brief",
       "graph": "cmd-store-order-brief",
       "action": "entity:storeOrder.update",
       "title": "Say what is needed",
-      "description": "Keeps what a buyer says they need (forge 74c-3), answered on their order's page once they have paid. They may send it again to change it."
+      "description": "Keeps what a buyer says they need, answered on their order's page once they have paid. They may send it again to change it."
     },
     {
       "type": "order.linked",
       "graph": "cmd-store-order-linked",
       "action": "entity:storeOrder.update",
       "title": "Keep what was made of a line",
-      "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service (forge 74c-3), so that neither is made twice."
+      "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service, so that neither is made twice."
     },
     {
       "type": "import.start",
       "graph": "cmd-store-import-start",
       "action": "entity:storeImport.create",
       "title": "Bring Etsy listings",
-      "description": "Starts bringing the listings of an Etsy file into the shop (forge 74e-1), as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after."
+      "description": "Starts bringing the listings of an Etsy file into the shop, as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after."
     },
     {
       "type": "import.step",
       "graph": "cmd-store-import-step",
       "action": "entity:storeImport.update",
       "title": "Listings were brought",
-      "description": "Keeps how far an import from Etsy is (forge 74e-1), and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it."
+      "description": "Keeps how far an import from Etsy is, and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it."
     },
     {
       "type": "proposal.make",
       "graph": "cmd-store-proposal-make",
       "action": "entity:storeProduct.update",
       "title": "Propose words for a product",
-      "description": "Keeps words for a product beside the ones it has (forge 74e-2), for whoever runs the shop to use or drop. Changes nothing a buyer sees, and takes no price. Parts proposed before and not given again stay."
+      "description": "Keeps words for a product beside the ones it has, for whoever runs the shop to use or drop. Changes nothing a buyer sees, and takes no price. Parts proposed before and not given again stay."
     },
     {
       "type": "proposal.drop",
       "graph": "cmd-store-proposal-drop",
       "action": "entity:storeProduct.update",
       "title": "Drop proposed words",
-      "description": "Takes away words proposed for a product (forge 74e-2): some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing."
+      "description": "Takes away words proposed for a product: some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing."
     },
     {
       "type": "side.set",
       "graph": "cmd-store-side-set",
       "action": "entity:storeSide.update",
       "title": "Look at the sandbox or the live shop",
-      "description": "Keeps which of the two shops somebody looks at in the Store (forge 74g-2), for themselves alone. Nothing in either shop changes."
+      "description": "Keeps which of the two shops somebody looks at in the Store, for themselves alone. Nothing in either shop changes."
     },
     {
       "type": "shop.setSandbox",
       "graph": "cmd-store-shop-setSandbox",
       "action": "entity:storeShop.update",
       "title": "Give the sandbox its address",
-      "description": "Keeps the secret part of the sandbox shop's address (forge 74g-2), once. The app sends it when a shop has none."
+      "description": "Keeps the secret part of the sandbox shop's address, once. The app sends it when a shop has none."
     },
     {
       "type": "shop.goLive",
       "graph": "cmd-store-shop-goLive",
       "action": "entity:storeShop.update",
       "title": "Carry the sandbox to the live shop",
-      "description": "Carries what is on sale in the sandbox to the live shop (forge 74g-2): new products, and what changed of those carried before, with their prices, pictures and files. What was taken off sale in the sandbox is hidden there. How many there are of a thing is the live shop's own. It does not open the shop."
+      "description": "Carries what is on sale in the sandbox to the live shop: new products, and what changed of those carried before, with their prices, pictures and files. What was taken off sale in the sandbox is hidden there. How many there are of a thing is the live shop's own. It does not open the shop."
     },
     {
       "type": "product.carry",
       "graph": "cmd-store-product-carry",
       "action": "entity:storeProduct.update",
       "title": "Make a product live",
-      "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now (forge 74g-2), with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were."
+      "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now, with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were."
     }
   ],
   "queries": [
@@ -551,7 +551,7 @@
       "id": "member",
       "title": "Shop member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: sees what is on sale, as any visitor of the shop does, so that a landing page can be given its products (forge 74a-2)",
+      "description": "Held by every member of the tenant without a grant: sees what is on sale, as any visitor of the shop does, so that a landing page can be given its products",
       "actions": [
         "entity:storeProduct.read",
         "entity:storeCollection.read"
@@ -717,151 +717,151 @@
     {
       "id": "onItem",
       "title": "A price changed in Billing",
-      "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows (forge 74a-1): there is one price.",
+      "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows: there is one price.",
       "graph": "store-onItem"
     },
     {
       "id": "onCheckoutCompleted",
       "title": "A buyer finished paying",
-      "description": "When Stripe says a payment page was finished, the order behind it is looked at (forge 74b-1).",
+      "description": "When Stripe says a payment page was finished, the order behind it is looked at.",
       "graph": "store-onCheckoutCompleted"
     },
     {
       "id": "onCheckoutExpired",
       "title": "A payment page is over",
-      "description": "When Stripe says a payment page ran out, what its order held goes back in stock (forge 74b-1).",
+      "description": "When Stripe says a payment page ran out, what its order held goes back in stock.",
       "graph": "store-onCheckoutExpired"
     },
     {
       "id": "onPaymentSucceeded",
       "title": "A payment arrived",
-      "description": "When a payment that took its time arrives, its order is looked at (forge 74b-1).",
+      "description": "When a payment that took its time arrives, its order is looked at.",
       "graph": "store-onPaymentSucceeded"
     },
     {
       "id": "onPaymentFailed",
       "title": "A payment failed",
-      "description": "When a payment that took its time fails, its order is looked at (forge 74b-1).",
+      "description": "When a payment that took its time fails, its order is looked at.",
       "graph": "store-onPaymentFailed"
     },
     {
       "id": "onOrderPaid",
       "title": "An order was paid",
-      "description": "When an order is paid its buyer is kept in the CRM and sent a receipt, and the shop is told (forge 74b-2).",
+      "description": "When an order is paid its buyer is kept in the CRM and sent a receipt, and the shop is told.",
       "graph": "store-onOrderPaid"
     },
     {
       "id": "onRefund",
       "title": "A refund was started",
-      "description": "When somebody gives money back Stripe is asked for it, once (forge 74b-2).",
+      "description": "When somebody gives money back Stripe is asked for it, once.",
       "graph": "store-onRefund"
     },
     {
       "id": "onRefundDone",
       "title": "Money was given back",
-      "description": "When Stripe has made a refund the buyer is written to (forge 74b-2).",
+      "description": "When Stripe has made a refund the buyer is written to.",
       "graph": "store-onRefundDone"
     },
     {
       "id": "onStripeRefund",
       "title": "A refund was made at Stripe",
-      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow.",
       "graph": "store-onStripeRefund"
     },
     {
       "id": "onStripeRefundChanged",
       "title": "A refund changed at Stripe",
-      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow.",
       "graph": "store-onStripeRefundChanged"
     },
     {
       "id": "onStripeRefundFailed",
       "title": "A refund came back",
-      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow.",
       "graph": "store-onStripeRefundFailed"
     },
     {
       "id": "onDispute",
       "title": "A payment is disputed",
-      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told.",
       "graph": "store-onDispute"
     },
     {
       "id": "onDisputeClosed",
       "title": "A dispute is over",
-      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told.",
       "graph": "store-onDisputeClosed"
     },
     {
       "id": "onFileTold",
       "title": "Buyers are told of a new version",
-      "description": "When somebody asks for it, everybody who bought a file is written to that there is a new version (forge 74c-1).",
+      "description": "When somebody asks for it, everybody who bought a file is written to that there is a new version.",
       "graph": "store-onFileTold"
     },
     {
       "id": "onKeysGiven",
       "title": "A buyer has the key they waited for",
-      "description": "When the last key somebody waited for is given, they are written to (forge 74c-1).",
+      "description": "When the last key somebody waited for is given, they are written to.",
       "graph": "store-onKeysGiven"
     },
     {
       "id": "onKeys",
       "title": "Keys were added",
-      "description": "When keys are added, the buyers who wait for one get theirs (forge 74c-1).",
+      "description": "When keys are added, the buyers who wait for one get theirs.",
       "graph": "store-onKeys"
     },
     {
       "id": "onAsked",
       "title": "A buyer asks to download again",
-      "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told (forge 74c-1).",
+      "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told.",
       "graph": "store-onAsked"
     },
     {
       "id": "onStock",
       "title": "Something runs out",
-      "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told (forge 74c-2), once a day for each.",
+      "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told, once a day for each.",
       "graph": "store-onStock"
     },
     {
       "id": "onSent",
       "title": "Something was sent",
-      "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to (forge 74c-2).",
+      "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to.",
       "graph": "store-onSent"
     },
     {
       "id": "onTimeOff",
       "title": "A time was called off",
-      "description": "Gives a buyer their money back when they called their time off before the notice the product gave (forge 74c-3), once.",
+      "description": "Gives a buyer their money back when they called their time off before the notice the product gave, once.",
       "graph": "store-onTimeOff"
     },
     {
       "id": "onBrief",
       "title": "A brief came in",
-      "description": "Tells whoever is told of orders that a buyer said what they need (forge 74c-3).",
+      "description": "Tells whoever is told of orders that a buyer said what they need.",
       "graph": "store-onBrief"
     },
     {
       "id": "onShop",
       "title": "A shop gets its sandbox",
-      "description": "Gives a new shop's sandbox an address nobody can guess (forge 74g-2), once.",
+      "description": "Gives a new shop's sandbox an address nobody can guess, once.",
       "graph": "store-onShop"
     },
     {
       "id": "onGoLive",
       "title": "Go Live was pressed",
-      "description": "Starts carrying what is on sale in the sandbox to the live shop (forge 74g-2).",
+      "description": "Starts carrying what is on sale in the sandbox to the live shop.",
       "graph": "store-onGoLive"
     },
     {
       "id": "onTimes",
       "title": "A time of a booking link was bought",
-      "description": "Books, holds longer, frees or cancels the times bought from people's booking links as their orders are (forge 28n-5).",
+      "description": "Books, holds longer, frees or cancels the times bought from people's booking links as their orders are.",
       "graph": "store-onTimes"
     },
     {
       "id": "onBooking",
       "title": "A booking of the shop changed",
-      "description": "Tells the order what became of a time it bought: booked, moved or cancelled, whoever did it (forge 28n-5).",
+      "description": "Tells the order what became of a time it bought: booked, moved or cancelled, whoever did it.",
       "graph": "store-onBooking"
     }
   ],

@@ -24,14 +24,14 @@ type Base func(ctx context.Context, tenant uint64) string
 func Contribute(reg *extensions.Registry, base Base, js func() JetStreamFor) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: LinkID, Source: "gtm", Order: 967}, Title: "Preferences link", Category: "Go to market",
-		Description: "A contact's signed preferences link (forge 62b-2): /prefs/<token> at this deployment's public address, where the contact chooses their topics or unsubscribes without signing in, for a year. Given a topic, the link to confirm that topic's double opt-in. The token is signed for that contact alone. Given contacts (a list of ids) in place of contact, gives urls, each contact's link by id, for a batch of emails (forge 62c-1c); the one-click unsubscribe address is a link with /unsubscribe added. Gives problem, and an empty url, when the contact is missing or no public address is set.",
+		Description: "A contact's signed preferences link: /prefs/<token> at this deployment's public address, where the contact chooses their topics or unsubscribes without signing in, for a year. Given a topic, the link to confirm that topic's double opt-in. The token is signed for that contact alone. Given contacts (a list of ids) in place of contact, gives urls, each contact's link by id, for a batch of emails; the one-click unsubscribe address is a link with /unsubscribe added. Gives problem, and an empty url, when the contact is missing or no public address is set.",
 		Example:     "Preferences link for the new contact and the topic, then put url in the confirmation email",
 		Tags:        []string{"gtm", "consent", "unsubscribe", "link", "public"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				{ID: "contact", Name: "Contact", Type: "string", Optional: true, Description: "The CRM contact's id"},
-				{ID: "contacts", Name: "Contacts", Type: "json", Optional: true, Description: "Several contacts' ids, for urls (forge 62c-1c)"},
+				{ID: "contacts", Name: "Contacts", Type: "json", Optional: true, Description: "Several contacts' ids, for urls"},
 				{ID: "topic", Name: "Topic", Type: "string", Optional: true, Description: "A topic's id, for the link that confirms its double opt-in"},
 			},
 			Out: []cognition.Pin{
@@ -86,7 +86,7 @@ func Contribute(reg *extensions.Registry, base Base, js func() JetStreamFor) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TrackID, Source: "gtm", Order: 968}, Title: "Track links", Category: "Go to market",
-		Description: "Makes a bulk email's links tracked (forge 62c-1d): every http(s) link of the HTML body becomes a merge field {{track1}}, {{track2}}… whose value for each recipient row is a signed link through this deployment's redirector /t/<token>, which notes the click on that gtmSendTo row (clickedAt, lastUrl) and sends the reader on. With opens, adds a 1×1 image {{trackOpen}} that notes openedAt (off unless the send asks: many readers block it and it counts privacy proxies). Links holding a merge field such as {{preferences}}, mailto: links and links past the 50th stay as they are. Gives html unchanged and an empty merge when no public address is set.",
+		Description: "Makes a bulk email's links tracked: every http(s) link of the HTML body becomes a merge field {{track1}}, {{track2}}… whose value for each recipient row is a signed link through this deployment's redirector /t/<token>, which notes the click on that gtmSendTo row (clickedAt, lastUrl) and sends the reader on. With opens, adds a 1×1 image {{trackOpen}} that notes openedAt (off unless the send asks: many readers block it and it counts privacy proxies). Links holding a merge field such as {{preferences}}, mailto: links and links past the 50th stay as they are. Gives html unchanged and an empty merge when no public address is set.",
 		Example:     "Track links of the send's html for the batch's row keys, then add merge[row key] to each recipient's merge",
 		Tags:        []string{"gtm", "email", "tracking", "link", "click"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, cognition.KindFunction},

@@ -1,7 +1,7 @@
 {
   "id": "domains-check",
   "name": "Check a domain",
-  "description": "The job that looks after a domain (forge 23k-2), as the Infrastructure tenant's service: brings its zone's records in step, looks whether the world uses the zone, and asks for the next check.",
+  "description": "The job that looks after a domain, as the Infrastructure tenant's service: brings its zone's records in step, looks whether the world uses the zone, and asks for the next check.",
   "kind": "server.action",
   "version": 1,
   "nodes": [
