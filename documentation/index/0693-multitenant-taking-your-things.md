@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *Taking your things with you* | One zip of what a person made in a tenant, or of everything for its Owner: how it is made, who may have it, how a feature adds to it |

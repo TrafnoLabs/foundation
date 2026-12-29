@@ -1,7 +1,7 @@
 // Client for the backend tenant REST handlers
 // (backend/features/identity/rest/tenanthandlers), for administrators.
 
-import { http, type ResponseStatus } from './http/client.ts'
+import { API_BASE, http, type ResponseStatus } from './http/client.ts'
 import type { Tenant, User } from './Identity.ts'
 
 export { ServiceError } from './http/client.ts'
@@ -102,6 +102,29 @@ export interface TenantRemovalsResponse extends ResponseStatus {
   all?: boolean // everybody's, for a Super Administrator; else the caller's own
 }
 
+// A copy of what is in a tenant, for the person who asked alone (forge
+// 88k-11): what they made themselves, or everything they may read
+export interface TenantExport {
+  id: string
+  tenantId: string
+  tenant?: string // none once it was deleted
+  mine?: boolean
+  state: 'waiting' | 'running' | 'ready' | 'failed'
+  step?: string // what is being written
+  size?: number
+  error?: string
+  askedAt: string
+  until?: string // when a ready one is dropped
+}
+
+export interface TenantExportResponse extends ResponseStatus {
+  export?: TenantExport
+}
+
+export interface TenantExportsResponse extends ResponseStatus {
+  exports: TenantExport[]
+}
+
 // Personal tenants (forge 79a-1). A question is asked of a person: to agree
 // that a tenant they are in becomes the asker's own ('turn'), to join one
 // ('join'), or to take one over ('own').
@@ -186,6 +209,19 @@ export const Tenants = {
   // until the caller confirmed who they are
   async removeNow(tenantId: string): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/removals/now', { tenantId })).data
+  },
+
+  // Asks for a copy; 403 confirm_needed until the caller confirmed who they are
+  async export(tenantId: string, mine: boolean): Promise<TenantExportResponse> {
+    return (await http.post<TenantExportResponse>('/identity/exports/ask', { tenantId, mine })).data
+  },
+
+  async exports(): Promise<TenantExportsResponse> {
+    return (await http.get<TenantExportsResponse>('/identity/exports')).data
+  },
+
+  exportUrl(id: string): string {
+    return `${API_BASE}/identity/exports/${id}/file`
   },
 
   async members(tenantId: string): Promise<MembersResponse> {

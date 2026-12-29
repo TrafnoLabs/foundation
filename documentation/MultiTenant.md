@@ -448,3 +448,22 @@ A server restored from a backup (`serve --hold-work`) removes nothing until its 
 
 ### REST and browser
 `POST /identity/removals/list|restore|now`; `now` asks for the caller's password again, or a second step. Administration › Tenants has *Delete tenant…*, where its name is typed, and *Deleted tenants*, with how far each is; the people who owned one find it in *Account › Tenants* as well (`editors/tenants/DeletedTenants.tsx`).
+
+## Taking your things with you
+
+Built in forge 88k-11. A person takes what is in a tenant with them as one zip that opens without Axiom.
+
+| Kind | What is in it | Who may |
+|---|---|---|
+| *What I made* | Records they made, files they uploaded, documents they started, their own chats and Chronicle entries | Anybody in the tenant, and they can still download it after leaving |
+| *Everything* | Every record, document, file and Volume they may read, whoever made it | An *Owner*, once a day, and only while they are one |
+
+- **Asking**: `tenantservice.Export` (`POST /identity/exports/ask`), after confirming who they are. One at a time for a person and tenant (`export_running`), five a day (`identity.MaxExports`, `export_too_soon`). *Account › Tenants* asks and lists them, *Leave…* and *Delete tenant…* offer it first.
+- **Making**: `features/takeout`. Each process sweeps every 5 seconds; one makes it, under a lease, and another starts it again if that one stops, three times at most. It is written straight into the object store `EXPORTS_<tenant>`, never kept in memory, so its size does not matter.
+- **Read as the person**: every part runs with their principal, so roles and row rules decide. What is private to somebody else is left out, for an Owner too.
+- **Kept 7 days** (`identity.KeepExport`), for the person who asked alone. It goes with the tenant when that is deleted. The bell tells when it is ready (`workbench:account/tenants`).
+- **In it**: records as CSV and JSON lines, a folder for each app; files as they came; documents as Markdown beside the original; chats and Chronicle entries as Markdown; `Your account.json`; and `Read me first.md`, which says what is where and what could not be put in.
+
+A feature that keeps something a person made outside the records, Docs, Volumes and chats contributes a `takeout.Part` (`identity.takeout`), which writes through `Job.Create` and says with `Job.Warn` what it left out. To read all records of a type as somebody, use `data.Walk`, which holds one at a time.
+
+Volume files name no author, so they are only in *Everything*.
