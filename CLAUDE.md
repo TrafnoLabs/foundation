@@ -468,6 +468,8 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **AI credits** (forge 250b-1, `documentation/Usage.md` › *Changed in forge 250b-1*): a tenant's calls on the deployment's own AI keys are held against its prepaid credits before they go out, so call a model, an embedder or an image provider only through the services `usage.Providers` wraps, never a provider itself; and show what a call cost only as `usage.Record.Shown` or `usage.Cost` gives it, since a tenant paying with credits must never see dollars or the margin (forge 250b-2). Write such an amount as text only with `aiAmount(usd, credits, of?)`, `credits` from `user.aiCredits` in a prefab or the *AI amounts* node in a graph (forge 250b-3).
 
+**Buying AI credits** (forge 250b-4, `documentation/Usage.md` › *Built in forge 250b-4*): credits are bought only through `aiCredits.buy`, a person's own press, and given only by `credits.Deps.Follow` from a `billingCreditSale` that Billing's job read as paid from Stripe, never because of what a browser or an event says; a page that takes a payment uses `storehtml.PayForm` with `PayPolicy`, and what sells something else to a tenant follows its sale the same way, under an id, so once.
+
 
 **Conversations of several people** (forge 26m-3, `documentation/Nexus.md` › *Changed in forge 26m-3*): start and add to one only with `nexus.group.start` and `nexus.group.add`; what somebody added later may not read is hidden by the role `latecomer` on a message's `part`, so a new record about a Nexus message carries its `part` and the same clause in its read rule.
 

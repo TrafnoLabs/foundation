@@ -64,24 +64,9 @@ func payPage(v *visit) {
 	}
 	res := storehtml.PayPage(v.dressed(), storehtml.Pay{Home: v.home, Order: o.ID, Total: o.Total, Currency: o.Currency, Key: s.PublishableKey, Secret: s.ClientSecret})
 	v.own("strict-origin-when-cross-origin", "'self'")
-	v.c.Writer.Header().Set("Content-Security-Policy", payPolicy)
+	v.c.Writer.Header().Set("Content-Security-Policy", storehtml.PayPolicy)
 	v.c.String(http.StatusOK, res.HTML)
 }
-
-// payPolicy lets the one page that needs it run Stripe's script and show
-// Stripe's frames (docs.stripe.com/security/guide, read 2026-12-27), and
-// nobody frame it.
-var payPolicy = strings.Join([]string{
-	"default-src 'none'",
-	"img-src https: http:",
-	"style-src 'unsafe-inline'",
-	"script-src 'sha256-" + storehtml.PayScriptHash + "' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com",
-	"connect-src https://api.stripe.com https://checkout.stripe.com https://link.com https://*.link.com",
-	"frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://link.com https://*.link.com",
-	"form-action 'self'",
-	"base-uri 'none'",
-	"frame-ancestors 'none'",
-}, "; ")
 
 // payElsewhere is for a buyer whose browser does not open Stripe's form. A
 // session cannot change what it is, and a new one for the same order would

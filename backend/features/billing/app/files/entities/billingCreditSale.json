@@ -1,0 +1,138 @@
+{
+  "id": "billingCreditSale",
+  "name": "Sale of AI credits",
+  "owner": "app:billing",
+  "titleField": "tenantName",
+  "description": "AI credits a tenant of this Axiom buys by card from the tenant that sells its applications (forge 250b-4). Made when somebody presses Buy, paid when Stripe says so, and followed by Axiom, which gives the tenant the credits, or takes back what is left of them when the money goes back. Written only by billing's own graphs.",
+  "fields": [
+    {
+      "id": "tenant",
+      "name": "Tenant",
+      "type": "text",
+      "description": "The id of the tenant that buys",
+      "required": true
+    },
+    {
+      "id": "tenantName",
+      "name": "Tenant's name",
+      "type": "text",
+      "description": "Its name when it bought",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "buyer",
+      "name": "Bought by",
+      "type": "text",
+      "description": "Who pressed Buy, by name"
+    },
+    {
+      "id": "credits",
+      "name": "Credits",
+      "type": "number",
+      "description": "How many credits it buys",
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "What they cost",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "Lowercase ISO currency"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "open until it is paid or its page is over",
+      "options": [
+        {
+          "id": "open",
+          "name": "Not paid"
+        },
+        {
+          "id": "paid",
+          "name": "Paid"
+        },
+        {
+          "id": "closed",
+          "name": "Never paid"
+        }
+      ],
+      "default": "open"
+    },
+    {
+      "id": "connection",
+      "name": "Stripe connection",
+      "type": "text",
+      "description": "The connection it is paid on"
+    },
+    {
+      "id": "session",
+      "name": "Checkout session",
+      "type": "text",
+      "description": "Stripe's payment page, cs_..."
+    },
+    {
+      "id": "payment",
+      "name": "Stripe payment",
+      "type": "text",
+      "description": "The payment, pi_..., once paid"
+    },
+    {
+      "id": "paidAt",
+      "name": "Paid",
+      "type": "dateTime",
+      "description": "When Axiom heard that it was paid"
+    },
+    {
+      "id": "givenBack",
+      "name": "Given back",
+      "type": "decimal",
+      "description": "How much of the money went back",
+      "scale": 2
+    },
+    {
+      "id": "refunds",
+      "name": "Refunds",
+      "type": "json",
+      "description": "Each time money went back: [{id (Stripe's, re_...), amount, credits (its share of the credits), back (the refund failed and the money came back)}]"
+    },
+    {
+      "id": "dispute",
+      "name": "Lost dispute",
+      "type": "text",
+      "description": "The dispute, dp_..., in which the buyer's bank took the money back for good"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_payment",
+      "fields": [
+        "payment"
+      ]
+    },
+    {
+      "id": "by_tenant",
+      "fields": [
+        "tenant"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app'",
+    "update": "principal.kind == 'app'",
+    "delete": "false",
+    "commands": [
+      "billing.creditSale.open",
+      "billing.creditSale.step"
+    ]
+  }
+}

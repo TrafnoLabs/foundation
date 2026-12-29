@@ -1,0 +1,1146 @@
+{
+  "id": "fn-billing-sellCredits",
+  "name": "Sell AI credits",
+  "description": "Begins a sale of AI credits to a tenant and makes the Stripe Checkout session it is paid on (forge 250b-4), on the business settings' connection, keyed by the sale so that asking again makes one. The session names the sale in its metadata and has no client reference, which is an invoice's. Answers {page} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "sale",
+            "type": "string",
+            "description": "The sale's id"
+          },
+          {
+            "id": "tenant",
+            "type": "string",
+            "description": "The id of the tenant that buys"
+          },
+          {
+            "id": "tenantName",
+            "type": "string",
+            "description": "Its name"
+          },
+          {
+            "id": "buyer",
+            "type": "string",
+            "description": "Who buys, by name",
+            "optional": true
+          },
+          {
+            "id": "credits",
+            "type": "number",
+            "description": "How many credits"
+          },
+          {
+            "id": "cents",
+            "type": "number",
+            "description": "What they cost, in cents"
+          },
+          {
+            "id": "form",
+            "type": "bool",
+            "description": "Whether Stripe's form may open in a page of ours",
+            "optional": true
+          },
+          {
+            "id": "returnUrl",
+            "type": "string",
+            "description": "Where the buyer goes after paying"
+          },
+          {
+            "id": "cancelUrl",
+            "type": "string",
+            "description": "Where they go when they leave Stripe's own page unpaid"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "error",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.stripeConnection ?? \"\") == \"\" ? \"Billing has no Stripe connection\" : lower(string(b?.currency ?? \"\")) != \"usd\" ? \"AI credits are sold in US dollars only\" : int(n ?? 0) \u003c 1 || int(c ?? 0) \u003c 50 ? \"say how many credits\" : \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "e != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "json",
+            "description": "{url (Stripe's own page, empty when its form opens in a page of ours), session}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing can be sold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "openA",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{tenant: string(t), tenantName: string(name), buyer: string(who ?? \"\"), credits: int(n), amount: decDiv(string(int(c)), 100, 2), currency: \"usd\", connection: string(b?.stripeConnection ?? \"\")}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "live.sendCommand",
+      "title": "Begin the sale",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.creditSale.open"
+      }
+    },
+    {
+      "id": "openNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "json",
+            "description": "{url (Stripe's own page, empty when its form opens in a page of ours), session}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing can be sold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.stripeConnection ?? \"\")"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"credit-\" + string(sale)"
+      }
+    },
+    {
+      "id": "mode",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"payment\""
+      }
+    },
+    {
+      "id": "lines",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{name: string(int(n)) + \" AI credits for \" + string(t), unitAmount: int(c), currency: \"usd\", quantity: 1}]"
+      }
+    },
+    {
+      "id": "meta",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{creditSale: string(sale), tenant: string(t)}"
+      }
+    },
+    {
+      "id": "embed",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "f == true"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "connector.call",
+      "title": "Make the payment page",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "checkout.create",
+        "inputs": [
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "Our id for this session, so a retried call makes one"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment or subscription"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "optional": true,
+            "description": "An existing customer's id"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "optional": true,
+            "description": "The email address to fill in when there is no customer yet"
+          },
+          {
+            "id": "lines",
+            "name": "Lines",
+            "type": "json",
+            "description": "What is bought"
+          },
+          {
+            "id": "successUrl",
+            "name": "SuccessUrl",
+            "type": "string",
+            "description": "Where the customer goes after paying"
+          },
+          {
+            "id": "cancelUrl",
+            "name": "CancelUrl",
+            "type": "string",
+            "optional": true,
+            "description": "Where the customer goes if they go back"
+          },
+          {
+            "id": "trialDays",
+            "name": "TrialDays",
+            "type": "number",
+            "optional": true,
+            "description": "Days of free trial, in subscription mode"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "optional": true,
+            "description": "Our id for what is paid for, e.g. the invoice's record id"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "optional": true,
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "shippingAddress",
+            "name": "ShippingAddress",
+            "type": "json",
+            "optional": true,
+            "description": "Ask where to send it"
+          },
+          {
+            "id": "shippingOptions",
+            "name": "ShippingOptions",
+            "type": "json",
+            "optional": true,
+            "description": "The ways of sending it the customer chooses from, with a shippingAddress"
+          },
+          {
+            "id": "automaticTax",
+            "name": "AutomaticTax",
+            "type": "bool",
+            "optional": true,
+            "description": "Have Stripe Tax add the tax for where the customer is; the account must have it turned on. Prices are then without tax"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "optional": true,
+            "description": "When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"
+          },
+          {
+            "id": "embed",
+            "name": "Embed",
+            "type": "bool",
+            "optional": true,
+            "description": "Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"
+          },
+          {
+            "id": "coupon",
+            "name": "Coupon",
+            "type": "string",
+            "optional": true,
+            "description": "In subscription mode, a coupon's id (coupon.create): its percentage is off the first bills"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id, cs_..."
+          },
+          {
+            "id": "url",
+            "name": "Url",
+            "type": "string",
+            "description": "The page to send the customer to, while it is open"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment for a one-off payment, subscription to start a subscription"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "open until the customer pays or it expires"
+          },
+          {
+            "id": "paymentStatus",
+            "name": "PaymentStatus",
+            "type": "string",
+            "description": "Whether the money was taken; noPaymentRequired for a free trial"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id, once known"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "description": "The email address given"
+          },
+          {
+            "id": "paymentIntent",
+            "name": "PaymentIntent",
+            "type": "string",
+            "description": "The payment's id, in payment mode"
+          },
+          {
+            "id": "subscription",
+            "name": "Subscription",
+            "type": "string",
+            "description": "The subscription's id, in subscription mode once complete"
+          },
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, when one was made"
+          },
+          {
+            "id": "amountTotal",
+            "name": "AmountTotal",
+            "type": "number",
+            "description": "The total in the currency's smallest unit"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "description": "Our id for what is paid for, as given"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When an open session expires, RFC 3339"
+          },
+          {
+            "id": "amountSubtotal",
+            "name": "AmountSubtotal",
+            "type": "number",
+            "description": "The lines alone, before discount, shipping and tax"
+          },
+          {
+            "id": "amountDiscount",
+            "name": "AmountDiscount",
+            "type": "number",
+            "description": "What was taken off"
+          },
+          {
+            "id": "amountShipping",
+            "name": "AmountShipping",
+            "type": "number",
+            "description": "What sending it costs"
+          },
+          {
+            "id": "amountTax",
+            "name": "AmountTax",
+            "type": "number",
+            "description": "The tax Stripe worked out; 0 until the customer has said where they are"
+          },
+          {
+            "id": "customerName",
+            "name": "CustomerName",
+            "type": "string",
+            "description": "The name the customer gave"
+          },
+          {
+            "id": "customerPhone",
+            "name": "CustomerPhone",
+            "type": "string",
+            "description": "Their phone number, when it was asked for"
+          },
+          {
+            "id": "billingAddress",
+            "name": "BillingAddress",
+            "type": "json",
+            "description": "An address"
+          },
+          {
+            "id": "shipTo",
+            "name": "ShipTo",
+            "type": "json",
+            "description": "Who it is sent to, when it is sent"
+          },
+          {
+            "id": "shipping",
+            "name": "Shipping",
+            "type": "json",
+            "description": "The way of sending it the customer chose"
+          },
+          {
+            "id": "clientSecret",
+            "name": "ClientSecret",
+            "type": "string",
+            "description": "What opens the payment form in this customer's browser, when it was asked for with embed; show it to nobody else and keep it nowhere"
+          },
+          {
+            "id": "publishableKey",
+            "name": "PublishableKey",
+            "type": "string",
+            "description": "The account's public key, which the form is opened with; empty when the connection has none"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "amountTotal": 12000,
+          "clientReference": "inv-1042",
+          "currency": "usd",
+          "customer": "cus_1",
+          "expiresAt": "2026-12-12T15:00:00Z",
+          "id": "cs_1",
+          "mode": "payment",
+          "paymentIntent": "pi_1",
+          "paymentStatus": "unpaid",
+          "status": "open",
+          "url": "https://checkout.stripe.com/c/pay/cs_1"
+        },
+        "title": "Make a Checkout session"
+      }
+    },
+    {
+      "id": "refusedM",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe refused: \" + string(err?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "json",
+            "description": "{url (Stripe's own page, empty when its form opens in a page of ours), session}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing can be sold"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stepA",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{do: \"paying\", session: string(id)}"
+      }
+    },
+    {
+      "id": "step",
+      "type": "live.sendCommand",
+      "title": "Keep which page it is",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.creditSale.step"
+      }
+    },
+    {
+      "id": "page",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{url: string(url ?? \"\"), session: string(id)}"
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "json",
+            "description": "{url (Stripe's own page, empty when its form opens in a page of ours), session}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing can be sold"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "error",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "error",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cents"
+      },
+      "to": {
+        "node": "error",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "error",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "error",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tenantName"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "buyer"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cents"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "openA",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "open",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "openA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "openNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "message"
+      },
+      "to": {
+        "node": "openNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "key",
+        "pin": "sale"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tenantName"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cents"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "meta",
+        "pin": "sale"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "meta",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "form"
+      },
+      "to": {
+        "node": "embed",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "mode",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "mode"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "meta",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "metadata"
+      }
+    },
+    {
+      "from": {
+        "node": "embed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "embed"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "returnUrl"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "successUrl"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cancelUrl"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "cancelUrl"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "error"
+      },
+      "to": {
+        "node": "refusedM",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "id"
+      },
+      "to": {
+        "node": "stepA",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "then"
+      },
+      "to": {
+        "node": "step",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "step",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stepA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "step",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "url"
+      },
+      "to": {
+        "node": "page",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "id"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "step",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "step",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "page"
+      }
+    }
+  ]
+}

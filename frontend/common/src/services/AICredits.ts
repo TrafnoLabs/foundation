@@ -35,6 +35,17 @@ export interface AICreditAccount {
   grants: AICreditGrant[] // oldest first
 }
 
+// What a tenant can buy by card (forge 250b-4). metered, sell and problem
+// are for who gives credits alone.
+export interface AICreditShop {
+  offer: { credits: number; dollars: number; most: number } | null // one pack, and how many at once
+  may: boolean // the caller may buy for their tenant
+  metered: boolean
+  sell: boolean // the setting
+  problem: string // what keeps credits from being sold
+}
+
+export const useAICreditShop = () => useQuery<AICreditShop>('ai.creditShop')
 export const useAICredits = (on = true) => useQuery<AICreditsView>(on ? 'ai.credits' : undefined)
 export const useAICreditAccounts = () => useQuery<{ metered: boolean; accounts: AICreditAccount[] }>('ai.creditAccounts')
 
@@ -47,6 +58,13 @@ async function ask(call: string, args: object): Promise<string> {
 export const AICredits = {
   // key names the gift, so sending it again gives it once
   give: (gift: { tenant: string; dollars: number; margin?: number; note?: string; key: string }) => ask('give', gift),
+  // The address of the page where it is paid
+  buy: async (packs: number) => {
+    let url = ''
+    await live.call('aiCredits.buy', { packs }, (_, data) => { url = (data as { url?: string }).url ?? url })
+    if (!url) throw new Error('No payment page came. Try again.')
+    return url
+  },
   change: (to: { tenant: string; free?: boolean; margin?: number }) => ask('change', to),
 }
 
