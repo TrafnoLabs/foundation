@@ -65,6 +65,10 @@ func init() {
 				s, err := appcatalogimpl.SeatsOf(tx, tenant, time.Now())
 				return identity.Seats{Limited: s.Limited, Total: s.Total, Paid: s.Paid}, err
 			})
+			// Who pays for the Personal plan themselves (79b-3)
+			identity.SetPaysPersonal(func(tx *gorm.DB, user uint64) (bool, error) {
+				return appcatalogimpl.PersonalPays(tx, user, time.Now())
+			})
 			// Who may do what only an application's named users may (88j-5)
 			reg := appCatalogEnv.reg
 			authz.SetSeats(func(tenant, user uint64, app string) string {
@@ -134,8 +138,7 @@ var everyTenants = []string{"assignments", "people", "tasks", "timetrack"}
 func appCatalogDeps() appcatalogimpl.Deps {
 	env := appCatalogEnv.env
 	r := env.RecordDeps()
-	stripe := env.signUpShop().Stripe
-	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Till: appcatalogimpl.Till{Prices: env.pricesOf, Stripe: stripe}, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
+	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Till: appcatalogimpl.Till{Prices: env.pricesOf, Stripe: env.sellerStripe}, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
 		return signup.Left(ctx, env.SignUp(), tenant, reason, text)
 	}, Registry: appCatalogEnv.reg, Policy: authz.Installed(),
 		Tenant: func(ctx context.Context, tenant uint64) (bool, error) {
@@ -183,6 +186,7 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			}
 			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, back, ended)
 		},
+		Base: func() string { return strings.TrimRight(env.Connections().PublicBase, "/") },
 	}
 }
 
