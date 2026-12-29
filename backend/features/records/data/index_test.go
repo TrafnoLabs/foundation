@@ -87,6 +87,9 @@ func randomFilter(r *rand.Rand, depth int) map[string]any {
 		op := []string{"and", "or"}[r.IntN(2)]
 		return map[string]any{op: []any{randomFilter(r, depth+1), randomFilter(r, depth+1)}}
 	}
+	if depth < 3 && r.IntN(6) == 0 {
+		return map[string]any{"not": randomFilter(r, depth+1)}
+	}
 	v := randomValues(rand.New(rand.NewPCG(r.Uint64(), 0)))
 	pick := func(field string) any {
 		if x, ok := v[field]; ok {
@@ -223,9 +226,14 @@ func TestIndexesAnswerAsAScanDoes(t *testing.T) {
 	compare("created", 300)
 
 	// Changes and deletes move and remove entries
+	gone := map[string]bool{}
 	for range 150 {
 		id := ids[r.IntN(n)]
+		if gone[id] {
+			continue
+		}
 		if r.IntN(10) == 0 {
+			gone[id] = true
 			f.ok("record.delete", id, map[string]any{"entity": "item"})
 			f.ok("record.delete", id, map[string]any{"entity": "plain"})
 			continue

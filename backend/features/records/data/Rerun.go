@@ -294,14 +294,30 @@ func republished(deps func() Deps, read func(args features.ServiceArgs, d Deps, 
 				return err
 			}
 			versions := map[string]string{}
-			for _, id := range read(args, d, f.Params()) {
+			var q struct{ Filter *Filter }
+			_ = json.Unmarshal(f.Params(), &q)
+			among := FilterReads(args, d, q.Filter)
+			for _, id := range append(read(args, d, f.Params()), among...) {
 				versions[id] = publishedVersion(args, d, id)
+			}
+			// What a condition takes from other records is a part of the
+			// question: the query starts again when it changes (forge 099-126)
+			var moved <-chan struct{}
+			if len(among) > 0 {
+				a := args
+				a.Ctx = ctx
+				if moved, err = amongChanged(a, d, *q.Filter, among); err != nil {
+					cancel()
+					return err
+				}
 			}
 			done := make(chan error, 1)
 			go func() { done <- run(feed{Feed: f, ctx: ctx, d: d}) }()
 			again := false
 			for !again {
 				select {
+				case <-moved:
+					again = true
 				case err := <-done:
 					cancel()
 					return err
