@@ -25,6 +25,7 @@ func ContributeChanges(reg *extensions.Registry, changes *conversation.Changes) 
 		Title:       "Chat changes",
 		Description: "Each of the caller's own chat conversations that is new or has a new round, name, mode or workspace, keyed by its id, from when the subscription opens; list the conversations again to see them.",
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			args := f.Args()
 			var mu sync.Mutex

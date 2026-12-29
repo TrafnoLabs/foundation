@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/conversation/settings"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/SgtFlame/foundation/backend/features/tools/nodes"
@@ -149,7 +150,9 @@ func runMode(x *cognition.Exec, in cognition.Values, d toolsnodes.Deps) (cogniti
 	}
 	sa.Ctx = retrieval.WithOptions(sa.Context(), opts)
 	scope := retrieval.ScopeFrom(sa.Context())
-	scope.Mode = mode.ID // what the mode may search is asked of it (forge 67c)
+	scope.Mode = mode.ID                             // what the mode may search is asked of it (forge 67c)
+	scope.Fiction = scope.Inside.Rule(scope.Fiction) // what it is run in, and then its own (forge 77g-8)
+	scope.Inside = &fiction.Inside{}
 	sa.Ctx = retrieval.WithScope(sa.Context(), scope)
 	passages := tools.PassagesFrom(sa.Context())
 	if passages == nil {

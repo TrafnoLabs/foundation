@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/presence"
@@ -236,9 +237,14 @@ func (c *conn) aliveLoop(ctx context.Context) {
 	}
 }
 
+// forModel tells whether the connection's answers go to a model outside
+// Axiom (forge 77g-1): it reads queries and makes calls marked for models,
+// and nothing else. What it changes goes through change.apply.
+func (c *conn) forModel() bool { return dataclass.IsForModel(c.args.Context()) }
+
 func (c *conn) attach() {
-	if c.svc.reg == nil {
-		return
+	if c.svc.reg == nil || c.forModel() {
+		return // a model has no use for what draws pages and edits texts
 	}
 	for _, ext := range live.Extensions.All(c.svc.reg) {
 		if c.guests != nil && !ext.Guests {
@@ -379,6 +385,10 @@ func (c *conn) execute(ctx context.Context, f liveservice.CommandFrame) any {
 	if c.svc.bus == nil {
 		return liveservice.RejectedFrame{Type: "rejected", ID: f.ID, Code: http.StatusServiceUnavailable, Message: "commands are not available"}
 	}
+	if c.forModel() {
+		no := live.NotForModels(c.args, "commands but through a preview")
+		return liveservice.RejectedFrame{Type: "rejected", ID: f.ID, Code: no.Code, Message: no.Message, ErrorCode: no.ErrorCode}
+	}
 	base, refused := c.ArgsFor(f.Tenant)
 	if refused != nil {
 		return liveservice.RejectedFrame{Type: "rejected", ID: f.ID, Code: refused.Code, Message: refused.Message, ErrorCode: refused.ErrorCode}
@@ -461,7 +471,7 @@ func (c *conn) unsubscribe(sub string) {
 }
 
 func (c *conn) setPresence(f liveservice.PresenceFrame) {
-	if c.svc.presence == nil || !presence.ValidObject(f.Object) {
+	if c.svc.presence == nil || !presence.ValidObject(f.Object) || c.forModel() {
 		return
 	}
 	args, refused := c.ArgsFor(f.Tenant)
@@ -552,6 +562,11 @@ func (c *conn) call(f liveservice.CallFrame) {
 		end(f.Code, f.Message, f.ErrorCode)
 		return
 	}
+	if c.forModel() && call.Model != live.ModelMay {
+		f := live.NotForModels(base, "the call "+call.ID)
+		end(f.Code, f.Message, f.ErrorCode)
+		return
+	}
 	c.mu.Lock()
 	if len(c.calls) >= c.svc.maxCalls {
 		c.mu.Unlock()
@@ -571,9 +586,20 @@ func (c *conn) call(f liveservice.CallFrame) {
 		args := withTrace(base, ctx, f.Trace)
 		var step *metrics.Timing
 		args.Ctx, step = metrics.Begin(args.Ctx, metrics.KindCall, f.Call)
+		var held *dataclass.Holder
+		if c.forModel() {
+			args.Ctx, held = dataclass.With(args.Ctx)
+		}
+		closed := func() bool { return held.Set().Has(dataclass.Closed) }
 		resp := call.Run(live.CallRun{ServiceArgs: args, Args: f.Args, Connection: c.id, Emit: func(event string, data any) {
+			if closed() {
+				return // refused as a whole at its end
+			}
 			c.Send(liveservice.EventFrame{Type: "event", ID: f.ID, Event: event, Data: data})
 		}})
+		if closed() {
+			resp = live.ClosedToAI(args)
+		}
 		if resp != nil && resp.Code >= 300 {
 			outcome := "refused"
 			if resp.Code >= 500 {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -116,6 +117,9 @@ func GetFor(d live.Decision, deps Deps, entity, id string) (Record, error) {
 	if !records.Allows(first(e.RuleFor(d.Context(), d.Principal, "read")), r, d.Principal) {
 		return nil, nil
 	}
+	if dataclass.IsForModel(d.Context()) {
+		NoteRead(d.ServiceArgs, deps, entity, []Record{r})
+	}
 	return r, nil
 }
 
@@ -140,6 +144,9 @@ func Get(args features.ServiceArgs, deps Deps, entity, id string) (Record, live.
 	}
 	if !records.Allows(first(e.RuleFor(args.Context(), args.Principal, "read")), r, args.Principal) {
 		return nil, v.Position(), nil
+	}
+	if dataclass.IsForModel(args.Context()) {
+		NoteRead(args, deps, entity, []Record{r})
 	}
 	return r, v.Position(), nil
 }

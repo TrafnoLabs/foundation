@@ -77,6 +77,7 @@ func Contribute(reg *extensions.Registry, deps func() QueryDeps) {
   "limit":{"type":"integer","description":"At most this many streams (200, at most 2000)"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"behind":true}`), json.RawMessage(`{"tenant":"1","kind":"events"}`)},
 		Action:   "infra.read", // on the principal's tenant, which the infra type pins to the root tenant
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return run(f, deps()) },
 	})
 }

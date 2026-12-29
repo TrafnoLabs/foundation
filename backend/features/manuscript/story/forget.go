@@ -199,6 +199,7 @@ func contributeForget(reg *extensions.Registry, deps func() Deps) {
 		Description: "What goes with a book or a series when it is deleted (forge 81e-3), live: {title, series (whether it is one), books (in the series), chapters, words, entries (in its own story bible), maps, shares (of the caller's, that channels have), timed (of those, how many send chapters by themselves), links (of the caller's, that can be read), write (whether the caller may delete it), days (it stays in the trash before it is deleted for good)}, or null when there is no such book or series they may read; params {page}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"The book or the series, by its page id"}},"required":["page"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Page string }
 			_ = json.Unmarshal(f.Params(), &p)

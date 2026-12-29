@@ -142,6 +142,7 @@ func query(d Deps, typ, app, name string, g cognition.Graph) live.Query {
 	return live.Query{
 		Descriptor: extensions.Descriptor{ID: typ, Source: "app:" + app}, Title: spec.Title, Description: spec.Description,
 		Params: spec.Params, Action: action,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			if spec.Action == "record.read" {
 				if err := reaches(f.Args(), d, app); err != nil {
@@ -283,6 +284,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Description: "The apps installed in this tenant (and those uninstalled, with their data kept), keyed app.<appId>: {app, name, icon, description, status, version, commands, queries, editorKinds, triggers, usable (installed, and the reader may use it), connectors (the scripted connector types it installs), installedBy, installedAt, updatedAt}. Each command and query has the name it has on the live core, <appId>.<name>, its args' schema and the action it needs; send a command with live.command and read a query with live.query.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "app.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			_ = Follow(f.Args(), deps())
 			entries, err := f.Store().Watch(f.Context(), f.Args().Principal.TenantID, Projector, TargetType+".*")

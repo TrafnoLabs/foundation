@@ -139,6 +139,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Action:      "account.switchTenant",
 		Resource:    func(features.Principal, json.RawMessage) string { return "app" },
 		Direct:      true,
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return run(f, deps()) },
 	})
 }

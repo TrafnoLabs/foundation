@@ -250,6 +250,8 @@ func (b *Bus) execute(r Request) Result {
 				return Result{Common: *r.Fail(http.StatusInternalServerError, err)}
 			}
 			state = live.Projected{Seq: seq, Value: value}
+		} else if cmd.Projection == "" {
+			state.Seq = b.lastSeq(ctx, stream, tenant, tg)
 		} else if state, err = b.p.WaitFor(ctx, tenant, cmd.Projection, tg.Key(), waitFor(tg), catchUp); err != nil {
 			return Result{Common: *r.Fail(http.StatusInternalServerError, err)}
 		}

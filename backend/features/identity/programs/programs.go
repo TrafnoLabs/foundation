@@ -7,15 +7,19 @@ package programs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/knowledge"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
@@ -45,9 +49,32 @@ func Offer(r Resource) { offered.Store(&r) }
 type Deps struct {
 	Programs identity.Programs
 	Enabled  func(ctx context.Context) bool
+	// Knowledge tells whether a tenant lets its people's programs search
+	// (KnowledgeID); nil is no.
+	Knowledge func(ctx context.Context, tenant uint64) bool
 	// PublicBase is the server's own address (serve --public-url), "" when
 	// it was not told: then the one a request came to.
 	PublicBase func() string
+}
+
+// ErrSearchOff is a tenant that lets no program search its knowledge, and
+// ErrSearchNotAllowed a connection whose person has not let it.
+var (
+	ErrSearchOff        = errors.New("this tenant lets no program do so. Someone who administers it can allow it in Settings › AI › Connected programs")
+	ErrSearchNotAllowed = errors.New("the person has not allowed it for this connection. They can in Account › Security")
+)
+
+// MaySearch is nil when a connection may search its person's Volumes and
+// Chronicles in a tenant, as both stand now (forge 77g-2). Ask it at every
+// search, with the connection as Bearer just gave it.
+func (d Deps) MaySearch(ctx context.Context, p identity.ConnectedProgram, tenant uint64) error {
+	if d.Knowledge == nil || !d.Knowledge(ctx, tenant) {
+		return ErrSearchOff
+	}
+	if !p.Knowledge {
+		return ErrSearchNotAllowed
+	}
+	return nil
 }
 
 // Base is the address people and programs reach the server at.
@@ -125,6 +152,8 @@ func Register(router gin.IRouter, deps func() Deps) {
 	own.POST("/look", s.look)
 	own.POST("/approve", s.approve)
 	own.POST("/list", s.list)
+	own.POST("/update", s.update)
+	own.POST("/search", s.search)
 	own.POST("/disconnect", s.disconnect)
 }
 
@@ -260,6 +289,12 @@ func (s server) check(c *gin.Context, a ask) (Deps, Known, bool) {
 type tenantDTO struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Knowledge says whether programs may search there
+	Knowledge bool `json:"knowledge"`
+}
+
+func (d Deps) knowledge(ctx context.Context, tenant uint64) bool {
+	return d.Knowledge != nil && d.Knowledge(ctx, tenant)
 }
 
 func (s server) look(c *gin.Context) {
@@ -279,10 +314,36 @@ func (s server) look(c *gin.Context) {
 	}
 	tenants := []tenantDTO{}
 	for _, t := range list {
-		tenants = append(tenants, tenantDTO{strconv.FormatUint(t.ID, 10), t.Name})
+		tenants = append(tenants, tenantDTO{strconv.FormatUint(t.ID, 10), t.Name, d.knowledge(c.Request.Context(), t.ID)})
+	}
+	wide, err := wideRoles(args.Principal.UserID)
+	if err != nil {
+		s.failed(c, err)
+		return
 	}
 	to, _ := url.Parse(a.RedirectURI)
-	c.JSON(http.StatusOK, gin.H{"name": k.Name, "where": k.Where, "sendsTo": to.Host, "tenants": tenants})
+	c.JSON(http.StatusOK, gin.H{"name": k.Name, "where": k.Where, "sendsTo": to.Host, "tenants": tenants, "wideRoles": wide})
+}
+
+// wideRoles names the roles a person holds over the whole deployment, which
+// a program gets only when they say so.
+func wideRoles(user uint64) ([]string, error) {
+	out := []string{}
+	pol := authz.Installed()
+	if pol == nil {
+		return out, nil
+	}
+	roles, err := pol.Roles()
+	if err != nil {
+		return out, err
+	}
+	grants, err := pol.GrantsOf(user)
+	for _, g := range grants {
+		if name := roles[g.RoleID].Name; len(authz.Split(g.Resource)) == 0 && name != "" && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out, err
 }
 
 func (s server) failed(c *gin.Context, err error) {
@@ -295,6 +356,10 @@ func (s server) approve(c *gin.Context) {
 		Allow    bool   `json:"allow"`
 		TenantID uint64 `json:"tenantId,string"`
 		Changes  bool   `json:"changes"`
+		// Knowledge lets it search their Volumes and Chronicles, WideRoles
+		// work with their roles over the whole deployment
+		Knowledge bool `json:"knowledge"`
+		WideRoles bool `json:"wideRoles"`
 	}
 	args, ok := rest.Bind(c, &req)
 	if !ok {
@@ -312,7 +377,8 @@ func (s server) approve(c *gin.Context) {
 	if req.Allow {
 		ctx := c.Request.Context()
 		code, err := d.Programs.Approve(ctx, identity.ProgramGrant{UserID: args.Principal.UserID, TenantID: req.TenantID, Client: k.Client, Name: k.Name,
-			Resource: d.Resource(c.Request), Changes: req.Changes, Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI,
+			Resource: d.Resource(c.Request), Changes: req.Changes, WithinTenant: !req.WideRoles,
+			Knowledge: req.Knowledge && d.knowledge(ctx, req.TenantID), Challenge: req.CodeChallenge, RedirectURI: req.RedirectURI,
 			Since: args.Principal.Since})
 		if errors.Is(err, identity.ErrTenantAsksProgram) {
 			refuse(c, http.StatusForbidden, identity.NeedsSecondStep, "That tenant asks for two-factor sign-in. Set it up first, in Account › Security.")
@@ -326,7 +392,7 @@ func (s server) approve(c *gin.Context) {
 			s.failed(c, err)
 			return
 		}
-		log.With("userId", args.Principal.UserID, "tenantId", req.TenantID, "program", k.Name, "changes", req.Changes).Info(ctx, "%s was connected", k.Name)
+		log.With("userId", args.Principal.UserID, "tenantId", req.TenantID, "program", k.Name, "changes", req.Changes, "knowledge", req.Knowledge, "wideRoles", req.WideRoles).Info(ctx, "%s was connected", k.Name)
 		q.Set("code", code)
 	} else {
 		q.Set("error", "access_denied")
@@ -337,12 +403,18 @@ func (s server) approve(c *gin.Context) {
 }
 
 type programDTO struct {
-	ID          string     `json:"id"`
-	Name        string     `json:"name"`
-	TenantID    string     `json:"tenantId"`
-	Changes     bool       `json:"changes"`
-	ConnectedAt time.Time  `json:"connectedAt"`
-	LastUsedAt  *time.Time `json:"lastUsedAt,omitempty"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	TenantID  string `json:"tenantId"`
+	Changes   bool   `json:"changes"`
+	Knowledge bool   `json:"knowledge"`
+	// KnowledgeOff says that its tenant lets no program search
+	KnowledgeOff bool `json:"knowledgeOff"`
+	// Search is how it searches; nil is as the person's chat
+	Search       *knowledge.Settings `json:"search"`
+	WithinTenant bool                `json:"withinTenant"`
+	ConnectedAt  time.Time           `json:"connectedAt"`
+	LastUsedAt   *time.Time          `json:"lastUsedAt,omitempty"`
 }
 
 func (s server) list(c *gin.Context) {
@@ -354,7 +426,8 @@ func (s server) list(c *gin.Context) {
 	}
 	out := []programDTO{}
 	for _, p := range rows {
-		out = append(out, programDTO{strconv.FormatUint(p.ID, 10), p.Name, strconv.FormatUint(p.TenantID, 10), p.Changes, p.CreatedAt, p.LastUsedAt})
+		out = append(out, programDTO{ID: strconv.FormatUint(p.ID, 10), Name: p.Name, TenantID: strconv.FormatUint(p.TenantID, 10), Changes: p.Changes,
+			Knowledge: p.Knowledge, KnowledgeOff: !d.knowledge(c.Request.Context(), p.TenantID), Search: knowledge.ParseSettings(p.Search), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
 	}
 	o := offered.Load()
 	resp := gin.H{"programs": out, "enabled": o != nil && d.Enabled(c.Request.Context())}
@@ -362,6 +435,106 @@ func (s server) list(c *gin.Context) {
 		resp["address"] = at
 	}
 	c.JSON(http.StatusOK, resp)
+}
+
+// update changes what a connection may do: whether it may search. Letting it
+// is for somebody who just proved who they are, where they have a second
+// step; stopping it never waits for that.
+func (s server) update(c *gin.Context) {
+	var req struct {
+		ID        uint64 `json:"id,string"`
+		Knowledge bool   `json:"knowledge"`
+	}
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	d, ctx := s.deps(), c.Request.Context()
+	if req.Knowledge {
+		sure, err := confirmed(c, d, args.Principal.UserID)
+		if err != nil {
+			s.failed(c, err)
+			return
+		}
+		if !sure {
+			refuse(c, http.StatusForbidden, "confirm_needed", "Confirm that it is you first")
+			return
+		}
+	}
+	done, err := d.Programs.AllowKnowledge(ctx, args.Principal.UserID, req.ID, req.Knowledge)
+	if err != nil {
+		s.failed(c, err)
+		return
+	}
+	if !done {
+		refuse(c, http.StatusNotFound, "program_not_found", "That program is not connected any more.")
+		return
+	}
+	log.With("userId", args.Principal.UserID, "programId", req.ID, "knowledge", req.Knowledge).Info(ctx, "what a program may search was changed")
+	c.JSON(http.StatusOK, rest.Status{})
+}
+
+// search keeps how a connection searches (forge 77g-5): poorer or better,
+// never wider than what it may read, so nobody is asked who they are.
+func (s server) search(c *gin.Context) {
+	var req struct {
+		ID     uint64              `json:"id,string"`
+		Search *knowledge.Settings `json:"search"` // null is as the chat
+	}
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	err := s.deps().KeepSearch(c.Request.Context(), args.Principal.UserID, req.ID, req.Search)
+	if errors.Is(err, ErrNotConnected) {
+		refuse(c, http.StatusNotFound, "program_not_found", "That program is not connected any more.")
+		return
+	}
+	if err != nil {
+		refuse(c, http.StatusBadRequest, "bad_search_settings", err.Error())
+		return
+	}
+	c.JSON(http.StatusOK, rest.Status{})
+}
+
+// ErrNotConnected is a connection that is not the person's, or was ended.
+var ErrNotConnected = errors.New("that program is not connected any more")
+
+// KeepSearch keeps how one of a person's connections searches; nil is as
+// their chat does.
+func (d Deps) KeepSearch(ctx context.Context, user, id uint64, s *knowledge.Settings) error {
+	raw := ""
+	if s != nil {
+		if err := s.Check(); err != nil {
+			return err
+		}
+		b, err := json.Marshal(s)
+		if err != nil {
+			return err
+		}
+		raw = string(b)
+	}
+	done, err := d.Programs.SetSearch(ctx, user, id, raw)
+	if err != nil {
+		log.Error(ctx, err, "cannot keep how a program searches")
+		return errors.New("that could not be kept now. Try again in a moment")
+	}
+	if !done {
+		return ErrNotConnected
+	}
+	return nil
+}
+
+// confirmed tells whether a person proved who they are lately, or has no
+// second step to prove it with.
+func confirmed(c *gin.Context, d Deps, user uint64) (bool, error) {
+	ctx := c.Request.Context()
+	methods, err := identity.MethodsOf(d.Programs.DB.WithContext(ctx), user)
+	if err != nil || len(methods) == 0 {
+		return err == nil, err
+	}
+	token, _ := c.Cookie(identity.RefreshCookie)
+	return identity.Sessions{DB: d.Programs.DB, Now: d.Programs.Now}.Confirmed(ctx, token, user)
 }
 
 func (s server) disconnect(c *gin.Context) {

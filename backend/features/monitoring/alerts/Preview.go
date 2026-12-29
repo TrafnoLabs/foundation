@@ -48,6 +48,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{"kind":{"type":"string","enum":["metric","log","own"],"description":"metric when left out"},"expr":{"type":"string","description":"A MetricsQL expression, or for a log rule a LogsQL query ending in stats"},"when":{"type":"string","enum":["above","below"],"description":"Which side of the limit is wrong; above when left out"},"limit":{"description":"The limit, a number"},"holdSeconds":{"description":"Seconds before it opens"},"closeSeconds":{"description":"Seconds all must be well before it closes"},"unit":{"type":"string","description":"How the figure is written"},"range":{"type":"string","description":"1d (the default), 1h, 1w, 30d, or two times in Unix seconds, from-to"}},"required":["expr"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"expr":"max(axiom_nats_oldest_pending_seconds) by (tenant)","limit":60,"holdSeconds":120,"closeSeconds":300,"unit":"seconds"}`)},
 		Action:   "infra.read",
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p previewParams
 			if err := json.Unmarshal(f.Params(), &p); err != nil {

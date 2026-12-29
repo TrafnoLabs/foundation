@@ -137,6 +137,7 @@ func ContributeOverlays(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"The page id, e.g. counter/main"}},"required":["page"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"page":"counter/main"}`)},
 		Action:      "ui.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return live.ValueOf("ui.overlay", func(f live.Feed) (string, error) {
 				var p struct{ Page string }

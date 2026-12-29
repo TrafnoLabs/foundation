@@ -249,6 +249,9 @@ func (m *Memory) KeywordSearch(_ context.Context, o chronicle.Owner, query strin
 	for _, r := range m.rows {
 		mine := r.OwnerID == o.UserID && r.Scope == ""
 		visible := r.Shared || (r.Scope != "" && slices.Contains(o.Projects, r.Scope))
+		if o.ProjectsOnly && !(r.Scope != "" && slices.Contains(o.Projects, r.Scope)) {
+			continue
+		}
 		if r.TenantID != o.TenantID || (o.OthersOnly && (mine || !visible)) || (!o.OthersOnly && !mine && !visible) || slices.Contains(o.Except, r.EntryID) {
 			continue
 		}
@@ -262,7 +265,7 @@ func (m *Memory) KeywordSearch(_ context.Context, o chronicle.Owner, query strin
 		if len(out) == k {
 			break
 		}
-		out = append(out, chronicle.Match{EntryID: h.r.EntryID, Hash: h.r.Hash, Title: h.r.Title, Text: h.r.Text})
+		out = append(out, chronicle.Match{EntryID: h.r.EntryID, Hash: h.r.Hash, Title: h.r.Title, Text: h.r.Text, Scope: h.r.Scope})
 	}
 	return out, nil
 }

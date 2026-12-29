@@ -177,6 +177,7 @@ func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
 		Description: "For who may give places in Axiom's free trial: {stopped (sign-ups are stopped, whatever the rest says), trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace, reports: [{id, tenantId, tenant, page, kind, why, at}] public pages visitors reported and nobody looked at, figures: {days: [{day, trials, subscribed}] new workspaces of the last 30 days that had any, running (trials now), waiting (on the trial list), today, dayCap, atCard: [{email, name, bundle, at}] who proved their address in the last week and never gave a card}}. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			ctx := f.Context()
 			if May(f.Args()) != nil {

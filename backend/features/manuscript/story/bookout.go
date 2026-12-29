@@ -570,6 +570,7 @@ func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
 		Description: "What a book is as it goes to an editor, agent or friend: {book, title, author, words, about (its length as a title page has it), chapters: [{id, title, kind, number, words, in}] that can be sent by themselves, left: {scenes, words} written but marked out of the book, checks: [{kind (comments, suggestions, ideas, quotes or spaces), text, count, scenes: [{id, title, count}], more}] worth a look before it goes, ai: {words, text, scenes} of it that came from an AI's suggestions when they were accepted (text pasted in is not known, and some may have been changed since), contact: {name, address, email, phone} the caller's own}. For those who may read the book; null for anyone else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"The book's page id"}},"required":["book"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Book string }
 			_ = json.Unmarshal(f.Params(), &p)

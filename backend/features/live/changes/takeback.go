@@ -147,6 +147,8 @@ type Change struct {
 	Title   string    `json:"title,omitempty"`
 	Summary string    `json:"summary"`
 	At      time.Time `json:"at"`
+	// Changes is definitions, records, an app's own data or another area's.
+	Changes string `json:"changes,omitempty"`
 	// TakesBack is the change it took back, and TakenBackBy the one that
 	// took it back.
 	TakesBack   string `json:"takesBack,omitempty"`
@@ -173,7 +175,14 @@ func Made(args features.ServiceArgs, deps Deps, a MadeArgs) ([]Change, *features
 		if len(out) >= min(cmp.Or(max(a.Limit, 0), 20), maxListed) {
 			break
 		}
-		out = append(out, Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: by[r.Request]})
+		// One that touched what is closed to AI is not told of (forge 77g-1)
+		if closed, err := touchesClosed(args, deps, r); err != nil {
+			return nil, args.Fail(http.StatusInternalServerError, log.Wrapf(err, "cannot read what a change touched"))
+		} else if closed {
+			continue
+		}
+		out = append(out, Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second),
+			Changes: deps.areaName(r.Mark.Area), TakesBack: r.Undoes, TakenBackBy: by[r.Request]})
 	}
 	return out, nil
 }
@@ -201,6 +210,9 @@ func TakeBack(args features.ServiceArgs, deps Deps, a TakeBackArgs) (Preview, *f
 		return Preview{}, args.Fail(http.StatusNotFound, log.Code(CodeUnknown).New("this account applied no such change in this tenant in the last 30 days; change.list lists them"))
 	}
 	r := all[i]
+	if fail := noteChange(args, deps, r); fail != nil {
+		return Preview{}, fail
+	}
 	pa := PreviewArgs{Title: oneLine(backTitle(r.name()), 80), Actor: a.Actor, Irreversible: true}
 	no := func(p ...live.Problem) (Preview, *features.ServiceResponse) {
 		return refused(deps.tenant(args), pa, p...), nil
@@ -214,13 +226,16 @@ func TakeBack(args features.ServiceArgs, deps Deps, a TakeBackArgs) (Preview, *f
 	}
 	b := &backer{args: args, deps: deps, all: all, taking: t}
 	var problems []live.Problem
-	switch r.Mark.Area {
-	case live.AreaRecords:
+	own, kept := deps.Areas[r.Mark.Area]
+	switch {
+	case kept:
+		problems, err = b.own(own)
+	case r.Mark.Area == live.AreaRecords:
 		problems, err = b.records()
-	case live.AreaDefinitions:
+	case r.Mark.Area == live.AreaDefinitions:
 		problems, err = b.definitions()
 	default:
-		problems = []live.Problem{{Code: CodeNoBack, Message: "a change to " + areaName(r.Mark.Area) + " cannot be taken back this way", Fix: "use the app's own commands to put it right"}}
+		problems = []live.Problem{{Code: CodeNoBack, Message: "a change to " + deps.areaName(r.Mark.Area) + " cannot be taken back this way", Fix: "use the app's own commands to put it right"}}
 	}
 	if err != nil {
 		return broken(err)
@@ -259,6 +274,22 @@ type backer struct {
 	all  []record
 	*taking
 	ops []live.Op
+}
+
+// own puts back a change to what is kept outside the projections.
+func (b *backer) own(a Area) ([]live.Problem, error) {
+	events, err := b.deps.Bus.Commit(b.args.Context(), b.args.Principal.TenantID, b.of.Mark.Area, b.of.Seq)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range events {
+		if e.RequestID != b.of.Request {
+			return nil, log.Errorf("the events at %d are not of %s", b.of.Seq, b.of.Request)
+		}
+	}
+	var problems []live.Problem
+	b.ops, problems, err = a.Back(b.args, events)
+	return problems, err
 }
 
 // records puts back each record the change touched, the last first.

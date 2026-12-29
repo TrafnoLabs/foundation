@@ -34,7 +34,7 @@ const ftsIndex = "text_fts"
 // brought up to date with them.
 const optimizeDelay = 10 * time.Second
 
-var columns = []string{"entry_id", "hash", "title", "text"}
+var columns = []string{"entry_id", "hash", "title", "text", "scope"}
 
 // Store implements chronicle.Store. IDs are kept as strings: LanceDB returns
 // query results as JSON, whose numbers cannot hold a TSID. An entry that
@@ -291,6 +291,9 @@ func where(owner chronicle.Owner) string {
 // reach is what an owner's searches may find at all.
 func reach(owner chronicle.Owner) string {
 	tenant := "tenant_id = " + quote(id(owner.TenantID))
+	if owner.ProjectsOnly && len(owner.Projects) == 0 {
+		return "tenant_id = ''"
+	}
 	others := "shared = true"
 	if len(owner.Projects) > 0 {
 		scopes := make([]string, 0, len(owner.Projects))
@@ -298,6 +301,9 @@ func reach(owner chronicle.Owner) string {
 			scopes = append(scopes, quote(p))
 		}
 		others = "(shared = true OR scope IN (" + strings.Join(scopes, ", ") + "))"
+	}
+	if owner.ProjectsOnly {
+		return tenant + " AND " + strings.Replace(others, "(shared = true OR ", "(", 1)
 	}
 	if owner.OthersOnly {
 		return tenant + " AND " + others + " AND owner_id <> " + quote(id(owner.UserID))
@@ -309,7 +315,7 @@ func matches(rows []map[string]any) []chronicle.Match {
 	out := make([]chronicle.Match, 0, len(rows))
 	for _, row := range rows {
 		entryID, _ := strconv.ParseUint(str(row["entry_id"]), 10, 64)
-		out = append(out, chronicle.Match{EntryID: entryID, Hash: str(row["hash"]), Title: str(row["title"]), Text: str(row["text"])})
+		out = append(out, chronicle.Match{EntryID: entryID, Hash: str(row["hash"]), Title: str(row["title"]), Text: str(row["text"]), Scope: str(row["scope"])})
 	}
 	return out
 }

@@ -8,7 +8,7 @@
   "spec": {
     "command": "project.set",
     "title": "Set a page's writing project",
-    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Volume's mark, 81c-1), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style, 35f-2), checks? [continuity check graph ids, 35f-3], hardness? (soft, medium or hard, a sci-fi project's, 35f-4)}",
+    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Volume's mark, 81c-1), factual? (true for what is true rather than invented, such as a memoir, 77g-8), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style, 35f-2), checks? [continuity check graph ids, 35f-3], hardness? (soft, medium or hard, a sci-fi project's, 35f-4)}",
     "args": {
       "type": "object",
       "properties": {
@@ -48,6 +48,10 @@
             "draft"
           ],
           "description": "What an AI may do with the project, as the app that made it says beside its Volume's mark, which is what holds; it sets draft too"
+        },
+        "factual": {
+          "type": "boolean",
+          "description": "True when what it tells is true, a memoir or a history, rather than invented: fiction is left out of what an AI is given unless it is named, and marked"
         },
         "audience": {
           "type": "string",
@@ -237,7 +241,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let pid = state != nil ? string(state.page) : string(args.page ?? \"\");\nlet given0 = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"name\", \"kind\", \"mode\", \"draft\", \"ai\", \"audience\", \"voice\", \"tense\", \"pointOfView\", \"spelling\", \"avoid\", \"prefer\", \"styleNote\", \"examples\", \"glossary\", \"reference\", \"styleGuide\", \"checks\", \"hardness\"]));\nlet given = fromPairs(concat(toPairs(given0), args.ai != nil ? [[\"draft\", args.ai == \"draft\"]] : args.draft != nil && string(state?.ai ?? \"off\") != \"off\" ? [[\"ai\", args.draft ? \"draft\" : \"advise\"]] : []));\nlet rid = string(args.reference ?? \"\");\n{problem: pid == \"\" ? \"name the page that is the project\"\n  : page == nil ? \"there is no page \" + pid\n  : page.trashedAt != nil ? \"the page is in the trash\"\n  : !may ? \"you may not change page \" + pid\n  : rid != \"\" && (ref == nil || !(pid in map(ref.ancestors ?? [], string(#)))) ? \"the reference page must be a subpage of the project's page\"\n  : len(string(args.name ?? \"\")) > 200 ? \"a project's name is at most 200 characters\" : \"\",\n create: state == nil,\n values: state == nil ? fromPairs(concat(toPairs({page: pid, volume: string(page?.volume ?? \"\"), scope: concat([pid], map(page?.ancestors ?? [], string(#))),\n     name: string(page?.title ?? \"\") == \"\" ? \"Untitled\" : string(page.title), kind: \"general\", draft: false}), toPairs(given))) : given}",
+        "expr": "let pid = state != nil ? string(state.page) : string(args.page ?? \"\");\nlet given0 = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"name\", \"kind\", \"mode\", \"draft\", \"ai\", \"factual\", \"audience\", \"voice\", \"tense\", \"pointOfView\", \"spelling\", \"avoid\", \"prefer\", \"styleNote\", \"examples\", \"glossary\", \"reference\", \"styleGuide\", \"checks\", \"hardness\"]));\nlet given = fromPairs(concat(toPairs(given0), args.ai != nil ? [[\"draft\", args.ai == \"draft\"]] : args.draft != nil && string(state?.ai ?? \"off\") != \"off\" ? [[\"ai\", args.draft ? \"draft\" : \"advise\"]] : []));\nlet rid = string(args.reference ?? \"\");\n{problem: pid == \"\" ? \"name the page that is the project\"\n  : page == nil ? \"there is no page \" + pid\n  : page.trashedAt != nil ? \"the page is in the trash\"\n  : !may ? \"you may not change page \" + pid\n  : rid != \"\" && (ref == nil || !(pid in map(ref.ancestors ?? [], string(#)))) ? \"the reference page must be a subpage of the project's page\"\n  : len(string(args.name ?? \"\")) > 200 ? \"a project's name is at most 200 characters\" : \"\",\n create: state == nil,\n values: state == nil ? fromPairs(concat(toPairs({page: pid, volume: string(page?.volume ?? \"\"), scope: concat([pid], map(page?.ancestors ?? [], string(#))),\n     name: string(page?.title ?? \"\") == \"\" ? \"Untitled\" : string(page.title), kind: \"general\", draft: false}), toPairs(given))) : given}",
         "type": "json"
       }
     },

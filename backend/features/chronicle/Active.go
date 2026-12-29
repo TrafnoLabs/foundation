@@ -2,10 +2,12 @@ package chronicle
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sync/atomic"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"gorm.io/gorm"
 )
 
@@ -54,12 +56,27 @@ func SetSwitched(fn Switched) {
 // was asked for in, by id; none when it was asked for in no workspace. An
 // error says that it cannot be told now: then give a model no entry.
 func SwitchedOff(args features.ServiceArgs) (map[uint64]bool, error) {
+	args = InWorkspace(args)
 	fn := switched.Load()
 	if fn == nil || args.Meta.Workspace.ID == "" {
 		return nil, nil
 	}
 	return (*fn)(args)
 }
+
+// InWorkspace is args, with the caller's Default workspace for a program
+// they connected (forge 77g): its model's work is asked for in no window,
+// and what they switched off there is kept from it too.
+func InWorkspace(args features.ServiceArgs) features.ServiceArgs {
+	if args.Meta.Workspace.ID == "" && args.Principal.Kind == features.PrincipalUser && args.Principal.UserID != 0 && dataclass.IsForModel(args.Context()) {
+		args.Meta.Workspace = features.WorkspaceRef{UserID: args.Principal.UserID, ID: features.DefaultWorkspace}
+	}
+	return args
+}
+
+// ErrSwitchedOff is what is said of an entry that is off in the workspace:
+// enough for a reply to tell the person why, and not its name.
+var ErrSwitchedOff = errors.New("this Chronicle is switched off in this workspace, so it cannot be used here; the person can switch it on in the Context view")
 
 // WatchSwitches tells, until the context ends, when what is said in the
 // workspace args' work was asked for in changes.

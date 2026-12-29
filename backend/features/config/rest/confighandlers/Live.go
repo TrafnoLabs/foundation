@@ -22,6 +22,7 @@ func ContributeLive(reg *extensions.Registry, service func() configservice.Servi
 		Title:       "Settings changes",
 		Description: "Each stored change of a settings section, as {section, scope}, keyed by section, from when the subscription opens; read the section again to see its value.",
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			watch := service().Watch(configservice.WatchArgs{ServiceArgs: f.Args()})
 			f.Snapshot(map[string]any{}, live.Position{})

@@ -28,6 +28,7 @@ func ContributeFolder(reg *extensions.Registry, root func() string) {
 		Description: "Tells when a folder of the knowledge base changes: {state}, a text that is another one whenever a folder or file in it is added, renamed, removed, written or read; empty for a folder the person may not read or that is gone. List the folder again when it changes.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"array","items":{"type":"string"},"description":"The folders from the knowledge base root down to this one, such as [\"handbook\",\"contracts\"]; empty for the root."}},"required":["path"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"path":["handbook"]}`)},
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			var params struct {
 				Path []string `json:"path"`

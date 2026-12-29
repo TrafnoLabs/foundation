@@ -51,7 +51,7 @@ const (
 	// Projector folds each workspace, keyed ws_<userId>.<id>.
 	Projector = "workspace.workspaces"
 	// DefaultID is every person's Default workspace's id.
-	DefaultID = "default"
+	DefaultID = features.DefaultWorkspace
 	// DefaultName is what Default is called until it is renamed.
 	DefaultName = "Default"
 	// MaxName is the longest name a workspace may have, in characters.
@@ -539,6 +539,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "workspace.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return run(f, deps) },
 	})
 
