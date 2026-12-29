@@ -134,7 +134,7 @@ var Lists = []List{
 		Update:   `{"type":"task.reassign","action":"entity:task.reassign"}`,
 		Describe: "one of the app's own commands, beyond the record.* ones every entity type has"},
 	{Item: "query", Field: "queries", Key: "name", Title: "query", Required: []string{"graph"},
-		Props:    `"name":{"type":"string","description":"The name pages bind to, as query:<name>"},"graph":{"type":"string","description":"The data.query graph that answers it"},"description":{"type":"string","description":"What it returns, for a model"}`,
+		Props:    `"name":{"type":"string","description":"The name pages bind to, as query:<name>"},"graph":{"type":"string","description":"The data.query graph that answers it"},"description":{"type":"string","description":"What it returns, for a model"},"day":{"type":"object","description":"Makes the query a section of My day, the screen of a person's today and tomorrow: {title}, the section's heading. The query then takes no required params but today, tomorrow (dates) and zone, and gives {items: [{id, title, detail?, due?, link?}]}: due a date or an instant, today when left out; link a workbench: link. null takes it out","properties":{"title":{"type":"string","description":"The section's heading, such as Follow-ups"}},"required":["title"]}`,
 		Example:  `{"name":"myTasks","graph":"tasks-myTasks"}`,
 		Update:   `{"name":"myTasks","description":"The open tasks assigned to me"}`,
 		Describe: "a named data.query graph pages bind to"},

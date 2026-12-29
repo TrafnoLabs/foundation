@@ -150,3 +150,7 @@ Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMaker
 **What a failed clean-up left behind** is cleaned up by retrying its job (Administration › Jobs, the CRM's dead *A contact was deleted*, *A company was deleted* or *A deal was deleted*) once the CRM is updated: a dead job is kept, and a retry runs the installed version's graph.
 
 Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
+
+## Changed in forge 099-120: follow-ups in My day
+
+`crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.

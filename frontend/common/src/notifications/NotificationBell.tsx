@@ -22,6 +22,7 @@ import { log } from '../logging/Logger.ts'
 import { openWorkbenchLink } from '../workbench/links.ts'
 import { MenuButton } from '../workbench/MenuButton.tsx'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
+import { markRead } from './markRead.ts'
 import { ago, countOf, deliver, fresh, quiet, released, type Notification } from './notificationText.ts'
 import { useStatusOf } from '../people/availabilityStore.ts'
 import { sendPeople, useMe } from '../people/usePeople.ts'
@@ -97,18 +98,13 @@ function NotificationBell({ registry, collapsed }: { registry: EditorRegistry; c
     }
   }
 
-  const markRead = (n: Notification) => {
-    if (n.read) return
-    live.command('record.update', n._id, { entity: 'notification', set: { read: true } }).catch((err) => bellLog.fromError(err).warn('cannot mark a notification read'))
-  }
-
   const open = async (n: Notification) => {
     if (n._id.startsWith('held-')) {
       setToast(undefined)
       setAnchor(document.querySelector<HTMLElement>('[aria-label="Notifications"]'))
       return
     }
-    markRead(n)
+    if (!n.read) markRead(n._id)
     setAnchor(null)
     setToast(undefined)
     if (n.link && !(await openWorkbenchLink(registry, n.link))) bellLog.With('link', n.link).info('nothing opens %s', n.link)
@@ -121,7 +117,7 @@ function NotificationBell({ registry, collapsed }: { registry: EditorRegistry; c
     live.command(a.command, a.target ?? '', a.args ?? {})
       .then(() => {
         setPressed((p) => ({ ...p, [n._id]: 'done' }))
-        markRead(n)
+        if (!n.read) markRead(n._id)
       })
       .catch((err) => {
         bellLog.fromError(err).With('command', a.command).warn('the notification\'s action was refused')

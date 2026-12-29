@@ -402,6 +402,8 @@ func TestBadChangesAreRefusedWithPaths(t *testing.T) {
 	f.rejected("app.addCommand", "tasks", map[string]any{"type": "task.other", "graph": "missing"}, "manifest.commands[task.other].graph", "no graph")
 	f.rejected("app.updateCommand", "tasks", map[string]any{"type": "task.reassign", "action": "update"}, "manifest.commands[task.reassign].action", "not an action")
 	f.rejected("app.addQuery", "tasks", map[string]any{"name": "task.reassign", "graph": "cmd-task-reassign"}, "manifest.queries[task.reassign].graph", "not a data.query graph")
+	// a section of My day has a title (099-120)
+	f.rejected("app.updateQuery", "tasks", map[string]any{"name": "myTasks", "day": map[string]any{"title": " "}}, "manifest.queries[myTasks].day.title", "needs a title")
 	f.rejected("app.updateRole", "tasks", map[string]any{"id": "member", "rowRules": map[string]any{"customer": "true"}}, "manifest.roles[member].rowRules.customer", "does not use")
 	f.rejected("app.updateRole", "tasks", map[string]any{"id": "member", "rowRules": map[string]any{"task": "record.assignee =="}}, "manifest.roles[member].rowRules.task", "does not compile")
 	f.rejected("app.addEntity", "tasks", map[string]any{"entity": "customer"}, "manifest.entities[customer]", "belongs to the app crm")
