@@ -253,7 +253,7 @@ func Contribute(reg *extensions.Registry) {
 		Example:     "Has role mailSender on the draft's account, else Reject",
 		Examples:    cognition.ConfigExample(HasRoleID, `{"role":"sender"}`),
 		Tags:        []string{"rbac", "role", "permission", "check"},
-		Kinds:       append([]string{livenodes.KindCommand, livenodes.KindQuery}, kinds...),
+		Kinds:       append([]string{livenodes.KindCommand, livenodes.KindQuery, uinodes.KindPrefab}, kinds...),
 		Config:      []byte(`{"type":"object","properties":{"role":{"type":"string","title":"Role","description":"An app role's id in its manifest, used when the input is unconnected"}}}`),
 		Sample:      cognition.Values{"has": true},
 		Pins: cognition.Pins{In: []cognition.Pin{
