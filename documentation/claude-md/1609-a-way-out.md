@@ -1,2 +1,0 @@
-
-**Everything a person can create has a way out** (Tony, 2026-12-29): a feature that adds a command to create something also adds, in the same change, the commands to rename or change it and to delete, archive or cancel it, and says in its document what deleting does to what belongs to it or points at it. Where one is not allowed (a posted journal entry is reversed, never deleted), the document says why and what is done instead.

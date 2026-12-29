@@ -1,0 +1,1 @@
+- **Building**: `backend/scripts/build.sh` (`-o <out>`, `--test [pkgs]`, `--vet [pkgs]`). The frontend: `cd frontend/common && yarn build && yarn test`, then `cd frontend/example && yarn build && yarn lint`.

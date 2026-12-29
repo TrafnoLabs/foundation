@@ -1,0 +1,1 @@
+- **Never edit a generated file by hand**: this one, the rules files, `BuildHistory.md`, the indexes and `Backlog.md` are built from fragments ([documentation/Fragments.md](documentation/Fragments.md)). Add or change your own `NNNN-<slug>.md` fragment.

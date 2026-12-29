@@ -1,0 +1,1 @@
+- **The words people read** (Tony, 2026-12-29): a volume is a *Library* and a memory entry a *Chronicle* wherever a person or a model reads it; *volume* stays only in code, ids, permissions and these documents ([documentation/UIRules.md](documentation/UIRules.md)).

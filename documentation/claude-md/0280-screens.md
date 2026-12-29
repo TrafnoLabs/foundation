@@ -1,0 +1,1 @@
+- **On a screen**: no colour written into a component (the theme's palette), a long list searched with `useListSearch`, times shown with `time.stamp`, a person named with `people.name`, what people write drawn with `chat.text`, nothing wider than a phone.
