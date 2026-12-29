@@ -3163,6 +3163,9 @@ Built 2026-12-29 (`CRM.md`, `Records.md`): `crm.pipeline.update|delete` and `crm
 ### forge 099-126: a filter asks not, and what other records say
 Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a records filter's `not`, and `among`, an `in` condition's values from other records (`Records.md` › *Changed in forge 099-126*). **Later parts**: build who is in a group, a segment or a project into a filter with `among`, never by reading the ids first and sending them.
 
+### forge 61a: follow-up templates and plans
+Built 2026-12-29 (forge `plans/archive/061a-FollowUpTemplates.md`): the `followups` library app and `features/followups` ([FollowUps.md](FollowUps.md)). **Later parts**: whatever else a plan is to follow (a task, a ticket) is given to `followups.Keep` as something to look at, with a trigger that sends `followups.plan.keep`; a page changes a plan only by the app's commands, since its steps are one list in the record. The graphs were written by `/mnt/project-files/followups-builder/gen.py`.
+
 ### Forge 099-130
 Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `from` and `list`, `crm.todo.add` plans several things at once, and `record.form` takes `fieldActions`. **Later slices**: a feature that plans CRM work from a text sets `about`, and `from` when the text is an activity.
 

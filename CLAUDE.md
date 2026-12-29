@@ -22,7 +22,7 @@ This file is short on purpose: it holds what every session must know. **The rest
 | `frontend/common`: the workbench, its editors, tabs, menus and links, sessions, settings, workspaces | [documentation/FrontendRules.md](documentation/FrontendRules.md) |
 | Messaging (the Nexus): channels, spaces, bridges, bots, lessons channels, notifications, people | [documentation/MessagingRules.md](documentation/MessagingRules.md) |
 | Volumes, shared editing, Docs, books, spreadsheets, PDFs, guides | [documentation/ContentRules.md](documentation/ContentRules.md) |
-| a library app for business: Calendar, Planner, CRM, Go to market, Forms, Clients, Approvals, Billing, Store, Support, Dashboards, Ideas, Budget | [documentation/BusinessRules.md](documentation/BusinessRules.md) |
+| a library app for business: Calendar, Planner, CRM, Follow-up plans, Go to market, Forms, Clients, Approvals, Billing, Store, Support, Dashboards, Ideas, Budget | [documentation/BusinessRules.md](documentation/BusinessRules.md) |
 | games, their editors and files | [documentation/GameRules.md](documentation/GameRules.md) |
 | plans, documentation, branches and releases | *Working here*, below |
 
