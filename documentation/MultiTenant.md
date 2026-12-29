@@ -70,7 +70,7 @@ What was decided while building, beyond the answers to questions 2 to 5.
 - **Setup** makes tenant 1 and user 1 (the reserved IDs) in one transaction, and works only while no user exists (`409 setup_done`).
 - **Sign-in failures**: a wrong username and a wrong password fail alike (`401 bad_credentials`), and an unknown username still spends a password check.
 - **Changing what a user may do** ends their sessions (`Sessions.RevokeUser`) and raises their `PolicyVersion`. That covers removing a membership, deleting a tenant, changing `Admin` or `Disabled`, and a new password. Their access token lives on for at most 15 minutes.
-- **Users are disabled, never deleted.** An administrator cannot take away their own flag or disable themselves, and one enabled administrator always remains (`409 last_admin`).
+- **An administrator disables users and never deletes them** (since forge 88k-9 people delete their own accounts, [below](#deleting-an-account)). An administrator cannot take away their own flag or disable themselves, and one enabled administrator always remains (`409 last_admin`).
 - **Deleting a tenant** removes its memberships and sessions. Tenant 1 cannot be deleted. (Superseded by forge 88k-10, [below](#deleting-a-tenant).)
 
 **Per-tenant LanceDB directories** (seam 7)
@@ -97,7 +97,7 @@ What was decided while building, beyond the answers to questions 2 to 5.
 - Volumes, their index and collaboration were the default tenant's only (every tenant has its own since forge 68s-1).
 - Switching tenants reloads the page.
 - The Account page is a workbench editor, not a route.
-- Users are disabled, never deleted. A deleted tenant's content is removed since forge 88k-10 ([below](#deleting-a-tenant)).
+- An administrator only disables users; a person's own deletion removes what was theirs since forge 88k-9 ([below](#deleting-an-account)). A deleted tenant's content is removed since forge 88k-10 ([below](#deleting-a-tenant)).
 - Passwords need at least 8 characters, and usernames are 3 to 64 of `a-z 0-9 . _ -`.
 - `logs.readAll` and app-scope `config.write` are admin-only too (see [RBAC.md › Built in slice 10](RBAC.md#built-in-slice-10)).
 
@@ -416,7 +416,7 @@ Built in forge 88k-10. Until then a deleted tenant's content was kept, unreachab
 - Work that came due while it was closed runs when it is back; times that repeat go on from then.
 
 ### Bringing back
-`Restore` puts the snapshot's rows back, but for people who are no longer there. It is refused once removing has begun (`removal_begun`).
+`Restore` puts the snapshot's rows back, but for people who are no longer there. It is refused once removing has begun (`removal_begun`). Whoever deleted their account while the tenant was closed is removed from it then (`identity.RemoveAgain`).
 
 **A personal tenant is its person's alone**: only they bring it back, and not beside another of theirs (`has_one`). A Super Administrator sees that one waits and until when, never its name or whose it is, and may remove it only once its time is over.
 
@@ -442,7 +442,7 @@ Stays on purpose: `app_entitlements` and the AI credits' accounts, which are the
 
 Tenants deleted **before** this was built are looked for once at each start (`removal.Leftovers`) and listed as *Deleted before*: they have no snapshot, so they cannot come back, and are only removed when somebody says so, never by themselves.
 
-A server restored from a backup (`serve --hold-work`) removes nothing until its work is released.
+A server restored from a backup (`serve --hold-work`) removes nothing until its work is released, and closes again what was deleted since ([After a restore](#after-a-restore)).
 
 ### REST and browser
 `POST /identity/removals/list|restore|now`; `now` asks for the caller's password again, or a second step. Administration › Tenants has *Delete tenant…*, where its name is typed, and *Deleted tenants*, with how far each is; the people who owned one find it in *Account › Tenants* as well (`editors/tenants/DeletedTenants.tsx`).
@@ -465,6 +465,54 @@ Built in forge 88k-11. A person takes what is in a tenant with them as one zip t
 A feature that keeps something a person made outside the records, Docs, Volumes and chats contributes a `takeout.Part` (`identity.takeout`), which writes through `Job.Create` and says with `Job.Warn` what it left out. To read all records of a type as somebody, use `data.Walk`, which holds one at a time.
 
 Volume files name no author, so they are only in *Everything*.
+
+## Deleting an account
+
+Built in forge 88k-9. A person deletes their own account, a member or a guest. Nobody else can do it for them: a Super Administrator can only have them asked.
+
+| When | What |
+|---|---|
+| At once | It is **closed**. They are signed out everywhere, nobody is let in as them, and no agent, job or connection works as them |
+| For 7 days (`leaving.Wait`) | They bring it back by signing in, or by the link in the letter they got |
+| Then | What was theirs is **removed for good**, by itself, after a last letter |
+| Afterwards | Their `User` row is left with its number, named *Deleted person* (`identity.DeletedName`), and the two dates. Their username and address are free again. Backups hold the rest until they run out |
+
+**What goes, and what stays**: what identifies them and what only they could see goes. What they wrote for others stays with the tenant, by *Deleted person*.
+
+### Closing
+- `identity/leaving` does it: `Look` says what to settle first, `Close` closes, `Undo` brings back. *Settle first* (409 `settle_first`): the last *Super Administrator* cannot go, and each tenant they alone own is given to somebody else or named in `with`, to be deleted along with the account. If one of those cannot be deleted, such as one still subscribed, nothing is.
+- A tenant they are the last in without owning it is not theirs to delete, so it does not stop them.
+- It asks who they are again (`identity.ConfirmedFor`, 403 `confirm_needed`); a guest gets a code by mail.
+- **Being asked**: *Users › Ask to delete…* mails a link, for somebody who wrote in and cannot sign in. Nothing happens until it is opened and confirmed there. Opening a link changes nothing by itself, since mail programs open links too.
+- **Letters** go to every address of theirs. The one that asks goes to the private address alone if there is one, since its page names a personal tenant. Nobody else is shown that address, errors included.
+- A guest who is also a member deletes the account in the workbench. A guest's sign-in code offers nothing first: it brings the account back.
+- `features/tenancy` tells every process within 5 seconds who is closed (`tenancy.PersonClosed`).
+
+### Removing what was theirs
+`identity/removal` sweeps as it does for tenants, and each **part** (`removal.PersonPart`, point `identity.personal`) removes what it keeps and then says what is left, until two looks find nothing.
+
+| Part | What |
+|---|---|
+| `connections` | Accounts they connected, first, so that nothing is fetched or sent for them again |
+| `modes`, `workspaces`, `activity`, `push` | Their own chat modes, workspaces, recent activity, and the browsers they get notifications in |
+| `records` | Records that were theirs alone, with their files, search entries and **every event** ([Records.md](Records.md#built-in-forge-88k-9-forgetting-records)) |
+| `downloads`, `chronicle`, `tenants` | Copies they asked for; chats, Chronicle entries they did not share, settings |
+| `secrets` | Their secrets in Vault |
+| `account` | Memberships, roles, sessions, factors, and last of all the name and addresses in the row |
+
+**Which records are somebody's own** is said for each shipped entity type that points at a person, by a `personal.Kind` (`records/personal/shipped.go`; an app's repository adds its own with `personal.Add`): `Goes` with a rule, `Under` another type, or `Stay` and why. A type that says nothing fails `personaltest.Check`. A type a tenant made itself stays with the tenant.
+
+**A table** that says whose a row is, or how somebody is reached, is named in `removal.AppPersonRows` or `TenantPersonRows` (what goes), or in `PersonStays` with why. `TestEveryPersonColumn` fails for a new column until it is.
+
+Not removed: names inside texts others wrote, a file uploaded and never put on a record, a mailbox on Axiom's own servers (the tenant's), old versions in LanceDB until it is compacted, and log lines until they run out.
+
+### After a restore
+A backup from before would bring back whoever was deleted since. The restore script leaves the list of deletions the replaced server and the newest backup had, without names, in the table `removals_since`. `removal.ApplySince` reads it at the start, before anybody is let in and while work is still held: it closes again what was closed, brings back what was brought back, and what had been removed is removed once work is released. A line it cannot apply stays for the next start and is logged.
+
+If the machine itself is lost, what was asked after the newest backup is lost with it.
+
+### REST and browser
+`/identity`: `GET leaving` (what to settle), `POST leave {with}`, `POST leaving/link {token, do, with}` (what a letter's link does, and doing it), and `POST come-back {username, password}`; `/identity/users`: `GET leavers`, `POST ask-to-leave`. *Account › Profile* has *Delete my account…* (`editors/account/DeleteAccount.tsx`), `/leaving` is where letters lead, and *Users* lists *Deleted accounts*.
 
 ## Changed in forge 79a-2: a personal tenant is closed to staff
 

@@ -230,6 +230,7 @@ A backup's jobs, schedules and event sources are those of hours ago. A restored 
 - **While held** people sign in, read and write as usual. No job, trigger or event source runs, no operation that changes anything outside is sent (the connector dispatcher answers `unavailable`), the control plane sends its daemons nothing (enrolling still works), and web push, guests' digests and invitation mails wait. Jobs, schedules and events stay in JetStream, where NATS moves what falls due into the job queue.
 - **Who sees it**: `GET /bootstrap/status` says `workHeld: true`. Whoever holds `work.release` (class `admin` on `app`) has a banner in the workbench with *Release*.
 - **Releasing** lists each job that fell due since the backup, to run or to cancel; every one needs an answer. Schedules that came due go on at their next time, unless *Also run now* is ticked. Then work starts, in every process, without a restart.
+- **Deleted since the backup** (forge 88k-9): tenants and accounts deleted after it was taken are closed again before anybody is let in, from the list the restore script leaves; removing them waits for the release ([MultiTenant.md](MultiTenant.md#after-a-restore)).
 - **For later parts**: a feature that does work of its own outside a job, or sends something outside without a connector, waits for `wiring.Env.Work` (`Wait`) or skips while `Work.Held()`.
 
 `infraBackupSettings` keeps the last restore drill that passed (`drilledAt`, `drillSeconds`, `drilledBackup`), written by forge's `scripts/restore-drill.sh` and left alone by the host's reports.

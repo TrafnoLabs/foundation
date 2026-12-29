@@ -90,7 +90,8 @@ func (k Keeper) tenants() Tenants {
 }
 
 // Held is a tenant the person alone owns: it is handed to somebody, or
-// deleted with them.
+// deleted with them. One they are the last in without owning it is not theirs
+// to delete, so it is left to whoever looks after the server.
 type Held struct {
 	ID       uint64
 	Name     string
@@ -151,7 +152,7 @@ func (k Keeper) Look(ctx context.Context, user uint64) (out Settle, err error) {
 			Pluck("memberships.user_id", &here).Error; err != nil {
 			return out, err
 		}
-		if !t.Personal() && len(here) > 0 {
+		if !t.Personal() {
 			var owners []uint64
 			if err := tx.Model(&authz.RoleGrant{}).Where("resource = ? AND role_id = ? AND agent_id = 0 AND helping = ? AND (expires_at IS NULL OR expires_at > ?)",
 				authz.Resource("tenant", t.ID), authz.RoleOwner, false, k.now()).Pluck("user_id", &owners).Error; err != nil {

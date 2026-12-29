@@ -110,6 +110,18 @@ func TestLeaving(t *testing.T) {
 	if err != nil || settle.LastAdmin || len(settle.Tenants) != 2 {
 		t.Fatalf("to settle: %+v %v", settle, err)
 	}
+	// One she is the last in and does not own is not hers to delete
+	garage := []any{&identity.Tenant{Model: db.Model{ID: 5002}, Name: "Garage"}, &identity.Membership{TenantID: 5002, UserID: dana}}
+	add(garage...)
+	grant(dana, authz.RoleEditor, "tenant:5002")
+	if settle, err := (leaving.Keeper{DB: s.db}).Look(ctx, dana); err != nil || len(settle.Tenants) != 2 {
+		t.Fatalf("to settle with a tenant of nobody's: %+v %v", settle, err)
+	}
+	s.db.Where("resource = ?", "tenant:5002").Delete(&authz.RoleGrant{})
+	for _, r := range garage {
+		s.db.Delete(r)
+	}
+	pol.Changed()
 	sub := &catalog.Entitlement{TenantID: books, SellerID: 1, Subscription: "s1", Item: "books", Status: "active"}
 	add(sub)
 	b.refused("leave", all, 409, "settle_first")
