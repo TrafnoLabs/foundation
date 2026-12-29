@@ -331,6 +331,14 @@
       "graph": "qry-budget-compare",
       "description": "One month of a budget beside what its banks gave: {name, currency, changes, today, month, problem, rules: [{id, says, category, since}], comparison: {asOf, planned, spent, expected, came (money in), categories: [{id, name, colour, planned, spent, left, over}], items: [{ref, kind, name, day, amount, came, on, state: came, offered (a line looks like it), late, missed or ahead}], waiting (items with no line yet that one of the month may be), lines: [{id, day, name, amount, pending, category (an id, - for not counted), by (you, plan, rule or bank), planned (a ref), plannedName, plannedDay, how, moved, apart, said, like}], offers: [{line, name, day, amount, ref, kind, as, due, expected}]}}, or null when there is none the caller may read; comparison is null without a bank that was read, and for who signs in without a second step. params {plan, month? (this one)}.",
       "guests": true
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-budget-myDay",
+      "description": "The bills of the caller's budgets that fall on today or tomorrow, by name with their amount; a budget somebody shared with them counts too, a section of My day: params {today, tomorrow}",
+      "day": {
+        "title": "Bills due"
+      }
     }
   ],
   "roles": [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { colorsOf, dateIn, dueOf, eventsOn, groupsOn, noticesOf, tasksOn, trouble, waiting, whenOf, type MyDay, type TenantDay } from './day.ts'
+import { colorsOf, dateIn, dueOf, eventsOn, groupsOn, noticesOf, shownOf, tasksOn, trouble, waiting, whenOf, type MyDay, type TenantDay } from './day.ts'
 
 const tenant = (id: string, over: Partial<TenantDay> = {}): TenantDay => ({
   id, name: `T${id}`, calendar: 'ready', events: [], tasks: 'ready', due: [], notices: 'ready', notifications: [], sections: [], ...over,
@@ -82,4 +82,10 @@ test('when a thing is due is said in the reader\'s zone', () => {
   assert.equal(dueOf({ due: '2026-12-27T03:00:00Z', late: true }, 'America/Chicago', 'en-US'), 'Overdue since December 26')
   assert.equal(dueOf({ due: '2026-12-29' }, 'America/Chicago', 'en-US'), undefined)
   assert.equal(dueOf({}, 'UTC'), undefined)
+})
+
+test('a long section shows its first few, and never a button for one row', () => {
+  assert.deepEqual(shownOf([1, 2, 3, 4, 5, 6], false), { shown: [1, 2, 3, 4, 5, 6], hidden: 0 })
+  assert.deepEqual(shownOf([1, 2, 3, 4, 5, 6, 7], false), { shown: [1, 2, 3, 4, 5], hidden: 2 })
+  assert.deepEqual(shownOf([1, 2, 3, 4, 5, 6, 7], true).hidden, 0)
 })

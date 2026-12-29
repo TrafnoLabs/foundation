@@ -304,3 +304,6 @@ The tenant that sells the applications also sells AI credits to the others ([Usa
 - **`billing-creditSettle`** (keyed; asked for by Stripe's events, and a day after the sale began for an event that never came) reads the session and commits the sale, its entry (Stripe balance / the income account, or 4000) and its `billingTaking` at once, on the day it was paid. No sales tax is worked out.
 - **`billing-creditRefund`** does the same for a refund made at Stripe, and takes its entry back when the refund failed.
 - **After an upgrade** the tenant that sells presses *Update* on Billing before it can sell credits.
+## Changed in forge 099-125: *Billing* in My day
+
+`billing.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished.

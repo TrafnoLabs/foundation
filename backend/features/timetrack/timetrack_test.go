@@ -22,7 +22,7 @@ func TestDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Parts.Entities) != 3 || len(d.Parts.Graphs) != 16 {
+	if len(d.Parts.Entities) != 3 || len(d.Parts.Graphs) != 17 {
 		t.Fatalf("%d entity types and %d graphs", len(d.Parts.Entities), len(d.Parts.Graphs))
 	}
 }

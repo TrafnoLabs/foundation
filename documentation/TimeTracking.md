@@ -69,3 +69,7 @@ Built 2026-12-08: the pages, in Forge's Tasks app, and what they needed here.
 ## Changed in forge 099-095: the person's own week
 - `timetrack.start`, `timetrack.log`, `timetrack.summary` and *Submit week* work out days and weeks in the zone of the person's profile (`peopleProfile`, UTC without one). Entries made before keep the week they have.
 - **`timetrack.today`** gives `{zone, today, week}` for whoever asks (`week` its Monday), and runs again at their midnight. A page takes the day from it and never works it out from `now()`.
+
+## Changed in forge 099-125: *Timesheets* in My day
+
+`timetrack.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): weeks of others that wait for a Time manager, and the person's own weeks that were sent back, with the note.
