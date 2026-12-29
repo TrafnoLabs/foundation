@@ -1,14 +1,14 @@
 {
   "id": "qry-followups-plan",
   "name": "plan",
-  "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now.",
+  "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "query": "plan",
     "title": "A follow-up plan",
-    "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now.",
+    "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now.",
     "params": {
       "type": "object",
       "properties": {
@@ -118,6 +118,56 @@
       }
     },
     {
+      "id": "tasksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(map(filter(rows ?? [], string(#.watchEntity ?? \"\") == \"taskItem\"), string(#.watchId ?? \"none\"))); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 100, expand: [\"status\", \"assignees\"]}"
+      }
+    },
+    {
+      "id": "tasks",
+      "type": "records.query",
+      "title": "The tasks they follow",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskItem",
+        "quiet": true
+      }
+    },
+    {
+      "id": "ticketsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(map(filter(rows ?? [], string(#.watchEntity ?? \"\") == \"supTicket\"), string(#.watchId ?? \"none\"))); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 100, expand: [\"assignee\"]}"
+      }
+    },
+    {
+      "id": "tickets",
+      "type": "records.query",
+      "title": "The tickets they follow",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "supTicket",
+        "quiet": true
+      }
+    },
+    {
       "id": "out",
       "type": "data.expression",
       "position": {
@@ -126,7 +176,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{plan: first(map(rows ?? [], fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}), [[\"steps\", (let r = #; let names = [string(r._expanded?.contact?.name ?? \"\"), string(r._expanded?.company?.name ?? \"\"), \"there\"]; let full = string(find(names, # != \"\")); let known = string(names[0]); let firstName = known == \"\" ? \"there\" : string(split(known, \" \")[0]); let firm = string(r._expanded?.company?.name ?? \"\") == \"\" ? \"your company\" : string(r._expanded.company.name); let of = string(r.aboutTitle ?? r._expanded?.deal?.name ?? \"\") == \"\" ? \"this\" : string(r.aboutTitle ?? r._expanded?.deal?.name); let mine = string(r._expanded?.owner?._title ?? \"\"); map(r.steps ?? [], fromPairs(concat(toPairs(#), [[\"says\", replace(replace(replace(replace(replace(string(#.title ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)], [\"thenSays\", replace(replace(replace(replace(replace(string(#.message ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)]]))))]])))), templateSteps: map(first(ts ?? [])?.steps ?? [], string(#.id))}"
+        "expr": "{plan: first(map(rows ?? [], fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, watch: {entity: string(#.watchEntity ?? \"\"), id: string(#.watchId ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}), toPairs({watch: (let e = string(#.watchEntity ?? \"\"); let i = string(#.watchId ?? \"\"); let w = i == \"\" ? nil : find(concat(tasks ?? [], tickets ?? []), string(#._id) == i); {entity: e, id: i, seen: w != nil, title: w == nil ? \"\" : e == \"supTicket\" ? \"#\" + string(w.number ?? \"\") + \" \" + string(w.subject ?? \"\") : string(w.title ?? \"\"), link: i == \"\" ? \"\" : \"workbench:\" + e + \"/\" + i, status: w == nil ? \"\" : e == \"supTicket\" ? string(w.status ?? \"\") : string(w._expanded?.status?.name ?? \"\"), who: w == nil ? [] : e == \"supTicket\" ? filter([string(w._expanded?.assignee?._title ?? \"\")], # != \"\") : map(w._expanded?.assignees ?? [], string(#._title ?? \"\"))})}), [[\"steps\", (let r = #; let names = [string(r._expanded?.contact?.name ?? \"\"), string(r._expanded?.company?.name ?? \"\"), \"there\"]; let full = string(find(names, # != \"\")); let known = string(names[0]); let firstName = known == \"\" ? \"there\" : string(split(known, \" \")[0]); let firm = string(r._expanded?.company?.name ?? \"\") == \"\" ? \"your company\" : string(r._expanded.company.name); let of = string(r.aboutTitle ?? r._expanded?.deal?.name ?? \"\") == \"\" ? \"this\" : string(r.aboutTitle ?? r._expanded?.deal?.name); let mine = string(r._expanded?.owner?._title ?? \"\"); map(r.steps ?? [], fromPairs(concat(toPairs(#), [[\"says\", replace(replace(replace(replace(replace(string(#.title ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)], [\"thenSays\", replace(replace(replace(replace(replace(string(#.message ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)]]))))]])))), templateSteps: map(first(ts ?? [])?.steps ?? [], string(#.id))}"
       }
     },
     {
@@ -203,6 +253,46 @@
         "pin": "records"
       },
       "to": {
+        "node": "tasksQ",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ticketsQ",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
         "node": "out",
         "pin": "rows"
       }
@@ -215,6 +305,26 @@
       "to": {
         "node": "out",
         "pin": "ts"
+      }
+    },
+    {
+      "from": {
+        "node": "tasks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tasks"
+      }
+    },
+    {
+      "from": {
+        "node": "tickets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tickets"
       }
     },
     {
