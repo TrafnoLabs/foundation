@@ -44,3 +44,10 @@ test('more messages are more pulses, and never a blur', () => {
   assert.ok(pulsesFor(1) < pulsesFor(10) && pulsesFor(10) < pulsesFor(100))
   assert.equal(pulsesFor(1e9), 6)
 })
+
+test('on a phone the boxes are taller when a part has a second line', () => {
+  const tall = layoutOf(340, mapNodes([{ id: 'axiom', side: 'top' }, { id: 'postgres', side: 'under', more: '2 ms average response' }]), [], true, true)
+  const plain = layoutOf(340, mapNodes([{ id: 'axiom', side: 'top' }, { id: 'postgres', side: 'under' }]), [], true, true)
+  assert.equal(tall.boxes.postgres.h - plain.boxes.postgres.h, 10)
+  assert.ok(tall.boxes.postgres.y >= tall.boxes.axiom.y + tall.boxes.axiom.h)
+})
