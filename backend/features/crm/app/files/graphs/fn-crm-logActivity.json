@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-logActivity",
   "name": "Log an activity",
-  "description": "Logs a call, email, meeting, note or message on a contact, company or deal (at least one), as the caller, who owns it. An agent confined to some records (its run's reach) may log only on those. Gives the activity's id.",
+  "description": "Logs a call, email, meeting, note, message or LinkedIn message, done or planned with a due time, on a contact, company or deal (at least one), as the caller, who owns it. An agent confined to some records (its run's reach) may log only on those. Gives the activity's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -18,7 +18,7 @@
           {
             "id": "type",
             "type": "string",
-            "description": "call, email, meeting, note or message"
+            "description": "call, email, meeting, note, message or linkedin (a message on LinkedIn)"
           },
           {
             "id": "subject",
@@ -60,6 +60,12 @@
             "type": "string",
             "optional": true,
             "description": "When to follow up, RFC 3339 with the person's offset; it is then not done yet, and they are reminded at that time"
+          },
+          {
+            "id": "todo",
+            "type": "string",
+            "optional": true,
+            "description": "What has to be done before that, one line, such as Write the price list; only with due. subject and type then say how to get back to them once it is done"
           },
           {
             "id": "source",
@@ -115,7 +121,7 @@
         "y": 200
       },
       "config": {
-        "expr": "let refs = filter([{entity: \"crmContact\", id: contact ?? \"\"}, {entity: \"crmCompany\", id: company ?? \"\"}, {entity: \"crmDeal\", id: deal ?? \"\"}], #.id != \"\");\nlet reached = len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity \u0026\u0026 string(#.id) == r.id) });\n{problem: len(refs) == 0 ? \"name the contact, company or deal it is on\"\n  : !reached ? \"this run may only log activities on the records it was started for\" : \"\",\n args: {entity: \"crmActivity\", values: {type: actType ?? \"note\", subject: subject ?? \"\", body: body ?? \"\", contact: (contact ?? \"\") == \"\" ? nil : contact,\n   company: (company ?? \"\") == \"\" ? nil : company, deal: (deal ?? \"\") == \"\" ? nil : deal, at: (at ?? \"\") == \"\" ? clock : at,\n   due: (due ?? \"\") == \"\" ? nil : due, done: (due ?? \"\") == \"\", source: source, owner: user == \"\" ? nil : user}}}",
+        "expr": "let refs = filter([{entity: \"crmContact\", id: contact ?? \"\"}, {entity: \"crmCompany\", id: company ?? \"\"}, {entity: \"crmDeal\", id: deal ?? \"\"}], #.id != \"\");\nlet reached = len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity \u0026\u0026 string(#.id) == r.id) });\n{problem: len(refs) == 0 ? \"name the contact, company or deal it is on\"\n  : !reached ? \"this run may only log activities on the records it was started for\" : \"\",\n args: {entity: \"crmActivity\", values: {type: actType ?? \"note\", subject: subject ?? \"\", body: body ?? \"\", contact: (contact ?? \"\") == \"\" ? nil : contact,\n   company: (company ?? \"\") == \"\" ? nil : company, deal: (deal ?? \"\") == \"\" ? nil : deal, at: (at ?? \"\") == \"\" ? clock : at,\n   due: (due ?? \"\") == \"\" ? nil : due, todo: (due ?? \"\") == \"\" || trim(todo ?? \"\") == \"\" ? nil : trim(todo), done: (due ?? \"\") == \"\", source: source, owner: user == \"\" ? nil : user}}}",
         "type": "json"
       }
     },
@@ -328,6 +334,16 @@
       "to": {
         "node": "plan",
         "pin": "due"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "todo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "todo"
       }
     },
     {

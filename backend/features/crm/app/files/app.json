@@ -200,6 +200,13 @@
       "action": "entity:crmActivity.update",
       "title": "Tick off a follow-up",
       "description": "Marks the target follow-up, an activity with a due time, as done, now; one already done stays as it is"
+    },
+    {
+      "type": "followUp.ready",
+      "graph": "cmd-crm-followUp-ready",
+      "action": "entity:crmActivity.update",
+      "title": "Tick off what comes first",
+      "description": "Marks what had to be done first for the target follow-up as done, now, so that the message, call or email itself is what is left; args {ready?: false opens it again}"
     }
   ],
   "queries": [
@@ -298,7 +305,7 @@
       "graph": "fn-crm-logActivity",
       "title": "Log an activity",
       "effect": "write",
-      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due"
+      "description": "Logs a call, email, meeting, note, message or LinkedIn message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due. With todo too, something has to be done first: \"send Mandy the price list, then message her on LinkedIn on Friday\" is one follow-up of type linkedin, todo \"Send Mandy the price list\""
     },
     {
       "name": "createDeal",
@@ -396,7 +403,7 @@
       "graph": "fn-crm-followUps",
       "title": "Follow-ups",
       "effect": "read",
-      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later"
+      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later. One may have something to do first"
     }
   ],
   "settings": {
@@ -520,6 +527,12 @@
       "title": "A follow-up was planned",
       "description": "Reminds its owner when an activity that is not done comes due",
       "graph": "crm-onFollowUp"
+    },
+    {
+      "id": "onFollowUpReady",
+      "title": "What comes first for a follow-up is done",
+      "description": "Tells its owner that getting back to the contact is what is left, when somebody else or another app ticked it off",
+      "graph": "crm-onFollowUpReady"
     }
   ]
 }

@@ -162,6 +162,18 @@ A follow-up is a `crmActivity` with a `due` that is not `done`: the fields were 
 
 Tests: Forge's `TestFollowUps` and `TestFollowUpPages`.
 
+## Changed in forge 099-124: something to do first
+
+A follow-up may begin with something to do before the person is reached. The activity's own `type` (which gains `linkedin`, *LinkedIn message*) and `subject` are the message; what comes first is in two more fields, so the two stay one record with one `due`.
+
+- **Fields**: `todo`, what is to be done first; `todoAt`, when it was done; `task` and `taskProject`, the ids in Tasks when it is a task there too. The library only keeps those two: whoever makes the task sets them and keeps the two in step, as Forge's CRM app does.
+- **`crm.followUp.ready {ready?}`** ticks off what comes first, or opens it again with `ready: false`; it is refused where nothing comes first. `crm.followUp.done` finishes the whole and sets `todoAt` too.
+- **The reminder** names what is still to be done first and has no *Done* then. When somebody else, or an app, ticks the first part off, the owner is told it is time for the message (`crm-onFollowUpReady`, key `crm:followup:<id>:ready:<todoAt>`); who ticks it off themselves is not.
+- **`crm.followUps`** gives `todo`, `todoAt`, `first` (still to be done), `task` and `reach {contact, name, phone, email, linkedin}`: the contact's, a deal's first contact's, or a company's LinkedIn page. `crm.timeline` gives `todo`, and `crm.logActivity` takes it.
+- **`crm.myDay`** leaves out one whose first part is an open task in Tasks, which My day lists under Tasks.
+
+Tests: Forge's `TestFollowUpFirst`.
+
 ## Changed in forge 099-120: follow-ups in My day
 
 `crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.
