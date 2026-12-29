@@ -15,6 +15,7 @@ import type { EditorProps } from '../../workbench/points.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { useSession } from '../../session/session.ts'
 import { useMinute, useViewerZone } from '../../time/zone.ts'
+import { useFormFactor } from '../../ui/formFactor.ts'
 import { openWorkbenchLink } from '../../workbench/links.ts'
 import { workspaces } from '../../workspace/workspaceStore.ts'
 import {
@@ -28,6 +29,7 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
   const today = dateIn(new Date(minute), zone)
   const { account } = useSession()
   const { data: day, error } = useQuery<MyDay>('myday.mine', { today, zone })
+  const phone = useFormFactor() === 'phone' // its bar already says what is open
   const [failed, setFailed] = useState<string>()
 
   // Opens something in its own tenant: here when this tab is in it, else
@@ -53,7 +55,7 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
     <Box sx={{ height: '100%', overflow: 'auto', containerType: 'inline-size' }}>
       <Box sx={{ height: 4 }}>{waiting(day) && <LinearProgress aria-label="Waiting for a tenant" />}</Box>
       <Box sx={{ p: 2, maxWidth: 1200, mx: 'auto' }}>
-        <Typography variant="h5" component="h1">My day</Typography>
+        {!phone && <Typography variant="h5" component="h1">My day</Typography>}
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1, mb: 2 }} aria-label="Your tenants" role="list">
           {day.tenants.map((t) => <Legend key={t.id} tenant={t} color={color(t)} onOpen={() => open(t)} />)}
         </Stack>
@@ -71,7 +73,7 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
                 {tasks.map((x) => (
                   <Row
                     key={x.key} tenant={x.tenant} color={color(x.tenant)} title={x.title}
-                    lines={[[x.due < day.today ? `Overdue since ${dateText(x.due).replace(/^\S+ /, '')}` : 'Due', x.priority && `${x.priority} priority`]]}
+                    lines={[[x.due < day.today && `Overdue since ${dateText(x.due).replace(/^\S+ /, '')}`, x.priority && `${x.priority[0].toUpperCase()}${x.priority.slice(1)} priority`]]}
                     late={x.due < day.today} onOpen={() => open(x.tenant, x.link)}
                   />
                 ))}
