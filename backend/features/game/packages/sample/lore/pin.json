@@ -1,0 +1,16 @@
+{
+  "id": "pin",
+  "items": [
+    "pin"
+  ],
+  "kind": "object",
+  "known": "items.pin >= 1",
+  "models": [
+    "pin"
+  ],
+  "places": [
+    "well"
+  ],
+  "text": "It holds the mill's wheel, and somebody drew it out. It was under the bed in the spare room.",
+  "title": "The wooden pin"
+}

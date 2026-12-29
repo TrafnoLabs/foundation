@@ -20,6 +20,9 @@ import { type GhostHit, ShipLayer } from '../ship/ShipLayer.ts'
 import { DropPod } from '../landing/DropPod.ts'
 import { goalsOf } from '../objectives/Goals.ts'
 import { StepsPanel } from '../objectives/Steps.ts'
+import { GameFiles } from '../story/Files.ts'
+import { Lore, worldKnowledge, type Learned } from '../story/Lore.ts'
+import { PeoplePage } from '../story/PeoplePage.ts'
 import { wordsOf, type WordScene } from '../story/Words.ts'
 import { atOutpost, ContractPanel, handInProblem, OutpostModel, thrustFor, type ContractList, type Progress } from '../outpost/Outpost.ts'
 import type { EditKind, MoonParams, VoxelEdit } from './Types.ts'
@@ -84,7 +87,7 @@ export type ShipIntent =
   | { kind: 'damage'; id: string; blocks: number[] } // blocks a crash broke
   | { kind: 'handIn'; id: string; contract: string } // a contract at the outpost
   | { kind: 'crew'; id: string; aboard: boolean } // board or leave as crew
-  | { kind: 'stand'; x: number; y: number; z: number; needs?: Needs } // save where the player stands (and their needs)
+  | { kind: 'stand'; x: number; y: number; z: number; needs?: Needs; knows?: Learned } // save where the player stands (their needs, and what they learned)
   | { kind: 'eat' } // one ration from the pack
   | { kind: 'downDrone'; surge: number; drone: number } // a swarm surge's drone shot down
   | { kind: 'placeTurret'; x: number; y: number; z: number } // the player's turret set down on the moon
@@ -137,6 +140,8 @@ export interface VoxelViewportOptions {
   // know which ship they fly
   onShipIntent?: (i: ShipIntent) => void
   userId?: string
+  // Fetches a file of the game by its hash (game.package's assets)
+  openFile?: (sha256: string) => Promise<ArrayBuffer>
 }
 
 export interface ViewportStats {
@@ -248,6 +253,10 @@ export class VoxelViewport {
   // the first hour, and what this window saw of it
   private readonly goals: StepsPanel
   private game: WorldPackage | null = null
+  // What the player has learned of the world, and its page (forge 394b-4)
+  private lore: Lore | null = null
+  private readonly files: GameFiles
+  private readonly people: PeoplePage
   private saying?: number // while something said stands where the keys do
   // What is said in the world: the game's own words, else the engine's
   private readonly say = {
@@ -334,6 +343,8 @@ export class VoxelViewport {
     this.scene.add(this.pod.group)
     this.contracts = new ContractPanel(container, this.say.outpost)
     this.goals = new StepsPanel(container, 12, this.say.goals)
+    this.files = new GameFiles(opts.openFile)
+    this.people = new PeoplePage(container, this.words('people'), { model: (id) => this.game?.models?.[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.saveStand() })
     this.needsHud = new NeedsHud(container, this.say.world)
     this.scene.background = new THREE.Color(0x05060a)
     this.addLightsAndSky()
@@ -735,6 +746,7 @@ export class VoxelViewport {
       ...this.nearShipHint(),
       ...this.farmHint(),
       !!this.land.body && (this.carried?.food ?? 0) >= 1 && hungry(this.needs) && world('eat'),
+      !!this.lore?.known.length && world('people'),
       world(this.walker?.thrustPack ? 'walkThrust' : 'walk', { tool: this.dig().name, brush }),
     ]
   }
@@ -895,6 +907,7 @@ export class VoxelViewport {
       input.endStep()
       return
     }
+    if (input.pressed('KeyI') && input.locked) this.openPeople()
     if (input.pressed('KeyG') && input.locked) this.setMode(this.mode === 'fly' ? 'walk' : 'fly')
     if (input.pressed('KeyJ') && input.locked) {
       this.goals.shown = !this.goals.shown
@@ -2106,12 +2119,13 @@ export class VoxelViewport {
     const n = rounded(this.needs)
     const sn = this.savedNeeds
     const needsMoved = !sn || Math.abs(sn.air - n.air) + Math.abs(sn.fed - n.fed) + Math.abs(sn.health - n.health) >= 5
-    if (!force && !needsMoved && s && Math.hypot(w.pos.x - s.x, w.pos.y - s.y, w.pos.z - s.z) < 3) return
+    if (!force && !needsMoved && !this.lore?.waiting && s && Math.hypot(w.pos.x - s.x, w.pos.y - s.y, w.pos.z - s.z) < 3) return
     if (!force && !w.grounded) return
     const r = (v: number) => Math.round(v * 100) / 100
     this.savedAt = { ...w.pos }
     this.savedNeeds = n
-    this.opts.onShipIntent?.({ kind: 'stand', x: r(w.pos.x), y: r(w.pos.y), z: r(w.pos.z), needs: n })
+    const knows = this.lore?.toSave()
+    this.opts.onShipIntent?.({ kind: 'stand', x: r(w.pos.x), y: r(w.pos.y), z: r(w.pos.z), needs: n, ...(knows && { knows }) })
   }
 
   private words<S extends WordScene>(scene: S) {
@@ -2130,6 +2144,23 @@ export class VoxelViewport {
     const playing = this.mode === 'walk' || !!this.shipLayer.pilotOf || !!this.riding
     const { title, steps } = this.worldGoals()
     this.goals.show(title, steps, playing && !this.contracts.open)
+    this.learn(playing ? steps : null)
+  }
+
+  // Learns what may be known by the goals reached, once the player's own
+  // progress is there to say what they knew before
+  private learn(steps: readonly { id: string; done: boolean }[] | null): void {
+    if (!steps || !this.game || !this.progress) return this.people.setLore(null)
+    this.lore ??= new Lore(this.game, this.progress.knows)
+    const more = this.lore.learn(worldKnowledge(steps))
+    this.people.setLore(this.lore)
+    if (more) this.updateHint()
+  }
+
+  // I: people and places; the mouse is let go so that it can be read
+  openPeople(id?: string): void {
+    this.people.open(id)
+    if (this.people.shown) this.input.unlock()
   }
 
   // --- Crew ---
@@ -2460,6 +2491,8 @@ export class VoxelViewport {
   // and the world itself
   setPackage(p: WorldPackage | null): void {
     this.game = p
+    this.files.setAssets(p?.assets)
+    if (p) this.lore?.setPack(p)
     this.shipLayer.setDesigns(Object.values(p?.designs ?? {}), p?.blocks ?? {})
     this.contractList = contractList(p)
     this.making = new Making(p)
@@ -2783,6 +2816,8 @@ export class VoxelViewport {
     this.shipLayer.dispose()
     this.contracts.dispose()
     this.goals.dispose()
+    this.people.dispose()
+    this.files.dispose()
     this.setRemoteCameras([])
     this.overlay?.dispose()
     this.crosshair.remove()
