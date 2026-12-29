@@ -19,6 +19,14 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 	if failed != nil {
 		return chronicleservice.DeleteResponse{Common: *failed}
 	}
+	if failed := keptByApp(args.ServiceArgs, entry.Type); failed != nil {
+		return chronicleservice.DeleteResponse{Common: *failed}
+	}
+	return s.remove(args.ServiceArgs, entry)
+}
+
+// remove deletes an entry that was read, with what goes with it.
+func (s *service) remove(args features.ServiceArgs, entry chronicle.Entry) chronicleservice.DeleteResponse {
 	referrers, _ := chronicle.Referrers(s.db.WithContext(args.Context()), entry)
 	var copies []uint64
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
@@ -33,7 +41,7 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 			return err
 		}
 		var err error
-		if copies, err = s.unshareGlobal(args.ServiceArgs, tx, entry.ID); err != nil {
+		if copies, err = s.unshareGlobal(args, tx, entry.ID); err != nil {
 			return err
 		}
 		return tx.Delete(&entry).Error
@@ -41,12 +49,12 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 	if err != nil {
 		return chronicleservice.DeleteResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	s.index(args.ServiceArgs, entry.ID) // removes it from the entries table
+	s.index(args, entry.ID) // removes it from the entries table
 	for _, id := range copies {
-		s.index(args.ServiceArgs, id)
+		s.index(args, id)
 	}
 	for _, r := range referrers {
-		s.refresh(args.ServiceArgs, r.ID) // their facts no longer name it
+		s.refresh(args, r.ID) // their facts no longer name it
 	}
 	s.changed(entry.TenantID, entry.ID, entry.Scope)
 	return chronicleservice.DeleteResponse{Common: features.OK()}

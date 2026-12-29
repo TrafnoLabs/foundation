@@ -93,6 +93,22 @@
     "event": "What happened",
     "other": "And also"
   },
+  "map": {
+    "title": "The map",
+    "open": "The map",
+    "close": "Close",
+    "here": "You are here",
+    "north": "N",
+    "away": "How far it is from here",
+    "foot": "{place}: {time} on foot",
+    "horse": "{place}: {time} on horseback",
+    "noWay": "{place}: no way there over land",
+    "days": "{days} days",
+    "day": "a day",
+    "hours": "{hours} hours",
+    "hour": "an hour or less",
+    "travelled": "It is {time} further on."
+  },
   "almanac": {
     "title": "The moon almanac",
     "about": "{clock}. The greater moon runs {greater} nights, the lesser {lesser}.",
@@ -169,6 +185,7 @@
     "sleep": "R: sleep",
     "notes": "N: notes",
     "people": "I: people and places",
+    "map": "L: the map",
     "focus": "hold F to focus your senses",
     "focusing": "focusing: your senses sharpen",
     "fighting": "Fighting · click a foe to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away"

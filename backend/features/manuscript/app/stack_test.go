@@ -137,6 +137,7 @@ type stack struct {
 	lapsed   atomic.Bool // the author's tenant has the writing app no more
 	apps     appservice.Service
 	db       *gorm.DB
+	story    func() story.Deps
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -235,6 +236,7 @@ func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *s
 			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member,
 			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil }}
 	}
+	s.story = storyDeps
 	story.Contribute(reg, storyDeps)
 	kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return volumes })
 	manuscriptnodes.Contribute(reg, func() imports.Deps {

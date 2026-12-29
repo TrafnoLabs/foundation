@@ -241,6 +241,7 @@ var Services = []services.Spec{
 			{Name: "CopyStarter"},
 			{Name: "Reindex"},
 			{Name: "ForgetProject", Idempotent: true},
+			{Name: "Keep", Idempotent: true},
 			{Name: "Share"},
 			{Name: "Shares"},
 			{Name: "Moderate"},
