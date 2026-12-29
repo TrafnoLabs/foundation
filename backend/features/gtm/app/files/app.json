@@ -51,7 +51,9 @@
     "crmCompanyNews",
     "gtmMrr",
     "gtmMrrMovement",
+    "gtmSignup",
     "billingSubscription",
+    "billingInvoice",
     "billingSettings",
     "gtmAdAccount",
     "gtmAdSpend",
@@ -278,6 +280,20 @@
       "action": "entity:gtmMrr.create",
       "title": "Apply a subscription's MRR",
       "description": "Keeps a subscription's MRR and writes its movement (target the billing subscription; args at, status, mrr, trialMrr, company?, item?, name?, currency?). Sent by the Go to market app's job; refused when older than the last change applied or when nothing moved."
+    },
+    {
+      "type": "signup.record",
+      "graph": "cmd-gtm-signup-record",
+      "action": "entity:gtmSignup.create",
+      "title": "Record a sign-up",
+      "description": "Keeps a sign-up of the website at the target id, or a step it passed: args {email, name?, item?, itemName?, plan?, source?, medium?, code?, campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, company?, contact?, reason?, reasonText?}; sent only by the app (forge 88k-7)"
+    },
+    {
+      "type": "signup.leaveOut",
+      "graph": "cmd-gtm-signup-leaveOut",
+      "action": "entity:gtmSignup.update",
+      "title": "Leave a customer out of the figures",
+      "description": "Leaves a row of the Subscribers page out of every figure, or puts it back, the target its id: args {out, why?}; for the Owner and administrators (forge 88k-7)"
     },
     {
       "type": "join.record",
@@ -541,11 +557,22 @@
       "agentWarning": "A Revenue keeper reads every billing subscription",
       "actions": [
         "entity:billingSubscription.read",
+        "entity:billingInvoice.read",
         "entity:billingSettings.read",
         "entity:crmCompany.read",
         "entity:gtmMrr.*",
         "entity:gtmMrrMovement.*"
       ]
+    },
+    {
+      "id": "signupKeeper",
+      "title": "Sign-up keeper",
+      "byApp": true,
+      "description": "Held by the Go to market app itself (forge 88k-7) so it can keep the sign-ups of the website and the steps they pass; grant it to no one",
+      "actions": [
+        "entity:gtmSignup.*"
+      ],
+      "agentWarning": "A Sign-up keeper reads everybody who signed up"
     },
     {
       "id": "adSpendKeeper",
@@ -774,6 +801,20 @@
       "title": "Subscription revenue",
       "effect": "read",
       "description": "Subscription revenue from billing's Stripe subscriptions, per currency: MRR now, trial MRR, paying and trialing subscriptions, average revenue per account, and for the months asked (from, to as yyyy-mm; this month when left out) MRR movements by kind (new, expansion, contraction, churn, reactivation) with net new MRR, logo churn, and trials converted and lost."
+    },
+    {
+      "name": "subscribers",
+      "graph": "fn-gtm-subscribers",
+      "title": "Who signed up",
+      "effect": "read",
+      "description": "Who signed up for or subscribed to the business's own products, by name: for each customer the bundle, monthly or yearly, source, campaign, when they signed up, their trial, whether they are paying, their monthly amount, and why they left. For the Owner and administrators. Args {from?, to? (days), bundle?, source?, state?}."
+    },
+    {
+      "name": "signupTotals",
+      "graph": "fn-gtm-signupTotals",
+      "title": "Sign-up totals",
+      "effect": "read",
+      "description": "How many people signed up, started a trial, became paying customers and stayed, monthly recurring revenue, trial to paid conversion, retention after 1, 3 and 6 months and customers lost, by month, bundle, source and campaign, with no names: for an investor page, a report or a question about growth. For the Owner and administrators. Args {from?, to? (days), bundle?, source?}."
     },
     {
       "name": "cohorts",
@@ -1011,6 +1052,18 @@
       "description": "Keeps its MRR and writes the movement when what it brings in changed (forge 62i-1), once per change and in order"
     },
     {
+      "id": "onSubscriptionInvoice",
+      "graph": "gtm-onSubscriptionInvoice",
+      "title": "A subscription was paid",
+      "description": "Counts a customer from their first payment: keeps the subscription's MRR again when billing records money on one of its invoices (forge 88k-7)"
+    },
+    {
+      "id": "onTrialHour",
+      "graph": "gtm-onTrialHour",
+      "title": "Trials about to end",
+      "description": "Every hour, notes each trial that ends within three days and will go on, once, and brings subscriptions kept before forge 88k-7 up to date"
+    },
+    {
       "id": "onRevenueMovement",
       "graph": "gtm-onRevenueMovement",
       "title": "Revenue moved a customer",
@@ -1114,6 +1167,16 @@
       "name": "revenueCohorts",
       "graph": "qry-gtm-revenueCohorts",
       "description": "Subscription cohorts by the month they first counted, with what each keeps, for the Revenue tab: params {months?}"
+    },
+    {
+      "name": "subscribers",
+      "graph": "qry-gtm-subscribers",
+      "description": "Everybody who signed up for the business's subscriptions, where each one stands, and the figures over them, for the Subscribers page: params {from?, to?, bundle?, source?}; empty but for the Owner and administrators"
+    },
+    {
+      "name": "signupTotals",
+      "graph": "qry-gtm-signupTotals",
+      "description": "The same figures with nobody in them: params {from?, to?, bundle?, source?}"
     },
     {
       "name": "growthStats",

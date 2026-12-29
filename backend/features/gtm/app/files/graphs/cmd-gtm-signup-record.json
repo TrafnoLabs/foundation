@@ -1,0 +1,438 @@
+{
+  "id": "cmd-gtm-signup-record",
+  "name": "gtm.signup.record",
+  "description": "Keeps one sign-up of the website and each step it passes (forge 88k-7), at the sign-up's own id: what is given is set, what is left out stays. The first time a step was reached stays, so a step reported twice changes nothing, and one that says nothing new is refused as unchanged. Sent only by the app.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:gtm",
+  "spec": {
+    "command": "signup.record",
+    "title": "Record a sign-up",
+    "description": "Keeps a sign-up of the website at the target id, or adds to it: args {email, name?, item?, itemName?, plan?, source?, medium?, code? (utm_campaign), campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, company?, contact?, reason?, reasonText?}; what is left out stays. Sent only by the app.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "The address they confirmed"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name they gave"
+        },
+        "item": {
+          "type": "string",
+          "description": "The billing item they chose"
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Its name"
+        },
+        "plan": {
+          "type": "string",
+          "description": "month or year"
+        },
+        "source": {
+          "type": "string",
+          "description": "Where they came from (utm_source, or the site that sent them)"
+        },
+        "medium": {
+          "type": "string",
+          "description": "utm_medium"
+        },
+        "code": {
+          "type": "string",
+          "description": "utm_campaign"
+        },
+        "campaign": {
+          "type": "string",
+          "description": "The gtmCampaign it is of; found from the code when left out"
+        },
+        "page": {
+          "type": "string",
+          "description": "The page they signed up from"
+        },
+        "heard": {
+          "type": "string",
+          "description": "How they heard of it, as they typed it"
+        },
+        "confirmedAt": {
+          "type": "string",
+          "description": "When they confirmed their address, RFC 3339"
+        },
+        "cardAt": {
+          "type": "string",
+          "description": "When they reached the card form, RFC 3339"
+        },
+        "waitlist": {
+          "type": "string",
+          "description": "Their place on the trial waiting list"
+        },
+        "subscription": {
+          "type": "string",
+          "description": "The billing subscription it became"
+        },
+        "company": {
+          "type": "string",
+          "description": "The CRM company it is of"
+        },
+        "contact": {
+          "type": "string",
+          "description": "The CRM contact it is of"
+        },
+        "reason": {
+          "type": "string",
+          "description": "price, missing, hard, unused or other, given when canceling"
+        },
+        "reasonText": {
+          "type": "string",
+          "description": "Why, in their words"
+        },
+        "news": {
+          "type": "boolean",
+          "description": "Whether they ticked the box for news"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "gtmSignup",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "The sign-up, checked",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args ?? {};\nlet email = lower(trim(string(a.email ?? state?.email ?? \"\")));\nlet times = [\"confirmedAt\", \"cardAt\"];\nlet given = filter(map([\"email\", \"name\", \"item\", \"itemName\", \"plan\", \"source\", \"medium\", \"code\", \"campaign\", \"page\", \"heard\", \"confirmedAt\", \"cardAt\", \"waitlist\", \"subscription\", \"company\", \"contact\", \"reason\", \"reasonText\"], [#, # == \"email\" ? email : trim(string(get(a, #) ?? \"\"))]), #[1] != \"\" \u0026\u0026 !(#[0] in times \u0026\u0026 string(get(state ?? {}, #[0]) ?? \"\") != \"\"));\nlet badTime = filter(given, #[0] in times \u0026\u0026 !(#[1] matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\\\\d\\\\d:\\\\d\\\\d\"));\nlet long = filter(given, len(#[1]) \u003e (#[0] in [\"heard\", \"reasonText\", \"page\"] ? 2000 : 300));\nlet news = a.news == true \u0026\u0026 state?.news != true ? [[\"news\", true]] : [];\nlet fresh = concat(filter(given, #[1] != string(get(state ?? {}, #[0]) ?? \"\")), news);\n{problem: kind != \"app\" \u0026\u0026 kind != \"service\" ? \"only the app records sign-ups\"\n    : target startsWith \"sub-\" ? \"a sign-up's id does not start with sub-\"\n    : !(email matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"a sign-up needs the person's email address\"\n    : len(badTime) \u003e 0 ? badTime[0][0] + \" is a time, RFC 3339\"\n    : len(long) \u003e 0 ? long[0][0] + \" is too long\"\n    : string(a.reason ?? \"\") != \"\" \u0026\u0026 !(string(a.reason) in [\"price\", \"missing\", \"hard\", \"unused\", \"other\"]) ? \"a reason is price, missing, hard, unused or other\"\n    : len(fresh) == 0 ? \"unchanged: nothing new\" : \"\",\n create: state == nil, values: fromPairs(fresh)}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "Keep the sign-up",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Add to it",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}
