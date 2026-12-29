@@ -173,6 +173,12 @@ func Made(args features.ServiceArgs, deps Deps, a MadeArgs) ([]Change, *features
 		if len(out) >= min(cmp.Or(max(a.Limit, 0), 20), maxListed) {
 			break
 		}
+		// One that touched what is closed to AI is not told of (forge 77g-1)
+		if closed, err := touchesClosed(args, deps, r); err != nil {
+			return nil, args.Fail(http.StatusInternalServerError, log.Wrapf(err, "cannot read what a change touched"))
+		} else if closed {
+			continue
+		}
 		out = append(out, Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: by[r.Request]})
 	}
 	return out, nil
@@ -201,6 +207,9 @@ func TakeBack(args features.ServiceArgs, deps Deps, a TakeBackArgs) (Preview, *f
 		return Preview{}, args.Fail(http.StatusNotFound, log.Code(CodeUnknown).New("this account applied no such change in this tenant in the last 30 days; change.list lists them"))
 	}
 	r := all[i]
+	if fail := noteChange(args, deps, r); fail != nil {
+		return Preview{}, fail
+	}
 	pa := PreviewArgs{Title: oneLine(backTitle(r.name()), 80), Actor: a.Actor, Irreversible: true}
 	no := func(p ...live.Problem) (Preview, *features.ServiceResponse) {
 		return refused(deps.tenant(args), pa, p...), nil

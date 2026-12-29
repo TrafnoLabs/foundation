@@ -166,6 +166,7 @@ func Contribute(reg *extensions.Registry, js func() jetstream.JetStream) {
 		Description: "The planned pause of the whole deployment everyone is told about (forge 23d-7b): {now (the server's time), notice: {id, reason (backup, deploy, upgrade), startsAt, expectedSeconds, message} or null}. The same for every caller, guests included; null again when the pause is over or was called off.",
 		Guests:      true,
 		Tenantless:  true,
+		Model:       live.ModelMay,
 		Run:         func(f live.Feed) error { return follow(f, js()) },
 	})
 }

@@ -385,6 +385,7 @@ func QueryFor(deps func() Deps) func(args features.ServiceArgs, typ string) (liv
 		return live.Query{
 			Descriptor: extensions.Descriptor{ID: typ, Source: "graph:" + id}, Title: spec.Title, Description: spec.Description,
 			Params: spec.Params, Action: spec.Action,
+			Model: live.ModelMay,
 			Run: func(f live.Feed) error {
 				return RunQuery(f, d, QueryRun{ID: id, Watch: Read{Projector: "cognition.published", Key: "graph." + id}})
 			},

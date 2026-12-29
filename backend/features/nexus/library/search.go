@@ -47,6 +47,7 @@ func ContributeSearch(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"query":{"type":"string","description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 8 by default"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed (forge 170j-12)"}},"required":["space","query"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","query":"refund policy"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Space, Query string

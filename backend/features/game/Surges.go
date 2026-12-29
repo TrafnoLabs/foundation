@@ -93,6 +93,7 @@ func contributeSurges(reg *extensions.Registry) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelMay,
 		Run: live.ValueOf(SurgesProjector, func(f live.Feed) (string, error) {
 			var p struct {
 				World string `json:"world"`

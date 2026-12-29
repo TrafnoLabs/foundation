@@ -206,6 +206,7 @@ func draftQuery(args features.ServiceArgs, d Deps, typ string, b live.Branch, na
 	return live.Query{
 		Descriptor: extensions.Descriptor{ID: typ, Source: "appDraft:" + app}, Title: spec.Title, Description: spec.Description,
 		Params: spec.Params, Action: "app.write", Resource: func(p features.Principal, _ json.RawMessage) string { return apps.Resource(p, app) },
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			return livenodes.RunQuery(f, d.Nodes, livenodes.QueryRun{ID: g.ID,
 				Graph: func() (*cognition.Graph, error) {

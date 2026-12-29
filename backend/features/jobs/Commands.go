@@ -39,6 +39,7 @@ type finishArgs struct {
 	Error      string    `json:"error,omitempty"`
 	FailedNode string    `json:"failedNode,omitempty"`
 	RetryAt    time.Time `json:"retryAt,omitzero"`
+	Open       bool      `json:"open,omitempty"`
 }
 
 type change struct {
@@ -173,7 +174,7 @@ func specs() []spec {
 		},
 		{
 			id: "job.finish", title: "Finish a job's run", internal: true, action: "job.manage", events: []string{EventSucceeded, EventFailed, EventDied},
-			args:        `{"type":"object","properties":{"attempt":{"type":"integer","description":"The attempt that ended"},"outcome":{"type":"string","enum":["done","retry","dead"],"description":"How it ended"},"runId":{"type":"string","description":"Its Cognition run"},"version":{"type":"integer","description":"The graph version it ran"},"error":{"type":"string","description":"Why it failed"},"failedNode":{"type":"string","description":"The node it failed on"},"retryAt":{"type":"string","description":"When to try again, for retry"}},"required":["attempt","outcome"]}`,
+			args:        `{"type":"object","properties":{"attempt":{"type":"integer","description":"The attempt that ended"},"outcome":{"type":"string","enum":["done","retry","dead"],"description":"How it ended"},"runId":{"type":"string","description":"Its Cognition run"},"version":{"type":"integer","description":"The graph version it ran"},"error":{"type":"string","description":"Why it failed"},"failedNode":{"type":"string","description":"The node it failed on"},"retryAt":{"type":"string","description":"When to try again, for retry"},"open":{"type":"boolean","description":"Whether nothing it read is closed to AI"}},"required":["attempt","outcome"]}`,
 			example:     `{"attempt":1,"outcome":"done"}`,
 			description: "A runner records how a job's attempt ended: done, to be retried at retryAt, or dead. An attempt that is not the job's current one changes nothing. Sent by the runners only.",
 			decide: func(d live.Decision, j *Job) ([]live.NewEvent, []live.Problem) {
@@ -188,7 +189,7 @@ func specs() []spec {
 					return nil, nil // a run that is not current: another runner took it over
 				}
 				run := lastRun(j)
-				run.Status, run.RunID, run.Version, run.Error, run.FailedNode, run.FinishedAt = RunOK, a.RunID, a.Version, a.Error, a.FailedNode, time.Now().UTC()
+				run.Status, run.RunID, run.Version, run.Error, run.FailedNode, run.FinishedAt, run.Open = RunOK, a.RunID, a.Version, a.Error, a.FailedNode, time.Now().UTC(), a.Open
 				switch a.Outcome {
 				case OutcomeDone:
 					return []live.NewEvent{{Type: EventSucceeded, Data: change{Run: &run}}}, nil

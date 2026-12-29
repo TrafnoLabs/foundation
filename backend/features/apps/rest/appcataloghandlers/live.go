@@ -42,6 +42,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Resource: func(p features.Principal, params json.RawMessage) string {
 			return authz.Resource("tenant", tenantOf(p, params))
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			tenant := tenantOf(f.Args().Principal, f.Params())
 			moved, err := f.Store().Watch(f.Context(), tenant, installs.Projector, installs.TargetType+".*")
@@ -60,6 +61,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Offers(appcatalogservice.OffersArgs{ServiceArgs: f.Args()})
@@ -73,6 +75,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Sales(appcatalogservice.SalesArgs{ServiceArgs: f.Args()})
@@ -85,6 +88,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 		Description: "The subscriptions of your tenant that are not paid, and the applications they alone include: {stopped: [{subscription, paid: {with, standing (grace: the applications work as before until until; stopped: they can be read and exported only), until}, apps (ids)}], mayPay (whether you may ask for a link to pay)}. Empty while everything is paid or was given.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "app.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Standing(appcatalogservice.StandingArgs{ServiceArgs: f.Args(), TenantID: f.Args().Principal.TenantID})

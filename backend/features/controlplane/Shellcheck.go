@@ -58,6 +58,7 @@ func ContributeShellcheck(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The infraScript record's id"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"builtin_maintain"}`)},
 		Action:      "infra.read", // on the principal's tenant, which the infra type pins to the root tenant
+		Model:       live.ModelMay,
 		Run:         runShellcheck,
 	})
 }

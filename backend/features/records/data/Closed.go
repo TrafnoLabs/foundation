@@ -35,9 +35,50 @@ func closedFor(p features.Principal) []string {
 	return closedVolumes(p)
 }
 
+// unmarked is args for telling what is closed, which must see it.
+func unmarked(args features.ServiceArgs) features.ServiceArgs {
+	args.Ctx = dataclass.Unmarked(args.Context())
+	return args
+}
+
+// leaveOut keeps a query run for a model outside Axiom (forge 77g-1) to
+// what is open to AI, whoever runs it; some tells whether any it would have
+// matched is not.
+func leaveOut(args features.ServiceArgs, d Deps, q Query) (kept Query, some bool) {
+	if !dataclass.LeavesOut(args.Context()) {
+		return q, false
+	}
+	args = unmarked(args)
+	open, ok := OpenToAI(args, d, q.Entity, q.Filter)
+	if ok && open == q.Filter {
+		return q, false
+	}
+	some = anyClosed(args, d, Aggregation{Entity: q.Entity, Where: q.Where, Filter: q.Filter})
+	if !ok {
+		open = &Filter{Field: MetaID, Op: "in", Value: json.RawMessage("[]")}
+	}
+	q.Filter = open
+	return q, some
+}
+
+// leaveOutRelated is leaveOut for what a query expanded; when a command is
+// being decided, which sees all, it notes what it saw.
+func leaveOutRelated(args features.ServiceArgs, d Deps, p *planned, rows []Record) []Record {
+	switch ctx := args.Context(); {
+	case dataclass.LeavesOut(ctx):
+		if len(p.expand) > 0 {
+			return KeepOpen(args, d, p.e.ID, rows)
+		}
+	case dataclass.IsForModel(ctx):
+		NoteRead(args, d, p.e.ID, rows)
+	}
+	return rows
+}
+
 // closing is how an entity type's records are told to be closed to AI:
 // each by its own fields, or all of them by their type's parent.
 func closing(args features.ServiceArgs, d Deps, closed []string, entity string) (byField, all bool) {
+	args = unmarked(args)
 	e, problems := Entity(args, d.Projections, entity)
 	if problems != nil {
 		return false, false // it has no records to read either
@@ -146,11 +187,21 @@ func NoteRead(args features.ServiceArgs, d Deps, entity string, rows []Record) {
 }
 
 // NoteSummed is NoteRead for what was counted or summed over the records
-// matching where and filter.
+// matching where and filter. A read for a model outside Axiom counted none
+// that is closed, so there is nothing to note.
 func NoteSummed(args features.ServiceArgs, d Deps, a Aggregation) {
-	if dataclass.From(args.Context()) == nil {
+	if dataclass.From(args.Context()) == nil || dataclass.LeavesOut(args.Context()) {
 		return
 	}
+	if anyClosed(args, d, a) {
+		dataclass.Note(args.Context(), dataclass.Closed)
+	}
+}
+
+// anyClosed tells whether any record matching where and filter is closed to
+// AI.
+func anyClosed(args features.ServiceArgs, d Deps, a Aggregation) bool {
+	args = unmarked(args)
 	closed := closedFor(args.Principal)
 	byField, all := closing(args, d, closed, a.Entity)
 	if byField {
@@ -169,9 +220,7 @@ func NoteSummed(args features.ServiceArgs, d Deps, a Aggregation) {
 		res, err := Find(args, d, Query{Entity: a.Entity, Where: a.Where, Filter: &in, Limit: 1, Fields: []string{MetaID}})
 		all = err != nil || len(res.Records) > 0
 	}
-	if all {
-		dataclass.Note(args.Context(), dataclass.Closed)
-	}
+	return all
 }
 
 // noteShown is NoteRead for the answer of one of the records' live queries.
@@ -218,6 +267,7 @@ func ClosedRefs(args features.ServiceArgs, d Deps, refs []Ref) []bool {
 // closedRows tells of each row whether it is closed to AI. A row read
 // without its Volume is looked up.
 func closedRows(args features.ServiceArgs, d Deps, closed []string, entity string, rows []Record) []bool {
+	args = unmarked(args)
 	type how struct{ byField, all bool }
 	types := map[string]how{}
 	out := make([]bool, len(rows))

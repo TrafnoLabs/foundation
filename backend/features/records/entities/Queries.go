@@ -90,6 +90,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 			q, _ := paramsOf(params)
 			return records.Resource(p, q.ID)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			q, err := paramsOf(f.Params())
 			if err != nil {
@@ -136,6 +137,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"owner":{"type":"string","description":"Only entity types with this owner"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:tasks"}`)},
 		Action:      "records.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Owner string }
 			_ = json.Unmarshal(f.Params(), &p)

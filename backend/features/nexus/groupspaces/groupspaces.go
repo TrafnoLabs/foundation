@@ -61,6 +61,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 			tenant, _ := paramsOf(p, raw)
 			return authz.Resource("tenant", tenant)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			tenant, who := paramsOf(f.Args().Principal, f.Params())
 			last := Read(f.Context(), deps(), tenant, who)

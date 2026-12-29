@@ -201,6 +201,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 			id, _ := describeParams(params)
 			return apps.Resource(p, id)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			id, err := describeParams(f.Params())
 			if err != nil {
@@ -302,6 +303,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "app.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return apps.Resource(p, "") },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			if err := Follow(f.Args(), deps()); err != nil {
 				log.Error(f.Context(), err, "cannot follow the apps")
@@ -377,6 +379,7 @@ func contributeVersions(reg *extensions.Registry, deps func() Deps) {
 			id, _ := describeParams(params)
 			return apps.Resource(p, id)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			id, err := describeParams(f.Params())
 			if err != nil {

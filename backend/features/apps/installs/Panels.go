@@ -54,6 +54,7 @@ func contributePanels(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"host":{"type":"string","description":"The host slot, <app>:<place>, such as mail:thread"}},"required":["host"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"host":"mail:thread"}`)},
 		Action:      "ui.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var a struct{ Host string }
 			_ = json.Unmarshal(f.Params(), &a)

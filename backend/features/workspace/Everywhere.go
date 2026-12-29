@@ -46,6 +46,7 @@ func contributeEverywhere(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "workspace.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return runEverywhere(f, deps()) },
 	})
 }

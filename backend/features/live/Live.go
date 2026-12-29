@@ -456,6 +456,9 @@ type Call struct {
 	Run         func(c CallRun) *features.ServiceResponse
 	// Guests may make it (forge 68d-1), as Command.Guests.
 	Guests bool
+	// Model is whether a connected program may make it (forge 77g-1); one
+	// that says nothing is refused.
+	Model ModelUse
 }
 
 // Conn is what a live connection offers its extensions.

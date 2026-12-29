@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
@@ -180,6 +181,17 @@ func ProjectOf(args features.ServiceArgs, d Deps, page string) (string, error) {
 	return nearest(append(strs(got[0]["ancestors"]), page), args, d)
 }
 
+// closedToModel tells whether a project is closed to AI and asked about for
+// a model outside Axiom (forge 77g-1), and notes it: its bible is no record,
+// which records/data would leave out.
+func closedToModel(args features.ServiceArgs, d Deps, project string) bool {
+	if !dataclass.IsForModel(args.Context()) || !data.ClosedRefs(args, d.Docs.Records, []data.Ref{{Entity: docs.EntityPage, ID: project}})[0] {
+		return false
+	}
+	dataclass.Note(args.Context(), dataclass.Closed)
+	return true
+}
+
 func nearest(chain []string, args features.ServiceArgs, d Deps) (string, error) {
 	projects, err := projectsAt(args, d, chain)
 	if err != nil {
@@ -209,6 +221,9 @@ func projectsAt(args features.ServiceArgs, d Deps, pages []string) (map[string]b
 // Load reads a project's story as the caller: ErrNone when they may not
 // read its bible.
 func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
+	if closedToModel(args, d, project) {
+		return nil, ErrNone
+	}
 	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}, abouts: map[string][]string{}}
 	s.Bible = d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 	switch code := s.Bible.Common.Code; {

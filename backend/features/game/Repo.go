@@ -263,6 +263,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelMay,
 		Run: live.ValueOf(RepoProjector, func(f live.Feed) (string, error) {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)

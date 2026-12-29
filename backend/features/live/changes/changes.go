@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -252,6 +253,9 @@ func prepare(args features.ServiceArgs, deps Deps, a PreviewArgs, list []live.Op
 		kept.TakesBack, kept.App, kept.Branch = back.of.Request, back.app, back.on
 	}
 	r := kept.request(args, "chg-"+id)
+	if noteOps(args, deps, list) {
+		return Preview{}, live.ClosedToAI(args)
+	}
 	plan, res := deps.Bus.Plan(r, list) // it names the targets of commands that make theirs
 	if res.Common.Code >= 300 {
 		if len(res.Problems) > 0 {
@@ -262,6 +266,9 @@ func prepare(args features.ServiceArgs, deps Deps, a PreviewArgs, list []live.Op
 			return refused(tenant, a, res.Problems...), nil
 		}
 		return Preview{}, &res.Common
+	}
+	if notePlan(args, deps, plan) {
+		return Preview{}, live.ClosedToAI(args)
 	}
 	if len(plan.Events) == 0 {
 		return Preview{Status: "nothing", Tenant: tenant, Title: a.Title, Summary: fmt.Sprintf("In %s: changes nothing", tenant)}, nil
@@ -314,6 +321,9 @@ func prepare(args features.ServiceArgs, deps Deps, a PreviewArgs, list []live.Op
 	}
 	p.Changes = items
 	kept.Summary = p.Summary
+	if notePlan(args, deps, plan) { // what describing it read
+		return Preview{}, live.ClosedToAI(args)
+	}
 	if err := deps.put(args, id, kept); err != nil {
 		if errors.Is(err, errTooLarge) {
 			return refused(tenant, a, live.Problem{Code: CodeTooLarge, Message: "that is too much for one preview", Fix: "split it into several"}), nil
@@ -355,6 +365,9 @@ func Apply(args features.ServiceArgs, deps Deps, a ApplyArgs) (Applied, *feature
 		}
 		return Applied{Request: request, Seq: seq, Summary: k.Summary, Title: k.Title, Already: already}, nil
 	}
+	if noteOps(args, deps, k.Ops) {
+		return Applied{}, live.ClosedToAI(args) // closed since the preview
+	}
 	// Noted before it is done, so that it can be taken back whatever
 	// happens to this process meanwhile
 	if err := deps.keepSent(args, a.Preview, k); err != nil {
@@ -366,6 +379,9 @@ func Apply(args features.ServiceArgs, deps Deps, a ApplyArgs) (Applied, *feature
 	list := append([]live.Op{}, k.Ops...)
 	now := time.Now()
 	res := deps.Bus.TransactIf(k.request(args, request), list, func(p bus.Plan) *live.Problem {
+		if notePlan(args, deps, p) {
+			return &live.Problem{Code: live.CodeClosedToAI, Message: dataclass.ErrClosed.Error()}
+		}
 		if why := k.differs(p, now); why != "" {
 			return &live.Problem{Code: CodeStale, Message: "nothing was changed: " + why + " since the preview", Fix: "preview it again"}
 		}
@@ -394,13 +410,17 @@ func Apply(args features.ServiceArgs, deps Deps, a ApplyArgs) (Applied, *feature
 // call is a live call that answers with one result event.
 func call[A, R any](reg *extensions.Registry, deps func() Deps, id, title, description string, run func(features.ServiceArgs, Deps, A) (R, *features.ServiceResponse)) {
 	live.Calls.Register(reg, live.Call{
-		Descriptor: extensions.Descriptor{ID: id, Source: "live"}, Title: title, Description: description + " Ends with one result event.",
+		Descriptor: extensions.Descriptor{ID: id, Source: "live"}, Title: title, Description: description + " Ends with one result event.", Model: live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a A
 			if err := json.Unmarshal(c.Args, &a); err != nil {
 				return c.Fail(http.StatusBadRequest, log.Code("invalid_args").New(err.Error()))
 			}
-			res, fail := run(c.ServiceArgs, deps(), a)
+			args, held := deciding(c.ServiceArgs)
+			res, fail := run(args, deps(), a)
+			if closed := held(); closed != nil {
+				return closed
+			}
 			if fail == nil {
 				c.Emit("result", res)
 			}

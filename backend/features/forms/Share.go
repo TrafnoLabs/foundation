@@ -102,6 +102,7 @@ func ContributeShare(reg *extensions.Registry, deps func() data.Deps, base func(
 		Description: "What a form's Share dialog shows, kept current: {form, published, public (its audience), token, link (the public address and /f/<token>), script (a <script> tag that embeds it, sized to fit), iframe (an <iframe> tag), qr (the link's QR code as a data: URL of an SVG), qrSvg, base, problem (why there is nothing to share yet, such as an internal or never-published form, or no public address)}. Replacing the link (form.rotateToken) changes them all.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"form":{"type":"string","description":"The form's id"}},"required":["form"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"form":"7349201"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Form string }
 			_ = json.Unmarshal(f.Params(), &p)

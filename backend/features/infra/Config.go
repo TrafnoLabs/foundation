@@ -399,6 +399,7 @@ func contributeConfig(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{` + configParam + `}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      ActionRead,
+		Model:       live.ModelMay,
 		Run: live.ValueOf(ConfigProjector, func(f live.Feed) (string, error) {
 			return ConfigType + "." + configKey(f), nil
 		}, json.RawMessage(`null`)),
@@ -411,6 +412,7 @@ func contributeConfig(reg *extensions.Registry) {
 		Action:      ActionRead,
 		// A KV pattern matches whole tokens only, so every version is
 		// watched and those of other configurations dropped.
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			prefix := VersionType + "." + configKey(f) + "-"
 			return live.ListOf(VersionProjector, func(live.Feed) (string, error) { return VersionType + ".*", nil })(prefixFeed{f, prefix})
@@ -422,6 +424,7 @@ func contributeConfig(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{` + configParam + `,"number":{"type":"integer","minimum":1,"description":"The version's number"}},"required":["number"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"number":1}`)},
 		Action:      ActionRead,
+		Model:       live.ModelMay,
 		Run: live.ValueOf(VersionProjector, func(f live.Feed) (string, error) {
 			var p struct {
 				Number int `json:"number"`

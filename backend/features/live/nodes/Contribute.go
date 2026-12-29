@@ -11,10 +11,14 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
+
+// recordsProjector keeps applications' records (records/data.Projector).
+const recordsProjector = "records.record"
 
 const source = "live"
 
@@ -275,6 +279,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			var c struct{ Projector string }
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
+			}
+			if c.Projector == recordsProjector && dataclass.IsForModel(x.Context()) {
+				// raw records, which only the record nodes tell the closed of
+				return nil, "", fmt.Errorf("a connected program cannot read %s; use Get record", c.Projector)
 			}
 			key, _ := cognition.Get[string](in, "key")
 			d := deps()

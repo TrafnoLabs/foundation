@@ -134,6 +134,9 @@ func Read(args features.ServiceArgs, deps Deps, a ReadArgs) (Detail, *features.S
 		return Detail{}, args.Fail(http.StatusNotFound, log.Code(CodeUnknown).New("this account applied no such change in this tenant in the last 30 days; change.list lists them"))
 	}
 	r := all[i]
+	if fail := noteChange(args, deps, r); fail != nil {
+		return Detail{}, fail
+	}
 	out := Detail{Tenant: deps.tenant(args), TenantID: args.Principal.TenantID, Changes: areaName(r.Mark.Area),
 		Change: Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: takenBy(all)[r.Request]}}
 	if r.Undoes != "" {
