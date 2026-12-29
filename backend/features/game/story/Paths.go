@@ -141,10 +141,10 @@ func settled(path string, raw json.RawMessage) []byte {
 }
 
 // Settled is the layout with an id for every piece (p1, p2 in their order)
-// and everybody in it (n1, n2), in the order of the ids.
+// everybody in it (n1, n2) and every thing (t1, t2), in the order of the ids.
 func (l *Layout) Settled() *Layout {
 	out := *l
-	out.Pieces, out.People = slices.Clone(l.Pieces), slices.Clone(l.People)
+	out.Pieces, out.People, out.Things = slices.Clone(l.Pieces), slices.Clone(l.People), slices.Clone(l.Things)
 	if out.Pieces == nil {
 		out.Pieces = []LaidPiece{}
 	}
@@ -158,6 +158,12 @@ func (l *Layout) Settled() *Layout {
 			out.People[i].ID = "n" + strconv.Itoa(i+1)
 		}
 	}
+	for i := range out.Things {
+		if out.Things[i].ID == "" {
+			out.Things[i].ID = "t" + strconv.Itoa(i+1)
+		}
+	}
+	slices.SortStableFunc(out.Things, func(a, b LaidThing) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortStableFunc(out.Pieces, func(a, b LaidPiece) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortStableFunc(out.People, func(a, b LaidPerson) int { return strings.Compare(a.ID, b.ID) })
 	return &out

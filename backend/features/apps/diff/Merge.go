@@ -109,10 +109,10 @@ type merger struct {
 	settled   []Settled
 }
 
-// placeKeys keeps where a piece or a person of an area stands one value: half
+// placeKeys keeps where a piece, a person or a thing of an area stands one value: half
 // of one side's place and half of the other's is where neither put it.
 func placeKeys(path string) (string, []string) {
-	if s := strings.Split(path, "."); len(s) == 3 && (s[1] == "pieces" || s[1] == "npcs") {
+	if s := strings.Split(path, "."); len(s) == 3 && (s[1] == "pieces" || s[1] == "npcs" || s[1] == "things") {
 		return "place", []string{"x", "z", "rot", "facing"}
 	}
 	return "", nil

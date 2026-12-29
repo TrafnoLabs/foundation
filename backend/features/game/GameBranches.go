@@ -143,6 +143,14 @@ func wrongPart(t live.Target, state json.RawMessage) string {
 				return fmt.Sprintf("%s stands outside the area", n.Name)
 			}
 		}
+		for _, id := range slices.Sorted(maps.Keys(a.Things)) {
+			if why := a.Things[id].wrong(w, dp); why != "" {
+				return why
+			}
+		}
+		if len(a.Things) > MaxThings {
+			return tooManyThings
+		}
 	}
 	return ""
 }
