@@ -28,7 +28,7 @@ export function obsidianTheme(theme: Theme) {
   const code = syntaxColors[palette.mode]
   const codeBackground = alpha(palette.text.primary, 0.06)
 
-  const heading = { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing }
+  const heading = { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing, wordSpacing: theme.typography.h6.wordSpacing }
 
   const callouts = Object.fromEntries(
     Object.entries(calloutColors(theme)).flatMap(([type, color]) => [

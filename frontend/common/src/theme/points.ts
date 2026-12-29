@@ -14,6 +14,7 @@ export interface AppTheme extends Contribution {
   tokens: ThemeTokens
   options?: ThemeOptions // MUI's, in place of those worked out from the tokens
   tweak?: ThemeOptions // merged over them
+  fonts?: readonly string[] // font ids the tweak uses, loaded with the tokens' own
   owner?: 'mine' | 'team' // a theme somebody made (features/ui/themes)
 }
 

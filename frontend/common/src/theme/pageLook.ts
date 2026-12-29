@@ -54,10 +54,11 @@ const stacks: Record<string, string> = {
   nunito: `Nunito, ${sans}`,
   'source-serif': `'Source Serif 4', ${serif}`,
   'instrument-serif': `Instrument Serif, ${serif}`,
+  'great-vibes': `Great Vibes, ${serif}`,
 }
 const titles: Record<string, string> = { standard: 'Standard', system: 'The visitor’s own', georgia: 'Georgia' }
 const pageFonts = ['standard', 'system', 'georgia'].map((id) => ({ value: stacks[id], title: titles[id] }))
-const formFonts: Record<string, string> = { georgia: 'serif', 'source-serif': 'serif', 'instrument-serif': 'serif', nunito: 'rounded' }
+const formFonts: Record<string, string> = { georgia: 'serif', 'source-serif': 'serif', 'instrument-serif': 'serif', 'great-vibes': 'serif', nunito: 'rounded' }
 
 export const lookKinds: Record<LookKind, Kind> = {
   landing: {
