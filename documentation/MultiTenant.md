@@ -636,3 +636,23 @@ Tests: `go test ./features/myday ./features/identity -run 'Day'`, `yarn test` (`
 In the browser, *Members* of Administration › Tenants says how many seats are taken and offers *Add a seat…*. Adding somebody who finds none opens the same dialog, with the price first; one press then adds the seat and the person (`SeatDialog.tsx`, its words in `seatText.ts`).
 
 Tests: `go test ./features/identity/services/tenantservice/impl -run TestSeats`, `./features/apps/services/appcatalogservice/impl -run TestTenantSeats`, `yarn test` (`seatText.test.ts`).
+
+## Built in forge 79a-4: leaving a personal tenant with one's things, and closing one
+
+**Going out of a personal tenant** (`identity/Parting.go`). Whoever leaves one, is taken out of it, or is still in it when it closes gets a copy of what they made there, without asking:
+
+- It is an `identity.Export` with `Parting`: made at that moment by *Taking your things*, kept 14 days (`KeepParting`) rather than 7, listed in Account › Tenants under *Your copies*, and told of by a letter to the private address. It does not count toward the copies a person may ask for in a day.
+- It holds what they made and nothing else, as every copy with `Mine` does.
+- They are out before it is written, so it is read by what they held: `Export.Kept` has their grants (`authz.GrantsIn`, read before the transaction that ends their membership), and `authz.WithKept` puts them on the context of that work alone. Kept grants let a person **read**, never change anything, and only that person in that tenant.
+- A copy that fails is tried again for days, with longer waits; what they made is still in the tenant meanwhile.
+- A business's tenant gives no such copy: *Take your things…* is there before leaving, and what an employee made is the business's.
+
+**Closing one** (`tenantservice.ClosePersonal`, `KeepPersonal`; `POST /identity/tenants/close-personal|keep-personal`), for the person whose it is:
+
+- **Alone in it**, it closes at once: it is a deleted tenant like any other, brought back for 60 days in Account › Tenants.
+- **With others in it**, it closes 14 days later (`CloseNotice`, `Tenant.ClosesAt`). They are told at their private address and see the date. Meanwhile everything works, they may leave or be handed the tenant (which ends the closing), nobody new is asked in, and *Keep it* takes the closing back.
+- **On its day** `SweepPersonal` (run in every process by `wiring/help.go`, the row locked) first has the others' copies made and closes it only once they are there. It does not close, and its person is told why, when it has become their only tenant or has a subscription that would be charged again. A suspended one waits until it is lifted.
+- **Afterwards** the others' copies are still theirs to fetch, though the tenant is closed. Its data cannot be removed for good before those days are over (409 `parting`).
+- `tenantservice.Delete` refuses a personal tenant with others in it (409 `personal_people`), and deleting an account asks to close or hand it over first.
+
+Tests: `go test ./features/identity/services/tenantservice/impl -run 'TestClosePersonal|TestNotClosed|TestDeletePersonal'`, `./features/takeout -run TestParting`, `./features/authz -run TestKept`.

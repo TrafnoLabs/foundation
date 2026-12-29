@@ -361,12 +361,14 @@ func orEmpty(raw json.RawMessage) json.RawMessage {
 	return raw
 }
 
-// complete stores the finished round and sends done, then runs the
+// complete stores the finished round, 👍 until its person says otherwise, and sends done, then runs the
 // chat.roundEnd hooks.
 func (s *service) complete(args conversationservice.SendArgs, done *conversation.Round, emit func(conversationservice.SendEvent)) {
 	persist := context.WithoutCancel(args.Context())
 	if err := s.db.WithContext(persist).Save(done).Error; err != nil {
 		log.With("roundId", done.ID).Error(persist, err, "cannot store the reply of round %d", done.ID)
+	} else {
+		s.presume(args.ServiceArgs, done)
 	}
 	s.changed(args.ServiceArgs, done.ConversationID)
 	finished := *done

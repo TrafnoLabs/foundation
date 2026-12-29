@@ -43,17 +43,32 @@ type Export struct {
 	LeaseUntil time.Time
 	AskedAt    time.Time
 	ReadyAt    *time.Time
+	// Parting is what somebody made in a personal tenant they are no longer
+	// in (forge 79a-4, Parting.go), made without their asking and kept
+	// longer. Kept is what they held there, as JSON, by which it is read, and
+	// Title the tenant's name, which may be closed by now.
+	Parting bool   `gorm:"not null;default:false"`
+	Kept    string `gorm:"not null;default:''"`
+	Title   string `gorm:"not null;default:''"`
 }
 
 // TableName names the table after what it holds.
 func (Export) TableName() string { return "exports" }
+
+// Lasts is how long a ready file is kept.
+func (e Export) Lasts() time.Duration {
+	if e.Parting {
+		return KeepParting
+	}
+	return KeepExport
+}
 
 // Until is when a ready file is dropped.
 func (e Export) Until() time.Time {
 	if e.ReadyAt == nil {
 		return time.Time{}
 	}
-	return e.ReadyAt.Add(KeepExport)
+	return e.ReadyAt.Add(e.Lasts())
 }
 
 // ExportFile opens a ready export's file; ok is false when it is gone.

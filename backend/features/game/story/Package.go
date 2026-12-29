@@ -9,6 +9,7 @@
 //	play.json                 which steps the engine's own mechanics open and reach (Play.go)
 //	items/<id>.json           what a player may hold, and where it is gathered
 //	dialogues/<id>.json       what a person says
+//	lore/<id>.json            who and what is in its world (Lore.go)
 //
 // with the files of its mechanics (Mechanics.go), of where it happens
 // (Places.go) and of a world to build in (World.go) beside them.
@@ -65,6 +66,7 @@ type Package struct {
 	Props  map[string]*Prop  `json:"props"`
 	Models map[string]*Model `json:"models"`
 	Assets map[string]*Asset `json:"assets"`
+	Lore   map[string]*Lore  `json:"lore"`
 
 	World     *WorldRules          `json:"world,omitempty"`
 	Designs   map[string]*Design   `json:"designs"`
@@ -315,6 +317,9 @@ func (p *Package) check() error {
 		return err
 	}
 	if err := p.checkAssets(); err != nil {
+		return err
+	}
+	if err := p.checkLore(); err != nil {
 		return err
 	}
 	if p.hasStory() {

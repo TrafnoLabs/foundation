@@ -99,7 +99,8 @@ type Held struct {
 	Personal bool // their own, which goes with them
 	Paid     bool // it has a subscription that would be charged again
 	// Stays: it cannot be deleted (the first tenants, one that sells the
-	// deployment's applications), so somebody else must own it.
+	// deployment's applications, a personal one with others in it), so
+	// somebody else must own it, or it is closed first.
 	Stays bool
 }
 
@@ -152,6 +153,10 @@ func (k Keeper) Look(ctx context.Context, user uint64) (out Settle, err error) {
 			Pluck("memberships.user_id", &here).Error; err != nil {
 			return out, err
 		}
+		var members int64 // a personal one with others in it closes by itself, which tells them (forge 79a-4)
+		if err := tx.Model(&identity.Membership{}).Where("tenant_id = ? AND user_id IN ? AND kind = ?", t.ID, here, identity.KindMember).Count(&members).Error; err != nil {
+			return out, err
+		}
 		if !t.Personal() {
 			var owners []uint64
 			if err := tx.Model(&authz.RoleGrant{}).Where("resource = ? AND role_id = ? AND agent_id = 0 AND helping = ? AND (expires_at IS NULL OR expires_at > ?)",
@@ -166,7 +171,7 @@ func (k Keeper) Look(ctx context.Context, user uint64) (out Settle, err error) {
 		if err != nil {
 			return out, err
 		}
-		out.Tenants = append(out.Tenants, Held{ID: t.ID, Name: t.Name, People: len(here), Personal: t.Personal(), Paid: paid, Stays: sells || t.ID <= features.RootTenantID})
+		out.Tenants = append(out.Tenants, Held{ID: t.ID, Name: t.Name, People: len(here), Personal: t.Personal(), Paid: paid, Stays: sells || t.ID <= features.RootTenantID || t.Personal() && members > 0})
 	}
 	return out, nil
 }

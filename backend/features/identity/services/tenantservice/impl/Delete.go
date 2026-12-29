@@ -38,6 +38,11 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 	if f := s.stillPaid(args.ServiceArgs, t.ID); f != nil {
 		return fail(f)
 	}
+	if t.Personal() {
+		if err := s.alone(s.db.WithContext(args.Context()), t); err != nil {
+			return fail(identity.FailPersonal(args.ServiceArgs, err))
+		}
+	}
 	now := time.Now().UTC()
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		return identity.CloseTenant(args.Context(), tx, t, identity.Removal{AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: now.Add(identity.KeepDeleted)})

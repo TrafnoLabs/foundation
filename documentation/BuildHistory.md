@@ -3133,6 +3133,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-1*, `Live.m
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting an account*). `identity/leaving` (settle, close, seven days, letters), `identity/removal` `people.go`, `personstores.go` and `since.go`, `records/personal` (which records are one person's own), `records/data/Forget.go`, `live/project/erase.go`, `wiring/leaving.go`, common's `DeleteAccount`, `Leavers` and the page `/leaving`. Later parts: a new entity type that points at a person says in `records/personal/shipped.go` whether its records go with them (a test fails until it does); anything kept elsewhere for one person contributes a `removal.PersonPart`; work that runs as a person without `authz.Check` asks `tenancy.PersonClosed`.
 
+### Forge part 394b-1: Lore as part of a game, joined to a story bible
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/story/Lore.go` (the part, its checks, `Played`), `features/game/lore` (the link's ops, the `game.lore` query), `game.Follow` (a game's parts followed from another query) and `wiring/gamelore.go`. Later parts: hold a lore part against its entry with `gamelore.MarkOf`; give a model an entry only where AI is on for its story and the entry is active in the workspace.
+
 ### Forge part 79b-1: seats for a tenant's members
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catalog.Sale.Members`, `appcatalogservice`'s `SeatPrice` and `AddSeat`, the `apps.seats` query, `identity/Seats.go`, and *Members* in Administration › Tenants. Later parts: free while a business pays (79b-2) asks `identity.HasPaidSeat`.
@@ -3140,5 +3144,14 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catal
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
+- **Forge 15o** (2026-12-29): a finished chat reply is 👍 until its person marks it 👎 or 🚫, so its sources get the vote without a press; the 👍 button is gone (`ContextRetrieval.md` › *Changed in forge 15o*).
+
+### Forge part 79a-4: leaving a personal tenant with one's things, and closing one
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-4*). `identity/Parting.go`, `authz/Kept.go`, `tenantservice`'s `ClosePersonal`, `KeepPersonal` and `SweepPersonal`, `Export.Parting` in `takeout`, and Account › Tenants. Later parts: a personal tenant that is no longer paid (79b-4) closes through the same steps.
+
 ### Forge 88k-5b: what a trial may do, and Start now
 Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may-do)). `tenancy/trial` (`Limits`, `Refuse`, `Room`, `Mail`, `JobsOf`), `signup.Limit`/`KeepLimits`/`Invite`, six settings of `signup`, `SignUp.LiftedAt`; `appcatalogservice.StartNow` and `Standing.Trial`; `subscription.update`'s `endTrial` in `payments.stripe@1`. Later work: whatever sends, stores or runs something for a tenant by a new road asks `tenancy/trial` first; a new store of files is added to `wiring`'s `stored`.
+
+### Forge 88k-5c: a trial's public pages, and how signing up goes
+Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-public-pages)). `wiring`'s `onTrial` around every public route, `/report` and `identity.PageReport`, `signup.Figures`, `Places.Paid`, the alert `signupsFull`. Later work: a new public page goes through `wiring.Feature.Routes` with its tenant's id in the address, and is marked by that alone; never answer one outside it.

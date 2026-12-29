@@ -398,8 +398,39 @@ func (k Keeper) TellLeft(ctx context.Context, tenant, user uint64) {
 // who are still there.
 func (k Keeper) TellRemoved(ctx context.Context, tenant, user uint64) {
 	name := identity.TenantName(ctx, k.DB, tenant)
-	k.TellPrivately(ctx, []uint64{user}, "You were taken out of a personal tenant", "You are no longer in the personal tenant "+name+". What you made there stays with those who are.")
+	k.TellPrivately(ctx, []uint64{user}, "You were taken out of a personal tenant", "You are no longer in the personal tenant "+name+". What you made there stays with those who are, and you get a copy of it: we write to you as soon as it is ready.")
 	k.TellSide(ctx, tenant, user, "Somebody was taken out of your personal tenant", k.nameOf(ctx, user)+" was taken out of the personal tenant "+name+".")
+}
+
+const day = "January 2"
+
+// TellCloses tells people that the personal side they are in closes.
+func (k Keeper) TellCloses(ctx context.Context, t identity.Tenant, people []uint64, at time.Time) {
+	who := k.nameOf(ctx, t.PersonalOf)
+	k.TellPrivately(ctx, people, "A personal tenant you are in will be closed",
+		who+" closes the personal tenant "+t.Name+" on "+at.Format(day)+". Until then everything is as it was. After that nobody can open it.\n\nWhat you made there is put together for you when it closes, and you have 14 days to fetch it. You can also take your things sooner, or leave, in Account › Tenants. If you want to go on with it, ask "+who+" to hand it over to you.")
+}
+
+// TellKept tells the others that a personal side stays after all.
+func (k Keeper) TellKept(ctx context.Context, tenant, user uint64) {
+	k.TellSide(ctx, tenant, user, "A personal tenant is not closed after all", k.nameOf(ctx, user)+" keeps the personal tenant "+identity.TenantName(ctx, k.DB, tenant)+". Everything is as it was.")
+}
+
+// TellClosed tells whose a personal side was, and those who were in it, that
+// it closed.
+func (k Keeper) TellClosed(ctx context.Context, t identity.Tenant, people []uint64) {
+	k.TellPrivately(ctx, []uint64{t.PersonalOf}, "Your personal tenant is closed", "Your personal tenant "+t.Name+" is closed. You can bring it back, with everybody who was in it, in Account › Tenants for 60 days. Then all of it is removed for good.")
+	k.TellPrivately(ctx, people, "A personal tenant you were in is closed", "The personal tenant "+t.Name+" is closed. What you made there is yours to fetch for 14 days, in Account › Tenants.")
+}
+
+// TellParting tells somebody that what they made in a personal side they are
+// no longer in is ready, or cannot be had.
+func (k Keeper) TellParting(ctx context.Context, e identity.Export, ok bool) {
+	if !ok {
+		k.TellPrivately(ctx, []uint64{e.UserID}, "What you made could not be put together", "We could not put together what you made in the personal tenant "+e.Title+". Tell whoever runs Axiom: it is still there.")
+		return
+	}
+	k.TellPrivately(ctx, []uint64{e.UserID}, "What you made is ready for you", "What you made in the personal tenant "+e.Title+" is ready as one download that opens without Axiom. Fetch it in Account › Tenants by "+e.Until().Format(day)+"; then it is removed.")
 }
 
 // TellPrivately mails those of users who have a private address, without

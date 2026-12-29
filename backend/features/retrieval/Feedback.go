@@ -1,13 +1,16 @@
 package retrieval
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // Feedback is the user's verdict on a round's reply; the empty string is
@@ -51,25 +54,40 @@ func Vote(tx *gorm.DB, tenant uint64, segments []RoundSegment, from, to Feedback
 	if dUp == 0 && dDown == 0 {
 		return nil
 	}
-	now := time.Now()
+	// In one order, so two rounds that share segments never wait for each other
+	var refs []SegmentRef
 	for _, s := range segments {
 		for _, key := range s.Keys() {
-			var f SegmentFeedback
-			err := tx.Where("tenant_id = ? AND source_id = ? AND segment_key = ?", tenant, s.SourceID, key).First(&f).Error
-			switch {
-			case errors.Is(err, gorm.ErrRecordNotFound):
-				f = SegmentFeedback{SourceID: s.SourceID, SegmentKey: key}
-				f.TenantID = tenant
-			case err != nil:
-				return err
-			}
-			f.Up, f.Down, f.LastAt = max(f.Up+dUp, 0), max(f.Down+dDown, 0), now
-			if err := tx.Save(&f).Error; err != nil {
-				return err
-			}
+			refs = append(refs, SegmentRef{SourceID: s.SourceID, Key: key})
+		}
+	}
+	slices.SortFunc(refs, func(a, b SegmentRef) int {
+		return cmp.Or(strings.Compare(a.SourceID, b.SourceID), strings.Compare(a.Key, b.Key))
+	})
+	now := time.Now()
+	for _, r := range refs {
+		// Added in the database, since every reply votes (forge 15o) and two
+		// may count the same segment at once
+		res := tx.Model(&SegmentFeedback{}).Where("tenant_id = ? AND source_id = ? AND segment_key = ?", tenant, r.SourceID, r.Key).
+			Updates(map[string]any{"up": added("up", dUp), "down": added("down", dDown), "last_at": now})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected > 0 {
+			continue
+		}
+		f := SegmentFeedback{SourceID: r.SourceID, SegmentKey: r.Key, Up: max(dUp, 0), Down: max(dDown, 0), LastAt: now}
+		f.TenantID = tenant
+		if err := tx.Create(&f).Error; err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// added is a count's column with d added, never below 0.
+func added(column string, d int) clause.Expr {
+	return gorm.Expr("CASE WHEN "+column+" + ? < 0 THEN 0 ELSE "+column+" + ? END", d, d)
 }
 
 // SegmentRef names a segment by its source and feedback key.

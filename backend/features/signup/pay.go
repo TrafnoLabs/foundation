@@ -100,6 +100,7 @@ func (v *visit) order(s *identity.SignUp) *order {
 		v.trouble(err)
 		return nil
 	} else if n >= int64(v.st.TenantsPerDay) {
+		dayFull.Add(1)
 		v.say(http.StatusServiceUnavailable, "Please come back tomorrow", "We open only so many workspaces a day, and today's are taken. Nothing was charged.")
 		return nil
 	}

@@ -92,12 +92,12 @@ Retrieval is deterministic and feeds Chronicle's **stage 1** ([Chronicle.md](Chr
 Stage 1 is a node in the mode's Cognition graph ([Cognition.md](Cognition.md)). A mode graph without it uses retrieval's selection alone, which is cheaper, faster and fully deterministic.
 
 ## Post-response feedback
-Each assistant reply has three buttons; neutral is the default.
+A finished reply is 👍 until its person says otherwise, and has two buttons, 👎 and 🚫 (since [forge 15o](#changed-in-forge-15o); before it, three buttons with neutral as the default).
 
 | State | Meaning | Effect |
 |---|---|---|
-| **Neutral** | recorded normally | the round stays in the window and the memory queue |
-| 👍 **Correct** | the answer was grounded | every segment the round injected gets **+1 up** |
+| **Neutral** | no verdict: a stopped, failed or branched reply, and those from before forge 15o | the round stays in the window and the memory queue |
+| 👍 **Correct** (default) | the answer was grounded: neither button is chosen | every segment the round injected gets **+1 up** |
 | 👎 **Incorrect** | a retrieval or generation failure | every segment the round injected gets **+1 down** (listing 👎 rounds for review is planned). *The round itself stays in the window*, so the user can correct the model in the next turn. |
 | 🚫 **Ignore** | exclude this exchange | the user prompt and the reply leave the sliding window and the Chronicle memory-update queue. Memory updates already made from it are flagged for review. Segment weights are not touched. |
 
@@ -264,6 +264,16 @@ PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](Volume
 - Retrieval joins passages that overlap, and joins their pages. Passages of a PDF that only follow each other stay apart, so that each is cited with its own page.
 - A passage's title is the file with its extension and page (`legal/Lease.pdf, page 14`), or a Word file's heading (`legal/Lease.docx › Lease › Term`).
 - The browser's *Sources* shows no line numbers for these files (`components/chat/segmentLines.ts`), since a reader sees none.
+
+## Changed in forge 15o
+**A reply is 👍 until its person marks it** (2026-12-29, [forge 015o-ThumbsUpByDefault.md](../../forge/documentation/plans/archive/015o-ThumbsUpByDefault.md)):
+- **When a reply finishes** (status 200, with text) `conversationservice` stores `Round.Feedback` as `up` and casts the vote on its segments, in a transaction of its own after the reply is stored (`presume`, `impl/Feedback.go`), so a vote that fails never costs a reply. `done` carries the verdict. A stopped or failed round gets none, and so does a branch's copy, whose vote was cast once. Google's results are still not weighed.
+- **Round followers are not told** of the 👍 a reply starts with, only of a change.
+- **The buttons** (`FeedbackButtons`) are 👎 and 🚫. Pressing one moves the vote or takes it back; pressing the chosen one again is 👍 (`verdict.ts`). The row stays visible only while one of the two is chosen.
+- **What it does to ranking**: every passage and memory entry a finished reply was given gains +1 up, for the whole tenant, so what is used often ranks higher: 1.4 times after one reply, 2 times after 3, and the ceiling of 4 after 15 (`retrieval.feedback`: γ 0.5, highest 4). One 👎 moves a passage less the more 👍 it has. γ 0 in Settings › AI › Retrieval › Feedback turns the votes' effect off.
+- **`retrieval.Vote`** adds in the database rather than writing back what it read, in one order of segments, since two replies may now count the same passage at once.
+- Rounds from before keep the verdict they have; nothing is voted for afterwards.
+- Tests: `conversationservice/impl/Send_test.go` (also on PostgreSQL), `components/chat/verdict.test.ts`; the walk is forge's `walks/15o.cjs`.
 
 ## Changed in forge 16e-1
 The `chronicle` source leaves out what is switched off in the workspace the call was asked for in (`features.Meta.Workspace`), for a person, their agent with their memory, and the entries shared with every tenant alike. When that cannot be told the source fails, and is skipped as any failing source is ([Chronicle.md](Chronicle.md#changed-in-forge-16e-1)).

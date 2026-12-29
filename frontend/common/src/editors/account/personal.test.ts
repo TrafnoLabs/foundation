@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { asked, length, listed, mayTurn, room, whom, whyStay } from './personal.ts'
+import { asked, closing, length, listed, mayTurn, room, whom, whyStay } from './personal.ts'
 import type { PersonalQuestion, Question, Side } from '../../services/Tenants.ts'
 
 const side = (more: Partial<Side> = {}): Side => ({ id: '10', name: 'Books', owner: true, people: [], questions: [], helps: [], problems: [], ...more })
@@ -33,6 +33,7 @@ test('a tenant is offered to its Owner alone, who has none', () => {
 test('those asked in take a place while they wait', () => {
   assert.equal(room(side({ people }), 3), 1)
   assert.equal(room(side({ people, questions: [waits('join', 'waiting')] }), 3), 0)
+  assert.equal(room(side({ people, closesAt: '2027-01-12T00:00:00Z' }), 3), 0, 'nobody comes into one that closes')
   assert.equal(room(side({ people, questions: [waits('join', 'no'), waits('own', 'waiting')] }), 3), 1)
 })
 
@@ -45,4 +46,12 @@ test('nobody leaves the tenant they stand in', () => {
   assert.equal(whyStay(side(), '1'), undefined)
   assert.match(whyStay(side(), '10') ?? '', /Switch/)
   assert.equal(whyStay(side({ cannotLeave: 'It is your own' }), '10'), 'It is your own')
+})
+
+test('closing names whom it tells', () => {
+  assert.match(closing(side(), []).text, /^It closes at once\..*60 days/)
+  const one = closing(side(), ['Ben'])
+  assert.equal(one.action, 'Close it and tell Ben')
+  assert.match(one.text, /^Ben is in it too and is told now\./)
+  assert.match(closing(side(), ['Ben', 'Cal']).text, /^Ben and Cal are in it too.*each of them gets a copy/)
 })

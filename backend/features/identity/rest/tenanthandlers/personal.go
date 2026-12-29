@@ -82,3 +82,26 @@ func (th *TenantHandler) Leave(c *gin.Context) {
 	resp := th.service.Leave(req.ToLeaveArgs(args))
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
+
+// ClosePersonal handles POST /api/v1/identity/tenants/close-personal (forge
+// 79a-4).
+func (th *TenantHandler) ClosePersonal(c *gin.Context) {
+	var req tenantdto.TenantID
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := th.service.ClosePersonal(req.ToClosePersonalArgs(args))
+	c.JSON(int(resp.Common.Code), tenantdto.ClosePersonalResponseFrom(resp))
+}
+
+// KeepPersonal handles POST /api/v1/identity/tenants/keep-personal.
+func (th *TenantHandler) KeepPersonal(c *gin.Context) {
+	var req tenantdto.TenantID
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := th.service.KeepPersonal(req.ToKeepPersonalArgs(args))
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}

@@ -189,7 +189,7 @@ func TestStoppedRoundsKeepTheirReply(t *testing.T) {
 	if err := s.db.First(&r).Error; err != nil {
 		t.Fatal(err)
 	}
-	if r.Status != conversation.StatusStopped || r.Reply != "re: " || r.FinishReason != "stopped" || !r.InHistory() {
+	if r.Status != conversation.StatusStopped || r.Reply != "re: " || r.FinishReason != "stopped" || r.Feedback != "" || !r.InHistory() {
 		t.Errorf("stopped round %+v", r)
 	}
 }
@@ -237,6 +237,10 @@ func TestRoundsCiteSegmentsAndTakeFeedback(t *testing.T) {
 	feedback := func(f retrieval.Feedback) conversationservice.FeedbackResponse {
 		return s.Feedback(conversationservice.FeedbackArgs{ServiceArgs: args, RoundID: done.ID, Feedback: f})
 	}
+	// A finished reply is 👍 until its person says otherwise (forge 15o)
+	if c := counts(); done.Feedback != "up" || rounds.Rounds[0].Feedback != "up" || c["k1"] != [2]int{1, 0} || c["k2"] != [2]int{1, 0} {
+		t.Errorf("a finished reply is %q, stored %q, counts %v", done.Feedback, rounds.Rounds[0].Feedback, c)
+	}
 	if resp := feedback(retrieval.FeedbackCorrect); resp.Common.Code != http.StatusOK || resp.Round.Feedback != "up" || counts()["k1"] != [2]int{1, 0} {
 		t.Errorf("👍 %+v, counts %v", resp, counts())
 	}
@@ -249,6 +253,12 @@ func TestRoundsCiteSegmentsAndTakeFeedback(t *testing.T) {
 	if c := counts(); c["k1"] != [2]int{0, 0} {
 		t.Errorf("🚫 counts %v", c)
 	}
+	// Neither 👎 nor 🚫 is 👍 again
+	feedback(retrieval.FeedbackCorrect)
+	if c := counts(); c["k1"] != [2]int{1, 0} {
+		t.Errorf("🚫 → 👍 counts %v", c)
+	}
+	feedback(retrieval.FeedbackIgnore)
 	collect(s.Send(conversationservice.SendArgs{ServiceArgs: args, ConversationID: done.ConversationID, Text: "next"}))
 	if msgs := chat.got[len(chat.got)-1].Messages; len(msgs) != 1 {
 		t.Errorf("an ignored round is history: %+v", msgs)

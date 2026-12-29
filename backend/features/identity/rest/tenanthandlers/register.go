@@ -35,6 +35,8 @@ func (th *TenantHandler) Register(router gin.IRouter, service tenantservice.Serv
 	group.POST("/answer", th.AnswerPersonal)
 	group.POST("/withdraw", th.WithdrawPersonal)
 	group.POST("/leave", th.Leave)
+	group.POST("/close-personal", th.ClosePersonal)
+	group.POST("/keep-personal", th.KeepPersonal)
 
 	removals := router.Group("/identity/removals") // deleted tenants (forge 88k-10)
 	removals.POST("/list", th.Removals)

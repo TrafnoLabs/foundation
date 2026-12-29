@@ -290,7 +290,8 @@ type SendRequest struct {
 
 // FeedbackArgs sets the verdict on one of the principal's rounds. 👍 and
 // 👎 move the counts of every segment the round injected (a changed verdict
-// moves its vote); 🚫 drops the round from later rounds' history.
+// moves its vote); 🚫 drops the round from later rounds' history. A finished
+// reply starts as 👍 (forge 15o).
 type FeedbackArgs struct {
 	features.ServiceArgs
 	RoundID  uint64

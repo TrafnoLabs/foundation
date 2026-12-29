@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
@@ -52,7 +53,7 @@ func (s *service) Export(args tenantservice.ExportArgs) tenantservice.ExportResp
 				refused = log.Code("export_running").Public("A copy is being made already").New("a copy is being made already")
 				return nil
 			}
-			if x.State != identity.ExportFailed && x.AskedAt.After(now.Add(-24*time.Hour)) {
+			if !x.Parting && x.State != identity.ExportFailed && x.AskedAt.After(now.Add(-24*time.Hour)) {
 				today++
 				everything = everything || !x.Mine && x.TenantID == args.TenantID
 			}
@@ -83,7 +84,7 @@ func (s *service) Exports(args tenantservice.ExportsArgs) tenantservice.ExportsR
 		return resp
 	}
 	var rows []identity.Export
-	if err := s.db.WithContext(args.Context()).Where("user_id = ? AND asked_at > ?", args.Principal.UserID, time.Now().UTC().Add(-2*identity.KeepExport)).
+	if err := s.db.WithContext(args.Context()).Where("user_id = ? AND asked_at > ?", args.Principal.UserID, time.Now().UTC().Add(-2*identity.KeepParting)).
 		Order("asked_at DESC, id DESC").Find(&rows).Error; err != nil {
 		return tenantservice.ExportsResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
@@ -103,10 +104,10 @@ func (s *service) Exports(args tenantservice.ExportsArgs) tenantservice.ExportsR
 	}
 	now := time.Now()
 	for _, e := range rows {
-		if tenancy.Closed(e.TenantID) || e.ReadyAt != nil && now.After(e.Until()) {
+		if tenancy.Closed(e.TenantID) && (!e.Parting || tenancy.Suspended(e.TenantID)) || tenancy.Gone(e.TenantID) || e.ReadyAt != nil && now.After(e.Until()) {
 			continue
 		}
-		resp.Exports = append(resp.Exports, tenantservice.Export{Export: e, Tenant: names[e.TenantID]})
+		resp.Exports = append(resp.Exports, tenantservice.Export{Export: e, Tenant: cmp.Or(names[e.TenantID], e.Title)})
 	}
 	return resp
 }
@@ -115,7 +116,7 @@ func (s *service) OpenExport(args tenantservice.OpenExportArgs) tenantservice.Op
 	fail := func(status uint16, err error) tenantservice.OpenExportResponse {
 		return tenantservice.OpenExportResponse{Common: *args.Fail(status, err)}
 	}
-	gone := log.Code("export_not_found").Public("There is no such file, or its 7 days are over").New("no such copy")
+	gone := log.Code("export_not_found").Public("There is no such file, or its days are over").New("no such copy")
 	var e identity.Export
 	err := s.db.WithContext(args.Context()).Where("id = ? AND user_id = ? AND state = ?", args.ID, args.Principal.UserID, identity.ExportReady).First(&e).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -124,7 +125,7 @@ func (s *service) OpenExport(args tenantservice.OpenExportArgs) tenantservice.Op
 	if err != nil {
 		return fail(http.StatusInternalServerError, log.Wrap(err))
 	}
-	if args.Principal.Kind != features.PrincipalUser || tenancy.Closed(e.TenantID) || time.Now().After(e.Until()) {
+	if args.Principal.Kind != features.PrincipalUser || tenancy.Closed(e.TenantID) && (!e.Parting || tenancy.Suspended(e.TenantID)) || tenancy.Gone(e.TenantID) || time.Now().After(e.Until()) {
 		return fail(http.StatusNotFound, gone)
 	}
 	// Everything stays the Owner's alone; what somebody made themselves is
