@@ -323,3 +323,7 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 
 - ***Reword*** (`text.reword`) says one sentence of a Markdown text another way: `{headingPath, before, after}` changes a sentence, adds one to the end of its section, or removes one. It gives the new text, the edit for *Edit text together*, and the rewording that takes it back. A sentence somebody else changed meanwhile is not found, and the text is left as it is.
 - ***Settle document*** (`collab.settle`) waits until what people wrote in a text they edit together is saved. Put it before reading such a text for something a person just pressed (`MarkdownEditor.md` › *Changed in forge 97c-2*).
+
+## Changed in forge 97h-1: out of time, or no longer wanted
+
+A run that reached its own time limit ends with `run_time_limit` (`engine.Result.OutOfTime`). One whose caller went away, such as a page that was closed, ends with `run_stopped` and says that nobody waits for it any more. Both said *time limit* before, which sent people looking for slow queries that were not.

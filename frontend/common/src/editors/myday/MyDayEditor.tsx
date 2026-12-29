@@ -6,7 +6,7 @@
 // useWorkbenchSubject, whose words a chat would be told. A press goes to the
 // thing's own tenant.
 
-import { Alert, Box, ButtonBase, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useQuery } from '../../live/useQuery.ts'
@@ -19,7 +19,7 @@ import { useFormFactor } from '../../ui/formFactor.ts'
 import { openWorkbenchLink } from '../../workbench/links.ts'
 import { workspaces } from '../../workspace/workspaceStore.ts'
 import {
-  colorsOf, dateIn, dateText, dueOf, eventsOn, groupsOn, noticesOf, shortDate, tasksOn, trouble, waiting, whenOf, type Color, type MyDay, type TenantDay,
+  colorsOf, dateIn, dateText, dueOf, eventsOn, groupsOn, noticesOf, shortDate, shownOf, tasksOn, trouble, waiting, whenOf, type Color, type MyDay, type TenantDay,
 } from './day.ts'
 import type { MyDayObject } from './MyDayObject.ts'
 
@@ -31,6 +31,7 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
   const { data: day, error } = useQuery<MyDay>('myday.mine', { today, zone })
   const phone = useFormFactor() === 'phone' // its bar already says what is open
   const [failed, setFailed] = useState<string>()
+  const [all, setAll] = useState<ReadonlySet<string>>(new Set()) // the groups shown whole
 
   // Opens something in its own tenant: here when this tab is in it, else
   // after switching, which asks about unsaved work first
@@ -82,15 +83,23 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
                     late={x.due < day.today} onOpen={() => open(x.tenant, x.link)}
                   />
                 ))}
-                {groups.map((g, i) => (
-                  <Box key={g.key}>
-                    <Heading first={i + events.length + tasks.length === 0}>{g.title}</Heading>
-                    {g.items.map((x) => (
-                      <Row key={x.key} tenant={x.tenant} color={color(x.tenant)} several={several} title={x.title} lines={[[dueOf(x, zone), x.detail]]} late={x.late} onOpen={x.link ? () => open(x.tenant, x.link) : undefined} />
-                    ))}
-                    {g.more > 0 && <Empty>{`And ${g.more} more.`}</Empty>}
-                  </Box>
-                ))}
+                {groups.map((g, i) => {
+                  const { shown, hidden } = shownOf(g.items, all.has(`${date}/${g.key}`))
+                  return (
+                    <Box key={g.key}>
+                      <Heading first={i + events.length + tasks.length === 0}>{g.title}</Heading>
+                      {shown.map((x) => (
+                        <Row key={x.key} tenant={x.tenant} color={color(x.tenant)} several={several} title={x.title} lines={[[dueOf(x, zone), x.detail]]} late={x.late} onOpen={x.link ? () => open(x.tenant, x.link) : undefined} />
+                      ))}
+                      {hidden > 0 && (
+                        <Button size="small" aria-label={`Show ${hidden} more of ${g.title}`} onClick={() => setAll(new Set(all).add(`${date}/${g.key}`))} sx={{ minHeight: 44 }}>
+                          {`Show ${hidden} more`}
+                        </Button>
+                      )}
+                      {hidden === 0 && g.more > 0 && <Empty>{`And ${g.more} more.`}</Empty>}
+                    </Box>
+                  )
+                })}
                 {events.length + tasks.length + groups.length === 0 && <Empty>{waiting(day) ? loading : 'Nothing planned.'}</Empty>}
               </Section>
             )

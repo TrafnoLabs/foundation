@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -286,6 +287,41 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 }
 
+// asGraphsPass is a tool's value as graphs pass values: an expression reads
+// a struct's fields by their JSON names (part 97h-1). Maps, lists and scalars
+// stay as they are, so a large number keeps its digits.
+func asGraphsPass(v any) any {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, v := range x {
+			out[k] = asGraphsPass(v)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, v := range x {
+			out[i] = asGraphsPass(v)
+		}
+		return out
+	}
+	switch reflect.ValueOf(v).Kind() {
+	case reflect.Struct, reflect.Map, reflect.Slice, reflect.Array, reflect.Pointer:
+		raw, err := json.Marshal(v)
+		if err != nil {
+			return v
+		}
+		var out any
+		if json.Unmarshal(raw, &out) != nil {
+			return v
+		}
+		return out
+	}
+	return v
+}
+
 // callTool runs Call tool's and Start tool's call as sa's principal on
 // sa's context: its outputs, or why it failed.
 func callTool(d Deps, x *cognition.Exec, sa features.ServiceArgs, in cognition.Values) (cognition.Values, string) {
@@ -315,7 +351,7 @@ func callTool(d Deps, x *cognition.Exec, sa features.ServiceArgs, in cognition.V
 	}
 	content := map[string]any{}
 	for k, v := range res.Content {
-		content[k] = v
+		content[k] = asGraphsPass(v)
 	}
 	return cognition.Values{"result": content, "summary": res.Summary, "error": ""}, ""
 }

@@ -222,6 +222,14 @@
       "name": "project",
       "graph": "qry-docs-project",
       "description": "The writing project a page is in, nearest first, for whoever may read the page: {access, project, own}; params {page}"
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-docs-myDay",
+      "description": "The comments assigned to the caller that are not resolved, on pages they may read, the oldest first, a section of My day",
+      "day": {
+        "title": "Comments for you"
+      }
     }
   ],
   "tools": [

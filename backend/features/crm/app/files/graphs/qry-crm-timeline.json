@@ -87,7 +87,7 @@
         "y": 0
       },
       "config": {
-        "expr": "{activities: map(acts ?? [], ({id: #._id, type: #.type ?? \"note\", subject: #.subject, body: #.body ?? \"\", at: #.at, due: #.due, done: #.done ?? true, owner: #.owner, source: #.source,\n  contact: #.contact, contactName: #._expanded?.contact?.name ?? \"\", company: #.company, companyName: #._expanded?.company?.name ?? \"\", deal: #.deal, dealName: #._expanded?.deal?.name ?? \"\"}))}",
+        "expr": "{activities: map(acts ?? [], ({id: #._id, type: #.type ?? \"note\", subject: #.subject, body: #.body ?? \"\", at: #.at, due: #.due, done: #.done ?? true, owner: #.owner, source: #.source, todo: string(#.todo ?? \"\"),\n  contact: #.contact, contactName: #._expanded?.contact?.name ?? \"\", company: #.company, companyName: #._expanded?.company?.name ?? \"\", deal: #.deal, dealName: #._expanded?.deal?.name ?? \"\"}))}",
         "type": "json"
       }
     },

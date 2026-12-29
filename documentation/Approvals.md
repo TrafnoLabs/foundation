@@ -105,3 +105,7 @@ Tested by `TestPostsShown` (`features/social/nodes`), `TestPostsPerNetwork`, `Te
 ## Changed in forge 099-019: decisions read back
 
 After *Approve all*, or one *Approve* or *Ask for changes*, the review page is shown again only once the guest's own decisions can be read (`readBack`, at most 3 s): a decision is committed before the records' projection shows it, so the page could list what was just decided under *Waiting for you* until it was reloaded. A request that refused its decision still waits, as before. Tested by `public` `TestDecisionsReadBack`, whose decisions become readable 400 ms after they are committed.
+
+## Changed in forge 099-125: *To approve* in My day
+
+`approvals.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): requests that wait for the person's own decision, with when they are wanted.

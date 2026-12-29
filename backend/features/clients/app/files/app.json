@@ -53,6 +53,14 @@
       "name": "progress",
       "graph": "qry-clients-progress",
       "description": "The clients with their retainer lines' done and planned counts for a month and the month's content items, live: params {month?, client?}"
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-clients-myDay",
+      "description": "What the caller's own clients need: monthly reports made and not sent yet, and social accounts that stopped working, a section of My day",
+      "day": {
+        "title": "Clients"
+      }
     }
   ],
   "roles": [

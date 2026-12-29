@@ -877,3 +877,7 @@ Tested by `TestGlobalSpaces`, `TestIsOutsider` and, for guests of an ordinary te
 ## Changed in forge 84c-3
 
 A space's Library shows a PDF's pages and a Word file as they are (`doc.file`), in place of the text that was read, and a quote from either opens the file at the quoted words, marked. The pages, words and pictures come from `/api/v1/guest/library-files/` and `/api/v1/nexus/library-files/` (`library/files.go`), which ask for each request whether the reader is in the space and the space has the Volume. The original file is not given ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).
+
+## Changed in forge 099-125: *Messages* in My day
+
+`nexus.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate. `nexusMessage` has the index `by_proposed`, so that proposals are found without reading every message.
