@@ -3298,3 +3298,7 @@ The search for a trace found another: a business's own log said that somebody ha
 
 ### Forge 16e-6: a novel only where it was chosen
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-6](Workspaces.md#changed-in-forge-16e-6)). `chronicle.SaidIn`, `Switches.Rule`, `PageOff`, `FileOff`, `Unchosen`; the rule applied in `retrievalservice`; the live query `story.works`; three states of a novel's box. Later work: a new way to give a model a page or a file without a search asks `PageOff` or `FileOff` beside `ClosedToAI`.
+
+### Forge 099-114
+
+Code in the colours of the theme, none of them red, and shell scripts read to their end (2026-12-29; `Themes.md` › *A theme is tokens*).
