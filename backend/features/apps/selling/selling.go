@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -209,6 +210,9 @@ type Keeper struct {
 	d     Deps
 	held  atomic.Pointer[held]
 	seats atomic.Pointer[seats]
+	// personal is held while personal tenants' plans are kept in step, which
+	// may install applications and so take a while, by a second look's side
+	personal sync.Mutex
 	// following is the seller whose subscriptions this process follows
 	following map[uint64]bool
 }
@@ -311,6 +315,15 @@ func (k *Keeper) look(ctx, on context.Context) {
 		} else {
 			k.following[resp.Seller] = true
 		}
+	}
+	if resp.Seller != 0 && k.personal.TryLock() {
+		go func() {
+			defer k.personal.Unlock()
+			resp := k.d.Service().KeepPersonal(appcatalogservice.KeepPersonalArgs{ServiceArgs: features.ServiceArgs{Ctx: on, Principal: features.ServicePrincipal(features.LocalTenantID)}})
+			if resp.Common.Code >= 300 && on.Err() == nil {
+				log.Error(on, log.Errorf("%s", resp.Common.Message), "who pays for personal tenants cannot be kept in step; trying again")
+			}
+		}()
 	}
 	for _, t := range resp.Tell {
 		if err := k.tell(ctx, resp.Seller, t); err != nil {

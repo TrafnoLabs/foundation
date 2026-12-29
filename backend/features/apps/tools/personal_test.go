@@ -131,8 +131,9 @@ func TestPersonalTenantsStayClosed(t *testing.T) {
 // tells everybody in it (identity.ByAdministrator). signup.manage shows who
 // gave an address for a place in the free trial, never the name of a
 // personal tenant made of a sign-up. tenant.suspend names a personal tenant
-// only to its person.
+// only to its person. tenant.sponsor switches on, for a business's tenant alone,
+// that its members may have one, and shows only that switch, never who has.
 var lookedAt = []string{
 	"aiCredits.give", "appCatalog.offer", "bulkMail.manage", "chronicle.moderateGlobal", "domain.manage", "logs.readAll", "logs.setUserLevel", "mailService.assign",
-	"secret.list", "secret.write", "services.read", "signup.manage", "tenant.create", "tenant.help", "tenant.list", "tenant.purge", "tenant.suspend", "user.create", "user.invite", "user.list", "user.update", "volume.deploy", "work.release",
+	"secret.list", "secret.write", "services.read", "signup.manage", "tenant.create", "tenant.help", "tenant.list", "tenant.purge", "tenant.sponsor", "tenant.suspend", "user.create", "user.invite", "user.list", "user.update", "volume.deploy", "work.release",
 }

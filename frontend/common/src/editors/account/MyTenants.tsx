@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { AppCatalog, personalPlan } from '../../services/AppCatalog.ts'
+import { AppCatalog, personalPlan, type PersonalPlans } from '../../services/AppCatalog.ts'
 import { Identity, type PrivateAddressResponse } from '../../services/Identity.ts'
 import { ServiceError, Tenants, type MakePersonalResponse, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
@@ -11,13 +11,16 @@ import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import MyCopies from './MyCopies.tsx'
+import { PayButtons, WhoPays } from './WhoPays.tsx'
 import TakeThingsDialog from './TakeThingsDialog.tsx'
+import { own } from './payText.ts'
+import { pay } from './pay.ts'
 import { asked, closing, listed, mayTurn, offered, room, whom, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
 
 // What a press asks first
-interface Confirm {
+export interface Confirm {
   title: string
   body: ReactNode
   action: string
@@ -53,8 +56,9 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (who: string) => Promise<
 
 // One tenant: who is in a personal one, what was asked, and what the caller
 // may do with it.
-function SideCard({ side, most, off, current, act, confirm, take }: {
+function SideCard({ side, plans, most, off, current, act, confirm, take }: {
   side: Side
+  plans?: PersonalPlans
   most: number
   off?: boolean // no more personal tenants are made here
   current: string
@@ -67,6 +71,7 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
   const turning = side.questions.filter((q) => q.kind === 'turn')
   const waiting = turning.filter((q) => q.state === 'waiting').map((q) => q.name)
   const others = side.people.filter((p) => p.userId !== me).map((p) => p.name)
+  const plan = side.personal && !side.closesAt ? plans?.tenants.find((t) => t.tenantId === side.id) : undefined
 
   const turn = () => {
     if (side.problems.length) {
@@ -163,6 +168,7 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
           ))}
         </List>
       )}
+      {plans && plan && <WhoPays name={side.name} plan={plan} plans={plans} others={others} act={act} confirm={confirm} />}
       {side.questions.filter((q) => q.kind !== 'turn' || !side.personal).map((q) => (
         <Stack key={q.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
@@ -206,6 +212,7 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
 function MyTenants() {
   const { account } = useSession()
   const [mine, setMine] = useState<MySidesResponse>()
+  const [plans, setPlans] = useState<PersonalPlans>()
   const [address, setAddress] = useState<PrivateAddressResponse>()
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const { run: withAddress, open: giveAddress, dialog } = usePrivateAddress()
@@ -217,7 +224,10 @@ function MyTenants() {
   // The new personal tenant whose applications are being installed, or were not
   const [settling, setSettling] = useState<{ id: string; name: string; failed?: string }>()
   const loadCopies = useCallback(() => void Tenants.exports().then((r) => setCopies(r.exports), (err: Error) => setError(err.message)), [])
+  // Who pays is told by itself: the rest is here without it
+  const loadPlans = useCallback(() => AppCatalog.personalPlans().then(setPlans, () => setPlans(undefined)), [])
   const load = useCallback(async () => {
+    void loadPlans()
     try {
       const [sides, deleted, own] = await Promise.all([Tenants.mine(), Tenants.removals(), Identity.privateAddress()])
       setMine(sides)
@@ -226,11 +236,22 @@ function MyTenants() {
     } catch (err) {
       setError((err as Error).message)
     }
-  }, [])
+  }, [loadPlans])
   useEffect(() => {
     void load()
     loadCopies()
   }, [load, loadCopies])
+  // What was just paid for is put in place on the server within a minute or
+  // two, and shown here as it is
+  const finishing = !!plans && (plans.finishing || plans.tenants.some((t) => t.finishing))
+  useEffect(() => {
+    if (!finishing) return
+    const timer = setInterval(() => void loadPlans(), 5000)
+    return () => {
+      clearInterval(timer)
+      void Promise.all([load(), session.look()])
+    }
+  }, [finishing, load, loadPlans])
 
   // The account in the menus follows what changed here
   const act = async (said: string | undefined, op: () => Promise<unknown>) => {
@@ -248,6 +269,8 @@ function MyTenants() {
       setError(err instanceof ServiceError || err instanceof Error ? err.message : String(err))
     }
     await Promise.all([load(), session.look()])
+    // Stripe tells of a change to a bill a moment later
+    if (ok && plans?.tenants.some((t) => t.subscription)) setTimeout(() => void loadPlans(), 4000)
     return ok
   }
 
@@ -293,6 +316,11 @@ function MyTenants() {
           {settling.failed ? `${settling.name} is made, but not all its applications are in it: ${settling.failed}` : `${settling.name} is made. Its applications are being installed, which takes a minute.`}
         </Alert>
       )}
+      {finishing && (
+        <Alert severity="info" icon={<CircularProgress size={20} aria-hidden />} role="status">
+          Thank you, it is paid. {plans.finishing ? 'Your personal tenant is being made' : 'The applications are being installed'}, which takes a minute or two. You need not wait here.
+        </Alert>
+      )}
       {mine?.offer && (
         <Paper variant="outlined" sx={{ p: 2, borderColor: 'primary.main' }} role="group" aria-label={offered.title}>
           <Typography sx={{ fontWeight: 600 }}>{offered.title}</Typography>
@@ -318,7 +346,14 @@ function MyTenants() {
           </Paper>
         )
       })}
-      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} plans={plans} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
+      {plans?.new && (
+        <Paper variant="outlined" sx={{ p: 1.5 }} role="group" aria-label={own.title}>
+          <Typography>{own.title}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{own.text(mine?.most ?? 3)}</Typography>
+          <PayButtons items={plans.items} currency={plans.currency} people={1} onPay={(item) => act(undefined, () => pay('0', item))} />
+        </Paper>
+      )}
       {mine?.mayMake && !mine.offer && (
         <Box>
           <Button

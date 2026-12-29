@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 )
 
 // shop is a deployment where tenant 5 sells two bundles that share an app:
@@ -37,12 +38,13 @@ func newShop(t *testing.T) *shop {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Migrate(gdb, slices.Concat(authz.Models(), catalog.Models())...); err != nil {
+	if err := db.Migrate(gdb, slices.Concat(authz.Models(), identity.Models(), catalog.Models())...); err != nil {
 		t.Fatal(err)
 	}
 	reg := extensions.NewRegistry()
 	authz.Contribute(reg)
 	apps.ContributeAccess(reg)
+	identity.ContributeAccess(reg)
 	catalog.ContributeAccess(reg)
 	for id, needs := range map[string][]string{"base": nil, "docs": {"base"}, "words": {"docs"}, "till": nil} {
 		catalog.Packages.Register(reg, catalog.Package{Descriptor: extensions.Descriptor{ID: id}, Title: id, Kind: catalog.KindApp, Requires: needs})
