@@ -3,11 +3,13 @@ package chronicle
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"sync/atomic"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"gorm.io/gorm"
 )
 
@@ -34,6 +36,139 @@ func (s Switches) AllOn() bool {
 		}
 	}
 	return true
+}
+
+// Rule is what the switches say of whole works (forge 16e-6): one switched
+// on is given beside the rest, fiction or not, and one switched off never,
+// though it is named. Of the rest nothing is said, so that fiction is given
+// only where it is named or the work is done in it.
+func (s Switches) Rule(r fiction.Rule) fiction.Rule {
+	r.Also, r.Never = slices.Clone(r.Also), slices.Clone(r.Never)
+	for scope, on := range s.Projects {
+		if on {
+			r.Also = append(r.Also, scope)
+		} else {
+			r.Never = append(r.Never, scope)
+		}
+	}
+	return r
+}
+
+// anyOn tells whether an entry is switched on by itself.
+func (s Switches) anyOn() bool {
+	for _, on := range s.Entries {
+		if on {
+			return true
+		}
+	}
+	return false
+}
+
+// Said is how what a workspace says is read: Of gives the switches of the
+// one args' work was asked for in, and Off the entries some switches put off.
+type Said struct {
+	Of  func(args features.ServiceArgs) (Switches, error)
+	Off func(args features.ServiceArgs, s Switches) (map[uint64]bool, error)
+}
+
+var said atomic.Pointer[Said]
+
+// SetSaid sets how what a workspace says is read; with nil none says a thing.
+func SetSaid(s *Said) { said.Store(s) }
+
+// SaidIn are the switches of the workspace args' work was asked for in; none
+// when it was asked for in no workspace. An error says that they cannot be
+// told now: then give a model no work.
+func SaidIn(args features.ServiceArgs) (Switches, error) {
+	args = InWorkspace(args)
+	s := said.Load()
+	if s == nil || args.Meta.Workspace.ID == "" {
+		return Switches{}, nil
+	}
+	return s.Of(args)
+}
+
+// SwitchedOnIn are the works among left, which are left out whole, that hold
+// entries switched on by themselves in the workspace args' work was asked for
+// in, with what stays off in them: the nearest switch wins, so somebody of a
+// novel nobody chose may be used alone. None in most workspaces.
+func SwitchedOnIn(args features.ServiceArgs, left []string) (off map[uint64]bool, some bool, err error) {
+	args = InWorkspace(args)
+	now, err := SaidIn(args)
+	if err != nil || len(left) == 0 || !now.anyOn() {
+		return nil, false, err
+	}
+	all := Switches{Entries: now.Entries, Projects: maps.Clone(now.Projects)}
+	if all.Projects == nil {
+		all.Projects = map[string]bool{}
+	}
+	for _, scope := range left {
+		all.Projects[scope] = false
+	}
+	off, err = said.Load().Off(args, all)
+	return off, err == nil, err
+}
+
+// Unchosen tells of an entry whether it is a novel's that args' work neither
+// named nor is done in (r), and that its workspace did not choose (forge
+// 16e-6): whatever gives a model entries that no search found, for what they
+// are tied to or for their names alone, leaves those out. When it cannot be
+// told, every story bible's is one.
+func Unchosen(args features.ServiceArgs, r fiction.Rule) func(Entry) bool {
+	now, err := SaidIn(args)
+	works, failed := fiction.Works(args.Context(), args.Principal.TenantID)
+	r = now.Rule(r)
+	return func(e Entry) bool {
+		switch {
+		case !IsProject(e.Scope):
+			return false
+		case err != nil || failed != nil:
+			return true
+		case now.Entries[e.ID]:
+			return false
+		}
+		w, ok := fiction.OfScope(works, e.Scope)
+		return ok && r.LeavesOut(w, nil)
+	}
+}
+
+// ErrBookOff is what is said of the text of a work that is off in the
+// workspace: enough for a reply to tell the person why, and not its name.
+var ErrBookOff = errors.New("this book is switched off in this workspace, so no AI is given any of it here; the person can switch it on in the Context view")
+
+// PageOff refuses the page of a work switched off in the workspace args' work
+// was asked for in: whatever gives a model the text of a page asks it, beside
+// whether the page is closed to AI.
+func PageOff(args features.ServiceArgs, page string) error {
+	return workOff(args, func(ctx context.Context) (fiction.Work, bool) {
+		return fiction.OfPage(ctx, args.Principal.TenantID, page)
+	})
+}
+
+// FileOff is PageOff for a file of a Volume, by its path from the knowledge
+// base root.
+func FileOff(args features.ServiceArgs, volume uint64, path string) error {
+	return workOff(args, func(ctx context.Context) (fiction.Work, bool) {
+		return fiction.OfFile(ctx, args.Principal.TenantID, volume, path)
+	})
+}
+
+func workOff(args features.ServiceArgs, of func(context.Context) (fiction.Work, bool)) error {
+	now, err := SaidIn(args)
+	if err != nil {
+		return errors.New("which books are switched off in this workspace cannot be told now; try again in a moment")
+	}
+	never := now.Rule(fiction.Rule{}).Never
+	if len(never) == 0 {
+		return nil
+	}
+	if _, err := fiction.Works(args.Context(), args.Principal.TenantID); err != nil {
+		return errors.New("which book this is of cannot be told now; try again in a moment")
+	}
+	if w, ok := of(args.Context()); ok && slices.Contains(never, w.Scope()) {
+		return ErrBookOff
+	}
+	return nil
 }
 
 // Switched tells which entries of a tenant's memory, the global ones

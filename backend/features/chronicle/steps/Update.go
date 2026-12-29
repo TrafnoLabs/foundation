@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/tmpl"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/fiction"
+	"github.com/SgtFlame/foundation/backend/features/retrieval"
 )
 
 // UpdateIn is the round the memory update learns from.
@@ -130,7 +131,7 @@ func (s Steps) Update(in UpdateIn) (Changes, error) {
 		return changes, log.Code("bad_memory_update").Wrapf(err, "the memory update's reply is not the JSON asked for")
 	}
 
-	// One switched off in the workspace (forge 16e) is not told to the
+	// One switched off in the workspace (forge 16e), or of a novel, is not told to the
 	// model, but is not proposed a second time either
 	titles := map[string]bool{}
 	for _, e := range mine {
@@ -284,7 +285,11 @@ func updateData(in UpdateIn, used []chronicle.Entry, all map[uint64]chronicle.En
 		types = append(types, map[string]any{"id": t.ID, "description": t.Description, "fields": strings.Join(fields, "; ")})
 	}
 	titles := make([]string, 0, len(all))
+	unchosen := chronicle.Unchosen(in.ServiceArgs, retrieval.FictionFrom(in.Context()))
 	for _, e := range all {
+		if unchosen(e) {
+			continue // a novel's people are no facts of this work (forge 16e-6)
+		}
 		titles = append(titles, e.Title)
 	}
 	slices.Sort(titles)

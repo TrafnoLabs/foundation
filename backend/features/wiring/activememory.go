@@ -18,6 +18,12 @@ func init() {
 		Contribute: func(_ *extensions.Registry, env *Env) error {
 			if env != nil {
 				chronicle.SetSwitched(func(args foundation.ServiceArgs) (map[uint64]bool, error) { return switchedOff(env, args) })
+				chronicle.SetSaid(&chronicle.Said{
+					Of: func(args foundation.ServiceArgs) (chronicle.Switches, error) { return said(env, args) },
+					Off: func(args foundation.ServiceArgs, s chronicle.Switches) (map[uint64]bool, error) {
+						return offBy(env, args, s)
+					},
+				})
 				chronicle.SetWatchSwitches(func(args foundation.ServiceArgs, changed func()) error {
 					projections := env.Connections().Projections
 					if projections == nil {
@@ -31,16 +37,27 @@ func init() {
 	})
 }
 
-func switchedOff(env *Env, args foundation.ServiceArgs) (map[uint64]bool, error) {
+func said(env *Env, args foundation.ServiceArgs) (chronicle.Switches, error) {
 	projections := env.Connections().Projections
-	if projections == nil || env.Chronicle == nil {
-		return nil, errors.New("the workspaces cannot be read yet")
+	if projections == nil {
+		return chronicle.Switches{}, errors.New("the workspaces cannot be read yet")
 	}
-	tenant := args.Principal.TenantID
-	switches, err := workspace.SwitchesOf(args.Context(), projections, tenant, args.Meta.Workspace)
+	return workspace.SwitchesOf(args.Context(), projections, args.Principal.TenantID, args.Meta.Workspace)
+}
+
+func switchedOff(env *Env, args foundation.ServiceArgs) (map[uint64]bool, error) {
+	switches, err := said(env, args)
 	if err != nil || switches.AllOn() {
 		return nil, err
 	}
+	return offBy(env, args, switches)
+}
+
+func offBy(env *Env, args foundation.ServiceArgs, switches chronicle.Switches) (map[uint64]bool, error) {
+	if env.Chronicle == nil {
+		return nil, errors.New("the Chronicles cannot be read yet")
+	}
+	tenant := args.Principal.TenantID
 	resp := env.Chronicle().MemoryOff(chronicleservice.MemoryOffArgs{Switches: switches,
 		ServiceArgs: foundation.ServiceArgs{Ctx: args.Context(), Principal: foundation.ServicePrincipalFor(tenant, "chronicle"), Meta: args.Meta}})
 	if resp.Common.Code >= 300 {

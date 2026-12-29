@@ -46,6 +46,11 @@ func ClosedThings(env *Env, args foundation.ServiceArgs, open []things.Thing) []
 			}
 			at = strings.TrimSuffix(at, " (read-only)")
 			out[i] = root != "" && at != "" && volumeservice.ClosedToAI(root, filepath.Join(root, filepath.FromSlash(path.Clean("/"+at))))
+			// So is one of a book that is switched off in the workspace the
+			// message was sent from (forge 16e-6)
+			if !out[i] && at != "" && t.Type != "volume" && t.Type != "folder" {
+				out[i] = chronicle.FileOff(args, 0, strings.TrimPrefix(path.Clean("/"+at), "/")) != nil
+			}
 		case "chronicle":
 			out[i] = closedEntry(env, args, t.ID)
 		case "record":
@@ -62,7 +67,8 @@ func ClosedThings(env *Env, args foundation.ServiceArgs, open []things.Thing) []
 		}
 	}
 	for j, closed := range data.ClosedRefs(args, env.RecordDeps(), refs) {
-		if closed {
+		// A book's records, its pages among them, have its pages' ids
+		if closed || chronicle.PageOff(args, refs[j].ID) != nil {
 			out[whose[j]] = true
 		}
 	}

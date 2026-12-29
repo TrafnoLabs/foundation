@@ -345,7 +345,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{run: run, done: 1, of: 1, found: 0, error: found == true ? \"\" : \"There is nothing here to read.\"}"
+        "expr": "{run: run, done: 1, of: 1, found: 0, error: found == true ? \"\" : ((why ?? \"\") != \"\" ? why : \"There is nothing here to read.\")}"
       }
     },
     {
@@ -965,6 +965,16 @@
       "to": {
         "node": "noneArgs",
         "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "why"
+      },
+      "to": {
+        "node": "noneArgs",
+        "pin": "why"
       }
     },
     {

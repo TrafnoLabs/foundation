@@ -209,9 +209,10 @@ type Rule struct {
 	// Only is the page of the one work searched, when a search names it.
 	Only string `json:"only,omitempty"`
 	// Also are the scopes (project:<page>) of fiction given beside the rest:
-	// the book a chat is held in.
+	// the book a chat is held in, and those switched on in a workspace.
 	Also []string `json:"also,omitempty"`
-	// Never are the scopes of fiction never given, even when it is named.
+	// Never are the scopes of works never given, even when one is named,
+	// invented or not: those switched off in a workspace (forge 16e-6).
 	Never []string `json:"never,omitempty"`
 }
 
@@ -223,7 +224,7 @@ func (r Rule) LeavesOut(w Work, volumes []uint64) bool {
 	switch {
 	case r.All:
 		return false
-	case w.Fiction && slices.Contains(r.Never, w.Scope()):
+	case w.Project != "" && slices.Contains(r.Never, w.Scope()):
 		return true
 	case r.Only != "":
 		return r.Only != w.Page && r.Only != w.Project
@@ -259,6 +260,9 @@ func Marked(title, work string) string {
 const (
 	// NotSearched is what a search that left fiction out says.
 	NotSearched = "Fiction was not searched: name a book to look in it."
+	// SwitchedOff is what a search of a book that its reader's workspace
+	// switched off says (forge 16e-6).
+	SwitchedOff = "That book is switched off in this workspace, so nothing of it is given here. Say so: the person can switch it on in the Context view."
 	// Told is what a model is told beside fiction it is given.
 	Told = "The passages marked as fiction are from a story, and true only inside it. Say which book they are from. Never give them as a fact about the person, their work or the world, and never keep them as a Chronicle outside that book's own."
 )

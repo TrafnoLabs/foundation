@@ -76,23 +76,36 @@ func search(owner chronicle.Owner, global bool, k int, works []fiction.Work, run
 // rule leaves out (forge 77g-8); a search in one book finds its story bible
 // alone. Entries switched off in the workspace the call was asked for in
 // always are (forge 16e).
-func ownerOf(ctx context.Context, f retrieval.Filter) (owner chronicle.Owner, global, ok bool, err error) {
+func ownerOf(ctx context.Context, f retrieval.Filter) (chronicle.Owner, bool, bool, error) {
 	p, meta, ok := features.CallFrom(ctx)
 	if !ok {
 		return chronicle.Owner{}, false, false, nil
 	}
-	if owner, global, ok = reachOf(ctx, p, f); !ok {
+	owner, global, left, ok := reachOf(ctx, p, f)
+	if !ok {
 		return owner, false, false, nil
 	}
-	off, err := chronicle.SwitchedOff(features.ServiceArgs{Ctx: ctx, Principal: p, Meta: meta})
+	args := features.ServiceArgs{Ctx: ctx, Principal: p, Meta: meta}
+	off, err := chronicle.SwitchedOff(args)
+	if err != nil {
+		return owner, false, false, err
+	}
+	// Somebody of a book that is left out may be switched on alone (forge 16e-6)
+	if but, some, err := chronicle.SwitchedOnIn(args, left); err != nil {
+		return owner, false, false, err
+	} else if some {
+		owner.Projects, off = append(owner.Projects, left...), but
+	}
 	for id := range off {
 		owner.Except = append(owner.Except, id)
 	}
 	slices.Sort(owner.Except)
-	return owner, global, true, err
+	return owner, global, true, nil
 }
 
-func reachOf(ctx context.Context, p features.Principal, f retrieval.Filter) (chronicle.Owner, bool, bool) {
+// reachOf also gives the projects left out for what their works are, which
+// the caller may read and give to a model.
+func reachOf(ctx context.Context, p features.Principal, f retrieval.Filter) (owner chronicle.Owner, global bool, left []string, ok bool) {
 	switch {
 	case p.Kind == features.PrincipalUser:
 		projects := chronicle.ReadableProjects(ctx, p)
@@ -110,17 +123,24 @@ func reachOf(ctx context.Context, p features.Principal, f retrieval.Filter) (chr
 		}
 		projects = slices.DeleteFunc(projects, func(scope string) bool {
 			w, _ := fiction.OfScope(f.Works, scope)
-			if f.Fiction.Only != "" {
-				return scope != only || w.Fiction && slices.Contains(f.Fiction.Never, scope)
+			if f.Fiction.Only != "" && scope != only {
+				return true
 			}
-			return f.Fiction.LeavesOut(w, f.VolumeIDs)
+			out := f.Fiction.LeavesOut(w, f.VolumeIDs)
+			if f.Fiction.Only != "" { // its series' bible is the book's
+				out = slices.Contains(f.Fiction.Never, scope)
+			}
+			if out {
+				left = append(left, scope)
+			}
+			return out
 		})
 		one := f.Fiction.Only != ""
-		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: projects, ProjectsOnly: one}, !one, true
+		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: projects, ProjectsOnly: one}, !one, left, true
 	case p.Kind == features.PrincipalAgent && p.MemoryOf != 0 && f.Fiction.Only == "":
-		return chronicle.Owner{TenantID: p.TenantID, UserID: p.MemoryOf}, false, true
+		return chronicle.Owner{TenantID: p.TenantID, UserID: p.MemoryOf}, false, nil, true
 	}
-	return chronicle.Owner{}, false, false
+	return chronicle.Owner{}, false, nil, false
 }
 
 func segments(matches []chronicle.Match, works []fiction.Work) []retrieval.Segment {

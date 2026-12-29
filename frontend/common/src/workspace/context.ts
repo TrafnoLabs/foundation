@@ -63,18 +63,21 @@ export function withCheck(ctx: WorkspaceContext, kind: string, id: string, on: b
 // kept when what is above says off
 export interface Switch {
   id: string
-  on: boolean
+  on: boolean | undefined // undefined says nothing of it any more
   above: readonly string[] // what it is under, nearest first
   beneath: readonly string[] // what is under it, whose own switches it replaces
+  otherwise?: boolean // what it is while nothing is said; else on, a novel's off
 }
 
 // ctx with one switch set: those beneath it are forgotten, and one that says
-// what is above it says anyway is not kept
+// what is above it says anyway is not kept. That of a
+// whole book is kept as set: on also says that a novel may be used unnamed
 export function withSwitch(ctx: WorkspaceContext, s: Switch): WorkspaceContext {
   const items = { ...(ctx[kindChronicleActive] ?? {}) }
   for (const id of s.beneath) delete items[id]
   const from = s.above.find((id) => items[id] !== undefined)
-  if (s.on === (from === undefined ? true : items[from])) delete items[s.id]
+  const above = from === undefined ? (s.otherwise ?? true) : items[from]
+  if (s.on === undefined || (s.on === above && !s.id.startsWith('project:'))) delete items[s.id]
   else items[s.id] = s.on
   const out: WorkspaceContext = { ...ctx }
   if (Object.keys(items).length === 0) delete out[kindChronicleActive]
@@ -102,13 +105,13 @@ export interface WriterDeps {
 interface Toggle {
   kind: string
   id: string
-  on: boolean
+  on?: boolean
   among?: Switch // of a switch (kindChronicleActive)
   made?: number // the version the save that carried it made
   sending?: boolean // in a write not answered yet
 }
 
-const applied = (ctx: WorkspaceContext, t: Toggle) => (t.among ? withSwitch(ctx, t.among) : withCheck(ctx, t.kind, t.id, t.on))
+const applied = (ctx: WorkspaceContext, t: Toggle) => (t.among ? withSwitch(ctx, t.among) : withCheck(ctx, t.kind, t.id, !!t.on))
 
 const isStale = (err: unknown) => (err as { errorCode?: string } | undefined)?.errorCode === 'stale_workspace'
 

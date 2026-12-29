@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 )
@@ -264,5 +265,53 @@ func TestSwitchedOff(t *testing.T) {
 	said := f.chat.got[len(f.chat.got)-1]
 	if prompt := said.Messages[0].Content; strings.Contains(prompt, "Babbage facts") || strings.Contains(prompt, "Byron") || !strings.Contains(prompt, "Engine") {
 		t.Errorf("the memory update was told:\n%s", prompt)
+	}
+}
+
+// Of a novel nobody named or chose (forge 16e-6) nothing comes along by a tie
+// to what is true, nor does the memory update hear of its people.
+func TestNovelsStayInTheirBooks(t *testing.T) {
+	f := newFixture(t)
+	scope := chronicle.ScopeProject + "9"
+	f.db.Model(&chronicle.Entry{}).Where("id = ?", f.id("Babbage")).Update("scope", scope)
+	fiction.Set(&fiction.Teller{Works: func(context.Context, uint64) ([]fiction.Work, error) {
+		return []fiction.Work{{Page: "9", Project: "9", Title: "The Salt Road", Fiction: true}}, nil
+	}})
+	chronicle.SetProjectAccess(func(context.Context, features.Principal) []chronicle.ProjectGrant {
+		return []chronicle.ProjectGrant{{Scope: scope, Write: true}}
+	})
+	defer fiction.Set(nil)
+	defer chronicle.SetProjectAccess(nil)
+	said := chronicle.Switches{}
+	chronicle.SetSaid(&chronicle.Said{Of: func(features.ServiceArgs) (chronicle.Switches, error) { return said, nil }})
+	defer chronicle.SetSaid(nil)
+	args := f.args()
+	args.Meta.Workspace = features.WorkspaceRef{UserID: args.Principal.UserID, ID: "w"}
+	others := func() string {
+		t.Helper()
+		got, err := f.steps.Candidates(CandidatesIn{ServiceArgs: args, Text: "who?", Checked: []uint64{f.id("Engine")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return titles(got.Others)
+	}
+	told := func() bool {
+		t.Helper()
+		f.chat.replies["chronicle-memory"] = `{"updates": [], "proposals": []}`
+		if _, err := f.steps.Update(UpdateIn{ServiceArgs: args, Round: conversation.Round{Model: db.Model{ID: 99}, Text: "Hi", Reply: "Yes."}}); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Contains(f.chat.got[len(f.chat.got)-1].Messages[0].Content, "Babbage")
+	}
+	if got := others(); got != "" || told() {
+		t.Errorf("with nothing said: %q", got)
+	}
+	said.Projects = map[string]bool{scope: true}
+	if got := others(); got != "Babbage:linked" || !told() {
+		t.Errorf("chosen: %q", got)
+	}
+	said = chronicle.Switches{Entries: map[uint64]bool{f.id("Babbage"): true}}
+	if got := others(); got != "Babbage:linked" || !told() {
+		t.Errorf("chosen alone: %q", got)
 	}
 }
