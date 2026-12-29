@@ -148,7 +148,9 @@ export class WorkbenchContextStore {
   // neither focused nor previous
   snapshot(surface: string, surfaceTab: string): WorkbenchSnapshot {
     const { editors, focusOrder, recent } = this.state
-    const previous = focusOrder.find((t) => t !== surfaceTab)
+    // Another tab of the same kind (a second chat) is never what "this" means
+    const kindOf = (tab: string) => editors.find((e) => e.tab === tab)?.kind
+    const previous = focusOrder.find((t) => t !== surfaceTab && kindOf(t) !== kindOf(surfaceTab))
     const snap: WorkbenchSnapshot = { surface, focused: surfaceTab, previous, editors: [...editors], recent: [...recent], workspace: this.workspace }
     const size = () => new TextEncoder().encode(JSON.stringify(snap)).length
     while (size() > maxSnapshotBytes && snap.recent.length > 0) snap.recent.pop()
