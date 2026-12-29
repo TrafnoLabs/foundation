@@ -3232,3 +3232,7 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *A game's own models in an area*). Lat
 ### Forge part 394g-5: Light and weather of an area
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Light and weather of an area*). Later parts: what lays an area out may give its `air` in the same file, and whatever else changes how an area is lit changes the `Look` of `area/Air.ts`, never the lights themselves.
+
+### Forge part 394g-6: Roads, rivers and woods from the map
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *What a map has in an area*). Later parts: a road from anywhere else, such as the ways 394g-3 has a model name, goes through `GameArea.layRoads`; a new piece set says which of its pieces are `bare` and which are `woods`, and has a piece for each way roads can meet in a cell.
