@@ -3089,6 +3089,10 @@ Built 2026-12-28 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-1*). `ident
 
 Built 2026-12-29 (`Forms.md` › *Changed in forge 88k-1*). On a form's public page a question with a `fromQuery` starts with the link's value, which the visitor can change; before, only hidden fields took one. Later parts: hand somebody to a form with what they already typed in its link, never by submitting for them.
 
+### Forge parts 88k-7 and 88k-8: Sign-up numbers, and from a campaign to a customer
+
+Built 2026-12-28 (`GTM.md` › *Built in forge 88k-7* and *88k-8*, `Workflows.md` › *Changed in forge 88k-8*, `Billing.md` › *Changed in forge 88k-7*). `gtm.countSignups`, `gtmSignup`, `gtm.signup.record`, `gtm.signupTotals`, the stage *Trial*, trials by campaign, `gtm-signupFollow`. Later parts: 88k-2 and 88k-3 send `gtm.signup.record` at each step and take its `company` as the Billing customer; 88k-4 sends `reason` and `reasonText` when somebody cancels.
+
 ### Forge part 88m-3: when a discount begins and ends (2026-12-28)
 
 Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.
