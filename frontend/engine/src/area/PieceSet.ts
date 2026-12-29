@@ -61,6 +61,19 @@ export interface Npc {
   dialogue?: string
 }
 
+// One of the game's own models standing in an area (game.placeThing), in
+// metres and turned any way
+export interface Thing {
+  id: string
+  model: string
+  x: number
+  z: number
+  facing?: number // radians, the way its front looks: 0 north, clockwise
+  scale?: number // 1 as it was made
+  through?: boolean // walked through; else what of it is in the way is gone round
+  link?: string // the area its door leads to
+}
+
 // What a person says (the game.dialogues query): nodes of lines, each with answers
 export interface Dialogue {
   id: string
@@ -82,6 +95,7 @@ export interface AreaDef {
   depth: number
   pieces: Record<string, Placement>
   npcs?: Record<string, Npc> // the people standing in it
+  things?: Record<string, Thing> // the game's own models standing in it
   land?: Land // the land under it; flat without any
   game?: string // the game it belongs to; none plays the built-in story
   part?: string // which of that game's areas it is

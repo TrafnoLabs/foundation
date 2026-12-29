@@ -71,6 +71,20 @@ A story game is laid out as areas, edited together and walked at night or by day
 - **Play** (`play(true)`) builds a walk grid from the placed pieces' blockers and stands a placeholder character on the area. A click on the ground walks it there along an A* path, straightened by line of sight, at 4 m/s; the camera follows. `walkTo(x, z)` and `player()` serve tests and tools. `nav/WalkGrid.ts` has 1 m cells, blocked rectangles grown by the walker's radius, and 8-way A* without cutting corners. It stands in for the Recast navigation mesh until areas have height levels, and it is deterministic, so the server can run the same grid when it takes movement over.
 - **Talking and travelling**: clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to it and calls `onTravel(area)`; the host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited.
 
+### A game's own models in an area (forge 394g-4)
+
+Besides its pieces and people an area has **things**: models of its game (`model` parts, those with files too) standing anywhere in it, over pieces as well. A thing is `{id, model, x, z}` in metres, `facing` in radians as a person's, `scale` (1 as it was made, from 0.05 to 50), `through` when a player walks through it, and `link`, the area its door leads to.
+
+- **Commands**: `game.placeThing`, `game.moveThing` (fields left out keep their value) and `game.removeThing`, and `game.linkDoor` takes a thing's id as it takes a piece's. Each has its inverse. A model the game lacks, a place outside the area, a second thing with the same id and more than 500 things (`MaxThings`) are refused. An area that belongs to no game has none.
+- **In the area's file** they are `things`, whose doors say where they lead by a part's id (`leads`), so they go to the repository, are laid out from a package and are merged and told about as people are: where one stands is one value.
+- **It stands on the land** at the height of the ground under its middle. What may be walked on over water lies at most 1.2 m above it. One whose model was taken out of the game since is a box that says so with its name.
+- **What is in the way is worked out from the shapes** (`area/Things.ts`), never asked of whoever made the model: a shape between 0.6 m and 1.9 m above the ground blocks what is under its own outline. What is lower and at least 1.5 m² is a floor one steps onto, such as a quay, and people stand on it. What is over the head blocks nothing, so a gate is walked through.
+- **Going in**: a player who clicks a thing with a door that leads somewhere walks to its front and goes through.
+- **Many are cheap**: a model's plain shapes are joined into one mesh for each kind of surface, made once and shared by all that show it. At most 24 of the lights in them burn, those of the things that came first. 200 inns of a dozen shapes stood in 5 ms and made 888 draws; the walking grid among them took 9 ms.
+- `game.describeArea` lists them with their models and doors.
+
+**Tests**: `game/area_things_test.go`, `area/Things.test.ts`.
+
 ### The land under an area (forge 394g-2)
 
 - An area may have `land`: `heights`, a row from west to east for each line between its cells, in whole tenths of a metre, and `water`, how high it stands. **Without it an area is flat and is drawn as it always was.** It is in the live area and in the `layout` of the game's `area` part, a row to a line in the file. An interior has none.

@@ -109,6 +109,12 @@ func (a GameArea) CutOff(set *PieceSet) []Unreached {
 		all = append(all, Unreached{ID: id, What: "person", Title: n.Name})
 		at = append(at, ground.Point{X: n.X, Z: n.Z})
 	}
+	for _, id := range slices.Sorted(maps.Keys(a.Things)) {
+		if t := a.Things[id]; t.Link != "" {
+			all = append(all, Unreached{ID: id, What: "door", Title: t.Model})
+			at = append(at, ground.Point{X: t.X, Z: t.Z})
+		}
+	}
 	for _, i := range a.Ground(set).Apart(at) {
 		out = append(out, all[i])
 	}

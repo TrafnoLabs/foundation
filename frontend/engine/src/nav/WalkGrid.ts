@@ -10,6 +10,42 @@ export interface Point {
   z: number
 }
 
+// The outline round points seen from above, its corners in turn
+export function outlineOf(points: readonly Point[]): Point[] {
+  const p = [...points].sort((a, b) => a.x - b.x || a.z - b.z)
+  const half = (from: Point[]) => {
+    const out: Point[] = []
+    for (const q of from) {
+      while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 1e-9) out.pop()
+      out.push(q)
+    }
+    return out.slice(0, -1)
+  }
+  if (p.length < 3) return p
+  return [...half(p), ...half(p.reverse())]
+}
+
+const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+
+export function areaOf(outline: readonly Point[]): number {
+  return Math.abs(outline.reduce((sum, a, i) => sum + a.x * outline[(i + 1) % outline.length].z - outline[(i + 1) % outline.length].x * a.z, 0)) / 2
+}
+
+// How far a point is from an outline; 0 within it
+export function distanceTo(outline: readonly Point[], p: Point): number {
+  let inside = outline.length > 2
+  let least = Infinity
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i]
+    const b = outline[(i + 1) % outline.length]
+    if (turn(a, b, p) < 0) inside = false
+    const [dx, dz] = [b.x - a.x, b.z - a.z]
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
+    least = Math.min(least, Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t))
+  }
+  return inside ? 0 : least
+}
+
 export class WalkGrid {
   readonly cols: number
   readonly rows: number
@@ -31,6 +67,22 @@ export class WalkGrid {
     const c1 = Math.min(this.cols - 1, Math.ceil((x + w + pad) / this.res) - 1)
     const r1 = Math.min(this.rows - 1, Math.ceil((z + d + pad) / this.res) - 1)
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this.blocked[r * this.cols + c] = 1
+  }
+
+  // Blocks what lies under a shape seen from above, its corners in turn,
+  // grown by pad: no way through a wall however thin or turned it is
+  blockUnder(shape: readonly Point[], pad = 0.4): void {
+    if (!shape.length) return
+    const far = Math.max(pad, this.res / 2)
+    const xs = shape.map((p) => p.x)
+    const zs = shape.map((p) => p.z)
+    const [c0, r0] = this.cellOf({ x: Math.min(...xs) - far, z: Math.min(...zs) - far })
+    const [c1, r1] = this.cellOf({ x: Math.max(...xs) + far, z: Math.max(...zs) + far })
+    for (let r = Math.max(0, r0); r <= Math.min(this.rows - 1, r1); r++) {
+      for (let c = Math.max(0, c0); c <= Math.min(this.cols - 1, c1); c++) {
+        if (distanceTo(shape, this.centre(c, r)) <= far) this.blocked[r * this.cols + c] = 1
+      }
+    }
   }
 
   walkable(c: number, r: number): boolean {
