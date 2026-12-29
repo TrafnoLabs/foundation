@@ -232,7 +232,7 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
 		if strings.HasPrefix(command, "game.lore.") {
 			projector, key = gamelore.Projector, gamelore.Type+"."+target
-		} else if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Thing") || strings.Contains(command, "Door") {
+		} else if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Thing") || strings.Contains(command, "Air") || strings.Contains(command, "Door") {
 			projector, key = game.AreasProjector, game.AreaType+"."+target
 		} else if strings.HasSuffix(command, "Part") {
 			projector, key = game.PartsProjector, game.PartType+"."+target
@@ -308,7 +308,7 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		if a.Deleted {
 			return "null"
 		}
-		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things}
+		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things, a.Air}
 	case game.GamesProjector:
 		var g game.Game
 		_ = json.Unmarshal(v.Value, &g)
@@ -591,6 +591,10 @@ func steps() []step {
 		s("game.moveThing", "the-mill_mill", m{"id": "inn", "scale": 1, "through": false}),
 		s("game.removeThing", "the-mill_mill", m{"id": "inn"}),
 		s("game.placeThing", "the-mill_mill", m{"id": "inn", "model": "inn", "x": 10, "z": 10}),
+		// Its light and weather (forge 394g-5)
+		s("game.setAir", "the-mill_mill", m{"air": []m{{"title": "Morning fog", "from": 5, "to": 10, "sight": 40, "sky": "#c9d2d6"}}}),
+		s("game.setAir", "the-mill_mill", m{"air": []m{{"falls": "rain", "much": 0.8, "wind": 9}, {"title": "Morning fog", "from": 5, "to": 10, "sight": 40}}}),
+		s("game.setAir", "the-mill_mill", m{"air": []m{}}),
 		// Its land from the game's map (forge 394g-2)
 		s("game.putPart", "the-mill_lore_mill", m{"game": "the-mill", "kind": "lore", "id": "mill", "value": m{"title": "The mill", "kind": "place", "text": "By a pond.", "areas": []any{"mill"}}}),
 		s("game.putPart", "the-mill_map_world", m{"game": "the-mill", "kind": "map", "id": "world", "value": m{"title": "The shore", "width": 40, "style": "ink", "speeds": m{"foot": 25, "horse": 45}, "land": shore(), "pins": m{"mill": m{"at": []any{0.42, 0.3}}}}}),

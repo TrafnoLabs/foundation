@@ -107,11 +107,14 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 	if l.Land != nil && set.Interior {
 		return nil, flatInside
 	}
+	if why := airWrong(l.Air, set); why != "" {
+		return nil, why
+	}
 	name := strings.TrimSpace(part.Title)
 	if name == "" {
 		name = part.ID
 	}
-	a := &GameArea{ID: id, Name: name, PieceSet: l.PieceSet, Width: l.Width, Depth: l.Depth, Game: game, Part: part.ID, Pieces: map[string]Placement{}}
+	a := &GameArea{ID: id, Name: name, PieceSet: l.PieceSet, Width: l.Width, Depth: l.Depth, Game: game, Part: part.ID, Pieces: map[string]Placement{}, Air: l.Air}
 	if l.Land != nil {
 		a.Land = landOrNone(l.Land.Fitted(a.Width, a.Depth))
 	}
