@@ -404,6 +404,7 @@ var Services = []services.Spec{
 			{Name: "Uploader", Idempotent: true},
 			{Name: "Get", Stream: true},
 			{Name: "Delete", Idempotent: true},
+			{Name: "CopyTo", Idempotent: true},
 		},
 		Proxy: func(c *services.Client) any { return filesproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {
