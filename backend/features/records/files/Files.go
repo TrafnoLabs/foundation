@@ -155,7 +155,7 @@ func (s *Store) Open(ctx context.Context, tenant uint64, id string) (io.ReadClos
 	if err != nil {
 		return nil, records.FileRef{}, false, err
 	}
-	res, err := b.Get(ctx, id)
+	res, err := natsd.GetObject(ctx, b, id)
 	if errors.Is(err, jetstream.ErrObjectNotFound) {
 		return nil, records.FileRef{}, false, nil
 	}

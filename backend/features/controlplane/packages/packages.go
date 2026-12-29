@@ -238,7 +238,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	obj, err := store.Get(ctx, name)
+	obj, err := natsd.GetObject(ctx, store, name)
 	if err != nil {
 		if errors.Is(err, jetstream.ErrObjectNotFound) {
 			http.NotFound(w, r)
