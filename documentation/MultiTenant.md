@@ -379,3 +379,13 @@ What was done through a program is said beside the person's name in Activity and
 ## Changed in forge 77g-5: a connection's search settings
 
 `POST /identity/programs/search {id, search}` keeps how one connection of the caller's searches, checked by `Deps.KeepSearch`; `search: null` follows their chat again. `look` gives each connection's `search`. In Account › Security it is *Search settings*, under the search switch and shown while that is on: *Same as my chat*, or controls of its own, kept as they are moved. A program may set its own through `Programs.SetSearch`, and nothing else about its connection.
+
+## Changed in forge 099-120: My day
+
+**My day** (AgentOS) is one screen of today and tomorrow for everybody: events, tasks due, what other applications add and unread notifications. Somebody in several tenants sees all of them together, each thing with its tenant's color and name, and a press opens it in its tenant, asking first about unsaved work.
+
+- **`myday.mine {today, zone?}`** (`features/myday`) asks each tenant its own queries, as the person there, and joins the answers for the person's own live connection alone (`live.Query.Direct`, *Live.md*). Nothing of one tenant is kept in another: not in a session, the activity history, a log or a chat. Never give a page, a graph or a tool this query.
+- **Which tenants**: `identity.DayTenants`, those the person is a member of; never one where they are a guest or were let in to help. One that asks for two-factor sign-in they have not set up is named, and nothing of it is read. While nobody has an account it is the default tenant.
+- **Each part has a state**: `waiting`, `ready`, `none` (no such application, or not for them) or `silent` (no answer within 10 s), so a tenant that is slow holds up no other. Being taken out of a tenant takes its part away at once.
+- **Applications add sections** by marking a query with `day` (*Apps.md* › *Changed in forge 099-120*).
+- In the browser, `editors/myday`. A switch of tenant loads the page again, so what to open waits in the tab's own storage (`workbench/arrival.ts`).
