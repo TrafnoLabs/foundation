@@ -25,7 +25,8 @@ func (h *AppCatalogHandler) SetSale(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App, Seats: req.Seats, Extra: req.Extra})
+	resp := h.service.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: args, Item: req.Item, App: req.App, Seats: req.Seats, Extra: req.Extra,
+		Plan: req.Plan, SignUp: req.SignUp, Trial: req.Trial, Preset: req.Preset})
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
 
