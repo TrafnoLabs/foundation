@@ -1,5 +1,5 @@
 import { Box, Tooltip } from '@mui/material'
-import HistoryIcon from '@mui/icons-material/History'
+import TouchAppIcon from '@mui/icons-material/TouchAppOutlined'
 import { useSetting } from '../settings/configStore.ts'
 
 // The composer's sign that the person's recent activity goes with each
@@ -12,7 +12,7 @@ function ActivityIndicator() {
   return (
     <Tooltip title="Recent activity is shared: what you did by hand since your last message goes with it, without the actions you dismiss. Turn it off for this conversation in ⚙ or with /activity off, or stop recording in Settings › Chat › Recent activity.">
       <Box component="span" role="img" aria-label="Recent activity is shared" sx={{ display: 'inline-flex', color: 'text.secondary', flexShrink: 0 }}>
-        <HistoryIcon fontSize="small" />
+        <TouchAppIcon fontSize="small" />
       </Box>
     </Tooltip>
   )
