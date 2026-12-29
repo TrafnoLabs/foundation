@@ -3150,6 +3150,9 @@ Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspen
 
 - **Forge 15o** (2026-12-29): a finished chat reply is 👍 until its person marks it 👎 or 🚫, so its sources get the vote without a press; the 👍 button is gone (`ContextRetrieval.md` › *Changed in forge 15o*).
 
+### Forge 16e-1: which Chronicles a workspace's AI may use
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-1](Workspaces.md#changed-in-forge-16e-1), [Chronicle.md › Changed in forge 16e-1](Chronicle.md#changed-in-forge-16e-1)). `features.Meta.Workspace`, the context kind `chronicleActive`, `chronicle.ActiveOnly` and `SwitchedOff`, `chronicleservice.MemoryOff`, `wiring/activememory.go`. Later work: a new road from an entry to a model asks `ActiveOnly`; a new `features.Meta` made for a person's work keeps `Workspace`.
+
 ### Forge part 79a-4: leaving a personal tenant with one's things, and closing one
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-4*). `identity/Parting.go`, `authz/Kept.go`, `tenantservice`'s `ClosePersonal`, `KeepPersonal` and `SweepPersonal`, `Export.Parting` in `takeout`, and Account › Tenants. Later parts: a personal tenant that is no longer paid (79b-4) closes through the same steps.
