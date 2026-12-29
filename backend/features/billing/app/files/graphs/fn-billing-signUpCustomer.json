@@ -96,6 +96,31 @@
       }
     },
     {
+      "id": "chartQ",
+      "type": "data.expression",
+      "title": "One account",
+      "position": {
+        "x": 120,
+        "y": 320
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1}"
+      }
+    },
+    {
+      "id": "chart",
+      "type": "records.query",
+      "title": "The books' accounts",
+      "position": {
+        "x": 340,
+        "y": 320
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -104,7 +129,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let want = map(items ?? [], string(#));\nlet lines = filter(sold ?? [], string(#._id) in want);\nlet conn = string(s?.stripeConnection ?? \"\");\nlet missing = filter(want, let w = #; !any(lines, string(#._id) == w));\nlet once = filter(lines, !(string(#?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]));\nlet waiting = filter(lines, string(#?.stripePrice ?? \"\") == \"\" || decCmp(string(#?.stripeRate ?? \"0\"), string(#?.rate ?? \"0\")) != 0 || string(#?.stripeInterval ?? \"\") != string(#?.interval ?? \"\"));\nlet mail = lower(trim(string(email ?? \"\")));\n{error: conn == \"\" ? \"set the Stripe connection in Billing's settings\"\n    : len(want) == 0 ? \"nothing was chosen\"\n    : len(missing) \u003e 0 ? \"an item on the sign-up page is no longer sold in Billing: \" + string(missing[0])\n    : len(once) \u003e 0 ? \"the item \" + string(once[0].name) + \" is sold once, not billed every month or year\"\n    : len(waiting) \u003e 0 ? \"the Stripe price of \" + string(waiting[0].name) + \" is still being made; look at it in Billing if this stays\"\n    : mail != \"\" \u0026\u0026 (string(id ?? \"\") == \"\" || trim(string(name ?? \"\")) == \"\") ? \"give an id and a name\" : \"\",\n only: mail == \"\", mail: mail, id: string(id ?? \"\"), name: trim(string(name ?? \"\")), person: trim(string(person ?? \"\")) == \"\" ? mail : trim(string(person)),\n shop: {connection: conn, currency: lower(string(s?.currency ?? \"usd\")), prices: map(lines, ({item: string(#._id), price: string(#?.stripePrice ?? \"\"), rate: string(#?.rate ?? \"0\"), interval: string(#?.interval ?? \"\")}))}}\n"
+        "expr": "let want = map(items ?? [], string(#));\nlet lines = filter(sold ?? [], string(#._id) in want);\nlet conn = string(s?.stripeConnection ?? \"\");\nlet missing = filter(want, let w = #; !any(lines, string(#._id) == w));\nlet once = filter(lines, !(string(#?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]));\nlet waiting = filter(lines, string(#?.stripePrice ?? \"\") == \"\" || decCmp(string(#?.stripeRate ?? \"0\"), string(#?.rate ?? \"0\")) != 0 || string(#?.stripeInterval ?? \"\") != string(#?.interval ?? \"\"));\nlet mail = lower(trim(string(email ?? \"\")));\n{error: conn == \"\" ? \"set the Stripe connection in Billing's settings\"\n    : len(chart ?? []) == 0 ? \"set up the books in Billing first, or what is paid is not recorded\"\n    : len(want) == 0 ? \"nothing was chosen\"\n    : len(missing) \u003e 0 ? \"an item on the sign-up page is no longer sold in Billing: \" + string(missing[0])\n    : len(once) \u003e 0 ? \"the item \" + string(once[0].name) + \" is sold once, not billed every month or year\"\n    : len(waiting) \u003e 0 ? \"the Stripe price of \" + string(waiting[0].name) + \" is still being made; look at it in Billing if this stays\"\n    : mail != \"\" \u0026\u0026 (string(id ?? \"\") == \"\" || trim(string(name ?? \"\")) == \"\") ? \"give an id and a name\" : \"\",\n only: mail == \"\", mail: mail, id: string(id ?? \"\"), name: trim(string(name ?? \"\")), person: trim(string(person ?? \"\")) == \"\" ? mail : trim(string(person)),\n shop: {connection: conn, currency: lower(string(s?.currency ?? \"usd\")), prices: map(lines, ({item: string(#._id), price: string(#?.stripePrice ?? \"\"), rate: string(#?.rate ?? \"0\"), interval: string(#?.interval ?? \"\")}))}}\n"
       }
     },
     {
@@ -594,6 +619,26 @@
       "to": {
         "node": "plan",
         "pin": "sold"
+      }
+    },
+    {
+      "from": {
+        "node": "chartQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chart",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chart"
       }
     },
     {

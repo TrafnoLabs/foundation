@@ -76,6 +76,8 @@ func (s *service) SignUp(args invitationservice.SignUpArgs) invitationservice.Si
 					return fail(refuse(args.ServiceArgs, http.StatusConflict, "no_accounts", "nobody has an account here yet"))
 				case errors.Is(made, errDisabled):
 					return fail(refuse(args.ServiceArgs, http.StatusConflict, "account_disabled", "%s has an account that is disabled", args.Email))
+				case errors.Is(made, errHasAccount):
+					return fail(refuse(args.ServiceArgs, http.StatusConflict, "account_exists", "somebody has an account with this address"))
 				}
 				return fail(internal(args.ServiceArgs, made))
 			}
@@ -129,6 +131,9 @@ func (s *service) paid(args invitationservice.SignUpArgs) (identity.Invitation, 
 	}
 	now := s.now()
 	inv := identity.Invitation{Email: strings.ToLower(args.Email), Name: args.Name, TenantName: args.TenantName, Preset: preset.ID, Note: args.Note, Plan: string(raw), Base: args.Base,
-		Nonce: nonce, Mail: true, ExpiresAt: now.Add(identity.InviteLifetime), Setup: identity.InviteSetupWaiting, NextAt: now, SignUpID: &args.SignUp}
+		Nonce: nonce, Mail: true, ExpiresAt: now.Add(identity.InviteLifetime), Setup: identity.InviteSetupWaiting, NextAt: now, SignUpID: &args.SignUp, Personal: args.Personal}
+	if args.Personal {
+		inv.TenantName = "A personal tenant"
+	}
 	return inv, s.make(args.ServiceArgs, &inv)
 }

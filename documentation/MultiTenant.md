@@ -578,3 +578,5 @@ These are `PersonalAsk`s with an email address, answered through `invitationserv
 REST: `GET /identity/private-address`, `POST /identity/private-address/give {address, mine}` and `/confirm {code}`; `POST /identity/step/mail {id}` mails the code of a sign-in again; `POST /identity/password/forgot {username}` and `/password/new {token, password}`; `/identity/tenants/ask` takes `email` in place of `username`.
 
 Going back to 0.5.x keeps the addresses, but that release does not ask for the code.
+
+**Since forge 88k-12** the $5 plan bought alone on the website makes one too, with an account that has only a private address ([SignUp.md](SignUp.md) › *A plan alone*). `identity.HasAccount(tx, address)` tells the server, never a page, whether any account has an address, own or private.

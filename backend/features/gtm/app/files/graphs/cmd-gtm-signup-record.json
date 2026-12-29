@@ -8,7 +8,7 @@
   "spec": {
     "command": "signup.record",
     "title": "Record a sign-up",
-    "description": "Keeps a sign-up of the website at the target id, or adds to it: args {email, name?, item?, itemName?, plan?, source?, medium?, code? (utm_campaign), campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, company?, contact?, reason?, reasonText?}; what is left out stays. Sent only by the app.",
+    "description": "Keeps a sign-up of the website at the target id, or adds to it: args {email, name?, item?, itemName?, plan?, source?, medium?, code? (utm_campaign), campaign?, page?, heard?, news?, confirmedAt?, cardAt?, waitlist?, subscription?, planSubscription?, company?, contact?, reason?, reasonText?}; what is left out stays. Sent only by the app.",
     "args": {
       "type": "object",
       "properties": {
@@ -72,6 +72,10 @@
           "type": "string",
           "description": "The billing subscription it became"
         },
+        "planSubscription": {
+          "type": "string",
+          "description": "The billing subscription to the person's own plan beside it, counted with it"
+        },
         "company": {
           "type": "string",
           "description": "The CRM company it is of"
@@ -133,7 +137,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {};\nlet email = lower(trim(string(a.email ?? state?.email ?? \"\")));\nlet times = [\"confirmedAt\", \"cardAt\"];\nlet given = filter(map([\"email\", \"name\", \"item\", \"itemName\", \"plan\", \"source\", \"medium\", \"code\", \"campaign\", \"page\", \"heard\", \"confirmedAt\", \"cardAt\", \"waitlist\", \"subscription\", \"company\", \"contact\", \"reason\", \"reasonText\"], [#, # == \"email\" ? email : trim(string(get(a, #) ?? \"\"))]), #[1] != \"\" \u0026\u0026 !(#[0] in times \u0026\u0026 string(get(state ?? {}, #[0]) ?? \"\") != \"\"));\nlet badTime = filter(given, #[0] in times \u0026\u0026 !(#[1] matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\\\\d\\\\d:\\\\d\\\\d\"));\nlet long = filter(given, len(#[1]) \u003e (#[0] in [\"heard\", \"reasonText\", \"page\"] ? 2000 : 300));\nlet news = a.news == true \u0026\u0026 state?.news != true ? [[\"news\", true]] : [];\nlet fresh = concat(filter(given, #[1] != string(get(state ?? {}, #[0]) ?? \"\")), news);\n{problem: kind != \"app\" \u0026\u0026 kind != \"service\" ? \"only the app records sign-ups\"\n    : target startsWith \"sub-\" ? \"a sign-up's id does not start with sub-\"\n    : !(email matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"a sign-up needs the person's email address\"\n    : len(badTime) \u003e 0 ? badTime[0][0] + \" is a time, RFC 3339\"\n    : len(long) \u003e 0 ? long[0][0] + \" is too long\"\n    : string(a.reason ?? \"\") != \"\" \u0026\u0026 !(string(a.reason) in [\"price\", \"missing\", \"hard\", \"unused\", \"other\"]) ? \"a reason is price, missing, hard, unused or other\"\n    : len(fresh) == 0 ? \"unchanged: nothing new\" : \"\",\n create: state == nil, values: fromPairs(fresh)}"
+        "expr": "let a = args ?? {};\nlet email = lower(trim(string(a.email ?? state?.email ?? \"\")));\nlet times = [\"confirmedAt\", \"cardAt\"];\nlet given = filter(map([\"email\", \"name\", \"item\", \"itemName\", \"plan\", \"source\", \"medium\", \"code\", \"campaign\", \"page\", \"heard\", \"confirmedAt\", \"cardAt\", \"waitlist\", \"subscription\", \"planSubscription\", \"company\", \"contact\", \"reason\", \"reasonText\"], [#, # == \"email\" ? email : trim(string(get(a, #) ?? \"\"))]), #[1] != \"\" \u0026\u0026 !(#[0] in times \u0026\u0026 string(get(state ?? {}, #[0]) ?? \"\") != \"\"));\nlet badTime = filter(given, #[0] in times \u0026\u0026 !(#[1] matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\\\\d\\\\d:\\\\d\\\\d\"));\nlet long = filter(given, len(#[1]) \u003e (#[0] in [\"heard\", \"reasonText\", \"page\"] ? 2000 : 300));\nlet news = a.news == true \u0026\u0026 state?.news != true ? [[\"news\", true]] : [];\nlet fresh = concat(filter(given, #[1] != string(get(state ?? {}, #[0]) ?? \"\")), news);\n{problem: kind != \"app\" \u0026\u0026 kind != \"service\" ? \"only the app records sign-ups\"\n    : target startsWith \"sub-\" ? \"a sign-up's id does not start with sub-\"\n    : !(email matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"a sign-up needs the person's email address\"\n    : len(badTime) \u003e 0 ? badTime[0][0] + \" is a time, RFC 3339\"\n    : len(long) \u003e 0 ? long[0][0] + \" is too long\"\n    : string(a.reason ?? \"\") != \"\" \u0026\u0026 !(string(a.reason) in [\"price\", \"missing\", \"hard\", \"unused\", \"other\"]) ? \"a reason is price, missing, hard, unused or other\"\n    : len(fresh) == 0 ? \"unchanged: nothing new\" : \"\",\n create: state == nil, values: fromPairs(fresh)}"
       }
     },
     {

@@ -74,7 +74,7 @@ A sign-up's `State` goes `proved` → `card` → `paid` → `done`, or `undo` �
 
 It is tried again after 5 seconds, then 10, and so on up to 5 minutes. After an hour (and three tries, so a server that was off has its own) everything is taken back: the subscriptions are canceled, a charge is refunded, the workspace is removed, the place is freed, the person is mailed and the administrators are notified. A workspace whose setup has begun is never taken back.
 
-- **Sign-ups** shows at once who gave a card and waits, since when, and what is wrong; and why the page takes no cards at all, such as an item without a price in Stripe. A visitor only reads that Axiom cannot take a card now.
+- **Sign-ups** shows at once who gave a card and waits, since when, and what is wrong; and why the page takes no cards at all, such as an item without a price in Stripe, or a Billing whose books were never set up, which could not record what is paid (since forge 88k-12). A visitor only reads that Axiom cannot take a card now.
 - `tenantsPerDay` counts new workspaces of the last 24 hours, before a card is asked for.
 - Work held after a restore (`Work.Held`) holds this too.
 
@@ -84,8 +84,24 @@ It is tried again after 5 seconds, then 10, and so on up to 5 minutes. After an 
 
 ### Not yet
 
-- A plan alone (`Deps.PlanAlone`) is closed in the wiring: it leads to a personal tenant ([MultiTenant.md](MultiTenant.md)), which is joined to it next.
-- Go to market does not hear of sign-ups yet (`gtm.signup.record`).
 - A discount for new subscribers ([Apps.md](Apps.md)) is not taken off on the sign-up page.
 
 Tests: `card_test.go`, over `stripesim`: every way through and every failure, two processes, the browser closed, a server that was off. `appcatalogservice/impl/purchases_test.go` for the join.
+
+## Told to Go to market (forge 88k-12)
+
+- **The form asks two things nobody has to answer**: *How did you hear about Axiom?* (`SignUp.Heard`, 300 letters) and a box for news, never ticked beforehand (`News`). Signing up is not agreeing to news.
+- **`signup.Tell`** says each sign-up whose address is proved to the Go to market app of the tenant that sells, once for each state it is in (`SignUp.Told`, kept without touching `updated_at`, which decides when a sign-up that came to nothing is deleted). It runs with the sweep every 20 seconds in every process. An address nobody proved is never told.
+- **The wiring sends `gtm.signup.record`** as the app, with the id `signup-told-<sign-up>-<state>`, so two processes tell it once. It names the person, the bundle, source, medium, campaign, news, what they heard, their record on the trial list, the Billing customer (the CRM company) and both subscriptions. Someone who came through the waiting list and by no link of their own keeps the campaign their waiting-list record has.
+- **An older Go to market app** that has no such command yet is asked again later, so nothing is lost before *Update* is pressed. Without the app nothing is told and signing up works the same.
+- **Two subscriptions, one sign-up**: the plan's is `gtmSignup.planSubscription`. *Count sign-ups* adds its money to the bundle's row, and the funnel and the ROI count one trial for a company however many subscriptions it began with.
+
+## A plan alone (forge 88k-12)
+
+`/start/<plan>` sells the $5 Personal plan alone, while subscribing is open and personal tenants are on (Settings › System › *Personal tenants*, `identity.personal`, off at first). It leads to a **personal tenant** ([MultiTenant.md](MultiTenant.md)): the form asks for no workspace name, and the page says that it is theirs alone.
+
+- `invitationservice.SignUpArgs.Personal` makes the tenant, named by the person's first name, and an account whose address is **private**: `User.Email` stays empty.
+- **Whoever has an account already** pays for a personal tenant in it (*Account › Tenants*), not here. They are told so once the address is proved and before a card is asked for, in the same words whether or not they have a personal tenant, and asked again when the tenant is made; then what was paid is canceled and refunded and they are mailed.
+- **Those who run the server never see it**: *Invitations* and *Sign-ups* say *A personal tenant*, never its name, and `invitationservice.Link` refuses to give its link (403 `personal_side`).
+
+Tests: `tell_test.go`, `card_test.go`'s `TestPlanAlone`, `invitationservice/impl`'s `TestSignUpPersonal`, `gtm/signups`' `TestPlanBesideABundle`.

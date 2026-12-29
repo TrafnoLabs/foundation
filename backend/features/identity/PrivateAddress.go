@@ -53,6 +53,16 @@ func PrivateAddressOf(tx *gorm.DB, user uint64) (row PrivateAddress, err error) 
 	return row, err
 }
 
+// HasAccount tells whether an account in use has the address, as its own or
+// as its private one. Only who proved that they read it is told.
+func HasAccount(tx *gorm.DB, address string) (bool, error) {
+	var n int64
+	fresh := func() *gorm.DB { return tx.Session(&gorm.Session{NewDB: true}) }
+	err := fresh().Model(&User{}).Where("disabled = ? AND (LOWER(email) = ? OR id IN (?))", false, strings.ToLower(address),
+		fresh().Model(&PrivateAddress{}).Select("user_id").Where("LOWER(address) = ?", strings.ToLower(address))).Count(&n).Error
+	return n > 0, err
+}
+
 // NeedsAddress refuses somebody who has confirmed no private address: a
 // personal side has nowhere else to tell them something.
 func NeedsAddress(tx *gorm.DB, user uint64) error {

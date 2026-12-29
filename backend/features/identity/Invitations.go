@@ -72,6 +72,9 @@ type Invitation struct {
 	// SignUpID is the public sign-up it was made for, which nobody invited
 	// (forge 88k-3).
 	SignUpID *uint64 `gorm:"uniqueIndex"`
+	// Personal tells that the tenant is the person's own (forge 79a-1), whose
+	// name nobody else is told, TenantName included.
+	Personal bool `gorm:"not null;default:false"`
 }
 
 // NewNonce is a random value for a link's signature.

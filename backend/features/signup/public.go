@@ -65,6 +65,9 @@ type Deps struct {
 	// Listed says on the trial list what became of whoever is on it with
 	// this address: offered or started.
 	Listed func(ctx context.Context, email, status string)
+	// Tell tells the seller's Go to market app how far somebody came; nil
+	// where there is nobody to tell. An error is one that passes.
+	Tell func(ctx context.Context, t Told) error
 	// Person is how a user is named.
 	Person func(ctx context.Context, user uint64) string
 	// MX finds a domain's mail servers; nil checks an address's form alone.
@@ -150,6 +153,8 @@ type view struct {
 	Action, Campaign  string
 	Source, Medium    string // with the campaign, from the link's utm tags
 	Name, Email, Work string
+	Heard             string
+	News              bool
 	FixedEmail        bool
 	Trial, Ask        bool
 	Every             string
@@ -164,6 +169,7 @@ type view struct {
 	List, Back, Held  string
 	TrialDays         int
 	HaveAnAcct        bool
+	Alone             bool   // a personal tenant
 	Agree, Charged    string // what they tick, and when the first charge is
 	Key, Secret       string // what opens Stripe's form
 	Script            template.HTML
@@ -263,8 +269,8 @@ func list(v *visit) {
 	if len(v.sale.Plans) > 0 {
 		p := v.sale.Plans[0]
 		page.Plan = v.amount(p)
-		if v.st.Subscribe && v.d.PlanAlone {
-			page.Bundles = append(page.Bundles, choice{ID: PlanOnly, Name: p.Name, About: "Your own workspace, without a bundle.", Price: v.amount(p), Subscribe: true})
+		if v.alone() {
+			page.Bundles = append(page.Bundles, choice{ID: PlanOnly, Name: p.Name, About: "A workspace that is yours alone, without a bundle.", Price: v.amount(p), Subscribe: true})
 		}
 	}
 	if len(page.Bundles) == 0 {
@@ -362,12 +368,18 @@ func form(v *visit) {
 	v.draw(http.StatusOK, page)
 }
 
+// alone tells whether somebody can have their own plan without a bundle: it
+// comes with a personal tenant.
+func (v *visit) alone() bool {
+	return v.st.Subscribe && v.d.PlanAlone && identity.PersonalOn(v.ctx)
+}
+
 // can reports whether what is asked for can be had, and says so when not. A
 // way that is closed gives way to the one that is open.
 func (v *visit) can(s *identity.SignUp) bool {
 	if s.App == PlanOnly {
 		s.Trial = false
-		if len(v.sale.Plans) > 0 && v.st.Subscribe && v.d.PlanAlone {
+		if len(v.sale.Plans) > 0 && v.alone() {
 			return true
 		}
 		v.closed("", s.Campaign)
@@ -413,11 +425,11 @@ func (v *visit) filled(s identity.SignUp, every string, wrong map[string]string)
 	if s.Trial {
 		way = "trial"
 	}
-	page := view{Page: "form", Ask: true, Action: Path + "/" + url.PathEscape(s.App) + "?plan=" + way, Campaign: s.Campaign, Source: s.Source, Medium: s.Medium, Name: s.Name, Email: s.Email, Work: s.Workspace,
+	page := view{Page: "form", Ask: true, Action: Path + "/" + url.PathEscape(s.App) + "?plan=" + way, Campaign: s.Campaign, Source: s.Source, Medium: s.Medium, Name: s.Name, Email: s.Email, Work: s.Workspace, Heard: s.Heard, News: s.News,
 		Trial: s.Trial, TrialDays: v.st.TrialDays, Wrong: wrong, Bundle: s.App}
 	name := ""
 	if s.App == PlanOnly {
-		name = v.sale.Plans[0].Name
+		name, page.Alone = v.sale.Plans[0].Name, true
 	} else if o := v.offer(s.App); o != nil {
 		name, page.Lead, page.Holds = o.Name, o.Description, o.Holds
 		if p := v.plan("month"); p != nil {
@@ -470,11 +482,14 @@ func (v *visit) typed(s *identity.SignUp) (string, map[string]string) {
 	f := v.c.Request.PostForm
 	s.Name, s.Workspace = clean(f.Get("name"), 80), clean(f.Get("workspace"), 80)
 	s.Campaign, s.Source, s.Medium = came(f.Get)
+	s.Heard, s.News, s.Seller = clean(f.Get("heard"), 300), f.Get("news") == "yes", v.sale.Seller
 	wrong := map[string]string{}
 	if s.Name == "" {
 		wrong["name"] = "Say what we should call you."
 	}
-	if s.Workspace == "" {
+	if s.App == PlanOnly { // theirs alone, and nobody is told what it is called
+		s.Workspace = ""
+	} else if s.Workspace == "" {
 		wrong["workspace"] = "Give your workspace a name, such as your business's. You can change it later."
 	}
 	every := f.Get("every")

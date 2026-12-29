@@ -33,6 +33,7 @@ fieldset { border: 0; padding: 0; margin: 1.25rem 0; }
 .field { margin: 1.25rem 0; }
 input[type=text], input[type=email] { display: block; width: 100%; margin-top: .35rem; padding: .7rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
 input[aria-invalid=true] { border-color: var(--err); }
+.opt { font-weight: 400; color: var(--muted); }
 input[readonly] { color: var(--muted); }
 .choice { display: flex; gap: .6rem; align-items: baseline; font-weight: 400; margin-top: .5rem; padding: .7rem; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
 .choice b { display: block; }
@@ -86,15 +87,18 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 <input type="email" id="email" name="email" value="{{.Email}}" autocomplete="email" maxlength="254" required{{if .FixedEmail}} readonly{{end}}{{if .Wrong.email}} aria-invalid="true" aria-describedby="e-email"{{end}}>
 {{with .Wrong.email}}<p class="error" id="e-email">{{.}}</p>{{end}}
 {{if not .FixedEmail}}<p class="help">We send a code there next.</p>{{end}}</div>
-<div class="field"><label for="workspace">A name for your workspace</label>
+{{if .Alone}}<p class="help">You get a workspace that is yours alone: no business can see into it.</p>{{else}}<div class="field"><label for="workspace">A name for your workspace</label>
 <input type="text" id="workspace" name="workspace" value="{{.Work}}" autocomplete="organization" maxlength="80" required{{if .Wrong.workspace}} aria-invalid="true" aria-describedby="e-workspace"{{end}}>
 {{with .Wrong.workspace}}<p class="error" id="e-workspace">{{.}}</p>{{end}}
-<p class="help">Your business's name, or your own.</p></div>
+<p class="help">Your business's name, or your own.</p></div>{{end}}
 {{if gt (len .Prices) 1}}<fieldset><legend>How you pay</legend>
 {{range .Prices}}<label class="choice"><input type="radio" name="every" value="{{.Every}}"{{if .On}} checked{{end}}><span>{{.Label}}{{with .Price}}: {{.}}{{end}}</span></label>{{end}}</fieldset>
 {{else}}{{range .Prices}}<input type="hidden" name="every" value="{{.Every}}"><p class="price">{{.Price}}</p>{{end}}{{end}}
 {{with .Plan}}<p class="help">One price for your whole company. Your own plan is added, {{.}}.</p>{{end}}
 {{if .Trial}}<p class="help">Nothing is charged for {{.TrialDays}} days. The next page shows what you pay after that, and the day.</p>{{end}}
+<div class="field"><label for="heard">How did you hear about Axiom? <span class="opt">(optional)</span></label>
+<input type="text" id="heard" name="heard" value="{{.Heard}}" maxlength="300"></div>
+<label class="choice"><input type="checkbox" name="news" value="yes"{{if .News}} checked{{end}}><span>Send me news about Axiom by email. I can stop at any time.</span></label>
 <p><button type="submit">Continue</button></p>
 </form>
 
@@ -117,7 +121,8 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 {{if .Trial}}<p><b>You pay nothing today.</b> Your trial lasts {{.TrialDays}} days. Your card is first charged on {{.First}}, unless you cancel before.</p>
 {{else}}<p><b>You pay for the first time today.</b></p>{{end}}
 <p>It renews by itself until you cancel, which you can do online at any time.</p>
-<p>Your workspace will be called <b>{{.Work}}</b>. {{if .HaveAnAcct}}You have an Axiom account with {{.Email}}, so it will be one more workspace there.{{else}}You sign in to it with {{.Email}}.{{end}}</p>
+{{if .Alone}}<p>Your workspace is yours alone. We write only to {{.Email}} about it.</p>
+{{else}}<p>Your workspace will be called <b>{{.Work}}</b>. {{if .HaveAnAcct}}You have an Axiom account with {{.Email}}, so it will be one more workspace there.{{else}}You sign in to it with {{.Email}}.{{end}}</p>{{end}}
 {{with .Problem}}<p class="error" role="alert" id="e-agree">{{.}}</p>{{end}}
 <form method="post" action="/start/pay">
 <input type="hidden" name="terms" value="{{.Agree}}">
