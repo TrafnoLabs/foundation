@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-logActivity",
   "name": "Log an activity",
-  "description": "Logs a call, email, meeting, note, message or LinkedIn message, done or planned with a due time, on a contact, company or deal (at least one), as the caller, who owns it. An agent confined to some records (its run's reach) may log only on those. Gives the activity's id.",
+  "description": "Logs a call, email, meeting, note, message, LinkedIn message or something to do, done or planned with a due time, on a contact, company or deal (at least one), as the caller, who owns it. An agent confined to some records (its run's reach) may log only on those. Gives the activity's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -18,7 +18,7 @@
           {
             "id": "type",
             "type": "string",
-            "description": "call, email, meeting, note, message or linkedin (a message on LinkedIn)"
+            "description": "call, email, meeting, note, message, linkedin (a message on LinkedIn) or todo (something to do for them, which needs due)"
           },
           {
             "id": "subject",
@@ -66,6 +66,12 @@
             "type": "string",
             "optional": true,
             "description": "What has to be done before that, one line, such as Write the price list; only with due. subject and type then say how to get back to them once it is done"
+          },
+          {
+            "id": "about",
+            "type": "string",
+            "optional": true,
+            "description": "What it is about, such as the words of the note it comes from; only with due"
           },
           {
             "id": "source",
@@ -121,7 +127,7 @@
         "y": 200
       },
       "config": {
-        "expr": "let refs = filter([{entity: \"crmContact\", id: contact ?? \"\"}, {entity: \"crmCompany\", id: company ?? \"\"}, {entity: \"crmDeal\", id: deal ?? \"\"}], #.id != \"\");\nlet reached = len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity \u0026\u0026 string(#.id) == r.id) });\n{problem: len(refs) == 0 ? \"name the contact, company or deal it is on\"\n  : !reached ? \"this run may only log activities on the records it was started for\" : \"\",\n args: {entity: \"crmActivity\", values: {type: actType ?? \"note\", subject: subject ?? \"\", body: body ?? \"\", contact: (contact ?? \"\") == \"\" ? nil : contact,\n   company: (company ?? \"\") == \"\" ? nil : company, deal: (deal ?? \"\") == \"\" ? nil : deal, at: (at ?? \"\") == \"\" ? clock : at,\n   due: (due ?? \"\") == \"\" ? nil : due, todo: (due ?? \"\") == \"\" || trim(todo ?? \"\") == \"\" ? nil : trim(todo), done: (due ?? \"\") == \"\", source: source, owner: user == \"\" ? nil : user}}}",
+        "expr": "let refs = filter([{entity: \"crmContact\", id: contact ?? \"\"}, {entity: \"crmCompany\", id: company ?? \"\"}, {entity: \"crmDeal\", id: deal ?? \"\"}], #.id != \"\");\nlet reached = len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity && string(#.id) == r.id) });\n{problem: len(refs) == 0 ? \"name the contact, company or deal it is on\" : (actType ?? \"\") == \"todo\" && (due ?? \"\") == \"\" ? \"give when it is to be done, in due\"\n  : !reached ? \"this run may only log activities on the records it was started for\" : \"\",\n args: {entity: \"crmActivity\", values: {type: actType ?? \"note\", subject: subject ?? \"\", body: body ?? \"\", contact: (contact ?? \"\") == \"\" ? nil : contact,\n   company: (company ?? \"\") == \"\" ? nil : company, deal: (deal ?? \"\") == \"\" ? nil : deal, at: (at ?? \"\") == \"\" ? clock : at,\n   due: (due ?? \"\") == \"\" ? nil : due, todo: (due ?? \"\") == \"\" || trim(todo ?? \"\") == \"\" ? nil : trim(todo), done: (due ?? \"\") == \"\", about: (due ?? \"\") == \"\" || trim(about ?? \"\") == \"\" ? nil : trim(about), source: source, owner: user == \"\" ? nil : user}}}",
         "type": "json"
       }
     },
@@ -544,6 +550,16 @@
       "to": {
         "node": "refused",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "about"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "about"
       }
     }
   ]
