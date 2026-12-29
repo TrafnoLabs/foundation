@@ -566,3 +566,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Everything a person can create has a way out** (Tony, 2026-12-29): a feature that adds a command to create something also adds, in the same change, the commands to rename or change it and to delete, archive or cancel it, and says in its document what deleting does to what belongs to it or points at it. Where one is not allowed (a posted journal entry is reversed, never deleted), the document says why and what is done instead.
+
+
+**Taking records out of a tenant for good** (forge 7t, `documentation/MailMove.md`): do it by deleting them and then, once `Projections.Lagging` names no follower, `EraseDeletedIf`, never by purging a stream; a command that carries records which are not new sets `live.ActorMove`, so that no trigger takes them for news. A new entity type of Mail that belongs to an account has a relation `account`, and so moves and is removed with it.
