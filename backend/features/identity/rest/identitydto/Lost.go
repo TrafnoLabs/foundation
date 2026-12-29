@@ -28,10 +28,12 @@ type LostResponse struct {
 	rest.Status
 	Does  string     `json:"does,omitempty"`
 	Until *time.Time `json:"until,omitempty"`
+	// Username is whose password the link changes.
+	Username string `json:"username,omitempty"`
 }
 
 func LostResponseFrom(resp identityservice.LostResponse) LostResponse {
-	return LostResponse{Status: rest.StatusFrom(resp.Common), Does: resp.Does, Until: resp.Until}
+	return LostResponse{Status: rest.StatusFrom(resp.Common), Does: resp.Does, Until: resp.Until, Username: resp.Username}
 }
 
 type ReturnLostRequest struct {

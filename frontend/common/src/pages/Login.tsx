@@ -11,6 +11,43 @@ function safeNext(next: string | null): string {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/workbench'
 }
 
+// Mails a link to a new password to the account's private address (forge
+// 79a-3). What it says is the same for every username.
+function ForgotPassword({ username: typed, onBack }: { username: string; onBack: () => void }) {
+  const [username, setUsername] = useState(typed)
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(undefined)
+    try {
+      await Identity.forgotPassword(username.trim())
+      setSent(true)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+    setBusy(false)
+  }
+  return (
+    <Stack component="form" spacing={2} onSubmit={submit} noValidate>
+      <Typography variant="h5" component="h1">A new password</Typography>
+      {sent ? (
+        <Alert severity="info">If {username.trim()} has a private address, a link is on its way there. It works for an hour. If nothing comes, ask whoever looks after your account for a new password.</Alert>
+      ) : (
+        <>
+          <Typography color="text.secondary">Give your username. If you gave Axiom a private address, we mail a link there.</Typography>
+          <TextField label="Username" required autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+          {error && <Alert severity="error">{error}</Alert>}
+          <Button type="submit" variant="contained" disabled={busy || !username.trim()}>Mail me a link</Button>
+        </>
+      )}
+      <Link component="button" type="button" variant="body2" onClick={onBack}>Back to signing in</Link>
+    </Stack>
+  )
+}
+
 // Signs in, or (on /setup, or while there are no accounts) sets up the first
 // tenant and administrator, ending single-user mode. Success loads the next
 // page afresh, so every view starts with the new session.
@@ -22,6 +59,7 @@ function Login({ setup = false }: { setup?: boolean }) {
   const [busy, setBusy] = useState(false)
   const passkeys = usePasskeys()
   const [step, setStep] = useState<Step>()
+  const [forgot, setForgot] = useState(false)
   const [form, setForm] = useState({ tenantName: '', username: '', displayName: '', email: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -91,10 +129,20 @@ function Login({ setup = false }: { setup?: boolean }) {
     )
   }
 
+  if (forgot) {
+    return (
+      <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 400, p: 3 }}>
+          <ForgotPassword username={form.username} onBack={() => setForgot(false)} />
+        </Paper>
+      </Box>
+    )
+  }
+
   if (step) {
     return (
       <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
-        <Paper variant="outlined" sx={{ width: '100%', maxWidth: step.setUp ? 480 : 400, p: 3 }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: step.setUp ? 480 : 400, p: 3 }}>
           <SignInStep
             key={step.id}
             step={step}
@@ -114,7 +162,7 @@ function Login({ setup = false }: { setup?: boolean }) {
 
   return (
     <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
-      <Paper variant="outlined" sx={{ width: '100%', maxWidth: 400, p: 3 }}>
+      <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 400, p: 3 }}>
         <Stack component="form" spacing={2} onSubmit={submit} noValidate>
           <Typography variant="h5" component="h1">
             {settingUp ? 'Set up accounts' : 'Sign in'}
@@ -152,6 +200,9 @@ function Login({ setup = false }: { setup?: boolean }) {
           <Button type="submit" variant="contained" disabled={busy || mismatch}>
             {settingUp ? 'Set up and sign in' : 'Sign in'}
           </Button>
+          {!settingUp && (
+            <Link component="button" type="button" variant="body2" onClick={() => { setError(undefined); setForgot(true) }} sx={{ alignSelf: 'center' }}>Forgot your password?</Link>
+          )}
           {!settingUp && passkeys && (
             <>
               <Divider>or</Divider>

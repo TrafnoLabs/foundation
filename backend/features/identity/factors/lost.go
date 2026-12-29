@@ -1,6 +1,7 @@
 package factors
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -73,11 +74,11 @@ func lostOf(tx *gorm.DB, user uint64) (row identity.LostFactor, err error) {
 // Lose mails u, whose password was right, the link that begins the wait, or
 // after it the one that ends it. It gives when the wait ends while it runs.
 func (k Keeper) Lose(ctx context.Context, u identity.User) (until *time.Time, err error) {
-	since := u.CreatedAt
-	if u.EmailSince != nil {
-		since = *u.EmailSince
+	address, since, _, err := k.wayBack(k.DB.WithContext(ctx), u)
+	if err != nil {
+		return nil, err
 	}
-	if u.Email == "" || k.now().Before(since.Add(AddressFor)) {
+	if address == "" || k.now().Before(since.Add(AddressFor)) {
 		return nil, ErrNoWayBack
 	}
 	token, hash, err := identity.NewRefreshToken()
@@ -93,7 +94,7 @@ func (k Keeper) Lose(ctx context.Context, u identity.User) (until *time.Time, er
 		if err != nil {
 			return err
 		}
-		if row.ID != 0 && row.Address != u.Email {
+		if row.ID != 0 && row.Address != address {
 			if err := tx.Delete(&row).Error; err != nil {
 				return err
 			}
@@ -109,10 +110,10 @@ func (k Keeper) Lose(ctx context.Context, u identity.User) (until *time.Time, er
 		case row.ID != 0 && now.Before(row.MailedAt.Add(mailAgain)):
 			return nil // it is on its way
 		}
-		row.UserID, row.Address, row.Hash, row.MailedAt, row.TellAt = u.ID, u.Email, hash, now, nil
-		letter = startLetter(u, token)
+		row.UserID, row.Address, row.Hash, row.MailedAt, row.TellAt = u.ID, address, hash, now, nil
+		letter = startLetter(u, address, token)
 		if row.OpensAt != nil {
-			letter = returnLetter(u, token)
+			letter = returnLetter(u, address, token)
 		}
 		return tx.Save(&row).Error
 	})
@@ -128,6 +129,17 @@ func (k Keeper) Lose(ctx context.Context, u identity.User) (until *time.Time, er
 		return nil, ErrNoWayBack
 	}
 	return nil, nil
+}
+
+// stillWay tells whether the wait's letters go where u's letters go now.
+func (k Keeper) stillWay(tx *gorm.DB, u identity.User, row identity.LostFactor) (bool, error) {
+	address, since, private, err := k.wayBack(tx, u)
+	if err != nil || address == "" || u.Disabled {
+		return false, err
+	}
+	// A wait that began before the private address was old enough goes on
+	before := private && row.Address == u.Email && row.CreatedAt.Before(since.Add(AddressFor))
+	return address == row.Address || before, nil
 }
 
 var lostLog = logging.In("identity").Tags("lost")
@@ -219,8 +231,8 @@ func (k Keeper) StartLost(ctx context.Context, token string) (until time.Time, e
 		if err := tx.First(&u, row.UserID).Error; err != nil {
 			return err
 		}
-		if u.Email != row.Address || u.Disabled {
-			return ErrLostEnded
+		if ok, err := k.stillWay(tx, u, row); err != nil || !ok {
+			return cmp.Or(err, ErrLostEnded)
 		}
 		opens, tell := k.now().Add(LostWait), k.now()
 		row.OpensAt, row.TellAt = &opens, &tell
@@ -297,8 +309,8 @@ func (k Keeper) LostUser(ctx context.Context, token string) (u identity.User, er
 	if err := tx.First(&u, row.UserID).Error; err != nil {
 		return u, err
 	}
-	if u.Email != row.Address || u.Disabled {
-		return u, ErrLostEnded
+	if ok, err := k.stillWay(tx, u, row); err != nil || !ok {
+		return u, cmp.Or(err, ErrLostEnded)
 	}
 	return u, nil
 }
@@ -307,6 +319,19 @@ func (k Keeper) LostUser(ctx context.Context, token string) (u identity.User, er
 // next sign-in sets up a new one. The caller has checked the password.
 func (k Keeper) ReturnLost(ctx context.Context, sessions identity.Sessions, u identity.User, token string) error {
 	return k.forget(ctx, sessions, u, Notice{Kind: LostDone}, func(tx *gorm.DB) error {
+		var row identity.LostFactor
+		if err := tx.Where("user_id = ?", u.ID).Limit(1).Find(&row).Error; err != nil {
+			return err
+		}
+		own, err := identity.PrivateAddressOf(tx, u.ID)
+		if err != nil {
+			return err
+		}
+		if row.Address != own.Address { // who reads the account's own address may be a business
+			if err := identity.ProveAddress(tx, u.ID); err != nil {
+				return err
+			}
+		}
 		r := tx.Where("user_id = ? AND hash = ? AND stopped_at IS NULL", u.ID, identity.HashToken(token)).Delete(&identity.LostFactor{})
 		if r.Error == nil && r.RowsAffected != 1 {
 			return ErrLostEnded
@@ -339,7 +364,9 @@ func (k Keeper) tellLost(ctx context.Context, row identity.LostFactor) error {
 	if err := tx.First(&u, row.UserID).Error; err != nil {
 		return err
 	}
-	if u.Email != row.Address || u.Disabled {
+	if ok, err := k.stillWay(tx, u, row); err != nil {
+		return err
+	} else if !ok {
 		return tx.Delete(&row).Error
 	}
 	now := k.now()
@@ -359,7 +386,7 @@ func (k Keeper) tellLost(ctx context.Context, row identity.LostFactor) error {
 	}
 	var next any // no more after the last
 	if ends {
-		err = k.mail(ctx, returnLetter(u, token))
+		err = k.mail(ctx, returnLetter(u, row.Address, token))
 	} else {
 		var stop string
 		if stop, err = k.stopToken(row); err != nil {
@@ -367,7 +394,7 @@ func (k Keeper) tellLost(ctx context.Context, row identity.LostFactor) error {
 		}
 		n := Notice{Kind: LostWaiting, By: row.OpensAt.UTC().Format("January 2 at 15:04") + " UTC", InApp: true}
 		subject, body := n.Text()
-		err = k.mail(ctx, Letter{To: u.Email, Subject: subject, Body: body + "\n\nIf it was not you, stop it here:", Path: "/lost#" + stop})
+		err = k.mail(ctx, Letter{To: row.Address, Subject: subject, Body: body + "\n\nIf it was not you, stop it here:", Path: "/lost#" + stop})
 		k.tell(ctx, u, n)
 		at := now.Add(24 * time.Hour)
 		if at.After(*row.OpensAt) {
@@ -381,14 +408,14 @@ func (k Keeper) tellLost(ctx context.Context, row identity.LostFactor) error {
 	return tx.Model(&identity.LostFactor{}).Where("id = ? AND stopped_at IS NULL", row.ID).Update("tell_at", next).Error
 }
 
-func startLetter(u identity.User, token string) Letter {
-	return Letter{To: u.Email, Subject: "Get back in to your account",
+func startLetter(u identity.User, to, token string) Letter {
+	return Letter{To: to, Subject: "Get back in to your account",
 		Body: "Somebody gave the right password for your Axiom account (" + u.Username + ") and said that they lost their second step.\n\nIf it was you, open this link within a day. It begins a wait of three days, in which you are told each day; then you are mailed a second link, which lets you in.\n\nIf it was not you, do not open it, and change your password in Account › Security: somebody knows it.",
 		Path: "/lost#" + token}
 }
 
-func returnLetter(u identity.User, token string) Letter {
-	return Letter{To: u.Email, Subject: "You can get back in to your account now",
+func returnLetter(u identity.User, to, token string) Letter {
+	return Letter{To: to, Subject: "You can get back in to your account now",
 		Body: "The wait is over. Open this link within a week and give your password for " + u.Username + "; then you set up a new second step.\n\nIf it was not you, change your password in Account › Security: somebody knows it.",
 		Path: "/lost#" + token}
 }

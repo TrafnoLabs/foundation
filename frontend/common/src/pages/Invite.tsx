@@ -4,12 +4,15 @@ import { Invitations, ServiceError, type LookResponse } from '../services/Invita
 import type { SessionResponse, Step } from '../services/Identity.ts'
 import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
+import InvitePersonal from './InvitePersonal.tsx'
+import { forgetInvite, inviteToken, nameFrom } from './invite.ts'
 
 // Where an invitation's link leads (forge 88g): the person chooses how they
 // sign in, or gives the password of the account they have, and is in the
-// tenant made for them. The token is after the #, so it reaches no log.
+// tenant made for them. One into somebody's personal tenant is
+// InvitePersonal's. The token is after the #, so it reaches no log.
 function Invite() {
-  const [token] = useState(() => location.hash.slice(1))
+  const [token] = useState(inviteToken)
   const [look, setLook] = useState<LookResponse>()
   const [closed, setClosed] = useState<ServiceError>()
   const [error, setError] = useState<string>()
@@ -25,15 +28,19 @@ function Invite() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     let gone = false
+    // Who is signed in here is part of what a personal one shows
     const read = (first: boolean) =>
-      Invitations.look(token).then(
+      (first && token.startsWith('p.') ? session.load() : Promise.resolve()).then(() => Invitations.look(token)).then(
         (r) => {
           if (gone) return
           setLook(r)
-          if (first) setForm((f) => ({ ...f, displayName: r.name ?? '', username: r.email ?? '' }))
+          if (first) setForm((f) => ({ ...f, displayName: r.name ?? '', username: nameFrom(r.email) }))
           if (!r.ready) timer = setTimeout(() => void read(false), 3000)
         },
-        (err: ServiceError) => !gone && setClosed(err),
+        (err: ServiceError) => {
+          forgetInvite()
+          if (!gone) setClosed(err)
+        },
       )
     void read(true)
     return () => {
@@ -67,11 +74,13 @@ function Invite() {
     }
   }
 
+  if (look?.personal && !closed) return <InvitePersonal token={token} look={look} />
+
   return (
-    <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+    <Box component="main" sx={{ display: 'grid', placeItems: 'center', flexShrink: 0, boxSizing: 'border-box', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
       {!look && !closed && <CircularProgress aria-label="Loading" />}
       {closed && (
-        <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, p: 3 }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 440, p: 3 }}>
           <Stack spacing={2}>
             <Typography variant="h5" component="h1">This link does not open</Typography>
             <Alert severity="info">{closed.message}</Alert>
@@ -80,7 +89,7 @@ function Invite() {
         </Paper>
       )}
       {step && (
-        <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, p: 3 }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 440, p: 3 }}>
           <SignInStep
             step={step}
             username={known ?? form.username}
@@ -94,7 +103,7 @@ function Invite() {
         </Paper>
       )}
       {look && !closed && !step && (
-        <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, p: 3 }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 440, p: 3 }}>
           <Stack component="form" spacing={2} onSubmit={submit} noValidate>
             <Typography variant="h5" component="h1">{look.name ? `Welcome, ${look.name}` : 'Welcome'}</Typography>
             <Typography color="text.secondary">
@@ -105,7 +114,7 @@ function Invite() {
               label="Username"
               required
               autoComplete="username"
-              helperText={known ? undefined : 'Your email, or a shorter name'}
+              helperText={known ? undefined : 'Letters, digits, dots and dashes'}
               {...(known ? { value: known, disabled: true } : field('username'))}
             />
             {!known && <TextField label="Your name" autoComplete="name" {...field('displayName')} />}

@@ -3,6 +3,7 @@ package impl
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -18,7 +19,7 @@ func (s *service) LoseStep(args identityservice.LoseStepArgs) identityservice.Lo
 	}
 	ctx := args.Context()
 	row, u, err := s.sessions.FindStep(ctx, args.StepID)
-	if err == nil && row.SetUp { // there is nothing to lose
+	if err == nil && (row.SetUp || row.Address) { // there is nothing to lose
 		err = identity.ErrStepEnded
 	}
 	if err != nil {
@@ -55,6 +56,11 @@ func (s *service) Lost(args identityservice.LostArgs) identityservice.LostRespon
 	}
 	switch args.Do {
 	case identityservice.LostLook:
+		if strings.HasPrefix(args.Token, factors.PasswordLink) {
+			out.Does = factors.LinkSetsPassword
+			out.Username, err = s.factors.LookPassword(ctx, args.Token)
+			break
+		}
 		out.Does, out.Until, err = s.factors.LookLost(ctx, args.Token)
 	case identityservice.LostStart:
 		until, e := s.factors.StartLost(ctx, args.Token)

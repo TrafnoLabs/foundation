@@ -154,11 +154,18 @@ type LookResponse struct {
 	FirstStep  string `json:"firstStep,omitempty"`
 	Ready      bool   `json:"ready"`
 	Username   string `json:"username,omitempty"` // they have an account: ask for its password
+	// A link into a personal side (forge 79a-3)
+	Personal    bool     `json:"personal,omitempty"`
+	People      []string `json:"people,omitempty"`
+	Me          string   `json:"me,omitempty"` // who is signed in here
+	MyAddress   bool     `json:"myAddress,omitempty"`
+	SameAddress bool     `json:"sameAddress,omitempty"`
 }
 
 func LookResponseFrom(r invitationservice.LookResponse) LookResponse {
 	return LookResponse{Status: rest.StatusFrom(r.Common), Email: r.Email, Name: r.Name, TenantName: r.TenantName, InvitedBy: r.InvitedBy,
-		FirstStep: r.FirstStep, Ready: r.Ready, Username: r.Username}
+		FirstStep: r.FirstStep, Ready: r.Ready, Username: r.Username,
+		Personal: r.Personal, People: r.People, Me: r.Me, MyAddress: r.MyAddress, SameAddress: r.SameAddress}
 }
 
 type AcceptRequest struct {
@@ -166,8 +173,12 @@ type AcceptRequest struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"displayName"`
 	Password    string `json:"password"`
+	// For a link into a personal side: join as who is signed in, or say no.
+	AsMe bool `json:"asMe,omitempty"`
+	No   bool `json:"no,omitempty"`
+	Mine bool `json:"mine,omitempty"`
 }
 
 func (r AcceptRequest) ToArgs(args features.ServiceArgs) invitationservice.AcceptArgs {
-	return invitationservice.AcceptArgs{ServiceArgs: args, Token: r.Token, Username: r.Username, DisplayName: r.DisplayName, Password: r.Password}
+	return invitationservice.AcceptArgs{ServiceArgs: args, Token: r.Token, Username: r.Username, DisplayName: r.DisplayName, Password: r.Password, AsMe: r.AsMe, No: r.No, Mine: r.Mine}
 }

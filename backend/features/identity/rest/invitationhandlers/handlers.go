@@ -118,7 +118,7 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 		return
 	}
 	in := req.ToArgs(args)
-	in.Visitor = rest.Visitor(c)
+	in.Visitor, in.Refresh = rest.Visitor(c), identityhandlers.RefreshToken(c)
 	resp := h.service.Accept(in)
 	if resp.Common.Code >= 300 {
 		identityhandlers.RetryAfter(c, resp.RetryAfter)
@@ -127,6 +127,10 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 	}
 	if resp.Step != nil {
 		c.JSON(int(resp.Common.Code), identitydto.StepResponse(resp.Common, *resp.Step))
+		return
+	}
+	if resp.Session.Access == "" { // they joined as they are, or said no
+		c.JSON(int(resp.Common.Code), identitydto.SessionResponse{Status: rest.StatusFrom(resp.Common), Joined: resp.Joined})
 		return
 	}
 	identityhandlers.SetSession(c, resp.Session)

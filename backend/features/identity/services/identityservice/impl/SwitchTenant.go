@@ -43,6 +43,6 @@ func (s *service) SwitchTenant(args identityservice.SwitchTenantArgs) identityse
 	if err != nil {
 		return identityservice.SwitchTenantResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	resp := s.begun(args.ServiceArgs, u, tenant, session)
-	return identityservice.SwitchTenantResponse{Common: resp.Common, Session: resp.Session, Account: resp.Account}
+	resp := s.begun(args.ServiceArgs, u, tenant, session, args.Browser)
+	return identityservice.SwitchTenantResponse{Common: resp.Common, Session: resp.Session, Account: resp.Account, Device: resp.Device}
 }

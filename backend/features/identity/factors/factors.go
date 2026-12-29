@@ -266,6 +266,9 @@ func (k Keeper) Remove(ctx context.Context, u identity.User, id uint64) (off boo
 // sign-in, ending every session of the user (an administrator's reset).
 func (k Keeper) Reset(ctx context.Context, sessions identity.Sessions, u identity.User) error {
 	return k.forget(ctx, sessions, u, Notice{Kind: WasReset}, func(tx *gorm.DB) error {
+		if err := identity.ProveAddress(tx, u.ID); err != nil {
+			return err
+		}
 		return tx.Where("user_id = ?", u.ID).Delete(&identity.LostFactor{}).Error
 	})
 }

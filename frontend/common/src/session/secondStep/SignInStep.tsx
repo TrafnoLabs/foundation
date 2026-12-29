@@ -1,18 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material'
 import { Identity, ServiceError, type SessionResponse, type Step, type StepMethod } from '../../services/Identity.ts'
+import AddressStep from './AddressStep.tsx'
 import CodeField from './CodeField.tsx'
 import LoseStep from './LoseStep.tsx'
 import { getPasskey, usePasskeys } from './passkeys.ts'
 import RecoveryCodes from './RecoveryCodes.tsx'
 import SetUpApp from './SetUpApp.tsx'
+import { tooLong } from './code.ts'
 
-const asks: Record<StepMethod, string> = {
+type OwnMethod = Exclude<StepMethod, 'address'>
+
+const asks: Record<OwnMethod, string> = {
   passkey: 'Use your passkey or security key.',
   app: 'Enter the code from your authenticator app.',
   recovery: 'Enter one of the recovery codes you kept. It works once.',
 }
-const instead: Record<StepMethod, string> = {
+const instead: Record<OwnMethod, string> = {
   passkey: 'Use your passkey instead',
   app: 'Use your authenticator app instead',
   recovery: 'Use a recovery code instead',
@@ -21,15 +25,27 @@ const instead: Record<StepMethod, string> = {
 // The second page of signing in (forge 88l-3), after the password: a passkey,
 // a code from the authenticator app or a recovery code, or setting up the method an
 // account or the tenant asks for. onBack goes to the password, with why.
-export default function SignInStep({ step, username, onSignedIn, onBack, onElsewhere }: {
+export default function SignInStep(props: StepProps) {
+  // The code mailed to the private address may leave a method to set up
+  const [next, setNext] = useState<Step>()
+  const step = next ?? props.step
+  if (step.methods.includes('address')) {
+    return <AddressStep step={step} onBack={props.onBack} onDone={(resp) => (resp.step ? setNext(resp.step) : props.onSignedIn(resp))} />
+  }
+  return <SecondStep key={step.id} {...props} step={step} />
+}
+
+interface StepProps {
   step: Step
   username: string
   onSignedIn: (resp: SessionResponse) => void
   onBack: (why?: string) => void
   onElsewhere?: (tenantId: string) => void // opens another tenant, which does not ask
-}) {
+}
+
+function SecondStep({ step, username, onSignedIn, onBack, onElsewhere }: StepProps) {
   const passkeys = usePasskeys()
-  const [chosen, setChosen] = useState<StepMethod>()
+  const [chosen, setChosen] = useState<OwnMethod>()
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState<string>()
   const [error, setError] = useState<string>()
@@ -38,13 +54,13 @@ export default function SignInStep({ step, username, onSignedIn, onBack, onElsew
   const [made, setMade] = useState<SessionResponse>() // signed in, with recovery codes to keep first
 
   // A passkey that this page cannot use is left out
-  const methods = step.methods.filter((m) => m !== 'passkey' || passkeys)
+  const methods = step.methods.filter((m): m is OwnMethod => m !== 'address' && (m !== 'passkey' || !!passkeys))
   const method = chosen ?? (['passkey', 'app', 'recovery'] as const).find((m) => methods.includes(m)) ?? 'recovery'
   const recovery = method === 'recovery'
 
   const ended = (err: ServiceError) => {
     if (err.errorCode !== 'step_ended') return false
-    onBack('That took too long, or too many codes were wrong. Give your password again.')
+    onBack(tooLong)
     return true
   }
   const submit = async (given: string) => {
@@ -95,7 +111,7 @@ export default function SignInStep({ step, username, onSignedIn, onBack, onElsew
   }
   if (lost) return <LoseStep stepId={step.id} onEnded={ended} onBack={() => setLost(false)} />
   if (passkeys === undefined && step.methods.includes('passkey')) return <CircularProgress size={28} aria-label="Loading" />
-  const other = (to: StepMethod) => {
+  const other = (to: OwnMethod) => {
     setChosen(to)
     setCode('')
     setWrong(undefined)

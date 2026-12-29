@@ -379,8 +379,8 @@ A tenant may be **a person's own** (`Tenant.Kind` `personal`, `PersonalOf` whose
 
 A `PersonalAsk` (application database) is a question to one person: `turn` (a tenant they are in would become somebody's personal one), `join` (to come in) or `own` (to take it over). It waits 14 days, and after a no the same person is not asked again for 30 days.
 
-- Somebody is asked in by their username, and the answer is the same whether or not anybody has it.
-- The person asked sees it in the account menu and in *Account › Tenants* (`Account.asks` counts them). Nothing is mailed, and no notification is written, since the bell belongs to one tenant and a business must not learn of it.
+- Somebody is asked in by their username, or by email since forge 79a-3 (below), and the answer is the same whether or not anybody has it.
+- The person asked sees it in the account menu and in *Account › Tenants* (`Account.asks` counts them). No notification is written, since the bell belongs to one tenant and a business must not learn of it.
 
 ### Making one
 
@@ -489,3 +489,41 @@ Everybody in the tenant sees who was let in, from when to when, also afterwards,
 ### Switched on by whoever runs the server
 
 The setting **`identity.personal`** (*Settings › System › Sign-in › Personal tenants*, for the whole server) is **off** at first, since a business's own server has no use for them. Off, nobody makes one (`personal_off`); those there are stay as they are.
+
+## Built in forge 79a-3: a private address, and asking in by email
+
+### The private address
+
+An account has one address that its businesses know (`User.Email`). A person may give a second one, the **private address**, which nobody but they is ever shown. It is a table of its own (`PrivateAddress`, application database), so that whatever reads a `User` cannot give it away. Never add it to a DTO about somebody else, a log or an error (`factors.Keeper.Send` names no address when mail fails).
+
+- **Confirmed with a code** mailed to it: six digits, 15 minutes, five tries, five codes an hour. Giving or changing one needs the person to have confirmed who they are; the address before it is told. It can be changed, not taken away.
+- **The account's own address** is refused (`same_address`) unless the person says that nobody else reads it.
+- **A personal tenant asks for one** (`identity.NeedsAddress`, 409 `needs_address`): making one, turning one, joining one and taking one over. In the browser `usePrivateAddress().run(fn)` (`session/PrivateAddress.tsx`) asks for it where it is missing and then does `fn` again.
+- Code that has another proof that somebody reads an address, such as a link they opened, keeps it with `factors.SetAddress(tx, user, address, now)`.
+
+### What is mailed there
+
+Who came into or left a personal tenant (`TellJoined`, `TellLeft`, `TellRemoved`), a question to let somebody help and what came of it, an administrator who changed how somebody in it signs in, every notice about the account's security, and the first time a personal tenant is opened with a new browser (`KnownDevice`, the hash of a cookie; the first browser is not told). `Keeper.TellPrivately` and `TellSide` mail without waiting, and only those who have an address.
+
+### Getting back in
+
+| | |
+|---|---|
+| *Forgot your password?* on the sign-in page | Asks for the username and says the same whoever it is. A link that works once, for an hour, goes to the private address only, one in ten minutes at most. It sets a password, ends every session, and a second step is still asked |
+| A lost second step (`Lost.go`) | The letter goes to the private address once it has been there for 30 days, or when the account has no other; before that to the account's own, so that whoever is briefly in an account cannot take it over by giving an address |
+
+**Whoever changes how somebody signs in does not get into their personal tenant.** When an administrator sets a password or takes away second steps, or the way back went to the address a business reads, `identity.ProveAddress(tx, user)` marks the account, and its next sign-in asks for a code from the private address (`SecondStep.Address`, method `address`) after everything else. A mark goes when the code is given, or when a new password is chosen with the link mailed there. It holds for the whole account, since one sign-in opens every tenant of a person. Somebody who has lost that mailbox too cannot get in: nobody else may decide it for them.
+
+### Asking somebody in by email
+
+*Ask* takes a username or an email address. An address gets a link (`/invite#…`) that works once, for 14 days, and takes one of the three places until it is answered; ten are mailed a day at most. The answer to the person who asks is the same whether or not the address has an account.
+
+- **Without an account**, the person chooses a username and a password and is in. The address becomes their private one, and `User.Email` stays empty.
+- **With one**, they sign in first and say yes as that account, having confirmed who they are. The address becomes their private one unless they have one.
+- *No, thanks* answers no. A link that was used, taken back or ran out says which.
+
+These are `PersonalAsk`s with an email address, answered through `invitationservice` (`Look` and `Accept`), and `identity.JoinTenant` puts somebody into a tenant for both kinds of invitation.
+
+REST: `GET /identity/private-address`, `POST /identity/private-address/give {address, mine}` and `/confirm {code}`; `POST /identity/step/mail {id}` mails the code of a sign-in again; `POST /identity/password/forgot {username}` and `/password/new {token, password}`; `/identity/tenants/ask` takes `email` in place of `username`.
+
+Going back to 0.5.x keeps the addresses, but that release does not ask for the code.

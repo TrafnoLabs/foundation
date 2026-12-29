@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	recordsdata "github.com/SgtFlame/foundation/backend/features/records/data"
 )
@@ -81,6 +82,7 @@ func (e *Env) tellPersonal(ctx context.Context, user uint64, what string) {
 	}
 	title, body := personalNews(identity.UserName(ctx, e.Identity.DB, user), what)
 	for tenant, people := range sides {
+		factors.Keeper{DB: e.Identity.DB}.TellPrivately(ctx, people, title, body)
 		n := notifications.Notification{Kind: "account", Title: title, Body: body}
 		for _, p := range people {
 			n.Recipients = append(n.Recipients, strconv.FormatUint(p, 10))
