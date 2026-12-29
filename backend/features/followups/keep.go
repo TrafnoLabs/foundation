@@ -411,7 +411,7 @@ func (k *keeper) words(s Step) map[string]any {
 	out := map[string]any{"type": channel, "subject": title, "todo": nil, "body": orNil(k.fill(s.Text, false))}
 	switch {
 	case s.Kind == Do && message == "":
-		out["type"] = "note"
+		out["type"] = "todo" // a thing to do, with no message after it
 	case s.Kind == Do:
 		out["subject"], out["todo"] = message, title
 	}
