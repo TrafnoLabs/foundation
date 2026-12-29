@@ -3200,3 +3200,7 @@ Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-4](Workspaces.md#chang
 ### Forge part 79b-3: paying for a personal tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-3*). `appcatalogservice`'s `PersonalPlans`, `PayPersonal`, `SetPersonalBill` and `KeepPersonal`, the table `app_personal_bills`, `identity.SetPaysPersonal` and `NewPersonal`, `once` on Billing's `fn-billing-changeSubscription`, and Account › Tenants. Later parts: when nobody pays any more (79b-4) begins where `identity.PersonalCovered` turns to no.
+
+### Forge part 394g-2: The land under an area
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *The land under an area*). Later parts: a place laid out from words (394g-3) shapes its land with `game.shapeLand` or `game.setLand` after `game.beginLand`, and asks `game.describeArea` for `unreached`; a piece that must stand level says `level` in its set. What an op touches of something large is named by its inverse (`landItems`), so that Undo asks only where two people's work meets. A line drawn over the view needs `frustumCulled = false` when its points are given after it was made.
