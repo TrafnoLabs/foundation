@@ -3117,3 +3117,7 @@ Handwriting as a heading font: room between its words, for headings alone, and t
 ### Forge 099-113
 
 A UI session knows whether its page can be seen: *Page seen* and *On seen* for a prefab's logic (2026-12-29; `ServerUI.md` › *Changed in forge 099-113*).
+
+### Forge 099-114
+
+Code in the colours of the theme, none of them red, and shell scripts read to their end (2026-12-29; `Themes.md` › *A theme is tokens*).
