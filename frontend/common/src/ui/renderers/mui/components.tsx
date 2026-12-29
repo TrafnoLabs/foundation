@@ -72,7 +72,7 @@ import { arrive, follow } from './followed.ts'
 import { imageSrc } from './imageSrc.ts'
 import { mentionOptions, mentionQuery, pickMention, type Mentionable } from './mentions.ts'
 import type { Field } from '../record/fields.ts'
-import { FieldDisplay } from '../record/FieldValue.tsx'
+import { FieldDisplay, valueText } from '../record/FieldValue.tsx'
 import { FieldInput } from '../record/FieldEditor.tsx'
 import { isComputed, same } from '../record/fields.ts'
 import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
@@ -379,9 +379,19 @@ export function MuiTextField(p: P) {
   // What was told to the server and not yet heard back: its own words come
   // back late, and must not take away what is typed by then (forge 099-083)
   const [sent, setSent] = useState<unknown[]>([])
-  const change = useDebounced(p, 'change', (v) => setSent((s) => [...s.slice(-50), v]))
-  const [value, setValue] = useValue<string>(p, '', change.send, (server) => {
+  // Nor may a value that comes while a word is being typed (part 97h-1)
+  const [typing, setTyping] = useState(false)
+  const change = useDebounced(p, 'change', (v) => {
+    setTyping(false)
+    setSent((s) => [...s.slice(-50), v])
+  })
+  const type = (v: string) => {
+    if (Number(p.props.debounce ?? 0) > 0) setTyping(true)
+    change.send(v)
+  }
+  const [value, setValue] = useValue<string>(p, '', type, (server) => {
     const at = sent.indexOf(server)
+    if (at < 0 && typing) return true
     setSent(at >= 0 ? sent.slice(at + 1) : [])
     return at >= 0
   })
@@ -712,6 +722,8 @@ interface ListItemDef {
   secondary?: string
   icon?: string
   count?: number
+  date?: string
+  dateLabel?: string
   header?: boolean
   indent?: number
   menu?: ListAction[]
@@ -727,8 +739,16 @@ interface ListItemDef {
 const SEARCHED = 10
 const offers = (p: P, needed: boolean) => p.props.search === true || (needed && p.props.search !== false)
 
+// An item with its date written as the reader writes dates, as a card's is
+function dated(i: ListItemDef): ListItemDef {
+  if (!i.date) return i
+  const day = valueText({ type: /^\d{4}-\d\d-\d\d$/.test(i.date) ? 'date' : 'dateTime' } as Field, i.date)
+  const date = i.dateLabel ? `${i.dateLabel} ${day}` : day
+  return i.primary === undefined ? { ...i, primary: date } : { ...i, secondary: [date, i.secondary].filter(Boolean).join(' · ') }
+}
+
 export function MuiList(p: P) {
-  const given = (p.props.items as ListItemDef[]) ?? []
+  const given = ((p.props.items as ListItemDef[]) ?? []).map(dated)
   const order = useRowOrder(given.map((i) => ({ id: i.id, group: i.drag || undefined, item: i })), (m) => p.emit('move', { ...m }))
   const caught = useCatch((id, c) => p.emit('drop', { id, dropped: c.ids, next: c.next }))
   const items = order.rows.map((r) => r.item)

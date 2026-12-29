@@ -20,6 +20,9 @@ type Conflict struct {
 	Theirs any    `json:"theirs,omitempty"`
 	// Absent names the sides that have no value there: base, ours, theirs
 	Absent []string `json:"absent,omitempty"`
+	// Twice is where theirs says the words that ours says here, when that is
+	// the conflict: neither changed the other's place (part 97h-1)
+	Twice string `json:"twice,omitempty"`
 }
 
 // Resolution is what a conflict's path takes: ours, theirs, base, or a
@@ -69,6 +72,9 @@ func Merge3Settled(typ, id string, base, ours, theirs map[string]any, resolved m
 	// put one list in another order ours stays: an order is nothing a
 	// person could be asked to choose by its keys
 	v = (&arranger{keys: m.keys}).arrange(typ+":"+id, b, o, t, v)
+	if typ == "prefab" && b != missing && o != missing && t != missing && v != missing {
+		v = m.twice(typ+":"+id, o, t, v)
+	}
 	v = again(v)
 	out, _ := v.(map[string]any)
 	return out, m.conflicts, m.settled

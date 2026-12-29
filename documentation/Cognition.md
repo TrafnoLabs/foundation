@@ -328,3 +328,6 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 
 - ***Call graph*'s `inWorkspace`** (an optional pin, text): the workspace whose switches the called run keeps to, as *Current user*'s new `workspace` output gave it (`<user>/<workspace>`). Empty keeps the run's own. A person's run may name only a workspace of their own; an agent's or an app's may name the one of the person it works for, since a workspace only takes away from what a model is given, never adds. `Exec.CallIn` is the same in Go.
 - Tested by `TestCallGraphInAWorkspace`.
+## Changed in forge 97h-1: out of time, or no longer wanted
+
+A run that reached its own time limit ends with `run_time_limit` (`engine.Result.OutOfTime`). One whose caller went away, such as a page that was closed, ends with `run_stopped` and says that nobody waits for it any more. Both said *time limit* before, which sent people looking for slow queries that were not.

@@ -8,6 +8,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/ops"
+	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
@@ -18,11 +19,18 @@ import (
 // an app, and game.apply for a game (forge 393i). app is the name the
 // thing's ops and branches are kept under.
 
-// Settle waits until every definition projection has folded the stream, so
-// what was just committed reads back.
+// notDrafts are the definition projections no reading of an app needs: the
+// operation log and the deleted graphs. A tenant's first reading of either
+// folds its whole history, so waiting for them had the first change built
+// in a tenant wait many seconds on a slow computer (forge 97h-1). What
+// reads the log settles it itself.
+var notDrafts = []string{ops.Projector, drafts.TrashProjector}
+
+// Settle waits until every projection of the definitions themselves has
+// folded the stream, so what was just committed reads back.
 func Settle(args features.ServiceArgs, store ops.Store) error {
 	for _, pr := range live.Projectors.All(store.Registry()) {
-		if pr.Area == live.AreaDefinitions {
+		if pr.Area == live.AreaDefinitions && !slices.Contains(notDrafts, pr.ID) {
 			if err := store.Settle(args.Context(), args.Principal.TenantID, pr.ID); err != nil {
 				return err
 			}
@@ -35,6 +43,9 @@ func Settle(args features.ServiceArgs, store ops.Store) error {
 // first.
 func Since(args features.ServiceArgs, store ops.Store, subs *subscribe.Subscriptions, app, branch string, after uint64, request string) ([]Change, error) {
 	if err := Settle(args, store); err != nil {
+		return nil, err
+	}
+	if err := store.Settle(args.Context(), args.Principal.TenantID, ops.Projector); err != nil {
 		return nil, err
 	}
 	raw, _ := json.Marshal(map[string]any{"app": app, "after": after, "branch": cmp.Or(branch, live.Main)})
@@ -82,6 +93,9 @@ func Refused(t bus.TransactResult, batch []live.Op) (tools.Result, error) {
 // branch that is not undone yet, "" when there is none.
 func LastOfChat(args features.ServiceArgs, store ops.Store, subs *subscribe.Subscriptions, app, branch string) (string, error) {
 	if err := Settle(args, store); err != nil {
+		return "", err
+	}
+	if err := store.Settle(args.Context(), args.Principal.TenantID, ops.Projector); err != nil {
 		return "", err
 	}
 	scope := "app:" + app
