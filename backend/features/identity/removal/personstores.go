@@ -79,6 +79,7 @@ var (
 		"app_entitlements.joined_by":           "what was paid for",
 		"app_entitlements.user_id":             "whom a subscription was for, by number: it is the seller's bookkeeping",
 		"app_purchases.user_id":                "whom something was bought for, by number: it is the seller's bookkeeping",
+		"page_reports.seen_by":                 "who looked at a reported page, by number",
 		"sign_ups.email":                       "who agreed to be charged, as proof, for three years after",
 		"app_offers.set_by":                    "who offered an app, by number",
 		"app_sales.set_by":                     "who sells an app, by number",
