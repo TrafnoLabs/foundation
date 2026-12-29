@@ -323,3 +323,8 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 
 - ***Reword*** (`text.reword`) says one sentence of a Markdown text another way: `{headingPath, before, after}` changes a sentence, adds one to the end of its section, or removes one. It gives the new text, the edit for *Edit text together*, and the rewording that takes it back. A sentence somebody else changed meanwhile is not found, and the text is left as it is.
 - ***Settle document*** (`collab.settle`) waits until what people wrote in a text they edit together is saved. Put it before reading such a text for something a person just pressed (`MarkdownEditor.md` › *Changed in forge 97c-2*).
+
+## Changed in forge 16e-4
+
+- ***Call graph*'s `inWorkspace`** (an optional pin, text): the workspace whose switches the called run keeps to, as *Current user*'s new `workspace` output gave it (`<user>/<workspace>`). Empty keeps the run's own. A person's run may name only a workspace of their own; an agent's or an app's may name the one of the person it works for, since a workspace only takes away from what a model is given, never adds. `Exec.CallIn` is the same in Go.
+- Tested by `TestCallGraphInAWorkspace`.

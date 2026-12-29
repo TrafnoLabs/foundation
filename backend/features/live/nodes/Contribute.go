@@ -404,7 +404,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("owner", "Owner", "bool", "Whether the user holds the tenant's Owner role (or is the Super Administrator), as row rules' principal.owner says"),
 			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)"),
 			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take"),
-			cognition.DataPin("secondStep", "Second step", "bool", "Whether the user signs in with a second step, as row rules' principal.secondStep() says (forge 83b-1), so that a page can say why something is not shown; true for every principal that is no person")}},
+			cognition.DataPin("secondStep", "Second step", "bool", "Whether the user signs in with a second step, as row rules' principal.secondStep() says (forge 83b-1), so that a page can say why something is not shown; true for every principal that is no person"),
+			cognition.DataPin("workspace", "Workspace", "string", "The workspace this was asked for in (forge 16e-4), for a record to keep when the work goes on later and to give to Call graph then; empty when it was asked for in none")}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			p := x.Principal
 			user, agent := "", ""
@@ -439,7 +440,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			return cognition.Values{"user": user, "tenant": strconv.FormatUint(p.TenantID, 10), "kind": string(p.Kind), "agent": agent, "agentRecord": record, "reach": reach,
 				"memoryOf": memoryOf, "owner": authz.IsOwner(x.Context(), p), "guest": p.Guest, "byChat": x.Meta.RoundID != 0,
-				"secondStep": authz.HasSecondStep(x.Context(), p)}, "", nil
+				"secondStep": authz.HasSecondStep(x.Context(), p), "workspace": x.Meta.Workspace.String()}, "", nil
 		},
 	})
 	node(reg, 560, cognition.NodeType{
