@@ -36,6 +36,11 @@ type Query struct {
 	// Model is whether a connected program's model may be given its answer
 	// (forge 77g-1).
 	Model ModelUse
+	// Direct is a query only a person's own live connection opens (forge
+	// 79c-1): never a page, a graph, a tool or another query, which run as
+	// whoever uses them, so that an application's author could have a
+	// visitor's answer kept. For what joins a person's tenants (myday.mine).
+	Direct bool
 	// Run feeds the subscription until f.Context() ends; it returns early
 	// only on failure.
 	Run func(f Feed) error

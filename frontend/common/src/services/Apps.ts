@@ -44,6 +44,7 @@ export interface AppQuery {
   name: string
   graph: string
   description?: string
+  day?: { title: string } // makes it a section of My day (099-120)
 }
 
 export interface AppRole {

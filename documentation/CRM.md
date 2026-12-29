@@ -154,3 +154,7 @@ Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
 ## Changed in forge 099-123: notes on a contact
 
 `crmContact` has `notes` (`longText`): what somebody keeps about a person that no other field holds. The Import page puts a lead list's comments there (Forge's `CRMApp.md`). What was said or done on a day is still an activity.
+
+## Changed in forge 099-120: follow-ups in My day
+
+`crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.

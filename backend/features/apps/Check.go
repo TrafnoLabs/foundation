@@ -368,6 +368,7 @@ func (c *check) queries() {
 		}
 		seen[q.Name] = true
 		c.graph(path+".graph", q.Graph, "data.query", "query", q.Name)
+		c.day(path, q)
 	}
 }
 
