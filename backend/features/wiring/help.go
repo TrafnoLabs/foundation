@@ -42,6 +42,9 @@ func init() {
 							args.Tell = func(ctx context.Context, h identity.Help, account string, owners []uint64) error {
 								return tellHelp(ctx, env.RecordDeps(), h, account, owners)
 							}
+							args.TellAsked = func(ctx context.Context, a identity.PersonalAsk, account string) error {
+								return tellAsked(ctx, env.RecordDeps(), a, account)
+							}
 						}
 						resp := tenantproxy.Use(env.Services(), func() tenantservice.Service {
 							return tenantimpl.CreateService(tenantimpl.WithDB(env.Identity.DB))
@@ -84,7 +87,21 @@ func helpNews(h identity.Help, account string) notifications.Notification {
 		Kind:  "help",
 		Title: account + " is helping in your tenant",
 		Body: "Axiom's administrator let " + account + " in to look for the cause of a problem. " + sees +
-			" This ends by itself on " + until + "; you can end it sooner in Administration › Tenants.",
+			" This ends by itself on " + until + "; you can end it sooner in Administration › Tenants, or in Account › Tenants if this is a personal tenant.",
 		Key: fmt.Sprintf("help:%d", h.ID),
 	}
+}
+
+// tellAsked tells whose personal side it is that somebody asks to help in it.
+func tellAsked(ctx context.Context, d notifications.Deps, a identity.PersonalAsk, account string) error {
+	n := notifications.Notification{
+		Recipients: []string{strconv.FormatUint(a.UserID, 10)}, Kind: "help",
+		Title: account + " asks to help in your personal tenant",
+		Body:  "Nobody comes in unless you say yes. Read what they would see, and answer, in Account › Tenants.",
+		Key:   fmt.Sprintf("helpAsked:%d", a.ID),
+	}
+	if _, f := notifications.Notify(foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(a.TenantID)}, d, n); f != nil {
+		return fmt.Errorf("%s", f.Message)
+	}
+	return nil
 }

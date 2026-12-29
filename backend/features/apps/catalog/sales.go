@@ -44,6 +44,16 @@ type Sale struct {
 	// Extra is an item that only adds people to another subscription to the
 	// same application, one for each it is taken for; it opens nothing.
 	Extra bool `gorm:"not null;default:false"`
+	// Plan is an item that pays for a person's own plan, charged for each
+	// person beside what the company buys; it may open no application
+	// (forge 88k-2).
+	Plan bool `gorm:"not null;default:false"`
+	// SignUp puts it on the public sign-up page, Trial lets it be tried
+	// there first, and Preset is the kind of tenant an invitation sets up
+	// (identity.invitePreset) that its workspace is made as (forge 88k-2).
+	SignUp bool   `gorm:"not null;default:false"`
+	Trial  bool   `gorm:"not null;default:false"`
+	Preset string `gorm:"not null;default:''"`
 }
 
 // TableName names the table after the feature.

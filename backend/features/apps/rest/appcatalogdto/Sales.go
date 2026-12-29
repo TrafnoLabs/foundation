@@ -19,6 +19,13 @@ type SaleItem struct {
 	Extra bool   `json:"extra"` // it only adds people to another subscription
 	// Interval is month or year (forge 88m-1)
 	Interval string `json:"interval"`
+	Rate     string `json:"rate"`  // what it costs each time
+	Ended    bool   `json:"ended"` // no longer sold
+	// For the sign-up page (forge 88k-2)
+	Plan   bool   `json:"plan"`   // each person's own plan, charged beside a bundle
+	SignUp bool   `json:"signUp"` // on the page
+	Trial  bool   `json:"trial"`  // can be tried there first
+	Preset string `json:"preset"` // the invitation preset its workspace is made as
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -128,6 +135,11 @@ type SetSaleRequest struct {
 	App   string `json:"app"` // "" for none
 	Seats int    `json:"seats"`
 	Extra bool   `json:"extra"`
+	// For the sign-up page (forge 88k-2)
+	Plan   bool   `json:"plan"`
+	SignUp bool   `json:"signUp"`
+	Trial  bool   `json:"trial"`
+	Preset string `json:"preset"`
 }
 
 type JoinSubscriptionRequest struct {

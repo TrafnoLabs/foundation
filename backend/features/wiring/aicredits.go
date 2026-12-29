@@ -138,7 +138,7 @@ func (e *Env) AICredits() credits.Deps {
 		gdb := e.Identity.DB
 		d.Person = func(ctx context.Context, u uint64) string { return identity.UserName(ctx, gdb, u) }
 		d.Tenants = func(ctx context.Context) ([]credits.Named, error) {
-			l, err := identity.AllTenants(ctx, gdb)
+			l, err := identity.StaffTenants(ctx, gdb)
 			out := make([]credits.Named, 0, len(l))
 			for _, t := range l {
 				out = append(out, credits.Named{ID: strconv.FormatUint(t.ID, 10), Name: t.Name})

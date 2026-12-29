@@ -1,0 +1,214 @@
+package signup
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	"github.com/SgtFlame/foundation/backend/features/enrichment"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/identity/guest"
+	"github.com/SgtFlame/foundation/backend/features/infra"
+	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/tools"
+	"github.com/samber/oops"
+)
+
+// PlacesQuery is the live query of the trial's places.
+const PlacesQuery = "signup.places"
+
+// View is what whoever gives places sees.
+type View struct {
+	Trials    string  `json:"trials"`
+	Places    int     `json:"places"`
+	Subscribe bool    `json:"subscribe"`
+	OfferDays int     `json:"offerDays"`
+	Mail      bool    `json:"mail"` // the server can send the links
+	Held      []Place `json:"held"`
+	Bundles   []Named `json:"bundles"` // those with a trial
+}
+
+// Named is something by name.
+type Named struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (d Deps) look(ctx context.Context) (View, error) {
+	st := d.Settings(ctx)
+	v := View{Trials: st.Trials, Places: st.Places, Subscribe: st.Subscribe, OfferDays: st.OfferDays, Bundles: []Named{}, Mail: d.Guest.Configured != nil && d.Guest.Configured(ctx)}
+	var err error
+	if v.Held, err = d.Places.All(ctx); err != nil {
+		return v, err
+	}
+	if v.Held == nil {
+		v.Held = []Place{}
+	}
+	sale, err := d.Offers(ctx)
+	if err != nil { // the places are worth seeing without
+		log.Warn(ctx, "what is on sale cannot be read: %v", err)
+		return v, nil
+	}
+	for _, o := range sale.Offers {
+		if slices.ContainsFunc(o.Items, func(it appcatalogservice.SaleItem) bool { return it.Trial }) {
+			v.Bundles = append(v.Bundles, Named{ID: o.App, Name: o.Name})
+		}
+	}
+	return v, nil
+}
+
+func codeOf(err error) string {
+	if o, ok := oops.AsOops(err); ok {
+		return fmt.Sprint(o.Code())
+	}
+	return ""
+}
+
+// Give offers somebody a place in the trial and mails them the link to it.
+// Asked again, it keeps the place longer and mails the link again.
+func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place, error) {
+	ctx := args.Context()
+	if err := May(args); err != nil {
+		return Place{}, err
+	}
+	email = strings.ToLower(strings.TrimSpace(email))
+	if why, ok := enrichment.Syntax(email); !ok {
+		return Place{}, refuse("bad_email", "%q is no email address: %s", email, why)
+	}
+	v, err := d.look(ctx)
+	switch {
+	case err != nil:
+		return Place{}, log.Wrap(err)
+	case !v.Mail:
+		return Place{}, refuse("no_mail", "this server has no mail sender, and a place is given by mail: set one in Settings › Deployment mail")
+	case len(v.Bundles) == 0:
+		return Place{}, refuse("no_trial", "nothing on sale has a trial: say so in Administration › Application catalog › Subscriptions")
+	case bundle != "" && !slices.ContainsFunc(v.Bundles, func(b Named) bool { return b.ID == bundle }):
+		return Place{}, refuse("no_trial", "%q has no trial: name one of those that have, or none and they choose", bundle)
+	}
+	by := ""
+	if d.Person != nil {
+		by = d.Person(ctx, args.Principal.UserID)
+	}
+	p, err := d.Places.Give(ctx, email, clean(name, 80), bundle, by, d.now().AddDate(0, 0, max(v.OfferDays, 1)))
+	if err != nil {
+		return Place{}, err
+	}
+	link, err := d.OfferLink(ctx, p)
+	if err != nil {
+		return p, log.Wrap(err)
+	}
+	hello := "Hello,"
+	if p.Name != "" {
+		hello = "Hello " + p.Name + ","
+	}
+	what := "Axiom"
+	if i := slices.IndexFunc(v.Bundles, func(b Named) bool { return b.ID == p.Bundle }); i >= 0 {
+		what = v.Bundles[i].Name + ", in Axiom,"
+	}
+	if err := d.Guest.Send(ctx, guest.Message{To: email, Subject: "Your free trial of Axiom is ready",
+		Body: hello + "\n\nThere is a place for you to try " + what + " free for " + strconv.Itoa(d.Settings(ctx).TrialDays) + " days. Start here:\n\n" + link +
+			"\n\nThe place is kept for you until " + p.end().Format("January 2, 2006") + ". The page shows what it costs afterwards and when, before you give a card.\n\nThe link is yours alone: please do not pass it on."}); err != nil {
+		log.Error(ctx, log.Wrap(err), "cannot mail a place in the trial")
+		return p, refuse("mail_failed", "the place is kept for %s, but the mail with its link could not be sent: give it again to send it once more", email)
+	}
+	if err := d.Places.Mailed(ctx, p.ID); err != nil {
+		log.Warn(ctx, "a mailed place could not be marked: %v", err)
+	}
+	p.Mailed = true
+	if d.Listed != nil {
+		d.Listed(ctx, email, "offered")
+	}
+	return p, nil
+}
+
+func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
+	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: PlacesQuery, Source: source}, Title: "Places in the free trial",
+		Description: "For who may give places in Axiom's free trial: {trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial}. Empty for anybody else.",
+		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Run: func(f live.Feed) error {
+			ctx := f.Context()
+			if May(f.Args()) != nil {
+				f.Snapshot(View{Held: []Place{}, Bundles: []Named{}}, nil)
+				<-ctx.Done()
+				return nil
+			}
+			d := deps()
+			changed, err := d.Places.Watch.Follow(ctx, d.Places.bucket)
+			if err != nil {
+				return err
+			}
+			tick := time.NewTicker(time.Minute) // places run out, and settings change
+			defer tick.Stop()
+			last := ""
+			for {
+				v, err := d.look(ctx)
+				if err != nil {
+					return err
+				}
+				if raw, _ := json.Marshal(v); string(raw) != last {
+					last = string(raw)
+					f.Snapshot(v, nil)
+				}
+				select {
+				case <-ctx.Done():
+					return nil
+				case <-changed:
+				case <-tick.C:
+				}
+			}
+		},
+	})
+	for i, t := range adminTools(deps) {
+		t.Order, t.Source = 770+i, source
+		infra.RegisterToolAndCall(reg, t)
+	}
+}
+
+func adminTools(deps func() Deps) []tools.Tool {
+	return []tools.Tool{
+		{Descriptor: extensions.Descriptor{ID: "signup.show"}, Title: "Look at the trial's places", Effect: tools.EffectRead,
+			Description: "Who has a place in Axiom's free trial (free trials, sign-ups, waiting list): offered and not used yet, giving a card, or running; whether trials are open and how many may run at once. For super administrators.",
+			Input:       json.RawMessage(`{"type":"object","properties":{}}`),
+			Run: func(c tools.Call) (tools.Result, error) {
+				if err := May(c.ServiceArgs); err != nil {
+					return tools.Result{}, err
+				}
+				v, err := deps().look(c.Context())
+				return tools.Result{Content: map[string]any{"result": v}, Summary: fmt.Sprintf("Looked at the trial's places: %d held", len(v.Held))}, err
+			}},
+		{Descriptor: extensions.Descriptor{ID: "signup.give"}, Title: "Give a place in the free trial", Effect: tools.EffectExternal,
+			Description: "Offers somebody a place in Axiom's free trial, whatever the number of places, and mails them the link to start it; given again, the place is kept longer and the link mailed again. If they are on the trial waiting list they are marked Offered there. For super administrators.",
+			Input:       json.RawMessage(`{"type":"object","properties":{"email":{"type":"string","description":"Whom it is for; the link is mailed there"},"name":{"type":"string","description":"What to call them"},"bundle":{"type":"string","description":"The bundle's id, such as ideasbundle; left out, they choose"}},"required":["email"]}`),
+			Run: func(c tools.Call) (tools.Result, error) {
+				a, err := tools.Decode[struct{ Email, Name, Bundle string }](c)
+				if err != nil {
+					return tools.Result{}, err
+				}
+				p, err := Give(c.ServiceArgs, deps(), a.Email, a.Name, a.Bundle)
+				return tools.Result{Content: map[string]any{"result": p}, Summary: "Offered " + p.Email + " a place in the free trial"}, err
+			}},
+		{Descriptor: extensions.Descriptor{ID: "signup.takeBack"}, Title: "Take back a place in the free trial", Effect: tools.EffectWrite,
+			Description: "Frees a place somebody was offered and has not used: the link mailed to them stops working. A trial that runs is not ended by this. For super administrators.",
+			Input:       json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The place's id, from signup.show"}},"required":["id"]}`),
+			Run: func(c tools.Call) (tools.Result, error) {
+				a, err := tools.Decode[struct{ ID string }](c)
+				if err != nil {
+					return tools.Result{}, err
+				}
+				if err := May(c.ServiceArgs); err != nil {
+					return tools.Result{}, err
+				}
+				p, err := deps().Places.TakeBack(c.Context(), a.ID)
+				return tools.Result{Content: map[string]any{"result": p}, Summary: "Took back the place of " + p.Email}, err
+			}},
+	}
+}

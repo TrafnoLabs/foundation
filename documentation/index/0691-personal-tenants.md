@@ -1,1 +1,1 @@
-| [MultiTenant.md](MultiTenant.md) › *Built in forge 79a-1* | Personal tenants: one of a person's own, with at most three people who each said yes; making one of a tenant that is there, asking in, handing over, leaving |
+| [MultiTenant.md](MultiTenant.md) › *Built in forge 79a-1* | Personal tenants: one of a person's own, with at most three people who each said yes; making one of a tenant that is there, asking in, handing over, leaving. *Changed in forge 79a-2*: closed to whoever looks after the server, help only with a yes, and the setting that allows them |

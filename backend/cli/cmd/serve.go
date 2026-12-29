@@ -878,6 +878,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		policy := authz.NewPolicy(appDB, registry)
 		authz.SetGuests(identity.GuestFinder(appDB))              // who is a guest where (forge 26j-4a)
 		authz.SetTenantGuard(identity.PersonalGuard(appDB))       // who holds roles in a personal side (forge 79a-1)
+		authz.SetOwnTenants(identity.OwnTenants(appDB))           // where nothing held on the whole server reaches (forge 79a-2)
 		authz.SetMembersAnywhere(identity.MembersAnywhere(appDB)) // every Axiom member, in the global tenant (forge 68e-1)
 		if err := identity.MigrateRoles(ctx, appDB, policy); err != nil {
 			return err

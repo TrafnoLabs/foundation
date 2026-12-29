@@ -1,0 +1,79 @@
+// Package signup is how a stranger gets a workspace (forge 88k-2,
+// documentation/SignUp.md): the public pages at /start, the places that
+// limit how many trials run at once, and who may give one.
+package signup
+
+import (
+	"encoding/json"
+
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/logging"
+)
+
+var log = logging.In("signup")
+
+const (
+	source = "signup"
+	// SectionID is the settings' section, of the whole server.
+	SectionID = "signup"
+	// Action is what giving places and changing the settings need, on app.
+	Action = "signup.manage"
+)
+
+// Settings say what the sign-up page offers. Everything starts closed.
+type Settings struct {
+	Trials        string  `json:"trials"` // closed or open
+	Places        int     `json:"places"`
+	OfferDays     int     `json:"offerDays"`
+	TrialDays     int     `json:"trialDays"`
+	AIDollars     float64 `json:"aiDollars"`
+	Subscribe     bool    `json:"subscribe"`
+	TenantsPerDay int     `json:"tenantsPerDay"`
+	List          string  `json:"list"` // the trial waiting list's form
+}
+
+// TrialsOpen tells whether a trial can be had at all, at once or by the list.
+func (s Settings) TrialsOpen() bool { return s.Trials == "open" }
+
+const schema = `{
+  "type": "object",
+  "properties": {
+    "trials": {"type": "enum", "title": "Free trials", "description": "Closed: the page offers no trial. Places you give by hand work all the same", "options": [{"value": "closed", "label": "Closed"}, {"value": "open", "label": "Open"}]},
+    "places": {"type": "integer", "title": "Places", "description": "How many trials may run at once. 0: everyone waits on the list, and you give each place by hand", "min": 0, "max": 10000},
+    "offerDays": {"type": "integer", "title": "Days an offered place is kept", "min": 1, "max": 60},
+    "trialDays": {"type": "integer", "title": "Days a trial lasts", "min": 1, "max": 31},
+    "aiDollars": {"type": "number", "title": "AI in a trial, in dollars", "description": "Given once, as credits; it costs you at most half, at the usual margin", "min": 0, "max": 100},
+    "subscribe": {"type": "boolean", "title": "Subscribe without a trial", "description": "Lets anybody subscribe on the page, paying at once"},
+    "tenantsPerDay": {"type": "integer", "title": "New workspaces a day", "description": "The most the page makes in a day, trials and subscriptions together", "min": 0, "max": 1000},
+    "list": {"type": "string", "title": "Trial waiting list", "description": "The address of the trial list's form, where whoever finds no place is sent"}
+  }
+}`
+
+// Contribute registers the section, the access, the query and the tools.
+func Contribute(reg *extensions.Registry, deps func() Deps) {
+	config.Sections.Register(reg, config.Section{
+		Descriptor:  extensions.Descriptor{ID: SectionID, Order: 122, Source: source},
+		Title:       "Sign-up",
+		Description: "The public page where people start a trial or subscribe, /start: whether it is open, and how many trials may run at once. What it sells is chosen in Administration › Application catalog.",
+		Category:    []string{"System", "Sign-up"},
+		Scopes:      []string{"app"},
+		Schema:      json.RawMessage(schema),
+		Defaults:    json.RawMessage(`{"trials": "closed", "places": 0, "offerDays": 7, "trialDays": 30, "aiDollars": 10, "subscribe": false, "tenantsPerDay": 20, "list": ""}`),
+		Version:     1,
+	})
+	authz.ResourceTypes.Register(reg, authz.ResourceType{
+		Descriptor: extensions.Descriptor{ID: "signup", Source: source, Order: 99}, Title: "Sign-up", Parent: "app",
+		Actions: []authz.Action{
+			{Name: "manage", Title: "Give places in the free trial, and see who has one", Class: authz.ClassAdmin, On: authz.OnApp},
+		},
+	})
+	contributeAdmin(reg, deps)
+}
+
+// May says whether the caller may give places.
+func May(args features.ServiceArgs) error {
+	return authz.Check(args.Context(), args.Principal, Action, "app").Err(Action, "app")
+}

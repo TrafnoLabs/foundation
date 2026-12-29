@@ -47,9 +47,11 @@ type Service interface {
 	// Help lets an account into a tenant for a while to find the cause of a
 	// defect (forge 77b-4), with the Support role and the tenant's app roles
 	// named. The caller needs tenant.help and to be allowed to grant each
-	// role. It ends by itself; the Owners are told.
+	// role. It ends by itself; the Owners are told. For a personal tenant it
+	// asks whose it is, and nothing begins before their yes (forge 79a-2).
 	Help(args HelpArgs) HelpResponse
-	// EndHelp ends an account's help now. Whoever may remove members may.
+	// EndHelp ends an account's help now. Whoever may remove members may, and
+	// in a personal tenant everybody in it.
 	EndHelp(args EndHelpArgs) EndHelpResponse
 	// Helping is who helps a tenant now, and for someone who may start help
 	// the app roles there are to give.
@@ -251,11 +253,14 @@ type HelpArgs struct {
 	UserID   uint64
 	RoleIDs  []uint64      // the tenant's app roles to give beside Support
 	For      time.Duration // identity.HelpDefault when 0
+	Note     string        // why, for whose personal tenant it is
 }
 
 type HelpResponse struct {
 	Common features.ServiceResponse
 	Help   identity.Help
+	// Asked: it is a personal tenant, and begins when whose it is says yes.
+	Asked bool
 }
 
 type EndHelpArgs struct {
@@ -285,6 +290,8 @@ type HelpingResponse struct {
 	Common features.ServiceResponse
 	Helps  []identity.Help
 	Roles  []HelpRole
+	// Asked are the questions to help that wait for an answer.
+	Asked []identity.PersonalAsk
 }
 
 type SweepHelpArgs struct {
@@ -292,6 +299,8 @@ type SweepHelpArgs struct {
 	// Tell gives the tenant's Owners the news of a help that began; it is
 	// asked again while it fails.
 	Tell func(ctx context.Context, h identity.Help, account string, owners []uint64) error
+	// TellAsked tells whose personal tenant it is that somebody asks to help.
+	TellAsked func(ctx context.Context, a identity.PersonalAsk, account string) error
 }
 
 type SweepHelpResponse struct {
@@ -309,6 +318,16 @@ type PersonalPerson struct {
 	Name   string
 	Owner  bool
 	Mine   bool // whose side it is
+}
+
+// PersonalHelp is somebody let into a personal side to help (forge 79a-2):
+// now, or before.
+type PersonalHelp struct {
+	UserID uint64
+	Name   string
+	Since  time.Time
+	Until  time.Time // when it ended, once Over
+	Over   bool
 }
 
 // PersonalQuestion is a question somebody was asked, as its asker sees it:
@@ -329,6 +348,8 @@ type MySide struct {
 	// of a small tenant.
 	People    []PersonalPerson
 	Questions []PersonalQuestion
+	// Helps is for a personal side, those helping now first, then who did.
+	Helps []PersonalHelp
 	// Problems is what stops it from becoming the caller's personal side, for
 	// its Owner; CannotLeave why the caller may not leave it.
 	Problems    []identity.PersonalProblem
@@ -344,6 +365,10 @@ type MyQuestion struct {
 	From     string
 	People   []string // who is there
 	Expires  time.Time
+	// Helper would be let in for Hours, because of Note (identity.AskHelp).
+	Helper string
+	Hours  int
+	Note   string
 }
 
 type MySidesArgs struct {
@@ -355,6 +380,7 @@ type MySidesResponse struct {
 	Sides     []MySide
 	Questions []MyQuestion
 	MayMake   bool // the caller may make a new personal side
+	Off       bool // no more are made on this server (identity.PersonalOn)
 	Most      int  // how many people one has at most
 }
 

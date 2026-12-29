@@ -6,6 +6,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/logs/services/logsservice"
 )
 
 // maxDetail is how much of a log record's message an alert keeps.
@@ -19,7 +22,12 @@ func (e *Engine) detail(ctx context.Context, r Rule, labels map[string]string, a
 	if r.Kind != "log" || e.Deps.Logs == nil || !e.Deps.Logs().Configured() {
 		return ""
 	}
-	got, err := e.Deps.Logs().Logs(ctx, detailQuery(r.Expr, labels), at)
+	// It counts everywhere, and quotes nothing of a person's own tenant
+	own, err := authz.AllOwnTenants(ctx)
+	if err != nil {
+		return ""
+	}
+	got, err := e.Deps.Logs().Logs(ctx, detailQuery(r.Expr, labels, logsservice.Without(own)), at)
 	if err != nil {
 		log.Debug(ctx, "what the log says about %s is not known: %v", r.Title, err)
 		return ""
@@ -32,7 +40,7 @@ func (e *Engine) detail(ctx context.Context, r Rule, labels map[string]string, a
 
 // detailQuery asks for the commonest message of the records a log rule
 // counted for one thing: the rule's own filter, narrowed to its labels.
-func detailQuery(expr string, labels map[string]string) string {
+func detailQuery(expr string, labels map[string]string, but string) string {
 	var b strings.Builder
 	b.WriteString("(" + strings.TrimSpace(expr[:filterEnd(expr)]) + ")")
 	names := make([]string, 0, len(labels))
@@ -44,6 +52,9 @@ func detailQuery(expr string, labels map[string]string) string {
 	slices.Sort(names)
 	for _, k := range names {
 		b.WriteString(" " + strconv.Quote(k) + ":=" + strconv.Quote(labels[k]))
+	}
+	if but != "" {
+		b.WriteString(" " + but)
 	}
 	return b.String() + " | stats by (_msg) count() n | sort by (n desc) | limit 1"
 }
