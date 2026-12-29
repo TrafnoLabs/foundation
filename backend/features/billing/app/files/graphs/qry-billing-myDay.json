@@ -1,0 +1,507 @@
+{
+  "id": "qry-billing-myDay",
+  "name": "myDay",
+  "description": "What the business's money needs today, for those who may change Billing: unpaid invoices past their due date, quotes about to expire without an answer, and how many receipts, expenses, other income and card payments are to be checked, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "myDay",
+    "title": "Billing",
+    "description": "What the business's money needs today, for those who may change Billing: unpaid invoices past their due date, quotes about to expire without an answer, and how many receipts, expenses, other income and card payments are to be checked, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. params {today, tomorrow}: the caller's dates and time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "today",
+        "tomorrow"
+      ],
+      "properties": {
+        "today": {
+          "type": "string",
+          "description": "Today's date for the caller, 2026-12-29"
+        },
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date for the caller, 2026-12-30"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "today",
+            "name": "today",
+            "type": "string"
+          },
+          {
+            "id": "tomorrow",
+            "name": "tomorrow",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "own",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "owner"
+      }
+    },
+    {
+      "id": "keeper",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "bookkeeper"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "owner || own || keeper"
+      }
+    },
+    {
+      "id": "lateQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"status\", op: \"in\", value: [\"open\", \"partial\"]}, {field: \"due\", op: \"lt\", value: today}]}, sort: [{field: \"due\"}], limit: 200, expand: [\"customer\"]}"
+      }
+    },
+    {
+      "id": "late",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "quoteQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"status\", op: \"eq\", value: \"sent\"}, {field: \"expires\", op: \"gte\", value: today}, {field: \"expires\", op: \"lte\", value: tomorrow}]}, limit: 100, expand: [\"customer\"]}"
+      }
+    },
+    {
+      "id": "quotes",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingQuote"
+      }
+    },
+    {
+      "id": "receiptsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"proposed\", \"failed\"]}, aggregates: [{op: \"count\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "receipts",
+      "type": "records.aggregate",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "spentQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"status\", op: \"eq\", value: \"draft\"}, {field: \"receipt\", op: \"eq\", value: nil}]}, aggregates: [{op: \"count\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "spent",
+      "type": "records.aggregate",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "incomeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"eq\", value: \"draft\"}, aggregates: [{op: \"count\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "income",
+      "type": "records.aggregate",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "cardsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"eq\", value: \"check\"}, aggregates: [{op: \"count\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "cards",
+      "type": "records.aggregate",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let counts = [\n  {id: \"receipts\", n: int(first(receipts ?? [])?.values?.v ?? 0), one: \"receipt to check\", many: \"receipts to check\", page: \"receipts\"},\n  {id: \"expenses\", n: int(first(spent ?? [])?.values?.v ?? 0), one: \"expense to finish\", many: \"expenses to finish\", page: \"expenses/drafts\"},\n  {id: \"income\", n: int(first(income ?? [])?.values?.v ?? 0), one: \"payment received to finish\", many: \"payments received to finish\", page: \"other\"},\n  {id: \"cards\", n: int(first(cards ?? [])?.values?.v ?? 0), one: \"card payment to look at\", many: \"card payments to look at\", page: \"waiting\"}];\nlet named = {invoice: map(late ?? [], ({r: #, who: string(#._expanded?.customer?._title ?? \"\")})), quote: map(quotes ?? [], ({r: #, who: string(#._expanded?.customer?._title ?? \"\")}))};\n{items: !may ? [] : concat(\n  map(named.invoice, ({id: #.r._id, due: string(#.r.due), title: \"Chase \" + (#.who != \"\" ? #.who + \" for\" : \"payment of\") + \" invoice \" + string(#.r.number ?? \"\"), detail: string(#.r.balance ?? \"\") + \" \" + upper(string(#.r.currency ?? \"\")) + \" not paid\", link: \"workbench:billingInvoice/\" + #.r._id})),\n  map(named.quote, ({id: #.r._id, due: string(#.r.expires), title: \"Quote \" + string(#.r.number ?? \"\") + (#.who != \"\" ? \" for \" + #.who : \"\") + \" expires\", detail: string(#.r.total ?? \"\") + \" \" + upper(string(#.r.currency ?? \"\")) + \", not answered yet\", link: \"workbench:billingQuote/\" + #.r._id})),\n  map(filter(counts, #.n > 0), ({id: #.id, title: string(#.n) + \" \" + (#.n == 1 ? #.one : #.many), link: \"workbench:billing/\" + #.page})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keeper",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "keeper",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "keeper"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "today"
+      },
+      "to": {
+        "node": "lateQ",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "lateQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "late",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "today"
+      },
+      "to": {
+        "node": "quoteQ",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tomorrow"
+      },
+      "to": {
+        "node": "quoteQ",
+        "pin": "tomorrow"
+      }
+    },
+    {
+      "from": {
+        "node": "quoteQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "quotes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "receiptsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "receipts",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "spentQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spent",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "incomeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "income",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "cardsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cards",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "late"
+      }
+    },
+    {
+      "from": {
+        "node": "quotes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "quotes"
+      }
+    },
+    {
+      "from": {
+        "node": "receipts",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "receipts"
+      }
+    },
+    {
+      "from": {
+        "node": "spent",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "spent"
+      }
+    },
+    {
+      "from": {
+        "node": "income",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "income"
+      }
+    },
+    {
+      "from": {
+        "node": "cards",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "cards"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

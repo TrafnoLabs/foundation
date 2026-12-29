@@ -1,0 +1,185 @@
+{
+  "id": "qry-approvals-myDay",
+  "name": "myDay",
+  "description": "The drafts whose approval is asked of the caller and that they have not decided on, those wanted by the end of tomorrow with when, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:approvals",
+  "spec": {
+    "query": "myDay",
+    "title": "To approve",
+    "description": "The drafts whose approval is asked of the caller and that they have not decided on, those wanted by the end of tomorrow with when, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. params {tomorrow, zone?}: the caller's dates and time zone.",
+    "params": {
+      "type": "object",
+      "required": [
+        "tomorrow"
+      ],
+      "properties": {
+        "tomorrow": {
+          "type": "string",
+          "description": "Tomorrow's date for the caller, 2026-12-30"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's IANA time zone, UTC when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "tomorrow",
+            "name": "tomorrow",
+            "type": "string"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"waiting\"}, sort: [{field: \"_createdAt\"}], limit: 300, expand: [\"requestedBy\"]}"
+      }
+    },
+    {
+      "id": "reqs",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "apprRequest"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let z = (zone ?? \"\") == \"\" ? \"UTC\" : zone;\nlet end = date(tomorrow, \"2006-01-02\", z).AddDate(0, 0, 1);\nlet mine = filter(reqs ?? [], me != \"\" && me in map(#.approvers ?? [], string(#)) && !(me in map(#.approvedBy ?? [], string(#))));\n{items: map(mine, {\n  let due = string(#.due ?? \"\"); let soon = due != \"\" && date(due) < end;\n  let who = string(#._expanded?.requestedBy?._title ?? \"\");\n  {id: #._id, title: trim(string(#.title ?? \"\")) == \"\" ? \"A draft\" : string(#.title), due: soon ? due : \"\", detail: join(filter([who == \"\" ? \"\" : \"Asked by \" + who, due == \"\" || soon ? \"\" : \"wanted by \" + date(due).In(timezone(z)).Format(\"January 2\")], # != \"\"), \" · \"), link: \"workbench:apprRequest/\" + #._id}})}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reqs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "reqs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "reqs"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tomorrow"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tomorrow"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

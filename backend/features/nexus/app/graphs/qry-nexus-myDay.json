@@ -1,0 +1,344 @@
+{
+  "id": "qry-nexus-myDay",
+  "name": "myDay",
+  "description": "What waits for the caller in Messaging: conversations with messages they have not read, replies agents propose in their channels, and reported posts they moderate, live, as a section of My day: {items: [{id, title, detail?, due?, link}]}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "query": "myDay",
+    "title": "Messages",
+    "description": "What waits for the caller in Messaging: conversations with messages they have not read, replies agents propose in their channels, and reported posts they moderate, as a section of My day: items with id, title, detail, due (a date or an instant, none when it is simply waiting) and the link that opens it. No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "memberQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {user: me == \"\" ? \"0\" : me}, limit: 1000, expand: [\"channel\"]}"
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMember"
+      }
+    },
+    {
+      "id": "directs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(members ?? [], #._expanded?.channel != nil && string(#._expanded.channel.kind ?? \"\") == \"direct\" && !(#._expanded.channel.archived ?? false)), string(#.channel))"
+      }
+    },
+    {
+      "id": "counts",
+      "type": "live.readProjection",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "projector": "app.nexus.unread"
+      }
+    },
+    {
+      "id": "directQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 1000, expand: [\"owner\", \"peer\"]}"
+      }
+    },
+    {
+      "id": "chats",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "proposedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {proposed: true}, sort: [{field: \"createdAt\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "proposed",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "reportQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"open\"}, sort: [{field: \"createdAt\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "reports",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusReport"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let seen = fromPairs(map(members ?? [], [string(#.channel), int(#.seen ?? 0)]));\nlet channels = fromPairs(map(filter(members ?? [], #._expanded?.channel != nil && !(#._expanded.channel.archived ?? false)), [string(#.channel), string(#._expanded.channel.name ?? \"\")]));\nlet news = filter(map(chats ?? [], {let c = #; let id = string(c._id);\n  {id: id, n: int(counts?.[id]?.count ?? 0) - (seen[id] ?? 0), who: (c.group ?? false) ? (string(c.name ?? \"\") != \"\" ? string(c.name) : \"a conversation of several people\") : string(c.owner ?? \"\") == me ? string(c._expanded?.peer?._title ?? \"\") : string(c._expanded?.owner?._title ?? \"\")}}), #.n > 0);\nlet where = {of: channels};\n{items: concat(\n  map(news, ({id: #.id, title: (#.n == 1 ? \"1 new message\" : string(#.n) + \" new messages\") + (#.who == \"\" ? \"\" : ((#.who == \"a conversation of several people\" ? \" in \" : \" from \") + #.who)), link: \"workbench:nexusChannel/\" + #.id})),\n  map(filter(proposed ?? [], string(#.channel) in channels && !(#.deleted ?? false) && string(#.release ?? \"\") == \"\"), ({id: #._id, title: \"A proposed reply waits for a yes\", detail: join(filter([(where.of[string(#.channel)] ?? \"\") == \"\" ? \"\" : \"#\" + where.of[string(#.channel)], plainMarkdown(string(#.text ?? \"\"), 160)], # != \"\"), \" · \"), link: \"workbench:nexusChannel/\" + string(#.channel) + \"?message=\" + (string(#.parent ?? \"\") != \"\" ? string(#.parent) : #._id)})),\n  map(filter(reports ?? [], me in map(#.mods ?? [], string(#))), ({id: #._id, title: \"A post was reported\", detail: join(filter([string(#.reason ?? \"\"), plainMarkdown(string(#.excerpt ?? \"\"), 160)], # != \"\"), \" · \"), link: \"workbench:nexusChannel/\" + string(#.channel) + \"?message=\" + (string(#.topic ?? \"\") != \"\" ? string(#.topic) : string(#.message))})))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "memberQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "memberQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "directs",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "directs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "counts",
+        "pin": "keys"
+      }
+    },
+    {
+      "from": {
+        "node": "directs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "directQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "directQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "proposedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "proposed",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "reportQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reports",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "chats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "chats"
+      }
+    },
+    {
+      "from": {
+        "node": "counts",
+        "pin": "values"
+      },
+      "to": {
+        "node": "out",
+        "pin": "counts"
+      }
+    },
+    {
+      "from": {
+        "node": "proposed",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "proposed"
+      }
+    },
+    {
+      "from": {
+        "node": "reports",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "reports"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

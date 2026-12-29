@@ -62,6 +62,16 @@
       "description": "Has a ticket's reply that could not be sent (the target delivery, out-<entry>) sent again, for a person who answers tickets. One that is on its way or was sent is refused."
     }
   ],
+  "queries": [
+    {
+      "name": "myDay",
+      "graph": "qry-support-myDay",
+      "description": "The tickets whose customer waits for an answer, the caller's own and, for those who answer tickets, those nobody has taken (of no team or of one of theirs), the urgent and the longest waiting first, a section of My day: params {today, zone?}",
+      "day": {
+        "title": "Tickets to answer"
+      }
+    }
+  ],
   "roles": [
     {
       "id": "supLead",

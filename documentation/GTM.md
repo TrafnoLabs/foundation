@@ -426,3 +426,6 @@ Built 2026-12-28.
 The sign-up page sends `gtm.signup.record` at each step ([SignUp.md](SignUp.md) › *Told to Go to market*) with the Billing customer as its `company`, so the subscription, the contact and the campaign are one person's.
 
 **Changed in forge 88k-12**: a bundle is paid beside the person's own plan, as two subscriptions of one customer. `gtmSignup.planSubscription` names the second. It has no row of its own among the subscribers, its money is in the sign-up's row, and `gtm.roi` and `gtm.growthStats` count a company's trial once.
+## Changed in forge 099-125: *Go to market* in My day
+
+`gtm.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): the person's own content due by the end of tomorrow and still an idea or a draft, their posts held or failed, and sales emails that wait for their yes.

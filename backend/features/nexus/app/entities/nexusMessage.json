@@ -76,7 +76,8 @@
     {"id": "by_outside", "fields": ["channel", "outsideId"]},
     {"id": "by_activity", "fields": ["channel", "activityAt"]},
     {"id": "by_board", "fields": ["board", "activityAt"]},
-    {"id": "by_helpful", "fields": ["parent", "helpful"]}
+    {"id": "by_helpful", "fields": ["parent", "helpful"]},
+    {"id": "by_proposed", "fields": ["proposed", "createdAt"]}
   ],
   "access": {
     "create": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && string(record.author ?? '') == principal.user && string(record.agent ?? '') == '' && record.copied == nil && record.notice == nil && (record.card == nil || all(keys(record.card), # in ['entity', 'id', 'view'])) && record.sources == nil && record.reactions == nil && record.replies == nil && record.helpful == nil && record.modNotes == nil && record.removedReason == nil && record.activityAt == nil && record.versions == nil && record.sticky == nil && record.locked == nil && record.solved == nil && record.answer == nil && record.number == nil && record.planned == nil && (record.standing == nil || (string(record.standing) == 'guest' && (principal.guest ?? false))) && record.outsideFiles == nil && record.outsideReactions == nil && record.release == nil && record.feedback == nil && record.doneCount == nil && !(record.proposed ?? false)) || (principal.kind == 'agent' && string(record.agent ?? '') == principal.agent && string(record.author ?? '') == '')",

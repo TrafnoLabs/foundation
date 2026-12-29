@@ -50,3 +50,7 @@ A ticket's messages may come from outside, and its replies go there. The app kno
 ***Reply text*** (`text.reply`, `text.Reply` in `features/text/Reply.go`, category *Text*, pure) turns a plain text email into Markdown without what it quotes: `text` → `markdown` (what was written), `quoted` (whether anything was left out) and `whole` (all of it). It knows the usual *On … wrote:* lines, `>` quotes and forwarded headers, and escapes marks that plain text would turn into Markdown by accident.
 
 Tests: `go test ./features/text -run 'TestReply|TestFromPlain'`, and Forge's `go test ./features/starter/mail -run TestSupport` for the whole way by email.
+
+## Changed in forge 099-125: *Tickets to answer* in My day
+
+`support.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): new and open tickets whose customer waits: the person's own and, for whoever answers tickets, those nobody has taken (of no team or of theirs); urgent first, then the longest waiting.

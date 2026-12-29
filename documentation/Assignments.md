@@ -186,3 +186,6 @@ The test found that an agent could not message a sub-assignment of another agent
 ## Changed in forge 16e-4
 
 An assignment keeps the workspace it was started in (`asgAssignment.workspace`), over every turn, whoever steers, answers or resumes it and from wherever; its sub-assignments get the same. So what a workspace switched off stays out of the whole of the work ([Workspaces.md](Workspaces.md#changed-in-forge-16e-4)). One started by a schedule or before this change has none, and is unchanged. Tested by `TestAssignmentsKeepTheirWorkspace`.
+## Changed in forge 099-125: *Agents waiting for you* in My day
+
+`assignments.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): questions agents ask the person, steps only they can do (not those that are a task already), changes held for their yes, and work stopped by its budget or time. `asgCall` has the index `by_status`, so that held changes are found without reading every call.
