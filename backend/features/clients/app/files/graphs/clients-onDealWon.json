@@ -93,21 +93,21 @@
     {
       "id": "won",
       "type": "data.expression",
-      "title": "The stage is a won one",
+      "title": "The stage is a won one, and it got there by being won",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       },
       "config": {
         "type": "bool",
-        "expr": "string(stage?.category ?? \"\") == \"won\""
+        "expr": "string(stage?.category ?? \"\") == \"won\" \u0026\u0026 !tidied"
       }
     },
     {
       "id": "wonIf",
       "type": "flow.branch",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       }
     },
@@ -116,7 +116,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 200
+        "y": 0
       },
       "config": {
         "type": "json",
@@ -127,7 +127,7 @@
       "id": "propose",
       "type": "live.sendCommand",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -150,7 +150,7 @@
       "id": "ownerIf",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       }
     },
@@ -171,7 +171,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 400
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -218,16 +218,103 @@
       "id": "notify",
       "type": "notify.send",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
         "kind": "proposal",
         "app": "clients"
       }
+    },
+    {
+      "id": "oldStage",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(old?.stage ?? \"\") == \"\" ? \"none\" : string(old.stage)"
+      }
+    },
+    {
+      "id": "was",
+      "type": "records.get",
+      "title": "The stage it was in",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "tidied",
+      "type": "data.expression",
+      "title": "Its stage was deleted, and it was only put elsewhere",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(old?.stage ?? \"\") != \"\" \u0026\u0026 (was == nil || string(was.into ?? \"\") != \"\")"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "oldStage",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "oldStage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "tidied",
+        "pin": "value"
+      },
+      "to": {
+        "node": "won",
+        "pin": "tidied"
+      }
+    },
     {
       "from": {
         "node": "event",

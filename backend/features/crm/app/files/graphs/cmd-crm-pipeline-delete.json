@@ -1,0 +1,931 @@
+{
+  "id": "cmd-crm-pipeline-delete",
+  "name": "crm.pipeline.delete",
+  "description": "Deletes the target pipeline with its stages. No deal is deleted: when it holds any, moveTo names the pipeline they go to, each to the stage there of the same name, else the first of the same kind (open, won or lost), so that nothing is won or lost by it; without moveTo it is refused with their number. When it was the default, the one its deals go to becomes it, else the first of the others by name. At most 300 deals move at once: with more, the first 300 do, the pipeline and its stages say where the rest go (into), and the onPipelineClosing trigger sends it again until it is gone. Only Sales managers may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "pipeline.delete",
+    "title": "Delete a pipeline",
+    "description": "Deletes the target pipeline and its stages. Its deals are kept: moveTo is the pipeline (crmPipeline id) they go to, each to the stage of the same name there, else the first of the same kind. Refused when it holds deals and moveTo is left out. Sales managers only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "moveTo": {
+          "type": "string",
+          "description": "The pipeline its deals go to (a crmPipeline id); needed when it holds any"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "crmPipeline",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "toId",
+      "type": "data.expression",
+      "title": "Where its deals go",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let to = string(args.moveTo ?? \"\"); to != \"\" ? to : string(p?.into ?? \"\") != \"\" ? string(p.into) : \"none\""
+      }
+    },
+    {
+      "id": "to",
+      "type": "records.get",
+      "title": "That pipeline",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmPipeline"
+      }
+    },
+    {
+      "id": "stagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: target}, sort: [{field: \"position\"}], limit: 50}"
+      }
+    },
+    {
+      "id": "stages",
+      "type": "records.query",
+      "title": "Its stages",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "toStagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: toId}, sort: [{field: \"position\"}], limit: 50}"
+      }
+    },
+    {
+      "id": "toStages",
+      "type": "records.query",
+      "title": "The other pipeline's stages",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "pipes",
+      "type": "records.query",
+      "title": "Every pipeline",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmPipeline",
+        "sort": [
+          {
+            "field": "name"
+          }
+        ],
+        "limit": 500
+      }
+    },
+    {
+      "id": "countQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: target}, groupBy: \"stage\"}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.aggregate",
+      "title": "How many deals each of its stages holds",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmDeal",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dealsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: target}, sort: [{field: \"position\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "deals",
+      "type": "records.query",
+      "title": "The deals that move now",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: toId}, sort: [{field: \"position\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The deal furthest down there",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(lastDeals ?? [])?.position ?? \"\")"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "n",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(deals ?? []))"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "title": "After it, in the order they have",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let kind = (args.moveTo ?? \"\") == \"\" \u0026\u0026 string(p?.into ?? \"\") == \"\" ? \"\" : toId;\nlet total = sum(map(groups ?? [], int(#.values?.n ?? 0)));\nlet open = filter(toStages ?? [], string(#.into ?? \"\") == \"\");\nlet goes = map(stages ?? [], { let s = #; let same = filter(open, (#.category ?? \"open\") == (s.category ?? \"open\"));\n  {id: s._id, name: s.name, chance: s.probability, to: find(same, lower(trim(#.name)) == lower(trim(s.name))) ?? first(same)} });\nlet stray = first(filter(open, (#.category ?? \"open\") == \"open\")) ?? first(open);\nlet homeless = filter(goes, { let g = #; g.to == nil \u0026\u0026 any(groups ?? [], string(#.key ?? \"\") == g.id) });\nlet more = total \u003e len(deals ?? []);\nlet heir = kind != \"\" ? to?._id : find(pipes ?? [], #._id != target \u0026\u0026 string(#.into ?? \"\") == \"\")?._id;\n{problem: p == nil ? \"there is no pipeline \" + target\n   : kind == target ? \"its deals cannot go to the pipeline that is deleted\"\n   : kind != \"\" \u0026\u0026 to == nil ? \"there is no pipeline \" + toId + \" for its deals\"\n   : kind != \"\" \u0026\u0026 string(to.into ?? \"\") != \"\" ? \"the pipeline \" + to.name + \" is being deleted too\"\n   : any(pipes ?? [], string(#.into ?? \"\") == target) ? \"deals of another pipeline are still being moved here: try again in a moment\"\n   : total \u003e 0 \u0026\u0026 kind == \"\" ? \"this pipeline holds \" + string(total) + (total == 1 ? \" deal\" : \" deals\") + \": say which pipeline they go to\"\n   : total \u003e 0 \u0026\u0026 (len(homeless) \u003e 0 || stray == nil) ? \"the pipeline \" + to.name + \" has no stage like \" + string(first(homeless)?.name ?? \"those here\") + \" for its deals: add one first, or choose another pipeline\" : \"\",\n deals: map(deals ?? [], { let d = #; let g = find(goes, .id == string(d.stage ?? \"\")); let st = g?.to ?? stray; let follows = d.probability == nil || (g != nil \u0026\u0026 d.probability == g.chance);\n   {id: d._id, expect: d._seq, place: {pipeline: toId, stage: st?._id, position: ranks[#index], probability: follows ? st?.probability : d.probability}} }),\n marks: map(filter(goes, .to != nil), ({id: .id, set: {into: .to._id}})),\n stages: more ? [] : map(stages ?? [], ({id: #._id, delete: true})),\n next: (p?.default ?? false) \u0026\u0026 heir != nil ? concat([{id: heir, set: {default: true}}], more ? [{id: target, set: {default: false}}] : []) : [],\n drop: [more ? {id: target, set: {into: toId}} : {id: target, delete: true}]}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "movedList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.deals"
+      }
+    },
+    {
+      "id": "moved",
+      "type": "records.writeMany",
+      "title": "Its deals go to the other pipeline",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "markList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.marks"
+      }
+    },
+    {
+      "id": "mark",
+      "type": "records.writeMany",
+      "title": "Each stage says where its deals went",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "goneList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.stages"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "records.writeMany",
+      "title": "Its stages go with it",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "nextList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.next"
+      }
+    },
+    {
+      "id": "next",
+      "type": "records.writeMany",
+      "title": "Another one becomes the default",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmPipeline"
+      }
+    },
+    {
+      "id": "dropList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.drop"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.writeMany",
+      "title": "The pipeline itself",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmPipeline"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "to",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "stagesQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "toStagesQ",
+        "pin": "toId"
+      }
+    },
+    {
+      "from": {
+        "node": "toStagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "toStages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "countQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "countQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dealsQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dealsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "toId"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "after",
+        "pin": "lastDeals"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "n",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "toId"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "stages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "stages"
+      }
+    },
+    {
+      "from": {
+        "node": "toStages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "toStages"
+      }
+    },
+    {
+      "from": {
+        "node": "pipes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pipes"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "movedList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "movedList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "markList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "markList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mark",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "moved",
+        "pin": "then"
+      },
+      "to": {
+        "node": "mark",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "goneList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "mark",
+        "pin": "then"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "nextList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "then"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "dropList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    }
+  ]
+}

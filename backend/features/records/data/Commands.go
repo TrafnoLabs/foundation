@@ -430,34 +430,7 @@ func commandSpecs() []spec {
 			description: "Sets some of a record's values by field id; null clears one. Only the fields that change are recorded, so two people changing different fields both keep their change. expect insists on the version shown (its _seq).",
 			args:        `{"type":"object","properties":{` + entityArg + `,"set":{"type":"object","description":"Field id → new value, null to clear"},` + expectArg + `},"required":["entity","set"]}`,
 			example:     `{"entity":"task","set":{"done":true}}`,
-			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
-				a, problems := decode[struct {
-					Set    map[string]json.RawMessage
-					Expect uint64
-				}](c.Args)
-				if problems != nil {
-					return nil, problems
-				}
-				if problems := c.expect(struct{ Expect uint64 }{a.Expect}); problems != nil {
-					return nil, problems
-				}
-				change := Change{Values: map[string]json.RawMessage{}, Old: map[string]json.RawMessage{}}
-				for id, v := range a.Set {
-					out, ps := c.value(id, v, "args.set."+id)
-					if ps == nil {
-						ps = c.notRank(id, "args.set."+id)
-					}
-					problems = append(problems, ps...)
-					if ps == nil && !same(out, c.record[id]) {
-						change.Values[id] = orNull(out)
-						change.Old[id] = orNull(c.record[id])
-					}
-				}
-				if problems != nil || len(change.Values) == 0 {
-					return nil, problems
-				}
-				return []live.NewEvent{{Type: EventUpdated, Data: change}}, nil
-			},
+			decide:      updated(false),
 		},
 		{
 			id: "record.delete", title: "Delete a record", action: "record.delete", events: []string{EventDeleted},
@@ -613,3 +586,58 @@ func orNull(v json.RawMessage) json.RawMessage {
 // waitTimeout is how long a caller waits for its own commit to be
 // projected.
 const waitTimeout = 2 * time.Second
+
+// updated decides record.update; placed lets set hold positions too.
+func updated(placed bool) func(c *decision) ([]live.NewEvent, []live.Problem) {
+	return func(c *decision) ([]live.NewEvent, []live.Problem) {
+		a, problems := decode[struct {
+			Set    map[string]json.RawMessage
+			Expect uint64
+		}](c.Args)
+		if problems != nil {
+			return nil, problems
+		}
+		if problems := c.expect(struct{ Expect uint64 }{a.Expect}); problems != nil {
+			return nil, problems
+		}
+		change := Change{Values: map[string]json.RawMessage{}, Old: map[string]json.RawMessage{}}
+		for id, v := range a.Set {
+			out, ps := c.value(id, v, "args.set."+id)
+			if ps == nil && !placed {
+				ps = c.notRank(id, "args.set."+id)
+			}
+			problems = append(problems, ps...)
+			if ps == nil && !same(out, c.record[id]) {
+				change.Values[id] = orNull(out)
+				change.Old[id] = orNull(c.record[id])
+			}
+		}
+		if problems != nil || len(change.Values) == 0 {
+			return nil, problems
+		}
+		return []live.NewEvent{{Type: EventUpdated, Data: change}}, nil
+	}
+}
+
+// Place is record.update that may also set positions (ranks from
+// records.RankAmong): how a command graph's Write records puts many records
+// in another column at once, where record.move puts one. It is no command,
+// so nobody sends it.
+const Place = "record.place"
+
+// written is the command a graph's write is decided by.
+func written(typ string) (spec, bool) {
+	place := typ == Place
+	if place {
+		typ = "record.update"
+	}
+	for _, s := range commandSpecs() {
+		if s.id == typ && !s.internal {
+			if place {
+				s.decide = updated(true)
+			}
+			return s, true
+		}
+	}
+	return spec{}, false
+}
