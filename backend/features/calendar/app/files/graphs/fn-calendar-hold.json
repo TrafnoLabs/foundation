@@ -87,7 +87,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let own = filter(records ?? [], !(#.room ?? false)); (calendar ?? \"\") != \"\" ? ({id: calendar, zone: \"\"}) : (len(own) \u003e 0 ? ({id: string(own[0]._id), zone: own[0].zone ?? \"\"}) : ({id: \"\", zone: \"\"}))",
+        "expr": "let own = filter(records ?? [], !(#.room ?? false) && string(#.kind ?? \"\") != \"busy\"); (calendar ?? \"\") != \"\" ? ({id: calendar, zone: \"\"}) : (len(own) \u003e 0 ? ({id: string(own[0]._id), zone: own[0].zone ?? \"\"}) : ({id: \"\", zone: \"\"}))",
         "type": "json"
       }
     },

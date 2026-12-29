@@ -3,6 +3,7 @@ import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { AppCatalog, personalPlan, type PersonalPlans } from '../../services/AppCatalog.ts'
+import { BusyTimes, type BusySide } from '../../services/BusyTimes.ts'
 import { Identity, type PrivateAddressResponse } from '../../services/Identity.ts'
 import { ServiceError, Tenants, type MakePersonalResponse, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
@@ -10,6 +11,7 @@ import { usePrivateAddress } from '../../session/PrivateAddress.tsx'
 import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
+import { BusyTimesOf } from './BusyTimes.tsx'
 import MyCopies from './MyCopies.tsx'
 import { PayButtons, WhoPays } from './WhoPays.tsx'
 import TakeThingsDialog from './TakeThingsDialog.tsx'
@@ -56,9 +58,10 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (who: string) => Promise<
 
 // One tenant: who is in a personal one, what was asked, and what the caller
 // may do with it.
-function SideCard({ side, plans, most, off, current, act, confirm, take }: {
+function SideCard({ side, plans, busy, most, off, current, act, confirm, take }: {
   side: Side
   plans?: PersonalPlans
+  busy?: BusySide
   most: number
   off?: boolean // no more personal tenants are made here
   current: string
@@ -169,6 +172,7 @@ function SideCard({ side, plans, most, off, current, act, confirm, take }: {
         </List>
       )}
       {plans && plan && <WhoPays name={side.name} plan={plan} plans={plans} others={others} act={act} confirm={confirm} />}
+      {side.personal && busy && <BusyTimesOf side={busy} act={act} />}
       {side.questions.filter((q) => q.kind !== 'turn' || !side.personal).map((q) => (
         <Stack key={q.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
@@ -213,6 +217,7 @@ function MyTenants() {
   const { account } = useSession()
   const [mine, setMine] = useState<MySidesResponse>()
   const [plans, setPlans] = useState<PersonalPlans>()
+  const [busy, setBusy] = useState<BusySide[]>([])
   const [address, setAddress] = useState<PrivateAddressResponse>()
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const { run: withAddress, open: giveAddress, dialog } = usePrivateAddress()
@@ -228,6 +233,7 @@ function MyTenants() {
   const loadPlans = useCallback(() => AppCatalog.personalPlans().then(setPlans, () => setPlans(undefined)), [])
   const load = useCallback(async () => {
     void loadPlans()
+    void BusyTimes.look().then(setBusy, () => setBusy([]))
     try {
       const [sides, deleted, own] = await Promise.all([Tenants.mine(), Tenants.removals(), Identity.privateAddress()])
       setMine(sides)
@@ -346,7 +352,7 @@ function MyTenants() {
           </Paper>
         )
       })}
-      {mine?.sides.map((s) => <SideCard key={s.id} side={s} plans={plans} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} plans={plans} busy={busy.find((b) => b.id === s.id)} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
       {plans?.new && (
         <Paper variant="outlined" sx={{ p: 1.5 }} role="group" aria-label={own.title}>
           <Typography>{own.title}</Typography>

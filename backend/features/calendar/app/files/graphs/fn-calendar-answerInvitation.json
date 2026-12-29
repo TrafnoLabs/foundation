@@ -92,7 +92,7 @@
         "y": 0
       },
       "config": {
-        "expr": "(calendar ?? \"\") != \"\" ? calendar : (let own = filter(records ?? [], !(#.room ?? false)); len(own) \u003e 0 ? string(own[0]._id) : \"\")",
+        "expr": "(calendar ?? \"\") != \"\" ? calendar : (let own = filter(records ?? [], !(#.room ?? false) && string(#.kind ?? \"\") != \"busy\"); len(own) \u003e 0 ? string(own[0]._id) : \"\")",
         "type": "string"
       }
     },

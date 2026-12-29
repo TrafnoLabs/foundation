@@ -180,7 +180,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "len(filter(cals ?? [], string(#.kind ?? \"calendar\") != \"planner\")) == 0"
+        "expr": "len(filter(cals ?? [], !(string(#.kind ?? \"calendar\") in [\"planner\", \"busy\"]))) == 0"
       }
     },
     {
