@@ -209,7 +209,7 @@ func appRoleGrants(ctx context.Context, p features.Principal, names []string, vi
 		}
 		grants, err = pol.GrantsOfAgent(p.AgentID)
 	case features.PrincipalUser:
-		grants, err = pol.GrantsOf(p.UserID)
+		grants, err = pol.grantsHere(ctx, p)
 	default:
 		return
 	}

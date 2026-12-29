@@ -303,6 +303,9 @@ func (pol *Policy) allowing(ctx context.Context, p features.Principal, typ Resou
 		log.Error(ctx, err, "authz: cannot read grants")
 		return nil, "grants could not be read"
 	}
+	if kept := keptBy(ctx, p); len(kept) > 0 && readsOnly(typ, action) {
+		grants = append(slices.Clip(grants), kept...)
+	}
 	var out []Held
 	for _, g := range grants {
 		role, ok := roles[g.RoleID]

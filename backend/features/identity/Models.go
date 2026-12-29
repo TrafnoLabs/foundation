@@ -26,6 +26,9 @@ type Tenant struct {
 	// 0 for any other. Each person has at most one.
 	Kind       string `gorm:"not null;default:''"`
 	PersonalOf uint64 `gorm:"not null;default:0;uniqueIndex:tenant_personal_of,where:personal_of <> 0"`
+	// ClosesAt is when a personal one closes, once its person said so while
+	// others are in it (forge 79a-4, Parting.go).
+	ClosesAt *time.Time
 }
 
 // User is a person who signs in. The first one, made by setup, has the

@@ -11,7 +11,7 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import MyCopies from './MyCopies.tsx'
 import TakeThingsDialog from './TakeThingsDialog.tsx'
-import { asked, listed, mayTurn, room, whom, whyStay } from './personal.ts'
+import { asked, closing, listed, mayTurn, room, whom, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
 
@@ -21,6 +21,7 @@ interface Confirm {
   body: ReactNode
   action: string
   color?: 'error'
+  goes?: boolean // the tenant closes at once, and a copy asked for with it
   take?: Side // offers to take a copy first
   run?: () => Promise<unknown> // none: there is nothing to confirm yet
 }
@@ -88,6 +89,10 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
     body: `${p.name} is asked first. With their yes it is theirs, with everything in it. You stay in it until you leave, and may then have another personal tenant.`,
     run: () => Tenants.handOver(side.id, p.userId),
   })
+  const close = () => {
+    const words = closing(side, others)
+    confirm({ title: words.title, action: words.action, color: 'error', body: words.text, take: side, goes: !others.length, run: () => Tenants.closePersonal(side.id) })
+  }
 
   return (
     <Paper variant="outlined" sx={{ p: 1.5 }} aria-label={side.name} role="group">
@@ -105,7 +110,9 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
                 size="small" disabled={!!stay}
                 onClick={() => confirm({
                   title: `Leave ${side.name}?`, action: 'Leave', color: 'error', take: side,
-                  body: 'You no longer see anything in it. What you made there stays there. To come back you have to be let in again.',
+                  body: side.personal
+                    ? 'You no longer see anything in it. What you made stays there, and you get a copy of it: here under Your copies, for 14 days. To come back you have to be asked in again.'
+                    : 'You no longer see anything in it. What you made there stays there. To come back you have to be let in again.',
                   run: () => Tenants.leave(side.id),
                 })}
               >
@@ -114,7 +121,22 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
             </span>
           </Tooltip>
         )}
+        {side.mine && !side.closesAt && (
+          <Tooltip title={!others.length && side.id === current ? 'Switch to another tenant first' : ''}>
+            <span>
+              <Button size="small" color="error" disabled={!others.length && side.id === current} onClick={close}>Close…</Button>
+            </span>
+          </Tooltip>
+        )}
       </Stack>
+      {side.closesAt && (
+        <Alert
+          severity="warning" sx={{ mt: 1 }}
+          action={side.mine && <Button color="inherit" size="small" onClick={() => void act(`${side.name} stays.`, () => Tenants.keepPersonal(side.id))}>Keep it</Button>}
+        >
+          It closes on <TimeStamp value={side.closesAt} format="date" variant="body2" />. {side.mine ? `${listed(others)} ${others.length > 1 ? 'have' : 'has'} been told.` : 'What you made in it is put together for you then, to download here for 14 days.'}
+        </Alert>
+      )}
       {side.personal && (
         <List dense disablePadding sx={{ mt: 0.5 }}>
           {side.people.map((p) => (
@@ -127,7 +149,7 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
                     size="small" color="error"
                     onClick={() => confirm({
                       title: `Take ${p.name} out of ${side.name}?`, action: 'Take out', color: 'error',
-                      body: 'They no longer see anything in it. What they made there stays.',
+                      body: 'They no longer see anything in it. What they made there stays, and they get a copy of it, which they can download for 14 days.',
                       run: () => Tenants.removeMember(side.id, p.userId),
                     })}
                   >
@@ -186,7 +208,7 @@ function MyTenants() {
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const { run: withAddress, open: giveAddress, dialog } = usePrivateAddress()
   const [copies, setCopies] = useState<TenantExport[]>([])
-  const [taking, setTaking] = useState<Side>()
+  const [taking, setTaking] = useState<Side & { goes?: boolean }>()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [confirming, setConfirming] = useState<Confirm>()
@@ -281,7 +303,7 @@ function MyTenants() {
           <Typography variant="body2" component="div">{confirming?.body}</Typography>
         </DialogContent>
         <DialogActions>
-          {confirming?.take && <Button sx={{ mr: 'auto' }} onClick={() => { setTaking(confirming.take); setConfirming(undefined) }}>Take your things first…</Button>}
+          {confirming?.take && <Button sx={{ mr: 'auto' }} onClick={() => { setTaking(confirming.take && { ...confirming.take, goes: confirming.goes }); setConfirming(undefined) }}>Take your things first…</Button>}
           {confirming?.run && <Button onClick={() => setConfirming(undefined)}>Cancel</Button>}
           <Button
             variant={confirming?.run ? 'contained' : 'text'} color={confirming?.color}
@@ -296,7 +318,7 @@ function MyTenants() {
         </DialogActions>
       </Dialog>
       {dialog}
-      {taking && <TakeThingsDialog tenant={taking} owner={!!taking.owner} onClose={() => setTaking(undefined)} onAsked={loadCopies} />}
+      {taking && <TakeThingsDialog tenant={taking} owner={!!taking.owner} deleting={taking.goes} onClose={() => setTaking(undefined)} onAsked={loadCopies} />}
     </Stack>
   )
 }

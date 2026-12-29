@@ -53,6 +53,7 @@ type Side struct {
 	Helps       []PersonalHelp     `json:"helps"`
 	Problems    []PersonalProblem  `json:"problems"`
 	CannotLeave string             `json:"cannotLeave,omitempty"`
+	ClosesAt    *time.Time         `json:"closesAt,omitempty"` // forge 79a-4
 }
 
 // Question is one the caller is asked.
@@ -81,7 +82,7 @@ type MySidesResponse struct {
 func MySidesResponseFrom(resp tenantservice.MySidesResponse, me uint64) MySidesResponse {
 	out := MySidesResponse{Status: rest.StatusFrom(resp.Common), Sides: make([]Side, len(resp.Sides)), Questions: make([]Question, len(resp.Questions)), MayMake: resp.MayMake, Off: resp.Off, Most: resp.Most}
 	for i, s := range resp.Sides {
-		side := Side{Tenant: identitydto.TenantFrom(s.Tenant), Mine: me != 0 && s.Tenant.PersonalOf == me, Owner: s.Owner, CannotLeave: s.CannotLeave,
+		side := Side{Tenant: identitydto.TenantFrom(s.Tenant), Mine: me != 0 && s.Tenant.PersonalOf == me, Owner: s.Owner, CannotLeave: s.CannotLeave, ClosesAt: s.Tenant.ClosesAt,
 			People: []PersonalPerson{}, Questions: []PersonalQuestion{}, Helps: []PersonalHelp{}, Problems: []PersonalProblem{}}
 		for _, p := range s.People {
 			side.People = append(side.People, PersonalPerson(p))
@@ -147,6 +148,23 @@ func (r Member) ToHandOverArgs(args features.ServiceArgs) tenantservice.HandOver
 
 func (r TenantID) ToLeaveArgs(args features.ServiceArgs) tenantservice.LeaveArgs {
 	return tenantservice.LeaveArgs{ServiceArgs: args, TenantID: r.TenantID}
+}
+
+func (r TenantID) ToClosePersonalArgs(args features.ServiceArgs) tenantservice.ClosePersonalArgs {
+	return tenantservice.ClosePersonalArgs{ServiceArgs: args, TenantID: r.TenantID}
+}
+
+func (r TenantID) ToKeepPersonalArgs(args features.ServiceArgs) tenantservice.KeepPersonalArgs {
+	return tenantservice.KeepPersonalArgs{ServiceArgs: args, TenantID: r.TenantID}
+}
+
+type ClosePersonalResponse struct {
+	rest.Status
+	ClosesAt *time.Time `json:"closesAt,omitempty"` // not there once it is closed
+}
+
+func ClosePersonalResponseFrom(resp tenantservice.ClosePersonalResponse) ClosePersonalResponse {
+	return ClosePersonalResponse{Status: rest.StatusFrom(resp.Common), ClosesAt: resp.Closes}
 }
 
 // QuestionRequest answers a question, or takes one back (Yes unused).

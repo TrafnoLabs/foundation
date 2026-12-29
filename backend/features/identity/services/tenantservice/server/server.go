@@ -39,6 +39,8 @@ func Ops(svc tenantservice.Service) map[string]services.Handler {
 		"AnswerPersonal":   services.Unary(svc.AnswerPersonal),
 		"WithdrawPersonal": services.Unary(svc.WithdrawPersonal),
 		"Leave":            services.Unary(svc.Leave),
+		"ClosePersonal":    services.Unary(svc.ClosePersonal),
+		"KeepPersonal":     services.Unary(svc.KeepPersonal),
 	}
 }
 
