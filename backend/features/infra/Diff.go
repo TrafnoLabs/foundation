@@ -135,6 +135,7 @@ func contributeDiff(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"config":{"type":"string","description":"The configuration, main when left out"},"from":{"type":"integer","minimum":0,"description":"The old version; the head when left out, 0 for an empty configuration when there is none"},"to":{"type":"integer","minimum":0,"description":"The new version; 0 or left out for the draft"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"from":1,"to":2}`)},
 		Action:      ActionRead,
+		Model:       live.ModelMay,
 		Run:         runDiff,
 	})
 }

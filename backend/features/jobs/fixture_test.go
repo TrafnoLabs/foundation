@@ -22,6 +22,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/jobs"
@@ -226,13 +227,13 @@ func (f *fixture) startWith(o jobs.Options) *proc {
 
 // contributeHit registers test.hit: it records its run and, with block,
 // waits on its first attempt until the run's context ends; with sleepMs it
-// takes that long.
+// takes that long, and with closed it notes what is closed to AI.
 func contributeHit(reg *extensions.Registry, h *hits) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "test.hit", Source: "test"}, Title: "Hit", Category: "Test", Effects: true,
 		Description: "Records that it ran, for tests", Example: "Hit a",
 		Examples: cognition.ConfigExample("test.hit", `{"name":"a"}`),
-		Config:   json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"},"sleepMs":{"type":"integer"},"block":{"type":"boolean"}},"required":["name"]}`),
+		Config:   json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"},"sleepMs":{"type":"integer"},"block":{"type":"boolean"},"closed":{"type":"boolean"}},"required":["name"]}`),
 		Pins: cognition.Pins{
 			In:  []cognition.Pin{cognition.ExecPin(cognition.Then, ""), {ID: "value", Name: "Value", Type: cognition.Any, Optional: true, Description: "Recorded with the hit"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "")},
@@ -242,9 +243,13 @@ func contributeHit(reg *extensions.Registry, h *hits) {
 				Name    string
 				SleepMs int
 				Block   bool
+				Closed  bool
 			}
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
+			}
+			if c.Closed { // as if it read a record that is closed to AI
+				dataclass.Note(x.Context(), dataclass.Closed)
 			}
 			info, _ := jobs.InfoOf(x.Context())
 			start := time.Now()

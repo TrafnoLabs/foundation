@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/samber/oops"
 )
@@ -32,6 +33,9 @@ type Query struct {
 	// subscription that names no tenant runs as their guest session, which
 	// only such a query accepts (guest.home, across their tenants).
 	Tenantless bool
+	// Model is whether a connected program's model may be given its answer
+	// (forge 77g-1).
+	Model ModelUse
 	// Run feeds the subscription until f.Context() ends; it returns early
 	// only on failure.
 	Run func(f Feed) error
@@ -230,6 +234,35 @@ func StatusOf(err error) uint16 {
 // 68d-1), before authz runs.
 func NotForGuests(args features.ServiceArgs, what string) *features.ServiceResponse {
 	return args.Fail(http.StatusForbidden, Log.Code("not_for_guests").Public("guests cannot use "+what).Errorf("%s is not marked for guests", what))
+}
+
+// ModelUse is whether a query's or call's answer may go to a model outside
+// Axiom, such as a program's that a person connected (forge 77g-1). Every
+// query says; one that says nothing is refused.
+type ModelUse string
+
+const (
+	// ModelMay: what is closed to AI is left out of it, or noted by what
+	// reads it (dataclass.Note), which refuses the whole answer. Reading
+	// records through records/data and Volumes through volumeservice does
+	// either; what reads by another way sees to it itself.
+	ModelMay ModelUse = "may"
+	// ModelNever: it is a person's alone, or cannot tell what is closed.
+	ModelNever ModelUse = "never"
+)
+
+// CodeClosedToAI is the code of an answer refused since something in it is
+// closed to AI.
+const CodeClosedToAI = "closed_to_ai"
+
+// NotForModels refuses a model what is not marked for models.
+func NotForModels(args features.ServiceArgs, what string) *features.ServiceResponse {
+	return args.Fail(http.StatusForbidden, Log.Code("not_for_models").Public("connected programs cannot use "+what).Errorf("%s is not marked for models", what))
+}
+
+// ClosedToAI refuses a model an answer with something closed to AI in it.
+func ClosedToAI(args features.ServiceArgs) *features.ServiceResponse {
+	return args.Fail(http.StatusForbidden, Log.Code(CodeClosedToAI).Errorf("%s", dataclass.ErrClosed.Error()))
 }
 
 // NeedsTenant refuses a guest's subscription that names no tenant to a

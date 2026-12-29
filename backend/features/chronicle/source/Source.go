@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/steps"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 )
 
@@ -27,18 +28,18 @@ func Contribute(reg *extensions.Registry, store chronicle.Store) {
 		Title:      "Chronicles",
 		Axis:       retrieval.AxisChronicle,
 		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx, f.Closed)
+			owner, global, ok := ownerOf(ctx, f)
 			if !ok {
 				return nil, nil
 			}
-			return search(owner, global, k, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.VectorSearch(ctx, o, vector, k) })
+			return search(owner, global, k, f.Works, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.VectorSearch(ctx, o, vector, k) })
 		},
 		KeywordSearch: func(ctx context.Context, query string, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx, f.Closed)
+			owner, global, ok := ownerOf(ctx, f)
 			if !ok {
 				return nil, nil
 			}
-			return search(owner, global, k, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.KeywordSearch(ctx, o, query, k) })
+			return search(owner, global, k, f.Works, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.KeywordSearch(ctx, o, query, k) })
 		},
 	})
 }
@@ -46,14 +47,14 @@ func Contribute(reg *extensions.Registry, store chronicle.Store) {
 // search runs one search over the owner's tenant (their entries and those
 // shared with the tenant) and over the global tenant's shared entries, and
 // interleaves the two rankings, best first.
-func search(owner chronicle.Owner, global bool, k int, run func(chronicle.Owner) ([]chronicle.Match, error)) ([]retrieval.Segment, error) {
+func search(owner chronicle.Owner, global bool, k int, works []fiction.Work, run func(chronicle.Owner) ([]chronicle.Match, error)) ([]retrieval.Segment, error) {
 	mine, err := run(owner)
 	if err != nil || !global || owner.TenantID == features.GlobalTenantID {
-		return segments(mine), err
+		return segments(mine, works), err
 	}
 	shared, err := run(chronicle.Owner{TenantID: features.GlobalTenantID, UserID: owner.UserID, OthersOnly: true})
 	if err != nil {
-		return segments(mine), nil // the global tenant's table is optional
+		return segments(mine, works), nil // the global tenant's table is optional
 	}
 	out := make([]chronicle.Match, 0, min(k, len(mine)+len(shared)))
 	for i := 0; len(out) < k && (i < len(mine) || i < len(shared)); i++ {
@@ -64,38 +65,60 @@ func search(owner chronicle.Owner, global bool, k int, run func(chronicle.Owner)
 			out = append(out, shared[i])
 		}
 	}
-	return segments(out), nil
+	return segments(out, works), nil
 }
 
 // ownerOf is the user whose entries a call searches, and whether the
 // global tenant's shared entries are searched too: a user's own, with the
 // global ones; an agent's run's MemoryOf, without (forge 15a). A call by
 // anyone else searches none. Projects closed to AI are left out unless
-// closed asks for them too (forge 81c-1).
-func ownerOf(ctx context.Context, closed bool) (chronicle.Owner, bool, bool) {
+// the filter asks for them too (forge 81c-1), and so are those of fiction its
+// rule leaves out (forge 77g-8); a search in one book finds its story bible
+// alone.
+func ownerOf(ctx context.Context, f retrieval.Filter) (chronicle.Owner, bool, bool) {
 	p, _, ok := features.CallFrom(ctx)
 	switch {
 	case !ok:
 		return chronicle.Owner{}, false, false
 	case p.Kind == features.PrincipalUser:
 		projects := chronicle.ReadableProjects(ctx, p)
-		if !closed {
+		if !f.Closed {
 			projects = slices.DeleteFunc(projects, func(scope string) bool { return chronicle.ClosedToAI(ctx, p.TenantID, scope) })
 		}
-		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: projects}, true, true
-	case p.Kind == features.PrincipalAgent && p.MemoryOf != 0:
+		if f.WorksUnknown && !f.Fiction.All {
+			projects = nil
+		}
+		only := ""
+		for _, w := range f.Works {
+			if w.Page == f.Fiction.Only {
+				only = w.Scope()
+			}
+		}
+		projects = slices.DeleteFunc(projects, func(scope string) bool {
+			w, _ := fiction.OfScope(f.Works, scope)
+			if f.Fiction.Only != "" {
+				return scope != only || w.Fiction && slices.Contains(f.Fiction.Never, scope)
+			}
+			return f.Fiction.LeavesOut(w, f.VolumeIDs)
+		})
+		one := f.Fiction.Only != ""
+		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: projects, ProjectsOnly: one}, !one, true
+	case p.Kind == features.PrincipalAgent && p.MemoryOf != 0 && f.Fiction.Only == "":
 		return chronicle.Owner{TenantID: p.TenantID, UserID: p.MemoryOf}, false, true
 	}
 	return chronicle.Owner{}, false, false
 }
 
-func segments(matches []chronicle.Match) []retrieval.Segment {
+func segments(matches []chronicle.Match, works []fiction.Work) []retrieval.Segment {
 	out := make([]retrieval.Segment, len(matches))
 	for i, m := range matches {
 		id := strconv.FormatUint(m.EntryID, 10)
 		out[i] = retrieval.Segment{
 			SourceID: chroniclesteps.SourceID, ID: id, Key: id, Title: m.Title, Text: m.Text,
 			Location: retrieval.Location{EntryID: m.EntryID},
+		}
+		if w, ok := fiction.OfScope(works, m.Scope); ok && w.Fiction {
+			out[i].Fiction = w.Title
 		}
 	}
 	return out

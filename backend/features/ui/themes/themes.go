@@ -445,6 +445,7 @@ func Contribute(reg *extensions.Registry, store func() live.Store, run func() *e
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "theme.read",
+		Model:       live.ModelMay,
 		Run:         list,
 	})
 }

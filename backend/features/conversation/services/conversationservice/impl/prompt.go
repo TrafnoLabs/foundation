@@ -23,6 +23,7 @@ func (s *service) gather(args conversationservice.SendArgs, r *round, named []st
 	call.Ctx = context.WithoutCancel(args.Context())
 	call.Meta = features.Meta{ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug}
 	var wg sync.WaitGroup
+	var runs []func()
 	for i, p := range providers {
 		if p.Gather == nil || (len(named) > 0 && !slices.Contains(named, p.ID)) {
 			continue
@@ -35,7 +36,8 @@ func (s *service) gather(args conversationservice.SendArgs, r *round, named []st
 			ServiceArgs: call, ConversationID: r.conversation.ID, Text: r.round.Text, Window: r.history,
 			Workbench: args.Workbench, Activity: r.activity, Settings: settings, ContextWindow: r.model.ContextWindow,
 		}
-		wg.Go(func() {
+		conversation.NoteInside(p, named, ga)
+		runs = append(runs, func() {
 			items, err := p.Gather(ga)
 			if err != nil {
 				log.With("provider", p.ID).Warn(args.Context(), "context provider %s failed, so the round goes without it: %v", p.ID, err)
@@ -43,6 +45,9 @@ func (s *service) gather(args conversationservice.SendArgs, r *round, named []st
 			}
 			results[i] = items
 		})
+	}
+	for _, run := range runs { // once it is known what the run is about
+		wg.Go(run)
 	}
 	wg.Wait()
 	return slices.Concat(results...)

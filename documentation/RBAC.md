@@ -410,3 +410,7 @@ A row rule may ask **`principal.secondStep()`**: whether this person signs in wi
 ## Changed in forge 88j-5: actions that need a seat
 
 An action may ask for a seat of an application besides a grant (`authz.Action.Seat`): the actions that make and change applications ask for one of `appbuilder`, held only by the people a tenant names for it. It is decided after the grants and only ever refuses (`needs_seat`), for a Super Administrator too. `authz/me` leaves out what somebody lacks a seat for. The rules are in [Apps.md](Apps.md) › *Built in forge 88j-5*.
+
+## Changed in forge 77g-2: held to one tenant
+
+`Principal.WithinTenant` leaves a person's grants on `app` out of every decision, for a connected program its person did not give those roles (`MultiTenant.md` › *Changed in forge 77g-2*). It only ever narrows. `Policy.userGrants` is the one place where a person's own grants are read.

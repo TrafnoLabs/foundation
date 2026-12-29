@@ -107,6 +107,15 @@ func contributeTrigger(reg *extensions.Registry, deps func() data.Deps) {
 				by = strconv.FormatUint(e.UserID, 10)
 			}
 			out := cognition.Values{"event": changeOf(e.Type), "old": old, "values": values, "by": by, "record": nil, "id": e.Target.ID, "seq": strconv.FormatUint(e.Seq, 10)}
+			// What the change says is noted as the record's own is, whose
+			// Volume the change need not name (forge 77g-1)
+			for _, raw := range []json.RawMessage{change.Old, change.Values} {
+				r := data.Record{}
+				if json.Unmarshal(raw, &r) == nil && r != nil {
+					r[data.MetaID], _ = json.Marshal(e.Target.ID)
+					data.NoteRead(args, deps(), e.Target.Type, []data.Record{r})
+				}
+			}
 			if e.Type == data.EventDeleted {
 				if !mayKnow(args, deps(), e) {
 					out["old"], out["values"] = nil, nil

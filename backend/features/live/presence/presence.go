@@ -281,6 +281,7 @@ func Contribute(reg *extensions.Registry, presence func() *Presence) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"object":"app.tasks"}`)},
 		// Guests see who is only in what GuestObject lets them (forge 68d-1)
 		Guests: true,
+		Model:  live.ModelNever,
 		Run: func(f live.Feed) error {
 			if f.Args().Principal.Guest {
 				var p struct{ Object string }

@@ -43,7 +43,7 @@ func (s Sessions) In(tx *gorm.DB) Sessions {
 }
 
 func (s Sessions) issue(tx *gorm.DB, u User, tenant, family uint64, confirmed *time.Time) (Session, error) {
-	access, expires, err := s.Signer.issueAt(s.now(), u, tenant)
+	access, expires, err := s.Signer.issueAt(s.now(), u, tenant, false)
 	if err != nil {
 		return Session{}, err
 	}
@@ -129,7 +129,7 @@ func (s Sessions) rotate(ctx context.Context, token string, guest bool) (Session
 			return err
 		}
 		if inGrace {
-			access, expires, err := s.Signer.issueAt(s.now(), u, row.TenantID)
+			access, expires, err := s.Signer.issueAt(s.now(), u, row.TenantID, false)
 			out = Session{Access: access, AccessExpires: expires, User: u, TenantID: row.TenantID}
 			return err
 		}

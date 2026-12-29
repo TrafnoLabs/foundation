@@ -61,6 +61,7 @@ func contributeCatalog(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{}`)},
 		Action:   "infra.read",
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			d := deps()
 			last := time.Time{}
@@ -77,6 +78,7 @@ func contributeCatalog(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"metric":{"type":"string","description":"The metric's name, as monitoring.metrics gives it"}},"required":["metric"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"metric":"axiom_command_total"}`)},
 		Action:      "infra.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Metric string `json:"metric"`

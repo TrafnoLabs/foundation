@@ -38,6 +38,7 @@ func Contribute(reg *extensions.Registry, r *Recorder) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"sendable":true}`)},
 		Action:      "activity.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return mine(f, r) },
 	})
 	call := func(id, title, description string, run func(c live.CallRun, user uint64) (any, *features.ServiceResponse)) {

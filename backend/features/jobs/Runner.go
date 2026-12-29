@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
@@ -670,6 +671,8 @@ func (r *Runner) run(ctx context.Context, t *tenant, j Job) finishArgs {
 		return dead(err)
 	}
 	fin.Version = g.Version
+	ctx, held := dataclass.With(ctx)
+	args.Ctx = ctx
 	event, inputs, err := r.inputs(args, j, g, &info)
 	if err != nil {
 		return dead(err)
@@ -683,7 +686,7 @@ func (r *Runner) run(ctx context.Context, t *tenant, j Job) finishArgs {
 		run.Graph = &g
 	}
 	res, err := r.d.Engine.Run(run)
-	fin.RunID, fin.FailedNode = res.RunID, res.FailedNode
+	fin.RunID, fin.FailedNode, fin.Open = res.RunID, res.FailedNode, !held.Set().Has(dataclass.Closed)
 	if err == nil {
 		return fin
 	}

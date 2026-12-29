@@ -1,0 +1,2 @@
+
+**Changes a program may make to state a service keeps** (forge 77g-6, `documentation/Live.md` › *Changed in forge 77g-6*): give it commands that decide through the service with a dry run, events that carry what was and what becomes, a follower that writes them through the service, and an entry in `changes.Deps.Areas`, so that it is previewed, applied and taken back like anything else; `features/chronicle/entries` is the model.

@@ -57,6 +57,7 @@ func contributeTopology(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"config":{"type":"string","description":"The configuration, main when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      infra.ActionRead,
+		Model:       live.ModelMay,
 		Run:         func(f live.Feed) error { return runTopology(reg, f) },
 	})
 }

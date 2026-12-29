@@ -17,6 +17,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
@@ -42,6 +43,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Volume's id, to list one of its folders"},"path":{"type":"string","description":"A folder in the Volume, with '/', empty for its top"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed (forge 170j-12)"}},"required":["space"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","volume":"1797000000000000002","path":"guides"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Space, Volume, Path string
@@ -59,6 +61,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Volume's id"},"path":{"type":"string","description":"The file in the Volume, with '/', e.g. guides/welcome.md"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed (forge 170j-12)"}},"required":["space","volume","path"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","volume":"1797000000000000002","path":"guides/welcome.md"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Space, Volume, Path string
@@ -154,6 +157,9 @@ func open(ctx context.Context, d Deps, p features.Principal, space string) (*ope
 		dir, ok := found[id]
 		if !ok {
 			continue // removed from the knowledge base since
+		}
+		if dataclass.IsForModel(ctx) && volumeservice.ClosedToAI(dir, dir) {
+			continue // to a model outside Axiom it is not here (forge 77g-1)
 		}
 		o.dirs[id] = dir
 		title := strings.TrimSpace(titles[id])

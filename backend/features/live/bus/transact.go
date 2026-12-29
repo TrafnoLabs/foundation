@@ -194,6 +194,9 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 			br.copies, br.states = map[string]copied{}, map[string]json.RawMessage{}
 		}
 		value := func(projector string, t live.Target) (json.RawMessage, error) {
+			if projector == "" { // a command that decides on no projected state
+				return nil, nil
+			}
 			pt := br.physical(t)
 			if v, ok := over[overlayKey(projector, pt.Key())]; ok {
 				if live.IsRemoved(v) {

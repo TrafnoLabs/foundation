@@ -54,6 +54,7 @@ func ContributeLive(reg *extensions.Registry, dispatcher func() *connectors.Disp
   "limit":{"type":"integer","minimum":1,"description":"The most commits; 50 when left out"}},"required":["connection"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"connection":"site","branch":"main"}`)},
 		Action:   "connection.read",
+		Model:    live.ModelNever,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Connection string `json:"connection"`

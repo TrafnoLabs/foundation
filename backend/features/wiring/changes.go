@@ -3,8 +3,10 @@ package wiring
 import (
 	"context"
 
+	"github.com/SgtFlame/foundation/backend/features/chronicle/entries"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/changes"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -16,7 +18,7 @@ func init() {
 		Name: "changes",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			changes.Contribute(reg, func() changes.Deps {
-				d := changes.Deps{Reg: reg}
+				d := changes.Deps{Reg: reg, Areas: map[live.Area]changes.Area{live.AreaMemory: entries.Area(env.memory)}}
 				if env == nil {
 					return d
 				}

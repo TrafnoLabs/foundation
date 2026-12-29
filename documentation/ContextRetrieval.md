@@ -264,3 +264,54 @@ PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](Volume
 - Retrieval joins passages that overlap, and joins their pages. Passages of a PDF that only follow each other stay apart, so that each is cited with its own page.
 - A passage's title is the file with its extension and page (`legal/Lease.pdf, page 14`), or a Word file's heading (`legal/Lease.docx › Lease › Term`).
 - The browser's *Sources* shows no line numbers for these files (`components/chat/segmentLines.ts`), since a reader sees none.
+
+## Changed in forge 77g-8: fact and fiction
+
+A novel says that a harbour burned in the same plain sentences in which a note says that rent is due. So text of an invented work is marked where a model reads it, and is left out of a search that is not about it.
+
+- **Which works are fiction** is told to `features/fiction` by whoever keeps them (`fiction.Set`); Story Desk does, for its series and books (`manuscript/story/fiction.go`). A book is fiction unless its writing project says `factual`. A page belongs to the nearest work above it, a Chronicle entry to the project whose scope it has, and a file that is no page to the story whose own Volume it is in.
+- **What is left out** is decided by `fiction.Rule.LeavesOut` alone. Nothing said, all fiction is. `Only` is the book a search names, and gives that book and its project's entries and nothing else; `Also` are scopes (`project:<page>`) given beside the rest; `Never` are scopes never given, even when named. Naming a Volume names what is kept in it. `All` is for a person's own search, which no model sees (`POST /retrieval/retrieve`).
+- **Where the rule comes from**: `retrieval.Scope.Fiction`, and `Scope.Inside`, to which a run adds the book it is about while it gathers (a context provider's `Inside`, noted only when the mode's graph gathers it). Read both with `retrieval.FictionFrom(ctx)`. `RetrieveArgs.Book` is a book by title or id: 404 `book_not_found` when there is none the caller may read and give to a model, one closed to AI included.
+- **The sources leave it out themselves**, through `Filter.Fiction` and `Filter.Works`, before they take their passages, so that it takes no room (as hidden files, 84a-1). When the works cannot be read, `WorksUnknown` leaves out what may be one.
+- **The mark** is in the title a model and a person see, *(fiction, from “The Salt Road”)*, and in `Segment.Fiction`. It is worked out at each search. A passage read directly takes it from `retrieval.MarkFiction`.
+- **Notes**: a search that left fiction out says so (`fiction.NotSearched`), and one that gives some says what it is good for (`fiction.Told`). Tools put them beside their passages with `retrieval.NoteOf`.
+- `kb.search`, `docs.search` and `chronicle.search` take `book`. The memory update keeps nothing of a story outside that story's own entries.
+- The `entries` table is searched for a project's entries alone with `chronicle.Owner.ProjectsOnly`.
+- Tests: `fiction`, `entrystore` `TestStore`, `manuscriptapp` `TestFictionIsNoFact`.
+
+## Changed in forge 77g-3: programs that search as a person
+
+A connected program, such as Claude, that its person allowed it (`MultiTenant.md` › *Connected programs*) searches and reads what the person knows as their own chat would. `features/knowledge` holds two live calls, each with one `result` event:
+
+| Call | Arguments | Gives |
+|---|---|---|
+| `knowledge.search` | `query`; `in` (`volumes`, `chronicles`, `guides`, `records`), `preset`, `words_or_meaning` and `memory_or_files` (−5 to 5), `count` (to 20), `volume`, `book` | `how` it searched in a sentence, `passages` (`number`, `title`, `where`, `text`, `read`, `link`) and `notes` |
+| `knowledge.read` | `what` (a passage's `read` or `link`, or a path), `from`, `pages` | `title`, `where`, `text`, `link`, `more` (where the next part begins) and `notes` |
+
+- **It is the same retrieval**: `retrievalservice.Retrieve`, over the person's own defaults (`chat.context.defaults.rag`) and presets (`chat.context.presets`). What the call names wins. The guides are always searched unless `in` says otherwise, and the web never is.
+- **`links`** are `workbench:` links, which a program turns into `https://<server>/workbench?open=<link>`. A Chronicle entry has an opener now (`workbench:chronicle/<id>`).
+- **Reading** runs the tools a chat has (`kb.read`, `docs.read`, `chronicle.getEntry`), at most 400 lines or 70,000 bytes at once. A search's answer has the same limit in bytes, and drops whole passages from the end, saying how many.
+- **Left out**: what is closed to AI, what the caller may not read, fiction unless its book is named (77g-8), a Volume unchecked in the person's Default workspace unless it is named, and what the tenant's model policy keeps from a program outside (`aisettings.Policy.KeptFromPrograms`: a class that no cloud model that keeps what it reads may have). The answer says how many a rule left out, never what. When the policy cannot be read, nothing is given.
+- **When meaning could not be searched** (no AI key), it says so, since a program would else say that there is nothing.
+- The embedding of each question is counted under the feature `claude-connector`.
+- **Whether a program may** is decided where programs are served (`Programs.MaySearch`), at each call. A person using these calls in a browser session needs no leave: they read only what the person may.
+- Tests: `features/knowledge`, over `retrieval/retrievaltest`: the same passages in the same order as RAG Search in a chat, settings and presets, everything left out, reading in parts.
+
+## Changed in forge 77g-4: who the person is, and what bears on a message
+
+Two more live calls of `features/knowledge`, for the same programs:
+
+- **`knowledge.about {knowledge?}`** says who the caller is to their chat: what to call them and the tone (`chat.you`), their zone from the People app and the time there, and the tenant's applications that have a page of their own. With `knowledge` it adds the Chronicles ticked in their Default workspace with their parents and texts (12 at most, 500 bytes each), the titles of the rest by type, the latest first (25 a type), and the names of their Volumes. Entries of a writing project are left out: they are of its book.
+- **`knowledge.recall {message}`** finds what bears on a message its person wrote to a program, without being asked to. So it gives nothing rather than something that may not fit: it looks at the message's telling words (without the little words of English, and those people steer a program with, such as *go ahead and fix it*), and keeps a passage found both by words and by meaning that shares one of them, or one that shares half of them, five at most. The guides are left out unless the message names Axiom. It has no notes.
+- **Known limits**: the little words are English's. Something that means the same and shares no word at all with the message is left to a search.
+- Tests: `TestAbout`, `TestRecall`.
+
+## Changed in forge 77g-5: settings of a connection's own
+
+A program a person connected may search by settings of its own in place of their chat's.
+
+- **`knowledge.Settings`** `{preset, lexicalSemantic, chronicleLibrary, topK, sources}` are kept as JSON on the connection (`ConnectedProgram.Search`, `MultiTenant.md` › *Changed in forge 77g-5*). `Check` refuses what is out of range (a dial past 5 either way, more than `MostKept`, 20 passages, a source other than `library`, `chronicle` and `records`: the web is chat's). `ParseSettings` gives nil for none and for what it cannot read, and nil follows the person's chat.
+- `knowledge.search` and `knowledge.recall` take them as `settings`; whoever serves the program passes them. What a call names still wins. A source no control names, such as an app's boards, and the guides are searched as in chat.
+- The live call **`knowledge.settings`** gives the person's own chat settings and presets, for a program to show beside its own.
+- **`SearchDials`** (`src/retrieval/SearchDials.tsx`) is the one set of controls (presets, the two dials, how many, sources) for RAG Search and for a connection's settings.
+- Test: `TestConnectionSettings`.

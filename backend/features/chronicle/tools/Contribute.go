@@ -16,6 +16,7 @@ import (
 	chroniclesteps "github.com/SgtFlame/foundation/backend/features/chronicle/steps"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
@@ -36,12 +37,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: "chronicle.search", Order: 200, Source: source},
 		Title:       "Search Chronicles",
 		Description: "Searches the user's Chronicles, their memory of people, projects, events and notes, by meaning and keywords. Returns the best entries, each with its id and a [n] to cite it by.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many entries, 5 by default"}},"required":["query"]}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many entries, 5 by default"},"book":{"type":"string","description":"To look inside one book, series or other writing project the person names: its title or its page's id. Only it is searched then. Fiction is left out of every search that does not name it"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct {
 				Query string
 				Count int
+				Book  string
 			}](call)
 			if err != nil {
 				return tools.Result{}, err
@@ -49,12 +51,17 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if args.Count == 0 {
 				args.Count = 5
 			}
-			resp := deps().Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: call.ServiceArgs, Query: args.Query, TopK: args.Count, Sources: []string{chroniclesteps.SourceID}})
+			resp := deps().Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: call.ServiceArgs, Query: args.Query, TopK: args.Count, Sources: []string{chroniclesteps.SourceID},
+				Fiction: retrieval.FictionFrom(call.Context()), Book: args.Book})
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}
+			content := map[string]any{"query": args.Query, "found": len(resp.Segments)}
+			if note := retrieval.NoteOf(resp.Notes, resp.Segments); note != "" {
+				content["note"] = note
+			}
 			return tools.Result{
-				Content:  map[string]any{"query": args.Query, "found": len(resp.Segments)},
+				Content:  content,
 				Segments: resp.Segments,
 				Summary:  fmt.Sprintf("Found %d %s for *%s*", len(resp.Segments), map[bool]string{true: "Chronicle", false: "Chronicles"}[len(resp.Segments) == 1], strings.ReplaceAll(args.Query, "*", "")),
 			}, nil
@@ -99,6 +106,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				SourceID: chroniclesteps.SourceID, ID: strconv.FormatUint(e.ID, 10), Key: strconv.FormatUint(e.ID, 10),
 				Title: e.Title, Text: e.Text(), Location: retrieval.Location{EntryID: e.ID},
 			}, Reason: "chronicle.getEntry"}
+			if retrieval.MarkFiction(call.Context(), e.TenantID, &seg, e.Scope); seg.Fiction != "" {
+				content["fiction"] = "This is from the story “" + seg.Fiction + "”. " + fiction.Told
+			}
 			return tools.Result{Content: content, Segments: []retrieval.Scored{seg}, Summary: fmt.Sprintf("Read *%s*", strings.ReplaceAll(e.Title, "*", ""))}, nil
 		},
 	})

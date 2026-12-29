@@ -92,6 +92,7 @@ func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
   "connection":{"type":"string","description":"The communitytest.site connection's id"}},"required":["connection"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"connection":"120500000000000001"}`)},
 		Action:   "connection.read",
+		Model:    live.ModelNever,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Connection string `json:"connection"`

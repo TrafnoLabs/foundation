@@ -60,6 +60,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"channel":{"type":"string","description":"A channel's id, in place of space: its space's badges"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Space, Channel string }
 			_ = json.Unmarshal(f.Params(), &p)

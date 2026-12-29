@@ -11,6 +11,7 @@ import type { UndoConflict, UndoResult } from '../../services/Apps.ts'
 import { Tenants } from '../../services/Tenants.ts'
 import { useSession } from '../../session/session.ts'
 import { idsToAsk } from './userNames.ts'
+import { through } from './through.ts'
 
 let names: Promise<Map<string, string>> | undefined
 // Ids already asked for again, and whether the person may not list people
@@ -62,7 +63,7 @@ export function useUserNames(ids: readonly string[] = []): Map<string, string> {
 
 export function whoOf(c: { principal: string; actor?: string }, users: Map<string, string>): string {
   const name = users.get(c.principal) ?? `user ${c.principal}`
-  return c.actor ? `${name} (${c.actor})` : name
+  return c.actor ? `${name}${through(c.actor)}` : name
 }
 
 // An item in words: "role viewer of tasks", "node root/title of taskRow"

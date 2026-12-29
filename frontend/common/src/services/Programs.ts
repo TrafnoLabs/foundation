@@ -19,13 +19,26 @@ export interface LookResponse extends ResponseStatus {
   name: string
   where: string // which of its maker's products it is
   sendsTo: string // the host the approval goes back to
-  tenants: { id: string; name: string }[] // those it may work in
+  // Those it may work in, and whether programs may search there
+  tenants: { id: string; name: string; knowledge: boolean }[]
+  wideRoles: string[] // the person's roles over the whole deployment
 }
 
 export interface ApproveRequest extends ProgramAsk {
   allow: boolean
   tenantId: string
   changes: boolean // it may change things, not only look
+  knowledge: boolean // it may search the person's Volumes and Chronicles
+  wideRoles: boolean // it may use their roles over the whole deployment
+}
+
+// How one connection searches: the chat's RAG Search settings, for it alone
+export interface ProgramSearch {
+  preset: string
+  lexicalSemantic: number
+  chronicleLibrary: number
+  topK: number // at most 20
+  sources: Record<string, boolean> // library, chronicle, records
 }
 
 export interface ConnectedProgram {
@@ -33,6 +46,10 @@ export interface ConnectedProgram {
   name: string
   tenantId: string
   changes: boolean
+  knowledge: boolean
+  knowledgeOff: boolean // its tenant lets no program search
+  search: ProgramSearch | null // null is as the person's chat
+  withinTenant: boolean // without the person's roles over the whole deployment
   connectedAt: string // RFC 3339
   lastUsedAt?: string
 }
@@ -56,6 +73,16 @@ export const Programs = {
 
   async list(): Promise<ListProgramsResponse> {
     return (await http.post<ListProgramsResponse>('/identity/programs/list', {})).data
+  },
+
+  // Allowing it may be answered with confirm_needed (useConfirmIdentity)
+  async update(request: { id: string; knowledge: boolean }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/programs/update', request)).data
+  },
+
+  // How it searches; null is as the person's chat
+  async search(request: { id: string; search: ProgramSearch | null }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/programs/search', request)).data
   },
 
   async disconnect(id: string): Promise<ResponseStatus> {

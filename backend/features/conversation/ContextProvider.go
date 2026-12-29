@@ -33,6 +33,12 @@ type ContextProvider struct {
 	// with the other providers a Gather context node names; an error skips
 	// this provider for the round.
 	Gather func(args GatherArgs) ([]ContextItem, error)
+	// Inside, for a provider of what is written in one work, gives the
+	// scopes (project:<page>) of the fiction the chat is about (forge
+	// 77g-8), which its searches then look in without being asked. It is
+	// called before anything is gathered, and only when the mode's graph
+	// names the provider: a mode made for the work.
+	Inside func(args GatherArgs) []string
 	// Answers, for a provider whose enabled setting has the model answer
 	// from Google Search (forge 67d), says whether this round may: nil and
 	// no error is no, silently; an error is told to the person. settle is

@@ -22,6 +22,7 @@ type Match struct {
 	Hash    string
 	Title   string
 	Text    string
+	Scope   string // a project's story bible (project:<page>); empty for a person's memory
 }
 
 // Owner narrows a search to one user's entries and those shared with them
@@ -34,6 +35,9 @@ type Owner struct {
 	// Projects are the project scopes whose entries are found too (forge
 	// 35f-6, ReadableProjects).
 	Projects []string
+	// ProjectsOnly finds those of Projects alone (forge 77g-8: a search that
+	// names a book).
+	ProjectsOnly bool
 }
 
 // Store keeps the active entries' text for keyword (BM25) search and their

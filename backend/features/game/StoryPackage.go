@@ -72,6 +72,7 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"A game's id (game.games); left out, the built-in story"},` + branchParam + `}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -220,6 +221,7 @@ func ofWorld(reg *extensions.Registry, deps func() Deps, d extensions.Descriptor
 		Examples: []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"world":"w123"}`)},
 		Action:   "game.read",
 		Resource: func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				World string `json:"world"`

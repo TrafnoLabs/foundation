@@ -96,7 +96,7 @@ func guestCore(t *testing.T) liveservice.Service {
 		Projection: "test.counter", Action: "test.write", Events: []string{"incremented"}, Decide: decide,
 	})
 	run := live.ValueOf("test.counter", func(live.Feed) (string, error) { return "counter.main", nil }, json.RawMessage(`{"value":0}`))
-	live.Queries.Register(reg, live.Query{Descriptor: extensions.Descriptor{ID: "test.count"}, Title: "Count", Run: run, Guests: true})
+	live.Queries.Register(reg, live.Query{Descriptor: extensions.Descriptor{ID: "test.count"}, Title: "Count", Run: run, Guests: true, Model: live.ModelMay})
 	live.Queries.Register(reg, live.Query{Descriptor: extensions.Descriptor{ID: "test.secret"}, Title: "Secret", Run: run})
 	ns := natsd.StartTest(t)
 	here := presence.New(ns.JS(), nil)

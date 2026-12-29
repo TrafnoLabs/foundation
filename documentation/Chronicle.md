@@ -163,3 +163,14 @@ A writing project's entries are a **story bible** its writers share ([Manuscript
 ## Changed in forge 81e-3: a project forgotten
 
 `ForgetProject {scope}` (Go and service principals only) deletes everything a project scope holds, for a project that is gone for good: its entries with their links and rounds, their copies in the global tenant, and its entry types, and takes them out of search. The writing app calls it when a book or a series is deleted for good.
+
+## Changed in forge 77g-6: entries made and changed by commands
+
+An entry can be made and changed by a command, so a change can be previewed, applied and taken back ([Live.md](Live.md) › *Changed in forge 77g-6*). Axiom's own screens still use `chronicleservice`; both decide by the same code.
+
+- **`chronicle.entry.create`** `{type, title, shortSummary, fullSummary?, fields?, related?, parent?, active?}`. The entry waits under *Proposed*, used by no chat, unless `active`. **`chronicle.entry.update`** `{entry, …}` changes only what is given; `related` and `unrelated` link and unlink, and `active` accepts one that waits. The full context is not among them: it is as long as a document, more than a preview can show a person, and is written in Axiom.
+- **Only a person's own**: another's entry, one shared by somebody else and a project's (a story bible) are answered alike, *there is no such entry among this person's own Chronicles*. No command shares an entry. Agents and applications are refused.
+- **How** (`features/chronicle/entries`): a command decides through `chronicleservice` with `DryRun`, and its event carries the entry as it was and as it becomes. The follower `chronicle.entries` writes it through the service as that person, so the search index, links and types follow as ever. Doing it again changes nothing, and it never writes over what somebody changed since.
+- **Taking back** (`chronicle.entry.putBack`, never sent by a person) is refused where the entry was changed since, others were put under it, or it was shared or given full context. An entry accepted or linked to since may still be taken back.
+- They are tools of Axiom's own chat too, which asks before each.
+- Test: `go test ./features/chronicle/entries`.

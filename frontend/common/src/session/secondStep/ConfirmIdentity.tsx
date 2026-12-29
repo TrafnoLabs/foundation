@@ -5,7 +5,7 @@ import { getPasskey, usePasskeys } from './passkeys.ts'
 
 // Asks for the password again, or a passkey, before a change to how somebody
 // signs in (forge 88l-3).
-export function ConfirmIdentityDialog({ onConfirmed, onCancel }: { onConfirmed: () => void; onCancel: () => void }) {
+export function ConfirmIdentityDialog({ onConfirmed, onCancel, to = 'change how you sign in' }: { onConfirmed: () => void; onCancel: () => void; to?: string }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -37,7 +37,7 @@ export function ConfirmIdentityDialog({ onConfirmed, onCancel }: { onConfirmed: 
         <DialogTitle id="confirm-identity">Confirm that it is you</DialogTitle>
         <DialogContent>
           <Stack spacing={2}>
-            <Typography>Give your password{has ? ', or use your passkey,' : ''} to change how you sign in.</Typography>
+            <Typography>Give your password{has ? ', or use your passkey,' : ''} to {to}.</Typography>
             <TextField label="Password" type="password" autoFocus required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             {error && <Alert severity="error">{error}</Alert>}
           </Stack>
@@ -55,7 +55,8 @@ export function ConfirmIdentityDialog({ onConfirmed, onCancel }: { onConfirmed: 
 // useConfirmIdentity gives run, which does work the server may answer with
 // confirm_needed: then the person is asked, and it is done again. It gives
 // undefined when they cancel. The dialog goes where the hook's user draws it.
-export function useConfirmIdentity(): { run: <T>(work: () => Promise<T>) => Promise<T | undefined>; dialog: ReactNode } {
+// to is what it is for, after "to".
+export function useConfirmIdentity(to?: string): { run: <T>(work: () => Promise<T>) => Promise<T | undefined>; dialog: ReactNode } {
   const [asking, setAsking] = useState(false)
   const answer = useRef<(yes: boolean) => void>(undefined)
   const run = useCallback(async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
@@ -71,5 +72,5 @@ export function useConfirmIdentity(): { run: <T>(work: () => Promise<T>) => Prom
     setAsking(false)
     return yes ? work() : undefined
   }, [])
-  return { run, dialog: asking && <ConfirmIdentityDialog onConfirmed={() => answer.current?.(true)} onCancel={() => answer.current?.(false)} /> }
+  return { run, dialog: asking && <ConfirmIdentityDialog to={to} onConfirmed={() => answer.current?.(true)} onCancel={() => answer.current?.(false)} /> }
 }

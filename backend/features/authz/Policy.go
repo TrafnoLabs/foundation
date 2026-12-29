@@ -246,7 +246,7 @@ func (pol *Policy) decide(ctx context.Context, p features.Principal, action, res
 		if p.OnBehalfOf == 0 {
 			return Decision{Reason: "the agent's run acts for no one"}
 		}
-		maker := features.Principal{Kind: features.PrincipalUser, UserID: p.OnBehalfOf, TenantID: p.TenantID}
+		maker := features.Principal{Kind: features.PrincipalUser, UserID: p.OnBehalfOf, TenantID: p.TenantID, WithinTenant: p.WithinTenant}
 		d := pol.decide(ctx, maker, action, resource, audit, anyApp)
 		d.Reason = fmt.Sprintf("as user %d, for whom the agent acts: %s", p.OnBehalfOf, d.Reason)
 		return d
@@ -334,6 +334,22 @@ func (pol *Policy) allowing(ctx context.Context, p features.Principal, typ Resou
 	return out, ""
 }
 
+// userGrants are the grants a user principal is held to: all of theirs, or
+// only those in its tenant when it is held to that (features.Principal's
+// WithinTenant, forge 77g-2). Read a principal's grants with it, never
+// GrantsOf, which answers about a user.
+func (pol *Policy) userGrants(p features.Principal) ([]RoleGrant, error) {
+	grants, err := pol.GrantsOf(p.UserID)
+	if err != nil || !p.WithinTenant {
+		return grants, err
+	}
+	tenant := Resource("tenant", p.TenantID)
+	return slices.DeleteFunc(slices.Clone(grants), func(g RoleGrant) bool {
+		path := Split(g.Resource)
+		return len(path) == 0 || path[0] != tenant
+	}), nil
+}
+
 // grantsFor is p's grants: an app's roles, an agent's or a user's grants.
 func (pol *Policy) grantsFor(p features.Principal, roles map[uint64]Role) ([]RoleGrant, error) {
 	switch p.Kind {
@@ -348,7 +364,7 @@ func (pol *Policy) grantsFor(p features.Principal, roles map[uint64]Role) ([]Rol
 		}
 		return append(slices.Clip(grants), MemberGrants(roles, p.TenantID, p.Guest)...), nil
 	}
-	grants, err := pol.GrantsOf(p.UserID)
+	grants, err := pol.userGrants(p)
 	if err != nil || p.Kind != features.PrincipalUser {
 		return grants, err
 	}

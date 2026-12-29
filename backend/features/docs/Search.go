@@ -71,13 +71,13 @@ func (d Deps) describe(ctx context.Context, p features.Principal, files []indexs
 		return nil
 	}
 	out := map[string]indexsource.Described{}
-	for _, page := range d.findPages(ctx, p, oneOf("_id", ids), []string{"title", "volume", "trashedAt"}) {
+	for _, page := range d.findPages(ctx, p, oneOf("_id", ids), []string{"title", "volume", "ancestors", "trashedAt"}) {
 		id := fmt.Sprint(page["_id"])
 		f, ok := byID[id]
 		if !ok || fmt.Sprint(page["volume"]) != strconv.FormatUint(f.VolumeID, 10) {
 			continue // a file of the same name somewhere else
 		}
-		out[f.Path] = indexsource.Described{Hidden: page["trashedAt"] != nil, Title: PageTitle(page), Entity: EntityPage, RecordID: id, Link: PageLink(id)}
+		out[f.Path] = indexsource.Described{Hidden: page["trashedAt"] != nil, Title: PageTitle(page), Entity: EntityPage, RecordID: id, Link: PageLink(id), Above: idsOf(page["ancestors"])}
 	}
 	return out
 }
@@ -125,6 +125,15 @@ func (d Deps) sharedFiles(ctx context.Context, p features.Principal, volumes []u
 		}
 		id, _ := strconv.ParseUint(volume, 10, 64)
 		out = append(out, indexsource.File{VolumeID: id, Path: path.Join(dir, PageFile(volume, fmt.Sprint(page["_id"])).Path)})
+	}
+	return out
+}
+
+func idsOf(v any) []string {
+	list, _ := v.([]any)
+	out := make([]string, len(list))
+	for i, x := range list {
+		out[i] = fmt.Sprint(x)
 	}
 	return out
 }

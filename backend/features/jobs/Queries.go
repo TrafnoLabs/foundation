@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/rest/cognitiondto"
 	"github.com/SgtFlame/foundation/backend/features/cognition/services/cognitionservice"
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -84,6 +85,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Description: "The tenant's background jobs the user may see (their own; an app's jobs when they may read the app; every one with job.manage or job.readAll), keyed job.<id>, each {id, graph, app, trigger, queue, key, as, status (queued, running, retrying, dead, done, canceled), attempts, runAt, enqueuedAt, startedAt, finishedAt, retryAt, error, runs: [{attempt, runId, status, error, failedNode, startedAt, finishedAt}]}; done and canceled jobs for the jobs section's doneHours. A job that is not the user's own comes without its inputs, withheld true, unless they hold job.manage. Changes as jobs run.",
 		Params:      json.RawMessage(listParams), Examples: []json.RawMessage{json.RawMessage(`{"status":"dead"}`)},
 		Action: "job.read",
+		Model:  live.ModelMay,
 		Run: func(f live.Feed) error {
 			var params ListParams
 			if raw := f.Params(); len(raw) > 0 {
@@ -100,6 +102,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The job's id"},"runId":{"type":"string","description":"The attempt's run id, from the job's runs"}},"required":["id","runId"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"sync-42","runId":"114032675894073755"}`)},
 		Action:      "job.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				ID    string `json:"id"`
@@ -135,11 +138,11 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 			if !found {
 				return log.Code("run_not_found").Errorf("the trace of run %d is not kept; it may have expired", p.RunID)
 			}
-			whole := opens(args, j)
+			whole := opens(args, j) && mayTell(args, j.Runs, p.RunID)
 			if !whole { // someone who only sees how others' jobs went (forge 77b-4)
 				run.Outputs = ""
 				steps = slices.Clone(steps)
-				words := readsAll(args)
+				words := readsAll(args) && mayTell(args, j.Runs, p.RunID)
 				if !words {
 					withhold(&run.Error)
 				}
@@ -169,6 +172,17 @@ func opens(args features.ServiceArgs, j Job) bool {
 		authz.Helping(p) && authz.HoldsAppRole(p, j.App)
 }
 
+// mayTell tells whether args' reader may be told what a job's run handled,
+// or with no run named what any did: a model outside Axiom (forge 77g-1)
+// only when the run is known to have read nothing that is closed to AI.
+func mayTell(args features.ServiceArgs, runs []Run, runID uint64) bool {
+	if !dataclass.IsForModel(args.Context()) {
+		return true
+	}
+	runs = slices.DeleteFunc(slices.Clone(runs), func(r Run) bool { return runID != 0 && r.RunID != runID })
+	return len(runs) > 0 && !slices.ContainsFunc(runs, func(r Run) bool { return !r.Open })
+}
+
 // WithheldError stands for a failure's own words, which may quote what the
 // job handled, for a reader who sees only that it failed.
 const WithheldError = "It failed. Someone who manages background jobs can see why."
@@ -183,11 +197,12 @@ func withhold(message *string) {
 // its inputs (withheld), and without its errors' words unless they may see
 // how everyone's jobs went (job.readAll).
 func forReader(args features.ServiceArgs, j Job, raw json.RawMessage) (json.RawMessage, error) {
-	if opens(args, j) {
+	open := mayTell(args, j.Runs, 0)
+	if open && opens(args, j) {
 		return raw, nil
 	}
 	j.Inputs, j.Withheld = nil, true
-	if !readsAll(args) {
+	if !open || !readsAll(args) {
 		withhold(&j.Error)
 		j.Runs = slices.Clone(j.Runs)
 		for i := range j.Runs {

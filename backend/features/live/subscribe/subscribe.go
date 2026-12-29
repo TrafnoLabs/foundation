@@ -10,6 +10,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -85,6 +86,17 @@ func (s *Subscriptions) open(args OpenArgs, m *measured) *features.ServiceRespon
 	}
 	if args.Principal.Guest && !q.Guests {
 		return live.NotForGuests(args.ServiceArgs, "the query "+args.Query)
+	}
+	if dataclass.IsForModel(args.Context()) {
+		if q.Model != live.ModelMay {
+			return live.NotForModels(args.ServiceArgs, "the query "+args.Query)
+		}
+		// One answer and no changes after: each would have to be held to
+		// the same
+		args.once = true
+		var held *dataclass.Holder
+		args.Ctx, held = dataclass.With(args.Context())
+		args.Sink = modelSink{Sink: args.Sink, args: args.ServiceArgs, held: held}
 	}
 	resource := authz.Tenant(args.Principal)
 	if q.Resource != nil {
@@ -203,6 +215,31 @@ func (s *Subscriptions) storeFor(params json.RawMessage) live.Store {
 		return live.OnBranch(s.store, s.reg, b)
 	}
 	return s.store
+}
+
+// modelSink gives a model outside Axiom (forge 77g-1) a query's answer,
+// refused when what was read for it is closed to AI.
+type modelSink struct {
+	Sink
+	args features.ServiceArgs
+	held *dataclass.Holder
+}
+
+func (s modelSink) Snapshot(data any, pos live.Position) {
+	if s.held.Set().Has(dataclass.Closed) {
+		s.Sink.Failed(*live.ClosedToAI(s.args))
+		return
+	}
+	s.Sink.Snapshot(data, pos)
+}
+
+func (modelSink) Change(live.Delta, live.Position) {}
+
+func (s modelSink) Failed(resp features.ServiceResponse) {
+	if s.held.Set().Has(dataclass.Closed) {
+		resp = *live.ClosedToAI(s.args) // an error may say what was read
+	}
+	s.Sink.Failed(resp)
 }
 
 type feed struct {

@@ -43,7 +43,20 @@ type Area string
 const (
 	AreaDefinitions Area = "def"
 	AreaRecords     Area = "rec"
+	// AreaMemory is the changes commands make to people's Chronicles (forge
+	// 77g-6). The entries themselves are in the database.
+	AreaMemory Area = "mem"
 )
+
+// Kept is how long an area's stream keeps its events; 0 is forever. A
+// memory somebody deletes must not stay in its history, so that one keeps
+// no more than what taking a change back needs.
+func (a Area) Kept() time.Duration {
+	if a == AreaMemory {
+		return 31 * 24 * time.Hour
+	}
+	return 0
+}
 
 // AppArea is the area of one application's own aggregates.
 func AppArea(appID string) Area { return Area("app_" + appID) }
@@ -361,8 +374,11 @@ type Command struct {
 	// change, such as a counter every create takes a number from: the bus
 	// locks them with the command's own before deciding it, so commands of
 	// this process on them do not conflict.
-	Holds      func(d Decision) []Target
-	Projection string // the projector whose value is the target's state
+	Holds func(d Decision) []Target
+	// Projection is the projector whose value is the target's state; ""
+	// for a command that decides on state kept elsewhere (forge 77g-6: a
+	// Chronicle's), given none.
+	Projection string
 	// Internal commands are sent only by the server, such as converting a
 	// record when its field's type changes: they get no tool.
 	Internal bool
@@ -456,6 +472,9 @@ type Call struct {
 	Run         func(c CallRun) *features.ServiceResponse
 	// Guests may make it (forge 68d-1), as Command.Guests.
 	Guests bool
+	// Model is whether a connected program may make it (forge 77g-1); one
+	// that says nothing is refused.
+	Model ModelUse
 }
 
 // Conn is what a live connection offers its extensions.

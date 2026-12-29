@@ -20,6 +20,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation/settings"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"gorm.io/gorm"
 )
@@ -229,7 +230,7 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 	defer close(events)
 	// Every retrieval the round makes, inline graphs and tools included,
 	// leaves out the Volumes its workspace unchecked (forge 16c)
-	scope := retrieval.Scope{}
+	scope := retrieval.Scope{Inside: &fiction.Inside{}}
 	if r.workspace != nil {
 		scope.ExceptVolumeIDs = r.workspace.ExceptVolumeIDs
 	}

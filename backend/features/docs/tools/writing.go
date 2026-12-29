@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	livetools "github.com/SgtFlame/foundation/backend/features/live/tools"
 	"github.com/SgtFlame/foundation/backend/features/text"
@@ -158,6 +159,9 @@ func contributeWriting(reg *extensions.Registry, deps func() Deps) {
 				return []conversation.ContextItem{ClosedItem()}, nil
 			}
 			return ProjectItems(a.ServiceArgs, d, page, nil)
+		},
+		Inside: func(a conversation.GatherArgs) []string {
+			return fiction.Scope(a.Context(), a.Principal.TenantID, subjectPage(a.Workbench))
 		},
 	})
 

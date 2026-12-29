@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/cognition/tmpl"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 )
 
 // UpdateIn is the round the memory update learns from.
@@ -46,7 +47,7 @@ You are given the exchange (the user's message and the assistant's reply), the m
 
 Reply with JSON only:
 - "updates": for each used entry the exchange adds durable facts to or corrects, {"id", "shortSummary", "fullSummary", "fields"}: the short summary in one or two sentences, the full summary in markdown, keeping every earlier fact the exchange does not contradict, and "fields" a JSON object (as a string) of only the type's fields whose values the exchange sets or changes, by field id, or "". Leave out entries the exchange adds nothing to.
-- "proposals": at most {{.maxProposals}} new entries for people, places, organisations, things, events or topics the exchange establishes and that are worth remembering beyond this conversation, each {"type", "title", "shortSummary", "fullSummary", "parentId", "fields"}, with parentId the id of a used entry it belongs under, or "", and fields as for updates. Never propose a title memory already has. An empty list is right for small talk and passing questions.`
+- "proposals": at most {{.maxProposals}} new entries for people, places, organisations, things, events or topics the exchange establishes and that are worth remembering beyond this conversation, each {"type", "title", "shortSummary", "fullSummary", "parentId", "fields"}, with parentId the id of a used entry it belongs under, or "", and fields as for updates. Never propose a title memory already has. What it says about the people, places or events of a story somebody is writing is invented: never propose an entry for it, and never put it into an entry that is not marked as being from that story. An empty list is right for small talk and passing questions.`
 
 // UpdatePrompt is the memory update's message, a Go template over
 // UpdateData: the exchange, the used entries in full, the types, and the
@@ -57,7 +58,7 @@ User: {{clip 8000 .round.text}}
 Assistant: {{clip 16000 .round.reply}}
 
 # Entries the reply used
-{{range .used}}## id {{.id}} ({{.type}}): {{.title}}
+{{range .used}}## id {{.id}} ({{.type}}): {{.title}}{{if .story}} (fiction, from “{{.story}}”){{end}}
 Short summary: {{.shortSummary}}
 {{if .facts}}
 Facts:
@@ -223,6 +224,22 @@ func UpdateData(in UpdateIn, used []chronicle.Entry, all map[uint64]chronicle.En
 	return updateData(in, used, all, chronicle.Types)
 }
 
+// storyOf is the title of the story whose bible an entry is in (forge
+// 77g-8); empty for one that is no fiction.
+func storyOf(in UpdateIn, e chronicle.Entry) string {
+	if !chronicle.IsProject(e.Scope) {
+		return ""
+	}
+	works, err := fiction.Works(in.Context(), e.TenantID)
+	if err != nil {
+		return ""
+	}
+	if w, ok := fiction.OfScope(works, e.Scope); ok && w.Fiction {
+		return w.Title
+	}
+	return ""
+}
+
 func updateData(in UpdateIn, used []chronicle.Entry, all map[uint64]chronicle.Entry, catalog []chronicle.EntryType) map[string]any {
 	entries := []map[string]any{}
 	for _, e := range used {
@@ -231,7 +248,7 @@ func updateData(in UpdateIn, used []chronicle.Entry, all map[uint64]chronicle.En
 			fields = e.Fields
 		}
 		entries = append(entries, map[string]any{"id": e.ID, "type": e.Type, "title": e.Title, "shortSummary": e.ShortSummary,
-			"fullSummary": strings.TrimSpace(e.FullSummary), "facts": strings.TrimSpace(e.Facts), "fields": fields})
+			"fullSummary": strings.TrimSpace(e.FullSummary), "facts": strings.TrimSpace(e.Facts), "fields": fields, "story": storyOf(in, e)})
 	}
 	types := []map[string]any{}
 	for _, t := range catalog {

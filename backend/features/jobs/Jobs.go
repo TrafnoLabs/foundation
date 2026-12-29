@@ -123,6 +123,10 @@ type Run struct {
 	Version    int       `json:"version,omitempty"` // the graph's version it ran
 	StartedAt  time.Time `json:"startedAt"`
 	FinishedAt time.Time `json:"finishedAt,omitzero"`
+	// Open tells that nothing it read is closed to AI, so that a connected
+	// program may be told what it handled (forge 77g-1); a run from before
+	// this was kept does not say, and counts as closed.
+	Open bool `json:"open,omitempty"`
 }
 
 // Run statuses.

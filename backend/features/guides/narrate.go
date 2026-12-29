@@ -518,7 +518,7 @@ func contributeNarration(reg *extensions.Registry, deps func() Deps, register fu
 	})
 
 	live.Calls.Register(reg, live.Call{
-		Descriptor: extensions.Descriptor{ID: VoicesCall, Source: source}, Title: "Narration voices",
+		Descriptor: extensions.Descriptor{ID: VoicesCall, Source: source}, Title: "Narration voices", Model: live.ModelMay,
 		Description: "The voices a guide may be narrated in, from the tenant's text to speech connection (forge 170k-6): {language?} ends with one result event {voices: [{id, name, language, gender, styles}], provider}, or {voices: [], off: true, message} when text to speech is off.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a struct{ Language string }

@@ -21,7 +21,7 @@ func (s *service) Update(args chronicleservice.UpdateArgs) chronicleservice.Entr
 // Change changes only what is given of an entry (forge 81b-1), so two
 // people working on one do not undo each other.
 func (s *service) Change(args chronicleservice.ChangeArgs) chronicleservice.EntryResponse {
-	return s.save(args.ServiceArgs, change{id: args.ID, accept: args.Accept, reviewed: args.Reviewed, round: args.RoundID, conversation: args.ConversationID, partial: true},
+	return s.save(args.ServiceArgs, change{id: args.ID, accept: args.Accept, reviewed: args.Reviewed, round: args.RoundID, conversation: args.ConversationID, partial: true, dry: args.DryRun},
 		func(e chronicle.Entry) chronicleservice.EntryInput {
 			in := chronicleservice.EntryInput{Type: e.Type, Title: e.Title, ShortSummary: e.ShortSummary, FullSummary: e.FullSummary,
 				FullContext: e.FullContext, Fields: json.RawMessage(e.Fields), ParentID: e.ParentID, Scope: e.Scope}
@@ -58,6 +58,7 @@ type change struct {
 	// partial makes a change someone else got in first be worked out
 	// again from what they saved
 	partial bool
+	dry     bool // work out the entry and store nothing
 }
 
 func (s *service) save(args features.ServiceArgs, c change, input func(chronicle.Entry) chronicleservice.EntryInput) chronicleservice.EntryResponse {
@@ -79,6 +80,9 @@ func (s *service) save(args features.ServiceArgs, c change, input func(chronicle
 		}
 		if c.reviewed {
 			entry.Review = false
+		}
+		if c.dry {
+			return chronicleservice.EntryResponse{Common: features.OK(), Entry: entry}
 		}
 		raced := false
 		err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
