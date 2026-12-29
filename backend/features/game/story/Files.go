@@ -62,6 +62,8 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Note { return &p.Notes }, func(v *Note) string { return v.ID }),
 	many("link", "Link between notes", "journal/links", dashedID, "What two notes put together tell, and the step that reaches.",
 		func(p *Package) *map[string]*Link { return &p.Links }, func(v *Link) string { return v.ID }),
+	many("lore", "Lore", "lore", dashedID, "Somebody, something or a truth of the game's world: what it is, what the player may read of it (text) and when (known, a condition; from the start without one), and which of the game's parts it is. Without a text the player is told nothing. differs says how it is otherwise here than in the books it comes from, for who makes the game alone. entry and seen join it to a story bible (game.lore gives both); leave them out for what only the game has.",
+		func(p *Package) *map[string]*Lore { return &p.Lore }, func(v *Lore) string { return v.ID }),
 	many("ward", "Ward", "wards", plainID, "A ward to lay at a place. Its id is the step laying it reaches, which says what it takes.",
 		func(p *Package) *map[string]*Ward { return &p.Wards }, func(v *Ward) string { return v.ID }),
 	many("sense", "Sense", "senses", dashedID, "A smell or a sound, noticed near its place.",
@@ -329,7 +331,7 @@ func empty() *Package {
 		Wards: map[string]*Ward{}, Senses: map[string]*Sense{}, Finds: map[string]*Find{}, Companions: map[string]*Companion{}, Nights: map[string]*Night{},
 		Areas: map[string]*Area{}, Places: map[string]*Place{}, Props: map[string]*Prop{}, Models: map[string]*Model{}, Assets: map[string]*Asset{},
 		Designs: map[string]*Design{}, Blocks: map[string]*Block{}, Contracts: map[string]*Contract{},
-		Materials: map[string]*Material{}, Recipes: map[string]*Recipe{}, Tools: map[string]*Tool{},
+		Materials: map[string]*Material{}, Recipes: map[string]*Recipe{}, Tools: map[string]*Tool{}, Lore: map[string]*Lore{},
 	}
 }
 
