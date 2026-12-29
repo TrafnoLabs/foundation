@@ -44,6 +44,8 @@ type FollowUp struct {
 	Todo   string `json:"todo"`
 	TodoAt string `json:"todoAt"`
 	Owner  string `json:"owner"`
+	// Subject is its words, which a reminder changes when the work is gone
+	Subject string `json:"subject"`
 	// Seq is its latest change: a write is refused when it changed since
 	Seq uint64 `json:"_seq"`
 }
@@ -70,7 +72,10 @@ type Around struct {
 	Holidays  []when.Holiday
 	// Values fill a text's {{fields}}: firstName, name, company, about, me
 	Values map[string]string
-	Now    time.Time
+	// Work is what the plan follows; nil when it follows nothing, or nothing
+	// that can be read, and its until steps are passed by hand
+	Work *Work
+	Now  time.Time
 }
 
 // Write is one change to a follow-up.
@@ -159,8 +164,11 @@ func orNil(s string) any {
 
 // Says is a step in a few words.
 func (s Step) Says() string {
-	if s.Title != "" || s.Kind != Wait {
+	if s.Title != "" || !waits(s.Kind) {
 		return s.Title
+	}
+	if s.Kind == Until {
+		return waitsFor[s.Stage]
 	}
 	n, unit := s.After, map[string]string{"hours": "hour", "days": "day", "workdays": "working day", "weeks": "week"}[s.Unit]
 	if n != 1 {
@@ -190,6 +198,10 @@ func (k *keeper) run() error {
 		}
 		f, there := k.by[s.FollowUp]
 		switch {
+		case s.State == Now && s.Kind == Until:
+			if !there || f.Done { // the reminder was seen, so the next comes as long after
+				s.FollowUp, s.Open, s.Asked, s.Due, s.Dirty = "", false, now, "", nil
+			}
 		case s.State == Done:
 			k.tick(s.FollowUp, now)
 			s.Open = false
@@ -224,10 +236,23 @@ func (k *keeper) run() error {
 			return nil
 		}
 		s := &k.p.Steps[i]
+		if k.overtaken(i) {
+			k.unmake(i)
+			s.State, s.Why, s.At, s.Due, s.Dirty = Skipped, Overtaken, now, "", nil
+			continue
+		}
 		if s.State == Ahead {
 			if err := k.begin(s, now); err != nil {
 				return err
 			}
+		}
+		if s.Kind == Until {
+			if !k.reached(*s) {
+				return k.remind(i, now)
+			}
+			k.unmake(i)
+			s.State, s.At, s.Due, s.Dirty = Done, now, "", nil
+			continue
 		}
 		if s.Kind != Wait {
 			return k.dirty(s)
@@ -322,8 +347,11 @@ func (k *keeper) tick(id, now string) {
 
 // begin makes a step the one the plan is at.
 func (k *keeper) begin(s *Step, now string) error {
-	k.p.Round++
 	s.State, s.Began, s.Dirty = Now, now, nil
+	if s.Kind == Until {
+		return nil // remind says when, and makes its follow-up then
+	}
+	k.p.Round++
 	if s.Due == "" { // else it was paused, and is still due when it was
 		due, err := k.due(*s)
 		if err != nil {
@@ -334,6 +362,12 @@ func (k *keeper) begin(s *Step, now string) error {
 	if s.Kind == Wait {
 		return nil
 	}
+	k.make(s)
+	return nil
+}
+
+// make makes a step's follow-up, which this round names.
+func (k *keeper) make(s *Step) {
 	s.FollowUp, s.Open = fmt.Sprintf("fu-%s-%d", k.p.ID, k.p.Round), true
 	v := map[string]any{"due": s.Due, "done": false, "owner": orNil(k.who(*s)),
 		"source": map[string]any{"link": "workbench:fuPlan/" + k.p.ID, "title": k.p.Name, "kind": "followups", "plan": k.p.ID, "step": s.ID}}
@@ -348,7 +382,6 @@ func (k *keeper) begin(s *Step, now string) error {
 		}
 	}
 	k.writes = append(k.writes, Write{ID: s.FollowUp, Values: v})
-	return nil
 }
 
 // dirty brings an open follow-up up to its step: what was changed on the
@@ -375,7 +408,7 @@ func (k *keeper) dirty(s *Step) error {
 	words := k.words(*s)
 	for _, name := range s.Dirty {
 		switch name {
-		case "kind", "title", "message":
+		case "kind", "title", "message", "stage":
 			set["subject"], set["todo"], set["type"] = words["subject"], words["todo"], words["type"]
 		case "text":
 			set["body"] = words["body"]
@@ -410,6 +443,8 @@ func (k *keeper) words(s Step) map[string]any {
 	}
 	out := map[string]any{"type": channel, "subject": title, "todo": nil, "body": orNil(k.fill(s.Text, false))}
 	switch {
+	case s.Kind == Until:
+		out["type"], out["subject"], out["body"] = "todo", k.reminder(s, k.gone(s)), nil
 	case s.Kind == Do && message == "":
 		out["type"] = "todo" // a thing to do, with no message after it
 	case s.Kind == Do:
@@ -425,7 +460,11 @@ func (k *keeper) fill(template string, plain bool) string {
 // due is when a step that began is due: so many hours later to the minute,
 // or in the morning of a later day of whoever does it.
 func (k *keeper) due(s Step) (string, error) {
-	began, err := when.ParseInstant(s.Began)
+	from := s.Began
+	if s.Asked != "" {
+		from = s.Asked
+	}
+	began, err := when.ParseInstant(from)
 	if err != nil {
 		return "", err
 	}

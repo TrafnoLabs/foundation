@@ -2,14 +2,17 @@
   "id": "followups",
   "name": "Follow-ups",
   "icon": "event_repeat",
-  "description": "Follow-up templates and plans: a template is a list of steps for keeping in touch with somebody about something, and a plan is one person's own copy of it, which may then differ. The step a plan is at is a follow-up in the CRM, and ticking that off moves the plan on.",
+  "description": "Follow-up templates and plans: a template is a list of steps for keeping in touch with somebody about something, and a plan is one person's own copy of it, which may then differ. The step a plan is at is a follow-up in the CRM, and ticking that off moves the plan on. A plan can follow a task or a support ticket, and goes on when that gets somewhere.",
   "entities": [
     "fuTemplate",
     "fuPlan",
     "crmContact",
     "crmCompany",
     "crmDeal",
-    "crmActivity"
+    "crmActivity",
+    "taskItem",
+    "tasksStatus",
+    "supTicket"
   ],
   "commands": [
     {
@@ -52,14 +55,14 @@
       "graph": "cmd-followups-templateStep-add",
       "action": "entity:fuTemplate.update",
       "title": "Add a step",
-      "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are."
+      "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are."
     },
     {
       "type": "templateStep.update",
       "graph": "cmd-followups-templateStep-update",
       "action": "entity:fuTemplate.update",
       "title": "Change a step",
-      "description": "Changes what is given of a step of the target template: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?}. Plans already begun stay as they are."
+      "description": "Changes what is given of a step of the target template: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?}. Plans already begun stay as they are."
     },
     {
       "type": "templateStep.move",
@@ -80,14 +83,14 @@
       "graph": "cmd-followups-plan-start",
       "action": "entity:fuPlan.create",
       "title": "Begin a follow-up plan",
-      "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing."
+      "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, watch?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing."
     },
     {
       "type": "plan.update",
       "graph": "cmd-followups-plan-update",
       "action": "entity:fuPlan.update",
       "title": "Change a follow-up plan",
-      "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?}. The step it is at follows: its follow-up goes to a new owner, and says what the plan now is about."
+      "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?, watch?}. The step it is at follows: its follow-up goes to a new owner, says what the plan now is about, and an until step looks at the work it follows now."
     },
     {
       "type": "plan.pause",
@@ -129,14 +132,14 @@
       "graph": "cmd-followups-step-add",
       "action": "entity:fuPlan.update",
       "title": "Add a step",
-      "description": "Adds a step to the target plan: args {kind, title?, message?, text?, channel?, who?, after?, unit?, behind?}. It goes after the step behind names, first with an empty one, and last without. The template and other people's plans stay as they are. A plan that was finished goes on with it."
+      "description": "Adds a step to the target plan: args {kind, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?, behind?}. It goes after the step behind names, first with an empty one, and last without. The template and other people's plans stay as they are. A plan that was finished goes on with it."
     },
     {
       "type": "step.update",
       "graph": "cmd-followups-step-update",
       "action": "entity:fuPlan.update",
       "title": "Change a step",
-      "description": "Changes what is given of a step of the target plan: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?}. The template and other people's plans stay as they are. A step that is over cannot be changed. One the plan is at changes its follow-up in the CRM too."
+      "description": "Changes what is given of a step of the target plan: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?}. The template and other people's plans stay as they are. A step that is over cannot be changed. One the plan is at changes its follow-up in the CRM too."
     },
     {
       "type": "step.move",
@@ -158,6 +161,13 @@
       "action": "entity:fuPlan.update",
       "title": "Skip a step",
       "description": "Skips a step of the target plan: args {step, why?}. Its open follow-up is deleted, and the next one begins."
+    },
+    {
+      "type": "step.pass",
+      "graph": "cmd-followups-step-pass",
+      "action": "entity:fuPlan.update",
+      "title": "The work got there",
+      "description": "Moves the target plan past the until step it is at, because the work got there though nothing says so, such as a fix that is out: args {step}. Its reminder goes away."
     },
     {
       "type": "step.reset",
@@ -202,17 +212,17 @@
     {
       "name": "plans",
       "graph": "qry-followups-plans",
-      "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, owner, ownerName, status, why, outcome, current, step, due, startedAt, endedAt, total, over, mayChange}]}."
+      "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, watch: {entity, id}, owner, ownerName, status, why, outcome, current, step, waits (its step waits for work to get somewhere, and due is when it reminds), due, startedAt, endedAt, total, over, mayChange}]}."
     },
     {
       "name": "plan",
       "graph": "qry-followups-plan",
-      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
+      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, done, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
     },
     {
       "name": "on",
       "graph": "qry-followups-on",
-      "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}."
+      "description": "The follow-up plans on a contact, company or deal, about a ticket, task or other record, or that follow that task or ticket: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}."
     }
   ],
   "roles": [
@@ -240,14 +250,17 @@
       "id": "fuKeeper",
       "title": "Follow-up keeper",
       "byApp": true,
-      "description": "Held by the Follow-ups app itself (not given to people): makes, ticks off and takes away the follow-ups of plans in the CRM",
+      "description": "Held by the Follow-ups app itself (not given to people): makes, ticks off and takes away the follow-ups of plans in the CRM, and reads how far the tasks and tickets they follow have got",
       "actions": [
         "entity:fuTemplate.read",
         "entity:fuPlan.*",
         "entity:crmActivity.*",
         "entity:crmContact.read",
         "entity:crmCompany.read",
-        "entity:crmDeal.read"
+        "entity:crmDeal.read",
+        "entity:taskItem.read",
+        "entity:tasksStatus.read",
+        "entity:supTicket.read"
       ]
     }
   ],
@@ -287,6 +300,24 @@
       "graph": "followups-onDealDeleted",
       "title": "A deal was deleted",
       "description": "When a deal is deleted in the CRM, its plans stop naming it, and one about nothing else is deleted, as the app, 150 at a time."
+    },
+    {
+      "id": "onTask",
+      "graph": "followups-onTask",
+      "title": "A task got further",
+      "description": "When a task is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+      "needs": [
+        "tasks"
+      ]
+    },
+    {
+      "id": "onTicket",
+      "graph": "followups-onTicket",
+      "title": "A ticket got further",
+      "description": "When a ticket is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+      "needs": [
+        "support"
+      ]
     }
   ],
   "requires": {
@@ -297,7 +328,9 @@
       "crm"
     ],
     "optionalApps": [
-      "people"
+      "people",
+      "tasks",
+      "support"
     ]
   }
 }

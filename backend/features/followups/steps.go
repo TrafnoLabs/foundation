@@ -19,6 +19,17 @@ const (
 	Tell = "tell" // a message to them
 	Wait = "wait" // time to pass
 	Ask  = "ask"  // asking how it went
+	// Until is the work it follows getting somewhere: Stage says where
+	Until = "until"
+)
+
+// Stages are where an until step waits for the work to get, each counting for
+// those before it.
+const (
+	Taken    = "taken" // somebody has it
+	Doing    = "doing"
+	WorkDone = "done"
+	Out      = "out" // it reached the people it is for
 )
 
 // Where a plan's step stands.
@@ -53,7 +64,8 @@ const (
 )
 
 var (
-	kinds    = []string{Do, Tell, Wait, Ask}
+	kinds    = []string{Do, Tell, Until, Wait, Ask}
+	stages   = []string{Taken, Doing, WorkDone, Out}
 	units    = []string{"hours", "days", "workdays", "weeks"}
 	channels = []string{"call", "email", "linkedin", "message", "meeting"}
 )
@@ -64,13 +76,19 @@ type Step struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
 	Title string `json:"title,omitempty"`
-	// Message is, for something to do, the message that follows it
+	// Message is, for something to do, the message that follows it, and for
+	// an until step what its reminder says when not the usual words
 	Message string `json:"message,omitempty"`
 	Text    string `json:"text,omitempty"`
 	Channel string `json:"channel,omitempty"` // the plan's when empty
 	Who     string `json:"who,omitempty"`     // the plan's owner when empty
 	After   int    `json:"after"`
 	Unit    string `json:"unit,omitempty"`
+	// Stage is where an until step waits for the work to get; After is then
+	// how long until it reminds whoever does it, 0 for never
+	Stage string `json:"stage,omitempty"`
+	// Always sends a message though the work has got further than it says
+	Always bool `json:"always,omitempty"`
 
 	State string `json:"state,omitempty"`
 	Why   string `json:"why,omitempty"`
@@ -87,6 +105,11 @@ type Step struct {
 	// changed since, for this person only
 	From string `json:"from,omitempty"`
 	Own  bool   `json:"own,omitempty"`
+	// Since is when the plan went back to it: only work that got there after
+	// that counts. Asked is when its last reminder was ticked off, from which
+	// the next one is counted
+	Since string `json:"since,omitempty"`
+	Asked string `json:"asked,omitempty"`
 	// Dirty are the fields changed while its follow-up was open, which that
 	// follow-up does not have yet
 	Dirty []string `json:"dirty,omitempty"`
@@ -111,8 +134,8 @@ type Of struct {
 
 // Change is one change to the steps.
 type Change struct {
-	// Op is copy, add, update, move, remove, and for a plan skip, reset,
-	// goBack, outcome, owner, pause, resume or stop
+	// Op is copy, add, update, move, remove, and for a plan skip, pass (an
+	// until step whose work got there), reset, goBack, outcome, owner, pause, resume or stop
 	Op   string `json:"op"`
 	Step string `json:"step"`
 	// Set are a step's fields by name, for add and update; an update leaves
@@ -143,6 +166,8 @@ type Fields struct {
 	Who     *string `json:"who"`
 	After   *int    `json:"after"`
 	Unit    *string `json:"unit"`
+	Stage   *string `json:"stage"`
+	Always  *bool   `json:"always"`
 	// From says which of the template's steps an added one is, when a step
 	// that was removed is put back
 	From *string `json:"from"`
@@ -164,6 +189,11 @@ func (f Fields) onto(s *Step) (changed []string) {
 	set("channel", &s.Channel, f.Channel)
 	set("who", &s.Who, f.Who)
 	set("due", &s.Unit, f.Unit)
+	set("stage", &s.Stage, f.Stage)
+	if f.Always != nil && *f.Always != s.Always {
+		s.Always = *f.Always
+		changed = append(changed, "always")
+	}
 	if f.After != nil && *f.After != s.After {
 		s.After = *f.After
 		changed = append(changed, "due")
@@ -178,9 +208,9 @@ func check(s *Step) error {
 	}
 	switch {
 	case s.Kind == "":
-		return errors.New("say what kind of step it is: do, tell, wait or ask")
+		return errors.New("say what kind of step it is: do, tell, until, wait or ask")
 	case !slices.Contains(kinds, s.Kind):
-		return fmt.Errorf("there is no kind of step %q: it is do, tell, wait or ask", s.Kind)
+		return fmt.Errorf("there is no kind of step %q: it is do, tell, until, wait or ask", s.Kind)
 	case !slices.Contains(units, s.Unit):
 		return fmt.Errorf("a time is so many hours, days, workdays or weeks, not %q", s.Unit)
 	case s.After < 0 || s.After > maxAfter:
@@ -193,6 +223,21 @@ func check(s *Step) error {
 		return fmt.Errorf("there is no way to reach them called %q: it is call, email, linkedin, message or meeting", s.Channel)
 	case strings.Trim(s.Who, "0123456789") != "":
 		return errors.New("who does it is a user id, or empty for the plan's owner")
+	}
+	if s.Kind != Tell {
+		s.Always = false
+	}
+	if s.Kind != Until {
+		s.Stage = ""
+	} else {
+		if s.Stage == "" {
+			return errors.New("say what it waits for: taken, doing, done or out")
+		}
+		if !slices.Contains(stages, s.Stage) {
+			return fmt.Errorf("work does not get to %q: it is taken, doing, done or out", s.Stage)
+		}
+		s.Text, s.Channel = "", "" // it only reminds, and writes to nobody
+		return nil
 	}
 	if s.Kind == Wait {
 		if s.After == 0 {
@@ -213,7 +258,7 @@ func check(s *Step) error {
 
 // plain is a step without what happened to it.
 func plain(s Step) Step {
-	return Step{ID: s.ID, Kind: s.Kind, Title: s.Title, Message: s.Message, Text: s.Text, Channel: s.Channel, Who: s.Who, After: s.After, Unit: s.Unit}
+	return Step{ID: s.ID, Kind: s.Kind, Title: s.Title, Message: s.Message, Text: s.Text, Channel: s.Channel, Who: s.Who, After: s.After, Unit: s.Unit, Stage: s.Stage, Always: s.Always}
 }
 
 // Edit applies one change to the steps of a plan, or of a template (plan
@@ -297,8 +342,8 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 			return o, nil
 		}
 		s.Own = s.From != "" && (c.Set.Own == nil || *c.Set.Own)
-		if s.State == Now && (was.Kind == Wait) != (s.Kind == Wait) {
-			begun(&o, at) // a wait has no follow-up, so it begins again as what it is now
+		if s.State == Now && was.Kind != s.Kind && (waits(was.Kind) || waits(s.Kind)) {
+			begun(&o, at) // what waits has no follow-up of its own, so it begins again as what it is now
 			return o, nil
 		}
 		if slices.Contains(changed, "due") {
@@ -350,6 +395,21 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 		s.State, s.Why, s.At, s.By, s.Due, s.Dirty = Skipped, clip(c.Why), c.Now, c.By, "", nil
 		return o, nil
 
+	case "pass":
+		if err := need(); err != nil {
+			return o, err
+		}
+		if o.Steps[at].Kind != Until {
+			return o, errors.New("only a step that waits for the work is passed: tick off or skip this one")
+		}
+		if at != next(o.Steps) {
+			return o, errors.New("the plan has not come to this step yet")
+		}
+		drop(&o, at) // its reminder says it is not there yet, so it goes
+		s := &o.Steps[at]
+		s.State, s.At, s.By, s.Due, s.Dirty = Done, c.Now, c.By, "", nil
+		return o, nil
+
 	case "reset":
 		if err := need(); err != nil {
 			return o, err
@@ -360,7 +420,7 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 			return o, errors.New("the template no longer has this step")
 		}
 		t := c.Steps[i]
-		changed := Fields{Kind: &t.Kind, Title: &t.Title, Message: &t.Message, Text: &t.Text, Channel: &t.Channel, Who: &t.Who, After: &t.After, Unit: &t.Unit}
+		changed := Fields{Kind: &t.Kind, Title: &t.Title, Message: &t.Message, Text: &t.Text, Channel: &t.Channel, Who: &t.Who, After: &t.After, Unit: &t.Unit, Stage: &t.Stage, Always: &t.Always}
 		out, err := Edit(o, Change{Op: "update", Step: c.Step, Set: changed}, true)
 		if err != nil {
 			return o, err
@@ -386,7 +446,7 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 			return o, nil
 		}
 		for i := at; i < len(o.Steps); i++ {
-			begun(&o, i)
+			again(&o, i, c.Now)
 		}
 		reopen()
 		return o, nil
@@ -418,6 +478,9 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 		}
 		if asked >= 0 && asked == first {
 			s := &o.Steps[asked]
+			if s.Kind == Until {
+				drop(&o, asked) // a reminder is not what was asked
+			}
 			s.State, s.At, s.By, s.Dirty = Done, c.Now, c.By, nil // its follow-up is ticked off by Keep
 		}
 		if asked >= 0 {
@@ -425,7 +488,7 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 		}
 		if back >= 0 {
 			for i := back; i < len(o.Steps); i++ {
-				begun(&o, i)
+				again(&o, i, c.Now)
 			}
 			reopen()
 		}
@@ -446,6 +509,10 @@ func Edit(o Of, c Change, plan bool) (Of, error) {
 
 	case "owner": // the plan's own owner, way to reach them or name changed
 		if i := next(o.Steps); i >= 0 && o.Steps[i].State == Now {
+			if slices.Contains(c.Fields, "watch") && o.Steps[i].Kind == Until {
+				begun(&o, i) // it waits for other work now
+				return o, nil
+			}
 			o.Steps[i].Dirty = union(o.Steps[i].Dirty, c.Fields)
 		}
 		return o, nil
@@ -539,8 +606,20 @@ func drop(o *Of, i int) {
 func begun(o *Of, i int) {
 	drop(o, i)
 	s := &o.Steps[i]
-	s.State, s.Why, s.Began, s.Due, s.At, s.By, s.Outcome, s.Dirty = Ahead, "", "", "", "", "", "", nil
+	s.State, s.Why, s.Began, s.Due, s.At, s.By, s.Outcome, s.Asked, s.Dirty = Ahead, "", "", "", "", "", "", "", nil
 }
+
+// again makes a step one to be done again: work that got there before does
+// not count any more.
+func again(o *Of, i int, now string) {
+	begun(o, i)
+	if s := &o.Steps[i]; s.Kind == Until {
+		s.Since = now
+	}
+}
+
+// waits tells whether a kind of step waits, for time or for the work.
+func waits(kind string) bool { return kind == Wait || kind == Until }
 
 func union(a, b []string) []string {
 	out := slices.Clone(a)

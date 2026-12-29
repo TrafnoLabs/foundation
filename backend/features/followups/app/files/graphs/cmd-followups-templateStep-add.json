@@ -1,20 +1,20 @@
 {
   "id": "cmd-followups-templateStep-add",
   "name": "followups.templateStep.add",
-  "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are.",
+  "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are.",
   "kind": "command",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "command": "templateStep.add",
     "title": "Add a step",
-    "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are.",
+    "description": "Adds a step to the target template: args {kind, title?, message?, text?, channel?, who?, after?, unit?, stage?, always?, behind?}. It goes after the step behind names, first with an empty one, and last without. Plans already begun stay as they are.",
     "args": {
       "type": "object",
       "properties": {
         "kind": {
           "type": "string",
-          "description": "do (something to do, then a message or none), tell (a message to them), wait, or ask (how it went)"
+          "description": "do (something to do, then a message or none), tell (a message to them), until (the work it follows gets to stage), wait, or ask (how it went)"
         },
         "title": {
           "type": "string",
@@ -22,7 +22,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Of something to do: what to write to them afterwards, in a few words; empty for no message"
+          "description": "Of something to do: what to write to them afterwards, in a few words; empty for no message. Of until: what its reminder says; empty for the usual words"
         },
         "text": {
           "type": "string",
@@ -38,11 +38,19 @@
         },
         "after": {
           "type": "integer",
-          "description": "How long after the step before; 0 at once"
+          "description": "How long after the step before; 0 at once. Of until: how long until it reminds whoever does it that the work is not there yet; 0 for never"
         },
         "unit": {
           "type": "string",
           "description": "hours, days (the default), workdays or weeks"
+        },
+        "stage": {
+          "type": "string",
+          "description": "Of until, where the work has to get: taken (somebody has it), doing, done, or out (it reached the people it is for), each counting for those before it"
+        },
+        "always": {
+          "type": "boolean",
+          "description": "Of tell: send it even when the work has got further than it says; otherwise it is skipped as overtaken"
         },
         "behind": {
           "type": "string",
@@ -106,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"add\", after: a.behind, set: fromPairs(filter(toPairs({kind: a.kind, title: a.title, message: a.message, text: a.text, channel: a.channel, who: a.who, after: a.after, unit: a.unit}), #[1] != nil)), id: id, now: string(at), by: string(by ?? \"\")}), #[1] != nil))"
+        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"add\", after: a.behind, set: fromPairs(filter(toPairs({kind: a.kind, title: a.title, message: a.message, text: a.text, channel: a.channel, who: a.who, after: a.after, unit: a.unit, stage: a.stage, always: a.always}), #[1] != nil)), id: id, now: string(at), by: string(by ?? \"\")}), #[1] != nil))"
       }
     },
     {

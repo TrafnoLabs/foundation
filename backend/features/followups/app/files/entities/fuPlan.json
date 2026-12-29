@@ -80,6 +80,28 @@
       "description": "A workbench: link to it"
     },
     {
+      "id": "watchEntity",
+      "name": "Follows",
+      "type": "enum",
+      "description": "What kind of work its until steps follow; empty for none",
+      "options": [
+        {
+          "id": "taskItem",
+          "name": "A task"
+        },
+        {
+          "id": "supTicket",
+          "name": "A support ticket"
+        }
+      ]
+    },
+    {
+      "id": "watchId",
+      "name": "Follows which",
+      "type": "text",
+      "description": "That task's or ticket's id"
+    },
+    {
       "id": "channel",
       "name": "Reached by",
       "type": "enum",
@@ -207,7 +229,7 @@
       "id": "steps",
       "name": "Steps",
       "type": "json",
-      "description": "Its steps in order, as a template's, each with where it stands: state (ahead, now, done, skipped), why, followUp (its CRM activity), began, due, at, by, outcome, from (the template's step) and own (changed for this person)"
+      "description": "Its steps in order, as a template's, each with where it stands: state (ahead, now, done, skipped), why, followUp (its CRM activity), began, due, at, by, outcome, since (when the plan went back to it), asked (when its last reminder was ticked off), from (the template's step) and own (changed for this person)"
     },
     {
       "id": "round",
@@ -257,6 +279,12 @@
       ]
     },
     {
+      "id": "byWatch",
+      "fields": [
+        "watchId"
+      ]
+    },
+    {
       "id": "byOwner",
       "fields": [
         "owner",
@@ -297,6 +325,7 @@
       "followups.step.move",
       "followups.step.remove",
       "followups.step.skip",
+      "followups.step.pass",
       "followups.step.reset",
       "followups.step.goBack",
       "followups.plan.keep",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-followups-plan-update",
   "name": "followups.plan.update",
-  "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?}. The step it is at follows: its follow-up goes to a new owner, and says what the plan now is about.",
+  "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?, watch?}. The step it is at follows: its follow-up goes to a new owner, says what the plan now is about, and an until step looks at the work it follows now.",
   "kind": "command",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "command": "plan.update",
     "title": "Change a follow-up plan",
-    "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?}. The step it is at follows: its follow-up goes to a new owner, and says what the plan now is about.",
+    "description": "Changes what is given of the target plan: args {name?, channel?, owner?, about?, watch?}. The step it is at follows: its follow-up goes to a new owner, says what the plan now is about, and an until step looks at the work it follows now.",
     "args": {
       "type": "object",
       "properties": {
@@ -43,6 +43,20 @@
             "link": {
               "type": "string",
               "description": "A workbench: link to it"
+            }
+          }
+        },
+        "watch": {
+          "type": "object",
+          "description": "The task or ticket whose progress its until steps follow: {entity: taskItem or supTicket, id}. It must be one the sender may read. An empty id follows nothing",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "taskItem or supTicket"
+            },
+            "id": {
+              "type": "string",
+              "description": "Its id"
             }
           }
         }
@@ -101,7 +115,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"owner\", fields: concat(a.owner != nil ? [\"who\"] : [], a.channel != nil ? [\"channel\"] : [], a.about != nil ? [\"title\", \"message\", \"text\"] : [])}), #[1] != nil))"
+        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"owner\", fields: concat(a.owner != nil ? [\"who\"] : [], a.channel != nil ? [\"channel\"] : [], a.about != nil ? [\"title\", \"message\", \"text\"] : [], a.watch != nil ? [\"watch\"] : [])}), #[1] != nil))"
       }
     },
     {
@@ -116,7 +130,43 @@
       }
     },
     {
-      "id": "why",
+      "id": "watchId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let id = trim(string(args.watch?.id ?? \"\")); id == \"\" ? \"none\" : id"
+      }
+    },
+    {
+      "id": "watchEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.watch?.entity ?? \"\") == \"supTicket\" ? \"supTicket\" : \"taskItem\""
+      }
+    },
+    {
+      "id": "watched",
+      "type": "records.get",
+      "title": "The work it is to follow",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "watchWhy",
       "type": "data.expression",
       "position": {
         "x": 1020,
@@ -124,7 +174,19 @@
       },
       "config": {
         "type": "string",
-        "expr": "let a = args;\nr == nil ? \"this plan is not there any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give the plan a name\" : len(string(a.name ?? \"\")) \u003e 200 ? \"a name holds at most 200 characters\" : a.owner != nil \u0026\u0026 !(trim(string(a.owner)) matches \"^[0-9]+$\") ? \"its owner is a user id\" : problem"
+        "expr": "wid == \"none\" ? \"\" : !(string(args.watch.entity ?? \"\") in [\"taskItem\", \"supTicket\"]) ? \"a plan follows a task or a support ticket\" : w == nil ? \"there is no such \" + (args.watch.entity == \"supTicket\" ? \"ticket\" : \"task\") + \" you may see\" : \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args;\nr == nil ? \"this plan is not there any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give the plan a name\" : len(string(a.name ?? \"\")) \u003e 200 ? \"a name holds at most 200 characters\" : a.owner != nil \u0026\u0026 !(trim(string(a.owner)) matches \"^[0-9]+$\") ? \"its owner is a user id\" : watchWhy != \"\" ? watchWhy : problem"
       }
     },
     {
@@ -136,14 +198,14 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nfromPairs(concat(toPairs(done), toPairs(fromPairs(map(filter(concat([[\"name\", a.name], [\"channel\", a.channel], [\"owner\", a.owner]], a.about == nil ? [] : [[\"aboutEntity\", a.about.entity ?? \"\"], [\"aboutId\", a.about.id ?? \"\"], [\"aboutTitle\", a.about.title ?? \"\"], [\"aboutLink\", a.about.link ?? \"\"]]), #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))])))))"
+        "expr": "let a = args;\nfromPairs(concat(toPairs(done), toPairs(fromPairs(map(filter(concat([[\"name\", a.name], [\"channel\", a.channel], [\"owner\", a.owner]], a.about == nil ? [] : [[\"aboutEntity\", a.about.entity ?? \"\"], [\"aboutId\", a.about.id ?? \"\"], [\"aboutTitle\", a.about.title ?? \"\"], [\"aboutLink\", a.about.link ?? \"\"]], a.watch == nil ? [] : [[\"watchEntity\", trim(string(a.watch.id ?? \"\")) == \"\" ? \"\" : a.watch.entity ?? \"\"], [\"watchId\", a.watch.id ?? \"\"]]), #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))])))))"
       }
     },
     {
       "id": "bad",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -155,7 +217,7 @@
       "id": "badIf",
       "type": "flow.branch",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -163,7 +225,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       }
     },
@@ -172,7 +234,7 @@
       "type": "records.update",
       "title": "The plan",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -209,6 +271,86 @@
       "to": {
         "node": "steps",
         "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "watchId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "watchEntity",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "watchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watched",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "watchEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watched",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "watchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "wid"
+      }
+    },
+    {
+      "from": {
+        "node": "watched",
+        "pin": "record"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "watchWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "watchWhy"
       }
     },
     {

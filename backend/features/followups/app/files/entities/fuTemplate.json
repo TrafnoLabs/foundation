@@ -80,7 +80,7 @@
       "id": "steps",
       "name": "Steps",
       "type": "json",
-      "description": "Its steps in order: [{id, kind (do: something to do, then a message or none; tell: a message to them; wait; ask: how it went), title, message (of a do: the message that follows it), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before)}]"
+      "description": "Its steps in order: [{id, kind (do: something to do, then a message or none; tell: a message to them; until: the work it follows gets somewhere; wait; ask: how it went), title, message (of a do: the message that follows it; of an until: what its reminder says), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before; of an until, when it reminds, 0 for never), stage (of an until: taken, doing, done or out), always (of a tell: send it though the work got further already)}]"
     }
   ],
   "indexes": [
