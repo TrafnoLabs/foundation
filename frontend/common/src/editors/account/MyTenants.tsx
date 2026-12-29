@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
+  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
+import { AppCatalog, personalPlan } from '../../services/AppCatalog.ts'
 import { Identity, type PrivateAddressResponse } from '../../services/Identity.ts'
-import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
+import { ServiceError, Tenants, type MakePersonalResponse, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { usePrivateAddress } from '../../session/PrivateAddress.tsx'
 import { session, useSession } from '../../session/session.ts'
@@ -11,7 +12,7 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import MyCopies from './MyCopies.tsx'
 import TakeThingsDialog from './TakeThingsDialog.tsx'
-import { asked, closing, listed, mayTurn, room, whom, whyStay } from './personal.ts'
+import { asked, closing, listed, mayTurn, offered, room, whom, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
 
@@ -23,6 +24,7 @@ interface Confirm {
   color?: 'error'
   goes?: boolean // the tenant closes at once, and a copy asked for with it
   take?: Side // offers to take a copy first
+  own?: boolean // run says itself how it went
   run?: () => Promise<unknown> // none: there is nothing to confirm yet
 }
 
@@ -212,6 +214,8 @@ function MyTenants() {
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [confirming, setConfirming] = useState<Confirm>()
+  // The new personal tenant whose applications are being installed, or were not
+  const [settling, setSettling] = useState<{ id: string; name: string; failed?: string }>()
   const loadCopies = useCallback(() => void Tenants.exports().then((r) => setCopies(r.exports), (err: Error) => setError(err.message)), [])
   const load = useCallback(async () => {
     try {
@@ -247,12 +251,58 @@ function MyTenants() {
     return ok
   }
 
+  // Puts what the Personal plan holds into a new tenant (forge 79b-2)
+  const settle = async ({ id, name }: { id: string; name: string }) => {
+    setSettling({ id, name })
+    // The server puts its library applications into a new tenant at the same
+    // time and may win one of them, so an install that fails is tried again
+    for (let left = 3; ; left--) {
+      try {
+        await AppCatalog.install(personalPlan, id)
+        break
+      } catch (err) {
+        const code = err instanceof ServiceError ? err.errorCode : undefined
+        if (code === 'app_installed') break
+        if (code !== 'install_failed' || !left) {
+          setSettling({ id, name, failed: (err as Error).message })
+          return
+        }
+        await new Promise((r) => setTimeout(r, 2000))
+      }
+    }
+    setSettling(undefined)
+    setDone(`${name} is ready. Switch to it to begin.`)
+  }
+  const make = async () => {
+    let made: MakePersonalResponse | undefined
+    await act(undefined, async () => { made = await Tenants.makePersonal() })
+    if (made?.covered && made.tenant) await settle(made.tenant)
+  }
+
   if (!account) return null
   return (
     <Stack spacing={2} sx={{ maxWidth: 560 }}>
       <Typography variant="h6" component="h2">Tenants</Typography>
       {error && <Alert severity="error" onClose={() => setError(undefined)}>{error}</Alert>}
       {done && <Alert severity="success" onClose={() => setDone(undefined)}>{done}</Alert>}
+      {settling && (
+        <Alert
+          severity={settling.failed ? 'warning' : 'info'} icon={settling.failed ? undefined : <CircularProgress size={20} aria-hidden />} role="status"
+          action={settling.failed && <Button color="inherit" size="small" onClick={() => void settle(settling)}>Try again</Button>}
+        >
+          {settling.failed ? `${settling.name} is made, but not all its applications are in it: ${settling.failed}` : `${settling.name} is made. Its applications are being installed, which takes a minute.`}
+        </Alert>
+      )}
+      {mine?.offer && (
+        <Paper variant="outlined" sx={{ p: 2, borderColor: 'primary.main' }} role="group" aria-label={offered.title}>
+          <Typography sx={{ fontWeight: 600 }}>{offered.title}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{offered.text}</Typography>
+          <Stack direction="row" spacing={1}>
+            <Button variant="contained" size="small" onClick={() => void make()}>Make it</Button>
+            <Button size="small" onClick={() => void act('You can make one here whenever you like.', () => Tenants.laterPersonal())}>Not now</Button>
+          </Stack>
+        </Paper>
+      )}
       {mine?.questions.map((q) => {
         const words = asked(q, mine.most)
         return (
@@ -269,14 +319,14 @@ function MyTenants() {
         )
       })}
       {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
-      {mine?.mayMake && (
+      {mine?.mayMake && !mine.offer && (
         <Box>
           <Button
             variant="outlined"
             onClick={() => setConfirming({
               title: 'Make a personal tenant?', action: 'Make it',
-              body: `A tenant that is your own, beside any business you work in: for your own notes, books, games and plans. Up to ${mine.most} people may be in it, whom you ask yourself.`,
-              run: () => Tenants.makePersonal(),
+              body: `A tenant that is your own, beside any business you work in: for your own notes, books, games and plans. Up to ${mine.most} people may be in it, whom you ask yourself.${mine.sponsored ? ' It costs you nothing while a business pays for your seat.' : ''}`,
+              run: make, own: true,
             })}
           >
             Make a personal tenant…
@@ -308,9 +358,9 @@ function MyTenants() {
           <Button
             variant={confirming?.run ? 'contained' : 'text'} color={confirming?.color}
             onClick={() => {
-              const run = confirming?.run
+              const { run, own } = confirming ?? {}
               setConfirming(undefined)
-              if (run) void act(undefined, run)
+              if (run) void (own ? run() : act(undefined, run))
             }}
           >
             {confirming?.action}

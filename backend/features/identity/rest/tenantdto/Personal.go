@@ -77,10 +77,12 @@ type MySidesResponse struct {
 	MayMake   bool       `json:"mayMake,omitempty"`
 	Off       bool       `json:"off,omitempty"` // no more are made here
 	Most      int        `json:"most"`
+	Sponsored bool       `json:"sponsored,omitempty"` // a business pays for the caller, so one costs nothing (forge 79b-2)
+	Offer     bool       `json:"offer,omitempty"`     // and they have not answered that they may have one
 }
 
 func MySidesResponseFrom(resp tenantservice.MySidesResponse, me uint64) MySidesResponse {
-	out := MySidesResponse{Status: rest.StatusFrom(resp.Common), Sides: make([]Side, len(resp.Sides)), Questions: make([]Question, len(resp.Questions)), MayMake: resp.MayMake, Off: resp.Off, Most: resp.Most}
+	out := MySidesResponse{Status: rest.StatusFrom(resp.Common), Sides: make([]Side, len(resp.Sides)), Questions: make([]Question, len(resp.Questions)), MayMake: resp.MayMake, Off: resp.Off, Most: resp.Most, Sponsored: resp.Sponsored, Offer: resp.Offer}
 	for i, s := range resp.Sides {
 		side := Side{Tenant: identitydto.TenantFrom(s.Tenant), Mine: me != 0 && s.Tenant.PersonalOf == me, Owner: s.Owner, CannotLeave: s.CannotLeave, ClosesAt: s.Tenant.ClosesAt,
 			People: []PersonalPerson{}, Questions: []PersonalQuestion{}, Helps: []PersonalHelp{}, Problems: []PersonalProblem{}}
@@ -121,10 +123,11 @@ type MakePersonalResponse struct {
 	rest.Status
 	Tenant  *identitydto.Tenant `json:"tenant,omitempty"`
 	Waiting []string            `json:"waiting,omitempty"` // who has still to say yes
+	Covered bool                `json:"covered,omitempty"` // the Personal plan may be installed in it
 }
 
 func MakePersonalResponseFrom(resp tenantservice.MakePersonalResponse) MakePersonalResponse {
-	out := MakePersonalResponse{Status: rest.StatusFrom(resp.Common), Waiting: resp.Waiting}
+	out := MakePersonalResponse{Status: rest.StatusFrom(resp.Common), Waiting: resp.Waiting, Covered: resp.Covered}
 	if resp.Common.Code < 300 {
 		t := identitydto.TenantFrom(resp.Tenant)
 		out.Tenant = &t

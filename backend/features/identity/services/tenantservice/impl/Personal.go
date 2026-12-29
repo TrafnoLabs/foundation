@@ -119,7 +119,17 @@ func (s *service) MySides(args tenantservice.MySidesArgs) tenantservice.MySidesR
 		}
 		out.Sides = append(out.Sides, side)
 	}
-	out.MayMake = !own && !out.Off && authz.Check(ctx, args.Principal, "tenant.create", "app").Allowed
+	if !own && !out.Off {
+		var u identity.User
+		if err := tx().First(&u, me).Error; err != nil {
+			return broke(err)
+		}
+		if out.Sponsored, err = identity.Sponsored(tx(), me); err != nil {
+			return broke(err)
+		}
+		out.Offer = out.Sponsored && u.PersonalOfferedAt == nil
+		out.MayMake = out.Sponsored || authz.Check(ctx, args.Principal, "tenant.create", "app").Allowed
+	}
 	if out.Questions, err = s.questions(ctx, me); err != nil {
 		return broke(err)
 	}
@@ -253,14 +263,20 @@ func (s *service) MakePersonal(args tenantservice.MakePersonalArgs) tenantservic
 	return out
 }
 
-// newPersonal makes a new tenant that is the caller's own. Until a plan pays
-// for it (forge 79b-2) that takes the right to make tenants.
+// newPersonal makes a new tenant that is the caller's own, which a business
+// that pays for them gives them (forge 79b-2), or the right to make tenants.
 func (s *service) newPersonal(args tenantservice.MakePersonalArgs) tenantservice.MakePersonalResponse {
 	fail := func(f *features.ServiceResponse) tenantservice.MakePersonalResponse {
 		return tenantservice.MakePersonalResponse{Common: *f}
 	}
-	if f := check(args.ServiceArgs, "tenant.create", 0); f != nil {
-		return fail(f)
+	sponsored, err := identity.Sponsored(s.db.WithContext(args.Context()), args.Principal.UserID)
+	if err != nil {
+		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+	}
+	if !sponsored {
+		if f := check(args.ServiceArgs, "tenant.create", 0); f != nil {
+			return fail(f)
+		}
 	}
 	me, f := s.findUser(args.ServiceArgs, args.Principal.UserID)
 	if f != nil {
@@ -281,13 +297,50 @@ func (s *service) newPersonal(args tenantservice.MakePersonalArgs) tenantservice
 		if err := identity.Agreed(tx).Create(&identity.Membership{TenantID: t.ID, UserID: me.ID}).Error; err != nil {
 			return err
 		}
+		if err := identity.AnsweredPersonal(tx, me.ID); err != nil {
+			return err
+		}
 		return identity.Grant(args.Context(), tx, authz.GrantArgs{UserID: me.ID, RoleID: identity.CreatorRole, Resource: authz.Resource("tenant", t.ID), By: me.ID})
 	})
 	if resp.Code >= 300 {
 		return tenantservice.MakePersonalResponse{Common: *s.oneEach(args.ServiceArgs, &resp, me.ID, 0)}
 	}
 	log.With("tenantId", t.ID).Info(args.Context(), "a personal tenant was made")
-	return tenantservice.MakePersonalResponse{Common: resp, Tenant: t}
+	return tenantservice.MakePersonalResponse{Common: resp, Tenant: t, Covered: sponsored}
+}
+
+// LaterPersonal is the caller's *Not now* to being told that they may have a
+// personal tenant. They may make one all the same.
+func (s *service) LaterPersonal(args tenantservice.LaterPersonalArgs) tenantservice.LaterPersonalResponse {
+	if f := s.person(args.ServiceArgs); f != nil {
+		return tenantservice.LaterPersonalResponse{Common: *f}
+	}
+	if err := identity.AnsweredPersonal(s.db.WithContext(args.Context()), args.Principal.UserID); err != nil {
+		return tenantservice.LaterPersonalResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	return tenantservice.LaterPersonalResponse{Common: features.OK()}
+}
+
+// Sponsor sets whether a tenant's members have what a paid seat includes.
+func (s *service) Sponsor(args tenantservice.SponsorArgs) tenantservice.SponsorResponse {
+	fail := func(f *features.ServiceResponse) tenantservice.SponsorResponse {
+		return tenantservice.SponsorResponse{Common: *f}
+	}
+	if f := check(args.ServiceArgs, "tenant.sponsor", 0); f != nil {
+		return fail(f)
+	}
+	t, f := s.find(args.ServiceArgs, args.TenantID)
+	if f != nil {
+		return fail(f)
+	}
+	if t.Personal() || t.ID == features.GlobalTenantID {
+		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("not_a_business", "Only a business's tenant gives its members a personal tenant")))
+	}
+	if err := s.db.WithContext(args.Context()).Model(&identity.Tenant{}).Where("id = ?", t.ID).Update("sponsors", args.On).Error; err != nil {
+		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+	}
+	log.With("tenantId", t.ID, "on", args.On).Info(args.Context(), "whether a tenant's members have what a paid seat includes changed")
+	return tenantservice.SponsorResponse{Common: features.OK()}
 }
 
 // hasOne refuses a second personal side to user, tenant itself aside.

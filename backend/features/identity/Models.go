@@ -29,6 +29,9 @@ type Tenant struct {
 	// ClosesAt is when a personal one closes, once its person said so while
 	// others are in it (forge 79a-4, Parting.go).
 	ClosesAt *time.Time
+	// Sponsors tells that its members have what a paid seat includes without
+	// anybody paying, which a Super Administrator says (forge 79b-2).
+	Sponsors bool `gorm:"not null;default:false"`
 }
 
 // User is a person who signs in. The first one, made by setup, has the
@@ -58,6 +61,9 @@ type User struct {
 	CodeSignIns int `gorm:"not null;default:0"`
 	// AskMethodAfter is when to ask again after *Ask me later*.
 	AskMethodAfter *time.Time
+	// PersonalOfferedAt is when they answered that they may have a personal
+	// tenant (forge 79b-2, Sponsor.go); they are told once.
+	PersonalOfferedAt *time.Time
 	// Avatar is the picture shown beside the name in every tenant (forge
 	// 68d-2), a small image as a data URL; empty shows initials.
 	Avatar string `gorm:"not null;default:''"`

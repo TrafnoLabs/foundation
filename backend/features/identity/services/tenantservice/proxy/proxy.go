@@ -161,6 +161,14 @@ func (p *Proxy) KeepPersonal(args tenantservice.KeepPersonalArgs) tenantservice.
 	return services.Call[tenantservice.KeepPersonalResponse](p.C, Service, "KeepPersonal", args)
 }
 
+func (p *Proxy) LaterPersonal(args tenantservice.LaterPersonalArgs) tenantservice.LaterPersonalResponse {
+	return services.Call[tenantservice.LaterPersonalResponse](p.C, Service, "LaterPersonal", args)
+}
+
+func (p *Proxy) Sponsor(args tenantservice.SponsorArgs) tenantservice.SponsorResponse {
+	return services.Call[tenantservice.SponsorResponse](p.C, Service, "Sponsor", args)
+}
+
 func (p *Proxy) SweepPersonal(args tenantservice.SweepPersonalArgs) tenantservice.SweepPersonalResponse {
 	if p.Local != nil {
 		return p.Local.SweepPersonal(args)

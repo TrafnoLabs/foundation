@@ -3,6 +3,7 @@ package tenantdto
 import (
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity/rest/identitydto"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	"github.com/SgtFlame/foundation/backend/features/rest"
@@ -17,11 +18,24 @@ type Tenant struct {
 	Personal bool `json:"personal,omitempty"`
 	// Suspensions, the last first, for whoever may suspend (forge 88k-5)
 	Suspensions []Suspension `json:"suspensions,omitempty"`
+	// Sponsors tells whoever may change it that the members have what a paid
+	// seat includes without a subscription (forge 79b-2)
+	Sponsors bool `json:"sponsors,omitempty"`
 }
 
 // TenantID names the tenant of an operation.
 type TenantID struct {
 	TenantID uint64 `json:"tenantId,string"`
+}
+
+// SponsorRequest gives a tenant's members what a paid seat includes, or stops it.
+type SponsorRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+	On       bool   `json:"on"`
+}
+
+func (r SponsorRequest) ToArgs(args features.ServiceArgs) tenantservice.SponsorArgs {
+	return tenantservice.SponsorArgs{ServiceArgs: args, TenantID: r.TenantID, On: r.On}
 }
 
 // Member names a tenant and a user.
@@ -38,7 +52,7 @@ type ListResponse struct {
 func ListResponseFrom(resp tenantservice.ListResponse) ListResponse {
 	out := ListResponse{Status: rest.StatusFrom(resp.Common), Tenants: make([]Tenant, len(resp.Tenants))}
 	for i, t := range resp.Tenants {
-		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members, Personal: t.Personal(), Suspensions: suspensionsFrom(t.Suspensions)}
+		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members, Personal: t.Personal(), Suspensions: suspensionsFrom(t.Suspensions), Sponsors: t.Sponsors}
 	}
 	return out
 }
@@ -67,6 +81,8 @@ type MemberUser struct {
 type Seats struct {
 	Total int `json:"total"`
 	Taken int `json:"taken"`
+	// Personal tells that each paid one includes a personal tenant (forge 79b-2)
+	Personal bool `json:"personal,omitempty"`
 }
 
 type MembersResponse struct {
@@ -78,7 +94,7 @@ type MembersResponse struct {
 func MembersResponseFrom(resp tenantservice.MembersResponse) MembersResponse {
 	out := MembersResponse{Status: rest.StatusFrom(resp.Common), Users: make([]MemberUser, len(resp.Users))}
 	if resp.Seats.Limited {
-		out.Seats = &Seats{Total: resp.Seats.Total, Taken: resp.Taken}
+		out.Seats = &Seats{Total: resp.Seats.Total, Taken: resp.Taken, Personal: resp.Personal}
 	}
 	for i, u := range resp.Users {
 		out.Users[i] = MemberUser{User: identitydto.UserFrom(u), Roles: resp.Roles[u.ID], Guest: resp.Guests[u.ID], Unseated: resp.Unseated[u.ID]}

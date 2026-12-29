@@ -16,13 +16,19 @@ import (
 // else does: no person's offer and no other subscription that is live (that
 // is paid, for one in its grace), and that not every tenant has. Those of a
 // stopped subscription are held.
-func (s *service) alone(o offers, sub sold) map[string]bool {
+func (s *service) alone(o offers, sub sold) (map[string]bool, error) {
 	d := s.deps()
 	others := slices.Clone(d.Always)
 	for _, p := range catalog.Packages.All(d.Registry) {
 		if p.Offerable() && o.itself(p.ID, sub.TenantID) {
 			others = append(others, p.ID)
 		}
+	}
+	switch covered, err := o.personal(catalog.PersonalPlan, sub.TenantID); {
+	case err != nil:
+		return nil, err
+	case covered:
+		others = append(others, catalog.PersonalPlan)
 	}
 	for _, x := range o.sales {
 		if x.TenantID == sub.TenantID && x.ID != sub.ID && x.live() && (!sub.live() || x.paid.Standing == catalog.StandingPaid) {
@@ -34,7 +40,7 @@ func (s *service) alone(o offers, sub sold) map[string]bool {
 		delete(out, id)
 		return false
 	})
-	return out
+	return out, nil
 }
 
 // Holds is what every tenant's stopped subscriptions hold, and whom to tell.
@@ -71,7 +77,10 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 			}
 			continue
 		}
-		apps := s.alone(o, sub)
+		apps, err := s.alone(o, sub)
+		if err != nil {
+			return refuse(err)
+		}
 		if len(apps) == 0 {
 			continue
 		}
@@ -121,7 +130,11 @@ func (s *service) Standing(args appcatalogservice.StandingArgs) appcatalogservic
 		if sub.TenantID != args.TenantID || sub.StoppedAt == nil {
 			continue
 		}
-		if apps := s.alone(o, sub); len(apps) > 0 {
+		apps, err := s.alone(o, sub)
+		if err != nil {
+			return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+		}
+		if len(apps) > 0 {
 			out.Stopped = append(out.Stopped, appcatalogservice.Stopped{Subscription: sub.Subscription, Paid: sub.paid, Apps: slices.Sorted(maps.Keys(apps))})
 		}
 	}

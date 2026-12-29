@@ -698,6 +698,8 @@ var Services = []services.Spec{
 			{Name: "Leave"},
 			{Name: "ClosePersonal"},
 			{Name: "KeepPersonal"},
+			{Name: "LaterPersonal"},
+			{Name: "Sponsor"},
 			{Name: "SweepPersonal", Local: true},
 		},
 		Proxy: func(c *services.Client) any { return tenantproxy.New(c) },
