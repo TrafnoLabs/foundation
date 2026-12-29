@@ -102,6 +102,7 @@ function status(a: TenantApp, zone?: string): string[] {
   if (a.paid && !a.byHand) out.push(paidLine(a.paid, zone))
   else if (a.state === 'installed' && !a.included && !a.offered && !a.neededBy.length) out.push('No longer offered')
   if (a.offeredWith && (a.byHand || !a.paid)) out.push(`Offered with ${a.offeredWith}`)
+  if (a.personal && !a.byHand && !a.paid) out.push('Included in the Personal plan')
   if (a.seats && a.state === 'installed') out.push(seatsLine(a.seats))
   if (a.contains.length) out.push(`Contains ${a.contains.join(', ')}`)
   if (a.neededBy.length) out.push(`Needed by ${a.neededBy.join(', ')}`)

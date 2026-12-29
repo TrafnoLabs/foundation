@@ -8,6 +8,9 @@ import { http, type ResponseStatus } from './http/client.ts'
 export type AppKind = 'app' | 'demo' | 'bundle' | 'library' | 'tenant'
 export type Audience = 'none' | 'all' | 'selected'
 
+// The bundle the Personal plan holds (catalog.PersonalPlan)
+export const personalPlan = 'personalbundle'
+
 export interface TenantApp {
   app: string
   name: string
@@ -26,6 +29,7 @@ export interface TenantApp {
   version: number
   grants: number // role grants uninstalling it removes
   byHand: boolean // offered by a person, whatever is paid for
+  personal?: boolean // in the Personal plan, which is paid for in this personal tenant (forge 79b-2)
   paid?: Paid // the subscription that includes it, or did
   seats?: AppSeats // for one that only the people named for it may use
 }

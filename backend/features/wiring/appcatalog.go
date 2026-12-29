@@ -148,6 +148,9 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			err := env.Identity.DB.WithContext(ctx).Model(&identity.Membership{}).Where("tenant_id = ? AND user_id = ? AND kind = ?", tenant, user, identity.KindMember).Count(&n).Error
 			return n > 0, err
 		},
+		Covered: func(ctx context.Context, tenant uint64) (bool, error) {
+			return identity.PersonalCovered(env.Identity.DB.WithContext(ctx), tenant)
+		},
 		Changed: func() {
 			if nc := env.servicesConn(); nc != nil {
 				_ = nc.Publish(catalog.ChangedSubject, nil)

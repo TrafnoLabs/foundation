@@ -8,6 +8,12 @@ export function listed(names: readonly string[]): string {
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
+// What somebody whose seat a business pays for is told, once (forge 79b-2)
+export const offered = {
+  title: 'Your seat includes a personal tenant of your own',
+  text: 'For your own notes, ideas, mail, calendar and tasks, apart from your work. It is yours: the business that pays for your seat cannot see it, nor whether you have one. It costs you nothing while they pay for you.',
+}
+
 // A question's words, with what a yes does
 export function asked(q: Question, most: number): { title: string; text: string; yes: string } {
   const others = q.people.length ? ` ${listed(q.people)} ${q.people.length > 1 ? 'are' : 'is'} in it.` : ''

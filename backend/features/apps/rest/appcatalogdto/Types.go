@@ -29,6 +29,7 @@ type Item struct {
 	Version     int      `json:"version"`
 	Grants      int      `json:"grants"`
 	ByHand      bool     `json:"byHand"`
+	Personal    bool     `json:"personal,omitempty"` // the Personal plan has it, and is paid for here (forge 79b-2)
 	Paid        *Paid    `json:"paid,omitempty"`
 	Seats       *Seats   `json:"seats,omitempty"`
 }
@@ -94,7 +95,7 @@ func ItemsFrom(items []appcatalogservice.Item) []Item {
 	for i, it := range items {
 		out[i] = Item{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, State: it.State,
 			Offered: it.Offered, OfferedAll: it.OfferedAll, OfferedWith: it.OfferedWith, Contains: it.Contains, Included: it.Included,
-			Installs: it.Installs, NeededBy: it.NeededBy, Update: it.Update, Version: it.Version, Grants: it.Grants, ByHand: it.ByHand}
+			Installs: it.Installs, NeededBy: it.NeededBy, Update: it.Update, Version: it.Version, Grants: it.Grants, ByHand: it.ByHand, Personal: it.Personal}
 		if it.Paid != nil {
 			paid := PaidFrom(*it.Paid)
 			out[i].Paid = &paid

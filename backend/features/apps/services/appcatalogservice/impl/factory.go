@@ -26,6 +26,9 @@ type Deps struct {
 	TenantMade func(ctx context.Context, tenant uint64) (time.Time, error)
 	// Member tells whether the user is a member of the tenant, not a guest.
 	Member func(ctx context.Context, tenant, user uint64) (bool, error)
+	// Covered tells whether the tenant is a personal one in which the
+	// Personal plan is paid for (forge 79b-2); nil says of none.
+	Covered func(ctx context.Context, tenant uint64) (bool, error)
 	// Changed announces a change to offers; nil tells nobody.
 	Changed func()
 	// Always are the apps every tenant has whatever is offered, which are

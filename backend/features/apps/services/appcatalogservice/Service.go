@@ -189,6 +189,7 @@ type Item struct {
 	Version     int
 	Grants      int    // the role grants uninstalling it would remove
 	ByHand      bool   // offered by a person, itself or with a bundle, whatever is paid for
+	Personal    bool   // the Personal plan, or in it, and the tenant is covered (forge 79b-2)
 	Paid        *Paid  // the subscription that includes it, or did
 	Seats       *Seats // its named users, for an app that has them
 }
@@ -350,6 +351,7 @@ type IncludesArgs struct {
 // What includes an app in a tenant.
 const (
 	ByOffer        = "offer"
+	ByPersonal     = "personal" // the Personal plan of a covered personal tenant (forge 79b-2)
 	BySubscription = "subscription"
 	ByTenant       = "tenant" // it is no package of the deployment: the tenant's own
 )

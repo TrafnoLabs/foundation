@@ -5,6 +5,9 @@ import type { TenantSeats } from '../../services/Tenants.ts'
 
 const seats = (n: number) => (n === 1 ? 'seat' : 'seats')
 
+// What a business is told of personal tenants, and all it is told (forge 79b-2)
+export const personalLine = 'Each paid seat includes a personal tenant of that person’s own. It is theirs: nothing here says who has one or what is in it.'
+
 // How many of a tenant's seats are taken
 export function takenLine({ total, taken }: TenantSeats): string {
   if (!total) return 'The subscription that pays for the people here has ended. Everybody who is in stays, and nobody new comes in until it is paid again.'
