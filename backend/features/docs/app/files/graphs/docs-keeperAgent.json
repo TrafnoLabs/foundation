@@ -101,6 +101,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads documents for what is out of date and writes what they should say",
         "rag": {}
       }
     },

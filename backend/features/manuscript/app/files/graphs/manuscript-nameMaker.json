@@ -74,6 +74,7 @@
         "y": 0
       },
       "config": {
+        "why": "Makes up names that suit a story",
         "feature": "manuscript-name",
         "temperature": 0.9,
         "jsonSchema": "{\"type\": \"object\", \"properties\": {\"names\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"why\": {\"type\": \"string\"}}, \"required\": [\"name\", \"why\"]}}}, \"required\": [\"names\"]}"

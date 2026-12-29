@@ -149,6 +149,7 @@
         "y": 0
       },
       "config": {
+        "why": "Shortens a long conversation to what still matters",
         "feature": "assignments-compact",
         "temperature": 0.2
       }

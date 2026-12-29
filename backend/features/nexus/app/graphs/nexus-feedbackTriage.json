@@ -82,7 +82,8 @@
       "config": {
         "feature": "nexus-triage",
         "temperature": 0.1,
-        "jsonSchema": "{\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"kind\": {\"type\": \"string\", \"enum\": [\"bug\", \"idea\", \"question\"]}, \"priority\": {\"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\", \"urgent\"]}, \"summary\": {\"type\": \"string\"}, \"duplicates\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"ref\": {\"type\": \"string\"}, \"same\": {\"type\": \"boolean\"}, \"why\": {\"type\": \"string\"}}, \"required\": [\"ref\", \"same\", \"why\"]}}}, \"required\": [\"title\", \"kind\", \"priority\", \"summary\", \"duplicates\"]}"
+        "jsonSchema": "{\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"kind\": {\"type\": \"string\", \"enum\": [\"bug\", \"idea\", \"question\"]}, \"priority\": {\"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\", \"urgent\"]}, \"summary\": {\"type\": \"string\"}, \"duplicates\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"ref\": {\"type\": \"string\"}, \"same\": {\"type\": \"boolean\"}, \"why\": {\"type\": \"string\"}}, \"required\": [\"ref\", \"same\", \"why\"]}}}, \"required\": [\"title\", \"kind\", \"priority\", \"summary\", \"duplicates\"]}",
+        "why": "Reads feedback written in any words and judges which reports are about the same thing"
       }
     },
     {

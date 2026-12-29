@@ -94,6 +94,7 @@
         "y": 0
       },
       "config": {
+        "why": "Works out how a stranger's document marks its chapters and scenes; the import itself is logic",
         "maxSteps": 24,
         "rag": {}
       }

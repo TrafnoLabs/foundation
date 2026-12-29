@@ -79,7 +79,8 @@
         "feature": "scan",
         "temperature": 0,
         "maxOutputTokens": 8000,
-        "thinkingBudget": 0
+        "thinkingBudget": 0,
+        "why": "Reads the text in a picture of a page"
       }
     },
     {

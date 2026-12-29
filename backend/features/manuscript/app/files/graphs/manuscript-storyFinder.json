@@ -66,6 +66,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads prose for the people and places that are new in it",
         "feature": "manuscript-find",
         "temperature": 0.1,
         "jsonSchema": "{\"type\": \"object\", \"properties\": {\"entries\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"also\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"type\": {\"type\": \"string\"}, \"summary\": {\"type\": \"string\"}}, \"required\": [\"name\", \"also\", \"type\", \"summary\"]}}}, \"required\": [\"entries\"]}"

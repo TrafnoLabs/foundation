@@ -70,6 +70,7 @@
         "y": 0
       },
       "config": {
+        "why": "Writes a report's sections in words from figures already worked out",
         "feature": "clients-report-writer"
       }
     },

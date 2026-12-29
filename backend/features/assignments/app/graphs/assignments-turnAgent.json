@@ -145,7 +145,8 @@
         "y": 0
       },
       "config": {
-        "rag": {}
+        "rag": {},
+        "why": "Works on an assignment described in words"
       }
     },
     {

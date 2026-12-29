@@ -59,6 +59,13 @@
       "description": "Checks the target workflow and snapshots its trigger, steps and connections as its next version, which runs use from then on; refused, with every problem, when a step runs nothing or the trigger is missing. workflows.publish sends it and then grants the agent its roles"
     },
     {
+      "type": "workflow.delete",
+      "graph": "cmd-workflows-workflow-delete",
+      "action": "entity:wfWorkflow.delete",
+      "title": "Delete a workflow",
+      "description": "Deletes the target workflow with its trigger, steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. A sales sequence's workflow is refused"
+    },
+    {
       "type": "execution.start",
       "graph": "cmd-workflows-execution-start",
       "action": "entity:wfExecution.create",
@@ -186,7 +193,14 @@
       "graph": "fn-workflows-steps",
       "title": "Workflow steps",
       "effect": "read",
-      "description": "What a workflow step may run: the built-in steps and the installed apps' tools with their input fields (search narrows it), the triggers, and the functions {{ expressions }} may call"
+      "description": "What a workflow step may run: the built-in steps and the installed apps' tools with their input fields (search narrows the steps), the triggers, the functions {{ expressions }} may call, and the app roles a workflow may be given"
+    },
+    {
+      "name": "make",
+      "graph": "fn-workflows-make",
+      "title": "Make a workflow",
+      "effect": "write",
+      "description": "Automates something with fixed steps: makes a whole workflow as a draft at once, in one commit or not at all. Args {name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?}], roles?}, all from workflows.steps. Its steps run as set, with no model call, so use it whenever rules decide what happens. Gives {workflow, link, fill (the settings a person must fill in), problems (why it was not made: put them right and call it again)}. It runs once published"
     },
     {
       "name": "publish",
@@ -194,6 +208,13 @@
       "title": "Publish a workflow",
       "effect": "write",
       "description": "Publishes a workflow as its next version (args {workflow, active?}) and gives its agent the app roles it lists in May use, as the caller, who must be allowed to grant them; roles taken off the list are revoked; then adds the workflow to the channels its Post a message steps name, where the caller is a member, so it may post there; problems names each role and channel it could not"
+    },
+    {
+      "name": "delete",
+      "graph": "fn-workflows-delete",
+      "title": "Delete a workflow",
+      "effect": "write",
+      "description": "Deletes a workflow (args {workflow}: its id) with its steps, and cancels its runs still going. Turn it off instead (workflows.publish {workflow, active: false}) when it may be wanted again"
     },
     {
       "name": "run",
