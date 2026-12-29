@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -52,6 +53,8 @@ type Deps struct {
 	Bible func(args features.ServiceArgs, project string) chronicleservice.BibleResponse
 	// Title is a writing project's title, "" when the caller may not read it.
 	Title func(args features.ServiceArgs, project string) string
+	// Look is an entry's look in words, line by line (forge 394f-1).
+	Look func(look chronicle.Entry) []string
 	// Changes tells when a story bible changed.
 	Changes *chronicle.Changes
 	// Stories are those the caller may read (forge 394b-2), and
@@ -151,6 +154,10 @@ type Entry struct {
 	// the one that was seen.
 	Mark string `json:"mark"`
 	Part string `json:"part,omitempty"` // the game's lore part it is
+	// Look is what it looks like, line by line (forge 394f-1), and Looks
+	// whether it is somebody or something that can look like anything.
+	Look  []string `json:"look,omitempty"`
+	Looks bool     `json:"looks,omitempty"`
 }
 
 // Item is one of the game's lore parts.
@@ -196,12 +203,18 @@ func view(args features.ServiceArgs, d Deps, id string, link Link, t told) (View
 				}
 				v.Types = append(v.Types, k)
 			}
+			looks := map[string][]string{}
+			for i, e := range b.Entries {
+				if e.Type == chronicle.TypeLook && d.Look != nil {
+					looks[strconv.FormatUint(got.Entries[i].ParentID, 10)] = d.Look(got.Entries[i])
+				}
+			}
 			for i, e := range b.Entries {
 				if e.Proposed || chronicle.Kept(e.Type) {
 					continue // nobody has said yet that it is so; or a map
 				}
 				at[e.ID] = len(v.Entries)
-				v.Entries = append(v.Entries, Entry{ID: e.ID, Type: e.Type, Title: e.Title, Names: e.Names, Summary: e.Summary, Shown: e.Shown, Mark: MarkOf(got.Entries[i])})
+				v.Entries = append(v.Entries, Entry{ID: e.ID, Type: e.Type, Title: e.Title, Names: e.Names, Summary: e.Summary, Shown: e.Shown, Mark: MarkOf(got.Entries[i]), Look: looks[e.ID], Looks: chronicle.Met(e.Type)})
 			}
 		}
 	}

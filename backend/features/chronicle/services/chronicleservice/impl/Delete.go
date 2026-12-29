@@ -10,7 +10,8 @@ import (
 )
 
 // Delete removes an entry the principal may change: its children move up to
-// its parent, and its links, round records and global shares go with it.
+// its parent, but its look goes with it (forge 394f-1), as do its links,
+// round records and global shares.
 func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.DeleteResponse {
 	if failed := check(args.ServiceArgs, "chronicle.write", args.ID); failed != nil {
 		return chronicleservice.DeleteResponse{Common: *failed}
@@ -27,6 +28,15 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 
 // remove deletes an entry that was read, with what goes with it.
 func (s *service) remove(args features.ServiceArgs, entry chronicle.Entry) chronicleservice.DeleteResponse {
+	var looks []chronicle.Entry
+	if err := s.db.WithContext(args.Context()).Where("tenant_id = ? AND parent_id = ? AND type = ?", entry.TenantID, entry.ID, chronicle.TypeLook).Find(&looks).Error; err != nil {
+		return chronicleservice.DeleteResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	for _, l := range looks {
+		if resp := s.remove(args, l); resp.Common.Code >= 300 {
+			return resp
+		}
+	}
 	referrers, _ := chronicle.Referrers(s.db.WithContext(args.Context()), entry)
 	var copies []uint64
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {

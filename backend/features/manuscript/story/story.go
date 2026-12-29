@@ -17,6 +17,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
+	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
@@ -50,6 +51,9 @@ type Deps struct {
 	// TrashDays is how long Docs keeps what is in its trash, in days
 	// (forge 81e-3); nil for its default
 	TrashDays func(args features.ServiceArgs) int
+	// Engine runs the graph that reads scenes for how something looks
+	// (forge 394f-1); nil, or giving nil, where no graph runs
+	Engine func() *engine.Engine
 }
 
 // ErrNone says that there is no such story for the reader.
@@ -76,11 +80,12 @@ type Story struct {
 	scene    map[string]int // by page id
 	entry    map[string]int // by entry id, in View.Entries
 	finder   *Finder
-	off      map[string]bool      // the entries left out, by id
-	offMaps  []string             // the maps whose entry is, which a model is told nothing of
-	mapEntry map[string]string    // the entry of each of its maps, by the map
-	abouts   map[string][]string  // whom facts are about, by what they say
-	trips    map[[2]string]string // what the map says of a journey
+	off      map[string]bool            // the entries left out, by id
+	offMaps  []string                   // the maps whose entry is, which a model is told nothing of
+	mapEntry map[string]string          // the entry of each of its maps, by the map
+	looks    map[string]chronicle.Entry // the look of each entry that has one (forge 394f-1)
+	abouts   map[string][]string        // whom facts are about, by what they say
+	trips    map[[2]string]string       // what the map says of a journey
 }
 
 // Book is one of the project's books.
@@ -225,9 +230,11 @@ func (s *Story) switchOff(args features.ServiceArgs) error {
 	for _, e := range s.Bible.View().Entries {
 		if !slices.ContainsFunc(active, func(a chronicle.Entry) bool { return strconv.FormatUint(a.ID, 10) == e.ID }) {
 			s.off[e.ID] = true
-			if chronicle.Kept(e.Type) {
-				s.offMaps = append(s.offMaps, mapOf(e.Fields))
-				continue // a map's title is no name to leave out
+			if chronicle.Kept(e.Type) { // its title is no name to leave out
+				if m := mapOf(e.Fields); m != "" {
+					s.offMaps = append(s.offMaps, m)
+				}
+				continue
 			}
 			s.Off = append(s.Off, e.Names...)
 		}
@@ -240,8 +247,12 @@ func (s *Story) switchOff(args features.ServiceArgs) error {
 // 394g-1): a story reads its maps where they are, and nobody in a scene goes
 // by the name of a map's entry.
 func (s *Story) leaveKept() {
-	s.mapEntry = map[string]string{}
+	s.mapEntry, s.looks = map[string]string{}, map[string]chronicle.Entry{}
 	for _, e := range s.Bible.Entries {
+		if e.Type == chronicle.TypeLook {
+			s.looks[strconv.FormatUint(e.ParentID, 10)] = e
+			continue
+		}
 		if m := mapOf([]byte(e.Fields)); chronicle.Kept(e.Type) && m != "" {
 			s.mapEntry[m] = strconv.FormatUint(e.ID, 10)
 		}
