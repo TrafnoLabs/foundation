@@ -72,6 +72,9 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 			continue
 		}
 		if sub.app == "" {
+			if sub.TrialOver { // the bundle's notice says it
+				continue
+			}
 			if step := sub.Step(now); step != sub.Told {
 				out.Tell = append(out.Tell, appcatalogservice.Tell{TenantID: sub.TenantID, Subscription: sub.Subscription, Step: step, Members: true, Stopped: *sub.StoppedAt, Until: sub.paid.Until})
 			}
@@ -91,7 +94,7 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 			}
 			// nobody is told of applications the tenant does not have
 			if slices.ContainsFunc(slices.Collect(maps.Keys(apps)), func(id string) bool { return all[id].Installed() }) {
-				out.Tell = append(out.Tell, appcatalogservice.Tell{TenantID: sub.TenantID, Subscription: sub.Subscription, With: sub.paid.With, Step: step, Stopped: *sub.StoppedAt, Until: sub.paid.Until})
+				out.Tell = append(out.Tell, appcatalogservice.Tell{TenantID: sub.TenantID, Subscription: sub.Subscription, With: sub.paid.With, Step: step, Trial: sub.TrialOver, Stopped: *sub.StoppedAt, Until: sub.paid.Until})
 			}
 		}
 		if sub.live() {

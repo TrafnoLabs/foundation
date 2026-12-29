@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Button } from '@mui/material'
 import { AppCatalog } from '../../services/AppCatalog.ts'
 
-// Opens the payment provider's page where the subscription is paid
-export function PayButton({ tenant, subscription, onError }: { tenant: string; subscription: string; onError: (message: string) => void }) {
+// Opens the payment provider's page where the subscription is paid, or its
+// card changed
+export function PayButton({ tenant, subscription, onError, label = 'Pay now' }: { tenant: string; subscription: string; onError: (message: string) => void; label?: string }) {
   const [busy, setBusy] = useState(false)
   const pay = async () => {
     // Opened in the click, so no popup blocker takes it for an ad
@@ -24,7 +25,7 @@ export function PayButton({ tenant, subscription, onError }: { tenant: string; s
   }
   return (
     <Button color="inherit" size="small" disabled={busy} onClick={() => void pay()} sx={{ whiteSpace: 'nowrap' }}>
-      Pay now
+      {label}
     </Button>
   )
 }

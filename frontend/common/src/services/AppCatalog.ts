@@ -48,6 +48,7 @@ export interface Paid {
   standing?: 'paid' | 'grace' | 'stopped'
   until?: string // RFC 3339
   ends: boolean // ends then rather than being paid again
+  trial?: boolean // its free trial, or was canceled in it
 }
 
 export interface AppOffer {
@@ -173,8 +174,10 @@ export interface AppStanding {
 
 // A free trial: what it will charge, to who may pay it, and what it limits
 export interface AppTrial {
+  subscription: string // whose card is charged
   until: string
   ends: boolean // canceled: nothing is charged when it is over
+  stops: string[] // what of it is canceled while the rest goes on
   charges: { name: string; amount: string; interval: string }[] // empty for who may not pay
   total: string
   currency: string
@@ -279,6 +282,11 @@ export const AppCatalog = {
   // A page of the payment provider where a tenant's subscription is paid
   async payLink(tenantId: string, subscription: string): Promise<ResponseStatus & { url: string }> {
     return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
+  },
+
+  // Has the free trial end without a charge, or with keep go on after all
+  async cancelTrial(tenantId: string, keep: boolean, reason = '', text = ''): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/cancel-trial', { tenantId, keep, reason, text })).data
   },
 
   // Ends the tenant's free trial and charges its first period at once

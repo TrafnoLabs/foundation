@@ -355,6 +355,20 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 		reply(w, c)
 	case p[0] == "customers" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "customer")
+	case p[0] == "customers" && len(p) == 2 && r.Method == "POST":
+		c, method := a.objects[p[1]], f.Get("invoice_settings[default_payment_method]")
+		if c == nil || c["object"] != "customer" {
+			missing(w, p[1])
+			return
+		}
+		if method != "" {
+			if a.objects[method] == nil {
+				missing(w, method)
+				return
+			}
+			c["invoice_settings"] = map[string]any{"default_payment_method": method}
+		}
+		reply(w, public(c))
 	case p[0] == "products" && len(p) == 1 && r.Method == "POST":
 		if f.Get("name") == "" {
 			invalid(w, "name", "Missing required param: name.")
@@ -398,6 +412,15 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 		s.createRefund(w, a, f)
 	case p[0] == "invoices" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "invoice")
+	case p[0] == "subscriptions" && len(p) == 1 && r.Method == "GET":
+		data := []map[string]any{}
+		for _, o := range a.objects {
+			if o["object"] == "subscription" && o["customer"] == r.URL.Query().Get("customer") && o["status"] != "canceled" {
+				data = append(data, public(o))
+			}
+		}
+		sort.Slice(data, func(i, j int) bool { return data[i]["id"].(string) > data[j]["id"].(string) })
+		reply(w, map[string]any{"object": "list", "data": data, "has_more": false})
 	case p[0] == "subscriptions" && len(p) == 2 && r.Method == "GET":
 		sub := a.objects[p[1]]
 		if sub == nil || sub["object"] != "subscription" {
@@ -771,7 +794,27 @@ func (a *Account) carded(sub map[string]any, expand []string) map[string]any {
 	if id, _ := out["default_payment_method"].(string); id != "" && slices.Contains(expand, "default_payment_method") {
 		out["default_payment_method"] = public(a.objects[id])
 	}
+	if slices.Contains(expand, "customer.invoice_settings.default_payment_method") {
+		if c, _ := sub["customer"].(string); a.objects[c] != nil {
+			payer := public(a.objects[c])
+			if set, _ := payer["invoice_settings"].(map[string]any); set != nil {
+				id, _ := set["default_payment_method"].(string)
+				payer["invoice_settings"] = map[string]any{"default_payment_method": public(a.objects[id])}
+			}
+			out["customer"] = payer
+		}
+	}
 	return out
+}
+
+// card is what a subscription is charged to: its own or its customer's.
+func (a *Account) card(sub map[string]any) map[string]any {
+	id, _ := sub["default_payment_method"].(string)
+	if c, _ := sub["customer"].(string); id == "" && a.objects[c] != nil {
+		set, _ := a.objects[c]["invoice_settings"].(map[string]any)
+		id, _ = set["default_payment_method"].(string)
+	}
+	return a.objects[id]
 }
 
 // createSubscription starts a subscription on a card the customer gave.
@@ -869,6 +912,12 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 	if c := f.Get("cancel_at_period_end"); c != "" {
 		sub["cancel_at_period_end"] = c == "true"
 	}
+	if f.Has("cancel_at") && f.Get("cancel_at") == "" {
+		sub["cancel_at"] = nil
+	}
+	if f.Has("default_payment_method") {
+		sub["default_payment_method"] = nilIfEmpty(f.Get("default_payment_method"))
+	}
 	if cid := f.Get("discounts[0][coupon]"); cid != "" {
 		c := a.objects[cid]
 		if c == nil || c["object"] != "coupon" {
@@ -895,8 +944,7 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 			it["current_period_end"] = now
 		}
 		sub["trial_end"] = now
-		method, _ := sub["default_payment_method"].(string)
-		pm := a.objects[method]
+		pm := a.card(sub)
 		s.next(a, sub, pm == nil || pm["_refuses"] != true)
 	}
 	s.event(a, "customer.subscription.updated", public(sub))

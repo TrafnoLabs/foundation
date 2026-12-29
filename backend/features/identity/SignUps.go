@@ -52,6 +52,14 @@ type SignUp struct {
 	// LiftedAt is when a trial's limits ended for good, at its first payment
 	// (forge 88k-5b).
 	LiftedAt *time.Time
+	// The end of a trial (forge 88k-4a). RemindedFor is the end its owners
+	// were written to about, EndedAt when it ended unpaid and what was left
+	// of its AI was taken back, and Reason (gtmsignups.Reasons) and
+	// ReasonText why it was canceled, when they said.
+	RemindedFor *time.Time
+	EndedAt     *time.Time
+	Reason      string `gorm:"not null;default:''"`
+	ReasonText  string `gorm:"not null;default:''"`
 
 	// The payment (forge 88k-3). Seller is the tenant whose Billing charges,
 	// Connection its Stripe, Customer its CRM company, and Price and

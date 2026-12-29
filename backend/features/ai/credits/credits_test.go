@@ -440,3 +440,42 @@ func TestQueryFollows(t *testing.T) {
 	}
 	next(func(v credits.View) bool { return v.Left < 100 && v.Month > 0 })
 }
+
+// What a trial was given and did not use is taken back once, what was bought
+// beside it stays, and it is given again once (forge 88k-4a).
+func TestTakeBack(t *testing.T) {
+	f := newFixture(t)
+	ctx := domainstest.Super()
+	for key, n := range map[string]int64{"trial:5": 1000, "bought": 700} {
+		if _, err := credits.Give(ctx, f.d, 5, n, nil, "", key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(tenant uint64) int64 {
+		t.Helper()
+		a, err := f.d.Read(ctx.Context(), tenant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a.Credits
+	}
+	for range 2 {
+		if err := credits.TakeBack(ctx, f.d, 5, "trial:5", "over"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := has(5); n != 700 {
+		t.Errorf("%d are left", n)
+	}
+	for range 2 {
+		if err := credits.GiveBack(ctx, f.d, 5, "trial:5", "paid"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := has(5); n != 1700 {
+		t.Errorf("%d are given again", n)
+	}
+	if err := credits.TakeBack(ctx, f.d, 6, "trial:6", "over"); err != nil || has(6) != 0 {
+		t.Errorf("of who had none: %v %d", err, has(6))
+	}
+}
