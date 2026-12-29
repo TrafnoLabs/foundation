@@ -374,6 +374,7 @@ func readable(args features.ServiceArgs, store live.Store) func(Entry) bool {
 type Store interface {
 	live.Store
 	Settle(ctx context.Context, tenant uint64, projector string) error
+	Last(ctx context.Context, tenant uint64, area live.Area) (uint64, error)
 	Registry() *extensions.Registry
 }
 
