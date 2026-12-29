@@ -14,6 +14,7 @@ export class GameFiles implements PartFiles {
   private assets: Readonly<Record<string, AssetDef>> = {}
   private readonly models = new Map<string, Promise<THREE.Object3D>>()
   private readonly pictures = new Map<string, Promise<THREE.Texture>>()
+  private readonly asked: Promise<unknown>[] = []
   private readonly open?: Open
   private gone = false
 
@@ -30,7 +31,7 @@ export class GameFiles implements PartFiles {
 
   model(id: string): THREE.Object3D {
     const g = new THREE.Group()
-    this.read(this.models, id, (bytes) => modelOf(bytes)).then(
+    this.wait(this.read(this.models, id, (bytes) => modelOf(bytes))).then(
       (m) => {
         if (!this.gone) g.add(share(clone(m)))
       },
@@ -42,7 +43,7 @@ export class GameFiles implements PartFiles {
   }
 
   picture(id: string, on: THREE.MeshStandardNodeMaterial | THREE.MeshBasicNodeMaterial): void {
-    this.read(this.pictures, id, (bytes) => pictureOf(bytes, this.assets[id].type)).then(
+    this.wait(this.read(this.pictures, id, (bytes) => pictureOf(bytes, this.assets[id].type))).then(
       (t) => {
         on.map = t
         on.needsUpdate = true
@@ -62,12 +63,23 @@ export class GameFiles implements PartFiles {
     return this.open(sha256).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: `image/${type === 'jpg' ? 'jpeg' : type}` })))
   }
 
+  // Once everything asked for is here; refused when some of it cannot be
+  async ready(): Promise<void> {
+    await Promise.all(this.asked)
+  }
+
   dispose(): void {
     this.gone = true
+    this.asked.length = 0
     for (const m of this.models.values()) m.then(freed, () => {})
     for (const p of this.pictures.values()) p.then((t) => t.dispose(), () => {})
     this.models.clear()
     this.pictures.clear()
+  }
+
+  private wait<T>(p: Promise<T>): Promise<T> {
+    if (!this.asked.includes(p)) this.asked.push(p)
+    return p
   }
 
   private read<T>(kept: Map<string, Promise<T>>, id: string, make: (bytes: ArrayBuffer) => Promise<T>): Promise<T> {

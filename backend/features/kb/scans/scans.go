@@ -4,10 +4,8 @@
 package scans
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -15,7 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
-	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
+	"github.com/SgtFlame/foundation/backend/features/ai/quote"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
@@ -25,7 +23,6 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
-	"github.com/SgtFlame/foundation/backend/features/usage"
 )
 
 var log = logging.In("scans").Tags("volume")
@@ -42,97 +39,39 @@ const (
 // Scanner prices scans and has them read.
 type Scanner struct {
 	Config func() config.Reader
-	// Graph is GraphID as it is published for whoever asks.
-	Graph func(features.ServiceArgs) (cognition.Graph, bool)
+	// Graph is a graph as it is published for whoever asks.
+	Graph func(args features.ServiceArgs, id string) (cognition.Graph, bool)
 	// Price is what calls may cost whoever asks for them.
 	Price   func(ctx context.Context, p features.Principal, m aisettings.Model, t aisettings.Tokens, calls int) (credits.Quote, error)
 	Enqueue func(args features.ServiceArgs, r jobs.Request) error
 }
 
-// asks is what the graph's model call is set to.
-type asks struct {
-	Level           string `json:"level"`
-	Model           string `json:"model"`
-	MaxOutputTokens int    `json:"maxOutputTokens"`
-	ThinkingBudget  *int   `json:"thinkingBudget"`
-}
-
 func (s Scanner) Quote(args features.ServiceArgs, class dataclass.Class, pictures []int) (volumeservice.ScanQuote, error) {
-	var none volumeservice.ScanQuote
-	r := s.Config()
-	if r == nil {
-		return none, errors.New("no settings to read")
+	calls := make([]quote.Call, len(pictures))
+	for i, n := range pictures {
+		calls[i].Pictures = n
 	}
-	g, ok := s.Graph(args)
-	if !ok {
-		return none, errors.New("the graph that reads scans is missing")
-	}
-	var a asks
-	words := 0
-	for _, n := range g.Nodes {
-		words += len(n.Config) // the instructions, and more
-		if n.Type == "llm.complete" {
-			_ = json.Unmarshal(n.Config, &a)
-		}
-	}
-	models, err := config.Read[aisettings.Models](r, args, aisettings.ModelsID)
+	p, err := quote.Quoter{Config: s.Config, Graph: s.Graph, Price: s.Price}.Of(args, GraphID, class, calls)
 	if err != nil {
-		return none, err
+		return volumeservice.ScanQuote{}, err
 	}
-	levels, err := config.Read[aisettings.Levels](r, args, aisettings.LevelsID)
-	if err != nil {
-		return none, err
+	q := volumeservice.ScanQuote{Model: p.Model, Code: p.Refused}
+	switch p.Refused {
+	case quote.NoModel:
+		q.Refused = "No AI model is set up to read scans with: an administrator chooses one under AI in Settings."
+	case quote.NotAllowed:
+		return volumeservice.ScanQuote{Code: p.Refused, Refused: "Your organization's AI rules do not let " + p.Model + " read what this Volume holds."}, nil
+	case quote.NoPictures:
+		q.Refused = q.Model + " cannot look at pictures: an administrator can choose another model for reading scans."
 	}
-	level, ok := levels.Find(a.Level)
-	if !ok {
-		level, _ = levels.Find("")
-	}
-	model, ok := models.ByID(cmp.Or(a.Model, level.ModelRef))
-	if !ok {
-		return volumeservice.ScanQuote{Code: "model_not_configured", Refused: "No AI model is set up to read scans with: an administrator chooses one under AI in Settings."}, nil
-	}
-	policy, err := aisettings.ReadPolicy(r, args)
-	if err != nil {
-		return none, err
-	}
-	model, _, refused := policy.Decide(models, model, dataclass.Of(class))
-	if refused != nil {
-		return volumeservice.ScanQuote{Code: "model_not_allowed", Refused: "Your organization's AI rules do not let " + cmp.Or(model.Title, model.ID) + " read what this Volume holds."}, nil
-	}
-	q := volumeservice.ScanQuote{Model: cmp.Or(model.Title, model.ID)}
-	if model.NoImages {
-		q.Code, q.Refused = "model_lacks_images", q.Model+" cannot look at pictures: an administrator can choose another model for reading scans."
+	if q.Refused != "" {
 		return q, nil
 	}
-	in := chatservice.ChatInput{Provider: model.Provider, Model: model.Model, System: strings.Repeat(" ", words), ThinkingBudget: a.ThinkingBudget}
-	if in.ThinkingBudget == nil {
-		in.ThinkingBudget = level.ThinkingBudget
-	}
-	if most := cmp.Or(a.MaxOutputTokens, level.MaxOutputTokens); most > 0 {
-		in.MaxTokens = &most
-	}
-	calls := map[int]int{}
-	for _, n := range pictures {
-		calls[n]++
-	}
-	var all credits.Quote
-	one := int64(-1)
-	for n, count := range calls {
-		in.Messages = []chatservice.Message{{Role: chatservice.RoleUser, Images: make([]chatservice.Image, n)}}
-		p, err := s.Price(args.Context(), args.Principal, model, usage.Most(model.Provider, in), count)
-		if err != nil {
-			return none, err
-		}
-		if each := p.Price / int64(count); one < 0 || each < one {
-			one = each
-		}
-		all.Price, all.Credits, all.Left = all.Price+p.Price, p.Credits, p.Left
-	}
-	q.Most = amounts.Text(float64(all.Price)/1e6, all.Credits)
-	if all.Credits && all.Left < one {
+	q.Most = amounts.Text(float64(p.Most)/1e6, p.Credits)
+	if p.Credits && p.Left < p.Least {
 		q.Code, q.Refused = "ai_credits_out", "There are not enough AI credits left to read a page."
 	}
-	q.Short = all.Credits && all.Left < all.Price
+	q.Short = p.Credits && p.Left < p.Most
 	return q, nil
 }
 
