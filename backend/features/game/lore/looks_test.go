@@ -237,6 +237,11 @@ func (st *stack) idle(why string) {
 // look is the making of Mara's model once it is as is says.
 func (st *stack) look(w *watch, step string, rounds int) obj {
 	st.t.Helper()
+	return st.lookOf(w, "mara", step, rounds)
+}
+
+func (st *stack) lookOf(w *watch, of, step string, rounds int) obj {
+	st.t.Helper()
 	var out obj
 	st.wait(fmt.Sprintf("step %q with %d rounds", step, rounds), func() bool {
 		w.mu.Lock()
@@ -244,7 +249,7 @@ func (st *stack) look(w *watch, step string, rounds int) obj {
 		w.mu.Unlock()
 		var all map[string]obj
 		_ = json.Unmarshal(raw, &all)
-		out = all["mara"]
+		out = all[of]
 		n, _ := out["rounds"].([]any)
 		s, _ := out["step"].(string)
 		return out != nil && s == step && len(n) == rounds
@@ -255,7 +260,12 @@ func (st *stack) look(w *watch, step string, rounds int) obj {
 // draw does what a browser does with a model that waits for it.
 func (st *stack) draw(w *watch, round int) {
 	st.t.Helper()
-	l := st.look(w, "drawing", round)
+	st.drawOf(w, "mara", mara, round)
+}
+
+func (st *stack) drawOf(w *watch, of, target string, round int) {
+	st.t.Helper()
+	l := st.lookOf(w, of, "drawing", round)
 	var b bytes.Buffer
 	img := image.NewGray(image.Rect(0, 0, 8, 8))
 	img.Set(round, 0, color.White)
@@ -264,7 +274,7 @@ func (st *stack) draw(w *watch, round int) {
 	if err != nil {
 		st.t.Fatal(err)
 	}
-	st.ok(1, "", "game.look.drawn", "mill_look_mara", obj{"run": l["run"], "round": round, "picture": kept.SHA256})
+	st.ok(1, "", "game.look.drawn", target, obj{"run": l["run"], "round": round, "picture": kept.SHA256})
 }
 
 // looked links a game to its story, whose Mara has a look of two lines that

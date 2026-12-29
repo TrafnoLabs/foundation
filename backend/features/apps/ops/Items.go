@@ -203,7 +203,7 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 	switch family {
 	case "game": // game worlds (forge 360 V1) and areas (375 S1): made, deleted and restored whole, changed per field or piece
 		switch name {
-		case "createWorld", "deleteWorld", "restoreWorld", "createArea", "deleteArea", "restoreArea", "layArea":
+		case "createWorld", "deleteWorld", "restoreWorld", "createArea", "deleteArea", "restoreArea", "layArea", "layPlace":
 			add("", "")
 		case "placePiece", "movePiece", "removePiece": // areas (forge 375 S1): per placed piece
 			add("piece", str("id"))
