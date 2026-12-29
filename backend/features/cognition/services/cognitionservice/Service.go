@@ -56,6 +56,9 @@ type PurgeRunsArgs struct {
 	features.ServiceArgs
 	KeepRuns int
 	KeepDays int
+	// Mentioning, when set, deletes instead the runs of the principal's
+	// tenant whose steps hold one of these ids (forge 7t-2).
+	Mentioning []string
 }
 
 type PurgeRunsResponse struct {

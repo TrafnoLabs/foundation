@@ -72,6 +72,12 @@ func (s *service) PurgeRuns(args cognitionservice.PurgeRunsArgs) cognitionservic
 	if f != nil {
 		return cognitionservice.PurgeRunsResponse{Common: *f}
 	}
+	if len(args.Mentioning) > 0 {
+		if err := st.Forget(args.Context(), args.Principal.TenantID, args.Mentioning); err != nil {
+			return cognitionservice.PurgeRunsResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		}
+		return cognitionservice.PurgeRunsResponse{Common: features.OK()}
+	}
 	if err := st.Purge(args.Context(), args.KeepRuns, args.KeepDays); err != nil {
 		return cognitionservice.PurgeRunsResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}

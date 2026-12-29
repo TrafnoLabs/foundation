@@ -42,3 +42,8 @@ func (t RemoteTraces) Get(ctx context.Context, tenant, runID uint64) (cognition.
 func (t RemoteTraces) Purge(ctx context.Context, keepRuns, keepDays int) error {
 	return failed(t.svc.PurgeRuns(PurgeRunsArgs{ServiceArgs: args(ctx, features.LocalTenantID), KeepRuns: keepRuns, KeepDays: keepDays}).Common, "purge traces")
 }
+
+// Forget deletes a tenant's traces that hold one of ids.
+func (t RemoteTraces) Forget(ctx context.Context, tenant uint64, ids []string) error {
+	return failed(t.svc.PurgeRuns(PurgeRunsArgs{ServiceArgs: args(ctx, tenant), Mentioning: ids}).Common, "delete the traces")
+}

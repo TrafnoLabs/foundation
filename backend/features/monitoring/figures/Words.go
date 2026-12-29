@@ -111,8 +111,10 @@ func sayTime(v float64) string {
 	switch {
 	case v <= 0:
 		return "0 ms"
-	case v < 0.001:
-		return "<1 ms"
+	case v < 0.0001:
+		return "<0.1 ms"
+	case v < 0.01:
+		return trim(v*1000, 1) + " ms"
 	case v < 1:
 		return trim(v*1000, 0) + " ms"
 	case v < 10:

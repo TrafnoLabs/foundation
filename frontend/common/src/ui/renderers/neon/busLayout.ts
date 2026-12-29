@@ -6,6 +6,7 @@ export interface MapNode {
   id: string
   label: string
   caption: string
+  more: string // a second line under the caption
   icon?: string
   side: string // front, top, under: above the bus; bottom: below; side: beside it
   tone: string
@@ -51,7 +52,7 @@ export function mapNodes(v: unknown): MapNode[] {
     const id = str(r?.id)
     if (!id || seen.has(id)) continue
     seen.add(id)
-    out.push({ id, label: str(r.label) || id, caption: str(r.caption), icon: str(r.icon) || undefined, side: str(r.side) || 'bottom', tone: str(r.tone) || 'default', word: str(r.word), rate: Number(r.rate) > 0 ? Number(r.rate) : 0 })
+    out.push({ id, label: str(r.label) || id, caption: str(r.caption), more: str(r.more), icon: str(r.icon) || undefined, side: str(r.side) || 'bottom', tone: str(r.tone) || 'default', word: str(r.word), rate: Number(r.rate) > 0 ? Number(r.rate) : 0 })
   }
   return out
 }
@@ -110,7 +111,7 @@ function wideMap(w: number, nodes: MapNode[], links: { from: string; to: string;
 
 // On a phone: the bus runs down the left, a box a row
 function tallMap(w: number, nodes: MapNode[], links: { from: string; to: string; rate: number }[], busUp: boolean): Layout {
-  const H = 52
+  const H = nodes.some((n) => n.more) ? 62 : 52
   const x = 40
   const boxes: Record<string, Rect> = {}
   const order = [...above, 'bottom', 'side']
