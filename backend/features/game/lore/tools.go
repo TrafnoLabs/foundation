@@ -228,6 +228,7 @@ func (m *forModel) words(o one) string {
 		for _, f := range e.Shown {
 			put(f.Name, known(f.Text))
 		}
+		put("How it looks", strings.Join(e.Look, "; "))
 		if notes := []rune(m.notes[e.ID]); len(notes) > maxNotes {
 			put("Notes", string(notes[:maxNotes])+" …")
 		} else {

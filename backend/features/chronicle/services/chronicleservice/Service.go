@@ -47,7 +47,7 @@ type Service interface {
 	//svc:idempotent
 	ForgetProject(args ForgetProjectArgs) ForgetProjectResponse
 	// Keep writes the entry an app keeps of something of its own (forge
-	// 394g-1: Story Desk's maps), known by Key, or with Gone deletes it.
+	// 394g-1: Story Desk's maps; 394f-1: looks), known by Key, or with Gone deletes it.
 	// Only a service principal may, so only Go code calls it; nobody
 	// changes such an entry by hand (chronicle.Kept).
 	//svc:idempotent
@@ -266,7 +266,8 @@ type EntryResponse struct {
 }
 
 // DeleteArgs deletes an entry, or dismisses a proposed one. Its children
-// move up to its parent, and its links go with it.
+// move up to its parent (but its look, which goes with it), and its links go
+// with it.
 type DeleteArgs struct {
 	features.ServiceArgs
 	ID uint64

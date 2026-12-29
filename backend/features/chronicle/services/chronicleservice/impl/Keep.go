@@ -29,7 +29,7 @@ func keptID(tenant uint64, scope, key string) uint64 {
 func keptByApp(args features.ServiceArgs, types ...string) *features.ServiceResponse {
 	for _, t := range types {
 		if chronicle.Kept(t) {
-			return args.Fail(http.StatusConflict, log.Code("entry_kept").New("Story Desk writes this entry from the map itself: change the map, and the entry follows"))
+			return args.Fail(http.StatusConflict, log.Code("entry_kept").New(chronicle.KeptSays(t)))
 		}
 	}
 	return nil
@@ -77,7 +77,7 @@ func (s *service) Keep(args chronicleservice.KeepArgs) chronicleservice.EntryRes
 	}
 	// The type comes with the first of its entries, and stays as the
 	// project has made it
-	typ := chronicle.WorldMap
+	typ := chronicle.KeptType(args.Type)
 	typ.Scope = args.Scope
 	if problems := chronicle.CheckType(&typ); len(problems) > 0 {
 		return fail(http.StatusInternalServerError, errors.New(problems[0].Message))

@@ -233,7 +233,7 @@ func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *s
 	story.Settle = 50 * time.Millisecond
 	storyDeps := func() story.Deps {
 		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Files: s.files}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes, Epub: epub.InProcess,
-			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member,
+			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member, Engine: func() *engine.Engine { return s.eng },
 			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil }}
 	}
 	s.story = storyDeps

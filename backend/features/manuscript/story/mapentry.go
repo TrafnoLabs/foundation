@@ -142,6 +142,9 @@ func WatchMaps(ctx context.Context, deps func() Deps, tenants func() ([]uint64, 
 				mu.Lock()
 				delete(at, b)
 				mu.Unlock()
+				if err := KeepLooks(as(b.tenant), deps(), b.project); err != nil && ctx.Err() == nil {
+					log.Error(ctx, err, "cannot rename the looks of a story")
+				}
 				if has, err := mapped(as(b.tenant), deps(), b.project); ctx.Err() == nil && err == nil && len(has) > 0 {
 					if err := KeepMaps(as(b.tenant), deps(), b.project); err != nil && ctx.Err() == nil {
 						log.Error(ctx, err, "cannot write the entries of a story's maps")
