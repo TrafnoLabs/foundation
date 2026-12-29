@@ -1,7 +1,7 @@
 {
   "id": "gtm-onMetricsHour",
   "name": "Social posts' metrics",
-  "description": "Every hour, as the app (forge 62h-2c), reads back the likes, reposts, replies, impressions and clicks of each social post published in the last 30 days through its own connection (social.publishing's post.metrics) and writes them on the post with when they were read. A post the network no longer has keeps its last counts; a network that fails is tried again next hour.",
+  "description": "Every hour, as the app, reads back the likes, reposts, replies, impressions and clicks of each social post published in the last 30 days through its own connection (social.publishing's post.metrics) and writes them on the post with when they were read. A post the network no longer has keeps its last counts; a network that fails is tried again next hour.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

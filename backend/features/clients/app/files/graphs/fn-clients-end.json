@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-end",
   "name": "End a client",
-  "description": "Ends the work for a client (forge 66g-1), as the caller: sets its status ended with today's date, makes the client's people in its space viewers, so they keep reading what was sent but post no more, and takes them out of the space after the days given (30 when left out; 0 keeps them): clients.client.end ends it and enqueues the clients-endGuests job, run as the caller. Ending a client again changes nothing. Gives how many people became viewers.",
+  "description": "Ends the work for a client, as the caller: sets its status ended with today's date, makes the client's people in its space viewers, so they keep reading what was sent but post no more, and takes them out of the space after the days given (30 when left out; 0 keeps them): clients.client.end ends it and enqueues the clients-endGuests job, run as the caller. Ending a client again changes nothing. Gives how many people became viewers.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

@@ -2,7 +2,7 @@
   "id": "gtmCampaign",
   "name": "Campaign",
   "owner": "app:gtm",
-  "description": "A piece of go-to-market work with dates and a budget (forge 62a), on a channel toward a goal; later parts hang their work (sequences, posts, landing pages) on it.",
+  "description": "A piece of go-to-market work with dates and a budget, on a channel toward a goal; later parts hang their work (sequences, posts, landing pages) on it.",
   "titleField": "name",
   "fields": [
     {

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lessonDraft-save",
   "name": "nexus.lessonDraft.save",
-  "description": "Saves a lesson's working copy (forge 170j-7), its target the lesson's id; sent only by the app when the lesson's room's writer saves: args.content, the ProseMirror document, its Markdown (text), who wrote it (by), whether it differs from the published article (changed), and the lesson's channel, space, author and channel owner, who may read it.",
+  "description": "Saves a lesson's working copy, its target the lesson's id; sent only by the app when the lesson's room's writer saves: args.content, the ProseMirror document, its Markdown (text), who wrote it (by), whether it differs from the published article (changed), and the lesson's channel, space, author and channel owner, who may read it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lessonDraft.save",
     "title": "Save a lesson's working copy",
-    "description": "Saves a lesson's working copy (forge 170j-7), its target the lesson's id; sent only by the app when the lesson's room's writer saves: args.content, the ProseMirror document, its Markdown (text), who wrote it (by), whether it differs from the published article (changed), and the lesson's channel, space, author and channel owner, who may read it.",
+    "description": "Saves a lesson's working copy, its target the lesson's id; sent only by the app when the lesson's room's writer saves: args.content, the ProseMirror document, its Markdown (text), who wrote it (by), whether it differs from the published article (changed), and the lesson's channel, space, author and channel owner, who may read it.",
     "args": {
       "type": "object",
       "properties": {

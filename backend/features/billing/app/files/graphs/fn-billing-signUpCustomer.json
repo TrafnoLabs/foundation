@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-signUpCustomer",
   "name": "Prepare a sign-up's payment",
-  "description": "What taking a card on the public sign-up page needs of the business (forge 88k-3), as the caller: whether the items given can be paid for now, through which Stripe connection and at which Stripe prices, and, when an email address is given, the customer: the CRM company of the contact with that address (the caller has checked that it is theirs), else a company and a contact made under the id given, so that asking again makes none. Without an address it only answers whether everything is set up. Error says what is missing, for the business to read and never for a visitor.",
+  "description": "What taking a card on the public sign-up page needs of the business, as the caller: whether the items given can be paid for now, through which Stripe connection and at which Stripe prices, and, when an email address is given, the customer: the CRM company of the contact with that address (the caller has checked that it is theirs), else a company and a contact made under the id given, so that asking again makes none. Without an address it only answers whether everything is set up. Error says what is missing, for the business to read and never for a visitor.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

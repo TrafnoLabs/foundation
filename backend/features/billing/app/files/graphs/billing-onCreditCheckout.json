@@ -1,7 +1,7 @@
 {
   "id": "billing-onCreditCheckout",
   "name": "AI credits were paid",
-  "description": "When Stripe says something of a payment page made for AI credits, the sale is looked at (forge 250b-4). Pages of anything else are left alone.",
+  "description": "When Stripe says something of a payment page made for AI credits, the sale is looked at. Pages of anything else are left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-linkTimes",
   "name": "Free times of a booking link",
-  "description": "The times one booking link offers (forge 28n-2), as the caller: its owner, or the app on the public page. The engine (fn-calendar-bookingTimes) for the owner, with the link's length, hours, gaps, notice, days ahead and limit a day. With booking, that booking's own time counts as free, to move it. A paused link gives none and says so.",
+  "description": "The times one booking link offers, as the caller: its owner, or the app on the public page. The engine (fn-calendar-bookingTimes) for the owner, with the link's length, hours, gaps, notice, days ahead and limit a day. With booking, that booking's own time counts as free, to move it. A paused link gives none and says so.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

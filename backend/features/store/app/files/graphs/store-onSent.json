@@ -1,7 +1,7 @@
 {
   "id": "store-onSent",
   "name": "Something was sent",
-  "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to (forge 74c-2).",
+  "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

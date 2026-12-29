@@ -1,7 +1,7 @@
 {
   "id": "budget-dropUpload",
   "name": "Delete a file that was only looked at",
-  "description": "Deletes a bank's file its person uploaded and did not bring in (forge 83b-4): the page asks for it an hour after showing how the file reads, and at once when it is not wanted. One brought in is gone already.",
+  "description": "Deletes a bank's file its person uploaded and did not bring in: the page asks for it an hour after showing how the file reads, and at once when it is not wanted. One brought in is gone already.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",

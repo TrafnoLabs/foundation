@@ -2,7 +2,7 @@
   "id": "billingAccount",
   "name": "Account",
   "owner": "app:billing",
-  "description": "An account of the chart of accounts (forge 55a), its id its code (1000 Bank, 1100 Accounts receivable, 4000 Sales …): every journal line debits or credits one. Made from the template by billing.setup; an inactive account takes no new lines.",
+  "description": "An account of the chart of accounts, its id its code (1000 Bank, 1100 Accounts receivable, 4000 Sales …): every journal line debits or credits one. Made from the template by billing.setup; an inactive account takes no new lines.",
   "titleField": "name",
   "fields": [
     {

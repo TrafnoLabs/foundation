@@ -1,7 +1,7 @@
 {
   "id": "billing-onCreditRefundUpdated",
   "name": "A refund of AI credits changed",
-  "description": "When Stripe tells of a refund, a sale of AI credits it is of follows (forge 250b-4).",
+  "description": "When Stripe tells of a refund, a sale of AI credits it is of follows.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

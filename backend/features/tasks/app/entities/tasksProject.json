@@ -88,7 +88,7 @@
       "id": "purpose",
       "name": "Purpose",
       "type": "enum",
-      "description": "What the project is for: work, or feedback, a board of what people of a Nexus space reported, listed apart from the others (forge 68n-1)",
+      "description": "What the project is for: work, or feedback, a board of what people of a Nexus space reported, listed apart from the others",
       "options": [
         {
           "id": "work",
@@ -105,14 +105,14 @@
       "id": "connection",
       "name": "Tracker connection",
       "type": "connection",
-      "description": "An outside tracker (Trello, Asana…) the project is kept in step with (part 30h)",
+      "description": "An outside tracker (Trello, Asana…) the project is kept in step with",
       "contract": "tasks.tracker@1"
     },
     {
       "id": "board",
       "name": "Tracker board",
       "type": "text",
-      "description": "The id of the outside board (board.list) the project is kept in step with, through its tracker connection (part 30h)"
+      "description": "The id of the outside board (board.list) the project is kept in step with, through its tracker connection"
     },
     {
       "id": "sync",
@@ -150,7 +150,7 @@
       "id": "autoSchedule",
       "name": "Auto-schedule",
       "type": "bool",
-      "description": "Whether the planner places its tasks in their assignees' time, for tasks that leave it to the project (forge 46a)"
+      "description": "Whether the planner places its tasks in their assignees' time, for tasks that leave it to the project"
     },
     {
       "id": "priorityWeight",

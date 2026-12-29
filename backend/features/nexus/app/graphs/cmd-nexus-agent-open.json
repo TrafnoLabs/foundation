@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-agent-open",
   "name": "nexus.agent.open",
-  "description": "Opens the caller's own conversation with one of their agents (forge 49g-2: /assign from the main chat): a private channel named after the agent, its target dma-\u003ccaller\u003e-\u003cagent\u003e, made with the caller (admin) and the agent as members the first time; opening it again changes nothing. A message there mentioning the agent and asking it to take this on makes an assignment homed in that message's thread (nexus-takeOn). Only the agent's creator, or the person a personal agent works for, opens it; never for a disabled agent.",
+  "description": "Opens the caller's own conversation with one of their agents (/assign from the main chat): a private channel named after the agent, its target dma-\u003ccaller\u003e-\u003cagent\u003e, made with the caller (admin) and the agent as members the first time; opening it again changes nothing. A message there mentioning the agent and asking it to take this on makes an assignment homed in that message's thread (nexus-takeOn). Only the agent's creator, or the person a personal agent works for, opens it; never for a disabled agent.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "agent.open",
     "title": "Open your conversation with an agent",
-    "description": "Opens the caller's own conversation with one of their agents (forge 49g-2: /assign from the main chat): a private channel named after the agent, its target dma-\u003ccaller\u003e-\u003cagent\u003e, made with the caller (admin) and the agent as members the first time; opening it again changes nothing. A message there mentioning the agent and asking it to take this on makes an assignment homed in that message's thread (nexus-takeOn). Only the agent's creator, or the person a personal agent works for, opens it; never for a disabled agent.",
+    "description": "Opens the caller's own conversation with one of their agents (/assign from the main chat): a private channel named after the agent, its target dma-\u003ccaller\u003e-\u003cagent\u003e, made with the caller (admin) and the agent as members the first time; opening it again changes nothing. A message there mentioning the agent and asking it to take this on makes an assignment homed in that message's thread (nexus-takeOn). Only the agent's creator, or the person a personal agent works for, opens it; never for a disabled agent.",
     "args": {
       "type": "object",
       "properties": {

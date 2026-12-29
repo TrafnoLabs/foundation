@@ -2,7 +2,7 @@
   "id": "supTicket",
   "name": "Ticket",
   "owner": "app:support",
-  "description": "A customer's question or problem from its first message until it is closed (forge 60a): who asked, its status, priority, assignee and team. Its conversation, internal notes and history are its supEntry records. Changed only by the app's commands (support.ticket.*).",
+  "description": "A customer's question or problem from its first message until it is closed: who asked, its status, priority, assignee and team. Its conversation, internal notes and history are its supEntry records. Changed only by the app's commands (support.ticket.*).",
   "titleField": "subject",
   "storage": {
     "projection": "sql"

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-checkout-start",
   "name": "store.checkout.start",
-  "description": "Makes an order from what a buyer has in the cart (forge 74b-1), the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid.",
+  "description": "Makes an order from what a buyer has in the cart, the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

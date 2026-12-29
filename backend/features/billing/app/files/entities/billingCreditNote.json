@@ -2,7 +2,7 @@
   "id": "billingCreditNote",
   "name": "Credit note",
   "owner": "app:billing",
-  "description": "An amount taken off an issued invoice (forge 55c), with its reason: posted with its journal entry (Sales against Accounts receivable) by billing.entry.post.",
+  "description": "An amount taken off an issued invoice, with its reason: posted with its journal entry (Sales against Accounts receivable) by billing.entry.post.",
   "titleField": "reason",
   "fields": [
     {

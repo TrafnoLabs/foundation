@@ -1,7 +1,7 @@
 {
   "id": "store-onStock",
   "name": "Something runs out",
-  "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told (forge 74c-2), once a day for each.",
+  "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told, once a day for each.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

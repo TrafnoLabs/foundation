@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-callTool",
   "name": "Call a workflow step's tool",
-  "description": "Calls one tool for a workflow step (forge 50a-2). workflows-runStep calls this graph as the workflow's agent, so the tool runs held to the roles the workflow's publisher gave it and nothing more; the key makes a command tool's command commit once however often the step is tried.",
+  "description": "Calls one tool for a workflow step. workflows-runStep calls this graph as the workflow's agent, so the tool runs held to the roles the workflow's publisher gave it and nothing more; the key makes a command tool's command commit once however often the step is tried.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

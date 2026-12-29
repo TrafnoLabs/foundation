@@ -1,7 +1,7 @@
 {
   "id": "workflows-onTrial",
   "name": "A free trial moved (workflows)",
-  "description": "When the Go to market app's record of a subscription changes in its free trial (forge 88k-8), starts the workflows whose revenue trigger listens to it, as the app: trialStarted, trialCanceled (it will not go on), trialEnding (three days left, once per end date) and trialLost (it ended unpaid), with {event, id, company: {id, name}, trial} as their trigger data.",
+  "description": "When the Go to market app's record of a subscription changes in its free trial, starts the workflows whose revenue trigger listens to it, as the app: trialStarted, trialCanceled (it will not go on), trialEnding (three days left, once per end date) and trialLost (it ended unpaid), with {event, id, company: {id, name}, trial} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

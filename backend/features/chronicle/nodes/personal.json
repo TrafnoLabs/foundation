@@ -1,6 +1,6 @@
 {
   "name": "Default",
-  "description": "The default chat mode: chooses the Chronicle entries each message needs, adds them with the workbench, what the person just did (forge 15d) and Volume passages to the chat's system prompt, streams the reply with the tools the conversation allows, names the conversation after its first round, and keeps memory up to date after each reply. Every prompt is a template you can change here.",
+  "description": "Everyday questions and help. Answers from what you have asked it to remember, your documents and the editors you have open, and keeps its memory up to date as you talk.",
   "kind": "mode",
   "version": 1,
   "spec": {

@@ -1,7 +1,7 @@
 {
   "id": "workflows-onFormSubmitted",
   "name": "A form was submitted (workflows)",
-  "description": "When a form submission is made (forge 50a-3), starts the workflows whose trigger listens to that form, as the app, with {id, form, answers, at} as their trigger data.",
+  "description": "When a form submission is made, starts the workflows whose trigger listens to that form, as the app, with {id, form, answers, at} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

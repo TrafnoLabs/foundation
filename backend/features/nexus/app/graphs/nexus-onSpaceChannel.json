@@ -1,7 +1,7 @@
 {
   "id": "nexus-onSpaceChannel",
   "name": "A channel was made in a space",
-  "description": "Makes every member of a space a member of a channel made in it (forge 26k-1), as the app, unless the channel is private itself; in a private space they also get the member role on it. A moderators' channel (forge 66g-1) takes the space's owner and moderators only, each with the member role on it. People already members are left as they are.",
+  "description": "Makes every member of a space a member of a channel made in it, as the app, unless the channel is private itself; in a private space they also get the member role on it. A moderators' channel takes the space's owner and moderators only, each with the member role on it. People already members are left as they are.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

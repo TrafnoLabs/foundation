@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-profile-stage",
   "name": "gtm.profile.stage",
-  "description": "Sets the lifecycle stage of the target contact's marketing profile (gtmProfile, its id the contact's; forge 62b-1), making the profile when it has none. Stages go subscriber, lead, qualified, opportunity, trial (on a free trial of a subscription, forge 88k-8), customer; a stage only moves forward, and backwards or to churned only with force. Refused for a missing contact, an unknown stage, or a stage that is not forward without force.",
+  "description": "Sets the lifecycle stage of the target contact's marketing profile (gtmProfile, its id the contact's), making the profile when it has none. Stages go subscriber, lead, qualified, opportunity, trial (on a free trial of a subscription), customer; a stage only moves forward, and backwards or to churned only with force. Refused for a missing contact, an unknown stage, or a stage that is not forward without force.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

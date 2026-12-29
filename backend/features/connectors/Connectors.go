@@ -28,12 +28,12 @@ var log = logging.In("connectors")
 
 // Contracts is the connector.contract point: builtin contracts.
 var Contracts = extensions.NewPoint[BuiltinContract]("connector.contract",
-	"Builtin connector contracts: named, versioned APIs of operations and events, described by metadata (forge 07b)")
+	"Builtin connector contracts: named, versioned APIs of operations and events, described by metadata")
 
 // Types is the connector.type point: builtin connector types, served by an
 // adapter in this process or another.
 var Types = extensions.NewPoint[BuiltinType]("connector.type",
-	"Builtin connector types: implementations of contracts, served on the connector bus by an adapter (forge 07b)")
+	"Builtin connector types: implementations of contracts, served on the connector bus by an adapter")
 
 // BuiltinContract is a connector.contract contribution; its Descriptor's
 // ID is the contract's reference, id@version.

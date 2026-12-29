@@ -2,7 +2,7 @@
   "id": "infraNatsCluster",
   "owner": "app:infrastructure",
   "name": "NATS cluster",
-  "description": "A NATS cluster: its nodes (units of kind nats), JetStream domain, gateways to other clusters, leaf remotes and the replicas each stream class keeps (forge 20e). The instance agents render each node's nats-server.conf from it and apply a change one node at a time.",
+  "description": "A NATS cluster: its nodes (units of kind nats), JetStream domain, gateways to other clusters, leaf remotes and the replicas each stream class keeps. The instance agents render each node's nats-server.conf from it and apply a change one node at a time.",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "The cluster's name (changing it needs every node restarted together: allowFullRestart)", "required": true},

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-join",
   "name": "nexus.space.join",
-  "description": "Joins the target space (forge 26k-1) as a writer (forge 68a-1), or with the role its audiences give the caller (forge 68a-2, a private space too: everyone holding a tenant role, or all members), and with it each of its channels that is not private itself. Only a space that is not archived, and not private unless an audience reaches the caller; joining again changes nothing.",
+  "description": "Joins the target space as a writer, or with the role its audiences give the caller (a private space too: everyone holding a tenant role, or all members), and with it each of its channels that is not private itself. Only a space that is not archived, and not private unless an audience reaches the caller; joining again changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.join",
     "title": "Join a space",
-    "description": "Joins the target space (forge 26k-1) as a writer (forge 68a-1), or with the role its audiences give the caller (forge 68a-2, a private space too: everyone holding a tenant role, or all members), and with it each of its channels that is not private itself. Only a space that is not archived, and not private unless an audience reaches the caller; joining again changes nothing.",
+    "description": "Joins the target space as a writer, or with the role its audiences give the caller (a private space too: everyone holding a tenant role, or all members), and with it each of its channels that is not private itself. Only a space that is not archived, and not private unless an audience reaches the caller; joining again changes nothing.",
     "args": {
       "type": "object",
       "properties": {}

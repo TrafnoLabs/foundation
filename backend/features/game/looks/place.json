@@ -1,7 +1,7 @@
 {
  "id": "gamePlaceMake",
  "name": "Lay out a place from its words",
- "description": "Names what is in one of a game's areas and about where, from what is said of its place, or names it better by what was found missing (forge 394g-3), in a job of its own, as whoever asked for it. One model call without tools; Keep place gives everything its spot. Edit it to change the model or the instructions; what people are told it may cost follows its settings.",
+ "description": "Names what is in one of a game's areas and about where, from what is said of its place, or names it better by what was found missing, in a job of its own, as whoever asked for it. One model call without tools; Keep place gives everything its spot. Edit it to change the model or the instructions; what people are told it may cost follows its settings.",
  "kind": "server.action",
  "private": true,
  "version": 1,

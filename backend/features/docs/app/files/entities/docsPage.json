@@ -2,7 +2,7 @@
   "id": "docsPage",
   "name": "Page",
   "owner": "app:docs",
-  "description": "A page of the docs library app (forge 35a-2): one document file in a Volume (pages/<id>.doc.json) with its place in the Volume's page tree, its icon and cover, and its trash. The tree is held here, never in folders: moving a page changes parent, ancestors and rank and never renames its file. Change pages through the docs.page.* commands and the createPage tool, which keep the tree whole; a Volume's grants are the floor of who may read and change its pages.",
+  "description": "A page of the docs library app: one document file in a Volume (pages/<id>.doc.json) with its place in the Volume's page tree, its icon and cover, and its trash. The tree is held here, never in folders: moving a page changes parent, ancestors and rank and never renames its file. Change pages through the docs.page.* commands and the createPage tool, which keep the tree whole; a Volume's grants are the floor of who may read and change its pages.",
   "titleField": "title",
   "storage": {
     "projection": "sql"
@@ -86,7 +86,7 @@
       "id": "database",
       "name": "Database",
       "type": "text",
-      "description": "The database the page is a row page of (35c-3): such a page sits under the database's page, out of the tree; empty for other pages"
+      "description": "The database the page is a row page of: such a page sits under the database's page, out of the tree; empty for other pages"
     },
     {
       "id": "trashedAt",
@@ -121,7 +121,7 @@
         "name": "Page",
         "type": "text"
       },
-      "description": "The ids of the pages its document links to (page link blocks and workbench:docsPage links), kept from each save (forge 35a-3), so a page's backlinks are one query"
+      "description": "The ids of the pages its document links to (page link blocks and workbench:docsPage links), kept from each save, so a page's backlinks are one query"
     },
     {
       "id": "editors",
@@ -132,7 +132,7 @@
         "name": "Id",
         "type": "text"
       },
-      "description": "The ids of the users whose edits were saved since the page's last version, as text (forge 35b-4); the next version names them as its authors"
+      "description": "The ids of the users whose edits were saved since the page's last version, as text; the next version names them as its authors"
     },
     {
       "id": "savedBy",
@@ -143,25 +143,25 @@
         "name": "Id",
         "type": "text"
       },
-      "description": "The ids of the users whose edits its last save held, as text (forge 81a-1); empty when it was not saved by people editing it"
+      "description": "The ids of the users whose edits its last save held, as text; empty when it was not saved by people editing it"
     },
     {
       "id": "words",
       "name": "Words",
       "type": "number",
-      "description": "How many words its document held when last saved (forge 81a-1): suggestions not accepted are not counted"
+      "description": "How many words its document held when last saved: suggestions not accepted are not counted"
     },
     {
       "id": "fromAI",
       "name": "AI text accepted",
       "type": "json",
-      "description": "What its last save that changed any did to text a model suggested (forge 81d-1): {at, took: [{id, words}] suggestions accepted, back: [id] those waiting again}. An app that counts them reads it from the change"
+      "description": "What its last save that changed any did to text a model suggested: {at, took: [{id, words}] suggestions accepted, back: [id] those waiting again}. An app that counts them reads it from the change"
     },
     {
       "id": "docKind",
       "name": "Page kind",
       "type": "enum",
-      "description": "A technical page's kind (forge 35f-2), whose sections the technical writer checks; none when empty",
+      "description": "A technical page's kind, whose sections the technical writer checks; none when empty",
       "options": [
         {
           "id": "tutorial",
@@ -197,7 +197,7 @@
       "id": "poemForm",
       "name": "Poem form",
       "type": "enum",
-      "description": "A poem's fixed form (forge 35f-5), which the poetry writer checks it against (prosody.checkForm); none when empty",
+      "description": "A poem's fixed form, which the poetry writer checks it against (prosody.checkForm); none when empty",
       "options": [
         {
           "id": "shakespeareanSonnet",

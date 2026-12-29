@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-matter-place",
   "name": "manuscript.matter.place",
-  "description": "Moves a page before or after the text of an edition to another place (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Moves a page before or after the text of an edition to another place. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

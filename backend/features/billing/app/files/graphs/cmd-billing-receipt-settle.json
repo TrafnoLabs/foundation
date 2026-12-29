@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-receipt-settle",
   "name": "billing.receipt.settle",
-  "description": "Brings a receipt in step with its expense as it is now (forge 55f-2): in the books once that is posted, set aside when the draft was deleted. Sent by the billing app when an expense changes; it takes nothing from its sender.",
+  "description": "Brings a receipt in step with its expense as it is now: in the books once that is posted, set aside when the draft was deleted. Sent by the billing app when an expense changes; it takes nothing from its sender.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

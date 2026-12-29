@@ -24,7 +24,7 @@ type Theme struct {
 func contributeTheme(register func(live.Command, decide), missing func(live.Decision) []live.Problem) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.theme"}, Title: "Choose a workspace's theme", NoTool: true,
-		Description: "Chooses the theme a workspace of yours is seen in, so that it can be told from the others at a glance (forge 82j). Only what is named changes; an empty one is left to your own default again.",
+		Description: "Chooses the theme a workspace of yours is seen in, so that it can be told from the others at a glance. Only what is named changes; an empty one is left to your own default again.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "app":{"type":"string","description":"Pages, editors and dialogs: a theme's id, or system for light or dark as the computer is"},
   "layout":{"type":"string","description":"Tabs and borders: a theme's id, or match for the app's"},

@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-accountGate",
   "name": "May a post use this account",
-  "description": "Whether a social post may publish through a connection (forge 66d-3): a connection a client account (cwAccount) holds is that client's alone, so a post whose content item is for another company, or for none, is refused with the reason; a connection no client holds is allowed. Go to market's publish job (gtm-publishPost) asks it, as the person who scheduled the post, right before publishing.",
+  "description": "Whether a social post may publish through a connection: a connection a client account (cwAccount) holds is that client's alone, so a post whose content item is for another company, or for none, is refused with the reason; a connection no client holds is allowed. Go to market's publish job (gtm-publishPost) asks it, as the person who scheduled the post, right before publishing.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

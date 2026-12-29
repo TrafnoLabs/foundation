@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-revenueCohorts",
   "name": "revenueCohorts",
-  "description": "Subscription cohorts for the Revenue tab (forge 62i-3), live, as the viewer: as gtm.cohorts gives them, plus a row per cohort with what it started with, what it brings now and the share of its starting MRR it keeps. params {months?} (12 when left out, at most 36).",
+  "description": "Subscription cohorts for the Revenue tab, live, as the viewer: as gtm.cohorts gives them, plus a row per cohort with what it started with, what it brings now and the share of its starting MRR it keeps. params {months?} (12 when left out, at most 36).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "nexus-botRun",
   "name": "The bot runs a mode for a person",
-  "description": "The agent graph a bot mention runs as the asker's personal agent (forge 26j-3b), as that agent on their behalf: runs a chat mode (one of the bound channel's botModes) on the request with the agent's tools added. With plan on, it changes nothing: each write it would make is held and given back as planned, with its reply describing the plan; without it, the writes are made as the agent's own roles allow. Edit its prompt to change how every bot request is framed.",
+  "description": "The agent graph a bot mention runs as the asker's personal agent, as that agent on their behalf: runs a chat mode (one of the bound channel's botModes) on the request with the agent's tools added. With plan on, it changes nothing: each write it would make is held and given back as planned, with its reply describing the plan; without it, the writes are made as the agent's own roles allow. Edit its prompt to change how every bot request is framed.",
   "kind": "agent",
   "version": 1,
   "owner": "app:nexus",

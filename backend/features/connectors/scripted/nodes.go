@@ -72,7 +72,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	cognition.Kinds.Register(reg, cognition.Kind{
 		Descriptor: extensions.Descriptor{ID: apps.KindConnectorOp, Source: source, Order: 200}, Title: "Connector operation",
 		Events:      []string{apps.NodeOperation},
-		Description: "Answers one operation of a scripted connector type an app declares (forge 07d): from the call's args, the connection's settings and the caller, the result (Return) or a typed error (Return error). It runs on the server as the app's own principal, so it reads and writes the app's records by commands. Named by the manifest's connectors; a watch graph instead gets the stored cursor and returns a new one, raising events with Emit connector event.",
+		Description: "Answers one operation of a scripted connector type an app declares: from the call's args, the connection's settings and the caller, the result (Return) or a typed error (Return error). It runs on the server as the app's own principal, so it reads and writes the app's records by commands. Named by the manifest's connectors; a watch graph instead gets the stored cursor and returns a new one, raising events with Emit connector event.",
 		Returns:     "the operation's result fields, or a typed error",
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{

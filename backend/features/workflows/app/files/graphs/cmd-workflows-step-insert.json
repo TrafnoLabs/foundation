@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-step-insert",
   "name": "workflows.step.insert",
-  "description": "Inserts the target step after a step, in one commit (forge 50a-1): what followed that output of `after` now follows the new step (those connections leave from it), and a connection joins `after`'s output to it. Its name is the one given, else the action's, with a number when the workflow already has a step of that name, since later steps read outputs by name. Refused when the step exists, `after` is missing or no action is given.",
+  "description": "Inserts the target step after a step, in one commit: what followed that output of `after` now follows the new step (those connections leave from it), and a connection joins `after`'s output to it. Its name is the one given, else the action's, with a number when the workflow already has a step of that name, since later steps read outputs by name. Refused when the step exists, `after` is missing or no action is given.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

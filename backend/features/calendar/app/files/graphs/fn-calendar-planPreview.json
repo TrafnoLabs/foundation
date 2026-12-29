@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-planPreview",
   "name": "Preview my plan",
-  "description": "Plans the caller's tasks into their free time without writing anything (forge 46b), for a chat or agent that shows or explains a plan: what Gather a plan's input finds for them (their auto-scheduled tasks, or every estimated one with all; their busy time, hours and planner profile; their Planner calendar's blocks as the previous plan), placed by Plan schedule. Args {from?, all?}. Gives the blocks (with task titles), each task's status and reasons, a summary and the window planned.",
+  "description": "Plans the caller's tasks into their free time without writing anything, for a chat or agent that shows or explains a plan: what Gather a plan's input finds for them (their auto-scheduled tasks, or every estimated one with all; their busy time, hours and planner profile; their Planner calendar's blocks as the previous plan), placed by Plan schedule. Args {from?, all?}. Gives the blocks (with task titles), each task's status and reasons, a summary and the window planned.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

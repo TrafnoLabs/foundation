@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-checked",
   "name": "manuscript.section.checked",
-  "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page.",
+  "description": "Keeps on a scene what a check of it found and noted for later scenes; only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

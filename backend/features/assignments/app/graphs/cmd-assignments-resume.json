@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-resume",
   "name": "assignments.resume",
-  "description": "Resumes the target paused assignment where it was (forge 49a-1): planning, working or waiting. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of resume in its thread, forge 49b-2) resume; one paused by its budget or deadline resumes only once setBudget allows it.",
+  "description": "Resumes the target paused assignment where it was: planning, working or waiting. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of resume in its thread) resume; one paused by its budget or deadline resumes only once setBudget allows it.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "resume",
     "title": "Resume an assignment",
-    "description": "Resumes the target paused assignment where it was (forge 49a-1): planning, working or waiting. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of resume in its thread, forge 49b-2) resume; one paused by its budget or deadline resumes only once setBudget allows it.",
+    "description": "Resumes the target paused assignment where it was: planning, working or waiting. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of resume in its thread) resume; one paused by its budget or deadline resumes only once setBudget allows it.",
     "args": {
       "type": "object",
       "properties": {

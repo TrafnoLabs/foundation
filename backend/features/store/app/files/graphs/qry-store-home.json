@@ -1,7 +1,7 @@
 {
   "id": "qry-store-home",
   "name": "home",
-  "description": "What the Store app opens on (forge 74d-1): the orders to do first, this month's sales and what is running out.",
+  "description": "What the Store app opens on: the orders to do first, this month's sales and what is running out.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

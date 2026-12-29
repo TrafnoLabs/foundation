@@ -2,7 +2,7 @@
   "id": "apprShare",
   "name": "Shared document",
   "owner": "app:approvals",
-  "description": "A finished document shared with a client's reviewers (forge 66e-3), such as a monthly report: a copy of the document as it was sent, which the guests named read on their review page (as a web page, to print, or as a Word file). Sending it again replaces the copy; revoking it hides it. Made by fn-approvals-share as the person sharing.",
+  "description": "A finished document shared with a client's reviewers, such as a monthly report: a copy of the document as it was sent, which the guests named read on their review page (as a web page, to print, or as a Word file). Sending it again replaces the copy; revoking it hides it. Made by fn-approvals-share as the person sharing.",
   "titleField": "title",
   "fields": [
     {

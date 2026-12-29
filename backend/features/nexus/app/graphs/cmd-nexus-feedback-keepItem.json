@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-keepItem",
   "name": "nexus.feedback.keepItem",
-  "description": "Keeps what a space's moderators see of one task on its feedback board (forge 68n-1), its target \u003cspace\u003e-\u003ctenant\u003e-\u003ctask\u003e: made, changed, or taken away with gone once the task leaves the board. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
+  "description": "Keeps what a space's moderators see of one task on its feedback board, its target \u003cspace\u003e-\u003ctenant\u003e-\u003ctask\u003e: made, changed, or taken away with gone once the task leaves the board. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.keepItem",
     "title": "Keep a feedback item",
-    "description": "Keeps what a space's moderators see of one task on its feedback board (forge 68n-1), its target \u003cspace\u003e-\u003ctenant\u003e-\u003ctask\u003e: made, changed, or taken away with gone once the task leaves the board. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
+    "description": "Keeps what a space's moderators see of one task on its feedback board, its target \u003cspace\u003e-\u003ctenant\u003e-\u003ctask\u003e: made, changed, or taken away with gone once the task leaves the board. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
     "args": {
       "type": "object",
       "properties": {

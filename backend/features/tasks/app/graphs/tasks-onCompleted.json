@@ -1,7 +1,7 @@
 {
   "id": "tasks-onCompleted",
   "name": "A repeating task was completed",
-  "description": "Makes a repeating task's next occurrence (part 30k): when a task with a recurrence rule gets a completion time it did not have, enqueues tasks-nextOccurrence, one at a time per series, once per completion (the job's id names the task and its version).",
+  "description": "Makes a repeating task's next occurrence: when a task with a recurrence rule gets a completion time it did not have, enqueues tasks-nextOccurrence, one at a time per series, once per completion (the job's id names the task and its version).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

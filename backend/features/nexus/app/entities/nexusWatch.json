@@ -1,6 +1,6 @@
 {
   "name": "Forum watch",
-  "description": "One person watching a forum, one of its boards or one of its topics (forge 26k-3b), kept by nexus.forum.watch: the onForumWatch trigger tells them of new topics and replies there. Its id is <topic, board or channel>-<user>; each person sees only their own.",
+  "description": "One person watching a forum, one of its boards or one of its topics, kept by nexus.forum.watch: the onForumWatch trigger tells them of new topics and replies there. Its id is <topic, board or channel>-<user>; each person sees only their own.",
   "owner": "app:nexus",
   "titleField": "target",
   "fields": [

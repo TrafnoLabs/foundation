@@ -1,7 +1,7 @@
 {
   "id": "docs-onKeeper",
   "name": "A page keeper was set",
-  "description": "Gives a page keeper's agent the Page member role on its page, as the app, once (forge 62m-2a). docs.keep already refused anyone who may not change the page. Removing the keeper deletes its record, which retires its agent: a retired agent holds nothing, so there is nothing to take back.",
+  "description": "Gives a page keeper's agent the Page member role on its page, as the app, once. docs.keep already refused anyone who may not change the page. Removing the keeper deletes its record, which retires its agent: a retired agent holds nothing, so there is nothing to take back.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:docs",

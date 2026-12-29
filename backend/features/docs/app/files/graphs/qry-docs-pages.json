@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-pages",
   "name": "pages",
-  "description": "The pages of a page's Volume, outside the trash, by title, kept to those the caller may read (forge 35b-4): what a page's @ menu offers as page chips.",
+  "description": "The pages of a page's Volume, outside the trash, by title, kept to those the caller may read: what a page's @ menu offers as page chips.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

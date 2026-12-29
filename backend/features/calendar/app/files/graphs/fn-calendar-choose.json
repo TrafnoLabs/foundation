@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-choose",
   "name": "Choose a held time",
-  "description": "Settles a proposal: the chosen slot's tentative event becomes a confirmed one and the hold's other events are deleted, then the Hold is marked chosen. The chosen event keeps the Hold's subject in ledBy (forge 28m). A Hold already settled is left as it is, and a retry finishes what an interrupted one began. Args {hold, slot: the chosen event's id (as hold gave it)}.",
+  "description": "Settles a proposal: the chosen slot's tentative event becomes a confirmed one and the hold's other events are deleted, then the Hold is marked chosen. The chosen event keeps the Hold's subject in ledBy. A Hold already settled is left as it is, and a retry finishes what an interrupted one began. Args {hold, slot: the chosen event's id (as hold gave it)}.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

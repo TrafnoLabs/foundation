@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-found",
   "name": "ideas.import.found",
-  "description": "Keeps what was read from a list for its person to look over (forge 73b-3). The app does this itself.",
+  "description": "Keeps what was read from a list for its person to look over. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

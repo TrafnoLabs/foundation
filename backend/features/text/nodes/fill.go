@@ -25,7 +25,7 @@ func contributeFill(reg *extensions.Registry) {
 				{ID: "text", Name: "Text", Type: "string", Optional: true, Description: "The template, with fields such as {{firstName}}"},
 				{ID: "values", Name: "Values", Type: "json", Optional: true, Description: "{field: value}; name every field there is, a blank one as \"\", so that a misspelt one is told from it"},
 				{ID: "fallbacks", Name: "Fallbacks", Type: "json", Optional: true, Description: "{field: the words used when its value is blank}"},
-				{ID: "people", Name: "People", Type: "json", Optional: true, Description: "Several people's values, [{field: value}], for filled (forge 7r-4)"},
+				{ID: "people", Name: "People", Type: "json", Optional: true, Description: "Several people's values, [{field: value}], for filled"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("text", "Text", "string", "The text with its fields filled"),

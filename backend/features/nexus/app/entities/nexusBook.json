@@ -1,6 +1,6 @@
 {
   "name": "Shared book",
-  "description": "A book, or some of its chapters, its author shared in a channel (forge 81n-2): what its card says and where the copy is. The copy holds the chapters shared and nothing else of the book. Written only by the app, as the author's own record of the share says (manuscript.share.*); read by everyone who reads the channel. The copy itself is given out only a page at a time, by the reader.",
+  "description": "A book, or some of its chapters, its author shared in a channel: what its card says and where the copy is. The copy holds the chapters shared and nothing else of the book. Written only by the app, as the author's own record of the share says (manuscript.share.*); read by everyone who reads the channel. The copy itself is given out only a page at a time, by the reader.",
   "owner": "app:nexus",
   "titleField": "title",
   "fields": [

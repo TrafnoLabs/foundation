@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-share-make",
   "name": "manuscript.share.make",
-  "description": "Shares a book, or some of its chapters, in a channel of Messaging (forge 81n-2), from one of its editions, as its sender. It is kept here first; then a job posts the card and puts a copy of what is shared, and nothing else, where the channel is.",
+  "description": "Shares a book, or some of its chapters, in a channel of Messaging, from one of its editions, as its sender. It is kept here first; then a job posts the card and puts a copy of what is shared, and nothing else, where the channel is.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

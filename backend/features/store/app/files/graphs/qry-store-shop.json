@@ -1,7 +1,7 @@
 {
   "id": "qry-store-shop",
   "name": "shop",
-  "description": "The shop's name, address, policies and where it sells to, live, with Billing's currency and whether cards can be taken (forge 74a-1).",
+  "description": "The shop's name, address, policies and where it sells to, live, with Billing's currency and whether cards can be taken.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

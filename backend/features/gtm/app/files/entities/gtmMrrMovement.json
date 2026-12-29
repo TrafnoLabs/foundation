@@ -2,7 +2,7 @@
   "id": "gtmMrrMovement",
   "name": "MRR movement",
   "owner": "app:gtm",
-  "description": "One change in what a subscription brings in each month (forge 62i-1): new (it first counts), expansion, contraction, churn (it stops counting) or reactivation (it counts again after a churn), with the MRR before and after. Written only by gtm.mrr.apply, never changed.",
+  "description": "One change in what a subscription brings in each month: new (it first counts), expansion, contraction, churn (it stops counting) or reactivation (it counts again after a churn), with the MRR before and after. Written only by gtm.mrr.apply, never changed.",
   "titleField": "label",
   "fields": [
     {

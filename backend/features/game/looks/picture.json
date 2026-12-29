@@ -1,7 +1,7 @@
 {
  "id": "gameLookPicture",
  "name": "Make pictures of a look",
- "description": "Has the image model make the pictures somebody asked for of how something in a game's story looks (forge 394f-3), in a job of its own, as whoever asked. What it is asked is what they read and agreed to. Edit it to have the pictures made otherwise.",
+ "description": "Has the image model make the pictures somebody asked for of how something in a game's story looks, in a job of its own, as whoever asked. What it is asked is what they read and agreed to. Edit it to have the pictures made otherwise.",
  "kind": "server.action",
  "private": true,
  "version": 1,

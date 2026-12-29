@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-period-close",
   "name": "billing.period.close",
-  "description": "Closes a month (forge 55a), its target YYYY-MM: nothing more posts in it. Only the billing Owner, or the tenant's Owner, may close a month; a month with no entries yet is made closed. A posting that races the close either commits before it or is refused after it, since every posting's batch changes the period too.",
+  "description": "Closes a month, its target YYYY-MM: nothing more posts in it. Only the billing Owner, or the tenant's Owner, may close a month; a month with no entries yet is made closed. A posting that races the close either commits before it or is refused after it, since every posting's batch changes the period too.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

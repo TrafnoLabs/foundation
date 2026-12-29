@@ -1,7 +1,7 @@
 {
   "id": "workflows-onExecution",
   "name": "A workflow run started",
-  "description": "When a run (wfExecution) is made (forge 50a-2), enqueues its first step as the app: the job workflows-runStep with the id \u003crun\u003e-start, so it is enqueued once however often the trigger runs. Every later step is enqueued by workflows.execution.stepDone in the commit that settles the step before it.",
+  "description": "When a run (wfExecution) is made, enqueues its first step as the app: the job workflows-runStep with the id \u003crun\u003e-start, so it is enqueued once however often the trigger runs. Every later step is enqueued by workflows.execution.stepDone in the commit that settles the step before it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

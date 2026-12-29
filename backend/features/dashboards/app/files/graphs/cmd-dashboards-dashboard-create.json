@@ -1,7 +1,7 @@
 {
   "id": "cmd-dashboards-dashboard-create",
   "name": "dashboards.dashboard.create",
-  "description": "Makes a dashboard at the target (forge 48a-1), owned by the sender, who then changes and shares it. Refused without a title or with an unknown date range.",
+  "description": "Makes a dashboard at the target, owned by the sender, who then changes and shares it. Refused without a title or with an unknown date range.",
   "kind": "command",
   "version": 1,
   "owner": "app:dashboards",

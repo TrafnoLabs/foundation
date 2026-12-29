@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-report-resolve",
   "name": "nexus.report.resolve",
-  "description": "Resolves the target report of a forum post (forge 26k-3c-2): action remove removes the post with the report's reason, or the moderator's note when given (as nexus.message.remove does), and dismiss leaves it; every open report of the post is resolved with it. Only the forum's moderators (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own). Since forge 68k-1 a report of a direct message is resolved by the owner and moderators of the space it names (the report's space), who need not read the conversation.",
+  "description": "Resolves the target report of a forum post: action remove removes the post with the report's reason, or the moderator's note when given (as nexus.message.remove does), and dismiss leaves it; every open report of the post is resolved with it. Only the forum's moderators (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own). A report of a direct message is resolved by the owner and moderators of the space it names (the report's space), who need not read the conversation.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "report.resolve",
     "title": "Resolve a report",
-    "description": "Resolves the target report of a forum post (forge 26k-3c-2): action remove removes the post with the report's reason, or the moderator's note when given (as nexus.message.remove does), and dismiss leaves it; every open report of the post is resolved with it. Only the forum's moderators (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own). Since forge 68k-1 a report of a direct message is resolved by the owner and moderators of the space it names (the report's space), who need not read the conversation.",
+    "description": "Resolves the target report of a forum post: action remove removes the post with the report's reason, or the moderator's note when given (as nexus.message.remove does), and dismiss leaves it; every open report of the post is resolved with it. Only the forum's moderators (the channel's owner and admins, its space's owner and moderators (whose role holds space.resolveReports) and the board's own). A report of a direct message is resolved by the owner and moderators of the space it names (the report's space), who need not read the conversation.",
     "args": {
       "type": "object",
       "properties": {

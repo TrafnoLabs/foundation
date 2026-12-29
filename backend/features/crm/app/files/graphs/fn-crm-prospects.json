@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-prospects",
   "name": "Prospects",
-  "description": "Lists prospects (forge 63m-2) as the caller, newest first: a watch's (by id or name) or every watch's the caller may read, of a state (new when left out; any for every state) and kind (company when left out), each with its decision makers (forge 63m-3), its fit, why it fits, its signals, its website and the posts behind it with their quotes.",
+  "description": "Lists prospects as the caller, newest first: a watch's (by id or name) or every watch's the caller may read, of a state (new when left out; any for every state) and kind (company when left out), each with its decision makers, its fit, why it fits, its signals, its website and the posts behind it with their quotes.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

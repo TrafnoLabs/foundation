@@ -1,7 +1,7 @@
 {
   "id": "qry-store-orders",
   "name": "orders",
-  "description": "Orders as the Store app lists them (forge 74d-1), with the one thing to do next.",
+  "description": "Orders as the Store app lists them, with the one thing to do next.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

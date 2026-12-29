@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-link-set",
   "name": "ideas.link.set",
-  "description": "Joins two ideas the sender can read (forge 73a-1), with a word for how they go together if they like. Only the sender sees it. Joining the same two again changes the word.",
+  "description": "Joins two ideas the sender can read, with a word for how they go together if they like. Only the sender sees it. Joining the same two again changes the word.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

@@ -1,7 +1,7 @@
 {
   "id": "calendar-bookingPurge",
   "name": "Remove a deleted booking link",
-  "description": "The job that removes a deleted booking link's records (forge 28n-2), 25 bookings at a time, by calendar.bookingPage.purge, which enqueues the next round itself.",
+  "description": "The job that removes a deleted booking link's records, 25 bookings at a time, by calendar.bookingPage.purge, which enqueues the next round itself.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:calendar",

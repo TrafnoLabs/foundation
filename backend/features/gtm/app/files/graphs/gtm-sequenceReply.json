@@ -1,7 +1,7 @@
 {
   "id": "gtm-sequenceReply",
   "name": "Read a reply to a sequence",
-  "description": "The job reading one message that arrived in a rep's mailbox (forge 62e-3), as the app: fetches it, matches its In-Reply-To or References to a sequence email's Message-ID (nothing more to do when none matches), keeps it as a gtmSequenceReply, runs the reply classifier (gtm-replyClassifier) and acts: interested or not a fit takes the contact out (replied, notFit) when the sequence exits on replies; not now takes them out and enrolls them again on the date named (resumeAt); unsubscribe takes them out and withdraws the sequence's topic consent (or suppresses the address when the topic is not one); a bounce takes them out and suppresses the address; an out-of-office reply changes nothing. The owner is told of every reply but out-of-office ones and bounces.",
+  "description": "The job reading one message that arrived in a rep's mailbox, as the app: fetches it, matches its In-Reply-To or References to a sequence email's Message-ID (nothing more to do when none matches), keeps it as a gtmSequenceReply, runs the reply classifier (gtm-replyClassifier) and acts: interested or not a fit takes the contact out (replied, notFit) when the sequence exits on replies; not now takes them out and enrolls them again on the date named (resumeAt); unsubscribe takes them out and withdraws the sequence's topic consent (or suppresses the address when the topic is not one); a bounce takes them out and suppresses the address; an out-of-office reply changes nothing. The owner is told of every reply but out-of-office ones and bounces.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

@@ -2,7 +2,7 @@
   "id": "idea",
   "owner": "app:ideas",
   "name": "Idea",
-  "description": "One idea a person caught (forge 73a-1). Only its owner reads it, whatever role anyone holds, unless it is on a shelf they share; nobody else changes it. It has no due date, score or progress, and is never overdue.",
+  "description": "One idea a person caught. Only its owner reads it, whatever role anyone holds, unless it is on a shelf they share; nobody else changes it. It has no due date, score or progress, and is never overdue.",
   "fields": [
     {
       "id": "title",

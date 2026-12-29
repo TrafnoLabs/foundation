@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-proposal-drop",
   "name": "store.proposal.drop",
-  "description": "Takes away words proposed for a product (forge 74e-2): some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing.",
+  "description": "Takes away words proposed for a product: some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

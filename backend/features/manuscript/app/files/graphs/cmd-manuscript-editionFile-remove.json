@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-editionFile-remove",
   "name": "manuscript.editionFile.remove",
-  "description": "Removes one EPUB made of a book (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Removes one EPUB made of a book. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

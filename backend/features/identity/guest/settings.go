@@ -42,7 +42,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: MailSectionID, Order: 120, Source: "identity"},
 		Title:       "Deployment mail sender",
-		Description: "The mail connection the deployment sends from when a message belongs to no one tenant, such as a guest's sign-in code (forge 68b-1): a mail.transport@1 connection in the root tenant (Amazon SES's SMTP, say). Without it guests cannot sign in.",
+		Description: "The mail connection the deployment sends from when a message belongs to no one tenant, such as a guest's sign-in code: a mail.transport@1 connection in the root tenant (Amazon SES's SMTP, say). Without it guests cannot sign in.",
 		Category:    []string{"System", "Guests"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(mailSchema),
@@ -52,7 +52,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: GuestSectionID, Order: 121, Source: "identity"},
 		Title:       "Guest hosts",
-		Description: "Where guests sign in (forge 68b-1): the hosts of the guest client, such as chat.trafnoai.com, the first being where invitation links point, and the name and logo its sign-in page shows. Guests sign in only on these hosts, and members never there.",
+		Description: "Where guests sign in: the hosts of the guest client, such as chat.trafnoai.com, the first being where invitation links point, and the name and logo its sign-in page shows. Guests sign in only on these hosts, and members never there.",
 		Category:    []string{"System", "Guests"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(hostsSchema),

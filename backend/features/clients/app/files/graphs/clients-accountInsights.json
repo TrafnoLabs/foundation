@@ -1,7 +1,7 @@
 {
   "id": "clients-accountInsights",
   "name": "Read a client account's counts",
-  "description": "The job that reads one client account's daily counts (forge 66d-3), as the app, through the connection the account holds: social.publishing's account.insights from days ago until today (UTC), each day kept as a cwAccountDay at the key <account>-<day> by one record.upsert, so a retried job writes each day once and a later read replaces a day's counts. The account keeps its last day, its followers then, and status active; a network that refuses (a sign-in that no longer works) makes it error with the reason; a busy or unreachable network fails the run, and the job tries again. Enqueued by the onAccount (30 days) and onInsightsDay (7 days) triggers.",
+  "description": "The job that reads one client account's daily counts, as the app, through the connection the account holds: social.publishing's account.insights from days ago until today (UTC), each day kept as a cwAccountDay at the key <account>-<day> by one record.upsert, so a retried job writes each day once and a later read replaces a day's counts. The account keeps its last day, its followers then, and status active; a network that refuses (a sign-in that no longer works) makes it error with the reason; a busy or unreachable network fails the run, and the job tries again. Enqueued by the onAccount (30 days) and onInsightsDay (7 days) triggers.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:clients",

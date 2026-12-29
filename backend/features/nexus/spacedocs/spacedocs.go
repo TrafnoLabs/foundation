@@ -50,7 +50,7 @@ type Deps struct {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	collabservice.DocumentKinds.Register(reg, collabservice.DocumentKind{
 		Descriptor:  extensions.Descriptor{ID: DocumentKind, Source: "nexus"},
-		Description: "A Nexus space's or channel's document (forge 68r-1): {space} or {channel}; read by whoever reads it, written by its owner and moderators. A forum has a blurb instead. Or a lesson's article (forge 170j-7), {lesson}: opened only by whoever may change the lesson, saved into its working copy, which nexus.lesson.publishChanges publishes.",
+		Description: "A Nexus space's or channel's document: {space} or {channel}; read by whoever reads it, written by its owner and moderators. A forum has a blurb instead. Or a lesson's article, {lesson}: opened only by whoever may change the lesson, saved into its working copy, which nexus.lesson.publishChanges publishes.",
 		Open: func(args features.ServiceArgs, ref json.RawMessage) (collabservice.Document, *features.ServiceResponse) {
 			return Open(args, deps(), ref)
 		},

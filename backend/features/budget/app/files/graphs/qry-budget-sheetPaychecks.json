@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-sheetPaychecks",
   "name": "sheetPaychecks",
-  "description": "The budgets whose table Paydays the caller may put in a spreadsheet (forge 83a-1).",
+  "description": "The budgets whose table Paydays the caller may put in a spreadsheet.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

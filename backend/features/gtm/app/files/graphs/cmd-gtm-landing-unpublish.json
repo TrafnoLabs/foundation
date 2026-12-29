@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-landing-unpublish",
   "name": "gtm.landing.unpublish",
-  "description": "Takes the target landing page off its address (forge 62f-1): marks it unpublished and frees its gtmLandingSlug in the same commit, so visitors get Page not found and another page may take the address. Refused for a page that is not published.",
+  "description": "Takes the target landing page off its address: marks it unpublished and frees its gtmLandingSlug in the same commit, so visitors get Page not found and another page may take the address. Refused for a page that is not published.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

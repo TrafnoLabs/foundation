@@ -2,7 +2,7 @@
   "id": "cwReport",
   "name": "Client report",
   "owner": "app:clients",
-  "description": "A client's monthly results (forge 66e): the month's numbers, read from the client's account days and published posts by clients.makeReport and kept here at the key <client>-<month>, and the Docs page under the client's Reports that shows them in live figures bound to this record. A report is a draft until it is sent to the client; a sent report keeps its numbers.",
+  "description": "A client's monthly results: the month's numbers, read from the client's account days and published posts by clients.makeReport and kept here at the key <client>-<month>, and the Docs page under the client's Reports that shows them in live figures bound to this record. A report is a draft until it is sent to the client; a sent report keeps its numbers.",
   "titleField": "name",
   "fields": [
     {

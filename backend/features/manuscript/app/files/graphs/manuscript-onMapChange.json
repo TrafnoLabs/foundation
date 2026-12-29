@@ -1,7 +1,7 @@
 {
   "id": "manuscript-onMapChange",
   "name": "What is on a map changed",
-  "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when somebody changed what is on the map, or took a change back.",
+  "description": "Keeps a story bible's entry of a map, in words, as the map is, as the app: when somebody changed what is on the map, or took a change back.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-bankLines",
   "name": "bankLines",
-  "description": "What came into and went out of the accounts of a budget's banks in one month, newest first (forge 83a-1).",
+  "description": "What came into and went out of the accounts of a budget's banks in one month, newest first.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoLanding",
   "name": "A landing page from an idea",
-  "description": "Makes a draft landing page from an idea as its owner (forge 73d-1): its name, picture and words. Visitors see nothing until it is published in Go to market.",
+  "description": "Makes a draft landing page from an idea as its owner: its name, picture and words. Visitors see nothing until it is published in Go to market.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

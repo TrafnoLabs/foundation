@@ -2,7 +2,7 @@
   "id": "budgetCategory",
   "owner": "app:budget",
   "name": "Category",
-  "description": "What lines are grouped by (forge 83a-1).",
+  "description": "What lines are grouped by.",
   "fields": [
     {
       "id": "plan",

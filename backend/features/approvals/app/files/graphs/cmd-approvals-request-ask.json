@@ -1,7 +1,7 @@
 {
   "id": "cmd-approvals-request-ask",
   "name": "approvals.request.ask",
-  "description": "Asks the approvers to approve a subject as it is now (forge 66b): reads the content item, social post or Docs page, and makes an apprRequest at the target with its version (_seq), shown (the text the approvers see and the gate compares: an item's title and body, a post's network and text, a page's content hash), posts (forge 66c-4: the item's social posts, or the post itself, each network's text and images as social.postsShown gives them; not one published already), the asker, approvers, rule, due and group, waiting, and (forge 66g-2) enqueues approvals-postCard once per group (job apcard-\u003cgroup\u003e, run as the asker) to post the group's card in its space. Refused for a subject that is missing or of another type, without approvers, or with an image the asker cannot read.",
+  "description": "Asks the approvers to approve a subject as it is now: reads the content item, social post or Docs page, and makes an apprRequest at the target with its version (_seq), shown (the text the approvers see and the gate compares: an item's title and body, a post's network and text, a page's content hash), posts (the item's social posts, or the post itself, each network's text and images as social.postsShown gives them; not one published already), the asker, approvers, rule, due and group, waiting, and enqueues approvals-postCard once per group (job apcard-\u003cgroup\u003e, run as the asker) to post the group's card in its space. Refused for a subject that is missing or of another type, without approvers, or with an image the asker cannot read.",
   "kind": "command",
   "version": 1,
   "owner": "app:approvals",
@@ -238,7 +238,7 @@
     {
       "id": "cardJob",
       "type": "data.expression",
-      "title": "One card per group (forge 66g-2)",
+      "title": "One card per group",
       "position": {
         "x": 2040,
         "y": 600

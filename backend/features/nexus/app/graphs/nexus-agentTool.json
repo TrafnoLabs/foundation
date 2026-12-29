@@ -1,7 +1,7 @@
 {
   "id": "nexus-agentTool",
   "name": "A channel agent calls a tool",
-  "description": "Calls one server tool as a channel agent (forge 28m): run by the app's jobs with Call graph As agent and the channel as reach, so the tool decides by the agent's own roles, as when it settles the time a slot card's votes chose. Gives the tool's result, or why it failed.",
+  "description": "Calls one server tool as a channel agent: run by the app's jobs with Call graph As agent and the channel as reach, so the tool decides by the agent's own roles, as when it settles the time a slot card's votes chose. Gives the tool's result, or why it failed.",
   "kind": "agent",
   "version": 1,
   "owner": "app:nexus",

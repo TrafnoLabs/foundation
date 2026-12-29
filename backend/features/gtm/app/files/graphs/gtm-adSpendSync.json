@@ -1,7 +1,7 @@
 {
   "id": "gtm-adSpendSync",
   "name": "Read an ad account's spend",
-  "description": "The job that reads one ad account's daily spend (forge 62j-6), as the app, through the connection the account holds: ads.reporting's spend.daily from days ago until today (UTC), each campaign-day kept as a gtmAdSpend at the key \u003caccount\u003e-\u003ccampaign\u003e-\u003cday\u003e by record.upsert (400 at a time), so a retried job writes each day once and a later read replaces a day's numbers. A day counts for the account's channel, else for the channel of the go-to-market campaign whose UTM (or name) the ad campaign's name carries. The account keeps its currency, last day and status active; a network that refuses makes it error with the reason; a busy or unreachable network fails the run, and the job tries again. Enqueued by the onAdAccount (30 days) and onAdSpendDay (7 days) triggers.",
+  "description": "The job that reads one ad account's daily spend, as the app, through the connection the account holds: ads.reporting's spend.daily from days ago until today (UTC), each campaign-day kept as a gtmAdSpend at the key \u003caccount\u003e-\u003ccampaign\u003e-\u003cday\u003e by record.upsert (400 at a time), so a retried job writes each day once and a later read replaces a day's numbers. A day counts for the account's channel, else for the channel of the go-to-market campaign whose UTM (or name) the ad campaign's name carries. The account keeps its currency, last day and status active; a network that refuses makes it error with the reason; a busy or unreachable network fails the run, and the job tries again. Enqueued by the onAdAccount (30 days) and onAdSpendDay (7 days) triggers.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

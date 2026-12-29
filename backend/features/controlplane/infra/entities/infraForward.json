@@ -2,7 +2,7 @@
   "id": "infraForward",
   "owner": "app:infrastructure",
   "name": "Forward",
-  "description": "A TCP port of a host going to a container on it (forge 23g-2): every connection on the port, or those of TLS clients asking for one name. Applied at once by the host's axiomd, without a restart. Written only by Axiom, through the forward.* tools of an infrastructure administrator",
+  "description": "A TCP port of a host going to a container on it: every connection on the port, or those of TLS clients asking for one name. Applied at once by the host's axiomd, without a restart. Written only by Axiom, through the forward.* tools of an infrastructure administrator",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "What it is for, such as IMAP", "searchable": true},

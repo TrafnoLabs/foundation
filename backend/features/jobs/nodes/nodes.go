@@ -203,7 +203,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("event", "Event", "json", "The event or tick that started the trigger"),
 			cognition.DataPin("app", "App", "string", "The app whose job it is"),
 			cognition.DataPin("trigger", "Trigger", "string", "The manifest trigger it runs for"),
-			cognition.DataPin("queue", "Queue", "string", "The queue it ran from, such as default or a placed queue (forge 49i-1)")}},
+			cognition.DataPin("queue", "Queue", "string", "The queue it ran from, such as default or a placed queue")}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			i, _ := jobs.InfoOf(x.Context())
 			return cognition.Values{"id": i.ID, "attempt": i.Attempt, "event": i.Event, "app": i.App, "trigger": i.Trigger, "queue": i.Queue}, "", nil

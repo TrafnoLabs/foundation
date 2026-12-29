@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-apply",
   "name": "assignments.board.apply",
-  "description": "Has the app apply the target discussion's suggestion to the board's draft (49e-2), by someone on its board; the app's job edits it in and posts the outcome.",
+  "description": "Has the app apply the target discussion's suggestion to the board's draft, by someone on its board; the app's job edits it in and posts the outcome.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.apply",
     "title": "Apply a suggestion",
-    "description": "Has the app apply the target discussion's suggestion to the board's draft (49e-2), by someone on its board; the app's job edits it in and posts the outcome.",
+    "description": "Has the app apply the target discussion's suggestion to the board's draft, by someone on its board; the app's job edits it in and posts the outcome.",
     "args": {
       "type": "object",
       "properties": {

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-add",
   "name": "nexus.lesson.add",
-  "description": "Adds a lesson to a lessons channel as a draft (forge 170j-2), its target the id the browser made: a post in args.channel at the end of args.section, its subject args.title, its article args.body (a rich-text document; args.text its Markdown or plain text), args.kind text (the default) or guided, args.minutes. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add lessons; readers see it once published (nexus.lesson.publish).",
+  "description": "Adds a lesson to a lessons channel as a draft, its target the id the browser made: a post in args.channel at the end of args.section, its subject args.title, its article args.body (a rich-text document; args.text its Markdown or plain text), args.kind text (the default) or guided, args.minutes. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add lessons; readers see it once published (nexus.lesson.publish).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.add",
     "title": "Add a lesson",
-    "description": "Adds a lesson to a lessons channel as a draft (forge 170j-2), its target the id the browser made: a post in args.channel at the end of args.section, its subject args.title, its article args.body (a rich-text document; args.text its Markdown or plain text), args.kind text (the default) or guided (then args.guide, the guide it plays), args.minutes. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add lessons; readers see it once published (nexus.lesson.publish).",
+    "description": "Adds a lesson to a lessons channel as a draft, its target the id the browser made: a post in args.channel at the end of args.section, its subject args.title, its article args.body (a rich-text document; args.text its Markdown or plain text), args.kind text (the default) or guided (then args.guide, the guide it plays), args.minutes. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator add lessons; readers see it once published (nexus.lesson.publish).",
     "args": {
       "type": "object",
       "properties": {
@@ -42,7 +42,7 @@
         },
         "guide": {
           "type": "string",
-          "description": "A guided lesson's guide (forge 170k-7): the id of a guide in this tenant, played from its last published version"
+          "description": "A guided lesson's guide: the id of a guide in this tenant, played from its last published version"
         }
       },
       "required": [

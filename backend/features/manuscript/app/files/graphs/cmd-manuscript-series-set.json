@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-series-set",
   "name": "manuscript.series.set",
-  "description": "Makes a Docs page a series (forge 81a-1), or changes what is said about it; its name is the page's title and its books are the pages under it that are books. Refused unless the sender may change the page, when the page is in the trash, or when it is a book or in one.",
+  "description": "Makes a Docs page a series, or changes what is said about it; its name is the page's title and its books are the pages under it that are books. Refused unless the sender may change the page, when the page is in the trash, or when it is a book or in one.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

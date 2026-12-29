@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-testStep",
   "name": "Test a workflow step",
-  "description": "Runs one step of a workflow's draft now (forge 50b-2), as Test step does: on what the step before it last gave (Test input; the trigger runs on its sample data), its parameters filled as a run fills them; a built-in step or the trigger runs at once, a tool's step calls its tool once per item as the workflow's agent (so it does what a run would, for real, with the roles its last publish gave it). Its output becomes the step's sample, which the steps after it test on and whose fields their settings offer. Nothing is kept when it fails.",
+  "description": "Runs one step of a workflow's draft now, as Test step does: on what the step before it last gave (Test input; the trigger runs on its sample data), its parameters filled as a run fills them; a built-in step or the trigger runs at once, a tool's step calls its tool once per item as the workflow's agent (so it does what a run would, for real, with the roles its last publish gave it). Its output becomes the step's sample, which the steps after it test on and whose fields their settings offer. Nothing is kept when it fails.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

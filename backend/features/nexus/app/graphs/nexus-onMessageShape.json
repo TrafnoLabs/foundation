@@ -1,7 +1,7 @@
 {
   "id": "nexus-onMessageShape",
   "name": "A message's place in its conversation",
-  "description": "Keeps what a message list draws without reading other rows (forge 26d-4), as the app: a new message's startsDay (the first of its day in its channel or thread) and continues (the same author as the message before, within five minutes, so the list groups them), and, for a reply, its parent's replies count and lastReplyAt for the thread summary; a reply's number in its thread, and a forum board's topic and post counts and last activity (forge 26k-3a).",
+  "description": "Keeps what a message list draws without reading other rows, as the app: a new message's startsDay (the first of its day in its channel or thread) and continues (the same author as the message before, within five minutes, so the list groups them), and, for a reply, its parent's replies count and lastReplyAt for the thread summary; a reply's number in its thread, and a forum board's topic and post counts and last activity.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

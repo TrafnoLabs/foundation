@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-replay",
   "name": "Replay a workflow step",
-  "description": "Starts a new run from one step of an earlier run (forge 50a-2), as the caller: the workflow's current published version, at that step, with the items it got then and the earlier run's trigger data, so a fixed step is tried again without the trigger running again. Refused when the step is missing or the current version no longer has it.",
+  "description": "Starts a new run from one step of an earlier run, as the caller: the workflow's current published version, at that step, with the items it got then and the earlier run's trigger data, so a fixed step is tried again without the trigger running again. Refused when the step is missing or the current version no longer has it.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

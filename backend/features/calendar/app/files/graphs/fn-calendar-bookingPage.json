@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-bookingPage",
   "name": "Make or change my booking link",
-  "description": "Makes or changes one of the caller's own booking links (forge 28n-2), through calendar.bookingPage.save, and gives it with its public address. Only what is given changes. Somebody with no calendar gets one, so that a booking has a place to go.",
+  "description": "Makes or changes one of the caller's own booking links, through calendar.bookingPage.save, and gives it with its public address. Only what is given changes. Somebody with no calendar gets one, so that a booking has a place to go.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

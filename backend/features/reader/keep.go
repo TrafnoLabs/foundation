@@ -44,7 +44,7 @@ func (s *Server) bucket(ctx context.Context, tenant uint64) (jetstream.KeyValue,
 	name := fmt.Sprintf("reader_%d", tenant)
 	kv, err := js.KeyValue(ctx, name)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		return js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, Description: "Where each person is in the books they read, and how they have them drawn (forge 81n-1)"}))
+		return js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, Description: "Where each person is in the books they read, and how they have them drawn"}))
 	}
 	return kv, err
 }

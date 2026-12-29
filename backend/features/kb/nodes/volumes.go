@@ -22,7 +22,7 @@ const ReadableID = "kb.readableVolumes"
 func ContributeVolumes(reg *extensions.Registry, root func() string) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ReadableID, Source: source, Order: 476}, Title: "Readable Volumes", Category: "Knowledge",
-		Description: "The Volumes of the run's tenant that its principal may read by their own grants (forge 68s-2), never by what a space vouches for: for a command to let a person attach only Volumes they read themselves. Given Ids, only those, with the ids that are not such a Volume in Missing; without, every one.",
+		Description: "The Volumes of the run's tenant that its principal may read by their own grants, never by what a space vouches for: for a command to let a person attach only Volumes they read themselves. Given Ids, only those, with the ids that are not such a Volume in Missing; without, every one.",
 		Example:     "Readable Volumes with the Volumes a space's owner asks to attach, refusing the command when Missing is not empty",
 		Tags:        []string{"knowledge", "volume", "access", "kb"},
 		Kinds:       []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent, cognition.KindMode},

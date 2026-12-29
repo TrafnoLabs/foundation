@@ -1,7 +1,7 @@
 {
   "id": "fn-people-holidays",
   "name": "Holidays",
-  "description": "The tenant's holidays between two dates (people.holidays, forge 26l-5): every date off with its name, and each holiday as it is kept, with its id.",
+  "description": "The tenant's holidays between two dates (people.holidays): every date off with its name, and each holiday as it is kept, with its id.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

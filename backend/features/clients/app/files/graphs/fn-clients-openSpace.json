@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-openSpace",
   "name": "Open a client's space to the client",
-  "description": "Makes a client's space one the client's people join (forge 66g-1), as the caller, its owner or a moderator: adds the channels a client space has that it lacks (approvals and reports as posts that only the team starts, and team, the moderators' own private channel), each once, and marks the client's space open, so its approvers can be invited (clients.inviteToSpace). Nothing is moved or deleted: channels the space had are shown to the people who join. Spaces made since 66g are open already. Gives the space's id and the channels it made.",
+  "description": "Makes a client's space one the client's people join, as the caller, its owner or a moderator: adds the channels a client space has that it lacks (approvals and reports as posts that only the team starts, and team, the moderators' own private channel), each once, and marks the client's space open, so its approvers can be invited (clients.inviteToSpace). Nothing is moved or deleted: channels the space had are shown to the people who join. A newer space is open already. Gives the space's id and the channels it made.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

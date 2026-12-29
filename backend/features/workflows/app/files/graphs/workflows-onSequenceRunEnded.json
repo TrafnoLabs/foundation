@@ -1,7 +1,7 @@
 {
   "id": "workflows-onSequenceRunEnded",
   "name": "A sequence's run ended (workflows)",
-  "description": "When a run started by a sales sequence ends (forge 62e-1), marks its enrollment finished, as the app: only while the enrollment is still active and names this run, and only at the sequence it read (expect), so an exit that came first is kept. A failed run ends the enrollment as finished with the failure as its why.",
+  "description": "When a run started by a sales sequence ends, marks its enrollment finished, as the app: only while the enrollment is still active and names this run, and only at the sequence it read (expect), so an exit that came first is kept. A failed run ends the enrollment as finished with the failure as its why.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-steer",
   "name": "assignments.steer",
-  "description": "Gives the target assignment a steer note (forge 49a-1): text, what to change, skip or add. Its next turn reads it before anything else. Only its askers and managers steer; refused once it has ended.",
+  "description": "Gives the target assignment a steer note: text, what to change, skip or add. Its next turn reads it before anything else. Only its askers and managers steer; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "steer",
     "title": "Steer an assignment",
-    "description": "Gives the target assignment a steer note (forge 49a-1): text, what to change, skip or add. Its next turn reads it before anything else. Only its askers and managers steer; refused once it has ended.",
+    "description": "Gives the target assignment a steer note: text, what to change, skip or add. Its next turn reads it before anything else. Only its askers and managers steer; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

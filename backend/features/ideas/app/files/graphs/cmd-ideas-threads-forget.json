@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-threads-forget",
   "name": "ideas.threads.forget",
-  "description": "Forgets the threads found through the sender's ideas (forge 73b-2). The ideas stay as they are.",
+  "description": "Forgets the threads found through the sender's ideas. The ideas stay as they are.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

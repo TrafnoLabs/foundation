@@ -562,7 +562,7 @@ func (v *visit) allow(what string, rate, burst float64) bool {
 	if err != nil {
 		return true
 	}
-	kv, err := RateBucket(ctx, js, v.kind.Bucket(v.page.Tenant), "Booking pages' rate limits (forge 62g-2)")
+	kv, err := RateBucket(ctx, js, v.kind.Bucket(v.page.Tenant), "Booking pages' rate limits")
 	if err != nil {
 		return true
 	}

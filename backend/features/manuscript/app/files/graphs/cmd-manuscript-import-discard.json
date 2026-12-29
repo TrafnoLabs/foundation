@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-discard",
   "name": "manuscript.import.discard",
-  "description": "Discards an import (forge 81a-3). The books it made, and pages it was given, stay. Refused while its books are being made.",
+  "description": "Discards an import. The books it made, and pages it was given, stay. Refused while its books are being made.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

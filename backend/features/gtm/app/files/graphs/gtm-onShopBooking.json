@@ -1,7 +1,7 @@
 {
   "id": "gtm-onShopBooking",
   "name": "A booking of the shop",
-  "description": "Tells the shop what became of a time it sold (forge 74c-3): booked, moved or cancelled, whoever did it.",
+  "description": "Tells the shop what became of a time it sold: booked, moved or cancelled, whoever did it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

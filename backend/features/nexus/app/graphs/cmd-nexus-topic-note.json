@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-topic-note",
   "name": "nexus.topic.note",
-  "description": "Adds a moderator's note (args.text) to the target forum topic's moderation history, shown in the topic beside its moves, merges, splits and removals (forge 26k-3c). Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+  "description": "Adds a moderator's note (args.text) to the target forum topic's moderation history, shown in the topic beside its moves, merges, splits and removals. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "topic.note",
     "title": "Add a moderator note",
-    "description": "Adds a moderator's note (args.text) to the target forum topic's moderation history, shown in the topic beside its moves, merges, splits and removals (forge 26k-3c). Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+    "description": "Adds a moderator's note (args.text) to the target forum topic's moderation history, shown in the topic beside its moves, merges, splits and removals. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
     "args": {
       "type": "object",
       "properties": {

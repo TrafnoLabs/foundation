@@ -2,7 +2,7 @@
   "id": "apprDecision",
   "name": "Approval decision",
   "owner": "app:approvals",
-  "description": "One approver's decision on one request (forge 66b): approve or ask for changes, on the version they saw, with a comment. Made by the approver through approvals.request.decide; the onDecision trigger checks it again and folds it into the request (counted), or leaves it uncounted (outcome refused, with why).",
+  "description": "One approver's decision on one request: approve or ask for changes, on the version they saw, with a comment. Made by the approver through approvals.request.decide; the onDecision trigger checks it again and folds it into the request (counted), or leaves it uncounted (outcome refused, with why).",
   "titleField": "verdict",
   "fields": [
     {

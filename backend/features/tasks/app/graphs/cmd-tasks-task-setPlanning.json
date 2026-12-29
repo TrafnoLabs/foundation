@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-setPlanning",
   "name": "tasks.task.setPlanning",
-  "description": "Sets how the planner treats a task (forge 46a), its target the task: estimateMinutes (minutes it takes), minChunkMinutes (the shortest block it may be split into; 0 keeps it whole), deadlineKind (hard or soft, against its due date), autoSchedule (project, on or off) and hours (work, any, or a window of the assignee's planner profile); only the fields given change, and null clears one.",
+  "description": "Sets how the planner treats a task, its target the task: estimateMinutes (minutes it takes), minChunkMinutes (the shortest block it may be split into; 0 keeps it whole), deadlineKind (hard or soft, against its due date), autoSchedule (project, on or off) and hours (work, any, or a window of the assignee's planner profile); only the fields given change, and null clears one.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

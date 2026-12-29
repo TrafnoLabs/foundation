@@ -1,7 +1,7 @@
 {
   "id": "gtm-onTrial",
   "name": "A trial started or ended unpaid",
-  "description": "When a subscription's trial starts (forge 88k-8), moves the lifecycle stage of the company's contacts to trial as the app (gtm.profile.stage: forward, so a customer stays one, and by force only for who had churned). When it ends unpaid, brings those still at trial back to qualified, never to churned, which is a customer lost, unless another trial of the company runs; and writes why on each one's timeline, once per trial (the note tr-\u003csubscription\u003e-\u003ccontact\u003e). A trial that is paid for makes them customers by its movement (gtm-onRevenueMovement).",
+  "description": "When a subscription's trial starts, moves the lifecycle stage of the company's contacts to trial as the app (gtm.profile.stage: forward, so a customer stays one, and by force only for who had churned). When it ends unpaid, brings those still at trial back to qualified, never to churned, which is a customer lost, unless another trial of the company runs; and writes why on each one's timeline, once per trial (the note tr-\u003csubscription\u003e-\u003ccontact\u003e). A trial that is paid for makes them customers by its movement (gtm-onRevenueMovement).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

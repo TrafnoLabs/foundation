@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-numbering-set",
   "name": "billing.numbering.set",
-  "description": "Chooses what the next invoice is numbered (forge 55g-1): a prefix and the next number, such as A- and 2027. Invoices made before keep theirs. Refused when an invoice with that prefix already has that number or a higher one, so no number is given twice, and to anyone but the Billing owner or the tenant's Owner.",
+  "description": "Chooses what the next invoice is numbered: a prefix and the next number, such as A- and 2027. Invoices made before keep theirs. Refused when an invoice with that prefix already has that number or a higher one, so no number is given twice, and to anyone but the Billing owner or the tenant's Owner.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

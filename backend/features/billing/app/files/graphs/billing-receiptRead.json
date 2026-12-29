@@ -1,7 +1,7 @@
 {
   "id": "billing-receiptRead",
   "name": "Read a receipt into a draft expense",
-  "description": "The job reading one receipt (forge 55f-2), as the app: billing-readReceipt reads it, and when a total and a date in the books' currency could be read, a draft expense is made with the vendor's usual category (fn-billing-draftFromReceipt). A receipt missing one, or in another currency, waits with a note for a person to fill in, and a file nobody can read says why. A model that does not answer is asked again a few times, then the receipt says so.",
+  "description": "The job reading one receipt, as the app: billing-readReceipt reads it, and when a total and a date in the books' currency could be read, a draft expense is made with the vendor's usual category (fn-billing-draftFromReceipt). A receipt missing one, or in another currency, waits with a note for a person to fill in, and a file nobody can read says why. A model that does not answer is asked again a few times, then the receipt says so.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

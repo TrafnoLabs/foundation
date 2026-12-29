@@ -2,7 +2,7 @@
   "id": "crmActivity",
   "name": "Activity",
   "owner": "app:crm",
-  "description": "Something done or to do with a contact, company or deal (forge 40d): a call, email, meeting, note or message, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
+  "description": "Something done or to do with a contact, company or deal: a call, email, meeting, note or message, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
   "titleField": "subject",
   "storage": {
     "projection": "sql"

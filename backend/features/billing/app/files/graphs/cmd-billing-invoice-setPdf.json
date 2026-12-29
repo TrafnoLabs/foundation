@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-invoice-setPdf",
   "name": "billing.invoice.setPdf",
-  "description": "Keeps the PDF billing-renderPdf drew of an invoice (forge 55e), with what it shows (pdfOf) and when. Sent only by the billing app's job. Refused when the invoice is gone or no longer shows what was drawn, so an old PDF never replaces a newer one.",
+  "description": "Keeps the PDF billing-renderPdf drew of an invoice, with what it shows (pdfOf) and when. Sent only by the billing app's job. Refused when the invoice is gone or no longer shows what was drawn, so an old PDF never replaces a newer one.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

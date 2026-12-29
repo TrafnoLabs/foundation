@@ -70,13 +70,13 @@ var (
 var natsInitCmd = &cobra.Command{
 	Use:   "init",
 	Short: "Make the deployment's operator and its SYS, CTL and APP accounts",
-	Long: `Make a new deployment's NATS trust chain (forge 20a-2): an operator, the
+	Long: `Make a new deployment's NATS trust chain: an operator, the
 system account, the control account and the application account, each with
 a signing key. It writes the keys to --keys (mode 0600), the trust lines for
 every nats-server.conf to <keys>/trust.conf, and three creds files: serve.creds
 (an APP user for serve), sys.creds (a SYS user that pushes accounts) and
 enroll.creds (the CTL user every axiomd enrolls with, which may only ask to
-enroll; forge 20c-1).
+enroll).
 Take operator.nk offline afterwards: accounts then mint users without it.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		k, err := natsKeysOf(natsKeysDir)
@@ -150,7 +150,7 @@ var natsTenantCmd = &cobra.Command{
 var natsTenantAddCmd = &cobra.Command{
 	Use:   "add",
 	Short: "Make a tenant's NATS account and push it to the cluster",
-	Long: `Make tenant --tenant's account T<id> (forge 20a-3), where serve run with
+	Long: `Make tenant --tenant's account T<id>, where serve run with
 --nats-keys keeps that tenant's streams and buckets. It needs the operator's
 seed (operator.nk) in --keys. With --nats-url it pushes the account to the
 running cluster as a SYS user (<keys>/sys.creds unless --nats-creds), so it
@@ -217,7 +217,7 @@ var natsPlaceCmd = &cobra.Command{
 	Use:   "place",
 	Short: "Move a tenant's streams to a cluster of the supercluster",
 	Long: `Move every stream, KV bucket and object store of tenant --tenant to cluster
---cluster (forge 20a-4), one at a time, waiting until each has every replica
+--cluster, one at a time, waiting until each has every replica
 current there; JetStream moves the messages. A stream already there is left
 alone, so it can be run again. With --keys holding the tenant's account
 (serve --nats-keys) it connects as a user of that account; otherwise with
@@ -274,10 +274,10 @@ func init() {
 	}
 	natsUserCmd.Flags().StringVar(&natsAccount, "account", natsauth.App, "the account")
 	natsUserCmd.Flags().StringVar(&natsUser, "name", "serve", "the user's name")
-	natsUserCmd.Flags().StringSliceVar(&natsAdapterTypes, "adapter", nil, "mint an external connector adapter's user, fenced to these connector types (forge 21e-2)")
+	natsUserCmd.Flags().StringSliceVar(&natsAdapterTypes, "adapter", nil, "mint an external connector adapter's user, fenced to these connector types")
 	natsUserCmd.Flags().StringSliceVar(&natsAdapterServices, "adapter-services", nil, "the services the adapter's types declare: records, files, connections")
-	natsUserCmd.Flags().BoolVar(&natsMailUser, "mail", false, "with --account CTL: the mail server's user, which may only hand mail and sign-ins to Axiom (forge 23h)")
-	natsUserCmd.Flags().BoolVar(&natsGateUser, "gate", false, "with --account CTL: the monitoring gate's user, which may only answer for the log and metric stores (forge 72a-1)")
+	natsUserCmd.Flags().BoolVar(&natsMailUser, "mail", false, "with --account CTL: the mail server's user, which may only hand mail and sign-ins to Axiom")
+	natsUserCmd.Flags().BoolVar(&natsGateUser, "gate", false, "with --account CTL: the monitoring gate's user, which may only answer for the log and metric stores")
 	natsCmd.AddCommand(natsInitCmd, natsUserCmd)
 
 	for _, c := range []*cobra.Command{natsReplicasCmd, natsTenantAddCmd, natsPlaceCmd} {

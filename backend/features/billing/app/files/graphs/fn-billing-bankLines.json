@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-bankLines",
   "name": "Look at a bank's lines",
-  "description": "The statement lines of a bank account or card and what each may be in the books (forge 55l-1), as billing.statement gives them, with the month's check, read as the caller.",
+  "description": "The statement lines of a bank account or card and what each may be in the books, as billing.statement gives them, with the month's check, read as the caller.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

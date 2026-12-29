@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-goLive",
   "name": "store.shop.goLive",
-  "description": "Carries what is on sale in the sandbox to the live shop (forge 74g-2): new products, and what changed of those carried before, with their prices, pictures and files. What was taken off sale in the sandbox is hidden there. How many there are of a thing is the live shop's own. It does not open the shop.",
+  "description": "Carries what is on sale in the sandbox to the live shop: new products, and what changed of those carried before, with their prices, pictures and files. What was taken off sale in the sandbox is hidden there. How many there are of a thing is the live shop's own. It does not open the shop.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

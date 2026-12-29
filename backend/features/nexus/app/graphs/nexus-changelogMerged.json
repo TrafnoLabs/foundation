@@ -1,7 +1,7 @@
 {
   "id": "nexus-changelogMerged",
   "name": "Keep or draft a merged pull request",
-  "description": "The job nexus-onChangelogMerged enqueues (forge 68p-1), as the app: for each posts channel following the connection (not archived), a channel by tag keeps the pull request as a nexusChange (chg-\u003cchannel\u003e-\u003cnumber\u003e, made once) for its next tag's draft, and a channel by merged pull request drafts its own post through nexus-changelogDraft (its id naming the channel and the number, so it drafts once).",
+  "description": "The job nexus-onChangelogMerged enqueues, as the app: for each posts channel following the connection (not archived), a channel by tag keeps the pull request as a nexusChange (chg-\u003cchannel\u003e-\u003cnumber\u003e, made once) for its next tag's draft, and a channel by merged pull request drafts its own post through nexus-changelogDraft (its id naming the channel and the number, so it drafts once).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-import",
   "name": "import",
-  "description": "The list the caller is bringing ideas in from (forge 73b-3), the last they gave, live: what it would make, or how far it is.",
+  "description": "The list the caller is bringing ideas in from, the last they gave, live: what it would make, or how far it is.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

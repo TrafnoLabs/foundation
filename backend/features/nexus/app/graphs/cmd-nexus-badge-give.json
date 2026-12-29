@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-badge-give",
   "name": "nexus.badge.give",
-  "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Gives the target badge to args.user, who must be in its space (a space badge) or in one of its community's spaces (a community badge). Those who manage the badge give it.",
+  "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Gives the target badge to args.user, who must be in its space (a space badge) or in one of its community's spaces (a community badge). Those who manage the badge give it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "badge.give",
     "title": "Give a badge",
-    "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Gives the target badge to args.user, who must be in its space (a space badge) or in one of its community's spaces (a community badge). Those who manage the badge give it.",
+    "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Gives the target badge to args.user, who must be in its space (a space badge) or in one of its community's spaces (a community badge). Those who manage the badge give it.",
     "args": {
       "type": "object",
       "properties": {

@@ -2,7 +2,7 @@
   "id": "billingTransfer",
   "name": "Transfer",
   "owner": "app:billing",
-  "description": "Money moved between the business's own accounts, or put in or taken out by the owner (forge 55f-1). It is neither income nor an expense. Recorded only with its journal entry, by billing.transfer; a wrong one is reversed and entered again.",
+  "description": "Money moved between the business's own accounts, or put in or taken out by the owner. It is neither income nor an expense. Recorded only with its journal entry, by billing.transfer; a wrong one is reversed and entered again.",
   "titleField": "memo",
   "fields": [
     {

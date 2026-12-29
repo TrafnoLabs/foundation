@@ -271,7 +271,7 @@ func kvOf(ctx context.Context, js jetstream.JetStream, bucket, about string, ttl
 // key is the deployment's key for the codes: made once, shared by every
 // process.
 func key(ctx context.Context, js jetstream.JetStream) ([]byte, error) {
-	kv, err := kvOf(ctx, js, keysBucket, "Guest sign-in codes' key (forge 68b-1)", 0)
+	kv, err := kvOf(ctx, js, keysBucket, "Guest sign-in codes' key", 0)
 	if err != nil {
 		return nil, err
 	}
@@ -336,7 +336,7 @@ func IssueCode(ctx context.Context, d Deps, ip, email string, message func(code 
 		return &Failure{http.StatusServiceUnavailable, "mail_not_configured", "guest sign-in is not set up yet: the deployment has no mail sender"}
 	}
 	at := d.now()
-	rates, err := kvOf(ctx, d.JetStream, ratesBucket, "Guest sign-in rate limits (forge 68b-1)", 2*time.Hour)
+	rates, err := kvOf(ctx, d.JetStream, ratesBucket, "Guest sign-in rate limits", 2*time.Hour)
 	if err != nil {
 		log.Error(ctx, log.Wrap(err), "cannot read the guest rate limits")
 		return &Failure{http.StatusServiceUnavailable, "unavailable", "try again in a minute"}
@@ -350,7 +350,7 @@ func IssueCode(ctx context.Context, d Deps, ip, email string, message func(code 
 	}
 	ek = d.codeKey(email)
 	k, kerr := key(ctx, d.JetStream)
-	codes, cerr := kvOf(ctx, d.JetStream, codesBucket, "Guest sign-in codes (forge 68b-1)", 2*time.Hour)
+	codes, cerr := kvOf(ctx, d.JetStream, codesBucket, "Guest sign-in codes", 2*time.Hour)
 	if kerr != nil || cerr != nil {
 		log.Error(ctx, log.Wrap(errors.Join(kerr, cerr)), "cannot keep a guest code")
 		return &Failure{http.StatusServiceUnavailable, "unavailable", "try again in a minute"}
@@ -426,7 +426,7 @@ func (s *Server) code(c *gin.Context) {
 func CheckCode(ctx context.Context, d Deps, email, given string) *Failure {
 	d.Limits = d.Limits.withDefaults()
 	k, kerr := key(ctx, d.JetStream)
-	codes, cerr := kvOf(ctx, d.JetStream, codesBucket, "Guest sign-in codes (forge 68b-1)", 2*time.Hour)
+	codes, cerr := kvOf(ctx, d.JetStream, codesBucket, "Guest sign-in codes", 2*time.Hour)
 	if kerr != nil || cerr != nil {
 		return &Failure{http.StatusServiceUnavailable, "unavailable", "try again in a minute"}
 	}
@@ -584,7 +584,7 @@ func (s *Server) login(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "bad_login", "give the email address and password")
 		return
 	}
-	rates, err := kvOf(ctx, d.JetStream, ratesBucket, "Guest sign-in rate limits (forge 68b-1)", 2*time.Hour)
+	rates, err := kvOf(ctx, d.JetStream, ratesBucket, "Guest sign-in rate limits", 2*time.Hour)
 	if err != nil {
 		fail(c, http.StatusServiceUnavailable, "unavailable", "try again in a minute")
 		return

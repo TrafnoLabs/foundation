@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-helped",
   "name": "manuscript.import.helped",
-  "description": "Keeps what the import helper worked out (forge 81a-5): the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins.",
+  "description": "Keeps what the import helper worked out: the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

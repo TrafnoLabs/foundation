@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-task-linkPost",
   "name": "tasks.task.linkPost",
-  "description": "Links a Nexus post to the target task (forge 68n-1): args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
+  "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "task.linkPost",
     "title": "Link a post to a task",
-    "description": "Links a Nexus post to the target task (forge 68n-1): args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
+    "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task.",
     "args": {
       "type": "object",
       "properties": {

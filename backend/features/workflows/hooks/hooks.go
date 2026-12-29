@@ -107,7 +107,7 @@ func serve(c *gin.Context, d Deps) {
 		js, err := d.JetStream(ctx, tenant)
 		if err == nil {
 			var kv jetstream.KeyValue
-			kv, err = calendarbook.RateBucket(ctx, js, fmt.Sprintf("wf_hook_rate_%d", tenant), "workflow webhooks' rate limits (forge 50a-3)")
+			kv, err = calendarbook.RateBucket(ctx, js, fmt.Sprintf("wf_hook_rate_%d", tenant), "workflow webhooks' rate limits")
 			if err == nil {
 				var allowed bool
 				var wait time.Duration

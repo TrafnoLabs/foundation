@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-product-save",
   "name": "store.product.save",
-  "description": "Makes a product, a draft nobody sees (forge 74a-1), or changes only what is given of one, with its prices, options and pictures, in one commit. Each price is kept in Billing's item too, so an invoice charges the same. A price changed here changes no order already placed. One on sale is refused a change that would leave it without what a buyer needs. What it is, to download, post or a service, changes only while it is a draft.",
+  "description": "Makes a product, a draft nobody sees, or changes only what is given of one, with its prices, options and pictures, in one commit. Each price is kept in Billing's item too, so an invoice charges the same. A price changed here changes no order already placed. One on sale is refused a change that would leave it without what a buyer needs. What it is, to download, post or a service, changes only while it is a draft.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -367,7 +367,7 @@ func allow(c *gin.Context, d Deps, tenant uint64, kind string, rate, burst float
 	if err != nil {
 		return true
 	}
-	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits (forge 74a-2)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits")
 	if err != nil {
 		return true
 	}

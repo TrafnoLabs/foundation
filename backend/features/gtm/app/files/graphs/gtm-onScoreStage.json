@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreStage",
   "name": "Score a stage reached",
-  "description": "When a contact's marketing profile reaches a lifecycle stage (forge 62b-4), gives the contact the points of each active scoring rule on stage whose Only is empty or that stage, as the app, once per rule, contact and stage.",
+  "description": "When a contact's marketing profile reaches a lifecycle stage, gives the contact the points of each active scoring rule on stage whose Only is empty or that stage, as the app, once per rule, contact and stage.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

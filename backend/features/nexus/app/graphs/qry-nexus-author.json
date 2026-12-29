@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-author",
   "name": "nexus.author",
-  "description": "An author's page in a space (forge 81n-3), params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
+  "description": "An author's page in a space, params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "author",
     "title": "An author's page",
-    "description": "An author's page in a space (forge 81n-3), params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
+    "description": "An author's page in a space, params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
     "params": {
       "type": "object",
       "properties": {

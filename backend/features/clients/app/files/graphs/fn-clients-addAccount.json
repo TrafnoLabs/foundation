@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-addAccount",
   "name": "Add a client account",
-  "description": "Makes a social.publishing connection one of a client's accounts (forge 66d-3), as the caller: reads the account from the network (account.check, through the connection, which the caller must be allowed to use), refuses a connection another client already holds, and keeps it on the client as a cwAccount matched on its connection, so adding it again refreshes the same account. Holding the connection on the client means only that client's posts (fn-clients-accountGate) and reports use it. The clients app's onAccount trigger then reads its last 30 days of counts. Gives the account's network and handle.",
+  "description": "Makes a social.publishing connection one of a client's accounts, as the caller: reads the account from the network (account.check, through the connection, which the caller must be allowed to use), refuses a connection another client already holds, and keeps it on the client as a cwAccount matched on its connection, so adding it again refreshes the same account. Holding the connection on the client means only that client's posts (fn-clients-accountGate) and reports use it. The clients app's onAccount trigger then reads its last 30 days of counts. Gives the account's network and handle.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

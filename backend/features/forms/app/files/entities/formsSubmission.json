@@ -2,7 +2,7 @@
   "id": "formsSubmission",
   "name": "Submission",
   "owner": "app:forms",
-  "description": "One submission of a form (forge 45a): the answers kept, the records it made or updated, who sent it and from where.",
+  "description": "One submission of a form: the answers kept, the records it made or updated, who sent it and from where.",
   "storage": {
     "projection": "sql"
   },

@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-steps",
   "name": "Workflow steps",
-  "description": "What a workflow step may run, as the caller may (forge 50a-1, Step catalog): the built-in steps and the installed apps' tools with their input fields, narrowed by a search over id, title, app and description; the triggers; and the functions {{ expressions }} may call.",
+  "description": "What a workflow step may run, as the caller may (Step catalog): the built-in steps and the installed apps' tools with their input fields, narrowed by a search over id, title, app and description; the triggers; and the functions {{ expressions }} may call.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

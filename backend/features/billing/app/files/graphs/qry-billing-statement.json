@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-statement",
   "name": "statement",
-  "description": "A bank account's or a card's lines and what each may be in the books (forge 55l-1), live, read as the viewer: exact amounts within five days (Match bank statement), without a model. Nothing here is matched until a person says so.",
+  "description": "A bank account's or a card's lines and what each may be in the books, live, read as the viewer: exact amounts within five days (Match bank statement), without a model. Nothing here is matched until a person says so.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

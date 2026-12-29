@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-card",
   "name": "card",
-  "description": "A record card's record (forge 66g-2), params {message}: the card a message holds ({entity, id, view}) and whether the reader may read its record, as their own grants and row rules allow: {found (the message has a card), shared (false: the card shows Not shared with you), entity, id, view, title (the record's title), record}, kept current. A card's own view query (such as approvals.card) draws the rest.",
+  "description": "A record card's record, params {message}: the card a message holds ({entity, id, view}) and whether the reader may read its record, as their own grants and row rules allow: {found (the message has a card), shared (false: the card shows Not shared with you), entity, id, view, title (the record's title), record}, kept current. A card's own view query (such as approvals.card) draws the rest.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "card",
     "title": "A message's record card",
-    "description": "A message's record card (forge 66g-2), params {message}: {found, shared, entity, id, view, title, record} as the reader may read the record; shared false when they may not",
+    "description": "A message's record card, params {message}: {found, shared, entity, id, view, title, record} as the reader may read the record; shared false when they may not",
     "params": {
       "type": "object",
       "properties": {

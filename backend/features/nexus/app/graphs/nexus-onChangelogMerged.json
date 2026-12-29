@@ -1,7 +1,7 @@
 {
   "id": "nexus-onChangelogMerged",
   "name": "A pull request merged in a changelog's repository",
-  "description": "Forge 68p-1: each pullRequestChanged event whose state is merged, of a connection a changelog channel holds, enqueues nexus-changelogMerged, as the app, once per connection and number.",
+  "description": "Each pullRequestChanged event whose state is merged, of a connection a changelog channel holds, enqueues nexus-changelogMerged, as the app, once per connection and number.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

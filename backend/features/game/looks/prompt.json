@@ -1,7 +1,7 @@
 {
  "id": "gameLookPrompt",
  "name": "Write what a picture is asked for with",
- "description": "Writes what is asked of the image model for a picture of how something in a game's story looks, or for a change of one (forge 394f-3). A template alone: no model is asked, nothing is made up, and whoever asked reads it and may change it before a picture is made. Edit it to have every picture drawn another way.",
+ "description": "Writes what is asked of the image model for a picture of how something in a game's story looks, or for a change of one. A template alone: no model is asked, nothing is made up, and whoever asked reads it and may change it before a picture is made. Edit it to have every picture drawn another way.",
  "kind": "function",
  "private": true,
  "version": 1,

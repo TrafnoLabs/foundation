@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-landingPreview",
   "name": "landingPreview",
-  "description": "A landing page's draft drawn as visitors would see it once published (forge 62f-3): Render landing page of its sections, theme, title and description, run again whenever the page changes, as the viewer. Gives html, problems (path and message of what the design leaves out), url (its public address under its draft slug, or the published one), status. params {page}.",
+  "description": "A landing page's draft drawn as visitors would see it once published: Render landing page of its sections, theme, title and description, run again whenever the page changes, as the viewer. Gives html, problems (path and message of what the design leaves out), url (its public address under its draft slug, or the published one), status. params {page}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-setAudiences",
   "name": "nexus.space.setAudiences",
-  "description": "Sets who in the tenant is in the target space without being added (forge 68a-2): args.audiences, a list of {who, role} with who members (every member of the tenant, never a guest) or role:\u003cid\u003e (everyone holding that tenant role), and role viewer, writer or moderator. Only the space's owner sets them; an empty list removes them all. Memberships audiences gave follow within the hour.",
+  "description": "Sets who in the tenant is in the target space without being added: args.audiences, a list of {who, role} with who members (every member of the tenant, never a guest) or role:\u003cid\u003e (everyone holding that tenant role), and role viewer, writer or moderator. Only the space's owner sets them; an empty list removes them all. Memberships audiences gave follow within the hour.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.setAudiences",
     "title": "Set a space's audiences",
-    "description": "Sets who in the tenant is in the target space without being added (forge 68a-2): args.audiences, a list of {who, role} with who members (every member of the tenant, never a guest) or role:\u003cid\u003e (everyone holding that tenant role), and role viewer, writer or moderator. Only the space's owner sets them; an empty list removes them all.",
+    "description": "Sets who in the tenant is in the target space without being added: args.audiences, a list of {who, role} with who members (every member of the tenant, never a guest) or role:\u003cid\u003e (everyone holding that tenant role), and role viewer, writer or moderator. Only the space's owner sets them; an empty list removes them all.",
     "args": {
       "type": "object",
       "properties": {

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-subscribers",
   "name": "Who signed up",
-  "description": "Who signed up for the business's own subscriptions and what came of each (forge 88k-7), as the caller, who is the Owner or an administrator: the newest 200 rows, with the figures over all of them.",
+  "description": "Who signed up for the business's own subscriptions and what came of each, as the caller, who is the Owner or an administrator: the newest 200 rows, with the figures over all of them.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

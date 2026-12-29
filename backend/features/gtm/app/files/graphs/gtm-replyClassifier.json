@@ -1,7 +1,7 @@
 {
   "id": "gtm-replyClassifier",
   "name": "Reply classifier",
-  "description": "The reply classifier (forge 62e-3), an editable agent graph: given a reply to a sequence email (subject, text, sender, its Auto-Submitted header and today's date), says what it is: interested, notNow (with the date to try again, when the reply names one), notFit, unsubscribe, outOfOffice (with the return date) or bounce, and why in a sentence. A bounce from a mail server is known without the model.",
+  "description": "The reply classifier, an editable agent graph: given a reply to a sequence email (subject, text, sender, its Auto-Submitted header and today's date), says what it is: interested, notNow (with the date to try again, when the reply names one), notFit, unsubscribe, outOfOffice (with the return date) or bounce, and why in a sentence. A bounce from a mail server is known without the model.",
   "kind": "agent",
   "version": 1,
   "owner": "app:gtm",

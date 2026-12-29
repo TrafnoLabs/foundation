@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSubscriptionInvoice",
   "name": "A subscription was paid",
-  "description": "When billing records money on a subscription's invoice (forge 88k-7), enqueues gtm-mrrApply as the app, once per change (id gtm-mrr-inv-\u003cinvoice\u003e-\u003cseq\u003e), keyed by the subscription so its changes apply in order. A customer counts from their first payment, which may come after the event that ended the trial. Runs only while billing is installed.",
+  "description": "When billing records money on a subscription's invoice, enqueues gtm-mrrApply as the app, once per change (id gtm-mrr-inv-\u003cinvoice\u003e-\u003cseq\u003e), keyed by the subscription so its changes apply in order. A customer counts from their first payment, which may come after the event that ended the trial. Runs only while billing is installed.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -2,7 +2,7 @@
   "id": "apprRequest",
   "name": "Approval request",
   "owner": "app:approvals",
-  "description": "A request to approve one version of something (forge 66b): a content item, a social post or a Docs page, as it was when asked (version, and shown, the text the approvers see). Approvers decide with approvals.request.decide; the onDecision trigger folds their decisions into status. A change to the subject's text afterwards marks a waiting or approved request stale, so only the version approved can publish (fn-approvals-gate).",
+  "description": "A request to approve one version of something: a content item, a social post or a Docs page, as it was when asked (version, and shown, the text the approvers see). Approvers decide with approvals.request.decide; the onDecision trigger folds their decisions into status. A change to the subject's text afterwards marks a waiting or approved request stale, so only the version approved can publish (fn-approvals-gate).",
   "titleField": "title",
   "fields": [
     {
@@ -35,7 +35,7 @@
       "id": "posts",
       "name": "Posts",
       "type": "json",
-      "description": "The social posts as asked (forge 66c-4), a content item's or the post itself: [{post, network, text, images: [{volumeId, path, name, alt, hash}]}]. The approvers see each as it will look on its network, and the gate and the change triggers compare them; empty on requests asked before they were kept, and on a Docs page's"
+      "description": "The social posts as asked, a content item's or the post itself: [{post, network, text, images: [{volumeId, path, name, alt, hash}]}]. The approvers see each as it will look on its network, and the gate and the change triggers compare them; empty on requests asked before they were kept, and on a Docs page's"
     },
     {
       "id": "title",

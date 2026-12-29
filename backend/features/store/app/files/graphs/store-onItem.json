@@ -1,7 +1,7 @@
 {
   "id": "store-onItem",
   "name": "A price changed in Billing",
-  "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows (forge 74a-1): there is one price.",
+  "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows: there is one price.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

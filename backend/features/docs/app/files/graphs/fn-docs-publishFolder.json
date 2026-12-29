@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-publishFolder",
   "name": "Publish pages to a repository's docs",
-  "description": "Commits a page and its subpages as Markdown files to a repository (docs as code, forge 35f-2) and opens a draft pull request: the page is \u003cslug\u003e/index.md under root (or \u003cslug\u003e.md without subpages), each subpage the same in its parent's folder, pictures beside their page; the commit goes to branch (docs/\u003cslug\u003e when left out), made from base, and the pull request into base. The pages are read as the caller reads them, the repository through a git connection the caller may use.",
+  "description": "Commits a page and its subpages as Markdown files to a repository (docs as code) and opens a draft pull request: the page is \u003cslug\u003e/index.md under root (or \u003cslug\u003e.md without subpages), each subpage the same in its parent's folder, pictures beside their page; the commit goes to branch (docs/\u003cslug\u003e when left out), made from base, and the pull request into base. The pages are read as the caller reads them, the repository through a git connection the caller may use.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

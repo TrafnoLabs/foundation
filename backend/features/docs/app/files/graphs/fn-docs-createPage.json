@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-createPage",
   "name": "Create a page",
-  "description": "Makes a page as the caller in one request: its document file in the Volume (pages/\u003cid\u003e.doc.json, empty or a copy of a template's), then its record at the end of its parent's subpages (docs.page.add). The caller needs volume.write on the Volume, or Member on the parent page or one of its ancestors (forge 35a-3). If the record is refused, the new file is removed again. Gives the new page's id.",
+  "description": "Makes a page as the caller in one request: its document file in the Volume (pages/\u003cid\u003e.doc.json, empty or a copy of a template's), then its record at the end of its parent's subpages (docs.page.add). The caller needs volume.write on the Volume, or Member on the parent page or one of its ancestors. If the record is refused, the new file is removed again. Gives the new page's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",
@@ -48,7 +48,7 @@
             "id": "database",
             "type": "string",
             "optional": true,
-            "description": "A database's id (35c-3): the page is a row page of that database, under its page (parent)"
+            "description": "A database's id: the page is a row page of that database, under its page (parent)"
           },
           {
             "id": "document",

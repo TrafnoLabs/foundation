@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-researchCompany",
   "name": "Research a company",
-  "description": "Starts researching a company from its website (forge 63l-2), as the caller: the company named (with website replacing its own when given), else the company whose domain is the website's, else a new company with that name and website owned by the caller. Research runs as a background job (crm.company.research); its results land on the company (summary, offerings, headquarters, founded, its recent news) when it is done, which takes a minute.",
+  "description": "Starts researching a company from its website, as the caller: the company named (with website replacing its own when given), else the company whose domain is the website's, else a new company with that name and website owned by the caller. Research runs as a background job (crm.company.research); its results land on the company (summary, offerings, headquarters, founded, its recent news) when it is done, which takes a minute.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

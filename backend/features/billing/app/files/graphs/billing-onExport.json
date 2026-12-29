@@ -1,7 +1,7 @@
 {
   "id": "billing-onExport",
   "name": "An accountant's files were asked for",
-  "description": "When a billingExport is made (forge 55l-2), enqueues billing-makeExport as the app, once (id billing-export-\u003cid\u003e).",
+  "description": "When a billingExport is made, enqueues billing-makeExport as the app, once (id billing-export-\u003cid\u003e).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

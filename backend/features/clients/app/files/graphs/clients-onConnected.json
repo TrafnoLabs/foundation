@@ -1,7 +1,7 @@
 {
   "id": "clients-onConnected",
   "name": "A client connected an account",
-  "description": "When a client signs in an account asked of them (forge 66d-4b), that is an approvals connect request (apprConnect) for a client turning connected, reads the account from the network and makes the client's waiting account active, as the app, through fn-clients-addAccount; the app may use the connection since the client's account holds it. onAccount then reads its last 30 days of counts.",
+  "description": "When a client signs in an account asked of them, that is an approvals connect request (apprConnect) for a client turning connected, reads the account from the network and makes the client's waiting account active, as the app, through fn-clients-addAccount; the app may use the connection since the client's account holds it. onAccount then reads its last 30 days of counts.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:clients",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-product-setStatus",
   "name": "store.product.setStatus",
-  "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again (forge 74a-1). It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy.",
+  "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again. It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

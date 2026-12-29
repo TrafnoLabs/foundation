@@ -2,7 +2,7 @@
   "id": "docsVersion",
   "name": "Version",
   "owner": "app:docs",
-  "description": "A version of a page (forge 35b-4): a copy of its document kept in the tenant's file bucket (snapshot), as a page is saved at most every versionMinutes, before a restore, or by hand. A named version is never thinned away; unnamed ones are thinned as they age. scope (the page and its ancestors) is what page roles reach it by. Change versions only through docs.version.*.",
+  "description": "A version of a page: a copy of its document kept in the tenant's file bucket (snapshot), as a page is saved at most every versionMinutes, before a restore, or by hand. A named version is never thinned away; unnamed ones are thinned as they age. scope (the page and its ancestors) is what page roles reach it by. Change versions only through docs.version.*.",
   "titleField": "name",
   "fields": [
     {

@@ -1,7 +1,7 @@
 {
   "id": "store-news",
   "name": "Write to a buyer about their download",
-  "description": "Writes to one buyer (forge 74c-1): that a file they bought has a new version, or, with no file, that the keys they waited for are there. Nobody whose money was given back is written to.",
+  "description": "Writes to one buyer: that a file they bought has a new version, or, with no file, that the keys they waited for are there. Nobody whose money was given back is written to.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

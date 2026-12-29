@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-plans",
   "name": "plans",
-  "description": "The caller's budgets and those shared with them, by name (forge 83a-1).",
+  "description": "The caller's budgets and those shared with them, by name.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

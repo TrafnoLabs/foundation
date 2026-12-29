@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-reschedule",
   "name": "tasks.task.reschedule",
-  "description": "Moves a task (the target) to a new start and due date, as a timeline drag does (forge 47b), and shifts the tasks waiting on it (those it blocks, directly or through others) later by the same number of working days, in one batch, unless alone. Dependents never move earlier: moving a task earlier moves only it. Refused with deadline_conflict, naming each task, when a task with a hard deadline would get a new due date.",
+  "description": "Moves a task (the target) to a new start and due date, as a timeline drag does, and shifts the tasks waiting on it (those it blocks, directly or through others) later by the same number of working days, in one batch, unless alone. Dependents never move earlier: moving a task earlier moves only it. Refused with deadline_conflict, naming each task, when a task with a hard deadline would get a new due date.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

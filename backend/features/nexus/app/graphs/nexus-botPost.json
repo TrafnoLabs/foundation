@@ -1,7 +1,7 @@
 {
   "id": "nexus-botPost",
   "name": "The bot posts in an outside thread",
-  "description": "Posts the bot's message on an outside chat service (forge 26j-3b), as the caller (the app, through the connection a bridged channel holds): post is {channel, thread, key, text, actions?}, keyed so a retried job posts once (a post with a key already used posts nothing and gives that message). Used by nexus-botMention and nexus-botConfirm.",
+  "description": "Posts the bot's message on an outside chat service, as the caller (the app, through the connection a bridged channel holds): post is {channel, thread, key, text, actions?}, keyed so a retried job posts once (a post with a key already used posts nothing and gives that message). Used by nexus-botMention and nexus-botConfirm.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

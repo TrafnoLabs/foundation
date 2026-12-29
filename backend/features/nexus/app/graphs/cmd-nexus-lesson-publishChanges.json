@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-publishChanges",
   "name": "nexus.lesson.publishChanges",
-  "description": "Publishes the target lesson's working copy (forge 170j-7): the article its leads wrote together in its room replaces the lesson's, keeping the article as it was as one nexusPostVersion (\u003cid\u003e-v\u003cn\u003e) per publish, not per keystroke; an unpublished lesson just takes it. Refused when there are no unpublished changes. Its author, the channel's owner, its space's moderators or a tenant administrator.",
+  "description": "Publishes the target lesson's working copy: the article its leads wrote together in its room replaces the lesson's, keeping the article as it was as one nexusPostVersion (\u003cid\u003e-v\u003cn\u003e) per publish, not per keystroke; an unpublished lesson just takes it. Refused when there are no unpublished changes. Its author, the channel's owner, its space's moderators or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.publishChanges",
     "title": "Publish a lesson's changes",
-    "description": "Publishes the target lesson's working copy (forge 170j-7): the article its leads wrote together in its room replaces the lesson's, keeping the article as it was as one nexusPostVersion (\u003cid\u003e-v\u003cn\u003e) per publish, not per keystroke; an unpublished lesson just takes it. Refused when there are no unpublished changes. Its author, the channel's owner, its space's moderators or a tenant administrator.",
+    "description": "Publishes the target lesson's working copy: the article its leads wrote together in its room replaces the lesson's, keeping the article as it was as one nexusPostVersion (\u003cid\u003e-v\u003cn\u003e) per publish, not per keystroke; an unpublished lesson just takes it. Refused when there are no unpublished changes. Its author, the channel's owner, its space's moderators or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {}

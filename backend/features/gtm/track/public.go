@@ -341,7 +341,7 @@ func (s *Server) allow(c *gin.Context, d Deps, tenant uint64, visitor string) bo
 	if err != nil {
 		return true
 	}
-	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_track_rate_%d", tenant), "Tracking's rate limits (forge 62f-2)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_track_rate_%d", tenant), "Tracking's rate limits")
 	if err != nil {
 		return true
 	}

@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-post-schedule",
   "name": "gtm.post.schedule",
-  "description": "Schedules the target social post to publish at its time through its connection (forge 62h-2c): sets scheduledAt, the connection and needsApproval when given, makes it scheduled and enqueues the publish job (gtm-publishPost) at that time, keyed by the post and the time, in the same commit. Refused for a proposal, a published post, or one with no time or no connection.",
+  "description": "Schedules the target social post to publish at its time through its connection: sets scheduledAt, the connection and needsApproval when given, makes it scheduled and enqueues the publish job (gtm-publishPost) at that time, keyed by the post and the time, in the same commit. Refused for a proposal, a published post, or one with no time or no connection.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

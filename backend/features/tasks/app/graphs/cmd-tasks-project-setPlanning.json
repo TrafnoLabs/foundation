@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-project-setPlanning",
   "name": "tasks.project.setPlanning",
-  "description": "Sets how the planner treats a project's tasks (forge 46a), its target the project: autoSchedule (whether tasks that leave it to the project are planned) and priorityWeight (1 to 5; a project that matters more wins the planner's ties); only the fields given change, and null clears one.",
+  "description": "Sets how the planner treats a project's tasks, its target the project: autoSchedule (whether tasks that leave it to the project are planned) and priorityWeight (1 to 5; a project that matters more wins the planner's ties); only the fields given change, and null clears one.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

@@ -56,7 +56,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	spaceaccess.Contribute(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.badges", Source: "nexus"}, Title: "A space's badges",
-		Description: "The badges a Nexus space shows (forge 68j-2), its own and its community's, with who holds them, for whoever reads the space, guests included, given the space or one of its channels: {space, community, badges: [{id, name, icon, color, scope, holders}], holders: {<user id>: [badge ids]}, manage, refused}. manage tells whether the caller may make, give and take them (a tenant administrator, the space's owner or moderators). Badges carry no access; draw them beside names with people.name's badges.",
+		Description: "The badges a Nexus space shows, its own and its community's, with who holds them, for whoever reads the space, guests included, given the space or one of its channels: {space, community, badges: [{id, name, icon, color, scope, holders}], holders: {<user id>: [badge ids]}, manage, refused}. manage tells whether the caller may make, give and take them (a tenant administrator, the space's owner or moderators). Badges carry no access; draw them beside names with people.name's badges.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"channel":{"type":"string","description":"A channel's id, in place of space: its space's badges"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001"}`)},
 		Guests:      true,

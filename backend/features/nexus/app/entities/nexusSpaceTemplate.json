@@ -1,6 +1,6 @@
 {
   "name": "Space template",
-  "description": "A tenant's own space template (forge 26k-1): the channels a space made from it starts with. The built-in ones (team, class, community) need no record",
+  "description": "A tenant's own space template: the channels a space made from it starts with. The built-in ones (team, class, community) need no record",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -25,7 +25,7 @@
       "id": "doc",
       "name": "Starter document",
       "type": "richText",
-      "description": "The document a space made from it starts with (forge 68r-1)"
+      "description": "The document a space made from it starts with"
     },
     {
       "id": "createdAt",

@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-records",
   "name": "Records behind a number",
-  "description": "The records behind one group of a widget as the caller may read them (forge 48b-2a): a bar, a slice or a row, by the group's key as dashboards.query gives it, with the widget's dashboard's filters. For an agent explaining a number, or a person drilling down.",
+  "description": "The records behind one group of a widget as the caller may read them: a bar, a slice or a row, by the group's key as dashboards.query gives it, with the widget's dashboard's filters. For an agent explaining a number, or a person drilling down.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

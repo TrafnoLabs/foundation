@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-deleteRun",
   "name": "Delete a workflow run",
-  "description": "Deletes one finished run with its steps (forge 50a-4), as the caller; the daily prune calls it as the app. A run still running is left alone.",
+  "description": "Deletes one finished run with its steps, as the caller; the daily prune calls it as the app. A run still running is left alone.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

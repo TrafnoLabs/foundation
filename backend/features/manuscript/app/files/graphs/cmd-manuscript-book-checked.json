@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-checked",
   "name": "manuscript.book.checked",
-  "description": "Keeps how far a check of a book is, and how much it found (forge 81b-2); only its own jobs send it. Refused once it was stopped, or started again.",
+  "description": "Keeps how far a check of a book is, and how much it found; only its own jobs send it. Refused once it was stopped, or started again.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -60,7 +60,7 @@
       "id": "outsideList",
       "name": "Tracker list",
       "type": "text",
-      "description": "The outside list (column) this status is kept in step with (part 30h)"
+      "description": "The outside list (column) this status is kept in step with"
     }
   ],
   "indexes": [

@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-landing-publish",
   "name": "gtm.landing.publish",
-  "description": "Publishes the target landing page (forge 62f-1) at /p/\u003ctenant\u003e/\u003cslug\u003e: checks its address (args slug, else its own), that no other page holds it, that it has a title and sections, and that Render landing page leaves nothing out; then copies the design into published (what visitors see until it is published again), marks it published and claims the address with a gtmLandingSlug record of that id in the same commit, so two pages cannot take one address. Publishing under a new address frees the old one.",
+  "description": "Publishes the target landing page at /p/\u003ctenant\u003e/\u003cslug\u003e: checks its address (args slug, else its own), that no other page holds it, that it has a title and sections, and that Render landing page leaves nothing out; then copies the design into published (what visitors see until it is published again), marks it published and claims the address with a gtmLandingSlug record of that id in the same commit, so two pages cannot take one address. Publishing under a new address frees the old one.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",
