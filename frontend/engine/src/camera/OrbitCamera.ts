@@ -16,6 +16,9 @@ export class OrbitCamera {
   panSpeed = 1.1 // distance-relative units per second
   // W A S D and the arrows pan (off while the camera follows a character)
   keyPan = true
+  // How high the ground is at a point, where there is any that could hide the
+  // target: the camera stays over it
+  ground: ((x: number, z: number) => number) | null = null
   private lastX = 0
   private lastY = 0
   private dragging = -1
@@ -70,6 +73,7 @@ export class OrbitCamera {
       this.target.y + Math.sin(this.pitch) * this.distance,
       this.target.z + Math.cos(this.yaw) * h,
     )
+    if (this.ground) this.camera.position.y = Math.max(this.camera.position.y, this.ground(this.camera.position.x, this.camera.position.z) + 2)
     this.camera.lookAt(this.target)
   }
 

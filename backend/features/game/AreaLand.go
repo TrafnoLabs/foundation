@@ -115,6 +115,36 @@ func (a GameArea) CutOff(set *PieceSet) []Unreached {
 	return out
 }
 
+// dryLand lifts land out of its water about what already stands on it: a
+// house keeps its feet dry, and the ways between houses can be waded.
+func (a GameArea) dryLand(l *ground.Land, set *PieceSet) {
+	if l.Water == nil {
+		return
+	}
+	var on [][4]float64 // what stands there, in cells
+	for _, pl := range a.Pieces {
+		if p, ok := set.Piece(pl.Piece); ok {
+			w, d, _ := Turned(p, pl.Rot)
+			on = append(on, [4]float64{float64(pl.X), float64(pl.Z), float64(pl.X + w), float64(pl.Z + d)})
+		}
+	}
+	for _, n := range a.Npcs {
+		x, z := math.Floor(n.X/set.Cell), math.Floor(n.Z/set.Cell)
+		on = append(on, [4]float64{x, z, x + 1, z + 1})
+	}
+	for z, row := range l.Heights {
+		for x := range row {
+			for _, r := range on {
+				far := math.Hypot(max(0, r[0]-float64(x), float64(x)-r[2]), max(0, r[1]-float64(z), float64(z)-r[3]))
+				// 0.6 m above the water, and shallows a cell away
+				if far < 2 {
+					row[x] = max(row[x], *l.Water+6-int(math.Round(far*10)))
+				}
+			}
+		}
+	}
+}
+
 // mapUnder is the map an area is on with where it is: the most local of
 // those that have a place the area is of.
 func mapUnder(p *story.Package, area, only string) (*story.Map, [2]float64, bool) {
@@ -208,7 +238,7 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 		return ps
 	}
 	// to makes the event and the way back for land that is now other land
-	to := func(d live.Decision, a GameArea, now *ground.Land) ([]live.NewEvent, []live.Problem) {
+	to := func(d live.Decision, a GameArea, now *ground.Land, whole bool) ([]live.NewEvent, []live.Problem) {
 		was := a.Land.Fitted(a.Width, a.Depth)
 		if ground.Same(was, now.Fitted(a.Width, a.Depth), a.Width, a.Depth) {
 			d.Undo("")
@@ -220,8 +250,9 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 			c.Water, c.Dry = next.Water, next.Water == nil
 			back.Water, back.Dry = was.Water, was.Water == nil
 		}
-		// Most of it is shorter whole
-		if len(c.Corners) > (a.Width+1)*(a.Depth+1)/3 {
+		// Land put there whole goes back whole. A stroke keeps to the corners it
+		// moved, so that taking it back leaves what others shaped beside it.
+		if whole {
 			c, back = landChange{Land: next}, landChange{Land: was}
 		}
 		d.Undo("", live.OpOf("game.setLand", d.Target.ID, back))
@@ -251,7 +282,7 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 		}
 		now := a.Land.Fitted(a.Width, a.Depth)
 		now.Shape(s)
-		return to(d, a, now)
+		return to(d, a, now, false)
 	})
 
 	register(live.Command{
@@ -287,7 +318,7 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 		if in.Flat {
 			in.landChange = landChange{Land: (*ground.Land)(nil).Fitted(a.Width, a.Depth)}
 		}
-		return to(d, a, a.shaped(in.landChange))
+		return to(d, a, a.shaped(in.landChange), in.Land != nil)
 	})
 
 	register(live.Command{
@@ -337,6 +368,8 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 		if stretch == 0 {
 			stretch = ground.Usual
 		}
-		return to(d, a, ground.Begin(of, a.Width, a.Depth, set.Cell, stretch, *in.Seed))
+		land := ground.Begin(of, a.Width, a.Depth, set.Cell, stretch, *in.Seed)
+		a.dryLand(land, set)
+		return to(d, a, land, true)
 	})
 }

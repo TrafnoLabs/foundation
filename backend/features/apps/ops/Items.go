@@ -44,7 +44,58 @@ func (i Item) Overlaps(o Item) bool {
 	if i.Key == o.Key {
 		return true
 	}
+	if i.Kind == "land" {
+		return landMeets(i.Key, o.Key)
+	}
 	return i.Kind == "node" && (strings.HasPrefix(i.Key, o.Key+"/") || strings.HasPrefix(o.Key, i.Key+"/"))
+}
+
+// allLand is the land under an area as a whole: its water and every corner.
+const allLand = "all"
+
+// landMeets says whether two changes to the land under an area touch: each is
+// all of it, its water, or the corners in a rectangle ("2,1 to 5,4").
+func landMeets(a, b string) bool {
+	if a == allLand || b == allLand {
+		return true
+	}
+	var p, q [4]int
+	if n, _ := fmt.Sscanf(a, landBox, &p[0], &p[1], &p[2], &p[3]); n != 4 {
+		return false
+	}
+	if n, _ := fmt.Sscanf(b, landBox, &q[0], &q[1], &q[2], &q[3]); n != 4 {
+		return false
+	}
+	return p[0] <= q[2] && q[0] <= p[2] && p[1] <= q[3] && q[1] <= p[3]
+}
+
+const landBox = "%d,%d to %d,%d"
+
+// landItems are what a change to land touches: a stroke says it only in its
+// inverse, which names the corners it moved.
+func landItems(name string, raw json.RawMessage, add func(kind, key string)) {
+	var in struct {
+		Land    json.RawMessage `json:"land"`
+		Corners [][3]int        `json:"corners"`
+		Water   *int            `json:"water"`
+		Dry     bool            `json:"dry"`
+		Flat    bool            `json:"flat"`
+	}
+	_ = json.Unmarshal(raw, &in)
+	if name == "beginLand" || len(in.Land) > 0 || in.Flat {
+		add("land", allLand)
+		return
+	}
+	if in.Water != nil || in.Dry {
+		add("land", "water")
+	}
+	if len(in.Corners) > 0 {
+		box := [4]int{in.Corners[0][0], in.Corners[0][1], in.Corners[0][0], in.Corners[0][1]}
+		for _, c := range in.Corners {
+			box = [4]int{min(box[0], c[0]), min(box[1], c[1]), max(box[2], c[0]), max(box[3], c[1])}
+		}
+		add("land", fmt.Sprintf(landBox, box[0], box[1], box[2], box[3]))
+	}
 }
 
 // Items are what an entry changes, read from its arguments and from its
@@ -160,8 +211,8 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 			add("piece", str("id"))
 		case "placeNpc", "moveNpc", "removeNpc": // people (forge 375 S3): per person
 			add("npc", str("id"))
-		case "shapeLand", "setLand", "beginLand": // the land under it (forge 394g-2), one thing however little of it changed
-			add("land", "land")
+		case "shapeLand", "setLand", "beginLand": // the land under it (forge 394g-2)
+			landItems(name, raw, add)
 		case "setArea":
 			for _, k := range []string{"name", "width", "depth", "game", "part"} {
 				if _, ok := a[k]; ok {

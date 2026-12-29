@@ -51,6 +51,7 @@ export interface MapDef {
   of?: string // by its lore
   width: number // km
   style: string // parchment, ink or plain
+  stretch?: number // how many times taller the land begun from it is
   picture?: string // an asset shown in place of the land
   pins?: Readonly<Record<string, { at: MapPoint }>> // by the lore each is
   journeys?: boolean

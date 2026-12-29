@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -117,8 +118,21 @@ func TestLandFromMap(t *testing.T) {
 		}
 		return sum
 	}
-	if w, e := mean(a.Land, 0), mean(a.Land, a.Width); w >= 0 || e <= 0 {
+	if w, e := mean(a.Land, 0), mean(a.Land, a.Width); w >= e || !slices.ContainsFunc(a.Land.Heights, func(row []int) bool { return slices.Min(row) < *a.Land.Water }) {
 		t.Errorf("west %d, east %d: the sea is not in the west", w, e)
+	}
+	// What stands there keeps its feet dry, whatever the map says
+	set, _ := game.PieceSetOf(a.PieceSet)
+	for id, pl := range a.Pieces {
+		p, _ := set.Piece(pl.Piece)
+		w, d, _ := game.Turned(p, pl.Rot)
+		for z := pl.Z; z <= pl.Z+d; z++ {
+			for x := pl.X; x <= pl.X+w; x++ {
+				if h := a.Land.Heights[z][x]; h <= *a.Land.Water {
+					t.Errorf("%s stands in water: %d at %d, %d", id, h, x, z)
+				}
+			}
+		}
 	}
 	st.ok("game.setLand", "mill_mill", obj{"flat": true})
 	res = st.ok("game.beginLand", "mill_mill", obj{})

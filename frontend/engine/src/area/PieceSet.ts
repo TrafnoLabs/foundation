@@ -7,6 +7,8 @@
 // (x = max), s (z = max) and w (x = 0); n and s segments run west to east, e
 // and w north to south. A turn of 90° clockwise seen from above takes n to e.
 
+import type { Land } from './Land.ts'
+
 export type Side = 'n' | 'e' | 's' | 'w'
 
 export interface Edges {
@@ -23,6 +25,7 @@ export interface Piece {
   size: [number, number] // [width (x), depth (z)] in cells, unturned
   model: string
   edges: Edges
+  level?: boolean // stands level: the land under it is made so
   boundary?: boolean // stands on the area's edge (an interior's hearth, door, window)
   door?: boolean // a door the player walks through: game.linkDoor sets where it leads
 }
@@ -79,6 +82,7 @@ export interface AreaDef {
   depth: number
   pieces: Record<string, Placement>
   npcs?: Record<string, Npc> // the people standing in it
+  land?: Land // the land under it; flat without any
   game?: string // the game it belongs to; none plays the built-in story
   part?: string // which of that game's areas it is
   deleted?: boolean
