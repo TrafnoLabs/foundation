@@ -989,3 +989,11 @@ The app menu (`app.menu`) gains *Your changes*, which opens the inspector with n
 
 - A `mui.list` item takes `date`, a day or an instant, and `dateLabel`, the word before it. The browser writes it as its reader writes dates, before `secondary`, or as the title when `primary` is left out. Never put a stored date into an item's text.
 - A text field with a `debounce` keeps what is being typed when a value comes from the server meanwhile. What was typed goes up as before.
+
+## Changed in forge 099-113: whether a page is seen
+A session goes on while its tab is behind another, so logic that marks something read did so with nobody there. The browser now says so: `client.away` (`ui.open` and `ui.client`) is true while the page is out of sight or its window hidden or minimized (`useSeen(session, element)`, called by `AppHost`; a client that draws a session itself calls it too). A window covered by another program's still counts as seen.
+
+- ***Page seen*** (`ui.seen`, output `seen`) reads it in a `prefab.logic` graph. It is no view state, so hiding a tab draws nothing again. A browser that says nothing is seen.
+- ***On seen*** (`ui.onSeen`) runs in every mounted instance's logic when the page is looked at again.
+
+`TestPageSeen` in `ui/prefabs`.

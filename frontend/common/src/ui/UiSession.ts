@@ -94,6 +94,9 @@ export class UiSession {
   private formFactor: FormFactor
   // Asked where its nodes came from, and asked again when it is reopened
   private inspected = false
+  // Nobody can see the page now, its tab behind another or its window
+  // hidden (forge 099-113): what is read only when looked at waits
+  private away = typeof document !== 'undefined' && document.visibilityState === 'hidden'
   private readonly formListeners = new Set<() => void>()
   // The tenant the page runs in when not the session's own (forge 68f-2:
   // the global tenant's spaces, opened by a Global spaces administrator)
@@ -113,7 +116,7 @@ export class UiSession {
       this.offs.push(
         onFormFactor(() => {
           this.formFactor = windowFormFactor()
-          live.send({ type: 'ui.client', session: this.session, client: { formFactor: this.formFactor, zone: viewerZone() } })
+          this.sendClient()
           for (const l of this.formListeners) l()
         }),
       )
@@ -180,7 +183,23 @@ export class UiSession {
   }
 
   private open() {
-    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor, zone: viewerZone() }, ...(this.inspected ? { inspect: true } : {}), trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: this.client(), ...(this.inspected ? { inspect: true } : {}), trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+  }
+
+  // What the browser says about itself and the page
+  private client() {
+    return { formFactor: this.formFactor, zone: viewerZone(), ...(this.away ? { away: true } : {}) }
+  }
+
+  private sendClient() {
+    live.send({ type: 'ui.client', session: this.session, client: this.client() })
+  }
+
+  // Says whether somebody can see the page now (useSeen)
+  setSeen(seen: boolean) {
+    if (this.away === !seen) return
+    this.away = !seen
+    this.sendClient()
   }
 
   getState = () => this.state

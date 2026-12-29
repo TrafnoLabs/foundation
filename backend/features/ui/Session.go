@@ -144,6 +144,7 @@ type Session struct {
 	changed   []string
 	instances map[string]*instance // mounted prefab instances by key path
 	seen      map[string]bool      // the instances the render under way met
+	away      bool                 // nobody can see the page (Client.Away)
 	runs      []lifecycle          // prefab.logic runs for after the tree is sent
 	fresh     []*heldQuery         // queries held while rendering
 	opened    bool
@@ -262,6 +263,7 @@ func open(args features.ServiceArgs, id string, page Page, params json.RawMessag
 			s.state = map[string]any{}
 		}
 	}
+	s.away = o.Client.Away
 	if c := o.Client.Normal(); len(c.value()) > 0 {
 		s.state[clientState] = c.value()
 	}
