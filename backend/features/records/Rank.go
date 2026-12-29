@@ -100,6 +100,33 @@ func RankAmong(after, before string) (string, error) {
 	return RankBetween(after, before)
 }
 
+// RanksAmong are n ranks between two neighbours' ranks, one after another,
+// for as many records put there at once: short however many they are, where
+// each placed after the last would write longer and longer ones.
+func RanksAmong(after, before string, n int) ([]string, error) {
+	first, err := RankAmong(after, before)
+	if err != nil || n <= 1 {
+		return []string{first}, err
+	}
+	if before == "" || !strings.HasPrefix(before, first) {
+		// every rank written on from first is after it, and before what does
+		// not begin with it
+		out := EvenRanks(n)
+		for i := range out {
+			out[i] = first + out[i]
+		}
+		return out, nil
+	}
+	out := []string{first}
+	for len(out) < n {
+		if first, err = RankAmong(first, before); err != nil {
+			return nil, err
+		}
+		out = append(out, first)
+	}
+	return out, nil
+}
+
 // EvenRanks are n ranks spread evenly over the order, each as short as n
 // allows: what record.rebalance writes.
 func EvenRanks(n int) []string {

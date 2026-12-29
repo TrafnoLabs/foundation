@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceDeal",
   "name": "A deal reached a sequence's stage: leave it",
-  "description": "When a deal is made in, or moved to, a stage some sequences exit on (exitStage), takes the deal's contacts out of those sequences, as the app, with why deal stage.",
+  "description": "When a deal is made in, or moved to, a stage some sequences exit on (exitStage), takes the deal's contacts out of those sequences, as the app, with why deal stage. A deal put in another stage because its own was deleted takes nobody out.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -102,7 +102,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "pre.go \u0026\u0026 len(pick) \u003e 0"
+        "expr": "pre.go \u0026\u0026 len(pick) \u003e 0 \u0026\u0026 !tidied"
       }
     },
     {
@@ -157,9 +157,96 @@
       "config": {
         "command": "gtm.enrollment.exit"
       }
+    },
+    {
+      "id": "oldStage",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(old?.stage ?? \"\") == \"\" ? \"none\" : string(old.stage)"
+      }
+    },
+    {
+      "id": "was",
+      "type": "records.get",
+      "title": "The stage it was in",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "tidied",
+      "type": "data.expression",
+      "title": "Its stage was deleted, and it was only put elsewhere",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(old?.stage ?? \"\") != \"\" \u0026\u0026 (was == nil || string(was.into ?? \"\") != \"\")"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "oldStage",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "oldStage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "tidied",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "tidied"
+      }
+    },
     {
       "from": {
         "node": "event",

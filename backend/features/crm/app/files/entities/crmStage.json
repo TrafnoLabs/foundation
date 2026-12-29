@@ -2,7 +2,7 @@
   "id": "crmStage",
   "name": "Stage",
   "owner": "app:crm",
-  "description": "A stage of a pipeline, in order by position within its pipeline: a deal moves through them with deal.moveStage. probability is the default chance a deal in it closes; category says whether it is still open, won or lost.",
+  "description": "A stage of a pipeline, in order by position within its pipeline: a deal moves through them with deal.moveStage. probability is the default chance a deal in it closes; category says whether it is still open, won or lost. Changed with stage.add, stage.update, stage.move and stage.delete, which never delete, win or lose a deal.",
   "titleField": "name",
   "fields": [
     {
@@ -55,6 +55,15 @@
         }
       ],
       "default": "open"
+    },
+    {
+      "id": "into",
+      "name": "Going into",
+      "type": "relation",
+      "description": "While it is being deleted, the stage its deals go to; set by crm.stage.delete and crm.pipeline.delete only",
+      "relation": {
+        "entity": "crmStage"
+      }
     }
   ],
   "indexes": [
