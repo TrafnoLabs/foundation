@@ -95,6 +95,16 @@ type Service interface {
 	// SignUpOffers is what the public sign-up page offers, for service
 	// principals alone: nobody's subscription is in it (forge 88k-2).
 	SignUpOffers(args SignUpOffersArgs) SignUpOffersResponse
+	// SeatPrice is what one more seat for a member costs the tenant, before
+	// anybody is asked to add it (forge 79b-1). It needs app.install on the
+	// tenant, as PayLink does.
+	SeatPrice(args SeatPriceArgs) SeatPriceResponse
+	// AddSeat adds a seat to the tenant's subscription, the rest of the
+	// period going on its next bill, or answers with a link where the first
+	// such subscription is paid. It needs app.install on the tenant. 409
+	// seats_changed when it has another number than the caller saw, so that
+	// one press adds one.
+	AddSeat(args AddSeatArgs) AddSeatResponse
 	// SetSeat names a member of a tenant as a user of an application that
 	// has named users, or no longer (forge 88j-5). It needs app.install on
 	// the tenant; 409 no_seat_left when its subscription includes no more
@@ -358,6 +368,8 @@ type SaleItem struct {
 	App   string // what it pays for, or ""
 	Seats int    // the people it includes; 0 is as many as there are
 	Extra bool   // it only adds people to another subscription to App
+	// Members is one whose people are the tenant's members (forge 79b-1)
+	Members bool
 	// Interval is month or year; a discount is for monthly ones
 	Interval string
 	Rate     string // what it costs each time, as Billing has it, such as 12.00
@@ -536,6 +548,9 @@ type SetSaleArgs struct {
 	App   string // "" for none
 	Seats int    // the people it includes; 0 is as many as there are
 	Extra bool   // it only adds people, one for each it is taken for
+	// Members is one whose people are the tenant's members, each taking a
+	// seat (forge 79b-1); it may pay for no application.
+	Members bool
 	// For the sign-up page (forge 88k-2); an item that is a person's plan
 	// may pay for no application.
 	Plan   bool
@@ -565,6 +580,45 @@ type SignUpOffersResponse struct {
 	Offers   []SignUpOffer
 	// Plans are how a person's own plan can be paid for.
 	Plans []SaleItem
+}
+
+type SeatPriceArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type SeatPriceResponse struct {
+	Common  features.ServiceResponse
+	Limited bool // false: the tenant takes as many people as it likes
+	Seats   int  // that it has now
+	// Can is whether AddSeat may be asked; Why says why not.
+	Can bool
+	Why string
+	// Unpaid is the subscription to pay first, for a PayLink, or "".
+	Unpaid string
+	Item   string // the name of what is added
+	Link   bool   // it is a new subscription, which is paid on a page of its own
+	// Rate is what one more costs each Interval (month or year), such as
+	// 18.00, before DiscountOff percent until DiscountUntil (zero with a
+	// discount: as long as it is subscribed).
+	Rate          string
+	Interval      string
+	Currency      string
+	DiscountOff   int
+	DiscountUntil time.Time
+	Trial         bool // nothing is paid until the trial ends
+}
+
+type AddSeatArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	Seats    int // how many it had when the price was read
+}
+
+type AddSeatResponse struct {
+	Common features.ServiceResponse
+	Seats  int    // that it has now
+	URL    string // where it is to be paid first, or ""
 }
 
 type SetSeatArgs struct {
@@ -665,6 +719,7 @@ type Tell struct {
 	Subscription string
 	With         string
 	Step         string // catalog.Tell…
+	Members      bool   // it holds seats and no application
 	Stopped      time.Time
 	Until        time.Time // the end of the grace
 }

@@ -31,8 +31,8 @@ import NameDialog from '../../components/folders/NameDialog.tsx'
 import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import ShareDialog from '../../components/share/ShareDialog.tsx'
 import { useQuery } from '../../live/useQuery.ts'
-import type { AppSales } from '../../services/AppCatalog.ts'
-import { Tenants, type Member, type TenantRemoval, type TenantSummary } from '../../services/Tenants.ts'
+import type { AppSales, SeatPrice } from '../../services/AppCatalog.ts'
+import { ServiceError, Tenants, type Member, type TenantRemoval, type TenantSeats, type TenantSummary } from '../../services/Tenants.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { useSession } from '../../session/session.ts'
@@ -52,6 +52,8 @@ import UserDialog from '../users/UserDialog.tsx'
 import SomebodysOwn from './SomebodysOwn.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
+import SeatDialog from './SeatDialog.tsx'
+import { takenLine } from './seatText.ts'
 import GroupsTab from './groups/GroupsTab.tsx'
 import PersonAccess from './groups/PersonAccess.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
@@ -123,14 +125,20 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
   const [helping, setHelping] = useState(false)
   const [person, setPerson] = useState<Member>()
   const [making, setMaking] = useState(false)
+  const [seats, setSeats] = useState<TenantSeats>()
+  // Adding a seat (forge 79b-1), for the person who found none, if any
+  const [seating, setSeating] = useState<{ person?: UserSummary }>()
   const resource = `tenant:${tenant.id}`
   const mayGroups = can('tenant.manageGroups', resource)
   const changed = useQuery(mayGroups ? 'groups.list' : undefined, { tenant: tenant.id }).data
+  // A seat bought elsewhere shows by itself (forge 79b-1)
+  const mayPay = can('app.install', resource)
+  const held = useQuery<SeatPrice>(mayPay ? 'apps.seats' : undefined, { tenant: tenant.id }).data?.seats
 
   const load = useCallback(() => {
-    Tenants.members(tenant.id).then((r) => setMembers(r.users), fail)
+    Tenants.members(tenant.id).then((r) => { setMembers(r.users); setSeats(r.seats) }, fail)
   }, [tenant.id, fail])
-  useEffect(load, [load, changed])
+  useEffect(load, [load, changed, held])
 
   const run = async (op: () => Promise<unknown>) => {
     try {
@@ -141,6 +149,18 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
       fail(err)
     }
   }
+  const join = async (id: string) => {
+    await Tenants.addMember(tenant.id, id)
+    setAdding('')
+  }
+  const add = () => run(async () => {
+    try {
+      await join(adding)
+    } catch (err) {
+      if (!mayPay || !(err instanceof ServiceError) || err.errorCode !== 'no_seat_left') throw err
+      setSeating({ person: users.find((u) => u.id === adding) })
+    }
+  })
   const { shown, needed, box } = useListSearch(members, (m) => ({ id: m.id, title: m.displayName, keywords: m.username, text: `${m.roles.join(' ')}${m.guest ? ' guest' : ''}${m.disabled ? ' disabled' : ''}` }))
   const others = users.filter((u) => !members.some((m) => m.id === u.id))
 
@@ -166,6 +186,30 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
           </span>
         </Tooltip>
       </Stack>
+      {seats && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" color={seats.taken > seats.total ? 'warning.main' : 'text.secondary'}>
+            {takenLine(seats)}
+          </Typography>
+          {mayPay && (
+            <Button size="small" onClick={() => setSeating({})} sx={{ flexShrink: 0 }}>
+              Add a seat…
+            </Button>
+          )}
+        </Stack>
+      )}
+      {seating && (
+        <SeatDialog
+          tenantId={tenant.id}
+          person={seating.person?.displayName}
+          onClose={() => { setSeating(undefined); load() }}
+          onAdded={async () => {
+            if (seating.person) await join(seating.person.id)
+            load()
+            onChange()
+          }}
+        />
+      )}
       {can('tenant.update', resource) && <TenantSecondStep tenant={tenant} members={members} fail={fail} />}
       {needed && <ListSearchBox {...box} label="Search members" />}
       <List dense disablePadding>
@@ -198,7 +242,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
               primary={m.displayName}
               secondary={
                 <>
-                  {`${m.username}${m.guest ? ' · guest' : ''} · ${m.roles.length ? m.roles.join(', ') : 'no role'}${m.superAdmin ? ' · Super Administrator' : ''}${m.disabled ? ' · disabled' : ''}`}
+                  {`${m.username}${m.guest ? ' · guest' : ''}${m.unseated ? ' · no seat' : ''} · ${m.roles.length ? m.roles.join(', ') : 'no role'}${m.superAdmin ? ' · Super Administrator' : ''}${m.disabled ? ' · disabled' : ''}`}
                   {m.helpingUntil && <> · helping until <TimeStamp value={m.helpingUntil} variant="body2" /></>}
                 </>
               }
@@ -246,10 +290,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
             <Button
               startIcon={<AddIcon />}
               disabled={!adding}
-              onClick={() => void run(async () => {
-                await Tenants.addMember(tenant.id, adding)
-                setAdding('')
-              })}
+              onClick={() => void add()}
             >
               Add
             </Button>

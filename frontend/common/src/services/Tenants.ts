@@ -27,6 +27,14 @@ export interface Member extends User {
   guest?: boolean
   // Set for an account that helps the tenant until then, not a member (forge 77b-4)
   helpingUntil?: string
+  // A member past the tenant's last seat, who stays (forge 79b-1)
+  unseated?: boolean
+}
+
+// What a tenant's subscriptions hold for its members (forge 79b-1)
+export interface TenantSeats {
+  total: number
+  taken: number
 }
 
 // An account let into a tenant for a while to find a defect's cause (forge 77b-4)
@@ -70,6 +78,7 @@ export interface AddGuestResponse extends ResponseStatus {
 
 export interface MembersResponse extends ResponseStatus {
   users: Member[]
+  seats?: TenantSeats // none: as many as there are
 }
 
 // Whom a tenant asks for two-factor sign-in (forge 88l-6)

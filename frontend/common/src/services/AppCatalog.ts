@@ -105,6 +105,7 @@ export interface SaleItem {
   app: string
   seats: number // the people it includes; 0 is as many as there are
   extra: boolean // it only adds people, one for each it is taken for
+  members: boolean // its people are the tenant's members, each taking a seat (forge 79b-1)
   interval: string // month or year
   rate: string // such as 12.00
   ended: boolean // no longer sold
@@ -116,7 +117,24 @@ export interface SaleItem {
 }
 
 // What is said of an item beside the application it pays for
-export type SaleTerms = Pick<SaleItem, 'seats' | 'extra' | 'plan' | 'signUp' | 'trial' | 'preset'>
+export type SaleTerms = Pick<SaleItem, 'seats' | 'extra' | 'members' | 'plan' | 'signUp' | 'trial' | 'preset'>
+
+// What one more seat for a member costs a tenant (forge 79b-1)
+export interface SeatPrice {
+  limited: boolean // false: it takes as many people as it likes
+  seats: number // that it has now
+  can: boolean
+  why?: string // it cannot be added
+  unpaid?: string // the subscription to pay first
+  item?: string
+  link?: boolean // a subscription of its own, paid on a page of its own
+  rate?: string // each interval, before the discount
+  interval?: string // month or year
+  currency?: string
+  discountOff?: number // percent
+  discountUntil?: string // none with a discount: as long as it is subscribed
+  trial?: boolean // nothing is paid until it ends
+}
 
 export interface AppSubscription {
   subscription: string
@@ -220,8 +238,17 @@ export const AppCatalog = {
 
   // The application or bundle a subscription item pays for, '' for none, and
   // everything else said of it, since the item is saved whole
-  async setSale(item: string, app: string, { seats, extra, plan, signUp, trial, preset }: SaleTerms): Promise<ResponseStatus> {
-    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra, plan, signUp, trial, preset })).data
+  async setSale(item: string, app: string, { seats, extra, members, plan, signUp, trial, preset }: SaleTerms): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra, members, plan, signUp, trial, preset })).data
+  },
+
+  async seatPrice(tenantId: string): Promise<ResponseStatus & SeatPrice> {
+    return (await http.post<ResponseStatus & SeatPrice>('/apps/catalog/seat-price', { tenantId })).data
+  },
+
+  // seats is how many there were when the price was read, so one press adds one
+  async addSeat(tenantId: string, seats: number): Promise<ResponseStatus & { seats: number; url?: string }> {
+    return (await http.post<ResponseStatus & { seats: number; url?: string }>('/apps/catalog/add-seat', { tenantId, seats })).data
   },
 
   // Names a member of a tenant for an application, or no longer
