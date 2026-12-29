@@ -77,26 +77,25 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			after, _ := cognition.Get[string](in, "after")
 			before, _ := cognition.Get[string](in, "before")
-			rank, err := records.RankAmong(after, before)
-			if err != nil {
-				return nil, "", err
-			}
-			ranks := []any{rank}
+			n := 1.0
 			if in["count"] != nil {
-				n, err := cognition.Get[float64](in, "count")
-				if err != nil {
+				var err error
+				if n, err = cognition.Get[float64](in, "count"); err != nil {
 					return nil, "", err
 				}
 				if n > maxWrites {
 					return nil, "", fmt.Errorf("at most %d ranks are made at a time", maxWrites)
 				}
-				for last := rank; len(ranks) < int(n); ranks = append(ranks, last) {
-					if last, err = records.RankAmong(last, before); err != nil {
-						return nil, "", err
-					}
-				}
 			}
-			return cognition.Values{"rank": rank, "ranks": ranks}, "", nil
+			made, err := records.RanksAmong(after, before, int(n))
+			if err != nil {
+				return nil, "", err
+			}
+			ranks := make([]any, len(made))
+			for i, r := range made {
+				ranks[i] = r
+			}
+			return cognition.Values{"rank": ranks[0], "ranks": ranks}, "", nil
 		},
 	})
 	node(reg, 700, cognition.NodeType{

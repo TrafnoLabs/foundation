@@ -201,6 +201,55 @@
       "action": "entity:crmActivity.update",
       "title": "Tick off a follow-up",
       "description": "Marks the target follow-up, an activity with a due time, as done, now; one already done stays as it is"
+    },
+    {
+      "type": "pipeline.update",
+      "graph": "cmd-crm-pipeline-update",
+      "action": "entity:crmPipeline.update",
+      "title": "Change a pipeline",
+      "description": "Renames the target pipeline (name), or makes it the one new deals go to (default true), which the one that was then stops being. Sales managers only."
+    },
+    {
+      "type": "pipeline.delete",
+      "graph": "cmd-crm-pipeline-delete",
+      "action": "entity:crmPipeline.delete",
+      "title": "Delete a pipeline",
+      "description": "Deletes the target pipeline and its stages. Its deals are kept: moveTo is the pipeline (crmPipeline id) they go to, each to the stage of the same name there, else the first of the same kind. Refused when it holds deals and moveTo is left out. Sales managers only."
+    },
+    {
+      "type": "stage.add",
+      "graph": "cmd-crm-stage-add",
+      "action": "entity:crmStage.create",
+      "title": "Add a stage",
+      "description": "Adds a stage to a pipeline (the target is its new id): name, probability (the chance in percent that a deal in it closes; won 100, lost 0 and open 50 when left out) and category open, won or lost, after the stage after, else after the last one of its category. At most 20 in a pipeline. Sales managers only."
+    },
+    {
+      "type": "stage.update",
+      "graph": "cmd-crm-stage-update",
+      "action": "entity:crmStage.update",
+      "title": "Change a stage",
+      "description": "Changes the target stage: name, probability (the chance, 0 to 100, that a deal in it closes; the deals in it that had the old one get it too, those set by hand keep theirs) and category open, won or lost, which only a stage without deals may change. Sales managers only."
+    },
+    {
+      "type": "stage.move",
+      "graph": "cmd-crm-stage-move",
+      "action": "entity:crmStage.update",
+      "title": "Move a stage",
+      "description": "Puts the target stage after the stage after and before the stage before (crmStage ids of its pipeline; leave after out for the first place, before for the last). Sales managers only."
+    },
+    {
+      "type": "stage.delete",
+      "graph": "cmd-crm-stage-delete",
+      "action": "entity:crmStage.delete",
+      "title": "Delete a stage",
+      "description": "Deletes the target stage. Its deals are kept: moveTo is the stage they go to (a crmStage id of the same pipeline and category). Refused when it holds deals and moveTo is left out, and for the last open, won or lost stage. Sales managers only."
+    },
+    {
+      "type": "stage.rehome",
+      "graph": "cmd-crm-stage-rehome",
+      "action": "entity:crmStage.update",
+      "title": "Take deals out of a deleted stage",
+      "description": "Puts the deals of the deleted stage (the target) into the stage to. Sent by the CRM app after a deletion only."
     }
   ],
   "queries": [
@@ -248,7 +297,7 @@
       "id": "manager",
       "title": "Sales manager",
       "installer": true,
-      "description": "Uses the CRM, changes every company, contact, deal and activity, reassigns them (record.reassign) and makes pipelines",
+      "description": "Uses the CRM, changes every company, contact, deal and activity, reassigns them (record.reassign) and makes, changes and deletes pipelines and their stages",
       "actions": [
         "entity:crmCompany.*",
         "entity:crmCompanyNews.*",
@@ -523,6 +572,30 @@
       "title": "A follow-up was planned",
       "description": "Reminds its owner when an activity that is not done comes due",
       "graph": "crm-onFollowUp"
+    },
+    {
+      "id": "onStageClosing",
+      "graph": "crm-onStageClosing",
+      "title": "A stage is being deleted",
+      "description": "When a stage with more than 300 deals is deleted, sends crm.stage.delete again, as the app, until the rest have moved and it is gone. A stage of a pipeline that is itself being deleted is left to onPipelineClosing."
+    },
+    {
+      "id": "onPipelineClosing",
+      "graph": "crm-onPipelineClosing",
+      "title": "A pipeline is being deleted",
+      "description": "When a pipeline with more than 300 deals is deleted, sends crm.pipeline.delete again, as the app, until the rest have moved and it is gone with its stages."
+    },
+    {
+      "id": "onStageChance",
+      "graph": "crm-onStageChance",
+      "title": "A stage's chance changed",
+      "description": "When a stage's chance changed and more than 400 deals followed it, gives the rest the new one, as the app (crm.stage.update with was)."
+    },
+    {
+      "id": "onStageDeleted",
+      "graph": "crm-onStageDeleted",
+      "title": "A stage was deleted",
+      "description": "When deals are still in a stage that was deleted (one put there meanwhile, or a stage deleted without crm.stage.delete), puts them where its other deals went, else in the first stage of its kind (open, won or lost) of the same pipeline, else of the default one, as the app, so that no deal is left where no board shows it."
     }
   ]
 }
