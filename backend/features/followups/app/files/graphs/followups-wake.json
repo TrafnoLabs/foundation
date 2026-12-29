@@ -1,0 +1,91 @@
+{
+  "id": "followups-wake",
+  "name": "A wait is over",
+  "description": "Brings a plan in step when a wait of it is over: the job a plan's own change enqueued for that time. A plan paused, changed or deleted meanwhile needs no cancelling, since the plan is looked at as it is. It is sent again when somebody changed the same thing at that moment.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plan",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.plan.keep"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}

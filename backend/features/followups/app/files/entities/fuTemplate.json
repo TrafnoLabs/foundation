@@ -1,0 +1,112 @@
+{
+  "id": "fuTemplate",
+  "name": "Follow-up template",
+  "owner": "app:followups",
+  "description": "A list of steps for keeping in touch with somebody about something, such as a new customer or a bug they reported. A plan begun from it copies its steps, so changing it changes no plan. Changed only by the app's commands (followups.template.* and followups.templateStep.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What people call it",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "description",
+      "name": "When to use it",
+      "type": "longText",
+      "description": "When to use it, in a line or two"
+    },
+    {
+      "id": "for",
+      "name": "For",
+      "type": "enum",
+      "description": "What a plan of it is about; empty for anything",
+      "options": [
+        {
+          "id": "contact",
+          "name": "A contact"
+        },
+        {
+          "id": "company",
+          "name": "A company"
+        },
+        {
+          "id": "deal",
+          "name": "A deal"
+        },
+        {
+          "id": "ticket",
+          "name": "A support ticket"
+        },
+        {
+          "id": "task",
+          "name": "A task"
+        },
+        {
+          "id": "post",
+          "name": "A post in a space"
+        },
+        {
+          "id": "email",
+          "name": "An email"
+        }
+      ]
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "user",
+      "description": "Who made it; they and follow-up leads change it",
+      "required": true
+    },
+    {
+      "id": "shared",
+      "name": "Shared",
+      "type": "bool",
+      "description": "Whether everybody may use it, or its owner alone",
+      "default": true
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "bool",
+      "description": "Whether it is put away: no new plan begins from it",
+      "default": false
+    },
+    {
+      "id": "steps",
+      "name": "Steps",
+      "type": "json",
+      "description": "Its steps in order: [{id, kind (do: something to do, then a message or none; tell: a message to them; wait; ask: how it went), title, message (of a do: the message that follows it), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before)}]"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "archived",
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user || principal.kind == 'user' && record.shared != false",
+    "create": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' && principal.app == 'followups' || principal.owner || principal.hasRole('fuLead', 'tenant') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
+    "commands": [
+      "followups.template.create",
+      "followups.template.update",
+      "followups.template.archive",
+      "followups.template.restore",
+      "followups.template.delete",
+      "followups.templateStep.add",
+      "followups.templateStep.update",
+      "followups.templateStep.move",
+      "followups.templateStep.remove"
+    ]
+  }
+}

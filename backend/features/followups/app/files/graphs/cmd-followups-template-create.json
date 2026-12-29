@@ -1,0 +1,503 @@
+{
+  "id": "cmd-followups-template-create",
+  "name": "followups.template.create",
+  "description": "Makes a template at the target id: args {name, description?, for?, shared?, steps?, template?, plan?}. Its steps are those given, or a copy of another template's or of a person's plan, without what happened to that person. The sender owns it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "command": "template.create",
+    "title": "Make a follow-up template",
+    "description": "Makes a template at the target id: args {name, description?, for?, shared?, steps?, template?, plan?}. Its steps are those given, or a copy of another template's or of a person's plan, without what happened to that person. The sender owns it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What people call it"
+        },
+        "description": {
+          "type": "string",
+          "description": "When to use it"
+        },
+        "for": {
+          "type": "string",
+          "description": "What a plan of it is about: contact, company, deal, ticket, task, post or email; empty for anything"
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "Whether everybody may use it (the default), or the sender alone"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The steps in order: [{kind (do: something to do, then a message or none; tell: a message to them; wait; ask: how it went), title, message (of a do: the message that follows it), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before)}]"
+        },
+        "template": {
+          "type": "string",
+          "description": "The id of a template to copy the steps of"
+        },
+        "plan": {
+          "type": "string",
+          "description": "The id of a plan to copy the steps of, as they are for that person"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "area": "rec",
+    "targetType": "fuTemplate",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "templateId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(args.template ?? \"\")) == \"\" ? \"none\" : trim(string(args.template))"
+      }
+    },
+    {
+      "id": "template",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuTemplate"
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(args.plan ?? \"\")) == \"\" ? \"none\" : trim(string(args.plan))"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "change",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{op: \"copy\", id: id, steps: args.steps ?? t?.steps ?? p?.steps ?? []}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "followups.steps",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "of": "template"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r != nil ? \"there is already a template with this id\"\n  : trim(string(args.name)) == \"\" ? \"give the template a name\"\n  : len(trim(string(args.name))) \u003e 200 ? \"a name holds at most 200 characters\"\n  : tid != \"none\" \u0026\u0026 t == nil ? \"there is no template \" + tid + \" you may use\"\n  : pid != \"none\" \u0026\u0026 p == nil ? \"there is no plan \" + pid + \" you may see\" : problem"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter(toPairs({name: trim(string(args.name)), description: args.description ?? t?.description, \"for\": args[\"for\"] ?? t?.[\"for\"], owner: string(me ?? \"\"), shared: args.shared ?? true, archived: false, steps: done.steps}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "The template",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuTemplate"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "templateId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "template",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "change",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "change",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "change",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "why",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "values",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "set"
+      },
+      "to": {
+        "node": "values",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}
