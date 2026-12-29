@@ -135,6 +135,32 @@ func TestRankValuesAndConversion(t *testing.T) {
 	}
 }
 
+// Many ranks made at once are in order, between their neighbours and short,
+// whatever the gap (forge 099-129).
+func TestRanksAmong(t *testing.T) {
+	for _, gap := range [][2]string{{"", ""}, {"5", ""}, {"", "5"}, {"5", "A"}, {"5", "51"}, {"zzzz", ""}, {"", "001"}, {"V", "VV"}, {"A", "5"}, {"5", "5"}} {
+		for _, n := range []int{1, 2, 500} {
+			ranks, err := RanksAmong(gap[0], gap[1], n)
+			if err != nil || len(ranks) != n {
+				t.Fatalf("%v: %d ranks, %v", gap, len(ranks), err)
+			}
+			last, end := min(gap[0], gap[1]), max(gap[0], gap[1])
+			if gap[1] == "" || gap[0] == gap[1] {
+				last, end = gap[0], ""
+			}
+			for _, r := range ranks {
+				if err := CheckRank(r); err != nil || r <= last || (end != "" && r >= end) {
+					t.Fatalf("%v: %q after %q: %v", gap, r, last, err)
+				}
+				last = r
+			}
+			if gap[1] == "" && len(last) > 12 {
+				t.Errorf("%v: %q is long", gap, last)
+			}
+		}
+	}
+}
+
 func mustJSON(v any) json.RawMessage {
 	raw, _ := json.Marshal(v)
 	return raw
