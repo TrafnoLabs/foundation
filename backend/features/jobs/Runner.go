@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"maps"
 	"os"
 	"slices"
@@ -87,6 +88,8 @@ type tenant struct {
 	queues   map[string]bool                     // queues with a worker here
 	triggers map[string]jetstream.ConsumeContext // trigger consumers consumed here, by area/name
 	outboxes map[live.Area]bool                  // areas whose outbox is followed here
+	busy     atomic.Int32                        // jobs of every queue running here
+	turns    atomic.Int32                        // turns of assignments among them
 	wake     chan struct{}                       // a worker freed a slot
 	// pending are apps with a trigger that could not start yet (its app's
 	// roles not synced yet, by whichever process syncs them), reconciled
@@ -511,6 +514,29 @@ func (r *Runner) serveQueue(t *tenant, queue string) error {
 	return nil
 }
 
+// turnWait is how long an assignment's turn waits before it asks again
+// whether it may run.
+const turnWait = 3 * time.Second
+
+// turn takes a place for an assignment's turn, given back with free; ok is
+// false while a tenant in its free trial has as many running here as it may.
+func (t *tenant) turn() (free func(), ok bool) {
+	n := t.turns.Add(1)
+	free = func() { t.turns.Add(-1) }
+	if l, limited := trial.Of(t.id); limited && l.Assignments > 0 && int(n) > l.Assignments {
+		free()
+		return nil, false
+	}
+	return free, true
+}
+
+// full tells whether a tenant in its free trial runs as many jobs here as it
+// may, in all its queues together (forge 88k-5b).
+func (t *tenant) full() bool {
+	l, ok := trial.Of(t.id)
+	return ok && l.Jobs > 0 && int(t.busy.Load()) >= l.Jobs
+}
+
 // work pulls the queue's jobs one at a time while it runs fewer than the
 // queue's concurrency, and runs each.
 func (r *Runner) work(t *tenant, queue string, cons jetstream.Consumer) {
@@ -518,7 +544,7 @@ func (r *Runner) work(t *tenant, queue string, cons jetstream.Consumer) {
 	var runs sync.WaitGroup
 	defer runs.Wait()
 	for t.ctx.Err() == nil {
-		if int(running.Load()) >= r.settings(t.id).concurrency(queue) {
+		if most := r.settings(t.id).concurrency(queue); int(running.Load()) >= trial.JobsOf(t.id, most) || t.full() {
 			select {
 			case <-t.wake:
 			case <-time.After(250 * time.Millisecond):
@@ -539,9 +565,11 @@ func (r *Runner) work(t *tenant, queue string, cons jetstream.Consumer) {
 			continue
 		}
 		running.Add(1)
+		t.busy.Add(1)
 		runs.Go(func() {
 			defer func() {
 				running.Add(-1)
+				t.busy.Add(-1)
 				select {
 				case t.wake <- struct{}{}:
 				default:
@@ -640,6 +668,16 @@ func (r *Runner) handle(t *tenant, msg jetstream.Msg) {
 			_ = msg.Ack()
 			return
 		}
+	}
+	if j, ok := r.job(t.id, id, 0); ok && j.Graph == trial.TurnGraph {
+		// An agent at work costs the most: a free trial has few at once,
+		// and the next waits its turn (forge 88k-5b)
+		free, ok := t.turn()
+		if !ok {
+			_ = msg.NakWithDelay(turnWait)
+			return
+		}
+		defer free()
 	}
 	res := r.send(t.id, "job.start", id, "", "", startArgs{Runner: r.o.Name, Job: create})
 	if res.Common.Code >= 300 {

@@ -1,7 +1,8 @@
 // How a tenant's subscription stands, in words (forge 88j-2, 88j-3).
 
-import type { AppSeats, Paid } from '../../services/AppCatalog.ts'
+import type { AppSeats, AppTrial, Paid } from '../../services/AppCatalog.ts'
 import { stampText } from '../../time/format.ts'
+import { money } from './subscribers.ts'
 
 const day = (p: Paid, zone?: string) => stampText(p.until, 'date', { zone })
 
@@ -33,4 +34,40 @@ export function stoppedLine(p: Paid, zone?: string): string {
   return p.standing === 'stopped'
     ? `The ${p.with} subscription is not paid. What was made with it can be read and exported, but not changed, until it is. Nothing is deleted.`
     : `The ${p.with} subscription is not paid. Everything works until ${day(p, zone)}; after that it can be read and exported, but not changed.`
+}
+
+const price = (amount: string, currency: string) => money(Math.round(Number(amount) * 100), currency)
+
+// What a trial charges when it is over, such as "$17.00 a month"; empty for
+// who may not pay it, and without a period where its parts have different ones
+export function trialPrice(t: AppTrial): string {
+  if (!t.charges.length) return ''
+  const every = new Set(t.charges.map((c) => c.interval))
+  return price(t.total, t.currency) + (every.size === 1 ? ` a ${[...every][0]}` : '')
+}
+
+// What each part of it costs
+export const chargeLines = (t: AppTrial): string[] => t.charges.map((c) => `${c.name}: ${price(c.amount, t.currency)} a ${c.interval}`)
+
+// How a free trial stands (forge 88k-5b)
+export function trialLine(t: AppTrial, zone?: string): string {
+  const until = `Free trial until ${stampText(t.until, 'date', { zone })}.`
+  if (t.ends) return `${until} It is canceled, so nothing is charged. After that, what was made here can be read and exported, but not changed.`
+  const cost = trialPrice(t)
+  return cost ? `${until} Then the card is charged ${cost}.` : until
+}
+
+const size = (mb: number) => (mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`)
+
+// What a trial limits, on one line
+export function limitsLine(t: AppTrial): string {
+  const l = t.limits
+  if (!l) return ''
+  const has = [
+    l.members && `${l.members} people`,
+    l.guests && `${l.guests} guests`,
+    l.invites && `${l.invites} invitations a day`,
+    l.storageMB && `${size(l.storageMB)} of files`,
+  ].filter(Boolean)
+  return `${has.length ? `A trial has room for ${has.join(', ')}. ` : ''}It does less work at once in the background, and sends no email through Axiom's own mail service. Once it is paid for, these limits are gone.`
 }

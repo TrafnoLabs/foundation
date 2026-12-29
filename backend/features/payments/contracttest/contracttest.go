@@ -378,6 +378,15 @@ func Run(t *testing.T, c Caller, o Options) {
 		if now.Status != "active" || now.Items[0].Quantity != 2 || now.Invoice == "" || now.Invoice == sub.Invoice {
 			t.Fatalf("a subscription paid at once: %+v", now)
 		}
+		// its trial ended before its day (forge 88k-5b)
+		start := map[string]any{"key": k + "-start", "id": also.ID, "endTrial": true}
+		began := call[payments.Subscription](t, c, "subscription.update", start)
+		if began.Status != "active" || began.CurrentPeriodEnd <= ends && price.Recurring != nil && price.Recurring.Interval != "day" && price.Recurring.Interval != "week" {
+			t.Fatalf("a trial ended now: %+v", began)
+		}
+		if again := call[payments.Subscription](t, c, "subscription.update", start); again.Status != "active" || again.CurrentPeriodEnd != began.CurrentPeriodEnd {
+			t.Fatalf("begun twice: %+v", again)
+		}
 		for _, x := range []string{also.ID, now.ID} {
 			call[payments.Subscription](t, c, "subscription.cancel", map[string]any{"key": k + "-cancel-" + x, "id": x})
 		}

@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
+	"github.com/samber/oops"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -53,6 +56,14 @@ func TestFilesThroughTheProxy(t *testing.T) {
 	if _, err := store.Put(ctx, tenant, 7, "big.bin", "", bytes.NewReader(content), 1000); !errors.Is(err, data.ErrTooLarge) {
 		t.Fatalf("too large: %v", err)
 	}
+	// A trial's space is full: said as it is on this side too (forge 88k-5b)
+	trial.Set(map[uint64]trial.Limits{tenant: {StorageMB: 1}})
+	trial.SetStored(func(context.Context, uint64) (int64, error) { return 1<<20 - 100, nil })
+	t.Cleanup(func() { trial.Set(nil); trial.SetStored(nil) })
+	if _, err := store.Put(ctx, tenant, 7, "more.bin", "", bytes.NewReader(content), 1<<20); !trial.Refused(err) || !strings.Contains(oops.GetPublic(err, ""), "1 MB") {
+		t.Fatalf("a full trial: %v", err)
+	}
+	trial.Set(nil)
 	if err := store.Delete(ctx, tenant, ref.ID); err != nil {
 		t.Fatal(err)
 	}

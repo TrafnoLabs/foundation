@@ -55,6 +55,9 @@ func init() {
 			if env == nil || env.Identity == nil {
 				return nil
 			}
+			if err := env.limitTrials(ctx); err != nil {
+				return err
+			}
 			// What a browser did not wait for is finished here, in whichever
 			// process comes first (forge 88k-3)
 			go func() {

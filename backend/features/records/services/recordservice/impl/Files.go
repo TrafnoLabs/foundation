@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net/http"
 	"slices"
 
@@ -34,6 +35,8 @@ func uploadStatus(err error) uint16 {
 		return http.StatusBadRequest
 	case "file_too_large":
 		return http.StatusRequestEntityTooLarge
+	case trial.StorageCode:
+		return http.StatusConflict
 	case "files_unavailable":
 		return http.StatusServiceUnavailable
 	}

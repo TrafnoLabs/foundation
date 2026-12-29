@@ -85,6 +85,17 @@ func (h *AppCatalogHandler) PayLink(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), appcatalogdto.PayLinkResponse{Status: rest.StatusFrom(resp.Common), URL: resp.URL})
 }
 
+// StartNow handles POST /api/v1/apps/catalog/start-now.
+func (h *AppCatalogHandler) StartNow(c *gin.Context) {
+	var req appcatalogdto.StartNowRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: args, TenantID: req.TenantID})
+	c.JSON(int(resp.Common.Code), appcatalogdto.StartNowResponse{Status: rest.StatusFrom(resp.Common)})
+}
+
 // SubscribeLink handles POST /api/v1/apps/catalog/subscribe-link.
 func (h *AppCatalogHandler) SubscribeLink(c *gin.Context) {
 	var req appcatalogdto.SubscribeLinkRequest
