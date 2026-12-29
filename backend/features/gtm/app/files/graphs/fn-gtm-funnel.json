@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-funnel",
   "name": "Marketing funnel",
-  "description": "The funnel from visit to customer as the caller (forge 62j-3), for the contacts first reached between from and to (dates, yyyy-mm-dd; the last 90 days when left out): visitors the tracking snippet saw, contacts, leads, qualified, opportunities (or a deal with the contact) and customers (or a won deal, or a new subscription at the contact's company), in total and by the contacts' first source, first campaign or that campaign's channel, with each step's conversion. A contact counts at every step up to its stage. Answers {funnel: {from, to, by, steps, total, groups}}.",
+  "description": "The funnel from visit to customer as the caller (forge 62j-3), for the contacts first reached between from and to (dates, yyyy-mm-dd; the last 90 days when left out): visitors the tracking snippet saw, contacts, leads, qualified, opportunities (or a deal with the contact), trials (who began a free trial of a subscription, whatever became of it, forge 88k-8) and customers (or a won deal, or a new subscription at the contact's company), in total and by the contacts' first source, first campaign or that campaign's channel, with each step's conversion. A contact counts at every step up to its stage, but as a trial only when there was one. Answers {funnel: {from, to, by, steps, total, groups}}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",
@@ -197,6 +197,19 @@
       }
     },
     {
+      "id": "trials",
+      "type": "records.query",
+      "title": "Subscriptions, for their trials",
+      "position": {
+        "x": 340,
+        "y": 1600
+      },
+      "config": {
+        "entity": "gtmMrr",
+        "quiet": true
+      }
+    },
+    {
       "id": "nq",
       "type": "data.expression",
       "position": {
@@ -214,7 +227,7 @@
       "title": "New subscriptions",
       "position": {
         "x": 340,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "entity": "gtmMrrMovement",
@@ -230,7 +243,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let f = r.from; let t = r.to; let grp = r.by;\nlet rank = {subscriber: 0, lead: 1, qualified: 2, opportunity: 3, customer: 4, churned: 4};\nlet profOf = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet campName = fromPairs(map(campaigns ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet ct = ctouches ?? [];\nlet paidCo = map(news ?? [], string(#.company ?? \"\"));\nlet reached = filter(contacts ?? [], (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003e= f \u0026\u0026 (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003c= t);\nlet rows = map(reached, {\n  let c = #;\n  let id = string(c._id);\n  let p = profOf[id];\n  let mine = filter(ct, string(.contact) == id);\n  let withCamp = filter(mine, string(.campaign ?? \"\") != \"\");\n  let camp = len(withCamp) \u003e 0 ? string(withCamp[0].campaign) : \"\";\n  let src = string(p?.source ?? \"\") != \"\" ? string(p.source) : len(mine) \u003e 0 \u0026\u0026 string(mine[0].source ?? \"\") != \"\" ? string(mine[0].source) : string(c.source ?? \"\") != \"\" ? string(c.source) : \"unknown\";\n  let key = grp == \"campaign\" ? (camp != \"\" ? (campName[camp] ?? camp) : \"no campaign\") : grp == \"channel\" ? (camp != \"\" \u0026\u0026 string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\") : src;\n  let st = int(rank[string(p?.stage ?? \"\")] ?? 0);\n  let co = string(c.company ?? \"\");\n  let myDeals = filter(deals ?? [], id in (.contacts ?? []) || (co != \"\" \u0026\u0026 string(.company ?? \"\") == co));\n  let won = st \u003e= 4 || any(myDeals, string(.stage ?? \"\") in wonStage) || (co != \"\" \u0026\u0026 co in paidCo);\n  let opp = won || len(myDeals) \u003e 0 || st \u003e= 3;\n  ({key: key, lead: st \u003e= 1 || opp, qualified: st \u003e= 2 || opp, opportunity: opp, customer: won})\n});\nlet vs = map(touches ?? [], {\n  let x = #;\n  let camp = string(x.campaign ?? \"\");\n  ({visitor: string(x.visitor ?? \"\"), key: grp == \"source\" ? (string(x.source ?? \"\") != \"\" ? string(x.source) : \"unknown\") : camp == \"\" ? (grp == \"campaign\" ? \"no campaign\" : \"no channel\") : grp == \"campaign\" ? (campName[camp] ?? camp) : (string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\")})\n});\nlet groupKeys = uniq(concat(map(rows, .key), map(vs, .key)));\nlet counts = map(concat([nil], groupKeys), {\n  let k = #;\n  let rs = k == nil ? rows : filter(rows, .key == k);\n  let vv = k == nil ? vs : filter(vs, .key == k);\n  let n = {visitors: len(uniq(map(vv, .visitor))), contacts: len(rs), leads: len(filter(rs, .lead)), qualified: len(filter(rs, .qualified)), opportunities: len(filter(rs, .opportunity)), customers: len(filter(rs, .customer))};\n  ({key: k, visitors: n.visitors, contacts: n.contacts, leads: n.leads, qualified: n.qualified, opportunities: n.opportunities, customers: n.customers, conversion: {\n    visitorToContact: n.visitors \u003e 0 ? decDiv(n.contacts, n.visitors, 4) : nil,\n    contactToLead: n.contacts \u003e 0 ? decDiv(n.leads, n.contacts, 4) : nil,\n    leadToQualified: n.leads \u003e 0 ? decDiv(n.qualified, n.leads, 4) : nil,\n    qualifiedToOpportunity: n.qualified \u003e 0 ? decDiv(n.opportunities, n.qualified, 4) : nil,\n    opportunityToCustomer: n.opportunities \u003e 0 ? decDiv(n.customers, n.opportunities, 4) : nil,\n    contactToCustomer: n.contacts \u003e 0 ? decDiv(n.customers, n.contacts, 4) : nil}})\n});\n{funnel: {from: f, to: t, by: grp, steps: [\"visitors\", \"contacts\", \"leads\", \"qualified\", \"opportunities\", \"customers\"],\n  total: counts[0], groups: sortBy(counts[1:], -.contacts),\n  note: len(contacts ?? []) \u003e= 5000 || len(touches ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
+        "expr": "let f = r.from; let t = r.to; let grp = r.by;\nlet rank = {subscriber: 0, lead: 1, qualified: 2, opportunity: 3, trial: 4, customer: 5, churned: 5};\nlet profOf = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet campName = fromPairs(map(campaigns ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet ct = ctouches ?? [];\nlet paidCo = map(news ?? [], string(#.company ?? \"\"));\nlet triedCo = map(filter(subs ?? [], string(#.trialStartedAt ?? \"\") != \"\"), string(#.company ?? \"\"));\nlet reached = filter(contacts ?? [], (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003e= f \u0026\u0026 (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003c= t);\nlet rows = map(reached, {\n  let c = #;\n  let id = string(c._id);\n  let p = profOf[id];\n  let mine = filter(ct, string(.contact) == id);\n  let withCamp = filter(mine, string(.campaign ?? \"\") != \"\");\n  let camp = len(withCamp) \u003e 0 ? string(withCamp[0].campaign) : \"\";\n  let src = string(p?.source ?? \"\") != \"\" ? string(p.source) : len(mine) \u003e 0 \u0026\u0026 string(mine[0].source ?? \"\") != \"\" ? string(mine[0].source) : string(c.source ?? \"\") != \"\" ? string(c.source) : \"unknown\";\n  let key = grp == \"campaign\" ? (camp != \"\" ? (campName[camp] ?? camp) : \"no campaign\") : grp == \"channel\" ? (camp != \"\" \u0026\u0026 string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\") : src;\n  let st = int(rank[string(p?.stage ?? \"\")] ?? 0);\n  let co = string(c.company ?? \"\");\n  let myDeals = filter(deals ?? [], id in (.contacts ?? []) || (co != \"\" \u0026\u0026 string(.company ?? \"\") == co));\n  let won = st \u003e= 5 || any(myDeals, string(.stage ?? \"\") in wonStage) || (co != \"\" \u0026\u0026 co in paidCo);\n  let tried = st == 4 || (co != \"\" \u0026\u0026 co in triedCo);\n  let opp = won || tried || len(myDeals) \u003e 0 || st \u003e= 3;\n  ({key: key, lead: st \u003e= 1 || opp, qualified: st \u003e= 2 || opp, opportunity: opp, trial: tried, customer: won})\n});\nlet vs = map(touches ?? [], {\n  let x = #;\n  let camp = string(x.campaign ?? \"\");\n  ({visitor: string(x.visitor ?? \"\"), key: grp == \"source\" ? (string(x.source ?? \"\") != \"\" ? string(x.source) : \"unknown\") : camp == \"\" ? (grp == \"campaign\" ? \"no campaign\" : \"no channel\") : grp == \"campaign\" ? (campName[camp] ?? camp) : (string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\")})\n});\nlet groupKeys = uniq(concat(map(rows, .key), map(vs, .key)));\nlet counts = map(concat([nil], groupKeys), {\n  let k = #;\n  let rs = k == nil ? rows : filter(rows, .key == k);\n  let vv = k == nil ? vs : filter(vs, .key == k);\n  let n = {visitors: len(uniq(map(vv, .visitor))), contacts: len(rs), leads: len(filter(rs, .lead)), qualified: len(filter(rs, .qualified)), opportunities: len(filter(rs, .opportunity)), trials: len(filter(rs, .trial)), tried: len(filter(rs, .trial \u0026\u0026 .customer)), customers: len(filter(rs, .customer))};\n  ({key: k, visitors: n.visitors, contacts: n.contacts, leads: n.leads, qualified: n.qualified, opportunities: n.opportunities, trials: n.trials, customers: n.customers, conversion: {\n    visitorToContact: n.visitors \u003e 0 ? decDiv(n.contacts, n.visitors, 4) : nil,\n    contactToLead: n.contacts \u003e 0 ? decDiv(n.leads, n.contacts, 4) : nil,\n    leadToQualified: n.leads \u003e 0 ? decDiv(n.qualified, n.leads, 4) : nil,\n    qualifiedToOpportunity: n.qualified \u003e 0 ? decDiv(n.opportunities, n.qualified, 4) : nil,\n    opportunityToCustomer: n.opportunities \u003e 0 ? decDiv(n.customers, n.opportunities, 4) : nil,\n    trialToCustomer: n.trials \u003e 0 ? decDiv(n.tried, n.trials, 4) : nil,\n    contactToCustomer: n.contacts \u003e 0 ? decDiv(n.customers, n.contacts, 4) : nil}})\n});\n{funnel: {from: f, to: t, by: grp, steps: [\"visitors\", \"contacts\", \"leads\", \"qualified\", \"opportunities\", \"trials\", \"customers\"],\n  total: counts[0], groups: sortBy(counts[1:], -.contacts),\n  note: len(contacts ?? []) \u003e= 5000 || len(touches ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
       }
     },
     {
@@ -257,7 +270,7 @@
           {
             "id": "funnel",
             "type": "json",
-            "description": "{from, to, by, steps, total {visitors, contacts, leads, qualified, opportunities, customers, conversion}, groups [{key, ...the same}], note}"
+            "description": "{from, to, by, steps, total {visitors, contacts, leads, qualified, opportunities, trials, customers, conversion (trialToCustomer is of those who began a trial)}, groups [{key, ...the same}], note}"
           }
         ]
       }
@@ -392,6 +405,26 @@
       "to": {
         "node": "channels",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trials",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "trials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "subs"
       }
     },
     {

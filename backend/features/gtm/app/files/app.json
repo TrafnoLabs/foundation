@@ -603,6 +603,15 @@
         "entity:gtmProfile.read",
         "entity:gtmProfile.update"
       ]
+    },
+    {
+      "id": "trialKeeper",
+      "title": "Trial keeper",
+      "byApp": true,
+      "description": "Held by the app itself (forge 88k-8) so it can write on a contact's timeline that their free trial ended unpaid; grant it to no one",
+      "actions": [
+        "entity:crmActivity.create"
+      ]
     }
   ],
   "tools": [
@@ -835,14 +844,14 @@
       "graph": "fn-gtm-funnel",
       "title": "Marketing funnel",
       "effect": "read",
-      "description": "The funnel from visit to customer for the contacts first reached between from and to (yyyy-mm-dd; the last 90 days when left out): visitors, contacts, leads, qualified, opportunities and customers with each step's conversion, in total and by the contacts' first source, campaign or channel (by: source, campaign or channel)."
+      "description": "The funnel from visit to customer for the contacts first reached between from and to (yyyy-mm-dd; the last 90 days when left out): visitors, contacts, leads, qualified, opportunities, free trials and customers with each step's conversion, in total and by the contacts' first source, campaign or channel (by: source, campaign or channel)."
     },
     {
       "name": "roi",
       "graph": "fn-gtm-roi",
       "title": "Marketing ROI",
       "effect": "read",
-      "description": "Spend, new customers, new MRR, CAC and payback months for the months from to to (yyyy-mm; the last three months when left out), in total and by channel. Spend comes from the plans' budget lines (month, quarter or year periods), customers from new subscriptions (else won deals), credited to the channel of the campaign that first reached them."
+      "description": "Spend, free trials begun and cost per trial, new customers, new MRR, CAC and payback months for the months from to to (yyyy-mm; the last three months when left out), in total, by channel and by campaign. Spend comes from the plans' budget lines (month, quarter or year periods) and the ad accounts, customers from new subscriptions (else won deals), credited to the campaign that first reached them and its channel."
     },
     {
       "name": "forecast",
@@ -1086,6 +1095,12 @@
       "graph": "gtm-onJoin",
       "title": "Someone joined a space from a landing page",
       "description": "When a join to a Nexus space from a landing page or with ticked consent topics is recorded, makes or matches the person's CRM contact, keeps a join touch and records their consents, once per join (forge 68u-1)"
+    },
+    {
+      "id": "onTrial",
+      "graph": "gtm-onTrial",
+      "title": "A trial started or ended unpaid",
+      "description": "Moves a company's contacts to the stage trial when a subscription's free trial starts, and back to qualified, with a note on their timeline, when it ends unpaid (forge 88k-8)"
     }
   ],
   "requires": {

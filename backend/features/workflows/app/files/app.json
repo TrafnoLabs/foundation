@@ -18,6 +18,7 @@
     "nexusMessage",
     "nexusChannel",
     "gtmEnrollment",
+    "gtmMrr",
     "gtmMrrMovement",
     "billingSubscription"
   ],
@@ -157,10 +158,11 @@
       "id": "revenueReader",
       "title": "Revenue reader",
       "byApp": true,
-      "description": "Held by the Workflows app itself (forge 62i-2) so its revenue trigger can read MRR movements and billing subscriptions; grant it to no one",
+      "description": "Held by the Workflows app itself (forge 62i-2) so its revenue trigger can read MRR movements, trials and billing subscriptions; grant it to no one",
       "actions": [
         "entity:gtmMrrMovement.read",
-        "entity:billingSubscription.read"
+        "entity:billingSubscription.read",
+        "entity:gtmMrr.read"
       ]
     }
   ],
@@ -321,6 +323,12 @@
       "graph": "workflows-onPastDue",
       "title": "A subscription payment failed",
       "description": "Starts the workflows whose revenue trigger listens to pastDue when a subscription turns pastDue"
+    },
+    {
+      "id": "onTrial",
+      "graph": "workflows-onTrial",
+      "title": "A free trial moved",
+      "description": "Starts the workflows whose revenue trigger listens to a trial started, canceled, three days from its end, or ended unpaid (forge 88k-8)"
     }
   ],
   "settings": {
