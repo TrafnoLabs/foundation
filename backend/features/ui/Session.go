@@ -147,6 +147,7 @@ type Session struct {
 	away      bool                 // nobody can see the page (Client.Away)
 	runs      []lifecycle          // prefab.logic runs for after the tree is sent
 	fresh     []*heldQuery         // queries held while rendering
+	next      []goOn               // handlers to run by themselves after this event
 	opened    bool
 	closed    bool
 	inspect   bool   // its nodes say where they came from (Inspect.go)

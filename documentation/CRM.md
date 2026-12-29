@@ -151,6 +151,10 @@ Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMaker
 
 Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
 
+## Changed in forge 099-123: notes on a contact
+
+`crmContact` has `notes` (`longText`): what somebody keeps about a person that no other field holds. The Import page puts a lead list's comments there (Forge's `CRMApp.md`). What was said or done on a day is still an activity.
+
 ## Changed in forge 099-119: follow-ups
 
 A follow-up is a `crmActivity` with a `due` that is not `done`: the fields were there, and nothing read them. It is planned with `record.create` or the `crm.logActivity` tool, moved and removed with `record.update` and `record.delete`, and shows on the timeline once it is done.
@@ -165,3 +169,7 @@ Tests: Forge's `TestFollowUps` and `TestFollowUpPages`.
 ## Changed in forge 099-120: follow-ups in My day
 
 `crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.
+
+## Changed in forge 099-121: a person's own choices
+
+*Preference* (`crmPreference`) is what one person chose in the CRM, its id theirs: `person`, `startHere` (`shown` or `hidden` for the *Start here* list on Forge's Dashboard; empty shows it until its steps are done) and `imported` (whether they have imported contacts). Only that person reads or changes it, not even a Sales manager. Deleting it goes back to the defaults. Forge's `TestStartHere` tests it.

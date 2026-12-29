@@ -925,9 +925,11 @@ func (s *Session) instanceEvent(args features.ServiceArgs, request, kp, name str
 	}
 	h := &Handle{ServiceArgs: s.onBranch(args), Payload: payload, Params: s.params, s: s, request: request, inst: inst}
 	if err := s.runInstanceHandler(h, name); err != nil {
+		s.next = nil
 		s.handlerFailed(args, name, err)
 	}
 	s.flush(h.actions)
+	s.goingOn()
 }
 
 // runInstanceHandler runs the graph an instance's prefab names name.
