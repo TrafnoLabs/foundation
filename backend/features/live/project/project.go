@@ -940,6 +940,20 @@ func (p *Projections) Folded(ctx context.Context, tenant uint64, projector strin
 	return live.Position{live.StreamName(tenant, pr.Area): ci.AckFloor.Stream}, nil
 }
 
+// Last is the sequence of the last event an area's stream holds in a
+// tenant: what a reading begun now, once settled, has seen.
+func (p *Projections) Last(ctx context.Context, tenant uint64, area live.Area) (uint64, error) {
+	stream, err := p.Stream(ctx, tenant, area)
+	if err != nil {
+		return 0, err
+	}
+	info, err := stream.Info(ctx)
+	if err != nil {
+		return 0, log.Wrap(err)
+	}
+	return info.State.LastSeq, nil
+}
+
 // Context ends when the projections close: the lifetime of work that
 // follows them, such as an index held in memory.
 func (p *Projections) Context() context.Context { return p.ctx }
