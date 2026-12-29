@@ -127,6 +127,9 @@ type service struct {
 	rate, rateWord string
 	// detail is a second figure, with its unit and words.
 	detail, detailUnit, detailWord string
+	// answer is how long it takes to answer on average, in seconds, for a
+	// part others wait for.
+	answer string
 }
 
 // heard is a figure that is there while it was sent within a minute.
@@ -140,6 +143,11 @@ func fixed(text string) func(float64) string { return func(float64) string { ret
 const natsUp = `axiom_nats_server_uptime_seconds{server!~"N[A-Z2-7]{55}"}`
 
 const requestTimes = `histogram_quantile(0.95, sum(increase(axiom_request_seconds_bucket[5m])) by (vmrange))`
+
+// queryTimes is the average over every query Axiom's servers ran, both
+// databases together, as long as they waited for it: PostgreSQL itself keeps
+// no times of queries without an extension and a restart.
+const queryTimes = `sum(increase(axiom_database_statement_seconds_sum[5m])) / (sum(increase(axiom_database_statement_seconds_count[5m])) > 0)`
 
 // services are looked for, and those never heard from are left out: a
 // developer's one process has no Vault.
@@ -211,6 +219,7 @@ var services = []service{
 		},
 		rate: `sum(rate(axiom_postgres_transactions_total[1m]))`, rateWord: "transactions/s",
 		detail: `sum(` + heard(`axiom_postgres_size_bytes`) + `)`, detailUnit: Bytes, detailWord: "stored",
+		answer: queryTimes,
 	},
 	{
 		id: "monitor", title: "Logs and metrics", icon: "query_stats", group: "bottom", page: "/machines",
@@ -279,6 +288,7 @@ type Service struct {
 	Rate     float64 `json:"rate"`   // a second
 	RateText string  `json:"rateText"`
 	Detail   string  `json:"detail"`
+	Answer   string  `json:"answer"` // 2 ms average response; empty where nobody measures it
 	Hour     []State `json:"hour"`
 	Page     string  `json:"page"`
 }
@@ -299,6 +309,7 @@ type Node struct {
 	ID      string  `json:"id"`
 	Label   string  `json:"label"`
 	Caption string  `json:"caption"`
+	More    string  `json:"more"` // a second line
 	Icon    string  `json:"icon"`
 	Side    string  `json:"side"`
 	Tone    string  `json:"tone"`
@@ -373,7 +384,7 @@ func (d Deps) health(ctx context.Context, now time.Time) Health {
 		if s.State != Fine {
 			h.Problems = append(h.Problems, *s)
 		}
-		n := Node{ID: s.ID, Label: s.Title, Caption: cmpText(s.Why, s.RateText, s.Detail, s.Word), Icon: s.Icon, Side: s.Group, Tone: s.Tone, Word: s.Word, Rate: s.Rate}
+		n := Node{ID: s.ID, Label: s.Title, Caption: cmpText(s.Why, s.RateText, s.Detail, s.Word), More: s.Answer, Icon: s.Icon, Side: s.Group, Tone: s.Tone, Word: s.Word, Rate: s.Rate}
 		if s.State == Fine {
 			n.Tone = "default" // the map's own colour
 		}
@@ -602,6 +613,10 @@ func (d Deps) judge(ctx context.Context, s service, to time.Time, names Names) (
 				unit = Count
 			}
 			out.Detail = Say(v, unit) + " " + s.detailWord
+		}
+		if v, ok := now(s.answer); ok {
+			out.Answer = Say(v, Seconds) + " average response"
+			out.Detail = strings.TrimSuffix(out.Answer+" · "+out.Detail, " · ")
 		}
 	}
 	return out, nil
