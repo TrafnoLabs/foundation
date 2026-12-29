@@ -115,7 +115,7 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 	if l.Land != nil {
 		a.Land = landOrNone(l.Land.Fitted(a.Width, a.Depth))
 	}
-	// Pieces and people without an id are numbered, so an area is laid out
+	// Pieces, people and things without an id are numbered, so an area is laid out
 	// the same each time
 	settled := l.Settled()
 	for _, p := range settled.Pieces {
@@ -141,6 +141,22 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 		}
 		a.Npcs[n.ID] = Npc{ID: n.ID, Name: n.Name, Kind: n.Kind, X: n.X, Z: n.Z, Facing: n.Facing, Dialogue: n.Dialogue}
 	}
+	for _, t := range settled.Things {
+		if _, piece := a.Pieces[t.ID]; piece || !live.ValidToken(t.ID) || a.Things[t.ID].ID != "" {
+			return nil, fmt.Sprintf("two pieces or things have the id %q, or it is not an id", t.ID)
+		}
+		if a.Things == nil {
+			a.Things = map[string]Thing{}
+		}
+		th := thingOf(t)
+		if why := th.wrong(w, dp); why != "" {
+			return nil, why
+		}
+		a.Things[t.ID] = th
+	}
+	if len(a.Things) > MaxThings {
+		return nil, tooManyThings
+	}
 	return a, ""
 }
 
@@ -160,6 +176,34 @@ func doorOf(a GameArea, p story.LaidPiece) (Placement, bool) {
 		return Placement{}, false
 	}
 	return found[0], true
+}
+
+// laidDoor is a door of a layout that leads somewhere.
+type laidDoor struct {
+	leads string
+	// find gives the piece or thing of an area it is, and where that leads
+	find func(a GameArea) (id, link string, ok bool)
+}
+
+func doorsOf(l *story.Layout) []laidDoor {
+	var out []laidDoor
+	for _, p := range l.Pieces {
+		if p.Leads != "" {
+			out = append(out, laidDoor{p.Leads, func(a GameArea) (string, string, bool) {
+				pl, ok := doorOf(a, p)
+				return pl.ID, pl.Link, ok
+			}})
+		}
+	}
+	for _, x := range l.Settled().Things {
+		if x.Leads != "" {
+			out = append(out, laidDoor{x.Leads, func(a GameArea) (string, string, bool) {
+				t := a.Things[x.ID]
+				return t.ID, t.Link, t.ID != "" && t.Model == x.Model
+			}})
+		}
+	}
+	return out
 }
 
 func contributeGameAreas(reg *extensions.Registry, deps func() Deps) {
@@ -245,15 +289,14 @@ func contributeGameAreas(reg *extensions.Registry, deps func() Deps) {
 			return ""
 		}
 		for _, id := range ids {
-			for _, p := range parts[id].Layout.Pieces {
-				to := at(p.Leads)
-				if p.Leads == "" || to == "" {
+			for _, door := range doorsOf(parts[id].Layout) {
+				to := at(door.leads)
+				if to == "" {
 					continue
 				}
 				if a := fresh[id]; a != nil {
-					if pl, ok := doorOf(*a, p); ok {
-						pl.Link = to
-						a.Pieces[pl.ID] = pl
+					if in, _, ok := door.find(*a); ok {
+						a.link(in, to)
 					}
 					continue
 				}
@@ -264,12 +307,12 @@ func contributeGameAreas(reg *extensions.Registry, deps func() Deps) {
 				if err != nil || json.Unmarshal(raw, &a) != nil {
 					return nil, problem("", "", "the areas cannot be read", "try again")
 				}
-				pl, ok := doorOf(a, p)
-				if !ok || pl.Link != "" {
+				in, link, ok := door.find(a)
+				if !ok || link != "" {
 					continue
 				}
-				events = append(events, live.NewEvent{Type: EventLinked, Target: &t, Data: areaChange{ID: pl.ID, Link: to}})
-				undo = append([]live.Op{live.OpOf("game.linkDoor", a.ID, map[string]any{"id": pl.ID, "area": ""})}, undo...)
+				events = append(events, live.NewEvent{Type: EventLinked, Target: &t, Data: areaChange{ID: in, Link: to}})
+				undo = append([]live.Op{live.OpOf("game.linkDoor", a.ID, map[string]any{"id": in, "area": ""})}, undo...)
 			}
 		}
 		for _, id := range ids {

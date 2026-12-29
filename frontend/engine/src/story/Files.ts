@@ -68,6 +68,11 @@ export class GameFiles implements PartFiles {
     await Promise.all(this.asked)
   }
 
+  // Once everything asked for is here or cannot be
+  async settled(): Promise<void> {
+    await Promise.allSettled(this.asked)
+  }
+
   dispose(): void {
     this.gone = true
     this.asked.length = 0
@@ -144,13 +149,13 @@ function freed(o: THREE.Object3D): void {
 }
 
 // What stands where a model should: a box a metre high with its name on it
-function missing(name: string): THREE.Object3D {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshBasicNodeMaterial({ map: words(name) }))
+export function missing(name: string, what = 'This file'): THREE.Object3D {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshBasicNodeMaterial({ map: words(name, what) }))
   m.position.y = 0.5
   return m
 }
 
-function words(name: string): THREE.Texture {
+function words(name: string, what = 'This file'): THREE.Texture {
   const c = document.createElement('canvas')
   c.width = 512
   c.height = 256
@@ -160,7 +165,7 @@ function words(name: string): THREE.Texture {
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.font = '40px sans-serif'
-  g.fillText('This file is not here', 256, 110, 480)
+  g.fillText(`${what} is not here`, 256, 110, 480)
   g.font = 'bold 48px sans-serif'
   g.fillText(name, 256, 180, 480)
   const t = new THREE.CanvasTexture(c)

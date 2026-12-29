@@ -232,7 +232,7 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
 		if strings.HasPrefix(command, "game.lore.") {
 			projector, key = gamelore.Projector, gamelore.Type+"."+target
-		} else if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
+		} else if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Thing") || strings.Contains(command, "Door") {
 			projector, key = game.AreasProjector, game.AreaType+"."+target
 		} else if strings.HasSuffix(command, "Part") {
 			projector, key = game.PartsProjector, game.PartType+"."+target
@@ -308,7 +308,7 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		if a.Deleted {
 			return "null"
 		}
-		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs}
+		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things}
 	case game.GamesProjector:
 		var g game.Game
 		_ = json.Unmarshal(v.Value, &g)
@@ -583,6 +583,14 @@ func steps() []step {
 		s("game.setArea", "farm1", m{"game": ""}),
 		s("game.layOutAreas", "the-mill", m{}),
 		s("game.placePiece", "the-mill_mill", m{"id": "stack", "piece": "tree", "x": 8, "z": 6}),
+		// One of its own models (forge 394g-4)
+		s("game.putPart", "the-mill_model_inn", m{"game": "the-mill", "kind": "model", "id": "inn", "value": m{"parts": []m{{"shape": "box", "size": []any{8, 5, 6}, "at": []any{0, 2.5, 0}}}}}),
+		s("game.placeThing", "the-mill_mill", m{"id": "inn", "model": "inn", "x": 40, "z": 30, "facing": 1.5}),
+		s("game.moveThing", "the-mill_mill", m{"id": "inn", "x": 42, "scale": 1.2, "through": true}),
+		s("game.linkDoor", "the-mill_mill", m{"id": "inn", "area": "farm1"}),
+		s("game.moveThing", "the-mill_mill", m{"id": "inn", "scale": 1, "through": false}),
+		s("game.removeThing", "the-mill_mill", m{"id": "inn"}),
+		s("game.placeThing", "the-mill_mill", m{"id": "inn", "model": "inn", "x": 10, "z": 10}),
 		// Its land from the game's map (forge 394g-2)
 		s("game.putPart", "the-mill_lore_mill", m{"game": "the-mill", "kind": "lore", "id": "mill", "value": m{"title": "The mill", "kind": "place", "text": "By a pond.", "areas": []any{"mill"}}}),
 		s("game.putPart", "the-mill_map_world", m{"game": "the-mill", "kind": "map", "id": "world", "value": m{"title": "The shore", "width": 40, "style": "ink", "speeds": m{"foot": 25, "horse": 45}, "land": shore(), "pins": m{"mill": m{"at": []any{0.42, 0.3}}}}}),

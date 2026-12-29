@@ -40,6 +40,7 @@ import { levelled } from './Ground.ts'
 import { fitted, LandGround, MOST_DABS, shape, type Brush, type Land, type Stroke } from './Land.ts'
 import { drawLand, putOnLand, type LandLook } from './LandMesh.ts'
 import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
+import { Things } from './Things.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
 
 // What the editor asks for; the host sends it to the server, which decides
@@ -51,6 +52,10 @@ export type AreaIntent =
   | { kind: 'placeNpc'; npcKind: string; x: number; z: number }
   | { kind: 'moveNpc'; id: string; x: number; z: number }
   | { kind: 'removeNpc'; id: string }
+  // the game's own models, in metres and radians
+  | { kind: 'placeThing'; model: string; x: number; z: number; facing: number }
+  | { kind: 'moveThing'; id: string; x?: number; z?: number; facing?: number }
+  | { kind: 'removeThing'; id: string }
   // the land, by a drag over it
   | ({ kind: 'shape' } & Stroke)
 
@@ -62,6 +67,7 @@ export interface AreaCursor {
   piece?: string
   rot?: number
   selected?: string
+  thing?: string // the game's own model selected
   camera: { x: number; z: number; yaw: number; pitch: number; distance: number }
 }
 
@@ -99,6 +105,8 @@ export interface AreaViewportOptions {
   onStoryNight?: () => void
   // A person was selected in the editor (null: none)
   onNpcSelect?: (id: string | null) => void
+  // One of the game's models standing here was selected, or put in hand
+  onThingSelect?: (t: { id: string | null; model: string | null }) => void
   // The weapon in hand in play (WEAPONS: sword, pitchfork) and the character's skills
   weapon?: string
   skills?: Skills
@@ -138,6 +146,7 @@ export interface AreaStats {
   drawCalls: number
   triangles: number
   pieces: number
+  things: number
   lights: number
   heapMB: number | null
   // Playing: the character on the area
@@ -233,8 +242,17 @@ export class AreaViewport {
   // An interior's floor and walls, the people, the talk, and the area
   // being edited while play has gone through a door into another
   private readonly shell = new THREE.Group()
+  private readonly ghost = new THREE.Group() // the model in hand
   private readonly npcs = new Map<string, { key: string; model: CharacterModel; label: HTMLDivElement }>()
   private npcTool: string | null = null
+  // The game's own models standing here: the one in hand and its turn, the
+  // one selected, and one being dragged
+  private readonly stood: Things
+  private thingTool: string | null = null
+  private thingFacing = Math.PI
+  private thingGhost = ''
+  private selectedThing: string | null = null
+  private drag: { id: string; dx: number; dz: number; x: number; z: number; moved: boolean } | null = null
   private selectedNpc: string | null = null
   private dialogues: Readonly<Record<string, Dialogue>> = {}
   private readonly talk: DialoguePanel
@@ -306,6 +324,7 @@ export class AreaViewport {
     this.set = opts.set
     this.area = opts.area
     this.files = new GameFiles(opts.openFile)
+    this.stood = new Things(this.files, () => this.syncPieces())
     this.lighting = opts.lighting ?? 'day'
     this.night = opts.night ?? 11
     const canvas = renderer.canvas
@@ -319,14 +338,14 @@ export class AreaViewport {
     this.ground.rotation.x = -Math.PI / 2
     this.ground.position.y = -0.32
     this.ground.receiveShadow = true
-    this.scene.add(this.ground, this.grid, this.piecesGroup, this.preview, this.lightsGroup, this.shell, this.landGroup)
+    this.scene.add(this.ground, this.grid, this.piecesGroup, this.preview, this.lightsGroup, this.shell, this.landGroup, this.stood.group)
     for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) {
       l.castShadow = true
       l.shadow.mapSize.set(2048, 2048)
       l.shadow.bias = -0.0005
       this.scene.add(l, l.target)
     }
-    this.scene.add(this.hemi)
+    this.scene.add(this.hemi, this.ghost)
 
     this.selection = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicNodeMaterial({ color: SELECT }))
     this.selection.visible = false
@@ -412,6 +431,7 @@ export class AreaViewport {
     this.previewKey = ''
     if (this.selected && !area.pieces[this.selected]) this.select(null)
     if (this.selectedNpc && !area.npcs?.[this.selectedNpc]) this.selectNpc(null)
+    if (this.selectedThing && !area.things?.[this.selectedThing]) this.selectThing(null)
   }
 
   setPieceSet(set: PieceSet): void {
@@ -436,6 +456,7 @@ export class AreaViewport {
     if (piece) {
       this.select(null)
       this.npcTool = null
+      this.dropThing()
       this.dropBrush()
     }
     this.previewKey = ''
@@ -449,12 +470,110 @@ export class AreaViewport {
     this.npcTool = kind
     if (kind) {
       this.tool = null
+      this.dropThing()
       this.dropBrush()
       this.select(null)
     }
     this.previewKey = ''
     this.updateHint()
     this.toolChanged()
+  }
+
+  // The game's models and their files, those of a game with nothing to play
+  // too (game.package)
+  setModels(models: StoryPackage['models'], assets: StoryPackage['assets']): void {
+    this.stood.setModels(models)
+    if (this.files.setAssets(assets)) {
+      this.stood.refresh()
+      if (this.story) this.redrawThings()
+    }
+    this.thingGhost = ''
+    this.syncPieces()
+  }
+
+  // One of the game's models in hand: clicking stands it there
+  setThingTool(model: string | null, facing = this.thingFacing): void {
+    if (this.playing && model) return
+    if (model) {
+      this.tool = null
+      this.npcTool = null
+      this.dropBrush()
+      this.select(null)
+      this.selectNpc(null)
+      this.selectedThing = null
+      this.drawSelection()
+    }
+    this.thingTool = model
+    this.thingFacing = round2(turnOf(facing))
+    this.previewKey = ''
+    this.updateHint()
+    this.toolChanged()
+    this.thingChanged()
+  }
+
+  selectThing(id: string | null): void {
+    if (id) {
+      this.setTool(null)
+      this.select(null)
+      this.selectNpc(null)
+      this.dropBrush()
+    }
+    this.thingTool = null
+    this.selectedThing = id
+    this.drag = null
+    this.drawSelection()
+    this.updateHint()
+    this.thingChanged()
+  }
+
+  private dropThing(): void {
+    if (this.thingTool || this.selectedThing) this.selectThing(null)
+  }
+
+  private thingChanged(): void {
+    this.opts.onThingSelect?.({ id: this.selectedThing, model: this.thingTool })
+  }
+
+  // The server would not have it moved: it is where it was
+  putBack(id: string): void {
+    this.stood.release(id)
+    this.syncPieces()
+  }
+
+  // Each frame of a model dragged, or in hand
+  private stepThing(): void {
+    if (this.playing) return
+    const hit = this.drag || this.thingTool ? this.groundAt(this.input.pointerX, this.input.pointerY) : null
+    const W = this.area.width * this.set.cell
+    const D = this.area.depth * this.set.cell
+    const d = this.drag
+    if (d) {
+      if (this.input.isButtonDown(0)) {
+        if (!hit) return
+        const x = round2(Math.min(W, Math.max(0, hit.x + d.dx)))
+        const z = round2(Math.min(D, Math.max(0, hit.z + d.dz)))
+        d.moved ||= Math.hypot(x - d.x, z - d.z) > 0.25
+        if (!d.moved) return
+        Object.assign(d, { x, z })
+        this.stood.hold(d.id, x, z)
+        this.drawSelection()
+      } else {
+        this.drag = null
+        if (d.moved) this.opts.onIntent?.({ kind: 'moveThing', id: d.id, x: d.x, z: d.z })
+      }
+      return
+    }
+    const at = this.thingTool && hit && hit.x >= 0 && hit.z >= 0 && hit.x <= W && hit.z <= D ? hit : null
+    const ghost = at ? this.thingTool! : ''
+    if (ghost !== this.thingGhost) {
+      this.ghost.clear()
+      const g = ghost && this.stood.ghost(ghost)
+      if (g) this.ghost.add(g)
+      this.thingGhost = g ? ghost : ''
+    }
+    if (!at) return
+    this.ghost.position.set(at.x, this.up(at.x, at.z), at.z)
+    this.ghost.rotation.y = Math.PI - this.thingFacing
   }
 
   // What shapes the land where it is dragged; null puts it down
@@ -465,6 +584,7 @@ export class AreaViewport {
       this.brush = b
       this.tool = null
       this.npcTool = null
+      this.dropThing()
       this.select(null)
       this.selectNpc(null)
     }
@@ -541,6 +661,11 @@ export class AreaViewport {
   // A rectangle's outline over the ground
   private outline(x: number, z: number, w: number, d: number, y: number): THREE.BufferGeometry {
     if (!this.land) return rectLines(x, z, w, d, y)
+    return this.around([{ x, z }, { x: x + w, z }, { x: x + w, z: z + d }, { x, z: z + d }], y)
+  }
+
+  // Lines round some corners, over the ground between them too
+  private around(corners: readonly Point[], y: number): THREE.BufferGeometry {
     const c = this.set.cell
     const at: number[] = []
     const side = (x0: number, z0: number, x1: number, z1: number) => {
@@ -553,10 +678,10 @@ export class AreaViewport {
         }
       }
     }
-    side(x, z, x + w, z)
-    side(x + w, z, x + w, z + d)
-    side(x + w, z + d, x, z + d)
-    side(x, z + d, x, z)
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % corners.length]
+      side(a.x, a.z, b.x, b.z)
+    })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
     return g
@@ -626,7 +751,7 @@ export class AreaViewport {
   // Given again while it is played, it goes on as the story is now.
   setStory(pack: StoryPackage): void {
     this.book = new Story(pack)
-    if (this.files.setAssets(pack.assets)) this.redrawThings()
+    this.setModels(pack.models, pack.assets)
     this.setDialogues(pack.dialogues)
     this.lore?.setPack(pack)
     this.known = null
@@ -671,7 +796,10 @@ export class AreaViewport {
 
   selectNpc(id: string | null): void {
     this.selectedNpc = id
-    if (id) this.select(null)
+    if (id) {
+      this.select(null)
+      this.dropThing()
+    }
     for (const [nid, n] of this.npcs) n.label.style.outline = nid === id ? '2px solid #ffd54f' : ''
     this.updateHint()
     this.opts.onNpcSelect?.(id)
@@ -807,6 +935,7 @@ export class AreaViewport {
       this.orbit.distance = this.set.interior ? 16 : 32
       this.setNpcTool(null)
       this.selectNpc(null)
+      this.selectThing(null)
       this.startCombat()
       this.grid.visible = false
       if (this.story) {
@@ -904,6 +1033,7 @@ export class AreaViewport {
 
   select(id: string | null): void {
     this.selected = id
+    if (id) this.dropThing()
     this.drawSelection()
     this.updateHint()
     this.toolChanged()
@@ -913,7 +1043,7 @@ export class AreaViewport {
     const seen = new Set<string>()
     for (const c of cursors) {
       seen.add(c.id)
-      const key = JSON.stringify([c.x, c.z, c.piece, c.rot, c.selected, c.color, c.name])
+      const key = JSON.stringify([c.x, c.z, c.piece, c.rot, c.selected, c.thing && this.area.things?.[c.thing], c.color, c.name])
       let r = this.remotes.get(c.id)
       if (r && r.key === key) continue
       if (r) this.scene.remove(r.group)
@@ -937,7 +1067,7 @@ export class AreaViewport {
   }
 
   cursor(): AreaCursor {
-    return { x: this.hover?.x ?? null, z: this.hover?.z ?? null, piece: this.tool ?? undefined, rot: this.rot, selected: this.selected ?? undefined, camera: this.orbit.state() }
+    return { x: this.hover?.x ?? null, z: this.hover?.z ?? null, piece: this.tool ?? undefined, rot: this.rot, selected: this.selected ?? undefined, thing: this.selectedThing ?? undefined, camera: this.orbit.state() }
   }
 
   // A PNG data URL of the current view, rendered now
@@ -958,6 +1088,7 @@ export class AreaViewport {
       drawCalls: info.drawCalls,
       triangles: info.triangles,
       pieces: this.pieces.size,
+      things: this.stood.size,
       lights: this.pointLights,
       heapMB: mem ? mem.usedJSHeapSize / 1048576 : null,
       playing: this.playing,
@@ -1002,6 +1133,7 @@ export class AreaViewport {
     this.renderer.canvas.removeEventListener('blur', this.onKeyUp)
     this.senses?.dispose()
     this.input.dispose()
+    this.stood.dispose()
     this.files.dispose()
     this.overlay?.dispose()
     for (const r of this.remotes.values()) r.label.remove()
@@ -1164,6 +1296,10 @@ export class AreaViewport {
     if (changed) {
       this.landDrawn = this.landKey
       this.drawGround()
+    }
+    const water = this.land?.water
+    const other = this.stood.sync(this.area.things, (x, z) => this.up(x, z), water === undefined ? undefined : water / 10)
+    if (changed || other) {
       this.rebuildLights()
       this.drawSelection()
       if (this.playing) this.buildWalk()
@@ -1203,6 +1339,10 @@ export class AreaViewport {
         this.lightsGroup.add(l)
         this.pointLights++
       }
+    }
+    for (const l of this.stood.lights()) {
+      this.lightsGroup.add(l)
+      this.pointLights++
     }
   }
 
@@ -1457,7 +1597,7 @@ export class AreaViewport {
       group.children[0].localToWorld(v)
       out.push({ id, link: pl.link ?? '', at: { x: v.x, z: v.z } })
     }
-    return out
+    return [...out, ...this.stood.doors()]
   }
 
   // Where a character comes in from another area: the door leading back there
@@ -1469,6 +1609,13 @@ export class AreaViewport {
   }
 
   private drawSelection(): void {
+    const round = this.selectedThing ? this.stood.corners(this.selectedThing) : null
+    if (round) {
+      this.selection.geometry.dispose()
+      this.selection.geometry = this.around(round, 0.4)
+      this.selection.visible = true
+      return
+    }
     const pl = this.selected ? this.area.pieces[this.selected] : undefined
     const p = pl && pieceOf(this.set, pl.piece)
     if (!pl || !p) {
@@ -1485,7 +1632,10 @@ export class AreaViewport {
     this.renderer.canvas.focus()
     if (e.button !== 0) return
     if (this.playing) {
-      const hit = this.groundAt(e.offsetX, e.offsetY)
+      let hit = this.groundAt(e.offsetX, e.offsetY)
+      const on = this.stood.under(this.raycaster)
+      // what is walked on is clicked where it is seen, as a quay over the water
+      if (on && this.stood.over(on.at.x, on.at.z) && on.at.y < this.stood.floor(on.at.x, on.at.z) + 0.1) hit = on.at
       if (!hit) return
       this.talk.end()
       this.arrival = null
@@ -1504,7 +1654,8 @@ export class AreaViewport {
         return
       }
       // a linked door: walk to it and go through
-      const door = this.doors().find((d) => Math.hypot(d.at.x - hit.x, d.at.z - hit.z) < 3.5)
+      const doors = this.doors()
+      const door = doors.find((d) => d.id === on?.id) ?? doors.find((d) => Math.hypot(d.at.x - hit.x, d.at.z - hit.z) < 3.5)
       if (door) {
         if (!door.link) {
           this.flash('This door leads nowhere yet')
@@ -1513,7 +1664,7 @@ export class AreaViewport {
         if (!this.walkNear(door.at)) this.flash('No way there')
         else {
           this.arrival = { kind: 'travel', area: door.link }
-          this.via = this.area.pieces[door.id]?.piece ?? ''
+          this.via = this.area.pieces[door.id]?.piece ?? this.area.things?.[door.id]?.model ?? ''
         }
         return
       }
@@ -1529,6 +1680,12 @@ export class AreaViewport {
       this.opts.onIntent?.({ kind: 'placeNpc', npcKind: this.npcTool, x: round1(hit.x), z: round1(hit.z) })
       return
     }
+    if (this.thingTool) {
+      const hit = this.groundAt(e.offsetX, e.offsetY)
+      if (!hit || hit.x < 0 || hit.z < 0 || hit.x > this.area.width * this.set.cell || hit.z > this.area.depth * this.set.cell) return
+      this.opts.onIntent?.({ kind: 'placeThing', model: this.thingTool, x: round2(hit.x), z: round2(hit.z), facing: this.thingFacing })
+      return
+    }
     {
       const hit = this.groundAt(e.offsetX, e.offsetY)
       const n = hit && !this.tool ? this.npcAt(hit.x, hit.z) : null
@@ -1537,6 +1694,14 @@ export class AreaViewport {
         return
       }
       if (this.selectedNpc) this.selectNpc(null)
+      const on = this.tool ? null : this.stood.under(this.raycaster)
+      const t = on && this.area.things?.[on.id]
+      if (t) {
+        this.selectThing(t.id)
+        if (hit) this.drag = { id: t.id, dx: t.x - hit.x, dz: t.z - hit.z, x: t.x, z: t.z, moved: false }
+        return
+      }
+      if (this.selectedThing) this.selectThing(null)
     }
     const cell = this.cellAt(e.offsetX, e.offsetY)
     if (!cell) return
@@ -1601,6 +1766,10 @@ export class AreaViewport {
       }
       return
     }
+    if (this.thingTool || this.selectedThing) {
+      if (this.thingKey(e)) e.preventDefault()
+      return
+    }
     if (e.key === 'Escape' && this.brush) {
       // first the drag under way, then the brush
       if (this.stroke && !this.stroke.sent) this.unshape()
@@ -1636,6 +1805,29 @@ export class AreaViewport {
       else this.opts.onIntent?.({ kind: 'move', id: pl.id, x: next.x, z: next.z })
       e.preventDefault()
     }
+  }
+
+  // A key for the model in hand or the one selected; whether it did anything
+  private thingKey(e: KeyboardEvent): boolean {
+    const t = this.selectedThing ? this.area.things?.[this.selectedThing] : undefined
+    const turn = e.shiftKey ? -Math.PI / 4 : Math.PI / 4
+    if (e.key === 'Escape') {
+      if (t && this.drag) {
+        this.drag = null
+        this.putBack(t.id)
+        this.drawSelection()
+      } else this.selectThing(null)
+    } else if (e.key === 'r' || e.key === 'R') {
+      if (this.thingTool) this.setThingTool(this.thingTool, this.thingFacing + turn)
+      else if (t) this.opts.onIntent?.({ kind: 'moveThing', id: t.id, facing: round2(turnOf((t.facing ?? 0) + turn)) })
+    } else if (t && (e.key === 'Delete' || e.key === 'Backspace')) this.opts.onIntent?.({ kind: 'removeThing', id: t.id })
+    else if (t && e.altKey && e.key.startsWith('Arrow')) {
+      const d = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[e.key] ?? [0, 0]
+      const x = round2(Math.min(this.area.width * this.set.cell, Math.max(0, t.x + d[0])))
+      const z = round2(Math.min(this.area.depth * this.set.cell, Math.max(0, t.z + d[1])))
+      this.opts.onIntent?.({ kind: 'moveThing', id: t.id, x, z })
+    } else return false
+    return true
   }
 
   // The point on the ground under a pixel
@@ -1711,10 +1903,11 @@ export class AreaViewport {
       for (let r = 0; r < grid.rows; r++) {
         for (let k = 0; k < grid.cols; k++) {
           const p = grid.centre(k, r)
-          if (!this.land.walk(p.x, p.z)) grid.blocked[r * grid.cols + k] = 1
+          if (!this.land.walk(p.x, p.z) && !this.stood.over(p.x, p.z)) grid.blocked[r * grid.cols + k] = 1
         }
       }
     }
+    this.stood.block(grid)
     this.walk = grid
     this.navMs = performance.now() - t0
     // A piece laid on the character, or on its way, moves it aside or finds another way
@@ -2191,6 +2384,8 @@ export class AreaViewport {
 
   // Files that were not there have come: what shows them asks again
   filesCame(): void {
+    this.stood.refresh()
+    this.syncPieces()
     this.redrawThings()
     if (this.story) this.showStory()
   }
@@ -2765,6 +2960,7 @@ export class AreaViewport {
     this.stand(dt)
     this.orbit.step(dt, this.input)
     this.stepBrush()
+    this.stepThing()
     if (this.playing && this.walk) {
       // The context cursor: a hand where the ground may be walked to
       const g = this.groundAt(this.input.pointerX, this.input.pointerY)
@@ -2780,17 +2976,14 @@ export class AreaViewport {
   // Everybody who moves stands on the ground, and the camera looks at it
   private stand(dt: number): void {
     const { target } = this.orbit
-    if (!this.land) {
-      target.y = 0
-      return
-    }
-    const on = (o: THREE.Object3D | undefined, over = 0) => o && (o.position.y = this.up(o.position.x, o.position.z) + over)
+    const on = (o: THREE.Object3D | undefined, over = 0) => o && (o.position.y = this.stood.floor(o.position.x, o.position.z) + over)
     on(this.character?.group)
     on(this.companion?.model.group)
-    on(this.marker, 0.3)
+    on(this.marker, this.land ? 0.3 : 0.08)
     for (const n of this.npcs.values()) on(n.model.group)
     for (const pile of this.ash.children) on(pile)
-    target.y += (this.up(target.x, target.z) - target.y) * Math.min(1, dt * 4)
+    if (this.land) target.y += (this.up(target.x, target.z) - target.y) * Math.min(1, dt * 4)
+    else target.y = 0
   }
 
   // The piece in hand at the hovered cell: its model in a tint, its
@@ -2887,6 +3080,12 @@ export class AreaViewport {
       g.add(new THREE.LineSegments(this.outline(sel.x * cell, sel.z * cell, t.w * cell, t.d * cell, 0.3), lineMat))
       g.userData.anchor ??= new THREE.Vector3((sel.x + t.w / 2) * cell, 2 + this.up((sel.x + t.w / 2) * cell, (sel.z + t.d / 2) * cell), (sel.z + t.d / 2) * cell)
     }
+    const round = c.thing ? this.stood.corners(c.thing) : null
+    if (round) {
+      g.add(new THREE.LineSegments(this.around(round, 0.3), lineMat))
+      const [x, z] = [(round[0].x + round[2].x) / 2, (round[0].z + round[2].z) / 2]
+      g.userData.anchor = new THREE.Vector3(x, 2 + this.up(x, z), z)
+    }
     return g
   }
 
@@ -2928,6 +3127,10 @@ export class AreaViewport {
       ? 'Playing · click the ground to walk there · click a person to talk · click a door to go through · Esc to stop walking'
       : this.brush
       ? 'Drag over the land to shape it · right-drag to turn the view · Esc to stop'
+      : this.thingTool
+      ? 'Click to stand it there · R to turn · Esc to stop'
+      : this.selectedThing
+      ? 'Drag to move · R to turn · Alt+arrows to nudge · Delete to remove · Esc to deselect'
       : this.npcTool
       ? 'Click to stand a person there · Esc to stop'
       : this.selectedNpc
@@ -2988,6 +3191,7 @@ function rectLines(x: number, z: number, w: number, d: number, y: number): THREE
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100
+const turnOf = (v: number) => ((v % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
 
 const size = ({ w, d }: { w: number; d: number }) => ({ w, d })
 

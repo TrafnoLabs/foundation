@@ -133,8 +133,12 @@ function shapeOf(p: Part, item: number, files?: PartFiles): THREE.Object3D {
     m.emissive = new THREE.Color(color(p.glow, item))
     m.emissiveIntensity = p.shine ?? 1
   }
-  if (p.picture) files?.picture(p.picture, m)
-  return new THREE.Mesh(shape, m)
+  const mesh = new THREE.Mesh(shape, m)
+  if (p.picture) {
+    files?.picture(p.picture, m)
+    mesh.userData.picture = true
+  }
+  return mesh
 }
 
 function rad(degrees: number): number {
