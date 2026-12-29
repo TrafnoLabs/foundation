@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { alpha, Box, Checkbox, Link } from '@mui/material'
 import type { Theme } from '@mui/material'
-import { syntaxColors } from '../../theme/syntax.ts'
+import { codeColors } from '../../theme/look.ts'
 import { openOutside } from './links.ts'
 import { messageTree, type Block, type Inline } from './messageTree.ts'
 
@@ -15,7 +15,7 @@ const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 // messageTextSx is how a message's text looks, in the list and while it is
 // written (RichMessageEditor)
 export const messageTextSx = (theme: Theme) => {
-  const code = syntaxColors[theme.palette.mode]
+  const code = codeColors(theme)
   const codeBg = alpha(theme.palette.text.primary, 0.08)
   return {
     typography: 'body1',

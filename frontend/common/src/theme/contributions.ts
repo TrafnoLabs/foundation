@@ -16,7 +16,7 @@ extensions.contribute(configuration, {
 for (const [i, id] of (['light', 'dark'] as const).entries()) {
   const b = builtin[id]
   const at = { id, source: 'theme', order: 10 + i, title: id === 'light' ? 'Light' : 'Dark' }
-  extensions.contribute(appThemes, { ...at, tokens: b.tokens, options: b.options })
+  extensions.contribute(appThemes, { ...at, tokens: b.tokens, syntax: b.syntax, options: b.options })
   extensions.contribute(layoutThemes, { ...at, mode: id, vars: b.layout })
   extensions.contribute(flowThemes, { ...at, mode: id, vars: b.flow })
 }

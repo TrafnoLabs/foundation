@@ -6,12 +6,14 @@
 import type { ThemeOptions } from '@mui/material'
 import { defineExtensionPoint, type Contribution } from '../workbench/extensions/index.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
+import type { SyntaxColors } from './syntax.ts'
 import type { Mode, ThemeTokens } from './tokens.ts'
 
 export interface AppTheme extends Contribution {
   title: string
   description?: string
   tokens: ThemeTokens
+  syntax?: SyntaxColors // the colours of code; worked out from the tokens when left out
   options?: ThemeOptions // MUI's, in place of those worked out from the tokens
   tweak?: ThemeOptions // merged over them
   fonts?: readonly string[] // font ids the tweak uses, loaded with the tokens' own
