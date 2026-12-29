@@ -1,7 +1,7 @@
 {
   "id": "gtm-onVisitorSignedUp",
   "name": "A visitor signed up on a form",
-  "description": "When a form submission carries a tracking visitor id (the snippet passes it to embedded forms, forge 62f-2, with the page the form was on, forge 62f-4, whose landing page and campaign the form touch takes from the visitor's view of that page) and made or updated a CRM contact, as the app: keeps a form touch (once per submission), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Tries again in a few seconds while the contact's marketing profile is not made yet.",
+  "description": "When a form submission carries a tracking visitor id (the snippet passes it to embedded forms, forge 62f-2, with the page the form was on, forge 62f-4, whose landing page and campaign the form touch takes from the visitor's view of that page) and made or updated a CRM contact, as the app: keeps a form touch (once per submission), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Since forge 88k-8 a form opened by a link that names a campaign or a source (utm_*) keeps its touch without a visitor id too, under a visitor of the submission's own. Tries again in a few seconds while the contact's marketing profile is not made yet.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -29,7 +29,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(record?.source?.visitor ?? \"\")"
+        "expr": "string(record?.source?.visitor ?? \"\") != \"\" ? string(record.source.visitor) : len(record?.source?.utm ?? {}) \u003e 0 ? \"form-\" + string(id) : \"\""
       }
     },
     {
@@ -90,6 +90,30 @@
       }
     },
     {
+      "id": "campQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let code = string(record?.source?.utm?.campaign ?? \"\");\n{where: {utm: code == \"\" ? \"-\" : code}, sort: [{field: \"_createdAt\", desc: true}], limit: 5}"
+      }
+    },
+    {
+      "id": "camps",
+      "type": "records.query",
+      "title": "The campaign the link names",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "gtmCampaign"
+      }
+    },
+    {
       "id": "now",
       "type": "data.now",
       "position": {
@@ -107,7 +131,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let pg = string(record?.source?.page ?? \"\");\nlet ref = pg != \"\" ? pg : string(record?.source?.referrer ?? \"\");\nlet parts = split(split(ref, \"?\")[0], \"/\");\nlet path = len(parts) \u003e 3 ? \"/\" + join(parts[3:], \"/\") : \"\";\nlet ts = filter(earlier ?? [], {string(#.kind ?? \"\") == \"view\"});\nlet src = len(ts) \u003e 0 ? string(ts[len(ts) - 1].source ?? \"\") : \"\";\nlet onPage = filter(ts, {string(#.path ?? \"\") == path \u0026\u0026 path != \"\"});\nlet seen = len(onPage) \u003e 0 ? onPage[len(onPage) - 1] : {};\n{entity: \"gtmTouch\", values: fromPairs(filter(toPairs({visitor: visitor, contact: contactId, kind: \"form\", at: time, form: string(record?.form ?? \"\"),\n  url: split(ref, \"?\")[0], path: path, source: src != \"\" ? src : \"form\", label: \"form sign-up\" + (path != \"\" ? \" → \" + path : \"\"),\n  landingPage: string(seen?.landingPage ?? \"\"), campaign: string(seen?.campaign ?? \"\")}), {#[1] != \"\"}))}"
+        "expr": "let pg = string(record?.source?.page ?? \"\");\nlet ref = pg != \"\" ? pg : string(record?.source?.referrer ?? \"\");\nlet parts = split(split(ref, \"?\")[0], \"/\");\nlet path = len(parts) \u003e 3 ? \"/\" + join(parts[3:], \"/\") : \"\";\nlet ts = filter(earlier ?? [], {string(#.kind ?? \"\") == \"view\"});\nlet src = len(ts) \u003e 0 ? string(ts[len(ts) - 1].source ?? \"\") : \"\";\nlet utm = record?.source?.utm ?? {};\nlet onPage = filter(ts, {string(#.path ?? \"\") == path \u0026\u0026 path != \"\"});\nlet seen = len(onPage) \u003e 0 ? onPage[len(onPage) - 1] : {};\n{entity: \"gtmTouch\", values: fromPairs(filter(toPairs({visitor: visitor, contact: contactId, kind: \"form\", at: time, form: string(record?.form ?? \"\"),\n  url: split(ref, \"?\")[0], path: path, source: string(utm.source ?? \"\") != \"\" ? string(utm.source) : src != \"\" ? src : \"form\",\n  utmSource: string(utm.source ?? \"\"), utmMedium: string(utm.medium ?? \"\"), utmCampaign: string(utm.campaign ?? \"\"), utmTerm: string(utm.term ?? \"\"), utmContent: string(utm.content ?? \"\"), label: \"form sign-up\" + (path != \"\" ? \" → \" + path : \"\"),\n  landingPage: string(seen?.landingPage ?? \"\"), campaign: len(camps ?? []) \u003e 0 ? string(camps[0]._id) : string(seen?.campaign ?? \"\")}), {#[1] != \"\"}))}"
       }
     },
     {
@@ -115,7 +139,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -161,7 +185,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -268,6 +292,46 @@
       "to": {
         "node": "visitor",
         "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "visitor",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "campQ",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "campQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "camps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "camps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "formArgs",
+        "pin": "camps"
       }
     },
     {

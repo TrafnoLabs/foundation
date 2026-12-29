@@ -420,6 +420,7 @@ Built 2026-12-28.
 - **The funnel** (`gtm.funnel`) counts `trials` and `trialToCustomer`; **the ROI** (`gtm.roi`) `trials` and `costPerTrial`, and has a row for each campaign (`campaigns`) beside the channels.
 - **A sign-up becomes a contact**: the trigger `onSignup` enqueues `gtm-signupFollow`, one at a time per sign-up. It finds the CRM contact by email, who keeps their name, owner, company, history and **first** campaign, or makes one and a company (ids `su-<signup>`); finds the campaign by its code (a code that is no campaign's stays as text); keeps a touch of the kind `signup`; sets the stage its subscription is in; and writes contact, company and campaign back on the sign-up.
 - **Signing up is not agreeing to news.** Only with `news` ticked is a consent recorded, for each topic with `signUp` (*Offered at sign-up*).
+- **A form opened from a campaign's link** keeps the campaign too, with tracking off and no visitor id: the public form keeps the link's `utm_*` as `source.utm` (`Forms.md`), and `onVisitorSignedUp` makes the form touch with it, under a visitor of the submission's own.
 - **Workflows** may start on a trial: see `Workflows.md`.
 
 Whoever makes the sign-ups (88k-2, 88k-3) sends `gtm.signup.record` at each step and uses its `company` as the Billing customer, so the subscription, the contact and the campaign are one person's.
