@@ -317,6 +317,7 @@
         "y": 200
       },
       "config": {
+        "why": "Describes in words what a change to a board means",
         "feature": "assignments-board-diff",
         "temperature": 0.2,
         "jsonSchema": "{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},\"changes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"added\",\"changed\",\"removed\",\"moved\"]},\"section\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"summary\":{\"type\":\"string\"},\"before\":{\"type\":\"string\"},\"after\":{\"type\":\"string\"}},\"required\":[\"kind\",\"section\",\"summary\"]}}},\"required\":[\"summary\",\"changes\"]}"

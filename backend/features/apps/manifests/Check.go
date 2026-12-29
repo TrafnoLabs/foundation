@@ -11,6 +11,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/diff"
+	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -214,6 +215,7 @@ func CheckAll(ctx context.Context, store live.Store, tenant uint64, reg *extensi
 		c.Errors = []live.Problem{}
 	}
 	c.Warnings = append(Lint(doc), apps.ConnectorWarnings(doc.Manifest, apps.BuiltinContracts(reg))...)
+	c.Warnings = append(c.Warnings, ModelWarnings(doc, reg)...)
 	for _, g := range []apps.Parts{doc.Parts, doc.TenantParts} {
 		for _, p := range g.Prefabs {
 			for _, r := range diff.Repeats(p.Prefab.Template) {
@@ -224,6 +226,64 @@ func CheckAll(ctx context.Context, store live.Store, tenant uint64, reg *extensi
 		}
 	}
 	return c, true
+}
+
+// ModelWarnings are the app's own model nodes that do not say why they are
+// one (forge 099-132): an app is logic wherever rules can decide, and a
+// model only where something must be read, judged or written. A chat mode
+// is a model's by nature, so its graphs are left out, and so is a node
+// type with no Why a model setting.
+func ModelWarnings(doc apps.Document, reg *extensions.Registry) []live.Problem {
+	out := []live.Problem{}
+	says := map[string]bool{} // the model node types with a Why a model setting
+	for _, t := range cognition.Nodes.All(reg) {
+		says[t.ID] = t.Model && bytes.Contains(t.Config, []byte(`"why"`))
+	}
+	for _, p := range doc.Parts.Graphs {
+		if p.Graph.Kind == "mode" || p.Graph.Kind == "chat.premode" {
+			continue
+		}
+		for _, n := range p.Graph.Nodes {
+			if !says[n.Type] {
+				continue
+			}
+			var c struct {
+				Why        string `json:"why"`
+				JSONSchema string `json:"jsonSchema"`
+			}
+			_ = json.Unmarshal(n.Config, &c)
+			if strings.TrimSpace(c.Why) != "" {
+				continue
+			}
+			message := fmt.Sprintf("%s asks a model (%s) and does not say why logic cannot do it", p.ID, n.ID)
+			if onlyDecides(c.JSONSchema) {
+				message += ", and all it gives back is a choice or a number, which logic often works out"
+			}
+			out = append(out, live.Problem{Code: "warning", Path: fmt.Sprintf("parts.graph[%s].nodes[%s]", p.ID, n.ID), Message: message,
+				Fix: "where rules can decide it, use Expression, Branch, Query, Aggregate or Template in its place; where something must be read, judged or written, say what in its config's why"})
+		}
+	}
+	return out
+}
+
+// onlyDecides is whether a reply of this JSON Schema holds nothing but
+// yes or no, numbers and choices from a list.
+func onlyDecides(schema string) bool {
+	var s struct {
+		Properties map[string]struct {
+			Type any   `json:"type"`
+			Enum []any `json:"enum"`
+		} `json:"properties"`
+	}
+	if schema == "" || json.Unmarshal([]byte(schema), &s) != nil || len(s.Properties) == 0 {
+		return false
+	}
+	for _, p := range s.Properties {
+		if len(p.Enum) == 0 && p.Type != "boolean" && p.Type != "number" && p.Type != "integer" {
+			return false
+		}
+	}
+	return true
 }
 
 // Lint is the warnings of an app document: what does not stop it running

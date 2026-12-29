@@ -137,6 +137,7 @@
         "y": 200
       },
       "config": {
+        "why": "Reads a receipt's picture, laid out differently by every shop",
         "level": "standard",
         "feature": "billing-receipt",
         "temperature": 0

@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-steps",
   "name": "Workflow steps",
-  "description": "What a workflow step may run, as the caller may (Step catalog): the built-in steps and the installed apps' tools with their input fields, narrowed by a search over id, title, app and description; the triggers; and the functions {{ expressions }} may call.",
+  "description": "What a workflow step may run, as the caller may (Step catalog): the built-in steps and the installed apps' tools with their input fields, narrowed by a search over id, title, app and description; the triggers; the functions {{ expressions }} may call; and the app roles a workflow may be given.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",
@@ -67,6 +67,11 @@
             "id": "functions",
             "type": "json",
             "description": "The functions expressions may call beyond the language's own, each {name, signature, description, example}"
+          },
+          {
+            "id": "roles",
+            "type": "json",
+            "description": "The app roles a workflow may be given when it is published, each {id (<app>:<role>), title, description, warning}"
           }
         ]
       }
@@ -131,6 +136,16 @@
       "to": {
         "node": "out",
         "pin": "functions"
+      }
+    },
+    {
+      "from": {
+        "node": "cat",
+        "pin": "roles"
+      },
+      "to": {
+        "node": "out",
+        "pin": "roles"
       }
     }
   ]

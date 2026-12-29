@@ -68,7 +68,8 @@
         "feature": "docs-continuity",
         "temperature": 0,
         "maxOutputTokens": 2048,
-        "jsonSchema": "{\"type\":\"object\",\"properties\":{\"claims\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"journey\",\"message\"]},\"quote\":{\"type\":\"string\"},\"days\":{\"type\":\"number\"},\"distance\":{\"type\":\"number\"},\"unit\":{\"type\":\"string\"},\"from\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"},\"speedC\":{\"type\":\"number\"},\"fasterThanLight\":{\"type\":\"string\",\"enum\":[\"yes\",\"no\",\"unknown\"]}},\"required\":[\"kind\",\"quote\",\"days\"]}}},\"required\":[\"claims\"]}"
+        "jsonSchema": "{\"type\":\"object\",\"properties\":{\"claims\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"journey\",\"message\"]},\"quote\":{\"type\":\"string\"},\"days\":{\"type\":\"number\"},\"distance\":{\"type\":\"number\"},\"unit\":{\"type\":\"string\"},\"from\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"},\"speedC\":{\"type\":\"number\"},\"fasterThanLight\":{\"type\":\"string\",\"enum\":[\"yes\",\"no\",\"unknown\"]}},\"required\":[\"kind\",\"quote\",\"days\"]}}},\"required\":[\"claims\"]}",
+        "why": "Reads prose for what physics does not allow"
       }
     },
     {

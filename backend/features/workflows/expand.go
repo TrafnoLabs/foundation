@@ -148,22 +148,30 @@ func (c Context) env() map[string]any {
 
 var programs sync.Map // source → *vm.Program
 
-// Eval evaluates one expression (without its braces) over env, with the
-// language's own functions and the workflow functions.
-func Eval(src string, env map[string]any) (any, error) {
+// compiled reads one expression, kept once read.
+func compiled(src string) (*vm.Program, error) {
 	src = strings.TrimSpace(src)
 	if src == "" {
 		return nil, fmt.Errorf("an empty expression")
 	}
-	var p *vm.Program
 	if v, ok := programs.Load(src); ok {
-		p = v.(*vm.Program)
-	} else {
-		var err error
-		if p, err = expr.Compile(src, append(append([]expr.Option{expr.AllowUndefinedVariables()}, decimal.Functions...), textexpr.Functions...)...); err != nil {
-			return nil, fmt.Errorf("%s: %s", src, firstLine(err.Error()))
-		}
-		programs.Store(src, p)
+		return v.(*vm.Program), nil
+	}
+	p, err := expr.Compile(src, append(append([]expr.Option{expr.AllowUndefinedVariables()}, decimal.Functions...), textexpr.Functions...)...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", src, firstLine(err.Error()))
+	}
+	programs.Store(src, p)
+	return p, nil
+}
+
+// Eval evaluates one expression (without its braces) over env, with the
+// language's own functions and the workflow functions.
+func Eval(src string, env map[string]any) (any, error) {
+	src = strings.TrimSpace(src)
+	p, err := compiled(src)
+	if err != nil {
+		return nil, err
 	}
 	v, err := expr.Run(p, env)
 	if err != nil {
