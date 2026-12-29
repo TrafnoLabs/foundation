@@ -31,7 +31,7 @@ function DeletedTenants({ removals, onChange }: { removals: TenantRemoval[]; onC
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const { run, dialog } = useConfirmIdentity()
+  const { run, dialog } = useConfirmIdentity('remove its data')
   const moving = removals.some((r) => r.state === 'running' || (r.state === 'closed' && r.ordered))
   useEffect(() => {
     if (!moving) return
