@@ -536,6 +536,17 @@ A shape's `size` needs only its lengths: a round one gets its flat sides by itse
 
 **Tests**: `game/lore/looks_test.go` (a line missing and then there, the tries used up, a check alone, nothing told of what is closed), `manuscript/app/leak_test.go`, `ModelSheet.test.ts`, `Props.test.ts`.
 
+## Pictures first (forge 394f-3)
+Before a model is made, people may agree on a picture of how something looks. The pictures of one of a game's lore are a record beside the game, `gamePictures` (`<game>_pictures_<lore>`, area `game`, no op), so none is shipped with it. Each is a `candidate`, `chosen` (one at a time) or `turned down`, with what was said of it, whose it is and, when it was made here, what it was asked for with. There are at most 40 of one of the lore.
+
+- **Whose it is**: `made` (here, by AI), `ours`, `ai` (made by AI elsewhere) or `reference only`. The last is somebody else's: it cannot be chosen, and no call gives it to a model, whoever asks. `game.picture.add` keeps one somebody brought, whose bytes go through the games' files as any picture of a game does, so they are opened only in the child process.
+- **What is asked** is written by the editable graph `gameLookPrompt`, a template that asks no model, from `gamelore.BriefOf` and the game's style. `game.picture.prompt` gives it with about what each picture costs (`ai/quote`'s `Images`, by the tokens a picture usually takes), so a person may change it or take it to another tool. A story that is closed to AI, or that the caller may not read, gives none; a picture may still be brought.
+- **Made** by `game.picture.make {prompt, count 1 to 4, from?, said?}` in a job as the caller, through the graph `gameLookPicture` and *Generate image*, on the tenant's own image connection. *Generate image* has inputs for `count` and `aspectRatio`. `from` is the picture to change, `said` what is to be otherwise; the one changed is then turned down with those words. What the service refuses, and why, stands in the ask, and nothing is lost by it.
+- **Chosen**, it goes with the brief to the two calls of *Models from a look* (`d.before`): the maker is told to make it look like the picture, and where that shows something else than a line says, the line holds. The reviewer gets it beside the sheet and still judges by the lines alone. It is shrunk first, to stay below what a call may carry.
+- The query `game.pictures {game}` gives everybody of the game the pictures and their states; what was said and asked only to who may read the story (`hidden`).
+
+**Tests**: `game/lore/pictures_test.go`, with a stand-in for the image service on the connector bus: made, refused by the service, changed, chosen and given to the model's maker; one for reference only reaches no call.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

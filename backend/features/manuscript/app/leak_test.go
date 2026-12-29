@@ -382,7 +382,7 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		}
 	}
 
-	// A model is made of how something looks (forge 394f-2): every call of it
+	// A model or a picture is made of how something looks (forge 394f-2, 394f-3): every call of it
 	// is told what this gives, and nothing else of the story
 	for _, b := range []told{open, shut} {
 		s.do("game.putPart", b.game+"_lore_wall", map[string]any{"game": b.game, "kind": "lore", "id": "wall", "value": map[string]any{"id": "wall", "title": "The wall", "kind": "place", "entry": b.entry}})

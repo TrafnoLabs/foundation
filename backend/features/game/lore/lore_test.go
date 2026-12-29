@@ -148,7 +148,9 @@ func newStack(t *testing.T) *stack {
 	if err := db.Migrate(gdb, cognition.Models()...); err != nil {
 		t.Fatal(err)
 	}
-	p = project.New(natsd.StartTest(t).JS(), reg)
+	srv := natsd.StartTest(t)
+	p = project.New(srv.JS(), reg)
+	st.painter(srv)
 	t.Cleanup(p.Close)
 	st.p, st.bus, st.subs = p, bus.New(p), subscribe.New(p, reg)
 	eng := engine.New(traces.In(gdb), reg, st.cfg)
