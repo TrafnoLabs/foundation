@@ -94,7 +94,7 @@ function PhoneShell({ model, registry, factory }: { model: Model; registry: Edit
       <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
         {tabs.map((t) => (
           <MenuItem key={t.id} selected={t.id === front} onClick={() => { registry.focus(t.id); setMenu(null) }} sx={{ minHeight: 44 }}>
-            <ListItemText primary={t.name} />
+            <ListItemText primary={t.name} slotProps={{ primary: { noWrap: true } }} />
             <IconButton size="small" aria-label={`Close ${t.name}`} onClick={(e) => { e.stopPropagation(); registry.close(t.id) }}>
               <CloseIcon fontSize="small" />
             </IconButton>

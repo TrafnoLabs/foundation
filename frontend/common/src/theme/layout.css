@@ -17,3 +17,17 @@
   background-color: var(--theme-page, var(--fl-color-tab-content));
   color: var(--theme-text, var(--fl-color-text));
 }
+/* A long name is cut, so that it does not take the whole strip; TabLabel
+   shows all of it in a tooltip (forge 099-109) */
+.flexlayout__tab_button_content {
+  display: block;
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workbench-tab-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
