@@ -768,3 +768,8 @@ A query of records takes `titles`, the fields a view shows (`"*"` for all of the
 - **No app's trigger starts on it**, so that nothing outside is taken away with it, such as the events of the person's own calendar at another service.
 - It is for the server alone, and may run again in any process.
 - Which types it reaches is said by `records/personal` ([MultiTenant.md › Deleting an account](MultiTenant.md#deleting-an-account)).
+
+## Changed in forge 099-123: rows as people's own lists have them
+
+- ***Prepare rows***: a relation's cell is looked up as an id only when it could be one (`live.ValidToken`). A title with a space or an `&`, such as *Marsh & Sons*, made the whole run fail before. A title no record has is left out of the row and listed in `missing`; it no longer makes the row a problem, so a row is kept when its company cannot be found. Titles are compared without spaces around them.
+- ***Parse CSV*** says what to do with an Excel workbook: *this is a workbook, not a CSV file: open it, save or download the sheet as CSV (.csv), and upload that*. Before, it was read as text.
