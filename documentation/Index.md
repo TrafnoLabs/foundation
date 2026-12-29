@@ -173,3 +173,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [MultiTenant.md](MultiTenant.md) › *Taking your things with you* | One zip of what a person made in a tenant, or of everything for its Owner: how it is made, who may have it, how a feature adds to it |
 | [MultiTenant.md](MultiTenant.md) › *Deleting an account* | Deleting a person's account: closed at once, brought back within seven days, then what was theirs is removed for good; which records are somebody's own; what happens after a restored backup |
 | [MultiTenant.md](MultiTenant.md) › *Suspending a tenant* | Closing a tenant at once with all of it kept, with who and why, and lifting it |
+| [MultiTenant.md](MultiTenant.md) › *Built in forge 79c-3* | Copying a page, task, idea, event or file into another tenant of a person's: the calls, what is taken out, and adding a kind |
