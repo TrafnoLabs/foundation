@@ -1,0 +1,52 @@
+{
+  "id": "crmPreference",
+  "name": "CRM preferences",
+  "owner": "app:crm",
+  "description": "One person's own choices in the CRM, one record each with the person's user id as its id: whether the Dashboard shows the Start here list, and whether they have imported contacts. Only that person reads or changes it.",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "user",
+      "description": "Whose choices these are",
+      "required": true
+    },
+    {
+      "id": "startHere",
+      "name": "Start here",
+      "type": "enum",
+      "description": "The Start here list on the Dashboard: hidden by the person, or shown because they asked for it back, even with every step done. Empty shows it until every step is done",
+      "options": [
+        {
+          "id": "shown",
+          "name": "Shown"
+        },
+        {
+          "id": "hidden",
+          "name": "Hidden"
+        }
+      ]
+    },
+    {
+      "id": "imported",
+      "name": "Has imported",
+      "type": "bool",
+      "description": "Whether they have imported contacts from a file, which ticks the last step of Start here",
+      "default": false
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_person",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "read": "string(record.person ?? '') == principal.user",
+    "create": "string(record.person ?? '') == principal.user",
+    "update": "string(record.person ?? '') == principal.user",
+    "delete": "string(record.person ?? '') == principal.user"
+  }
+}

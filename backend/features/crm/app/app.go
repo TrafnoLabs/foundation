@@ -27,13 +27,14 @@ const AppID = "crm"
 
 // The app's entity types.
 const (
-	EntityCompany   = "crmCompany"
-	EntityContact   = "crmContact"
-	EntityPipeline  = "crmPipeline"
-	EntityStage     = "crmStage"
-	EntityDeal      = "crmDeal"
-	EntityActivity  = "crmActivity"
-	EntitySavedView = "crmSavedView"
+	EntityCompany    = "crmCompany"
+	EntityContact    = "crmContact"
+	EntityPipeline   = "crmPipeline"
+	EntityStage      = "crmStage"
+	EntityDeal       = "crmDeal"
+	EntityActivity   = "crmActivity"
+	EntitySavedView  = "crmSavedView"
+	EntityPreference = "crmPreference"
 )
 
 var log = logging.In("crm")
