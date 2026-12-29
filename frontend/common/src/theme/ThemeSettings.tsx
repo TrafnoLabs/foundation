@@ -178,7 +178,7 @@ function CardButton({ title, about, chosen, onChoose, children }: Omit<CardProps
 
 // A corner of a page: its heading, some text and a button
 function AppSample({ theme }: { theme: AppTheme }) {
-  useEffect(() => void fontsReady(theme.tokens), [theme])
+  useEffect(() => void fontsReady(theme.tokens, theme.fonts), [theme])
   const themes: DrawnThemes = { app: theme, layout: { id: '', source: '', title: '', mode: theme.tokens.mode, vars: {} }, flow: { id: '', source: '', title: '', mode: theme.tokens.mode, vars: {} } }
   return (
     <ThemePreview themes={themes} style={{ height: 92, display: 'flex' }}>
