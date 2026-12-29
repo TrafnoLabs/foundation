@@ -1053,3 +1053,12 @@ What is sold by subscription (*Built in forge 88j-2*) is seen and changed from t
 Since forge 88m-3 `SaveDiscount` takes `Lasts` (`untilEnd`, `forever`, `months`) with `From` and `Until`, a subscription also says the discount planned for it (`nextDiscount`), and an empty `discountUntil` means it is kept while they subscribe.
 
 `Billing.md` › *Built in forge 88m-2* and *Changed in forge 88m-3* have the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.
+
+## Changed in forge 099-120: sections of My day
+
+A manifest query may be a section of *My day*: `{"name": "myDay", "graph": "qry-crm-myDay", "day": {"title": "Follow-ups"}}` (`apps.DaySection`; `app.addQuery`, `app.updateQuery {name, day}`, and `day: null` takes it out, each undone like any other change).
+
+- **The query runs as the person**, so it reads only what they may, and must ask for only their own things. It is given those of `today`, `tomorrow` (dates) and `zone` that its spec names; publishing refuses one that requires anything else.
+- **It returns** `{items: [{id, title, detail?, due?, link?}]}`. `due` is a date or an instant: what is before today is late, what is after tomorrow is dropped, and what has none stands last under today. `link` is a `workbench:` link; any other is dropped. At most 50 are shown for each tenant, with how many more there are.
+- **It follows the installs** (`installs.FollowDaySections`): installing, upgrading or uninstalling an application changes everybody's day at once. A section the person may not read is left out.
+- The CRM's `crm.myDay` is the example.
