@@ -1,6 +1,7 @@
 package signup
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -41,7 +42,10 @@ const (
 	PlanOnly = "plan"
 	cookie   = "axiom_signup"
 	// Keep is how long a sign-up that came to nothing is kept.
-	Keep      = 7 * 24 * time.Hour
+	Keep = 7 * 24 * time.Hour
+	// KeepYes is how long a person's yes to being charged is kept once their
+	// workspace was deleted for good.
+	KeepYes   = 3 * 365 * 24 * time.Hour
 	bodyLimit = 16 << 10
 )
 
@@ -68,6 +72,10 @@ type Deps struct {
 	// Base is the server's public address.
 	Base func() string
 	Now  func() time.Time
+	// Shop takes the card and makes the workspace.
+	Shop Shop
+	// PlanAlone lets a person have their own plan without a bundle.
+	PlanAlone bool
 }
 
 func (d Deps) now() time.Time {
@@ -85,7 +93,7 @@ func (d Deps) codes() guest.Deps {
 
 // Register adds the pages to router, the root router.
 func Register(router gin.IRouter, deps func() Deps) {
-	at := func(do func(*visit)) gin.HandlerFunc {
+	with := func(sells bool, do func(*visit)) gin.HandlerFunc {
 		return func(c *gin.Context) {
 			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, bodyLimit)
 			d := deps()
@@ -97,14 +105,16 @@ func Register(router gin.IRouter, deps func() Deps) {
 					return
 				}
 			}
-			var err error
-			if v.sale, err = d.Offers(ctx); err != nil {
-				v.trouble(err)
-				return
+			if sells {
+				if err := v.selling(); err != nil {
+					v.trouble(err)
+					return
+				}
 			}
 			do(v)
 		}
 	}
+	at := func(do func(*visit)) gin.HandlerFunc { return with(true, do) }
 	router.GET(Path, at(list))
 	router.GET(Path+"/:bundle", at(form))
 	router.POST(Path+"/:bundle", at(ask))
@@ -112,6 +122,12 @@ func Register(router gin.IRouter, deps func() Deps) {
 	router.POST(Path+"/code", at(checkCode))
 	router.POST(Path+"/again", at(again))
 	router.GET(Path+"/pay", at(payPage))
+	router.POST(Path+"/pay", at(pay))
+	router.GET(Path+"/card", with(false, cardPage))
+	router.POST(Path+"/elsewhere", with(false, elsewhere))
+	router.GET(Path+"/back", with(false, back))
+	router.POST(Path+"/back", with(false, back))
+	router.GET(Path+"/done", with(false, donePage))
 	router.GET(Path+"/offer/:token", at(offerPage))
 	router.POST(Path+"/offer/:token", at(takeOffer))
 }
@@ -132,6 +148,7 @@ type view struct {
 	Bundles []choice
 	// The form
 	Action, Campaign  string
+	Source, Medium    string // with the campaign, from the link's utm tags
 	Name, Email, Work string
 	FixedEmail        bool
 	Trial, Ask        bool
@@ -147,6 +164,11 @@ type view struct {
 	List, Back, Held  string
 	TrialDays         int
 	HaveAnAcct        bool
+	Agree, Charged    string // what they tick, and when the first charge is
+	Key, Secret       string // what opens Stripe's form
+	Script            template.HTML
+	Away              string // Stripe's own page
+	Refresh           int    // seconds until the page is loaded again
 }
 
 type choice struct {
@@ -164,9 +186,13 @@ type line struct{ What, Price string }
 
 func (v *visit) draw(status int, page view) {
 	h := v.c.Writer.Header()
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	policy, referrer := "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "no-referrer"
+	if page.Key != "" { // Stripe's form asks where it is
+		policy, referrer = storehtml.PayPolicy, "strict-origin-when-cross-origin"
+	}
+	h.Set("Content-Security-Policy", policy)
 	h.Set("Cache-Control", "no-store")
-	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Referrer-Policy", referrer)
 	h.Set("X-Content-Type-Options", "nosniff")
 	if page.Page != "list" {
 		h.Set("X-Robots-Tag", "noindex")
@@ -226,8 +252,8 @@ func (v *visit) plan(every string) *appcatalogservice.SaleItem {
 
 // list is /start: what there is.
 func list(v *visit) {
-	campaign := clean(v.c.Query("from"), 100)
-	page := view{Page: "list", Title: "Start with Axiom", Lead: "Choose what you want to do first. You can add the rest later.", Campaign: campaign}
+	campaign, source, medium := came(v.c.Query)
+	page := view{Page: "list", Title: "Start with Axiom", Lead: "Choose what you want to do first. You can add the rest later.", Campaign: campaign, Source: source, Medium: medium}
 	for _, o := range v.sale.Offers {
 		trial, subscribe := v.ways(o)
 		if trial || subscribe {
@@ -237,7 +263,7 @@ func list(v *visit) {
 	if len(v.sale.Plans) > 0 {
 		p := v.sale.Plans[0]
 		page.Plan = v.amount(p)
-		if v.st.Subscribe {
+		if v.st.Subscribe && v.d.PlanAlone {
 			page.Bundles = append(page.Bundles, choice{ID: PlanOnly, Name: p.Name, About: "Your own workspace, without a bundle.", Price: v.amount(p), Subscribe: true})
 		}
 	}
@@ -304,8 +330,9 @@ func (v *visit) free() (int, error) {
 
 // form is /start/<bundle>: who they are.
 func form(v *visit) {
-	app, campaign := v.c.Param("bundle"), clean(v.c.Query("from"), 100)
-	s := identity.SignUp{App: app, Campaign: campaign, Trial: v.c.Query("plan") != "subscribe"}
+	app := v.c.Param("bundle")
+	campaign, source, medium := came(v.c.Query)
+	s := identity.SignUp{App: app, Campaign: campaign, Source: source, Medium: medium, Trial: v.c.Query("plan") != "subscribe"}
 	if !v.can(&s) {
 		return
 	}
@@ -340,7 +367,7 @@ func form(v *visit) {
 func (v *visit) can(s *identity.SignUp) bool {
 	if s.App == PlanOnly {
 		s.Trial = false
-		if len(v.sale.Plans) > 0 && v.st.Subscribe {
+		if len(v.sale.Plans) > 0 && v.st.Subscribe && v.d.PlanAlone {
 			return true
 		}
 		v.closed("", s.Campaign)
@@ -386,7 +413,7 @@ func (v *visit) filled(s identity.SignUp, every string, wrong map[string]string)
 	if s.Trial {
 		way = "trial"
 	}
-	page := view{Page: "form", Ask: true, Action: Path + "/" + url.PathEscape(s.App) + "?plan=" + way, Campaign: s.Campaign, Name: s.Name, Email: s.Email, Work: s.Workspace,
+	page := view{Page: "form", Ask: true, Action: Path + "/" + url.PathEscape(s.App) + "?plan=" + way, Campaign: s.Campaign, Source: s.Source, Medium: s.Medium, Name: s.Name, Email: s.Email, Work: s.Workspace,
 		Trial: s.Trial, TrialDays: v.st.TrialDays, Wrong: wrong, Bundle: s.App}
 	name := ""
 	if s.App == PlanOnly {
@@ -441,7 +468,8 @@ func clean(s string, most int) string {
 // typed reads the form into s, and what is wrong with it.
 func (v *visit) typed(s *identity.SignUp) (string, map[string]string) {
 	f := v.c.Request.PostForm
-	s.Name, s.Workspace, s.Campaign = clean(f.Get("name"), 80), clean(f.Get("workspace"), 80), clean(f.Get("from"), 100)
+	s.Name, s.Workspace = clean(f.Get("name"), 80), clean(f.Get("workspace"), 80)
+	s.Campaign, s.Source, s.Medium = came(f.Get)
 	wrong := map[string]string{}
 	if s.Name == "" {
 		wrong["name"] = "Say what we should call you."
@@ -472,7 +500,8 @@ func (v *visit) typed(s *identity.SignUp) (string, map[string]string) {
 // is the same whether or not the address has an account.
 func ask(v *visit) {
 	f := v.c.Request.PostForm
-	s := identity.SignUp{App: v.c.Param("bundle"), Trial: v.c.Param("bundle") != PlanOnly && v.c.Query("plan") != "subscribe", Campaign: clean(f.Get("from"), 100), State: identity.SignUpAsked}
+	s := identity.SignUp{App: v.c.Param("bundle"), Trial: v.c.Param("bundle") != PlanOnly && v.c.Query("plan") != "subscribe", State: identity.SignUpAsked}
+	s.Campaign, s.Source, s.Medium = came(f.Get)
 	want := s.Trial
 	if !v.can(&s) {
 		return
@@ -630,74 +659,6 @@ func again(v *visit) {
 	}
 }
 
-// payPage is the last page: what is paid, when, and the card. A trial's
-// place is held from here.
-func payPage(v *visit) {
-	s := v.mine()
-	if s == nil {
-		return
-	}
-	if s.State == identity.SignUpAsked {
-		v.to(Path + "/code")
-		return
-	}
-	items, plan := v.chosen(*s)
-	if items == nil {
-		v.say(http.StatusConflict, "This has changed", "What you chose is no longer offered that way. Nothing was charged: please choose again.")
-		return
-	}
-	first := v.d.now()
-	if s.Trial {
-		var had int64
-		if err := v.d.DB.WithContext(v.ctx).Model(&identity.SignUp{}).Where("email_key = ? AND trial = ? AND tenant_id <> 0", s.EmailKey, true).Count(&had).Error; err != nil {
-			v.trouble(err)
-			return
-		}
-		if had > 0 {
-			v.hadTrial(s)
-			return
-		}
-		free, err := v.free()
-		if err != nil {
-			v.trouble(err)
-			return
-		}
-		_, err = v.d.Places.Hold(v.ctx, strconv.FormatUint(s.ID, 10), s.Email, s.Name, s.App, free)
-		switch {
-		case errors.Is(err, ErrNoPlace):
-			v.full(*s)
-			return
-		case codeOf(err) == "trial_running":
-			v.hadTrial(s)
-			return
-		case err != nil:
-			v.trouble(err)
-			return
-		}
-		first = first.AddDate(0, 0, v.st.TrialDays)
-	}
-	page := view{Page: "pay", Title: "One more step", Trial: s.Trial, TrialDays: v.st.TrialDays, Email: s.Email, Work: s.Workspace, First: first.Format("January 2, 2006"), Back: Path}
-	for _, it := range append(items, plan...) {
-		page.Lines = append(page.Lines, line{What: it.Name, Price: v.amount(it)})
-	}
-	page.Total = v.total(append(items, plan...))
-	if n, err := v.accounts(s.Email); err != nil {
-		v.trouble(err)
-		return
-	} else if n > 0 {
-		page.HaveAnAcct = true
-	}
-	v.draw(http.StatusOK, page)
-}
-
-func (v *visit) hadTrial(s *identity.SignUp) {
-	page := view{Page: "full", Title: "You have had your free trial", Lead: "There is one for each person. Nothing was charged."}
-	if v.st.Subscribe {
-		page.Back = Path + "/" + url.PathEscape(s.App) + "?plan=subscribe"
-	}
-	v.draw(http.StatusConflict, page)
-}
-
 // accounts is how many accounts have the address, which only its owner is
 // told.
 func (v *visit) accounts(email string) (n int64, err error) {
@@ -844,7 +805,25 @@ func takeOffer(v *visit) {
 	v.begin(s, "/pay")
 }
 
-// Purge deletes the sign-ups that came to nothing.
+// Purge deletes the sign-ups that came to nothing, and those whose workspace
+// was deleted for good long ago; of one deleted lately only the yes to being
+// charged is kept, with who gave it.
 func Purge(ctx context.Context, d Deps) error {
-	return d.DB.WithContext(ctx).Where("tenant_id = 0 AND state IN ? AND updated_at < ?", []string{identity.SignUpAsked, identity.SignUpProved}, d.now().Add(-Keep)).Delete(&identity.SignUp{}).Error
+	gone := func(q *gorm.DB) *gorm.DB {
+		return q.Model(&identity.Removal{}).Select("subject").Where("kind = ? AND state = ?", identity.RemovalTenant, identity.RemovalDone)
+	}
+	gdb := d.DB.WithContext(ctx)
+	if err := gdb.Where("tenant_id = 0 AND state IN ? AND updated_at < ?", []string{identity.SignUpAsked, identity.SignUpProved, identity.SignUpRefused, identity.SignUpUndone}, d.now().Add(-Keep)).Delete(&identity.SignUp{}).Error; err != nil {
+		return err
+	}
+	if err := gdb.Where("tenant_id <> 0 AND tenant_id IN (?)", gone(gdb).Where("state_at < ?", d.now().Add(-KeepYes))).Delete(&identity.SignUp{}).Error; err != nil {
+		return err
+	}
+	return gdb.Model(&identity.SignUp{}).Where("tenant_id <> 0 AND workspace <> '' AND tenant_id IN (?)", gone(gdb)).UpdateColumn("workspace", "").Error
+}
+
+// came is where somebody came from: the campaign, named by from or
+// utm_campaign, with the site and the kind of link.
+func came(get func(string) string) (campaign, source, medium string) {
+	return clean(cmp.Or(get("from"), get("utm_campaign")), 100), clean(get("utm_source"), 100), clean(get("utm_medium"), 100)
 }

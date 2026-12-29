@@ -341,7 +341,7 @@ func Run(t *testing.T, c Caller, o Options) {
 			t.Fatalf("paid subscription session: %+v", done)
 		}
 		sub := call[payments.Subscription](t, c, "subscription.get", map[string]any{"id": done.Subscription})
-		if sub.Status != "active" || len(sub.Items) != 1 || sub.Items[0].Quantity != 3 || sub.Items[0].Price != price.ID || sub.CurrentPeriodEnd == "" {
+		if sub.Status != "active" || len(sub.Items) != 1 || sub.Items[0].Quantity != 3 || sub.Items[0].Price != price.ID || sub.CurrentPeriodEnd == "" || sub.Invoice != done.Invoice {
 			t.Fatalf("subscription: %+v", sub)
 		}
 		inv := call[payments.Invoice](t, c, "invoice.get", map[string]any{"id": done.Invoice})
@@ -357,6 +357,32 @@ func Run(t *testing.T, c Caller, o Options) {
 		}
 		if in := call[map[string]string](t, c, "payment.invoice", map[string]any{"id": first}); in["invoice"] != inv.ID {
 			t.Fatalf("the payment %s paid %v, not %s", first, in, inv.ID)
+		}
+		if in := call[map[string]string](t, c, "invoice.payment", map[string]any{"id": inv.ID}); in["payment"] != first {
+			t.Fatalf("the invoice %s was paid by %v, not %s", inv.ID, in, first)
+		}
+		// another subscription on the card given once (forge 88k-3)
+		if sub.PaymentMethod == "" || sub.Card == nil || sub.Card.Fingerprint == "" || sub.Card.Last4 == "" || sub.Card.Funding == "" {
+			t.Fatalf("the subscription's card: %+v", sub)
+		}
+		ends := time.Now().Add(20 * 24 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339)
+		more := map[string]any{"key": k + "-more", "customer": sub.Customer, "paymentMethod": sub.PaymentMethod, "price": price.ID, "trialEnd": ends, "metadata": map[string]string{"for": "a trial"}}
+		also := call[payments.Subscription](t, c, "subscription.create", more)
+		if also.ID == sub.ID || also.Status != "trialing" || also.TrialEnd != ends || also.Metadata["for"] != "a trial" || also.Card == nil || *also.Card != *sub.Card || also.Items[0].Quantity != 1 {
+			t.Fatalf("another subscription: %+v", also)
+		}
+		if again := call[payments.Subscription](t, c, "subscription.create", more); again.ID != also.ID {
+			t.Fatalf("created twice: %s and %s", also.ID, again.ID)
+		}
+		now := call[payments.Subscription](t, c, "subscription.create", map[string]any{"key": k + "-now", "customer": sub.Customer, "paymentMethod": sub.PaymentMethod, "price": price.ID, "quantity": 2})
+		if now.Status != "active" || now.Items[0].Quantity != 2 || now.Invoice == "" || now.Invoice == sub.Invoice {
+			t.Fatalf("a subscription paid at once: %+v", now)
+		}
+		for _, x := range []string{also.ID, now.ID} {
+			call[payments.Subscription](t, c, "subscription.cancel", map[string]any{"key": k + "-cancel-" + x, "id": x})
+		}
+		if _, err := c("subscription.create", map[string]any{"key": k + "-none", "customer": sub.Customer, "price": price.ID}); Code(err) != connectors.CodeInvalid {
+			t.Fatalf("a subscription without a payment method: %v", err)
 		}
 		up := call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-seats-4", "id": sub.ID, "quantity": 4})
 		if up.Items[0].Quantity != 4 {

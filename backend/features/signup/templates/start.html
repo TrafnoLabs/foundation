@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · Axiom</title>
+{{if .Refresh}}{{if .Away}}<meta http-equiv="refresh" content="{{.Refresh}};url={{.Away}}">{{else}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
+{{end}}<title>{{.Title}} · Axiom</title>
 <style>
 :root { color-scheme: light dark; --fg: #1b1b1f; --muted: #5d5d66; --bg: #f6f6f9; --card: #fff; --line: #c7c7d0; --accent: #3b5bdb; --on-accent: #fff; --err: #b3261e; }
 @media (prefers-color-scheme: dark) { :root { --fg: #e6e6ea; --muted: #a8a8b3; --bg: #121216; --card: #1b1b21; --line: #45454f; --accent: #8ea2ff; --on-accent: #0b0b2a; --err: #ffb4ab; } }
@@ -45,11 +46,12 @@ table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 td { padding: .6rem 0; border-bottom: 1px solid var(--line); }
 td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 tr.sum td { font-weight: 700; border-bottom: 0; }
+.form { margin: 1.5rem 0; min-height: 120px; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
 <body>
-<main{{if eq .Page "list"}} class="wide"{{end}}>
+<main{{if or (eq .Page "list") (eq .Page "card")}} class="wide"{{end}}>
 <p class="brand">Axiom</p>
 <h1>{{.Title}}</h1>
 {{with .Lead}}<p class="lead">{{.}}</p>{{end}}
@@ -61,7 +63,7 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 {{with .About}}<p>{{.}}</p>{{end}}
 {{if .Holds}}<ul>{{range .Holds}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <p class="price">{{.Price}}</p>
-<p class="actions">{{if .Trial}}<a class="btn" href="/start/{{.ID}}?plan=trial&amp;from={{$.Campaign}}">Start free trial</a>{{end}}{{if .Subscribe}}<a class="btn{{if .Trial}} ghost{{end}}" href="/start/{{.ID}}?plan=subscribe&amp;from={{$.Campaign}}">Subscribe</a>{{end}}</p>
+<p class="actions">{{if .Trial}}<a class="btn" href="/start/{{.ID}}?plan=trial{{with $.Campaign}}&amp;from={{.}}{{end}}{{with $.Source}}&amp;utm_source={{.}}{{end}}{{with $.Medium}}&amp;utm_medium={{.}}{{end}}">Start free trial</a>{{end}}{{if .Subscribe}}<a class="btn{{if .Trial}} ghost{{end}}" href="/start/{{.ID}}?plan=subscribe{{with $.Campaign}}&amp;from={{.}}{{end}}{{with $.Source}}&amp;utm_source={{.}}{{end}}{{with $.Medium}}&amp;utm_medium={{.}}{{end}}">Subscribe</a>{{end}}</p>
 </section>
 {{end}}</div>
 {{with .Plan}}<p class="help">Each bundle is one price for your whole company. Your own plan is added to it, {{.}}.</p>{{end}}
@@ -71,6 +73,8 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 {{if .Holds}}<ul class="holds">{{range .Holds}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <form method="post" action="{{.Action}}">
 <input type="hidden" name="from" value="{{.Campaign}}">
+<input type="hidden" name="utm_source" value="{{.Source}}">
+<input type="hidden" name="utm_medium" value="{{.Medium}}">
 <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
 {{if .Pick}}<fieldset><legend>What you want to try</legend>
 {{range .Pick}}<label class="choice"><input type="radio" name="bundle" value="{{.ID}}"{{if .On}} checked{{end}}><span><b>{{.Name}}</b>{{with .About}}{{.}} {{end}}{{.Price}} after the trial.</span></label>{{end}}
@@ -114,8 +118,27 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 {{else}}<p><b>You pay for the first time today.</b></p>{{end}}
 <p>It renews by itself until you cancel, which you can do online at any time.</p>
 <p>Your workspace will be called <b>{{.Work}}</b>. {{if .HaveAnAcct}}You have an Axiom account with {{.Email}}, so it will be one more workspace there.{{else}}You sign in to it with {{.Email}}.{{end}}</p>
-<p class="error" role="status">Cards cannot be taken here just yet, and nothing was charged. We will write to {{.Email}} as soon as they can.</p>
+{{with .Problem}}<p class="error" role="alert" id="e-agree">{{.}}</p>{{end}}
+<form method="post" action="/start/pay">
+<input type="hidden" name="terms" value="{{.Agree}}">
+<label class="choice"><input type="checkbox" name="agree" value="yes" required{{if .Problem}} aria-describedby="e-agree"{{end}}><span>{{.Agree}}</span></label>
+<p><button type="submit">Go on to your card</button></p>
+</form>
 <p class="help"><a href="{{.Back}}">Choose something else</a></p>
+
+{{else if eq .Page "card"}}
+<p>{{if .Trial}}You pay nothing today. From {{.First}}{{else}}You pay from today{{end}}: {{.Agree}}.</p>
+<p class="help">The form is Stripe's, and your card's number goes to Stripe alone: we never see it. It is open for half an hour.</p>
+{{if .Away}}<p>You give your card on Stripe's own page.</p>
+<p class="actions"><a class="btn" href="{{.Away}}">Go to Stripe</a></p>
+{{else}}<p id="wait" role="status">Opening the payment form…</p><noscript><p>The form needs JavaScript. The button below takes you to Stripe's own page.</p></noscript>
+<div id="pay" class="form" data-key="{{.Key}}" data-secret="{{.Secret}}"></div>
+<form method="post" action="/start/elsewhere"><p><button class="link" type="submit">Pay on Stripe's own page instead</button></p></form>
+{{end}}<form method="post" action="/start/back"><p><button class="link" type="submit">Go back</button></p></form>
+{{.Script}}
+
+{{else if eq .Page "wait"}}
+<p role="status"><a href="/start/done">Look again</a></p>
 
 {{else if eq .Page "full"}}
 <p class="actions">{{with .List}}<a class="btn" href="{{.}}">Join the waiting list</a>{{end}}{{with .Back}}<a class="btn ghost" href="{{.}}">Subscribe without a trial</a>{{end}}</p>

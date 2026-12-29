@@ -1,8 +1,11 @@
 package stripesim
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -43,6 +46,10 @@ type Buyer struct {
 	Email, Name, Phone string
 	Country, State     string
 	Option             string // a shipping option's reference or name
+	// Card is the card's number as far as the simulator tells one from
+	// another: the same text is the same card. "refuses" at its end makes one
+	// that lets nothing be charged later.
+	Card string
 }
 
 // TexasTax is what the simulator's Stripe Tax charges in Texas, per 10,000;
@@ -161,7 +168,7 @@ func (s *Sim) PayAs(key, id string, b Buyer) error {
 			"current_period_start": start.Unix(), "current_period_end": end.Unix()})
 	}
 	sub := map[string]any{"id": sid, "object": "subscription", "status": status, "customer": cust, "items": map[string]any{"object": "list", "data": items},
-		"cancel_at_period_end": false, "trial_end": trialEnd, "metadata": meta, "created": now.Unix(), "discounts": []any{}}
+		"cancel_at_period_end": false, "trial_end": trialEnd, "metadata": meta, "created": now.Unix(), "discounts": []any{}, "default_payment_method": s.method(a, cust, b.Card)}
 	if c, _ := cs["_coupon"].(map[string]any); c != nil {
 		s.discount(a, sub, c, now)
 	}
@@ -182,6 +189,18 @@ func (s *Sim) PayAs(key, id string, b Buyer) error {
 	return nil
 }
 
+// method is the card a customer gave, kept for what is charged later.
+func (s *Sim) method(a *Account, cust, card string) string {
+	if card == "" {
+		card = cust // nobody else's
+	}
+	sum := sha256.Sum256([]byte(card))
+	id := a.id("pm")
+	a.objects[id] = map[string]any{"id": id, "object": "payment_method", "type": "card", "customer": cust, "_refuses": strings.HasSuffix(card, "refuses"),
+		"card": map[string]any{"fingerprint": hex.EncodeToString(sum[:8]), "funding": "credit", "brand": "visa", "last4": "4242"}}
+	return id
+}
+
 func (s *Sim) invoice(a *Account, sub map[string]any, cust, cur string, amount int64, start, end time.Time, paid bool) map[string]any {
 	a.n++
 	inv := map[string]any{"id": fmt.Sprintf("in_%d", a.n), "object": "invoice", "number": fmt.Sprintf("SIM-%04d", a.n), "customer": cust, "currency": cur,
@@ -199,6 +218,7 @@ func (s *Sim) invoice(a *Account, sub map[string]any, cust, cur string, amount i
 		}
 	}
 	a.objects[inv["id"].(string)] = inv
+	sub["latest_invoice"] = inv["id"]
 	return inv
 }
 
@@ -212,8 +232,8 @@ func (s *Sim) FailPayment(key, id string) error {
 	if err != nil {
 		return err
 	}
-	if cs["mode"] != "payment" {
-		return fmt.Errorf("the Checkout session %s is not in payment mode", id)
+	if cs["mode"] != "payment" { // nothing is made until a card is taken
+		return nil
 	}
 	cust := s.customerOf(a, cs)
 	pi := map[string]any{"id": a.id("pi"), "object": "payment_intent", "status": "requires_payment_method", "amount": cs["amount_total"], "amount_received": int64(0),

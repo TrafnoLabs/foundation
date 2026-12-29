@@ -141,6 +141,9 @@ type CheckoutArgs struct {
 	// Coupon takes its percentage off a new subscription's bills (forge
 	// 88m-2).
 	Coupon string `json:"coupon,omitempty"`
+	// CardOnly takes nothing but a card (or a wallet's), whose fingerprint
+	// the subscription then has (forge 88k-3).
+	CardOnly bool `json:"cardOnly,omitempty"`
 }
 
 // Coupon is a percentage off a subscription's bills, for some months or, with
@@ -252,6 +255,35 @@ type Subscription struct {
 	CancelAtPeriodEnd bool              `json:"cancelAtPeriodEnd"`
 	TrialEnd          string            `json:"trialEnd,omitempty"`
 	Metadata          map[string]string `json:"metadata,omitempty"`
+	// PaymentMethod is what its bills are charged to, with which another
+	// subscription of the customer's can be created; Card is what a card of
+	// it is, only from subscription.get and subscription.create (forge
+	// 88k-3).
+	PaymentMethod string `json:"paymentMethod,omitempty"`
+	Card          *Card  `json:"card,omitempty"`
+	// Invoice is its latest invoice, the first of one just started.
+	Invoice string `json:"invoice,omitempty"`
+}
+
+// Card is what can be told of a card without its number. The fingerprint
+// is the same for one card number however often and by whomever it is given
+// in one Stripe account.
+type Card struct {
+	Fingerprint string `json:"fingerprint,omitempty"`
+	Funding     string `json:"funding,omitempty"` // credit, debit, prepaid or unknown
+	Brand       string `json:"brand,omitempty"`
+	Last4       string `json:"last4,omitempty"`
+}
+
+// NewSubscription is what subscription.create takes.
+type NewSubscription struct {
+	Key           string            `json:"key"`
+	Customer      string            `json:"customer"`
+	PaymentMethod string            `json:"paymentMethod"`
+	Price         string            `json:"price"`
+	Quantity      int64             `json:"quantity,omitempty"`
+	TrialEnd      string            `json:"trialEnd,omitempty"`
+	Metadata      map[string]string `json:"metadata,omitempty"`
 }
 
 // Portal is a customer portal session.
@@ -515,7 +547,14 @@ const (
   "currentPeriodEnd":{"type":"string","description":"When the period paid for ends and the next bill is due, RFC 3339"},
   "cancelAtPeriodEnd":{"type":"boolean","description":"Whether it ends at the end of the period instead of renewing"},
   "trialEnd":{"type":"string","description":"When a trial ends, RFC 3339"},
-  "metadata":` + metadata + `},"required":["id","status","customer","items","cancelAtPeriodEnd"]}`
+  "metadata":` + metadata + `,
+  "invoice":{"type":"string","description":"Its latest invoice, in_..., the first of one just started"},
+  "paymentMethod":{"type":"string","description":"What its bills are charged to, pm_..., with which another subscription of the same customer can be created"},
+  "card":{"type":"object","description":"The card its bills are charged to, only when the subscription was read or created, not in an event","properties":{
+    "fingerprint":{"type":"string","description":"The same for one card number each time it is given in this Stripe account, whoever gives it"},
+    "funding":{"type":"string","enum":["credit","debit","prepaid","unknown"],"description":"What kind of card it is"},
+    "brand":{"type":"string","description":"Whose card it is, such as visa"},
+    "last4":{"type":"string","description":"The last four digits of its number"}}}},"required":["id","status","customer","items","cancelAtPeriodEnd"]}`
 	CouponSchema = `{"type":"object","description":"A percentage off a subscription's bills for some months","properties":{
   "id":{"type":"string","description":"The coupon's id"},
   "name":{"type":"string","description":"Its name, printed on the bills it is taken off"},
@@ -677,6 +716,7 @@ func Contract() connectors.Contract {
   "successUrl":{"type":"string","description":"Where the customer goes after paying"},
   "cancelUrl":{"type":"string","description":"Where the customer goes if they go back"},
   "trialDays":{"type":"integer","minimum":1,"description":"Days of free trial, in subscription mode"},
+  "cardOnly":{"type":"boolean","description":"Take only a card (or a wallet holding one), so that the subscription has a card with a fingerprint"},
   "clientReference":{"type":"string","description":"Our id for what is paid for, e.g. the invoice's record id"},
   "metadata":`+metadata+`,
   "shippingAddress":{"type":"object","description":"Ask where to send it","properties":{"countries":{"type":"array","minItems":1,"items":{"type":"string"},"description":"The countries it can be sent to, as two capital letters"}},"required":["countries"]},
@@ -706,6 +746,13 @@ func Contract() connectors.Contract {
 				Effect: connectors.EffectRead, Args: byID("payment"),
 				Result: json.RawMessage(PaymentIntentSchema), Examples: ex(`{"id":"pi_1"}`, exPayment),
 				Errors: errs(connectors.CodeNotFound),
+			},
+			{
+				ID: "invoice.payment", Title: "Find what paid a Stripe invoice", Description: "The payment that paid a Stripe invoice, such as a subscription's first, to give it back with refund.create; payment is empty when nothing was paid, as in a trial.",
+				Effect: connectors.EffectRead, Args: byID("invoice"),
+				Result:   obj(`"payment":{"type":"string","description":"The payment's id, pi_..., or empty"}`, "payment"),
+				Examples: ex(`{"id":"in_1"}`, `{"payment":"pi_2"}`),
+				Errors:   errs(connectors.CodeInvalid),
 			},
 			{
 				ID: "payment.invoice", Title: "Find a payment's Stripe invoice", Description: "The Stripe invoice a payment paid, such as a subscription's for a period; invoice is empty for a payment that paid none.",
@@ -757,6 +804,19 @@ func Contract() connectors.Contract {
 				Effect: connectors.EffectRead, Args: byID("subscription"),
 				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"id":"sub_1"}`, exSubscription),
 				Errors: errs(connectors.CodeNotFound),
+			},
+			{
+				ID: "subscription.create", Title: "Start a subscription", Description: "Starts another subscription for a customer who gave a card before, charged to that card without asking them again: take customer and paymentMethod from a subscription of theirs. With trialEnd nothing is charged until then; without it the first bill is charged now, and the subscription is incomplete when the card refuses it. For a customer's first subscription use checkout.create, where they give the card.",
+				Effect: connectors.EffectWrite, Key: "key",
+				Args: obj(`"key":{"type":"string","description":"Our id for this subscription, so a retried call starts one"},
+  "customer":{"type":"string","description":"The customer's id"},
+  "paymentMethod":{"type":"string","description":"What to charge, pm_..., as a subscription of the customer's gives it"},
+  "price":{"type":"string","description":"The recurring price's id"},
+  "quantity":{"type":"integer","minimum":1,"description":"How many, such as seats; 1 when left out"},
+  "trialEnd":{"type":"string","description":"When a free trial ends and the first bill is charged, RFC 3339; no trial when left out"},
+  "metadata":`+metadata, "key", "customer", "paymentMethod", "price"),
+				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"key":"signup-1-plan","customer":"cus_1","paymentMethod":"pm_1","price":"price_2","trialEnd":"2027-01-28T15:00:00Z"}`, `{"id":"sub_2","status":"trialing","customer":"cus_1","items":[{"id":"si_2","price":"price_2","quantity":1}],"currentPeriodEnd":"2027-01-28T15:00:00Z","trialEnd":"2027-01-28T15:00:00Z","cancelAtPeriodEnd":false,"paymentMethod":"pm_1","card":{"fingerprint":"Xt5EWLLDS7FJjR1c","funding":"credit","brand":"visa","last4":"4242"}}`),
+				Errors: errs(connectors.CodeNotFound, connectors.CodeInvalid),
 			},
 			{
 				ID: "subscription.update", Title: "Change a subscription", Description: "Changes a subscription's one item: its quantity (such as seats) or its price (a plan change), prorated by default; whether it cancels at the end of the period (false takes a cancel back); or the coupon taken off its next bills.",

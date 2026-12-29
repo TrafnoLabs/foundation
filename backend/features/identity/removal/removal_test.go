@@ -282,8 +282,8 @@ func TestRemove(t *testing.T) {
 	if r.State != identity.RemovalDone || r.Name != "" || r.DoneAt == nil || r.Error != "" {
 		t.Fatalf("not done: %+v", r)
 	}
-	// Kept: the row itself, what was paid, and the root tenant's records
-	if got := w.find(shop); !slices.Equal(got, []string{"KV_PRJ_3_records_record", "app_entitlements", "removals"}) {
+	// Kept: the row itself, what was paid, a yes to being charged, and the root tenant's records
+	if got := w.find(shop); !slices.Equal(got, []string{"KV_PRJ_3_records_record", "app_entitlements", "removals", "sign_ups"}) {
 		t.Fatalf("still there: %v", got)
 	}
 	if got := w.find(other); !slices.Equal(got, beside) {

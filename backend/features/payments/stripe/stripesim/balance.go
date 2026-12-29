@@ -154,6 +154,17 @@ func (s *Sim) listBalance(w http.ResponseWriter, a *Account, q url.Values) {
 
 // invoicePayments answers /v1/invoice_payments for one payment.
 func (s *Sim) invoicePayments(w http.ResponseWriter, a *Account, q url.Values) {
+	if in := q.Get("invoice"); in != "" && q.Get("payment[type]") == "" {
+		data := []any{}
+		for id, o := range a.objects {
+			if o["object"] == "payment_intent" && o["_invoice"] == in {
+				data = append(data, map[string]any{"id": "inpay_" + strings.TrimPrefix(in, "in_"), "object": "invoice_payment", "invoice": in, "status": "paid",
+					"payment": map[string]any{"type": "payment_intent", "payment_intent": id}})
+			}
+		}
+		reply(w, map[string]any{"object": "list", "data": data, "has_more": false, "url": "/v1/invoice_payments"})
+		return
+	}
 	if q.Get("payment[type]") != "payment_intent" {
 		invalid(w, "payment[type]", "Missing required param: payment[type].")
 		return

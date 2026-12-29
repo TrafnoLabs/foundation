@@ -153,6 +153,7 @@ type LookResponse struct {
 	InvitedBy  string `json:"invitedBy,omitempty"`
 	FirstStep  string `json:"firstStep,omitempty"`
 	Ready      bool   `json:"ready"`
+	SignUp     bool   `json:"signUp,omitempty"`   // they signed up themselves (forge 88k-3)
 	Username   string `json:"username,omitempty"` // they have an account: ask for its password
 	// A link into a personal side (forge 79a-3)
 	Personal    bool     `json:"personal,omitempty"`
@@ -164,7 +165,7 @@ type LookResponse struct {
 
 func LookResponseFrom(r invitationservice.LookResponse) LookResponse {
 	return LookResponse{Status: rest.StatusFrom(r.Common), Email: r.Email, Name: r.Name, TenantName: r.TenantName, InvitedBy: r.InvitedBy,
-		FirstStep: r.FirstStep, Ready: r.Ready, Username: r.Username,
+		FirstStep: r.FirstStep, Ready: r.Ready, SignUp: r.SignUp, Username: r.Username,
 		Personal: r.Personal, People: r.People, Me: r.Me, MyAddress: r.MyAddress, SameAddress: r.SameAddress}
 }
 
