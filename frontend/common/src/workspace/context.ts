@@ -8,10 +8,13 @@
 export type WorkspaceContext = Record<string, Record<string, boolean>>
 
 export const kindVolume = 'volume'
-export const kindChronicle = 'chronicle'
+export const kindChronicle = 'chronicle' // the entries always used
+// The switches of the entries and story bibles its AI may use at all (forge
+// 16e), by an entry's id or a project's scope: chronicle/switches.ts
+export const kindChronicleActive = 'chronicleActive'
 
 // Whether a kind's items are checked when a workspace says nothing of them
-export const checkedByDefault = (kind: string) => kind === kindVolume
+export const checkedByDefault = (kind: string) => kind === kindVolume || kind === kindChronicleActive
 
 // A workspace's stored context; anything else is the defaults
 export function parseContext(raw: unknown): WorkspaceContext {
@@ -55,6 +58,30 @@ export function withCheck(ctx: WorkspaceContext, kind: string, id: string, on: b
   return out
 }
 
+// A switch with what it stands among when it was set, so that it can be set
+// again on a newer version: a switch covers what is beneath it, so an on is
+// kept when what is above says off
+export interface Switch {
+  id: string
+  on: boolean
+  above: readonly string[] // what it is under, nearest first
+  beneath: readonly string[] // what is under it, whose own switches it replaces
+}
+
+// ctx with one switch set: those beneath it are forgotten, and one that says
+// what is above it says anyway is not kept
+export function withSwitch(ctx: WorkspaceContext, s: Switch): WorkspaceContext {
+  const items = { ...(ctx[kindChronicleActive] ?? {}) }
+  for (const id of s.beneath) delete items[id]
+  const from = s.above.find((id) => items[id] !== undefined)
+  if (s.on === (from === undefined ? true : items[from])) delete items[s.id]
+  else items[s.id] = s.on
+  const out: WorkspaceContext = { ...ctx }
+  if (Object.keys(items).length === 0) delete out[kindChronicleActive]
+  else out[kindChronicleActive] = items
+  return out
+}
+
 const same = (a: WorkspaceContext, b: WorkspaceContext) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
 function sorted(ctx: WorkspaceContext): [string, [string, boolean][]][] {
   return Object.keys(ctx)
@@ -76,9 +103,12 @@ interface Toggle {
   kind: string
   id: string
   on: boolean
+  among?: Switch // of a switch (kindChronicleActive)
   made?: number // the version the save that carried it made
   sending?: boolean // in a write not answered yet
 }
+
+const applied = (ctx: WorkspaceContext, t: Toggle) => (t.among ? withSwitch(ctx, t.among) : withCheck(ctx, t.kind, t.id, t.on))
 
 const isStale = (err: unknown) => (err as { errorCode?: string } | undefined)?.errorCode === 'stale_workspace'
 
@@ -103,7 +133,7 @@ export class ContextWriter {
   // the browser has not seen saved yet
   effective(): WorkspaceContext {
     let ctx = parseContext(this.deps.seen()?.context)
-    for (const t of this.toggles) ctx = withCheck(ctx, t.kind, t.id, t.on)
+    for (const t of this.toggles) ctx = applied(ctx, t)
     return ctx
   }
 
@@ -113,8 +143,17 @@ export class ContextWriter {
   }
 
   setChecked(kind: string, id: string, on: boolean) {
+    this.add({ kind, id, on })
+  }
+
+  setSwitch(among: Switch) {
+    this.add({ kind: kindChronicleActive, id: among.id, on: among.on, among })
+  }
+
+  private add(toggle: Toggle) {
+    const { kind, id } = toggle
     // a toggle already written or being written stays, so what comes after it is sent on top
-    this.toggles = [...this.toggles.filter((t) => !(t.kind === kind && t.id === id && t.made === undefined && !t.sending)), { kind, id, on }]
+    this.toggles = [...this.toggles.filter((t) => !(t.kind === kind && t.id === id && t.made === undefined && !t.sending)), toggle]
     void this.save()
   }
 
@@ -142,7 +181,7 @@ export class ContextWriter {
     const version = Math.max(seen.version, this.ackedVersion)
     const base = this.effective()
     let before = parseContext(seen.context)
-    for (const t of this.toggles.filter((t) => t.made !== undefined)) before = withCheck(before, t.kind, t.id, t.on)
+    for (const t of this.toggles.filter((t) => t.made !== undefined)) before = applied(before, t)
     if (same(base, before)) {
       this.toggles = this.toggles.filter((t) => t.made !== undefined) // back where it was
       return

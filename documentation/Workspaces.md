@@ -285,3 +285,13 @@ A workspace says which Chronicles its AI may use at all (2026-12-29; forge's [01
 - **`workspace.SwitchesOf`** reads them at each use, so a change holds from the next message. A deleted workspace's are Default's, as its chats are.
 - `wiring/activememory.go` joins the two: the workspace says what is switched, Chronicle what that covers ([Chronicle.md](Chronicle.md#changed-in-forge-16e-1)).
 - Tested by `TestSwitches`.
+
+## Changed in forge 16e-2
+The Context view shows and sets the switches (2026-12-29; forge's [016e-2-SwitchesInTheContextView.md](../../forge/documentation/plans/archive/016e-2-SwitchesInTheContextView.md)).
+
+- **A Chronicle's checkbox means that AI may use it here**, with everything under it. What is off is greyed, and a dash says that something beneath differs; a click on a dash switches all of it on. *Always use*, 16c's checkbox, is the pin at the end of the row, and cannot be pressed while the entry is off.
+- **A click replaces the switches beneath**, and one that says what is above it anyway is not kept (`withSwitch` in `workspace/context.ts`). `ContextWriter.setSwitch` sends it again on a newer version, so another window's switches stay.
+- **A story bible is a group of its own** named after its writing project (`docs.project`), with a checkbox for the whole, and holds its Chronicles whoever wrote them.
+- **`chronicle/switches.ts`** decides in the browser as `chronicle.OffIn` does on the server; both pass the cases in `backend/features/chronicle/testdata/switches.json`, so change them together.
+- Forge's `forge workspaces --context` shows what is off and sets switches (`chronicleActive:<id or title>`, `chronicleActive:project:<page>`).
+- Tested by `switches.test.ts`, `context.test.ts`, `TestOffIn` and forge's walk `walks/16e.json`.
