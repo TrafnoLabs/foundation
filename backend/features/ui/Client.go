@@ -1,6 +1,10 @@
 package ui
 
-import "time"
+import (
+	"maps"
+	"slices"
+	"time"
+)
 
 // Client is what the browser tells a session about itself (forge 87a-1):
 // its form factor, from the window's width and pointer, and the time zone
@@ -11,6 +15,11 @@ import "time"
 type Client struct {
 	FormFactor string `json:"formFactor,omitempty"` // phone, tablet or desktop
 	Zone       string `json:"zone,omitempty"`       // an IANA time zone, such as America/Chicago
+	// Away tells that nobody can see the page now: its tab is behind
+	// another, or its window is hidden (forge 099-113). It is no view state,
+	// since nothing is drawn differently for it: logic reads it with *Page
+	// seen* and is told by *On seen* when the page is looked at again.
+	Away bool `json:"away,omitempty"`
 }
 
 // The form factors a browser may send.
@@ -70,6 +79,10 @@ func (h *Handle) FormFactor() string {
 	return v
 }
 
+// Seen tells whether somebody can see the page (forge 099-113): true unless
+// the browser said its tab or its window is hidden.
+func (h *Handle) Seen() bool { return !h.s.away }
+
 // SetClient takes what the browser says about itself now (ui.client) and
 // sends what that changes.
 func (s *Session) SetClient(c Client) {
@@ -79,8 +92,20 @@ func (s *Session) SetClient(c Client) {
 	if s.closed {
 		return
 	}
+	back := s.away && !c.Away
+	s.away = c.Away
+	if back {
+		for _, kp := range slices.Sorted(maps.Keys(s.instances)) {
+			if inst := s.instances[kp]; inst.started {
+				s.runs = append(s.runs, lifecycle{inst: inst, event: onSeen})
+			}
+		}
+	}
 	cur, _ := s.state[clientState].(map[string]any)
 	if equalJSON(cur, c.value()) {
+		if back {
+			s.flush(nil)
+		}
 		return
 	}
 	s.state[clientState] = c.value()
