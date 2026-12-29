@@ -1,14 +1,14 @@
 {
   "id": "cmd-followups-plan-start",
   "name": "followups.plan.start",
-  "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
+  "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, watch?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
   "kind": "command",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "command": "plan.start",
     "title": "Begin a follow-up plan",
-    "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
+    "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, watch?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
     "args": {
       "type": "object",
       "properties": {
@@ -33,7 +33,7 @@
           "items": {
             "type": "object"
           },
-          "description": "Steps in place of the template's: [{kind (do: something to do, then a message or none; tell: a message to them; wait; ask: how it went), title, message (of a do: the message that follows it), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before)}]"
+          "description": "Steps in place of the template's: [{kind (do: something to do, then a message or none; tell: a message to them; until: the work it follows gets somewhere; wait; ask: how it went), title, message (of a do: the message that follows it; of an until: what its reminder says), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before; of an until, when it reminds, 0 for never), stage (of an until: taken, doing, done or out), always (of a tell: send it though the work got further already)}]"
         },
         "name": {
           "type": "string",
@@ -64,6 +64,20 @@
         "channel": {
           "type": "string",
           "description": "How this person is reached: email, call, linkedin, message or meeting; empty for email"
+        },
+        "watch": {
+          "type": "object",
+          "description": "The task or ticket whose progress its until steps follow: {entity: taskItem or supTicket, id}. It must be one the sender may read. An empty id follows nothing",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "taskItem or supTicket"
+            },
+            "id": {
+              "type": "string",
+              "description": "Its id"
+            }
+          }
         },
         "owner": {
           "type": "string",
@@ -304,6 +318,54 @@
       }
     },
     {
+      "id": "watchId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let id = trim(string(args.watch?.id ?? \"\")); id == \"\" ? \"none\" : id"
+      }
+    },
+    {
+      "id": "watchEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.watch?.entity ?? \"\") == \"supTicket\" ? \"supTicket\" : \"taskItem\""
+      }
+    },
+    {
+      "id": "watched",
+      "type": "records.get",
+      "title": "The work it is to follow",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "watchWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "wid == \"none\" ? \"\" : !(string(args.watch.entity ?? \"\") in [\"taskItem\", \"supTicket\"]) ? \"a plan follows a task or a support ticket\" : w == nil ? \"there is no such \" + (args.watch.entity == \"supTicket\" ? \"ticket\" : \"task\") + \" you may see\" : \"\""
+      }
+    },
+    {
       "id": "why",
       "type": "data.expression",
       "position": {
@@ -312,7 +374,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let name = trim(string(args.name ?? t?.name ?? \"\"));\nr != nil ? \"there is already a plan with this id\"\n  : cid == \"none\" \u0026\u0026 oid == \"none\" \u0026\u0026 did == \"none\" ? \"say who the plan is for: a contact, a company or a deal\"\n  : cid != \"none\" \u0026\u0026 c == nil ? \"there is no contact \" + cid + \" you may see\"\n  : did != \"none\" \u0026\u0026 d == nil ? \"there is no deal \" + did + \" you may see\"\n  : trim(string(args.company ?? \"\")) != \"\" \u0026\u0026 o == nil ? \"there is no company \" + oid + \" you may see\"\n  : tid != \"none\" \u0026\u0026 t == nil ? \"there is no template \" + tid + \" you may use\"\n  : t?.archived == true ? \"this template is archived: bring it back to use it\"\n  : name == \"\" ? \"give the plan a name, or choose a template\"\n  : len(name) \u003e 200 ? \"a name holds at most 200 characters\"\n  : len(string(args.about?.title ?? \"\")) \u003e 500 ? \"what it is about holds at most 500 characters\"\n  : !(trim(string(args.owner ?? \"\")) matches \"^[0-9]*$\") ? \"its owner is a user id\" : problem"
+        "expr": "let name = trim(string(args.name ?? t?.name ?? \"\"));\nr != nil ? \"there is already a plan with this id\"\n  : cid == \"none\" \u0026\u0026 oid == \"none\" \u0026\u0026 did == \"none\" ? \"say who the plan is for: a contact, a company or a deal\"\n  : cid != \"none\" \u0026\u0026 c == nil ? \"there is no contact \" + cid + \" you may see\"\n  : did != \"none\" \u0026\u0026 d == nil ? \"there is no deal \" + did + \" you may see\"\n  : trim(string(args.company ?? \"\")) != \"\" \u0026\u0026 o == nil ? \"there is no company \" + oid + \" you may see\"\n  : tid != \"none\" \u0026\u0026 t == nil ? \"there is no template \" + tid + \" you may use\"\n  : t?.archived == true ? \"this template is archived: bring it back to use it\"\n  : name == \"\" ? \"give the plan a name, or choose a template\"\n  : len(name) \u003e 200 ? \"a name holds at most 200 characters\"\n  : len(string(args.about?.title ?? \"\")) \u003e 500 ? \"what it is about holds at most 500 characters\"\n  : !(trim(string(args.owner ?? \"\")) matches \"^[0-9]*$\") ? \"its owner is a user id\" : watchWhy != \"\" ? watchWhy : problem"
       }
     },
     {
@@ -324,7 +386,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let own = trim(string(args.owner ?? \"\"));\nfromPairs(filter(toPairs({name: trim(string(args.name ?? \"\")) != \"\" ? trim(string(args.name)) : trim(string(t?.name ?? \"\")), template: t == nil ? \"\" : tid, templateName: t?.name,\n  contact: c == nil ? \"\" : cid, company: o == nil ? \"\" : oid, deal: d == nil ? \"\" : did, aboutEntity: args.about?.entity, aboutId: args.about?.id, aboutTitle: args.about?.title, aboutLink: args.about?.link,\n  channel: trim(string(args.channel ?? \"\")) == \"\" ? \"email\" : trim(string(args.channel)), owner: own != \"\" ? own : string(me ?? \"\"), zone: args.zone, status: \"active\", startedAt: at, round: 0, steps: done.steps}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
+        "expr": "let own = trim(string(args.owner ?? \"\"));\nfromPairs(filter(toPairs({name: trim(string(args.name ?? \"\")) != \"\" ? trim(string(args.name)) : trim(string(t?.name ?? \"\")), template: t == nil ? \"\" : tid, templateName: t?.name,\n  contact: c == nil ? \"\" : cid, company: o == nil ? \"\" : oid, deal: d == nil ? \"\" : did, aboutEntity: args.about?.entity, aboutId: args.about?.id, aboutTitle: args.about?.title, aboutLink: args.about?.link, watchEntity: wid == \"none\" ? \"\" : string(args.watch.entity), watchId: wid == \"none\" ? \"\" : wid,\n  channel: trim(string(args.channel ?? \"\")) == \"\" ? \"email\" : trim(string(args.channel)), owner: own != \"\" ? own : string(me ?? \"\"), zone: args.zone, status: \"active\", startedAt: at, round: 0, steps: done.steps}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
       }
     },
     {
@@ -685,6 +747,86 @@
         "pin": "args"
       },
       "to": {
+        "node": "watchId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "watchEntity",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "watchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watched",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "watchEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watched",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "watchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "wid"
+      }
+    },
+    {
+      "from": {
+        "node": "watched",
+        "pin": "record"
+      },
+      "to": {
+        "node": "watchWhy",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "watchWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "watchWhy"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
         "node": "why",
         "pin": "args"
       }
@@ -787,6 +929,16 @@
       "to": {
         "node": "why",
         "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "watchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "wid"
       }
     },
     {
