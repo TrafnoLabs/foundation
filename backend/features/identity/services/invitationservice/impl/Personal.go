@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -197,7 +198,7 @@ func (s *service) acceptPersonal(args invitationservice.AcceptArgs) invitationse
 	}
 	if !args.No {
 		s.privately().TellJoined(ctx, t.ID, u.ID)
-		log.With("tenantId", t.ID, "userId", u.ID, "new", !args.AsMe).Info(ctx, "somebody joined a personal tenant with a mailed link")
+		log.Tenant(strconv.FormatUint(t.ID, 10)).With("tenantId", t.ID, "userId", u.ID, "new", !args.AsMe).Info(ctx, "somebody joined a personal tenant with a mailed link")
 	}
 	out.Common = features.OK()
 	return out

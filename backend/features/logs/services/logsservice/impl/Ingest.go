@@ -65,7 +65,9 @@ func (s *service) browserLine(p features.Principal, r logsservice.BrowserRecord)
 	line := map[string]any{
 		"_time": at.UTC().Format(time.RFC3339Nano), "level": r.Level, "_msg": clip(r.Message),
 		"app": s.victoria.App(), "instance": s.victoria.Instance(), "source": "browser",
-		"tenant.id": strconv.FormatUint(p.TenantID, 10),
+	}
+	if !logging.OfPerson(r.Message) && !logging.OfPerson(r.URL) {
+		line["tenant.id"] = strconv.FormatUint(p.TenantID, 10)
 	}
 	if p.UserID != 0 {
 		line["user.id"] = strconv.FormatUint(p.UserID, 10)
