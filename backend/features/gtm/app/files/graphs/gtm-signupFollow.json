@@ -1,0 +1,1689 @@
+{
+  "id": "gtm-signupFollow",
+  "name": "Follow up a sign-up",
+  "description": "The job following up one sign-up of the website (forge 88k-8), as the app, keyed by the sign-up: matches the person's CRM contact by email, who keeps their name, owner, company and history, or makes one (id su-\u003csign-up\u003e); gives a contact without a company the sign-up's, or makes one (id su-\u003csign-up\u003e) named after the person; finds the campaign by its code (utm) and keeps contact, company and campaign on the sign-up; keeps a touch of the kind signup (id su-\u003csign-up\u003e) with source, campaign and page; records a granted consent (id su-\u003csign-up\u003e-\u003ctopic\u003e, how page) for each active topic offered at sign-up only when the person ticked the box for news; moves the contact to the stage trial, or customer, that its subscription is in; and keeps the contact's first and last touch, trying again in a few seconds while the contact has no marketing profile yet. Every record has an id of the sign-up's, so running it again makes nothing twice. A code that is no campaign's stays as text on the sign-up and the touch.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "signup",
+            "type": "string",
+            "description": "The sign-up's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s ?? \"\") == \"\" ? \"none\" : string(s)"
+      }
+    },
+    {
+      "id": "su",
+      "type": "records.get",
+      "title": "The sign-up",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "matchQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {email: string(s?.email ?? \"\") == \"\" ? \"-\" : string(s.email)}, sort: [{field: \"_createdAt\"}], limit: 5}"
+      }
+    },
+    {
+      "id": "match",
+      "type": "records.query",
+      "title": "Contacts with the address",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "mineId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"su-\" + sid"
+      }
+    },
+    {
+      "id": "mineC",
+      "type": "records.get",
+      "title": "The contact it made, when it did",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "mineCo",
+      "type": "records.get",
+      "title": "The company it made, when it did",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "mineT",
+      "type": "records.get",
+      "title": "Its touch, when it is there",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "entity": "gtmTouch"
+      }
+    },
+    {
+      "id": "campQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {utm: string(s?.code ?? \"\") == \"\" ? \"-\" : string(s.code)}, sort: [{field: \"_createdAt\", desc: true}], limit: 5}"
+      }
+    },
+    {
+      "id": "camps",
+      "type": "records.query",
+      "title": "The campaign of its code",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmCampaign"
+      }
+    },
+    {
+      "id": "topicsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {signUp: true}, limit: 50}"
+      }
+    },
+    {
+      "id": "topics",
+      "type": "records.query",
+      "title": "The topics offered at sign-up",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmTopic"
+      }
+    },
+    {
+      "id": "subId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.subscription ?? \"\") == \"\" ? \"none\" : string(s.subscription)"
+      }
+    },
+    {
+      "id": "mrr",
+      "type": "records.get",
+      "title": "Its subscription",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "gtmMrr"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What to do",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let key = \"su-\" + sid;\nlet email = string(s?.email ?? \"\");\nlet who = trim(string(s?.name ?? \"\")) != \"\" ? trim(string(s.name)) : email;\nlet same = first(filter(found ?? [], lower(trim(string(#.email ?? \"\"))) == email));\nlet old = string(s?.contact ?? \"\") != \"\" ? string(s.contact) : same != nil ? string(same._id) : key;\nlet makes = string(s?.contact ?? \"\") == \"\" \u0026\u0026 same == nil \u0026\u0026 mineC == nil;\nlet person = same != nil ? same : mineC;\nlet theirs = string(person?.company ?? \"\");\nlet given = string(s?.company ?? \"\");\nlet company = given != \"\" ? given : theirs != \"\" ? theirs : key;\nlet campaign = string(s?.campaign ?? \"\") != \"\" ? string(s.campaign) : string(first(campRecs ?? [])?._id ?? \"\");\nlet what = string(s?.itemName ?? \"\") != \"\" ? string(s.itemName) : \"a subscription\";\nlet from = string(s?.source ?? \"\") != \"\" ? string(s.source) : \"direct\";\nlet pg = string(s?.page ?? \"\");\nlet at = string(s?.confirmedAt ?? \"\") != \"\" ? string(s.confirmedAt) : string(s?._createdAt ?? \"\");\n{go: s != nil \u0026\u0026 email != \"\", contactId: old,\n contact: {go: makes, id: key, args: {entity: \"crmContact\", values: {name: who, email: email, source: from}}},\n company: {go: company == key \u0026\u0026 mineCo == nil, id: key, args: {entity: \"crmCompany\", values: {name: who}}},\n setCompany: {go: theirs == \"\", id: old, args: {entity: \"crmContact\", set: {company: company}}},\n keep: {go: string(s?.contact ?? \"\") != old || given != company || string(s?.campaign ?? \"\") != campaign, id: sid,\n   args: fromPairs(filter([[\"contact\", old], [\"company\", company], [\"campaign\", campaign]], #[1] != \"\"))},\n touch: {go: t == nil, id: key, args: {entity: \"gtmTouch\", values: fromPairs(filter([[\"visitor\", key], [\"contact\", old], [\"kind\", \"signup\"], [\"at\", at],\n   [\"label\", \"signed up for \" + what], [\"source\", from], [\"url\", pg], [\"utmSource\", string(s?.source ?? \"\")], [\"utmMedium\", string(s?.medium ?? \"\")],\n   [\"utmCampaign\", string(s?.code ?? \"\")], [\"campaign\", campaign]], #[1] != \"\"))}},\n consents: s?.news != true ? [] : map(filter(topicRecs ?? [], string(#.status ?? \"active\") == \"active\"), ({id: key + \"-\" + string(#._id), args: {contact: old, topic: string(#._id), state: \"granted\", basis: \"consent\", how: \"page\",\n   source: \"Signed up for \" + what, shown: string(#.shown ?? \"\"), note: \"Ticked on the sign-up page; the address was proved by its emailed link\"}})),\n stage: string(m?.firstPaidAt ?? \"\") != \"\" \u0026\u0026 string(m?.status ?? \"\") in [\"active\", \"pastDue\"] ? \"customer\" : string(m?.status ?? \"\") == \"trialing\" ? \"trial\" : \"\"}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.go"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "skipWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing to do: the sign-up is gone or has no address\""
+      }
+    },
+    {
+      "id": "skipOut",
+      "type": "flow.return",
+      "title": "Nothing to do",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "seq",
+      "type": "flow.sequence",
+      "title": "Its follow-up, part by part",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "count": 8
+      }
+    },
+    {
+      "id": "do_contact",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.contact.go"
+      }
+    },
+    {
+      "id": "if_contact",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "id_contact",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.contact.id"
+      }
+    },
+    {
+      "id": "args_contact",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.contact.args"
+      }
+    },
+    {
+      "id": "contact",
+      "type": "live.sendCommand",
+      "title": "Make the contact",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "do_company",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.company.go"
+      }
+    },
+    {
+      "id": "if_company",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "id_company",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.company.id"
+      }
+    },
+    {
+      "id": "args_company",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.company.args"
+      }
+    },
+    {
+      "id": "company",
+      "type": "live.sendCommand",
+      "title": "Make the company",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "do_setCompany",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.setCompany.go"
+      }
+    },
+    {
+      "id": "if_setCompany",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 400
+      }
+    },
+    {
+      "id": "id_setCompany",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.setCompany.id"
+      }
+    },
+    {
+      "id": "args_setCompany",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.setCompany.args"
+      }
+    },
+    {
+      "id": "setCompany",
+      "type": "live.sendCommand",
+      "title": "Give the contact its company",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "do_keep",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 2000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.keep.go"
+      }
+    },
+    {
+      "id": "if_keep",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 600
+      }
+    },
+    {
+      "id": "id_keep",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 2200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.keep.id"
+      }
+    },
+    {
+      "id": "args_keep",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 2400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.keep.args"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep them on the sign-up",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "command": "gtm.signup.record"
+      }
+    },
+    {
+      "id": "do_touch",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 2600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.touch.go"
+      }
+    },
+    {
+      "id": "if_touch",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 800
+      }
+    },
+    {
+      "id": "id_touch",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 2800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.touch.id"
+      }
+    },
+    {
+      "id": "args_touch",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.touch.args"
+      }
+    },
+    {
+      "id": "touch",
+      "type": "live.sendCommand",
+      "title": "Keep the sign-up touch",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "cList",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 3200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.consents"
+      }
+    },
+    {
+      "id": "eachC",
+      "type": "flow.forEach",
+      "title": "Each topic, when they ticked the box",
+      "position": {
+        "x": 3060,
+        "y": 1000
+      }
+    },
+    {
+      "id": "cId",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "cArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "consent",
+      "type": "live.sendCommand",
+      "title": "Record the consent",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "gtm.consent.record"
+      }
+    },
+    {
+      "id": "person",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 3400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.contactId"
+      }
+    },
+    {
+      "id": "doStage",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 3600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.stage != \"\""
+      }
+    },
+    {
+      "id": "stageIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 1200
+      }
+    },
+    {
+      "id": "stageArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 3800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{stage: plan.stage, source: \"\"}"
+      }
+    },
+    {
+      "id": "stage",
+      "type": "live.sendCommand",
+      "title": "The stage its subscription is in",
+      "position": {
+        "x": 3400,
+        "y": 1400
+      },
+      "config": {
+        "command": "gtm.profile.stage"
+      }
+    },
+    {
+      "id": "attribute",
+      "type": "flow.callGraph",
+      "title": "Keep the contact's first and last touch",
+      "position": {
+        "x": 3060,
+        "y": 1400
+      },
+      "config": {
+        "graph": "fn-gtm-attribute",
+        "inputs": [
+          {
+            "id": "contact",
+            "name": "contact",
+            "type": "string",
+            "description": "The CRM contact's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "done",
+            "name": "done",
+            "type": "bool",
+            "optional": true
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "doneIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 1600
+      }
+    },
+    {
+      "id": "later",
+      "type": "jobs.fail",
+      "title": "Try again once the profile is made",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "laterAfter",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"5s\""
+      }
+    },
+    {
+      "id": "doneWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"followed up\""
+      }
+    },
+    {
+      "id": "doneOut",
+      "type": "flow.return",
+      "title": "Done",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "signup"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "su",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "su",
+        "pin": "record"
+      },
+      "to": {
+        "node": "matchQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "matchQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "match",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineId",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "mineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineC",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineCo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineT",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "su",
+        "pin": "record"
+      },
+      "to": {
+        "node": "campQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "campQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "camps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "topicsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topics",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "su",
+        "pin": "record"
+      },
+      "to": {
+        "node": "subId",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "subId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mrr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "su",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "mineC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mineC"
+      }
+    },
+    {
+      "from": {
+        "node": "mineCo",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mineCo"
+      }
+    },
+    {
+      "from": {
+        "node": "mineT",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "camps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "campRecs"
+      }
+    },
+    {
+      "from": {
+        "node": "topics",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "topicRecs"
+      }
+    },
+    {
+      "from": {
+        "node": "mrr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skipWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "seq",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do_contact",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id_contact",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args_contact",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then1"
+      },
+      "to": {
+        "node": "if_contact",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do_contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if_contact",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if_contact",
+        "pin": "true"
+      },
+      "to": {
+        "node": "contact",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id_contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contact",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args_contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contact",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do_company",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id_company",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args_company",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then2"
+      },
+      "to": {
+        "node": "if_company",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do_company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if_company",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if_company",
+        "pin": "true"
+      },
+      "to": {
+        "node": "company",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id_company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "company",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args_company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "company",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do_setCompany",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id_setCompany",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args_setCompany",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then3"
+      },
+      "to": {
+        "node": "if_setCompany",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do_setCompany",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if_setCompany",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if_setCompany",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setCompany",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id_setCompany",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setCompany",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args_setCompany",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setCompany",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do_keep",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id_keep",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args_keep",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then4"
+      },
+      "to": {
+        "node": "if_keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do_keep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if_keep",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if_keep",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id_keep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args_keep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do_touch",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id_touch",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args_touch",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then5"
+      },
+      "to": {
+        "node": "if_touch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do_touch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if_touch",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if_touch",
+        "pin": "true"
+      },
+      "to": {
+        "node": "touch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id_touch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "touch",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args_touch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "touch",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then6"
+      },
+      "to": {
+        "node": "eachC",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachC",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachC",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachC",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachC",
+        "pin": "body"
+      },
+      "to": {
+        "node": "consent",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "consent",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "cArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "consent",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doStage",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stageArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then7"
+      },
+      "to": {
+        "node": "stageIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doStage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stageIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "stageIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "stage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stage",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stageArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stage",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then8"
+      },
+      "to": {
+        "node": "attribute",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "value"
+      },
+      "to": {
+        "node": "attribute",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "attribute",
+        "pin": "then"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "attribute",
+        "pin": "done"
+      },
+      "to": {
+        "node": "doneIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "later",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "attribute",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "later",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "laterAfter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "doneIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "doneOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneOut",
+        "pin": "status"
+      }
+    }
+  ]
+}

@@ -581,6 +581,9 @@ func (s *Server) post(c *gin.Context) {
 			source["page"] = pg // the page the snippet found the form on (forge 62f-4)
 		}
 	}
+	if utm := utmOf(query); len(utm) > 0 {
+		source["utm"] = utm // the campaign of the link they came by (forge 88k-8)
+	}
 	args, _ := json.Marshal(map[string]any{"form": p.def.ID, "answers": answers, "query": query, "source": source})
 	sa := features.ServiceArgs{Ctx: ctx, Principal: features.SubmitterPrincipal(p.tenant, p.def.ID)}
 	res := d.Records.Bus.Execute(bus.Request{ServiceArgs: sa, ID: "submit-" + randomHex(12), Type: forms.SubmitID, Args: args})
@@ -680,6 +683,23 @@ func pageOf(v string) string {
 	}
 	u.RawQuery, u.Fragment = "", ""
 	return u.String()
+}
+
+// utmOf is the campaign a form's link names (utm_source and the like, forge
+// 88k-8), each without line breaks and at most 100 characters, by its name
+// without utm_.
+func utmOf(query map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, name := range []string{"source", "medium", "campaign", "term", "content"} {
+		v := []rune(strings.Join(strings.Fields(strings.ToValidUTF8(query["utm_"+name], "")), " "))
+		if len(v) > 100 {
+			v = v[:100]
+		}
+		if len(v) > 0 {
+			out[name] = string(v)
+		}
+	}
+	return out
 }
 
 // visitorOf tells one visitor of a tenant's forms from another, without

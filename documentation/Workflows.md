@@ -130,3 +130,7 @@ The primitive `mui.variableInput` (`ServerUI.md` › *Changed in forge 50b-1*) i
 ## Changed in forge 099-021
 
 - `workflows.publish` (`fn-workflows-publish`), after the roles, adds the workflow's agent to each channel its *Post a message* (`nexus.post`) steps name, by `nexus.channel.addAgent` as the publisher, who must be a member of the channel (or own it). A channel it cannot join, and a step whose channel is an expression (chosen when it runs, so joined nowhere), are named in `problems`. Taking a step out or changing its channel leaves the old membership; a person removes it in the channel.
+
+## Changed in forge 88k-8: workflows that start on a free trial
+
+`trigger.revenue` may start on `trialStarted`, `trialCanceled` (it will not go on), `trialEnding` (three days before its end, once, and not of one canceled) and `trialLost` (ended unpaid), fired by `workflows-onTrial` on `gtmMrr`. `any` still means money: a movement or a failed payment, so a trial must be named.

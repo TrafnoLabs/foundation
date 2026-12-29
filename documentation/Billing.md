@@ -291,6 +291,10 @@ Every discount has `from` (when it begins; empty is at once) and `until` (when i
 
 **A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.
 
+## Changed in forge 88k-7: which subscription an invoice is for
+
+`billingInvoice.subscription` names the subscription an invoice was made for (set when Stripe's invoice is taken in), so that what a subscription has paid can be read; older ones are told by their note.
+
 ## Built in forge 250b-4: AI credits sold
 
 The tenant that sells the applications also sells AI credits to the others ([Usage.md](Usage.md#built-in-forge-250b-4-buying-ai-credits-by-card)); Billing keeps its side.

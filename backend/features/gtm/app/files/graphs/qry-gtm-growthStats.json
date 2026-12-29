@@ -212,6 +212,19 @@
       }
     },
     {
+      "id": "f_trials",
+      "type": "records.query",
+      "title": "Subscriptions, for their trials",
+      "position": {
+        "x": 340,
+        "y": 1600
+      },
+      "config": {
+        "entity": "gtmMrr",
+        "quiet": true
+      }
+    },
+    {
       "id": "f_nq",
       "type": "data.expression",
       "position": {
@@ -229,7 +242,7 @@
       "title": "New subscriptions",
       "position": {
         "x": 340,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "entity": "gtmMrrMovement",
@@ -245,7 +258,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let f = r.from; let t = r.to; let grp = r.by;\nlet rank = {subscriber: 0, lead: 1, qualified: 2, opportunity: 3, customer: 4, churned: 4};\nlet profOf = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet campName = fromPairs(map(campaigns ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet ct = ctouches ?? [];\nlet paidCo = map(news ?? [], string(#.company ?? \"\"));\nlet reached = filter(contacts ?? [], (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003e= f \u0026\u0026 (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003c= t);\nlet rows = map(reached, {\n  let c = #;\n  let id = string(c._id);\n  let p = profOf[id];\n  let mine = filter(ct, string(.contact) == id);\n  let withCamp = filter(mine, string(.campaign ?? \"\") != \"\");\n  let camp = len(withCamp) \u003e 0 ? string(withCamp[0].campaign) : \"\";\n  let src = string(p?.source ?? \"\") != \"\" ? string(p.source) : len(mine) \u003e 0 \u0026\u0026 string(mine[0].source ?? \"\") != \"\" ? string(mine[0].source) : string(c.source ?? \"\") != \"\" ? string(c.source) : \"unknown\";\n  let key = grp == \"campaign\" ? (camp != \"\" ? (campName[camp] ?? camp) : \"no campaign\") : grp == \"channel\" ? (camp != \"\" \u0026\u0026 string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\") : src;\n  let st = int(rank[string(p?.stage ?? \"\")] ?? 0);\n  let co = string(c.company ?? \"\");\n  let myDeals = filter(deals ?? [], id in (.contacts ?? []) || (co != \"\" \u0026\u0026 string(.company ?? \"\") == co));\n  let won = st \u003e= 4 || any(myDeals, string(.stage ?? \"\") in wonStage) || (co != \"\" \u0026\u0026 co in paidCo);\n  let opp = won || len(myDeals) \u003e 0 || st \u003e= 3;\n  ({key: key, lead: st \u003e= 1 || opp, qualified: st \u003e= 2 || opp, opportunity: opp, customer: won})\n});\nlet vs = map(touches ?? [], {\n  let x = #;\n  let camp = string(x.campaign ?? \"\");\n  ({visitor: string(x.visitor ?? \"\"), key: grp == \"source\" ? (string(x.source ?? \"\") != \"\" ? string(x.source) : \"unknown\") : camp == \"\" ? (grp == \"campaign\" ? \"no campaign\" : \"no channel\") : grp == \"campaign\" ? (campName[camp] ?? camp) : (string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\")})\n});\nlet groupKeys = uniq(concat(map(rows, .key), map(vs, .key)));\nlet counts = map(concat([nil], groupKeys), {\n  let k = #;\n  let rs = k == nil ? rows : filter(rows, .key == k);\n  let vv = k == nil ? vs : filter(vs, .key == k);\n  let n = {visitors: len(uniq(map(vv, .visitor))), contacts: len(rs), leads: len(filter(rs, .lead)), qualified: len(filter(rs, .qualified)), opportunities: len(filter(rs, .opportunity)), customers: len(filter(rs, .customer))};\n  ({key: k, visitors: n.visitors, contacts: n.contacts, leads: n.leads, qualified: n.qualified, opportunities: n.opportunities, customers: n.customers, conversion: {\n    visitorToContact: n.visitors \u003e 0 ? decDiv(n.contacts, n.visitors, 4) : nil,\n    contactToLead: n.contacts \u003e 0 ? decDiv(n.leads, n.contacts, 4) : nil,\n    leadToQualified: n.leads \u003e 0 ? decDiv(n.qualified, n.leads, 4) : nil,\n    qualifiedToOpportunity: n.qualified \u003e 0 ? decDiv(n.opportunities, n.qualified, 4) : nil,\n    opportunityToCustomer: n.opportunities \u003e 0 ? decDiv(n.customers, n.opportunities, 4) : nil,\n    contactToCustomer: n.contacts \u003e 0 ? decDiv(n.customers, n.contacts, 4) : nil}})\n});\n{funnel: {from: f, to: t, by: grp, steps: [\"visitors\", \"contacts\", \"leads\", \"qualified\", \"opportunities\", \"customers\"],\n  total: counts[0], groups: sortBy(counts[1:], -.contacts),\n  note: len(contacts ?? []) \u003e= 5000 || len(touches ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
+        "expr": "let f = r.from; let t = r.to; let grp = r.by;\nlet rank = {subscriber: 0, lead: 1, qualified: 2, opportunity: 3, trial: 4, customer: 5, churned: 5};\nlet profOf = fromPairs(map(profiles ?? [], [string(#._id), #]));\nlet campName = fromPairs(map(campaigns ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet ct = ctouches ?? [];\nlet paidCo = map(news ?? [], string(#.company ?? \"\"));\nlet triedCo = map(filter(subs ?? [], string(#.trialStartedAt ?? \"\") != \"\"), string(#.company ?? \"\"));\nlet reached = filter(contacts ?? [], (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003e= f \u0026\u0026 (string(profOf[string(#._id)]?.firstTouchAt ?? \"\") != \"\" ? string(profOf[string(#._id)].firstTouchAt)[0:10] : string(#._createdAt ?? \"\")[0:10]) \u003c= t);\nlet rows = map(reached, {\n  let c = #;\n  let id = string(c._id);\n  let p = profOf[id];\n  let mine = filter(ct, string(.contact) == id);\n  let withCamp = filter(mine, string(.campaign ?? \"\") != \"\");\n  let camp = len(withCamp) \u003e 0 ? string(withCamp[0].campaign) : \"\";\n  let src = string(p?.source ?? \"\") != \"\" ? string(p.source) : len(mine) \u003e 0 \u0026\u0026 string(mine[0].source ?? \"\") != \"\" ? string(mine[0].source) : string(c.source ?? \"\") != \"\" ? string(c.source) : \"unknown\";\n  let key = grp == \"campaign\" ? (camp != \"\" ? (campName[camp] ?? camp) : \"no campaign\") : grp == \"channel\" ? (camp != \"\" \u0026\u0026 string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\") : src;\n  let st = int(rank[string(p?.stage ?? \"\")] ?? 0);\n  let co = string(c.company ?? \"\");\n  let myDeals = filter(deals ?? [], id in (.contacts ?? []) || (co != \"\" \u0026\u0026 string(.company ?? \"\") == co));\n  let won = st \u003e= 5 || any(myDeals, string(.stage ?? \"\") in wonStage) || (co != \"\" \u0026\u0026 co in paidCo);\n  let tried = st == 4 || (co != \"\" \u0026\u0026 co in triedCo);\n  let opp = won || tried || len(myDeals) \u003e 0 || st \u003e= 3;\n  ({key: key, lead: st \u003e= 1 || opp, qualified: st \u003e= 2 || opp, opportunity: opp, trial: tried, customer: won})\n});\nlet vs = map(touches ?? [], {\n  let x = #;\n  let camp = string(x.campaign ?? \"\");\n  ({visitor: string(x.visitor ?? \"\"), key: grp == \"source\" ? (string(x.source ?? \"\") != \"\" ? string(x.source) : \"unknown\") : camp == \"\" ? (grp == \"campaign\" ? \"no campaign\" : \"no channel\") : grp == \"campaign\" ? (campName[camp] ?? camp) : (string(campChan[camp] ?? \"\") != \"\" ? (chanName[campChan[camp]] ?? \"channel\") : \"no channel\")})\n});\nlet groupKeys = uniq(concat(map(rows, .key), map(vs, .key)));\nlet counts = map(concat([nil], groupKeys), {\n  let k = #;\n  let rs = k == nil ? rows : filter(rows, .key == k);\n  let vv = k == nil ? vs : filter(vs, .key == k);\n  let n = {visitors: len(uniq(map(vv, .visitor))), contacts: len(rs), leads: len(filter(rs, .lead)), qualified: len(filter(rs, .qualified)), opportunities: len(filter(rs, .opportunity)), trials: len(filter(rs, .trial)), tried: len(filter(rs, .trial \u0026\u0026 .customer)), customers: len(filter(rs, .customer))};\n  ({key: k, visitors: n.visitors, contacts: n.contacts, leads: n.leads, qualified: n.qualified, opportunities: n.opportunities, trials: n.trials, customers: n.customers, conversion: {\n    visitorToContact: n.visitors \u003e 0 ? decDiv(n.contacts, n.visitors, 4) : nil,\n    contactToLead: n.contacts \u003e 0 ? decDiv(n.leads, n.contacts, 4) : nil,\n    leadToQualified: n.leads \u003e 0 ? decDiv(n.qualified, n.leads, 4) : nil,\n    qualifiedToOpportunity: n.qualified \u003e 0 ? decDiv(n.opportunities, n.qualified, 4) : nil,\n    opportunityToCustomer: n.opportunities \u003e 0 ? decDiv(n.customers, n.opportunities, 4) : nil,\n    trialToCustomer: n.trials \u003e 0 ? decDiv(n.tried, n.trials, 4) : nil,\n    contactToCustomer: n.contacts \u003e 0 ? decDiv(n.customers, n.contacts, 4) : nil}})\n});\n{funnel: {from: f, to: t, by: grp, steps: [\"visitors\", \"contacts\", \"leads\", \"qualified\", \"opportunities\", \"trials\", \"customers\"],\n  total: counts[0], groups: sortBy(counts[1:], -.contacts),\n  note: len(contacts ?? []) \u003e= 5000 || len(touches ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
       }
     },
     {
@@ -286,7 +299,7 @@
       "title": "The budget lines",
       "position": {
         "x": 340,
-        "y": 1800
+        "y": 2000
       },
       "config": {
         "entity": "gtmBudgetLine",
@@ -311,10 +324,23 @@
       "title": "New subscriptions, oldest first",
       "position": {
         "x": 340,
-        "y": 2000
+        "y": 2200
       },
       "config": {
         "entity": "gtmMrrMovement",
+        "quiet": true
+      }
+    },
+    {
+      "id": "r_trials",
+      "type": "records.query",
+      "title": "Subscriptions, for their trials",
+      "position": {
+        "x": 340,
+        "y": 2400
+      },
+      "config": {
+        "entity": "gtmMrr",
         "quiet": true
       }
     },
@@ -324,7 +350,7 @@
       "title": "The deals",
       "position": {
         "x": 340,
-        "y": 2200
+        "y": 2600
       },
       "config": {
         "entity": "crmDeal",
@@ -337,7 +363,7 @@
       "title": "The deal stages",
       "position": {
         "x": 340,
-        "y": 2400
+        "y": 2800
       },
       "config": {
         "entity": "crmStage",
@@ -350,7 +376,7 @@
       "title": "The contacts",
       "position": {
         "x": 340,
-        "y": 2600
+        "y": 3000
       },
       "config": {
         "entity": "crmContact",
@@ -375,7 +401,7 @@
       "title": "Touches, oldest first",
       "position": {
         "x": 340,
-        "y": 2800
+        "y": 3200
       },
       "config": {
         "entity": "gtmTouch",
@@ -388,7 +414,7 @@
       "title": "The campaigns",
       "position": {
         "x": 340,
-        "y": 3000
+        "y": 3400
       },
       "config": {
         "entity": "gtmCampaign",
@@ -401,7 +427,7 @@
       "title": "The channels",
       "position": {
         "x": 340,
-        "y": 3200
+        "y": 3600
       },
       "config": {
         "entity": "gtmChannel",
@@ -426,7 +452,7 @@
       "title": "Ad spend days",
       "position": {
         "x": 340,
-        "y": 3400
+        "y": 3800
       },
       "config": {
         "entity": "gtmAdSpend",
@@ -442,7 +468,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ym = string(clock)[0:7];\nlet y0 = int(ym[0:4]); let m0 = int(ym[5:7]);\nlet back = (y0 * 12 + m0 - 1) - 2;\nlet dflt = string(int(back / 12)) + \"-\" + (back % 12 + 1 \u003c 10 ? \"0\" : \"\") + string(back % 12 + 1);\nlet f = string(from ?? \"\") matches \"^\\\\d{4}-\\\\d\\\\d$\" ? string(from) : dflt;\nlet t = string(to ?? \"\") matches \"^\\\\d{4}-\\\\d\\\\d$\" ? string(to) : ym;\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet share = map(lines ?? [], {\n  let l = #;\n  let p = trim(string(l.period ?? \"\"));\n  let ch = string(l.channel ?? \"\") != \"\" ? string(l.channel) : string(campChan[string(l.campaign ?? \"\")] ?? \"\");\n  let q = p matches \"^\\\\d{4} ?Q[1-4]$\" ? int(p[len(p)-1:]) : 0;\n  let ms = p matches \"^\\\\d{4}-\\\\d\\\\d$\" ? [p] : q \u003e 0 ? map([0, 1, 2], p[0:4] + \"-\" + ((q - 1) * 3 + # + 1 \u003c 10 ? \"0\" : \"\") + string((q - 1) * 3 + # + 1)) : p matches \"^\\\\d{4}$\" ? map(1..12, p + \"-\" + (# \u003c 10 ? \"0\" : \"\") + string(#)) : [];\n  let ins = filter(ms, # \u003e= f \u0026\u0026 # \u003c= t);\n  ({channel: ch, priced: len(ms) \u003e 0, name: string(l.name ?? \"\"), months: ins, per: len(ms) \u003e 0 ? decDiv(string(l.amount ?? \"0\"), len(ms), 4) : \"0\"})\n});\nlet ads = filter(adspend ?? [], string(.month ?? \"\") \u003e= f \u0026\u0026 string(.month ?? \"\") \u003c= t);\nlet adKeys = uniq(map(ads, string(.channel ?? \"\") + \"|\" + string(.month)));\nlet budget = flatten(map(filter(share, .priced), { let s = #; map(s.months, ({channel: s.channel, month: #, amount: s.per})) }));\nlet spent = concat(map(filter(budget, !((.channel + \"|\" + .month) in adKeys)), ({channel: .channel, amount: .amount, ad: \"0\"})), map(ads, ({channel: string(.channel ?? \"\"), amount: string(.amount ?? \"0\"), ad: string(.amount ?? \"0\")})));\nlet movs = news ?? [];\nlet firstNew = fromPairs(map(uniq(map(movs, string(#.company ?? \"\"))), { let co = #; [co, string(filter(movs, string(.company ?? \"\") == co)[0].month ?? \"\")] }));\nlet inRange = filter(movs, string(.month ?? \"\") \u003e= f \u0026\u0026 string(.month ?? \"\") \u003c= t \u0026\u0026 string(.company ?? \"\") != \"\" \u0026\u0026 firstNew[string(.company)] == string(.month));\nlet currency = len(movs) \u003e 0 ? string(movs[0].currency ?? \"usd\") : \"usd\";\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet won = filter(deals ?? [], string(.stage ?? \"\") in wonStage \u0026\u0026 string(.closeDate ?? \"\")[0:7] \u003e= f \u0026\u0026 string(.closeDate ?? \"\")[0:7] \u003c= t \u0026\u0026 string(.company ?? \"\") != \"\");\nlet useDeals = len(movs) == 0;\nlet custCos = useDeals ? uniq(map(won, string(.company))) : uniq(map(inRange, string(.company)));\nlet ct = filter(touches ?? [], string(.contact ?? \"\") != \"\" \u0026\u0026 string(.campaign ?? \"\") != \"\");\nlet custs = map(custCos, {\n  let co = #;\n  let cids = map(filter(contacts ?? [], string(.company ?? \"\") == co), string(#._id));\n  let reach = filter(ct, string(.contact) in cids);\n  let ch = len(reach) \u003e 0 ? string(campChan[string(reach[0].campaign)] ?? \"\") : \"\";\n  ({company: co, channel: ch, newMrr: useDeals ? \"0.00\" : dec(decSum(filter(inRange, string(.company) == co), \"delta\"), 2)})\n});\nlet chans = uniq(concat(map(spent, .channel), map(custs, .channel)));\nlet rows = map(concat([nil], chans), {\n  let k = #;\n  let sx = filter(spent, k == nil || .channel == k);\n  let sp = dec(decSum(sx, \"amount\"), 2);\n  let ad = dec(decSum(sx, \"ad\"), 2);\n  let cs = filter(custs, k == nil || .channel == k);\n  let nm = dec(decSum(cs, \"newMrr\"), 2);\n  let n = len(cs);\n  let cac = n \u003e 0 \u0026\u0026 decCmp(sp, 0) \u003e 0 ? decDiv(sp, n, 2) : nil;\n  let per = n \u003e 0 ? decDiv(nm, n, 2) : \"0\";\n  ({channel: k == nil ? nil : k == \"\" ? \"unattributed\" : (chanName[k] ?? k), spend: sp, adSpend: ad, customers: n, newMrr: nm, cac: cac, payback: cac != nil \u0026\u0026 decCmp(per, 0) \u003e 0 ? decDiv(cac, per, 1) : nil})\n});\n{roi: {from: f, to: t, currency: currency, customersFrom: useDeals ? \"won deals\" : \"new subscriptions\",\n  total: rows[0], channels: sortBy(rows[1:], -.customers),\n  unpriced: map(filter(share, !.priced), .name),\n  note: len(lines ?? []) \u003e= 5000 || len(movs) \u003e= 5000 || len(adspend ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
+        "expr": "let ym = string(clock)[0:7];\nlet y0 = int(ym[0:4]); let m0 = int(ym[5:7]);\nlet back = (y0 * 12 + m0 - 1) - 2;\nlet dflt = string(int(back / 12)) + \"-\" + (back % 12 + 1 \u003c 10 ? \"0\" : \"\") + string(back % 12 + 1);\nlet f = string(from ?? \"\") matches \"^\\\\d{4}-\\\\d\\\\d$\" ? string(from) : dflt;\nlet t = string(to ?? \"\") matches \"^\\\\d{4}-\\\\d\\\\d$\" ? string(to) : ym;\nlet campChan = fromPairs(map(campaigns ?? [], [string(#._id), string(#.channel ?? \"\")]));\nlet campName = fromPairs(map(campaigns ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet chanName = fromPairs(map(channels ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet share = map(lines ?? [], {\n  let l = #;\n  let p = trim(string(l.period ?? \"\"));\n  let ch = string(l.channel ?? \"\") != \"\" ? string(l.channel) : string(campChan[string(l.campaign ?? \"\")] ?? \"\");\n  let q = p matches \"^\\\\d{4} ?Q[1-4]$\" ? int(p[len(p)-1:]) : 0;\n  let ms = p matches \"^\\\\d{4}-\\\\d\\\\d$\" ? [p] : q \u003e 0 ? map([0, 1, 2], p[0:4] + \"-\" + ((q - 1) * 3 + # + 1 \u003c 10 ? \"0\" : \"\") + string((q - 1) * 3 + # + 1)) : p matches \"^\\\\d{4}$\" ? map(1..12, p + \"-\" + (# \u003c 10 ? \"0\" : \"\") + string(#)) : [];\n  let ins = filter(ms, # \u003e= f \u0026\u0026 # \u003c= t);\n  ({channel: ch, campaign: string(l.campaign ?? \"\"), priced: len(ms) \u003e 0, name: string(l.name ?? \"\"), months: ins, per: len(ms) \u003e 0 ? decDiv(string(l.amount ?? \"0\"), len(ms), 4) : \"0\"})\n});\nlet ads = filter(adspend ?? [], string(.month ?? \"\") \u003e= f \u0026\u0026 string(.month ?? \"\") \u003c= t);\nlet adKeys = uniq(map(ads, string(.channel ?? \"\") + \"|\" + string(.month)));\nlet budget = flatten(map(filter(share, .priced), { let s = #; map(s.months, ({channel: s.channel, campaign: s.campaign, month: #, amount: s.per})) }));\nlet spent = concat(map(filter(budget, !((.channel + \"|\" + .month) in adKeys)), ({channel: .channel, campaign: .campaign, amount: .amount, ad: \"0\"})), map(ads, ({channel: string(.channel ?? \"\"), campaign: string(.campaign ?? \"\"), amount: string(.amount ?? \"0\"), ad: string(.amount ?? \"0\")})));\nlet movs = news ?? [];\nlet firstNew = fromPairs(map(uniq(map(movs, string(#.company ?? \"\"))), { let co = #; [co, string(filter(movs, string(.company ?? \"\") == co)[0].month ?? \"\")] }));\nlet inRange = filter(movs, string(.month ?? \"\") \u003e= f \u0026\u0026 string(.month ?? \"\") \u003c= t \u0026\u0026 string(.company ?? \"\") != \"\" \u0026\u0026 firstNew[string(.company)] == string(.month));\nlet currency = len(movs) \u003e 0 ? string(movs[0].currency ?? \"usd\") : \"usd\";\nlet wonStage = map(filter(stages ?? [], #.category == \"won\"), string(#._id));\nlet won = filter(deals ?? [], string(.stage ?? \"\") in wonStage \u0026\u0026 string(.closeDate ?? \"\")[0:7] \u003e= f \u0026\u0026 string(.closeDate ?? \"\")[0:7] \u003c= t \u0026\u0026 string(.company ?? \"\") != \"\");\nlet useDeals = len(movs) == 0;\nlet custCos = useDeals ? uniq(map(won, string(.company))) : uniq(map(inRange, string(.company)));\nlet ct = filter(touches ?? [], string(.contact ?? \"\") != \"\" \u0026\u0026 string(.campaign ?? \"\") != \"\");\nlet custs = map(custCos, {\n  let co = #;\n  let cids = map(filter(contacts ?? [], string(.company ?? \"\") == co), string(#._id));\n  let reach = filter(ct, string(.contact) in cids);\n  let ch = len(reach) \u003e 0 ? string(campChan[string(reach[0].campaign)] ?? \"\") : \"\";\n  ({company: co, channel: ch, campaign: len(reach) \u003e 0 ? string(reach[0].campaign) : \"\", newMrr: useDeals ? \"0.00\" : dec(decSum(filter(inRange, string(.company) == co), \"delta\"), 2)})\n});\nlet tried = map(filter(subs ?? [], string(#.trialStartedAt ?? \"\") != \"\" \u0026\u0026 string(#.trialStartedAt)[0:7] \u003e= f \u0026\u0026 string(#.trialStartedAt)[0:7] \u003c= t), {\n  let co = string(#.company ?? \"\");\n  let cids = co == \"\" ? [] : map(filter(contacts ?? [], string(.company ?? \"\") == co), string(#._id));\n  let reach = filter(ct, string(.contact) in cids);\n  let cp = len(reach) \u003e 0 ? string(reach[0].campaign) : \"\";\n  ({channel: string(campChan[cp] ?? \"\"), campaign: cp})\n});\nlet keysOf = concat([{by: \"\", k: \"\"}],\n  map(uniq(concat(map(spent, .channel), map(custs, .channel), map(tried, .channel))), ({by: \"channel\", k: #})),\n  map(uniq(concat(map(spent, .campaign), map(custs, .campaign), map(tried, .campaign))), ({by: \"campaign\", k: #})));\nlet rows = map(keysOf, {\n  let by = .by;\n  let k = by == \"\" ? nil : .k;\n  let sx = filter(spent, k == nil || get(#, by) == k);\n  let sp = dec(decSum(sx, \"amount\"), 2);\n  let ad = dec(decSum(sx, \"ad\"), 2);\n  let cs = filter(custs, k == nil || get(#, by) == k);\n  let nt = len(filter(tried, k == nil || get(#, by) == k));\n  let nm = dec(decSum(cs, \"newMrr\"), 2);\n  let n = len(cs);\n  let cac = n \u003e 0 \u0026\u0026 decCmp(sp, 0) \u003e 0 ? decDiv(sp, n, 2) : nil;\n  let per = n \u003e 0 ? decDiv(nm, n, 2) : \"0\";\n  ({by: by, channel: by == \"channel\" ? (k == \"\" ? \"unattributed\" : (chanName[k] ?? k)) : nil, campaign: by == \"campaign\" ? (k == \"\" ? \"no campaign\" : (campName[k] ?? k)) : nil, spend: sp, adSpend: ad, trials: nt, costPerTrial: nt \u003e 0 \u0026\u0026 decCmp(sp, 0) \u003e 0 ? decDiv(sp, nt, 2) : nil, customers: n, newMrr: nm, cac: cac, payback: cac != nil \u0026\u0026 decCmp(per, 0) \u003e 0 ? decDiv(cac, per, 1) : nil})\n});\n{roi: {from: f, to: t, currency: currency, customersFrom: useDeals ? \"won deals\" : \"new subscriptions\",\n  total: rows[0], channels: sortBy(filter(rows, .by == \"channel\"), -.customers), campaigns: sortBy(filter(rows, .by == \"campaign\"), -(.customers * 100000 + .trials)),\n  unpriced: map(filter(share, !.priced), .name),\n  note: len(lines ?? []) \u003e= 5000 || len(movs) \u003e= 5000 || len(adspend ?? []) \u003e= 5000 ? \"counted the first 5000 records\" : \"\"}}"
       }
     },
     {
@@ -483,7 +509,7 @@
       "title": "Every subscription's MRR",
       "position": {
         "x": 340,
-        "y": 3600
+        "y": 4000
       },
       "config": {
         "entity": "gtmMrr",
@@ -496,7 +522,7 @@
       "title": "The MRR movements",
       "position": {
         "x": 340,
-        "y": 3800
+        "y": 4200
       },
       "config": {
         "entity": "gtmMrrMovement",
@@ -509,7 +535,7 @@
       "title": "The deals",
       "position": {
         "x": 340,
-        "y": 4000
+        "y": 4400
       },
       "config": {
         "entity": "crmDeal",
@@ -522,7 +548,7 @@
       "title": "The deal stages",
       "position": {
         "x": 340,
-        "y": 4200
+        "y": 4600
       },
       "config": {
         "entity": "crmStage",
@@ -535,7 +561,7 @@
       "title": "The plans' goals",
       "position": {
         "x": 340,
-        "y": 4400
+        "y": 4800
       },
       "config": {
         "entity": "gtmGoal",
@@ -729,6 +755,26 @@
     },
     {
       "from": {
+        "node": "f_all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "f_trials",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "f_trials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "f_answer",
+        "pin": "subs"
+      }
+    },
+    {
+      "from": {
         "node": "f_nq",
         "pin": "value"
       },
@@ -895,6 +941,26 @@
       "to": {
         "node": "r_news",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "r_all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r_trials",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "r_trials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "r_answer",
+        "pin": "subs"
       }
     },
     {

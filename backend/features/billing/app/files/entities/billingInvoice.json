@@ -242,6 +242,12 @@
       "name": "Saved by",
       "type": "user",
       "description": "Who saved it last, to name them to somebody whose own save is refused; empty when the billing app made it"
+    },
+    {
+      "id": "subscription",
+      "name": "Subscription",
+      "type": "text",
+      "description": "The billing subscription whose paid period it is, when Stripe charged one (forge 88k-7)"
     }
   ],
   "indexes": [
@@ -262,6 +268,12 @@
       "fields": [
         "status",
         "due"
+      ]
+    },
+    {
+      "id": "by_subscription",
+      "fields": [
+        "subscription"
       ]
     }
   ],

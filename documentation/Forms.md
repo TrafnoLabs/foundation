@@ -124,3 +124,7 @@ The Forms library app (forge iteration 45, `forge/documentation/plans/045-Forms.
 
 ## Changed in forge 88k-1: a link fills in what is asked
 A question the visitor sees may have a `fromQuery` too, not only a hidden one: on the public page it starts with the link's value (`?email=ana@example.com`), at most 500 characters, and the visitor can change it. What counts is what they send, checked as any answer is. A file question never takes one. Test: `TestLinkStartsFields` in `features/forms/public`.
+
+## Changed in forge 88k-8: a form remembers the campaign of its link
+
+A public form opened with `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` or `utm_content` in its address keeps them with the submission as `source.utm` (each on one line, at most 100 characters), without a hidden field and without a cookie. Go to market takes the contact's campaign from it (`GTM.md` › *Built in forge 88k-8*).
