@@ -50,7 +50,8 @@ type PrefabHost interface {
 	Held(query string) any
 	Raise(event string, payload map[string]any) error
 	Subscribe(path, query string, params any) error
-	Seen() bool // somebody can see the page (forge 099-113)
+	Seen() bool                                        // somebody can see the page (forge 099-113)
+	GoOn(handler string, payload map[string]any) error // forge 099-123
 }
 
 // Deps are what the runner needs, made after the registry.
@@ -177,6 +178,7 @@ type TestHost struct {
 	Sent    []map[string]any `json:"commands"`
 	Raised  []map[string]any `json:"raised"`
 	Subs    []map[string]any `json:"subscriptions"`
+	Next    []map[string]any `json:"goesOn,omitempty"`
 	// dry, when set, decides the commands in a sandbox (forge 06f), so
 	// the handler continues by OK or Rejected as it would for real
 	dry  *bus.Dry
@@ -210,6 +212,12 @@ func (t *TestHost) Prop(path string) any  { return getPath(t.props, path) }
 func (t *TestHost) Held(query string) any { return nil }
 func (t *TestHost) Raise(event string, payload map[string]any) error {
 	t.Raised = append(t.Raised, map[string]any{"event": event, "payload": payload})
+	return nil
+}
+
+// GoOn: a test run does one step, and reports the next it asked for.
+func (t *TestHost) GoOn(handler string, payload map[string]any) error {
+	t.Next = append(t.Next, map[string]any{"handler": handler, "payload": payload})
 	return nil
 }
 func (t *TestHost) Subscribe(path, query string, params any) error {
@@ -536,6 +544,27 @@ func Contribute(reg *extensions.Registry) {
 				}
 			}
 			return nil, cognition.Then, h.Raise(c.Event, payload)
+		},
+	})
+	node(reg, 255, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "ui.goOn"}, Title: "Go on", Effects: true, Kinds: []string{KindHandler},
+		Description: "Runs one of the prefab's own handlers once this one is done, by itself: for work that takes longer than a handler may (3 seconds), done a step at a time while its page is open, with what each step changed shown before the next. Keep what is left in the page's state, and end by not going on. What the person clicks meanwhile runs in between. It stops when the page is closed: work that must be finished is a job (Enqueue job)",
+		Example:     "Go on with onStep after each 250 rows of an import, until none are left",
+		Examples:    cognition.ConfigExample("ui.goOn", `{"handler":"onStep"}`),
+		Tags:        []string{"steps", "progress", "long", "again", "loop"},
+		Config:      json.RawMessage(`{"type":"object","properties":{"handler":{"type":"string","title":"Handler","description":"One of the prefab's own handlers (its graphs' names), such as onStep"}},"required":["handler"]}`),
+		Pins:        then(cognition.Pin{ID: "payload", Name: "Payload", Type: "json", Optional: true, Description: "What its event carries, by field"}),
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			h, err := prefabHost(x)
+			if err != nil {
+				return nil, "", err
+			}
+			var c struct{ Handler string }
+			if err := x.Config(&c); err != nil {
+				return nil, "", err
+			}
+			payload, _ := in["payload"].(map[string]any)
+			return nil, cognition.Then, h.GoOn(c.Handler, payload)
 		},
 	})
 	node(reg, 260, cognition.NodeType{
