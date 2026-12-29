@@ -1,0 +1,259 @@
+{
+  "id": "billing-onCreditExpired",
+  "name": "A payment page for AI credits is over",
+  "description": "When Stripe says something of a payment page made for AI credits, the sale is looked at (forge 250b-4). Pages of anything else are left alone.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "event": "checkoutExpired",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The Stripe event's id, evt_..."
+          },
+          {
+            "id": "type",
+            "name": "Type",
+            "type": "string",
+            "description": "The Stripe event's type, e.g. invoice.paid"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "object",
+            "name": "Object",
+            "type": "json",
+            "description": "A Checkout session: Stripe's payment page"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sale",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(o?.metadata?.creditSale ?? \"\")"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "sale matches \"^[A-Za-z0-9_-]+$\" \u0026\u0026 string(ev) matches \"^[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-credit-ev-\" + string(ev)"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-credit-\" + sale"
+      }
+    },
+    {
+      "id": "in",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sale: sale, session: string(o?.id ?? \"\")}"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-creditSettle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "sale",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "sale"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "id"
+      },
+      "to": {
+        "node": "go",
+        "pin": "ev"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "ev"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "value"
+      },
+      "to": {
+        "node": "key",
+        "pin": "sale"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "value"
+      },
+      "to": {
+        "node": "in",
+        "pin": "sale"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "in",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "in",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

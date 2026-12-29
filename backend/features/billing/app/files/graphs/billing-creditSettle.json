@@ -1,0 +1,1575 @@
+{
+  "id": "billing-creditSettle",
+  "name": "See whether AI credits are paid",
+  "description": "Asks Stripe about a sale's payment page and does what it says (forge 250b-4): paid, with the sale and its journal entry kept at once; over, and closed; or nothing yet. It runs for each of Stripe's events and once a day later, one at a time for a sale, and changes nothing the second time.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "sale",
+            "type": "string",
+            "description": "The sale's id"
+          },
+          {
+            "id": "session",
+            "type": "string",
+            "description": "The Checkout session an event names, for a sale that does not know its own yet",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "sale",
+      "type": "records.get",
+      "title": "The sale",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingCreditSale"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let st = string(s?.status ?? \"\"); let own = string(s?.session ?? \"\"); let sid = own != \"\" ? own : string(given ?? \"\"); {go: st in [\"open\", \"closed\"] \u0026\u0026 sid != \"\", drop: st == \"open\" \u0026\u0026 sid == \"\", session: sid, connection: string(s?.connection ?? \"\")}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a.go"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Is there a page to ask about?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "drop",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a.drop"
+      }
+    },
+    {
+      "id": "ifDrop",
+      "type": "flow.branch",
+      "title": "It never got a page",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "nothingW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "overA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{do: \"closed\"}"
+      }
+    },
+    {
+      "id": "dropped",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.creditSale.step"
+      }
+    },
+    {
+      "id": "droppedDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"closed\""
+      }
+    },
+    {
+      "id": "droppedD",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "droppedM",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "droppedA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "a.connection"
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "a.session"
+      }
+    },
+    {
+      "id": "read",
+      "type": "connector.call",
+      "title": "Read the payment page",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "checkout.get",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id"
+          },
+          {
+            "id": "embed",
+            "name": "Embed",
+            "type": "bool",
+            "optional": true,
+            "description": "Give what opens its form in the customer's browser too, while it is open: clientSecret and publishableKey"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id, cs_..."
+          },
+          {
+            "id": "url",
+            "name": "Url",
+            "type": "string",
+            "description": "The page to send the customer to, while it is open"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment for a one-off payment, subscription to start a subscription"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "open until the customer pays or it expires"
+          },
+          {
+            "id": "paymentStatus",
+            "name": "PaymentStatus",
+            "type": "string",
+            "description": "Whether the money was taken; noPaymentRequired for a free trial"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id, once known"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "description": "The email address given"
+          },
+          {
+            "id": "paymentIntent",
+            "name": "PaymentIntent",
+            "type": "string",
+            "description": "The payment's id, in payment mode"
+          },
+          {
+            "id": "subscription",
+            "name": "Subscription",
+            "type": "string",
+            "description": "The subscription's id, in subscription mode once complete"
+          },
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, when one was made"
+          },
+          {
+            "id": "amountTotal",
+            "name": "AmountTotal",
+            "type": "number",
+            "description": "The total in the currency's smallest unit"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "description": "Our id for what is paid for, as given"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When an open session expires, RFC 3339"
+          },
+          {
+            "id": "amountSubtotal",
+            "name": "AmountSubtotal",
+            "type": "number",
+            "description": "The lines alone, before discount, shipping and tax"
+          },
+          {
+            "id": "amountDiscount",
+            "name": "AmountDiscount",
+            "type": "number",
+            "description": "What was taken off"
+          },
+          {
+            "id": "amountShipping",
+            "name": "AmountShipping",
+            "type": "number",
+            "description": "What sending it costs"
+          },
+          {
+            "id": "amountTax",
+            "name": "AmountTax",
+            "type": "number",
+            "description": "The tax Stripe worked out; 0 until the customer has said where they are"
+          },
+          {
+            "id": "customerName",
+            "name": "CustomerName",
+            "type": "string",
+            "description": "The name the customer gave"
+          },
+          {
+            "id": "customerPhone",
+            "name": "CustomerPhone",
+            "type": "string",
+            "description": "Their phone number, when it was asked for"
+          },
+          {
+            "id": "billingAddress",
+            "name": "BillingAddress",
+            "type": "json",
+            "description": "An address"
+          },
+          {
+            "id": "shipTo",
+            "name": "ShipTo",
+            "type": "json",
+            "description": "Who it is sent to, when it is sent"
+          },
+          {
+            "id": "shipping",
+            "name": "Shipping",
+            "type": "json",
+            "description": "The way of sending it the customer chose"
+          },
+          {
+            "id": "clientSecret",
+            "name": "ClientSecret",
+            "type": "string",
+            "description": "What opens the payment form in this customer's browser, when it was asked for with embed; show it to nobody else and keep it nowhere"
+          },
+          {
+            "id": "publishableKey",
+            "name": "PublishableKey",
+            "type": "string",
+            "description": "The account's public key, which the form is opened with; empty when the connection has none"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "amountTotal": 12000,
+          "clientReference": "inv-1042",
+          "currency": "usd",
+          "customer": "cus_1",
+          "id": "cs_1",
+          "mode": "payment",
+          "paymentIntent": "pi_1",
+          "paymentStatus": "paid",
+          "status": "complete"
+        },
+        "title": "Read a Checkout session"
+      }
+    },
+    {
+      "id": "readM",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe could not say whether it is paid: \" + string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "readF",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "fits",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(m?.creditSale ?? \"\") == string(id) \u0026\u0026 int(total ?? 0) == int(float(decMul(string(s?.amount ?? \"0\"), 100, 0))) \u0026\u0026 lower(string(cur ?? \"\")) == lower(string(s?.currency ?? \"\"))"
+      }
+    },
+    {
+      "id": "ifFits",
+      "type": "flow.branch",
+      "title": "Is it this sale's page?",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "otherM",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the payment page is not this sale's\""
+      }
+    },
+    {
+      "id": "other",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "paid",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(st ?? \"\") == \"complete\" \u0026\u0026 string(ps ?? \"\") == \"paid\" \u0026\u0026 string(pi ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifPaid",
+      "type": "flow.branch",
+      "title": "Paid?",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let z = string(b?.zone ?? \"\"); date(time).In(timezone(z matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? z : \"UTC\")).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "monthId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "today[0:7]"
+      }
+    },
+    {
+      "id": "month",
+      "type": "records.get",
+      "title": "Is its month open?",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPeriod"
+      }
+    },
+    {
+      "id": "day",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "month?.status == \"closed\" ? date(today[0:7] + \"-01T00:00:00Z\").AddDate(0, 1, 0).Format(\"2006-01-02\") : today"
+      }
+    },
+    {
+      "id": "chartQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, limit: 1000, fields: [\"type\"]}"
+      }
+    },
+    {
+      "id": "chart",
+      "type": "records.query",
+      "title": "The accounts there are",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "sends",
+      "type": "data.expression",
+      "title": "The sale and its entry",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let amount = dec(string(s.amount), 2); let label = string(int(s.credits)) + \" AI credits for \" + string(s.tenantName);\n[{command: \"billing.creditSale.step\", target: string(id), args: {do: \"paid\", session: string(sid), payment: string(pi)}},\n {command: \"billing.entry.post\", target: \"sale-\" + string(pi), args: {date: day, memo: label, sourceKind: \"sale\", sourceId: string(pi), lines: [{account: \"1050\", debit: amount, memo: label}, {account: inc, credit: amount, memo: label}],\n   effects: {record: {entity: \"billingTaking\", id: string(pi), values: {label: label, kind: \"sale\", payment: string(pi), amount: amount, tax: \"0.00\", taxed: \"0.00\", taxRate: \"\", taxName: \"\", taxPercent: \"\"}}}}}]"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "live.sendCommands",
+      "title": "Paid, and in the books",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "payDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"paid\""
+      }
+    },
+    {
+      "id": "payD",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payM",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "payA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "over",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(st ?? \"\") == \"expired\" \u0026\u0026 string(s?.status ?? \"\") == \"open\""
+      }
+    },
+    {
+      "id": "ifOver",
+      "type": "flow.branch",
+      "title": "Over?",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "close",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "command": "billing.creditSale.step"
+      }
+    },
+    {
+      "id": "closeDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"closed\""
+      }
+    },
+    {
+      "id": "closeD",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "closeM",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "closeA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "waitingW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"waiting\""
+      }
+    },
+    {
+      "id": "waiting",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "sale",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "session"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifDrop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifDrop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrop",
+        "pin": "false"
+      },
+      "to": {
+        "node": "nothing",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nothingW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nothing",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrop",
+        "pin": "true"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "overA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "droppedD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "droppedDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "droppedD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "message"
+      },
+      "to": {
+        "node": "droppedM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "droppedA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "droppedM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "droppedA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "readM",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "readF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "readM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "readF",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "metadata"
+      },
+      "to": {
+        "node": "fits",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "fits",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "amountTotal"
+      },
+      "to": {
+        "node": "fits",
+        "pin": "total"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fits",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "currency"
+      },
+      "to": {
+        "node": "fits",
+        "pin": "cur"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifFits",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fits",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifFits",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFits",
+        "pin": "false"
+      },
+      "to": {
+        "node": "other",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "otherM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "other",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "status"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentStatus"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentIntent"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "pi"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFits",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifPaid",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "paid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPaid",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "today",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthId",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "monthId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "month",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "day",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "record"
+      },
+      "to": {
+        "node": "day",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "chartQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chart",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentIntent"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "pi"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPaid",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sends",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "payD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "message"
+      },
+      "to": {
+        "node": "payM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "payA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "status"
+      },
+      "to": {
+        "node": "over",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "record"
+      },
+      "to": {
+        "node": "over",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPaid",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifOver",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOver",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOver",
+        "pin": "true"
+      },
+      "to": {
+        "node": "close",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "sale"
+      },
+      "to": {
+        "node": "close",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "overA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "close",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "closeD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "closeDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "closeD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "message"
+      },
+      "to": {
+        "node": "closeM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "closeA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "closeM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "closeA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOver",
+        "pin": "false"
+      },
+      "to": {
+        "node": "waiting",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitingW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waiting",
+        "pin": "status"
+      }
+    }
+  ]
+}
