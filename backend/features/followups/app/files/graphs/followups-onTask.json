@@ -1,7 +1,7 @@
 {
   "id": "followups-onTask",
   "name": "A task got further",
-  "description": "When a task is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+  "description": "When a task is taken, moves to another status, goes out or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:followups",
@@ -30,7 +30,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "event == \"deleted\" || any([\"assignees\", \"status\", \"state\", \"completedAt\"], # in (old ?? {}))"
+        "expr": "event == \"deleted\" || any([\"assignees\", \"status\", \"state\", \"completedAt\", \"outAt\"], # in (old ?? {}))"
       }
     },
     {

@@ -114,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nlet t = state;\nlet done = st?.category == \"done\";\nlet tail = first(rows ?? []);\nlet after = string(a.after ?? \"\");\nlet before = string(a.before ?? \"\");\nlet atEnd = after == \"\" \u0026\u0026 before == \"\";\n{problem: t == nil ? \"there is no task \" + target : st == nil ? \"there is no status \" + sid : string(st.project) != string(t.project) ? \"that status is another project's\" : \"\",\n after: atEnd ? (tail == nil || tail._id == target ? \"\" : tail._id) : after, before: before,\n set: {status: st?._id, completedAt: done ? (t?.completedAt ?? clock) : nil}}"
+        "expr": "let a = args;\nlet t = state;\nlet done = st?.category == \"done\";\nlet tail = first(rows ?? []);\nlet after = string(a.after ?? \"\");\nlet before = string(a.before ?? \"\");\nlet atEnd = after == \"\" \u0026\u0026 before == \"\";\n{problem: t == nil ? \"there is no task \" + target : st == nil ? \"there is no status \" + sid : string(st.project) != string(t.project) ? \"that status is another project's\" : \"\",\n after: atEnd ? (tail == nil || tail._id == target ? \"\" : tail._id) : after, before: before,\n set: fromPairs(concat([[\"status\", st?._id], [\"completedAt\", done ? (t?.completedAt ?? clock) : nil]], done || t?.outAt == nil ? [] : [[\"outAt\", nil], [\"outIn\", nil]]))}"
       }
     },
     {

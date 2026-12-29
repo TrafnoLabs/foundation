@@ -238,3 +238,12 @@ Built 2026-12-22, for posts of a Nexus space that become tasks (`Nexus.md` › *
 - **`tasksProject.defaultView`** may be `timeline`.
 
 **Two field names** (2026-12-28): `parent` is named *Part of* and `estimateMinutes` *Estimate (minutes)*, the words the task's page already used, so a form or a table that takes a field's name says the same. The ids are unchanged.
+
+## Changed in forge 61d: done is not out
+A task that is done may not have reached the people it is for: a fix is finished, and released a week later. `taskItem` has `outAt` (*Out since*) and `outIn` (*Out in*, such as 0.5.3, at most 60 characters).
+- **`tasks.task.markOut {version?}`** marks a done task as out, and marking it again says it went out again, now. **`tasks.task.markNotOut`** takes that back; the task stays done.
+- **`tasks.project.markOut {tasks?, version?}`** marks many of a project's in one commit, 500 at most: those named, or all that are done and not out. **`tasks.project.markNotOut {tasks}`** takes marks off, which a page's *Undo* sends. Their action is `entity:taskItem.update` and each task is checked by the row rules, so members may and guests may not.
+- **Opening a task again takes the mark off** (`task.move`, `task.update`), a guest's doing so too: their row rule lets `outAt` and `outIn` change only together with `completedAt`.
+- Follow-up plans go on by it ([FollowUps.md](FollowUps.md)). A connected board is told nothing of it.
+
+Test: `TestTasksAreOut`.
