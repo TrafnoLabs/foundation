@@ -422,8 +422,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           {error}
         </Alert>
       )}
-      <Stack direction="row" spacing={2} sx={{ flex: 1, minHeight: 0, p: 1, overflow: 'auto' }}>
-        <Box sx={{ width: 280, flexShrink: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ flex: 1, minHeight: 0, p: 1, overflow: 'auto' }}>
+        <Box sx={{ width: { xs: '100%', sm: 280 }, maxHeight: { xs: '35%', sm: 'none' }, overflow: { xs: 'auto', sm: 'visible' }, flexShrink: 0 }}>
         {search.needed && <ListSearchBox {...search.box} label="Search tenants" />}
         <List dense aria-label="Tenants">
           {maySales && (

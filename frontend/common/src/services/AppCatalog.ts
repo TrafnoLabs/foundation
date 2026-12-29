@@ -191,6 +191,7 @@ export interface AppSubscription {
   discountOff: number // percent
   discountUntil: string // '' with a discount: kept while subscribed
   nextDiscount: string // one that has not begun, given when it does
+  next: string // what it changes to when its period ends, by name
 }
 
 // The tenant's subscriptions that are not paid, and the applications they
@@ -200,6 +201,62 @@ export interface AppStanding {
   mayPay: boolean
   trial?: AppTrial // while it is trying Axiom (forge 88k-5b)
   goes?: string // the day the workspace is deleted, since its trial ended unpaid (forge 88k-4b)
+  left: string[] // applications only read and exported since it changed to a bundle without them (forge 88k-4c)
+  has: Subscribed[] // what it subscribes to, for who may pay
+  currency: string
+}
+
+export interface Charge {
+  name: string
+  amount: string
+  interval: string
+}
+
+// A subscription as its tenant reads it (forge 88k-4c)
+export interface Subscribed {
+  subscription: string
+  name: string
+  item: string
+  app: string
+  bundle: boolean // it opens applications, rather than being charged beside one that does
+  amount: string // each interval, its quantity and discount in it
+  interval: string
+  quantity: number
+  until: string // billed next, or over; '' when not known
+  ends: boolean
+  trial: boolean
+  unpaid: boolean
+  next?: Charge // what it changes to then
+  change: boolean // it can be changed now
+  end: boolean // it can be canceled, or kept, by itself
+}
+
+// Something a subscription can change to
+export interface AppBundle {
+  item: string
+  app: string
+  name: string
+  description: string
+  holds: string[]
+  amount: string
+  interval: string
+  now: boolean // it begins at once
+}
+
+// What changing to one of them does
+export interface BundleChange {
+  name: string
+  now: boolean
+  trial: boolean
+  today: string // charged now
+  currency: string
+  then: Charge // billed from at on
+  at: string
+  loses: string[] // applications only read and exported then
+  gains: string[]
+  discount: string // the discount that goes with it
+  card?: { brand: string; last4: string }
+  prorate: string // given back with changeBundle
 }
 
 export interface StoppedSubscription {
@@ -362,6 +419,27 @@ export const AppCatalog = {
   // Ends the tenant's free trial and charges its first period at once
   async startNow(tenantId: string): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/apps/catalog/start-now', { tenantId })).data
+  },
+
+  // What one of the tenant's subscriptions can change to (forge 88k-4c)
+  async changes(tenantId: string, subscription: string): Promise<ResponseStatus & { currency: string; bundles: AppBundle[] }> {
+    return (await http.post<ResponseStatus & { currency: string; bundles: AppBundle[] }>('/apps/catalog/changes', { tenantId, subscription })).data
+  },
+
+  async previewChange(tenantId: string, subscription: string, item: string): Promise<ResponseStatus & BundleChange> {
+    return (await http.post<ResponseStatus & BundleChange>('/apps/catalog/preview-change', { tenantId, subscription, item })).data
+  },
+
+  // Changes it as it was previewed, charging the card at once for more than
+  // is paid; refused (409 offer_changed) when that costs something else now.
+  // Naming the item it has takes back a change that waits.
+  async changeBundle(tenantId: string, subscription: string, item: string, { today, prorate } = { today: '', prorate: '' }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/change-bundle', { tenantId, subscription, item, today, prorate })).data
+  },
+
+  // Has it end with what is paid, or with keep go on after all
+  async endSubscription(tenantId: string, subscription: string, keep: boolean, reason = '', text = ''): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/end-subscription', { tenantId, subscription, keep, reason, text })).data
   },
 
   // A page where the tenant's customer subscribes to another item, and what

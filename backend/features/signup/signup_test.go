@@ -233,6 +233,15 @@ func TestTrial(t *testing.T) {
 	s.pass(20 * time.Minute)
 	_, body = b.get("/start/pay")
 	want(t, body, "You pay nothing today")
+	if strings.Contains(body, "terms of service") || strings.Contains(body, "privacy policy") {
+		t.Error("links to terms that are not published")
+	}
+	s.st.Terms, s.st.Privacy = "https://example.test/terms/", "javascript:alert(1)"
+	_, body = b.get("/start/pay")
+	want(t, body, `By going on you agree to the <a href="https://example.test/terms/"`, "privacy policy")
+	if strings.Contains(body, "javascript:") {
+		t.Error("an address that is a script was let through")
+	}
 	s.pass(46 * time.Minute)
 	_, body = other.get("/start/pay")
 	want(t, body, "You pay nothing today")

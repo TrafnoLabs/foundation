@@ -184,6 +184,7 @@ type view struct {
 	HaveAnAcct        bool
 	Alone             bool   // a personal tenant
 	Agree, Charged    string // what they tick, and when the first charge is
+	Terms, Privacy    string // the addresses of the terms and the privacy policy, "" while there are none
 	Key, Secret       string // what opens Stripe's form
 	Script            template.HTML
 	Away              string // Stripe's own page
@@ -864,5 +865,5 @@ func Purge(ctx context.Context, d Deps) error {
 // came is where somebody came from: the campaign, named by from or
 // utm_campaign, with the site and the kind of link.
 func came(get func(string) string) (campaign, source, medium string) {
-	return clean(cmp.Or(get("from"), get("utm_campaign")), 100), clean(get("utm_source"), 100), clean(get("utm_medium"), 100)
+	return clean(cmp.Or(get("utm_campaign"), get("from")), 100), clean(get("utm_source"), 100), clean(get("utm_medium"), 100)
 }

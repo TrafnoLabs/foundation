@@ -334,6 +334,9 @@ func (k *Keeper) look(ctx, on context.Context) {
 
 // Sentence is why an app is held, as whoever meets it reads it.
 func Sentence(h appcatalogservice.Hold) string {
+	if h.Left {
+		return fmt.Sprintf("%s can be read and exported but not changed, because it is not in what this workspace subscribes to now. An owner can change that in Administration › Tenants › Applications.", h.Name)
+	}
 	return fmt.Sprintf("%s can be read and exported but not changed, because the %s subscription is not paid. An owner can pay it in Administration › Tenants › Applications.", h.Name, h.With)
 }
 

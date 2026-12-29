@@ -76,6 +76,7 @@ type offers struct {
 	within   map[string][]catalog.Package // app → the bundles that hold it
 	sales    []sold
 	extra    []sold                            // those that only add people
+	left     []catalog.Left                    // what tenants had before they changed to something else
 	covered  func(tenant uint64) (bool, error) // remembered while the offers are used
 }
 
@@ -221,7 +222,13 @@ func (s *service) offers(ctx context.Context) (offers, error) {
 		o.tenants[r.AppID] = append(o.tenants[r.AppID], r.TenantID)
 	}
 	var err error
-	o.sales, o.extra, err = s.sold(ctx)
+	if o.sales, o.extra, err = s.sold(ctx); err != nil {
+		return o, err
+	}
+	seller, err := s.seller(ctx)
+	if err == nil && seller != 0 {
+		err = s.db.WithContext(ctx).Where("seller_id = ?", seller).Order("id").Find(&o.left).Error
+	}
 	if ask := s.deps().Covered; ask != nil {
 		known := map[uint64]bool{}
 		o.covered = func(tenant uint64) (bool, error) {

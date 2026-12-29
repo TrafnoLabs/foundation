@@ -16,6 +16,13 @@ function StandingNotice({ app }: { app: string }) {
   const zone = useViewerZone()
   const [failed, setFailed] = useState<string>()
   const stopped = data?.stopped.find((x) => x.apps.includes(app))
+  if (data?.left.includes(app)) {
+    return (
+      <Alert severity="info" sx={{ borderRadius: 0 }}>
+        This application is not in what this workspace subscribes to now. What was made here can be read and exported, but not changed. {data.mayPay ? 'You can' : 'An owner of this workspace can'} change the subscription in Administration › Tenants › Applications.
+      </Alert>
+    )
+  }
   if (!data || !stopped) return null
   return (
     <Alert severity={stopped.paid.standing === 'stopped' ? 'error' : 'warning'} sx={{ borderRadius: 0 }} action={data.mayPay && <StoppedButton tenant={tenant} stopped={stopped} onError={setFailed} />}>
