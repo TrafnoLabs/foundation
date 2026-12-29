@@ -39,7 +39,7 @@ func (s *service) CreateVolume(args volumeservice.CreateVolumeArgs) volumeservic
 	file, err := os.OpenFile(filepath.Join(dir, volumeservice.MarkerFile), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	switch {
 	case errors.Is(err, fs.ErrExist):
-		return volumeservice.CreateVolumeResponse{Common: *sa.Fail(http.StatusConflict, log.Code("already_volume").Errorf("folder %q is already a volume", s.rel(dir)))}
+		return volumeservice.CreateVolumeResponse{Common: *sa.Fail(http.StatusConflict, log.Code("already_volume").Errorf("folder %q is already a Library", s.rel(dir)))}
 	case err != nil:
 		return volumeservice.CreateVolumeResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}

@@ -146,7 +146,7 @@ func contributeToolSets(reg *extensions.Registry, deps func() Deps) {
 		Title:       "Describe tool",
 		Description: "Gives one tool of a set a new description for the model, rendered from a Go template whose fields become input pins, and optionally a new title",
 		Example:     "Describe tool forge.apply as \"Change {{.app}}'s drafts in small batches\"",
-		Examples:    []json.RawMessage{json.RawMessage(`{"type":"tools.describe","config":{"tool":"kb.search","description":"Search the {{.team}} team's Volumes"}}`)},
+		Examples:    []json.RawMessage{json.RawMessage(`{"type":"tools.describe","config":{"tool":"kb.search","description":"Search the {{.team}} team's Libraries"}}`)},
 		Tags:        []string{"tools", "prompt", "go template"},
 		Config: json.RawMessage(`{"type":"object","properties":{
 			"tool":{"type":"string","title":"Tool","description":"The tool's name"},

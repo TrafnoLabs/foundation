@@ -113,15 +113,15 @@
     },
     {
       "id": "volumes",
-      "name": "Volumes",
+      "name": "Libraries",
       "type": "tags",
-      "description": "The ids of the tenant's Volumes the space attaches, read only, which whoever reads the space reads too (guests included). Set only by space.setVolumes, by the space's owner or a tenant administrator"
+      "description": "The ids of the tenant's Libraries the space attaches, read only, which whoever reads the space reads too (guests included). Set only by space.setVolumes, by the space's owner or a tenant administrator"
     },
     {
       "id": "volumeTitles",
-      "name": "Volume titles",
+      "name": "Library titles",
       "type": "json",
-      "description": "The titles the space gives its Volumes, by Volume id; a Volume without one shows its folder's name"
+      "description": "The titles the space gives its Libraries, by Library id; a Library without one shows its folder's name"
     },
     {
       "id": "community",

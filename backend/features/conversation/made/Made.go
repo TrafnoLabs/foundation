@@ -462,7 +462,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register("chat.mode.add", "Add a chat mode",
 		"Adds a chat mode of yours to the mode menu, running a published mode graph (graphRef). chat.mode.create makes the graph and the mode together, which is usually what you want; use this for a graph you made yourself with bp.*. The mode is yours alone until shared with chat.mode.share.",
 		`{"type":"object","properties":{`+modeArgs+`},"required":["label","purpose","graphRef"]}`,
-		`{"label":"Support answers","icon":"🎧","purpose":"Answers customers' support questions briefly from the Support Volume.","graphRef":"mode-1"}`,
+		`{"label":"Support answers","icon":"🎧","purpose":"Answers customers' support questions briefly from the Support Library.","graphRef":"mode-1"}`,
 		[]string{EventAdded},
 		func(d live.Decision, old Mode, exists bool) ([]live.NewEvent, []live.Problem) {
 			if exists {

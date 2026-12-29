@@ -48,7 +48,7 @@ func (s *service) changeFile(sa features.ServiceArgs, path kbservice.VolumePath,
 		failed = s.statFile(sa, file)
 	}
 	if failed == nil && !volumeservice.InsideVolume(s.rootOf(filepath.Dir(file)), filepath.Dir(file)) {
-		failed = sa.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("%q is not inside a volume", s.rel(file)))
+		failed = sa.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("%q is not inside a Library", s.rel(file)))
 	}
 	if failed == nil {
 		failed = volumeservice.Check(sa, s.rootOf(filepath.Dir(file)), filepath.Dir(file), "write")

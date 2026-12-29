@@ -8,7 +8,7 @@ function resourceOptions(tenant: string, app: boolean): { path: string; label: s
   return [
     ...(app ? [{ path: 'app', label: 'The application' }] : []),
     { path: tenant, label: 'This tenant' },
-    { path: `${tenant}/kb`, label: 'Knowledge base folders outside Volumes' },
+    { path: `${tenant}/kb`, label: 'Knowledge base folders outside Libraries' },
   ]
 }
 

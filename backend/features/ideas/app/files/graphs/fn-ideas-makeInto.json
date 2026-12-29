@@ -38,7 +38,7 @@
           {
             "id": "place",
             "type": "string",
-            "description": "The Volume or plan it goes in, when there are several",
+            "description": "The Library or plan it goes in, when there are several",
             "optional": true
           }
         ]
@@ -156,7 +156,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let t = find(ts?.targets ?? [], #.id == string(what)); let mine = idea != nil \u0026\u0026 string(idea.owner) == me \u0026\u0026 idea.trashedAt == nil;\nlet ps = t?.places ?? []; let chosen = trim(string(place ?? \"\")) != \"\" ? trim(string(place)) : len(ps) == 1 ? ps[0].id : \"\";\nlet there = len(filter(old ?? [], #.trashedAt == nil)) \u003e 0;\nlet n = int(k?.n ?? 0) + 1; let entity = {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\", \"product\": \"storeProduct\"}[string(what)] ?? \"\";\nlet clean = replace(replace(string(idea?.title ?? \"\"), \"[\", \"(\"), \"]\", \")\");\nlet links = map(idea?.links ?? [], { let u = string(#.url); let tx = trim(replace(replace(string(#.title ?? \"\"), \"[\", \"(\"), \"]\", \")\")); \"- [\" + (tx == \"\" ? u : tx) + \"](\" + replace(replace(u, \"(\", \"%28\"), \")\", \"%29\") + \")\" });\nlet words = trim(trim(string(idea?.body ?? \"\")) + (len(links) == 0 ? \"\" : \"\\n\\n\" + join(links, \"\\n\")));\n{problem: !mine ? \"there is no idea \" + id + \" of yours\" : there ? \"\" : t == nil ? \"an idea cannot become that here: \" + (len(ts?.targets ?? []) == 0 ? \"none of the apps for it is there for you\" : \"it can become \" + join(map(ts.targets, #.id), \", \"))\n   : t.needs != \"\" \u0026\u0026 !any(ps, #.id == chosen) ? \"say which \" + (t.needs == \"volume\" ? \"Volume\" : \"plan\") + \" as place: \" + join(map(ps, #.name + \" (\" + #.id + \")\"), \", \") : \"\",\n there: there, id: there ? string(k.of) : string(what) == \"page\" ? (id matches \"^[0-9]{1,18}$\" ? string(int(id) + n - 1) : id) : \"idea-\" + id + \"-\" + string(what) + (n \u003e 1 ? \"-\" + string(n) : \"\"), entity: entity, place: chosen, what: string(what), kind: lower(string(t?.title ?? \"\")),\n idea: {id: id, title: string(idea?.title ?? \"\"), body: string(idea?.body ?? \"\"), words: words, back: \"From the idea [\" + clean + \"](workbench:idea/\" + id + \")\", links: idea?.links ?? [], images: idea?.images ?? []}}"
+        "expr": "let t = find(ts?.targets ?? [], #.id == string(what)); let mine = idea != nil \u0026\u0026 string(idea.owner) == me \u0026\u0026 idea.trashedAt == nil;\nlet ps = t?.places ?? []; let chosen = trim(string(place ?? \"\")) != \"\" ? trim(string(place)) : len(ps) == 1 ? ps[0].id : \"\";\nlet there = len(filter(old ?? [], #.trashedAt == nil)) \u003e 0;\nlet n = int(k?.n ?? 0) + 1; let entity = {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\", \"product\": \"storeProduct\"}[string(what)] ?? \"\";\nlet clean = replace(replace(string(idea?.title ?? \"\"), \"[\", \"(\"), \"]\", \")\");\nlet links = map(idea?.links ?? [], { let u = string(#.url); let tx = trim(replace(replace(string(#.title ?? \"\"), \"[\", \"(\"), \"]\", \")\")); \"- [\" + (tx == \"\" ? u : tx) + \"](\" + replace(replace(u, \"(\", \"%28\"), \")\", \"%29\") + \")\" });\nlet words = trim(trim(string(idea?.body ?? \"\")) + (len(links) == 0 ? \"\" : \"\\n\\n\" + join(links, \"\\n\")));\n{problem: !mine ? \"there is no idea \" + id + \" of yours\" : there ? \"\" : t == nil ? \"an idea cannot become that here: \" + (len(ts?.targets ?? []) == 0 ? \"none of the apps for it is there for you\" : \"it can become \" + join(map(ts.targets, #.id), \", \"))\n   : t.needs != \"\" \u0026\u0026 !any(ps, #.id == chosen) ? \"say which \" + (t.needs == \"volume\" ? \"Library\" : \"plan\") + \" as place: \" + join(map(ps, #.name + \" (\" + #.id + \")\"), \", \") : \"\",\n there: there, id: there ? string(k.of) : string(what) == \"page\" ? (id matches \"^[0-9]{1,18}$\" ? string(int(id) + n - 1) : id) : \"idea-\" + id + \"-\" + string(what) + (n \u003e 1 ? \"-\" + string(n) : \"\"), entity: entity, place: chosen, what: string(what), kind: lower(string(t?.title ?? \"\")),\n idea: {id: id, title: string(idea?.title ?? \"\"), body: string(idea?.body ?? \"\"), words: words, back: \"From the idea [\" + clean + \"](workbench:idea/\" + id + \")\", links: idea?.links ?? [], images: idea?.images ?? []}}"
       }
     },
     {
@@ -461,7 +461,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [
@@ -573,7 +573,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [
@@ -685,7 +685,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [
@@ -797,7 +797,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [
@@ -909,7 +909,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [
@@ -1033,7 +1033,7 @@
             "name": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ],
         "outputs": [

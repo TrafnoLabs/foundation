@@ -1,6 +1,8 @@
 package uidto
 
 import (
+	"time"
+
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	"github.com/SgtFlame/foundation/backend/features/ui/services/uiservice"
@@ -14,6 +16,11 @@ type App struct {
 	// Reach is what a user needs to use it, any one of them; resources are
 	// below the tenant. None: everyone who may read the UI.
 	Reach []ui.Reach `json:"reach"`
+	// Version is an installed app's here, and since when it is installed
+	// and has that version: what What's New in the main menu shows
+	Version     int       `json:"version,omitempty"`
+	InstalledAt time.Time `json:"installedAt,omitzero"`
+	UpdatedAt   time.Time `json:"updatedAt,omitzero"`
 }
 
 // EditorKind is one kind of top-level app tab; ID is "app:<appId>:<kind>".
@@ -39,7 +46,7 @@ func EditorKindsResponseFrom(resp uiservice.EditorKindsResponse) EditorKindsResp
 		if reach == nil {
 			reach = []ui.Reach{}
 		}
-		out.Apps = append(out.Apps, App{ID: a.ID, Title: a.Title, Description: a.Description, Icon: a.Icon, Reach: reach})
+		out.Apps = append(out.Apps, App{ID: a.ID, Title: a.Title, Description: a.Description, Icon: a.Icon, Reach: reach, Version: a.Version, InstalledAt: a.InstalledAt, UpdatedAt: a.UpdatedAt})
 	}
 	for _, k := range resp.Kinds {
 		out.Kinds = append(out.Kinds, EditorKind{ID: k.ID, App: k.App, Kind: k.Kind, Title: k.Title, Icon: k.Icon, Page: k.Page})

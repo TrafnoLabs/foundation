@@ -167,7 +167,7 @@ function Connect() {
                         checked={knowledge && !!tenant?.knowledge}
                         disabled={!tenant?.knowledge}
                         onChange={setKnowledge}
-                        label="Search my Volumes and Chronicles"
+                        label="Search my Libraries and Chronicles"
                         help={
                           tenant?.knowledge
                             ? `${program.name} finds what you wrote and saved, and your memory in Axiom, when you ask it something.`

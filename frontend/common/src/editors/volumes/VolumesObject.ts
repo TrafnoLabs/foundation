@@ -2,7 +2,7 @@
 export class VolumesObject {
   readonly kind = 'volumes'
   readonly id: string
-  readonly name = 'Volumes'
+  readonly name = 'Libraries'
 
   constructor(id: string) {
     this.id = id

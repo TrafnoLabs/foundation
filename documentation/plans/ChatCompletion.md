@@ -1,6 +1,6 @@
 # Chat: what remains
 
-AgentOS › Chat is built (conversations, levels, context providers, RAG Search, citations, Chronicle memory, the tool loop); see [ChatCompletion.md](../ChatCompletion.md). This plan holds the Markdown Editor's Chat tab, modes and the rest of the transcript, and the TODO.
+AI Assistant › Chat is built (conversations, levels, context providers, RAG Search, citations, Chronicle memory, the tool loop); see [ChatCompletion.md](../ChatCompletion.md). This plan holds the Markdown Editor's Chat tab, modes and the rest of the transcript, and the TODO.
 
 ## The Markdown Editor's Chat tab
 A fourth view beside Live Preview, Source and WYSIWYG, for asking about the open document. It is the first step toward editing the document with the AI.

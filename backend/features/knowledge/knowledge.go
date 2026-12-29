@@ -61,7 +61,7 @@ type Deps struct {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: SearchID, Source: source}, Title: "Search what a person knows",
-		Description: "Searches the caller's Volumes, Chronicles, Axiom's guides and, when asked, records, as their chat's RAG Search is set unless the call says otherwise: {query, in?: [volumes|chronicles|guides|records], preset?, words_or_meaning?: -5..5, memory_or_files?: -5..5, count?: 1..20, volume?, book?, settings?}, settings being a connection's own in place of the chat's. What is closed to AI, and what a rule of the tenant keeps from a model outside, is left out. Ends with one result event: {how, passages: [{number, title, where, text, read, link}], notes}.",
+		Description: "Searches the caller's Libraries, Chronicles, Axiom's guides and, when asked, records, as their chat's RAG Search is set unless the call says otherwise: {query, in?: [volumes|chronicles|guides|records], preset?, words_or_meaning?: -5..5, memory_or_files?: -5..5, count?: 1..20, volume?, book?, settings?}, settings being a connection's own in place of the chat's. What is closed to AI, and what a rule of the tenant keeps from a model outside, is left out. Ends with one result event: {how, passages: [{number, title, where, text, read, link}], notes}.",
 		Model:       live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a SearchArgs
@@ -70,7 +70,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: ReadID, Source: source}, Title: "Read what a search found",
-		Description: "Reads a Volume's file, a Docs page or a Chronicle as the caller may read it: {what, from?, pages?}, where what is a passage's read or link, or a file's path. A long one comes in parts, more saying where the next begins. Ends with one result event: {title, where, text, link, more?, notes}.",
+		Description: "Reads a Library's file, a Docs page or a Chronicle as the caller may read it: {what, from?, pages?}, where what is a passage's read or link, or a file's path. A long one comes in parts, more saying where the next begins. Ends with one result event: {title, where, text, link, more?, notes}.",
 		Model:       live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a ReadArgs
@@ -79,7 +79,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: AboutID, Source: source}, Title: "Who the person is",
-		Description: "Says who the caller is to their chat: {knowledge?}. Ends with one result event: {callMe, tone, zone, now, apps} and, with knowledge, {checked: [{title, text, read}], others: [{type, count, titles}], volumes}: the Chronicles ticked in their Default workspace, the titles of the rest, and their Volumes' names.",
+		Description: "Says who the caller is to their chat: {knowledge?}. Ends with one result event: {callMe, tone, zone, now, apps} and, with knowledge, {checked: [{title, text, read}], others: [{type, count, titles}], volumes}: the Chronicles ticked in their Default workspace, the titles of the rest, and their Libraries' names.",
 		Model:       live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a AboutArgs

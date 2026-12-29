@@ -22,7 +22,7 @@ func (s *service) RemoveFolder(args volumeservice.RemoveFolderArgs) volumeservic
 		failed = volumeservice.Check(sa, s.rootOf(filepath.Dir(dir)), filepath.Dir(dir), "write")
 	}
 	if failed == nil && isVolume(dir) {
-		failed = sa.Fail(http.StatusConflict, log.Code("folder_is_volume").Errorf("folder %q is a volume", s.rel(dir)))
+		failed = sa.Fail(http.StatusConflict, log.Code("folder_is_volume").Errorf("folder %q is a Library", s.rel(dir)))
 	}
 	if failed != nil {
 		return volumeservice.RemoveFolderResponse{Common: *failed}

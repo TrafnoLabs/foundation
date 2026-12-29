@@ -153,7 +153,7 @@ The **Nexus** is the Cognition component where agents collaborate: a shared, str
 
 ### Layout
 - **Opening**:
-  - The **Cognition** sidebar entry (AgentOS) opens a `CognitionObject` editor per graph.
+  - The **Cognition** sidebar entry (AI Assistant) opens a `CognitionObject` editor per graph.
   - The **Explorer** side view lists graphs (by kind), prompts and Nexuses.
   - The **Palette** side view lists node types by category, with search, and supports dragging nodes onto the canvas.
 - **The editor** is a nested flexlayout with these tabs:
@@ -203,7 +203,7 @@ The **Nexus** is the Cognition component where agents collaborate: a shared, str
 (Questions 2, 4 and 5 are decided; see [Cognition.md › Decisions](../Cognition.md#decisions). Question 2 was revised before slice 14: drafts are changed by commands.)
 
 ### Review after seeing it ★
-- **The editor's look and feel** (slice 7), with a real model and with use. Runs were made against a stub of the Gemini API, so traces show canned stage 1 choices and memory updates. It was seen in a headless browser, light and dark, but not yet judged by a person, and not tried on a graph larger than Personal. Chat for a while with a key set, then open AgentOS › Cognition (or the Cognition side view) and review.
+- **The editor's look and feel** (slice 7), with a real model and with use. Runs were made against a stub of the Gemini API, so traces show canned stage 1 choices and memory updates. It was seen in a headless browser, light and dark, but not yet judged by a person, and not tried on a graph larger than Personal. Chat for a while with a key set, then open AI Assistant › Cognition (or the Cognition side view) and review.
 - **The editing pass** (slice 14): editing a graph with someone else, undo, the Palette and Variables tabs, and publishing. Seen in headless Chromium with two accounts, not yet by a person.
 - **The decisions made while building**, in [Cognition.md › Decisions to review after seeing it](../Cognition.md#decisions-to-review-after-seeing-it) (slice 7) and [after slice 14](../Cognition.md#decisions-to-review-after-seeing-it-1).
 

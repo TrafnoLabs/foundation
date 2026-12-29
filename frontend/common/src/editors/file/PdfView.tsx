@@ -197,7 +197,7 @@ function PdfView({ source, name, place: id, others = [], link, actions = [], onP
         onFind={() => setFinding((n) => n + 1)}
         items={link ? [copyLink('Copy link to this page', () => link(page), setNote), ...actions] : actions}
       />
-      {scan && <Alert severity="info" square>This file is a scan: its pages are pictures, so it has no words to find, select or cite. Whoever keeps it can have an AI model read it, from its row in the Volume.</Alert>}
+      {scan && <Alert severity="info" square>This file is a scan: its pages are pictures, so it has no words to find, select or cite. Whoever keeps it can have an AI model read it, from its row in the Library.</Alert>}
       {scans.size > 0 && (
         <Alert severity="info" square>
           {`${scans.size >= pages ? 'This file is a scan' : `${scans.size === 1 ? 'A page' : `${scans.size} pages`} of this file ${scans.size === 1 ? 'is a scan' : 'are scans'}`}: chat quotes what an AI model read there, so check a word or a number that matters.`}

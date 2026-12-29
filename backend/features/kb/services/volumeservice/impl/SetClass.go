@@ -32,7 +32,7 @@ func (s *service) SetClass(args volumeservice.SetClassArgs) volumeservice.SetCla
 	}
 	marker, err := volumeservice.ReadMarker(dir)
 	if err != nil {
-		return fail(sa.Fail(http.StatusBadRequest, log.Code("not_volume").Errorf("folder %q is not a Volume", s.rel(dir))))
+		return fail(sa.Fail(http.StatusBadRequest, log.Code("not_volume").Errorf("folder %q is not a Library", s.rel(dir))))
 	}
 	res := authz.Tenant(sa.Principal) + "/" + authz.Resource("volume", marker.ID)
 	if err := authz.Check(sa.Context(), sa.Principal, "volume.classify", res).Err("volume.classify", res); err != nil {
@@ -45,7 +45,7 @@ func (s *service) SetClass(args volumeservice.SetClassArgs) volumeservice.SetCla
 	if err := writeMarker(dir, marker); err != nil {
 		return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}
-	log.With("volumeId", marker.ID, "class", args.Class).Info(sa.Context(), "Volume %q is now %s", s.rel(dir), args.Class)
+	log.With("volumeId", marker.ID, "class", args.Class).Info(sa.Context(), "Library %q is now %s", s.rel(dir), args.Class)
 	return volumeservice.SetClassResponse{Common: features.OK()}
 }
 

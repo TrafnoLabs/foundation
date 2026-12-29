@@ -144,7 +144,7 @@ func ContributeStores(reg *extensions.Registry, stores func() Stores) {
 			return left, err
 		},
 	})
-	part(400, "folders", "Its Volumes and search indexes on disk", Part{
+	part(400, "folders", "Its Libraries and search indexes on disk", Part{
 		Here: func(_ context.Context, t uint64) error {
 			for _, dir := range stores().Dirs(t) {
 				if err := os.RemoveAll(dir); err != nil {

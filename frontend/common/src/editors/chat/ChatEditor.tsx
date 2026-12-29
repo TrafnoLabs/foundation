@@ -321,7 +321,7 @@ function ChatEditor({ object, tabId, registry }: EditorProps<ChatObject>) {
           <Stack sx={{ height: '100%', boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center', p: 4, textAlign: 'center' }} spacing={1}>
             <Typography variant="h6">{!gone ? 'Ask anything' : chat.error ? 'This chat cannot be opened' : 'This chat was deleted'}</Typography>
             <Typography variant="body2" color="text.secondary">
-              {gone ? 'Deleted chats are kept for 30 days: restore one from Deleted chats in Chat history.' : `The assistant sees which editors you have open, so you can ask about "this", remembers through your Chronicles, and searches your Volumes, citing what it uses. It can use tools to look further and to propose changes, which you approve. Type / for commands.`}
+              {gone ? 'Deleted chats are kept for 30 days: restore one from Deleted chats in Chat history.' : `The assistant sees which editors you have open, so you can ask about "this", remembers through your Chronicles, and searches your Libraries, citing what it uses. It can use tools to look further and to propose changes, which you approve. Type / for commands.`}
             </Typography>
           </Stack>
         }

@@ -30,7 +30,7 @@ const MaxImageBytes = 16 << 20
 func Contribute(reg *extensions.Registry, root func() string) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ImagesID, Source: source, Order: 967}, Title: "Images for a post", Category: "Social",
-		Description: "Reads a post's images from Volumes (volumeFile values {volumeId, path}) as the run's principal, who must be allowed to read each Volume, into the images social.publishing's post.create takes: {name, contentType, data (base64), alt}, with the descriptions given in order. PNG, JPEG, GIF and WebP only. Gives problem, and no images, when one cannot be read.",
+		Description: "Reads a post's images from Libraries (volumeFile values {volumeId, path}) as the run's principal, who must be allowed to read each Library, into the images social.publishing's post.create takes: {name, contentType, data (base64), alt}, with the descriptions given in order. PNG, JPEG, GIF and WebP only. Gives problem, and no images, when one cannot be read.",
 		Example:     "Images for a post of a gtmSocialPost's images and alts, into Call connector social.publishing@1 post.create",
 		Tags:        []string{"social", "images", "volumes", "publishing"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, cognition.KindFunction, cognition.KindAgent},

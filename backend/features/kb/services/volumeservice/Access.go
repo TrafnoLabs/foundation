@@ -28,9 +28,9 @@ func Resource(p features.Principal, root, dir string) string {
 func Check(args features.ServiceArgs, root, dir, access string) *features.ServiceResponse {
 	if access == "write" {
 		if marker, ok := VolumeOf(root, dir); ok && marker.Mirror != nil {
-			return args.Fail(authz.Status, Log.Code("volume_read_only").Errorf("this Volume mirrors a git repository: change the repository instead"))
+			return args.Fail(authz.Status, Log.Code("volume_read_only").Errorf("this Library mirrors a git repository: change the repository instead"))
 		} else if ok && marker.Managed != nil {
-			return args.Fail(authz.Status, Log.Code("volume_read_only").Errorf("this Volume is managed: only a deploy changes it"))
+			return args.Fail(authz.Status, Log.Code("volume_read_only").Errorf("this Library is managed: only a deploy changes it"))
 		}
 	}
 	if access == "read" && readsGlobal(args.Principal, root, dir) {

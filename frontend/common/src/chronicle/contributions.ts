@@ -15,7 +15,7 @@ extensions.contribute(sideViews, {
   order: 115,
   title: 'Context',
   icon: AutoStoriesIcon,
-  section: 'AgentOS',
+  section: 'AI Assistant',
   component: lazy(() => import('./ContextView.tsx')),
 })
 
@@ -25,7 +25,7 @@ extensions.contribute(commands, {
   order: 410,
   title: 'New Chronicle',
   icon: AutoStoriesIcon,
-  section: 'Knowledge',
+  section: 'Files and Notes',
   run: ({ registry }) => registry.edit(new ChronicleObject()),
 })
 

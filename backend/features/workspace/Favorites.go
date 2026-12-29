@@ -19,6 +19,10 @@ const (
 	EventMenu = "menu"
 	// EventRecent is an entry of the menu's Apps section used: {recent}, all of them.
 	EventRecent = "recent"
+	// EventSeen is a new or updated app opened, or What's New put away: {seen}, all of it.
+	EventSeen = "seen"
+	// MaxSeen is the most apps a person's seen versions are kept of.
+	MaxSeen = 500
 	// MaxFavorites is the most favorites a workspace may have.
 	MaxFavorites = 100
 	// ShownRecent is how many of the last used apps the menu lists first.
@@ -47,6 +51,9 @@ type Menu struct {
 	// Open holds the sections the person opened or closed, by name; the
 	// others are as the menu starts them.
 	Open map[string]bool `json:"open,omitempty"`
+	// Release is the version of Axiom Open was chosen in (forge 89k): in
+	// another one the menu starts folded again.
+	Release string `json:"release,omitempty"`
 }
 
 func (f Favorite) problem() []live.Problem {
@@ -125,10 +132,11 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.menu"}, Title: "Save how a workspace's main menu is shown", NoTool: true,
-		Description: "Collapses or expands the main menu in a workspace, and opens or closes its sections. Only what is named changes.",
+		Description: "Collapses or expands the main menu in a workspace, and opens or closes its sections. Only what is named changes, but in another release than the one kept, what was opened before is forgotten.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "collapsed":{"type":"boolean","description":"Narrowed to an icon per section"},
-  "open":{"type":"object","additionalProperties":{"type":"boolean"},"description":"Sections by name, true open and false closed"}}}`),
+  "open":{"type":"object","additionalProperties":{"type":"boolean"},"description":"Sections by name, true open and false closed"},
+  "release":{"type":"string","maxLength":60,"description":"The version of Axiom the page runs, e.g. 0.5.3"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"collapsed":true}`), json.RawMessage(`{"open":{"Forge":true}}`)},
 		Events:   []string{EventMenu},
 	}, func(d live.Decision, w Workspace, exists bool) ([]live.NewEvent, []live.Problem) {
@@ -138,6 +146,7 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 		var a struct {
 			Collapsed *bool           `json:"collapsed"`
 			Open      map[string]bool `json:"open"`
+			Release   string          `json:"release"`
 		}
 		if err := json.Unmarshal(d.Args, &a); err != nil {
 			return nil, problem("", "args", err.Error(), "")
@@ -146,8 +155,12 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 		if w.Menu != nil {
 			was = *w.Menu
 		}
-		menu = Menu{Collapsed: was.Collapsed, Open: map[string]bool{}}
-		maps.Copy(menu.Open, was.Open)
+		menu = Menu{Collapsed: was.Collapsed, Open: map[string]bool{}, Release: was.Release}
+		if a.Release == "" || a.Release == was.Release {
+			maps.Copy(menu.Open, was.Open)
+		} else {
+			menu.Release = a.Release
+		}
 		if a.Collapsed != nil {
 			menu.Collapsed = *a.Collapsed
 		}
@@ -160,7 +173,7 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 		if len(menu.Open) > 100 {
 			return nil, problem("", "args.open", "a menu may have at most 100 sections", "")
 		}
-		if w.Menu != nil && menu.Collapsed == was.Collapsed && maps.Equal(menu.Open, was.Open) {
+		if w.Menu != nil && menu.Collapsed == was.Collapsed && menu.Release == was.Release && maps.Equal(menu.Open, was.Open) {
 			return nil, nil
 		}
 		return []live.NewEvent{{Type: EventMenu, Data: change{Menu: &menu}}}, nil
@@ -197,5 +210,42 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 			}
 		}
 		return []live.NewEvent{{Type: EventRecent, Data: change{Recent: recent}}}, nil
+	})
+
+	register(live.Command{
+		Descriptor: extensions.Descriptor{ID: "workspace.seen"}, Title: "Remember which new or updated apps were seen", NoTool: true,
+		Description: "Remembers the version of each app the person has seen, so that What's New in the main menu leaves it out until the next one. It is kept on the Default workspace, for all of the person's workspaces; an older version than the one kept changes nothing.",
+		Args: json.RawMessage(`{"type":"object","properties":{
+  "apps":{"type":"object","additionalProperties":{"type":"integer","minimum":1},"description":"The version seen of each app, by the app's id"}},"required":["apps"]}`),
+		Examples: []json.RawMessage{json.RawMessage(`{"apps":{"sales":12}}`)},
+		Events:   []string{EventSeen},
+	}, func(d live.Decision, w Workspace, exists bool) ([]live.NewEvent, []live.Problem) {
+		if !exists {
+			return nil, missing(d)
+		}
+		if !w.IsDefault {
+			return nil, problem("", "target", "what a person has seen is kept on their "+DefaultName+" workspace", "send it to "+DefaultID)
+		}
+		var a struct {
+			Apps map[string]int `json:"apps"`
+		}
+		if err := json.Unmarshal(d.Args, &a); err != nil {
+			return nil, problem("", "args", err.Error(), "")
+		}
+		seen := map[string]int{}
+		maps.Copy(seen, w.Seen)
+		for app, version := range a.Apps {
+			if app == "" || len(app) > 100 {
+				return nil, problem("", "args.apps", "an app's id is 1 to 100 bytes", "")
+			}
+			seen[app] = max(seen[app], version)
+		}
+		if len(seen) > MaxSeen {
+			return nil, problem("", "args.apps", fmt.Sprintf("at most %d apps are remembered", MaxSeen), "")
+		}
+		if maps.Equal(seen, w.Seen) {
+			return nil, nil
+		}
+		return []live.NewEvent{{Type: EventSeen, Data: change{Seen: seen}}}, nil
 	})
 }

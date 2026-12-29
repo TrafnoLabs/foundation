@@ -50,7 +50,7 @@ function Row({ item, adding }: { item: Adding; adding: ReturnType<typeof useAddi
         <Typography variant="body2" noWrap>
           {file.name}{' '}
           <Typography component="span" variant="caption" color="text.secondary">
-            {sizeText(file.size)}{state === 'waiting' ? ', waiting' : item.sent ? ', putting it in the Volume' : ''}
+            {sizeText(file.size)}{state === 'waiting' ? ', waiting' : item.sent ? ', putting it in the Library' : ''}
           </Typography>
         </Typography>
         <LinearProgress variant={state === 'waiting' || item.done > 0 ? 'determinate' : 'indeterminate'} value={item.done * 100} aria-label={`Adding ${file.name}`} />

@@ -43,6 +43,10 @@ export interface AppInfo {
   description: string
   icon?: string
   reach: AppReach[] // any one of them; none: everyone who may read the UI
+  // An installed app's version here, and since when it is installed and has it
+  version?: number
+  installedAt?: string
+  updatedAt?: string
 }
 
 // A kind of top-level app tab; id is "app:<appId>:<kind>"

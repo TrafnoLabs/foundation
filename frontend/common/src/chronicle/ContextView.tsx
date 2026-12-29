@@ -332,7 +332,7 @@ function ContextView({ registry }: WorkbenchContext) {
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ px: 1.5 }}>
         {active.workspace
-          ? `Active in “${active.workspace.name}”: AI uses the checked Volumes and Chronicles only, and chat always uses the pinned ones.`
+          ? `Active in “${active.workspace.name}”: AI uses the checked Libraries and Chronicles only, and chat always uses the pinned ones.`
           : 'Loading your workspace…'}
       </Typography>
       <FormControlLabel
@@ -346,7 +346,7 @@ function ContextView({ registry }: WorkbenchContext) {
         </Alert>
       )}
       {(volumes.length > 0 || goneVolumes.length > 0) && (
-        <Group title="📚 Volumes" count={volumes.length}>
+        <Group title="📚 Libraries" count={volumes.length}>
           {shownVolumes.map((v) => (
             <Stack key={v.id} direction="row" sx={{ alignItems: 'center', pl: 2, pr: 0.5, '&:hover': { bgcolor: 'action.hover' } }}>
               <Tooltip title="Search in this workspace" placement="right">
@@ -367,7 +367,7 @@ function ContextView({ registry }: WorkbenchContext) {
               </Box>
             </Stack>
           ))}
-          {!onlyActive && goneVolumes.map((id) => <GoneRow key={id} label="A Volume you can no longer read" />)}
+          {!onlyActive && goneVolumes.map((id) => <GoneRow key={id} label="A Library you can no longer read" />)}
         </Group>
       )}
       {proposed.length > 0 && (
