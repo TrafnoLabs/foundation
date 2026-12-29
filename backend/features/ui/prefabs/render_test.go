@@ -728,3 +728,48 @@ func TestOnQueryChangedRunsAfterAQueryIsBoundAgain(t *testing.T) {
 	st.do("record.update", ids[1], map[string]any{"entity": "task", "set": map[string]any{"title": "Better"}})
 	st.note("one:Better")
 }
+
+// Logic asks whether its page can be seen, and runs again when it is looked
+// at after its tab was hidden (forge 099-113).
+func TestPageSeen(t *testing.T) {
+	st := newRender(t)
+	st.graph("watcher-logic", "prefab.logic", [][3]any{
+		{"mount", "ui.onMount", map[string]any{}},
+		{"back", "ui.onSeen", map[string]any{}},
+		{"seen", "ui.seen", map[string]any{}},
+		{"n1", "test.note", map[string]any{"label": "mount"}},
+		{"n2", "test.note", map[string]any{"label": "back"}},
+	}, "mount.then>n1.then", "back.then>n2.then", "seen.seen>n1.value", "seen.seen>n2.value")
+	st.do("prefab.create", "watcher", map[string]any{"name": "Watcher"})
+	st.do("prefab.attachGraph", "watcher", map[string]any{"name": "logic", "graph": "watcher-logic"})
+	st.insert("watcher", "", map[string]any{"type": "mui.text", "key": "t", "props": map[string]any{"text": "Hi"}})
+	st.publish("watcher")
+	ss := st.open(ui.PrefabPage("watcher", "", nil))
+	ss.tree()
+	st.note("mount:true")
+	ss.s.SetClient(ui.Client{Away: true})
+	ss.s.SetClient(ui.Client{Away: true, FormFactor: ui.FormPhone}) // still away: nothing runs
+	ss.s.SetClient(ui.Client{FormFactor: ui.FormPhone})
+	st.note("back:true")
+	ss.s.SetClient(ui.Client{FormFactor: ui.FormDesktop}) // was not away: nothing runs
+	select {
+	case n := <-st.notes:
+		t.Fatalf("logic ran without the page having been away: %s", n)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	// opened behind another tab
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	args := user()
+	args.Ctx = ctx
+	hidden, fail := ui.Open(args, "s2", ui.PrefabPage("watcher", "", nil), nil, nil, ui.Options{Catalog: ui.Catalog(st.reg), Commander: commander{st.bus}, Graphs: st.runner, Subs: st.subs,
+		Client: ui.Client{Away: true}, Send: func(any) {}})
+	if fail != nil {
+		t.Fatal(fail.Message)
+	}
+	defer hidden.Close(true)
+	st.note("mount:false")
+	hidden.SetClient(ui.Client{})
+	st.note("back:true")
+}
