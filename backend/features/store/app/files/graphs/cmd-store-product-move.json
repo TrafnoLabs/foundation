@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-product-move",
   "name": "store.product.move",
-  "description": "Moves a product to another place in the shop (forge 74a-1), after one and before another.",
+  "description": "Moves a product to another place in the shop, after one and before another.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

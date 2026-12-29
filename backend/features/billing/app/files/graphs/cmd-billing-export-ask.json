@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-export-ask",
   "name": "billing.export.ask",
-  "description": "Asks for the books as files (forge 55l-2): makes a billingExport; the trigger onExport has the app make its files.",
+  "description": "Asks for the books as files: makes a billingExport; the trigger onExport has the app make its files.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-import",
   "name": "import",
-  "description": "One import of the caller's (forge 81a-3) with the books it proposes; nothing when it is not theirs.",
+  "description": "One import of the caller's with the books it proposes; nothing when it is not theirs.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",

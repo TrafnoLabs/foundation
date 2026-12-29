@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importRead",
   "name": "Read an import",
-  "description": "Reads an import's files as a job of its person's (forge 81a-3) and keeps the books the rules propose from them.",
+  "description": "Reads an import's files as a job of its person's and keeps the books the rules propose from them.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

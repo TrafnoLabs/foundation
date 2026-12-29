@@ -1,7 +1,7 @@
 {
   "id": "store-onBrief",
   "name": "A brief came in",
-  "description": "Tells whoever is told of orders that a buyer said what they need (forge 74c-3).",
+  "description": "Tells whoever is told of orders that a buyer said what they need.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

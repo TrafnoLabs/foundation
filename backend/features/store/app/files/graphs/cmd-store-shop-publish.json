@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-publish",
   "name": "store.shop.publish",
-  "description": "Makes the front page and theme as saved what visitors see (forge 74a-2). Refused while the design holds something a page cannot show, naming it.",
+  "description": "Makes the front page and theme as saved what visitors see. Refused while the design holds something a page cannot show, naming it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

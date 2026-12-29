@@ -2,7 +2,7 @@
   "id": "msImport",
   "owner": "app:manuscript",
   "name": "Import",
-  "description": "Files an author is bringing in (forge 81a-3): what they gave, what was read of it, the books proposed from it (a layout of paragraph numbers, never text), and, once they said yes, how far the books are made. Only its maker reads it. It is kept afterwards with the files as they were given.",
+  "description": "Files an author is bringing in: what they gave, what was read of it, the books proposed from it (a layout of paragraph numbers, never text), and, once they said yes, how far the books are made. Only its maker reads it. It is kept afterwards with the files as they were given.",
   "fields": [
     {
       "id": "user",
@@ -62,13 +62,13 @@
       "id": "volume",
       "name": "Volume",
       "type": "text",
-      "description": "The Volume the books go in; empty until they have one of their own, made with their first page (forge 81c-1)"
+      "description": "The Volume the books go in; empty until they have one of their own, made with their first page"
     },
     {
       "id": "ai",
       "name": "AI",
       "type": "enum",
-      "description": "What an AI may do with the books (forge 81c-1)",
+      "description": "What an AI may do with the books",
       "options": [
         {
           "id": "off",
@@ -112,7 +112,7 @@
       "id": "drive",
       "name": "From a drive",
       "type": "json",
-      "description": "A folder of the person's online drive the files come from (forge 81a-4): {connection, link, named, id, name, more, files: [{id, name, folder, kind, size, modified, why}], take, got, left}"
+      "description": "A folder of the person's online drive the files come from: {connection, link, named, id, name, more, files: [{id, name, folder, kind, size, modified, why}], take, got, left}"
     },
     {
       "id": "uploads",
@@ -148,7 +148,7 @@
       "id": "helper",
       "name": "The helper",
       "type": "json",
-      "description": "The import helper (forge 81a-5): {state: working, done, stopped or failed, run, error, turns: [{who: author or helper, text}], before: the layout before it changed it}"
+      "description": "The import helper: {state: working, done, stopped or failed, run, error, turns: [{who: author or helper, text}], before: the layout before it changed it}"
     },
     {
       "id": "words",

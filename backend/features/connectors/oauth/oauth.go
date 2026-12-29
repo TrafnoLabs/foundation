@@ -91,7 +91,7 @@ type state struct {
 
 func statesKV(ctx context.Context, js jetstream.JetStream, tenant uint64) (jetstream.KeyValue, error) {
 	return connectors.KV(ctx, js, natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("cx_oauth_%d", tenant), History: 1, TTL: StateTTL,
-		Description: "OAuth sign-ins on their way: <state> → the connection, the person and the PKCE verifier, single use (forge 26a-1)"}))
+		Description: "OAuth sign-ins on their way: <state> → the connection, the person and the PKCE verifier, single use"}))
 }
 
 // stateKey is a state's id: 192 random bits, as hex (a KV key).

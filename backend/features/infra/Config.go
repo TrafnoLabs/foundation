@@ -315,7 +315,7 @@ func contributeConfig(reg *extensions.Registry) {
 		Args: json.RawMessage(`{"type":"object","properties":{
   "message":{"type":"string","description":"What the version changes, e.g. Add an Azure site of three hosts"},
   "expect":{"type":"integer","minimum":0,"description":"The draft's rev the committer saw"},
-  "applied":{"type":"boolean","description":"Also mark the new version applied, for a draft that describes what exists already (the seed's first version, forge 22o)"}},"required":["message","expect"]}`),
+  "applied":{"type":"boolean","description":"Also mark the new version applied, for a draft that describes what exists already (the seed's first version)"}},"required":["message","expect"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"message":"Add the west site","expect":4}`)},
 		Events:   []string{EventCommitted, EventVersion, EventApplied},
 		NoBranch: true,

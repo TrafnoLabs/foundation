@@ -2,7 +2,7 @@
   "id": "msShare",
   "owner": "app:manuscript",
   "name": "Shared in a channel",
-  "description": "What of a book its author shares in a channel of Messaging (forge 81n-2): some of its chapters or all of them. The channel's tenant has a copy of what is shared and nothing else; this record stays here, and only its author reads it. Read them with the story.shares query.",
+  "description": "What of a book its author shares in a channel of Messaging: some of its chapters or all of them. The channel's tenant has a copy of what is shared and nothing else; this record stays here, and only its author reads it. Read them with the story.shares query.",
   "fields": [
     {
       "id": "user",
@@ -96,7 +96,7 @@
       "id": "adult",
       "name": "For adults",
       "type": "bool",
-      "description": "Whether its author marked it as for adults, which its card says before it opens (forge 81n-3)"
+      "description": "Whether its author marked it as for adults, which its card says before it opens"
     },
     {
       "id": "ended",

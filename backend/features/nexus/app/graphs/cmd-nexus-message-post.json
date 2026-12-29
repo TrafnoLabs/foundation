@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-post",
   "name": "nexus.message.post",
-  "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel (forge 26k-2) a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself (forge 28m): the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on; a person only a record card {entity, id, view} (forge 66g-2). In a forum channel (forge 26k-3a) a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them, forge 26k-3c) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). Since forge 68k-1 nobody writes in a direct conversation where either person blocked the other (nexusUserBlock). Since forge 68z-3 args.fromDraft publishes the target's draft (nexusPostDraft, nexus.draft.save) instead of args: a new post is made from it, one already published takes its unpublished changes and keeps itself as a nexusPostVersion, and one taken back to a draft is shown again, on top of its channel; the draft goes in the same commit.",
+  "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself: the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on; a person only a record card {entity, id, view}. In a forum channel a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). Nobody writes in a direct conversation where either person blocked the other (nexusUserBlock). Args.fromDraft publishes the target's draft (nexusPostDraft, nexus.draft.save) instead of args: a new post is made from it, one already published takes its unpublished changes and keeps itself as a nexusPostVersion, and one taken back to a draft is shown again, on top of its channel; the draft goes in the same commit.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.post",
     "title": "Post a message",
-    "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel (forge 26k-2) a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself (forge 28m): the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on; a person only a record card {entity, id, view} (forge 66g-2). In a forum channel (forge 26k-3a) a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them, forge 26k-3c) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). Since forge 68k-1 nobody writes in a direct conversation where either person blocked the other (nexusUserBlock). Since forge 68z-3 args.fromDraft publishes the target's draft (nexusPostDraft, nexus.draft.save) instead of args: a new post is made from it, one already published takes its unpublished changes and keeps itself as a nexusPostVersion, and one taken back to a draft is shown again, on top of its channel; the draft goes in the same commit.",
+    "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself: the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on; a person only a record card {entity, id, view}. In a forum channel a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). Nobody writes in a direct conversation where either person blocked the other (nexusUserBlock). Args.fromDraft publishes the target's draft (nexusPostDraft, nexus.draft.save) instead of args: a new post is made from it, one already published takes its unpublished changes and keeps itself as a nexusPostVersion, and one taken back to a draft is shown again, on top of its channel; the draft goes in the same commit.",
     "args": {
       "type": "object",
       "properties": {
@@ -40,30 +40,30 @@
         },
         "card": {
           "type": "object",
-          "description": "What an agent or app attaches for people to act on (forge 28m), such as {kind: slots, hold, zone, slots, people, asker, agent, choose}. From a person only a record card (forge 66g-2): {entity, id, view}, which the Messaging clients draw from the record as each reader may read it (nexus.card and the view's query); anything else from a person is ignored"
+          "description": "What an agent or app attaches for people to act on, such as {kind: slots, hold, zone, slots, people, asker, agent, choose}. From a person only a record card: {entity, id, view}, which the Messaging clients draw from the record as each reader may read it (nexus.card and the view's query); anything else from a person is ignored"
         },
         "sources": {
           "type": "array",
           "items": {
             "type": "object"
           },
-          "description": "The passages an agent's reply cites (forge 26j-2), as a chat round's segments: [{number, sourceId, key, title, snippet, location}]; ignored from a person"
+          "description": "The passages an agent's reply cites, as a chat round's segments: [{number, sourceId, key, title, snippet, location}]; ignored from a person"
         },
         "proposed": {
           "type": "boolean",
-          "description": "An agent's reply proposed for a member of the channel to approve before it counts (forge 26j-2); ignored from anyone but an agent"
+          "description": "An agent's reply proposed for a member of the channel to approve before it counts; ignored from anyone but an agent"
         },
         "subject": {
           "type": "string",
-          "description": "A post's title, needed for a top-level message in a posts channel (forge 26k-2)"
+          "description": "A post's title, needed for a top-level message in a posts channel"
         },
         "body": {
           "type": "object",
-          "description": "A post's article as a rich-text (ProseMirror) document (forge 26k-2)"
+          "description": "A post's article as a rich-text (ProseMirror) document"
         },
         "board": {
           "type": "string",
-          "description": "A forum topic's board (forge 26k-3a)"
+          "description": "A forum topic's board"
         },
         "tags": {
           "type": "array",
@@ -74,11 +74,11 @@
         },
         "quote": {
           "type": "string",
-          "description": "The id of the post of this topic a reply quotes (forge 26k-3a)"
+          "description": "The id of the post of this topic a reply quotes"
         },
         "docQuote": {
           "type": "object",
-          "description": "A passage of a space's library file to quote (forge 68t-1), or of a book shared in a channel (forge 81n-2, source workbench:nexusBook/\u003cbook\u003e?page=…\u0026at=…): {source: workbench:nexusLibrary/\u003cspace\u003e?volume=…\u0026path=…, title, text (at most 2 000 characters), headingPath, context, version}; the text is copied into the message",
+          "description": "A passage of a space's library file to quote, or of a book shared in a channel (source workbench:nexusBook/\u003cbook\u003e?page=…\u0026at=…): {source: workbench:nexusLibrary/\u003cspace\u003e?volume=…\u0026path=…, title, text (at most 2 000 characters), headingPath, context, version}; the text is copied into the message",
           "properties": {
             "source": {
               "type": "string"
@@ -105,7 +105,7 @@
         },
         "fromDraft": {
           "type": "boolean",
-          "description": "Publishes the draft post kept under the target (forge 68z-3), as its author; of the other args only channel is read, which must be the draft's"
+          "description": "Publishes the draft post kept under the target, as its author; of the other args only channel is read, which must be the draft's"
         }
       },
       "required": [
@@ -299,7 +299,7 @@
     {
       "id": "blockedBy",
       "type": "records.get",
-      "title": "Whether the other person blocked the sender (forge 68k-1)",
+      "title": "Whether the other person blocked the sender",
       "position": {
         "x": 0,
         "y": 0
@@ -644,7 +644,7 @@
     {
       "id": "dr",
       "type": "records.get",
-      "title": "The draft to publish (forge 68z-3)",
+      "title": "The draft to publish",
       "position": {
         "x": 680,
         "y": 800

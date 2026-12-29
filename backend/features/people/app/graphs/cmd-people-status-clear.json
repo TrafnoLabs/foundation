@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-status-clear",
   "name": "people.status.clear",
-  "description": "Clears the caller's status (forge 26l-2a) on their own profile, its target their user id. Clearing none does nothing.",
+  "description": "Clears the caller's status on their own profile, its target their user id. Clearing none does nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "status.clear",
     "title": "Clear your status",
-    "description": "Clears the caller's status (forge 26l-2a) on their own profile, its target their user id. Clearing none does nothing.",
+    "description": "Clears the caller's status on their own profile, its target their user id. Clearing none does nothing.",
     "args": {
       "type": "object",
       "properties": {}

@@ -1,7 +1,7 @@
 {
   "id": "gtm-onAdAccount",
   "name": "An ad account was added",
-  "description": "When an ad account (gtmAdAccount) is made, or moves to another connection or account id (forge 62j-6), reads its last 30 days of spend at once, as the app: enqueues the ad spend job (gtm-adSpendSync) with an id naming the account, its connection and its account id, so it is read once however often the trigger runs.",
+  "description": "When an ad account (gtmAdAccount) is made, or moves to another connection or account id, reads its last 30 days of spend at once, as the app: enqueues the ad spend job (gtm-adSpendSync) with an id naming the account, its connection and its account id, so it is read once however often the trigger runs.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

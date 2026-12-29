@@ -1,7 +1,7 @@
 {
   "id": "nexus-onAssignmentReply",
   "name": "A reply in an assignment's thread",
-  "description": "Passes each new reply in a thread where an agent holds an assignment (a message of the agent's with an assignment card, forge 49b-1) on to that assignment, as the app: enqueues nexus-assignmentHeard as the agent once per reply and assignment (job id heard-\u003cmessage\u003e-\u003cassignment\u003e). Agents' messages, deleted and proposed ones pass nothing on; the assignment decides what a reply is worth (a member's steers it, anyone else's is information only).",
+  "description": "Passes each new reply in a thread where an agent holds an assignment (a message of the agent's with an assignment card) on to that assignment, as the app: enqueues nexus-assignmentHeard as the agent once per reply and assignment (job id heard-\u003cmessage\u003e-\u003cassignment\u003e). Agents' messages, deleted and proposed ones pass nothing on; the assignment decides what a reply is worth (a member's steers it, anyone else's is information only).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

@@ -41,7 +41,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RenderID, Source: "store", Order: 980}, Title: "Render shop page", Category: "Store",
-		Description: "Draws a page of the tenant's shop as visitors see it at /s/<tenant>/<shop> (forge 74a-2), for the shop's own people: page home (its sections and theme, as saved and not yet published, or those given), product (id, a draft too), collection (id) or a policy (id returns, shipping or privacy). Sections are a landing page's, with products and collection for what is sold. What a page cannot hold is left out and named in problems. The preview asks search engines to leave it out, and its pictures are read as the person looking.",
+		Description: "Draws a page of the tenant's shop as visitors see it at /s/<tenant>/<shop>, for the shop's own people: page home (its sections and theme, as saved and not yet published, or those given), product (id, a draft too), collection (id) or a policy (id returns, shipping or privacy). Sections are a landing page's, with products and collection for what is sold. What a page cannot hold is left out and named in problems. The preview asks search engines to leave it out, and its pictures are read as the person looking.",
 		Example:     "Render shop page home before publishing the shop's front page, refusing while problems is not empty",
 		Tags:        []string{"store", "shop", "page", "html", "render", "preview", "website"},
 		Sample:      cognition.Values{"html": "<!DOCTYPE html>…", "problems": []any{}, "ok": true, "url": "https://axiom.example/s/1/owls"},
@@ -77,7 +77,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: AddressID, Source: "store", Order: 981}, Title: "Shop address", Category: "Store",
-		Description: "The public address of the tenant's shop, or of a page in it, from its address's last part (forge 74a-2): https://…/s/<tenant>/<shop>. Empty where the deployment has no public address.",
+		Description: "The public address of the tenant's shop, or of a page in it, from its address's last part: https://…/s/<tenant>/<shop>. Empty where the deployment has no public address.",
 		Example:     "Shop address of the shop's slug, to show beside the button that opens it",
 		Tags:        []string{"store", "shop", "address", "link", "url"},
 		Sample:      cognition.Values{"url": "https://axiom.example/s/1/owls"},
@@ -105,7 +105,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PostageID, Source: "store", Order: 982}, Title: "Work out postage", Category: "Store",
-		Description: "Works out how an order can reach its buyer and what each way costs (forge 74c-2), from the shop's zones: the ways of the zone the place is in, by the order's weight, free from an amount of what is posted, and collecting it when the shop allows that. The shop's own pages ask the same, so what a buyer is shown is what they pay.",
+		Description: "Works out how an order can reach its buyer and what each way costs, from the shop's zones: the ways of the zone the place is in, by the order's weight, free from an amount of what is posted, and collecting it when the shop allows that. The shop's own pages ask the same, so what a buyer is shown is what they pay.",
 		Example:     "Work out postage of an order's place, weight and goods before it is made, refusing while chosen is empty",
 		Tags:        []string{"store", "shop", "postage", "shipping", "delivery", "weight", "zone"},
 		Sample:      cognition.Values{"ways": []any{map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}}, "wrong": "", "chosen": map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}, "places": []any{map[string]any{"value": "TX", "label": "Texas"}}},
@@ -164,7 +164,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CountryID, Source: "store", Order: 984}, Title: "Country name", Category: "Store",
-		Description: "The name of a country from its two letters (forge 74c-2), for an address people read: CA alone could be California as well as Canada. The letters themselves when no country a shop posts to has them.",
+		Description: "The name of a country from its two letters, for an address people read: CA alone could be California as well as Canada. The letters themselves when no country a shop posts to has them.",
 		Example:     "Country name of the country in a buyer's address, to print on the label",
 		Tags:        []string{"store", "shop", "country", "address", "name"},
 		Sample:      cognition.Values{"name": "Canada"},
@@ -179,7 +179,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CheckPostageID, Source: "store", Order: 983}, Title: "Check postage", Category: "Store",
-		Description: "Puts a shop's posting zones in order and says what is wrong with them (forge 74c-2): zones {name, to: countries such as GB, states such as US-TX, or * for everywhere else it sells to, ways: [{name, price or steps: [{upTo: grams, price}], free: goods from which it costs nothing}]} and pickup {on, words, state}. No place may be in two zones.",
+		Description: "Puts a shop's posting zones in order and says what is wrong with them: zones {name, to: countries such as GB, states such as US-TX, or * for everywhere else it sells to, ways: [{name, price or steps: [{upTo: grams, price}], free: goods from which it costs nothing}]} and pickup {on, words, state}. No place may be in two zones.",
 		Example:     "Check postage of what somebody typed before it is kept, refusing while problem is not empty",
 		Tags:        []string{"store", "shop", "postage", "shipping", "zone", "check"},
 		Sample:      cognition.Values{"postage": map[string]any{"zones": []any{}}, "problem": ""},

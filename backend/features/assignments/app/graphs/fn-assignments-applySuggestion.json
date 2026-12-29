@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-applySuggestion",
   "name": "Apply a suggestion",
-  "description": "Asks the app to apply a discussion's suggestion to its board's draft (forge 49e-2), with assignments.board.apply: discussion.",
+  "description": "Asks the app to apply a discussion's suggestion to its board's draft, with assignments.board.apply: discussion.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

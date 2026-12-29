@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-edition-picture",
   "name": "manuscript.edition.picture",
-  "description": "Puts a picture over one chapter in an edition of a book, or takes it away (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Puts a picture over one chapter in an edition of a book, or takes it away. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -2,7 +2,7 @@
   "id": "notification",
   "owner": "tenant",
   "name": "Notification",
-  "description": "Something one person must see, sent by an app (forge 26e-1): a mention, a review waiting, mail, an agent's question. Only its recipient reads, marks or dismisses it.",
+  "description": "Something one person must see, sent by an app: a mention, a review waiting, mail, an agent's question. Only its recipient reads, marks or dismisses it.",
   "titleField": "title",
   "fields": [
     {"id": "recipient", "name": "Recipient", "type": "text", "description": "The user id of the person it is for", "required": true},
@@ -12,7 +12,7 @@
     {"id": "body", "name": "Body", "type": "text", "description": "A short excerpt, as plain text"},
     {"id": "link", "name": "Link", "type": "text", "description": "A workbench: link opening what it is about"},
     {"id": "key", "name": "Key", "type": "text", "description": "What makes it unique for its recipient (<app>:<subject>:<kind>): the same key notifies once"},
-    {"id": "action", "name": "Action", "type": "json", "description": "One button its recipient may press (forge 49c-2): {title, command, args}, a command of the app that sent it, sent as the recipient"},
+    {"id": "action", "name": "Action", "type": "json", "description": "One button its recipient may press: {title, command, args}, a command of the app that sent it, sent as the recipient"},
     {"id": "read", "name": "Read", "type": "bool", "description": "Whether its recipient has seen it", "default": false},
     {"id": "created", "name": "Created", "type": "createdAt", "description": "When it was sent"}
   ],

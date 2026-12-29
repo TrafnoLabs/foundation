@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-resolve",
   "name": "assignments.board.resolve",
-  "description": "Resolves the target discussion (49e-2), by someone on its board.",
+  "description": "Resolves the target discussion, by someone on its board.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.resolve",
     "title": "Resolve a discussion",
-    "description": "Resolves the target discussion (49e-2), by someone on its board.",
+    "description": "Resolves the target discussion, by someone on its board.",
     "args": {
       "type": "object",
       "properties": {

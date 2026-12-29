@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-changelog-publish",
   "name": "nexus.changelog.publish",
-  "description": "Publishes (args.publish true, the default) or discards (false) the target changelog draft (forge 68p-1), once. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator decide; the app then posts it, or deletes it.",
+  "description": "Publishes (args.publish true, the default) or discards (false) the target changelog draft, once. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator decide; the app then posts it, or deletes it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "changelog.publish",
     "title": "Publish a changelog draft",
-    "description": "Publishes (args.publish true, the default) or discards (false) the target changelog draft (forge 68p-1), once. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator decide; the app then posts it, or deletes it.",
+    "description": "Publishes (args.publish true, the default) or discards (false) the target changelog draft, once. Only the channel's owner, its space's moderators (whose role holds space.manageChangelog) or a tenant administrator decide; the app then posts it, or deletes it.",
     "args": {
       "type": "object",
       "properties": {

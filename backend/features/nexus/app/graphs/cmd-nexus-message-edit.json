@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-edit",
   "name": "nexus.message.edit",
-  "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted. Since forge 68z-3 it takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
+  "description": "Replaces the text of the target message, or a post's subject and rich-text body, keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent), and not once it is deleted. It takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.edit",
     "title": "Edit a message",
-    "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted. Since forge 68z-3 it takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
+    "description": "Replaces the text of the target message, or a post's subject and rich-text body, keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent), and not once it is deleted. It takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
     "args": {
       "type": "object",
       "properties": {
@@ -29,7 +29,7 @@
           "items": {
             "type": "object"
           },
-          "description": "A post's files from now on (forge 68z-3): {id, name, size, contentType}, new ones uploaded as files of nexusMessage; left out, they stay"
+          "description": "A post's files from now on: {id, name, size, contentType}, new ones uploaded as files of nexusMessage; left out, they stay"
         }
       }
     },
@@ -286,7 +286,7 @@
     {
       "id": "dr",
       "type": "records.get",
-      "title": "Its unpublished changes (forge 68z-3)",
+      "title": "Its unpublished changes",
       "position": {
         "x": 340,
         "y": 0

@@ -1,7 +1,7 @@
 {
   "id": "gtm-mrrApply",
   "name": "Keep a subscription's MRR",
-  "description": "The job keeping one billing subscription's MRR (forge 62i-1), as the app, enqueued by gtm-onSubscriptionMrr and keyed by the subscription. Reads the subscription as it is now: its MRR is its rate times its quantity made monthly (a day's rate x365/12, a week's x52/12, a year's /12, to 2 decimals) while active or past due, its trial MRR the same while trialing, 0 otherwise; the currency is the business settings'. Sends gtm.mrr.apply with the time of the Stripe event behind it, which writes the movement, or refuses a change older than the last applied or one that moves nothing (answered unchanged).",
+  "description": "The job keeping one billing subscription's MRR, as the app, enqueued by gtm-onSubscriptionMrr and keyed by the subscription. Reads the subscription as it is now: its MRR is its rate times its quantity made monthly (a day's rate x365/12, a week's x52/12, a year's /12, to 2 decimals) while active or past due, its trial MRR the same while trialing, 0 otherwise; the currency is the business settings'. Sends gtm.mrr.apply with the time of the Stripe event behind it, which writes the movement, or refuses a change older than the last applied or one that moves nothing (answered unchanged).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

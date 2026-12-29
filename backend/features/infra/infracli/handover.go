@@ -219,7 +219,7 @@ first line, never from the command line), switch to the root tenant, and
 write the configuration's --version (default the head version) as YAML
 files under <dir>: config.yaml, sites/<id>.yaml, stacks/<id>.yaml and
 placements.yaml, what infra import reads back. An export never holds a
-secret (forge 22b). Files of the same names are replaced.`,
+secret. Files of the same names are replaced.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)

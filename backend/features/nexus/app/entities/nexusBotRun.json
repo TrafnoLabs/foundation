@@ -1,6 +1,6 @@
 {
   "name": "Bot runs",
-  "description": "A mention of the bot in a bound outside channel that would change something (forge 26j-3b): one per outside thread (id bot-<connection>-<thread>), holding the plan the person's personal agent made without changing anything, until the person who asked confirms it (and it runs as that agent), cancels it, or it expires after a day. A later mention in the thread plans again. Only the app writes it; the person who asked reads it",
+  "description": "A mention of the bot in a bound outside channel that would change something: one per outside thread (id bot-<connection>-<thread>), holding the plan the person's personal agent made without changing anything, until the person who asked confirms it (and it runs as that agent), cancels it, or it expires after a day. A later mention in the thread plans again. Only the app writes it; the person who asked reads it",
   "owner": "app:nexus",
   "titleField": "request",
   "fields": [

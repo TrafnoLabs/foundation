@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-booking-move",
   "name": "gtm.booking.move",
-  "description": "Moves a booking to another time with the same person (forge 74c-3), in one commit: the new time is claimed and the old one is free. The app then changes the calendar event and writes to the visitor with the invitation again.",
+  "description": "Moves a booking to another time with the same person, in one commit: the new time is claimed and the old one is free. The app then changes the calendar event and writes to the visitor with the invitation again.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

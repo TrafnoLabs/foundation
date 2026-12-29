@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-user-block",
   "name": "nexus.user.block",
-  "description": "Blocks args.user for the caller in this tenant (forge 68k-1): they can no longer start a direct conversation with the caller, write in one they share, or notify the caller by mentioning them. The target is \u003ccaller\u003e-\u003cuser\u003e. Blocking someone already blocked changes nothing.",
+  "description": "Blocks args.user for the caller in this tenant: they can no longer start a direct conversation with the caller, write in one they share, or notify the caller by mentioning them. The target is \u003ccaller\u003e-\u003cuser\u003e. Blocking someone already blocked changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "user.block",
     "title": "Block a person",
-    "description": "Blocks args.user for the caller in this tenant (forge 68k-1): they can no longer start a direct conversation with the caller, write in one they share, or notify the caller by mentioning them. The target is \u003ccaller\u003e-\u003cuser\u003e. Blocking someone already blocked changes nothing.",
+    "description": "Blocks args.user for the caller in this tenant: they can no longer start a direct conversation with the caller, write in one they share, or notify the caller by mentioning them. The target is \u003ccaller\u003e-\u003cuser\u003e. Blocking someone already blocked changes nothing.",
     "args": {
       "type": "object",
       "properties": {

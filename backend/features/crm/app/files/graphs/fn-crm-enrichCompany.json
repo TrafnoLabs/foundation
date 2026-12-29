@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-enrichCompany",
   "name": "Enrich a company",
-  "description": "Starts enriching a company (forge 62k-3), as the caller: the company named, else the company with that domain (or a website's). Enrichment runs as a background job (crm.company.enrich); what the data provider knows (industry, size, employees, location, LinkedIn, description, founded) lands on the company within a minute, never over what a person typed, and a company never researched is researched from its website next. Each lookup spends one of the month's budget.",
+  "description": "Starts enriching a company, as the caller: the company named, else the company with that domain (or a website's). Enrichment runs as a background job (crm.company.enrich); what the data provider knows (industry, size, employees, location, LinkedIn, description, founded) lands on the company within a minute, never over what a person typed, and a company never researched is researched from its website next. Each lookup spends one of the month's budget.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

@@ -2,7 +2,7 @@
   "id": "msBook",
   "owner": "app:manuscript",
   "name": "Book",
-  "description": "A book (forge 81a-1): a Docs page whose subpages are its parts, chapters and scenes, its id the page's. Its title and everything written are the page's; its word count is a sum of its pages'.",
+  "description": "A book: a Docs page whose subpages are its parts, chapters and scenes, its id the page's. Its title and everything written are the page's; its word count is a sum of its pages'.",
   "fields": [
     {
       "id": "kind",
@@ -112,19 +112,19 @@
       "id": "look",
       "name": "Looking for new people and places",
       "type": "json",
-      "description": "How far an AI has looked through it for what its story bible lacks (forge 81b-1): {state: working, done, stopped or failed, run, page, done, of, found, error}"
+      "description": "How far an AI has looked through it for what its story bible lacks: {state: working, done, stopped or failed, run, page, done, of, found, error}"
     },
     {
       "id": "check",
       "name": "Checking for contradictions",
       "type": "json",
-      "description": "How far a check of it is (forge 81b-2): {state: working, done, stopped or failed, run, page, again, done, of, read, found, error}"
+      "description": "How far a check of it is: {state: working, done, stopped or failed, run, page, again, done, of, read, found, error}"
     },
     {
       "id": "notices",
       "name": "Notices that are meant",
       "type": "list",
-      "description": "What is seen without a model and the author said is meant, by key (forge 81b-2)",
+      "description": "What is seen without a model and the author said is meant, by key",
       "items": {
         "id": "item",
         "name": "Notice",

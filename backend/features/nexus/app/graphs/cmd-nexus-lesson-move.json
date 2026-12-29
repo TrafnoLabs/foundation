@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-move",
   "name": "nexus.lesson.move",
-  "description": "Moves the target lesson (forge 170j-2) after or before another lesson of args.section (its own section when left out), or to the end of args.section. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Moves the target lesson after or before another lesson of args.section (its own section when left out), or to the end of args.section. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.move",
     "title": "Move a lesson",
-    "description": "Moves the target lesson (forge 170j-2) after or before another lesson of args.section (its own section when left out), or to the end of args.section. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Moves the target lesson after or before another lesson of args.section (its own section when left out), or to the end of args.section. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-group-start",
   "name": "Start a conversation of several people",
-  "description": "Starts a private conversation of several people (forge 26m-3): the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
+  "description": "Starts a private conversation of several people: the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "group.start",
     "title": "Start a conversation of several people",
-    "description": "Starts a private conversation of several people (forge 26m-3): the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
+    "description": "Starts a private conversation of several people: the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
     "args": {
       "type": "object",
       "properties": {

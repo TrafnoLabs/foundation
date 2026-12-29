@@ -17,7 +17,7 @@ func Command() *cobra.Command {
 	var check bool
 	services := &cobra.Command{
 		Use:   "services",
-		Short: "Generate every service's proxy and server (forge 21a-2)",
+		Short: "Generate every service's proxy and server",
 		Long: `Read every features/**/services/<s>service/Service.go and write, beside it,
 proxy/proxy.go and server/server.go, and features/services/catalog. Run it
 from the module root (backend) after adding or changing an operation.`,

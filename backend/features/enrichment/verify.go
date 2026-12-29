@@ -134,7 +134,7 @@ const MaxVerify = 500
 func ContributeVerify(reg *extensions.Registry, resolver func() MXResolver) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: VerifyNodeID, Source: "enrichment", Order: 971}, Title: "Verify email", Category: "Connectors",
-		Description: "Checks addresses without a provider and without sending mail (forge 62k-1): each address's form, whether its domain is a throwaway service, and whether the domain has mail servers. Gives each address's status: valid (the domain takes mail; the mailbox itself is a provider's email.verify), invalid (with why), disposable, webmail (a free personal service, kept but not a work address) or unknown (DNS could not be read). Up to 500 at once, for imports.",
+		Description: "Checks addresses without a provider and without sending mail: each address's form, whether its domain is a throwaway service, and whether the domain has mail servers. Gives each address's status: valid (the domain takes mail; the mailbox itself is a provider's email.verify), invalid (with why), disposable, webmail (a free personal service, kept but not a work address) or unknown (DNS could not be read). Up to 500 at once, for imports.",
 		Example:     "Verify email for the imported rows' emails, then skip the rows whose status is invalid or disposable",
 		Tags:        []string{"email", "verification", "import", "crm", "dns"},
 		Kinds:       []string{livenodes.KindAction, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent, livenodes.KindTrigger},

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-unmatch",
   "name": "billing.statement.unmatch",
-  "description": "Takes a match back (forge 55l-1): the bank line is to be matched again, and its entry stays in the books, on no line.",
+  "description": "Takes a match back: the bank line is to be matched again, and its entry stays in the books, on no line.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

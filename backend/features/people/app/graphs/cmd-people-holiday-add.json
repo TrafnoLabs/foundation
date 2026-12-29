@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-holiday-add",
   "name": "people.holiday.add",
-  "description": "Adds a day off everybody in the tenant has (forge 26l-5), its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add.",
+  "description": "Adds a day off everybody in the tenant has, its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "holiday.add",
     "title": "Add a holiday",
-    "description": "Adds a day off everybody in the tenant has (forge 26l-5), its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add.",
+    "description": "Adds a day off everybody in the tenant has, its target the new holiday's id: its name, date (its first day), until (its last, for several in a row), repeats and observed. Work and meetings are no longer placed on it in anybody's working hours. For someone's own time off use people.away.add.",
     "args": {
       "type": "object",
       "properties": {

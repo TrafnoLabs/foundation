@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-prospect-purge",
   "name": "crm.prospect.purge",
-  "description": "Deletes the target prospect with its quotes (forge 63m-2) once it is new or dismissed and was found more than the given days ago; sent by the CRM app's retention trigger only, so a kept or added prospect, or one a person may still act on, is never deleted.",
+  "description": "Deletes the target prospect with its quotes once it is new or dismissed and was found more than the given days ago; sent by the CRM app's retention trigger only, so a kept or added prospect, or one a person may still act on, is never deleted.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

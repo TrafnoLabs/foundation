@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-link-read",
   "name": "manuscript.link.read",
-  "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see (forge 81n-4). Only the app sends it, from the pages the reader reads.",
+  "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see. Only the app sends it, from the pages the reader reads.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

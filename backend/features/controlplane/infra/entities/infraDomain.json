@@ -2,7 +2,7 @@
   "id": "infraDomain",
   "owner": "app:infrastructure",
   "name": "Domain",
-  "description": "An internet domain whose DNS Axiom looks after (forge 23k-2): its zone at a DNS provider, the records Axiom keeps there and what the last check found. Written only by Axiom, through the domain.* tools of a super administrator; its id is the name with dots as underscores",
+  "description": "An internet domain whose DNS Axiom looks after: its zone at a DNS provider, the records Axiom keeps there and what the last check found. Written only by Axiom, through the domain.* tools of a super administrator; its id is the name with dots as underscores",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "The domain, such as example.com", "required": true, "searchable": true},

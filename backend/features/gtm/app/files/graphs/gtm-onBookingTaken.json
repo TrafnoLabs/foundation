@@ -1,7 +1,7 @@
 {
   "id": "gtm-onBookingTaken",
   "name": "Preview a booking page's free times again after a booking",
-  "description": "When a booking is made or cancelled (forge 62g-4), reads its page's next eight free times again as the app and writes them on the page as its preview, so the Booking tab's next free time and the page's Times never offer a time just taken. Bookings are written by the app, so it listens to its own changes; it writes only the page, which does not start it again.",
+  "description": "When a booking is made or cancelled, reads its page's next eight free times again as the app and writes them on the page as its preview, so the Booking tab's next free time and the page's Times never offer a time just taken. Bookings are written by the app, so it listens to its own changes; it writes only the page, which does not start it again.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

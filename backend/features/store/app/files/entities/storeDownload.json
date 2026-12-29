@@ -2,7 +2,7 @@
   "id": "storeDownload",
   "owner": "app:store",
   "name": "Download link",
-  "description": "What lets a buyer download the files of one thing they bought (forge 74c-1), its id the secret in the link's address. It works a number of times for each version of each file, and until a day; when the order's money was given back it stops at once, whatever is written here.",
+  "description": "What lets a buyer download the files of one thing they bought, its id the secret in the link's address. It works a number of times for each version of each file, and until a day; when the order's money was given back it stops at once, whatever is written here.",
   "fields": [
     {
       "id": "order",

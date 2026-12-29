@@ -1,7 +1,7 @@
 {
   "id": "cmd-approvals-request-decide",
   "name": "approvals.request.decide",
-  "description": "The sender's decision on the target request (forge 66b): approve, or ask for changes, on the version they saw, with a comment. Refused unless the sender is one of its approvers and it is waiting; refused with version_changed when the version they saw is not the request's. Makes an apprDecision at \u003crequest\u003e-\u003cuser\u003e-\u003cversion\u003e (one per approver and version), which the onDecision trigger folds into the request.",
+  "description": "The sender's decision on the target request: approve, or ask for changes, on the version they saw, with a comment. Refused unless the sender is one of its approvers and it is waiting; refused with version_changed when the version they saw is not the request's. Makes an apprDecision at \u003crequest\u003e-\u003cuser\u003e-\u003cversion\u003e (one per approver and version), which the onDecision trigger folds into the request.",
   "kind": "command",
   "version": 1,
   "owner": "app:approvals",

@@ -127,7 +127,7 @@ func (s *Server) serve(w *answered, r *http.Request) {
 	}
 	w.typ = h.Type
 	b := log.With("tenant", h.Tenant, "connection", h.Connection, "type", h.Type)
-	rates, err := kvOf(ctx, s.JS, RatesBucket, "Connector hooks' token buckets (forge 26b-1)", time.Hour)
+	rates, err := kvOf(ctx, s.JS, RatesBucket, "Connector hooks' token buckets", time.Hour)
 	if err == nil {
 		var allowed bool
 		var wait time.Duration

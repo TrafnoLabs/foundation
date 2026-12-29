@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-receipt-setRead",
   "name": "billing.receipt.setRead",
-  "description": "Keeps what was read from a receipt, or why it could not be read, and the draft expense made from it (forge 55f-2). Sent by the billing app's reading and by billing.proposeExpense. Refused when the receipt was asked to be read again since (reads), is in the books or set aside, or has another expense.",
+  "description": "Keeps what was read from a receipt, or why it could not be read, and the draft expense made from it. Sent by the billing app's reading and by billing.proposeExpense. Refused when the receipt was asked to be read again since (reads), is in the books or set aside, or has another expense.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

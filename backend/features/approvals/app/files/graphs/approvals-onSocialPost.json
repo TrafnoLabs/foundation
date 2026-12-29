@@ -1,7 +1,7 @@
 {
   "id": "approvals-onSocialPost",
   "name": "A social post changed",
-  "description": "When a social post (gtmSocialPost) changes (forge 66b), marks its waiting and approved requests stale if its text is no longer what was asked or its images are no longer what was asked (fn-approvals-recheck), as the app; then its content item's, whose approval covers the posts it showed (forge 66c-4).",
+  "description": "When a social post (gtmSocialPost) changes, marks its waiting and approved requests stale if its text is no longer what was asked or its images are no longer what was asked (fn-approvals-recheck), as the app; then its content item's, whose approval covers the posts it showed.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:approvals",

@@ -277,7 +277,7 @@ const budgetTTL = 48 * time.Hour
 func KVBudget(js func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)) Budget {
 	return &kvBudget{buckets: buckets{js: js, config: func(tenant uint64) jetstream.KeyValueConfig {
 		return natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("web_search_use_%d", tenant), History: 1, TTL: budgetTTL,
-			Description: "How many web searches the tenant and each person made today (forge 67c)"})
+			Description: "How many web searches the tenant and each person made today"})
 	}}}
 }
 

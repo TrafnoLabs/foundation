@@ -2,7 +2,7 @@
   "id": "msEdition",
   "owner": "app:manuscript",
   "name": "Edition",
-  "description": "How a book is published as an EPUB (forge 81d-2): its cover, its look, its contents, what a shop is told of it, and which pages stand before and after its text. A book may have several, a first and a later one. The manuscript is never changed by it; what is left empty is taken from the book. Read it whole with the story.edition query.",
+  "description": "How a book is published as an EPUB: its cover, its look, its contents, what a shop is told of it, and which pages stand before and after its text. A book may have several, a first and a later one. The manuscript is never changed by it; what is left empty is taken from the book. Read it whole with the story.edition query.",
   "fields": [
     {
       "id": "book",

@@ -2,7 +2,7 @@
   "id": "gtmAdSpend",
   "name": "Ad spend day",
   "owner": "app:gtm",
-  "description": "What one ad campaign spent on one day (forge 62j-6), as the network reported it, its key <ad account>-<campaign>-<day>. Written only by the app's ad spend job, which reads the last days again since networks settle late; gtm.roi counts it as the channel's spend for its month in place of the budget lines.",
+  "description": "What one ad campaign spent on one day, as the network reported it, its key <ad account>-<campaign>-<day>. Written only by the app's ad spend job, which reads the last days again since networks settle late; gtm.roi counts it as the channel's spend for its month in place of the budget lines.",
   "titleField": "label",
   "fields": [
     {

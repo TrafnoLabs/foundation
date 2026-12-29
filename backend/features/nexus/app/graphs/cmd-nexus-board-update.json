@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-board-update",
   "name": "nexus.board.update",
-  "description": "Renames the target board, changes its description or place, or locks it so only moderators start topics there (forge 26k-3a), by the channel's owner and admins, its space's owner and moderators (whose role holds space.manageBoards) and the board's own moderators; and names the board's own moderators (args.moderators, user ids, forge 26k-3c), by the channel's and space's moderators only.",
+  "description": "Renames the target board, changes its description or place, or locks it so only moderators start topics there, by the channel's owner and admins, its space's owner and moderators (whose role holds space.manageBoards) and the board's own moderators; and names the board's own moderators (args.moderators, user ids), by the channel's and space's moderators only.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "board.update",
     "title": "Change a board",
-    "description": "Renames the target board, changes its description or place, or locks it so only moderators start topics there (forge 26k-3a), by the channel's owner and admins, its space's owner and moderators (whose role holds space.manageBoards) and the board's own moderators; and names the board's own moderators (args.moderators, user ids, forge 26k-3c), by the channel's and space's moderators only.",
+    "description": "Renames the target board, changes its description or place, or locks it so only moderators start topics there, by the channel's owner and admins, its space's owner and moderators (whose role holds space.manageBoards) and the board's own moderators; and names the board's own moderators (args.moderators, user ids), by the channel's and space's moderators only.",
     "args": {
       "type": "object",
       "properties": {
@@ -33,7 +33,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The user ids of the board's own moderators, replacing the list (forge 26k-3c)"
+          "description": "The user ids of the board's own moderators, replacing the list"
         }
       }
     },

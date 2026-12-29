@@ -1,6 +1,6 @@
 {
   "name": "Badge",
-  "description": "A label such as Beta tester, Founder or Staff (forge 68j-2), of one space or one community, drawn beside its holders' names there; it carries no access. Changed only by badge.save and badge.delete",
+  "description": "A label such as Beta tester, Founder or Staff, of one space or one community, drawn beside its holders' names there; it carries no access. Changed only by badge.save and badge.delete",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [

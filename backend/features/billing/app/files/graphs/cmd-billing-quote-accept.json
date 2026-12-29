@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-quote-accept",
   "name": "billing.quote.accept",
-  "description": "Accepts a quote (forge 55c): the quote becomes accepted and a draft invoice with its customer, contact, lines and totals is made (id <quote>-inv), due after the business's payment terms, in one commit. Refused when the quote is missing, already accepted, declined or expired. Since forge 55g-1 today is the business's own (its time zone), and a new one's number starts as the settings say (billing.numbering.set).",
+  "description": "Accepts a quote: the quote becomes accepted and a draft invoice with its customer, contact, lines and totals is made (id <quote>-inv), due after the business's payment terms, in one commit. Refused when the quote is missing, already accepted, declined or expired. Today is the business's own (its time zone), and a new one's number starts as the settings say (billing.numbering.set).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

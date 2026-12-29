@@ -1,7 +1,7 @@
 {
   "id": "qry-store-stock",
   "name": "stock",
-  "description": "Every change of how many there are of a thing, newest first (forge 74c-2).",
+  "description": "Every change of how many there are of a thing, newest first.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

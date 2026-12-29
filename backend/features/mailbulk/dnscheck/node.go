@@ -43,7 +43,7 @@ func (s Static) LookupCNAME(_ context.Context, n string) (string, error) {
 func Contribute(reg *extensions.Registry, resolver func() Resolver) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NodeID, Source: "mailbulk", Order: 969}, Title: "Check sending domain", Category: "Connectors",
-		Description: "Checks a sending domain's DNS the way receiving mail servers will (forge 62c-1d): the records the provider asked for (records from mail.bulk's identity.status: DKIM CNAMEs or TXTs), one SPF record and a DMARC policy, which Gmail and Yahoo require of bulk senders. Gives the report, each check with its host, what was found, ok, missing, wrong, warn or unknown, and in plain words what to fix at the DNS host; ready when nothing that blocks sending fails.",
+		Description: "Checks a sending domain's DNS the way receiving mail servers will: the records the provider asked for (records from mail.bulk's identity.status: DKIM CNAMEs or TXTs), one SPF record and a DMARC policy, which Gmail and Yahoo require of bulk senders. Gives the report, each check with its host, what was found, ok, missing, wrong, warn or unknown, and in plain words what to fix at the DNS host; ready when nothing that blocks sending fails.",
 		Example:     "Check sending domain ledgerly.test with the records identity.status gave, then show the report's checks",
 		Tags:        []string{"email", "bulk", "dns", "spf", "dkim", "dmarc", "deliverability"},
 		Kinds:       []string{livenodes.KindAction, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},

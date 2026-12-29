@@ -1,7 +1,7 @@
 {
   "id": "nexus-onFeedbackDone",
   "name": "Tell a reporter their feedback is done",
-  "description": "Tells a message's author once that what they reported is done (forge 68n-1), as the app: when the last of the work it became is done. Keyed nexus:\u003cmessage\u003e:feedback:done, so a task opened again and finished again tells nobody twice. A bridged author has no account and is told nothing.",
+  "description": "Tells a message's author once that what they reported is done, as the app: when the last of the work it became is done. Keyed nexus:\u003cmessage\u003e:feedback:done, so a task opened again and finished again tells nobody twice. A bridged author has no account and is told nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-product-carry",
   "name": "store.product.carry",
-  "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now (forge 74g-2), with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were.",
+  "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now, with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSdrAgent",
   "name": "An SDR agent was set",
-  "description": "Gives a sequence's SDR agent the SDR agent role on its sequence, as the app, once (forge 62e-4); gtm.sdr.set already refused anyone who may not change it. The role reads the sequence, its enrollments and emails and lets the agent write their drafts, nothing else.",
+  "description": "Gives a sequence's SDR agent the SDR agent role on its sequence, as the app, once; gtm.sdr.set already refused anyone who may not change it. The role reads the sequence, its enrollments and emails and lets the agent write their drafts, nothing else.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

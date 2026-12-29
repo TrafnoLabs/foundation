@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-importStatement",
   "name": "Read a bank's file",
-  "description": "Reads a CSV file downloaded from a bank or a card company (forge 55l-1) into an account's statement lines, as the caller: the columns are the ones kept for the account when the file has them, else worked out, else what is given. With keep false it only shows how the file reads. Lines already here are passed over, so a file read twice, or one that overlaps another, adds nothing twice.",
+  "description": "Reads a CSV file downloaded from a bank or a card company into an account's statement lines, as the caller: the columns are the ones kept for the account when the file has them, else worked out, else what is given. With keep false it only shows how the file reads. Lines already here are passed over, so a file read twice, or one that overlaps another, adds nothing twice.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

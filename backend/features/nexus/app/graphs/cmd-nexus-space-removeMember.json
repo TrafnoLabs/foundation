@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-removeMember",
   "name": "nexus.space.removeMember",
-  "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner (forge 68x-3).",
+  "description": "Takes a person (args.user, a user id) out of the target space and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.removeMember",
     "title": "Remove someone from a space",
-    "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner (forge 68x-3).",
+    "description": "Takes a person (args.user, a user id) out of the target space and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner.",
     "args": {
       "type": "object",
       "properties": {

@@ -1,7 +1,7 @@
 {
   "id": "store-onPaymentFailed",
   "name": "A payment failed",
-  "description": "When a payment that took its time fails, its order is looked at (forge 74b-1).",
+  "description": "When a payment that took its time fails, its order is looked at.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

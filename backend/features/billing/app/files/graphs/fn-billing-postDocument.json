@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-postDocument",
   "name": "Post an expense or income",
-  "description": "Posts a draft expense or income without an invoice (forge 55f-1), as the caller, so it counts in the books: an expense debits its category and credits the account that paid (Owner's equity for the owner's own money); income debits the account it went into and credits its category, and Sales tax payable (2100) by the tax included. The same commit marks the draft posted with its entry (billing.entry.post with effects.document, entry exp-<id> or inc-<id>). Answers {kind, id, entry, amount} or {error}.",
+  "description": "Posts a draft expense or income without an invoice, as the caller, so it counts in the books: an expense debits its category and credits the account that paid (Owner's equity for the owner's own money); income debits the account it went into and credits its category, and Sales tax payable (2100) by the tax included. The same commit marks the draft posted with its entry (billing.entry.post with effects.document, entry exp-<id> or inc-<id>). Answers {kind, id, entry, amount} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

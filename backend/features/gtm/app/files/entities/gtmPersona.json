@@ -2,7 +2,7 @@
   "id": "gtmPersona",
   "name": "Persona",
   "owner": "app:gtm",
-  "description": "A buyer role within a segment (forge 62a): what they want and why they say no.",
+  "description": "A buyer role within a segment: what they want and why they say no.",
   "titleField": "name",
   "fields": [
     {

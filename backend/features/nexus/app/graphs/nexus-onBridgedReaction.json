@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBridgedReaction",
   "name": "A bridged reaction changed",
-  "description": "Takes a reaction added or taken back on an outside chat service a channel is bridged to (forge 26f-2), each reactionChanged event of a connection a bridged channel holds, by enqueueing nexus-bridgeReactIn on the outside message's bridge key (so it runs after the message came in), once per event.",
+  "description": "Takes a reaction added or taken back on an outside chat service a channel is bridged to, each reactionChanged event of a connection a bridged channel holds, by enqueueing nexus-bridgeReactIn on the outside message's bridge key (so it runs after the message came in), once per event.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

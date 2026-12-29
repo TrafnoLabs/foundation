@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-back-answer",
   "name": "ideas.back.answer",
-  "description": "Says of an idea that came back that the sender still loves it, which marks it alive now, or that it may rest (forge 73b-2). It leaves those that came back.",
+  "description": "Says of an idea that came back that the sender still loves it, which marks it alive now, or that it may rest. It leaves those that came back.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

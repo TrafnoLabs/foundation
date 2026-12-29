@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-group-add",
   "name": "Add people to a conversation",
-  "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
+  "description": "Adds args.people to the conversation args.channel, which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "group.add",
     "title": "Add people to a conversation",
-    "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
+    "description": "Adds args.people to the conversation args.channel, which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
     "args": {
       "type": "object",
       "properties": {

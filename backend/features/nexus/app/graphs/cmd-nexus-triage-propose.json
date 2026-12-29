@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-triage-propose",
   "name": "nexus.triage.propose",
-  "description": "Keeps what a space's triage agent proposes for the target message (forge 68n-3). A topic's first check proposes once: a retry changes nothing. A check asked for later (run) fills in the proposal waiting for it. Sent only by the Nexus app.",
+  "description": "Keeps what a space's triage agent proposes for the target message. A topic's first check proposes once: a retry changes nothing. A check asked for later (run) fills in the proposal waiting for it. Sent only by the Nexus app.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "triage.propose",
     "title": "Propose a task for a message",
-    "description": "Keeps what a space's triage agent proposes for the target message (forge 68n-3). A topic's first check proposes once: a retry changes nothing. A check asked for later (run) fills in the proposal waiting for it. Sent only by the Nexus app.",
+    "description": "Keeps what a space's triage agent proposes for the target message. A topic's first check proposes once: a retry changes nothing. A check asked for later (run) fills in the proposal waiting for it. Sent only by the Nexus app.",
     "args": {
       "type": "object",
       "properties": {

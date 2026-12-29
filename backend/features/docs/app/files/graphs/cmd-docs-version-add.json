@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-version-add",
   "name": "docs.version.add",
-  "description": "Adds a version of a page (forge 35b-4): the record of a copy of its document that Snapshot page has just kept. The docs app's own trigger keeps one as a page is saved, with the people who edited since the last; anyone who may change the page may keep one (before a restore, or named), as its author. Refused unless the sender may change the page, or when the page is in the trash.",
+  "description": "Adds a version of a page: the record of a copy of its document that Snapshot page has just kept. The docs app's own trigger keeps one as a page is saved, with the people who edited since the last; anyone who may change the page may keep one (before a restore, or named), as its author. Refused unless the sender may change the page, or when the page is in the trash.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

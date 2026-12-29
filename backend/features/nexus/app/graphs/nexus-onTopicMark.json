@@ -1,7 +1,7 @@
 {
   "id": "nexus-onTopicMark",
   "name": "Apply a topic's mark",
-  "description": "Sets the flags a nexusTopicMark names (sticky, locked, solved, answer) on its forum topic, as the app (forge 26k-3a): nexus.topic.setFlags has checked who may make the mark, and a moderator may not change another person's message.",
+  "description": "Sets the flags a nexusTopicMark names (sticky, locked, solved, answer) on its forum topic, as the app: nexus.topic.setFlags has checked who may make the mark, and a moderator may not change another person's message.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

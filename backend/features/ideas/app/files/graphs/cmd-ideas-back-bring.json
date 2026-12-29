@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-back-bring",
   "name": "ideas.back.bring",
-  "description": "Brings back the next few ideas of someone who asked for it, when they are due (forge 73b-2), once however often it is tried. The app does this itself.",
+  "description": "Brings back the next few ideas of someone who asked for it, when they are due, once however often it is tried. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

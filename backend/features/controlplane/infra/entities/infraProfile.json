@@ -76,7 +76,7 @@
       "id": "channel",
       "name": "Channel",
       "type": "enum",
-      "description": "The first-party repository channel its instances follow (forge 20f-1)",
+      "description": "The first-party repository channel its instances follow",
       "options": [
         {
           "id": "stable",

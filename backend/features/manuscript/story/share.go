@@ -443,7 +443,7 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: SharesQuery, Source: manuscript.AppID},
 		Title:       "Books shared in channels",
-		Description: "Where the caller shared a book, or some of its chapters, in a channel of Messaging (forge 81n-2): {shares: [{id, title, place, tenant, channel, all, label (such as Chapters 1 to 3 of 31), cards, download, adult (marked as for adults), ended, sending, problem, sharedAt, newer (what is shared was written on since), next (when the next chapter goes by itself), schedule, note, nextId, nextTitle (the next chapter with words), people (how many opened it), opened: [{title, count}] by chapter, gone}], lapsed (their tenant has Story Desk no more, so nothing more is shared)}, the newest first, those taken back last. It never says who opened one. Only the caller's own; params {book?}.",
+		Description: "Where the caller shared a book, or some of its chapters, in a channel of Messaging: {shares: [{id, title, place, tenant, channel, all, label (such as Chapters 1 to 3 of 31), cards, download, adult (marked as for adults), ended, sending, problem, sharedAt, newer (what is shared was written on since), next (when the next chapter goes by itself), schedule, note, nextId, nextTitle (the next chapter with words), people (how many opened it), opened: [{title, count}] by chapter, gone}], lapsed (their tenant has Story Desk no more, so nothing more is shared)}, the newest first, those taken back last. It never says who opened one. Only the caller's own; params {book?}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"Only a book's, by its page id; every one when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
 		Model:       live.ModelNever,
@@ -457,7 +457,7 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SendShareID, Source: manuscript.AppID, Order: 1434}, Title: "Send book to its channel", Category: "Writing",
-		Description: "Brings a channel in step with a share of a book (forge 81n-2), as the run's principal, whose share it is: posts the cards it lacks as them, puts the chapters shared, and nothing else of the book, where the channel is, replaces an older text, or deletes the copy of one taken back. How it went is kept on the share (manuscript.share.kept). Run it again at any time: nothing is posted twice.",
+		Description: "Brings a channel in step with a share of a book, as the run's principal, whose share it is: posts the cards it lacks as them, puts the chapters shared, and nothing else of the book, where the channel is, replaces an older text, or deletes the copy of one taken back. How it went is kept on the share (manuscript.share.kept). Run it again at any time: nothing is posted twice.",
 		Example:     "Send book to its channel in the job manuscript.share.make enqueues, with the share's id",
 		Tags:        []string{"book", "novel", "manuscript", "epub", "share", "channel", "messaging"},
 		Kinds:       []string{livenodes.KindAction}, Effects: true, External: true,
@@ -484,7 +484,7 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NextToGiveID, Source: manuscript.AppID, Order: 1435}, Title: "Next chapter to share", Category: "Writing",
-		Description: "The first chapter with words after the last one a share of a book gives its channel (forge 81n-2), as the run's principal, whose share it is.",
+		Description: "The first chapter with words after the last one a share of a book gives its channel, as the run's principal, whose share it is.",
 		Example:     "Next chapter to share, then Send command manuscript.share.next with its id",
 		Tags:        []string{"book", "novel", "chapter", "share", "channel", "schedule"},
 		Kinds:       []string{livenodes.KindAction}, Effects: true,

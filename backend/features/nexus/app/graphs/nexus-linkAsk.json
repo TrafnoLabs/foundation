@@ -1,7 +1,7 @@
 {
   "id": "nexus-linkAsk",
   "name": "Send a link to link a chat account",
-  "description": "The job answering \"link me\" on an outside chat service (forge 26j-3a), as the app: makes a one-time link code for the asker's outside account (a random token, used once, expiring after a day), once per message, and sends the link in a direct message (keyed per message, so a retried job sends one). The link opens Messaging's link page on the app's publicUrl setting, where the person signs in and confirms.",
+  "description": "The job answering \"link me\" on an outside chat service, as the app: makes a one-time link code for the asker's outside account (a random token, used once, expiring after a day), once per message, and sends the link in a direct message (keyed per message, so a retried job sends one). The link opens Messaging's link page on the app's publicUrl setting, where the person signs in and confirms.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

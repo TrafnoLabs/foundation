@@ -1,7 +1,7 @@
 {
   "id": "fn-timetrack-summary",
   "name": "Time summary",
-  "description": "The caller's time (forge 47c-1) from one date to another (YYYY-MM-DD, UTC days; this week from Monday to today by default), grouped (group) by subject, day or project: each group's minutes and hours, the total, and the entry running now. For \"how much time did I spend on the launch this week?\".",
+  "description": "The caller's time from one date to another (YYYY-MM-DD, UTC days; this week from Monday to today by default), grouped (group) by subject, day or project: each group's minutes and hours, the total, and the entry running now. For \"how much time did I spend on the launch this week?\".",
   "kind": "function",
   "version": 1,
   "owner": "app:timetrack",

@@ -1,7 +1,7 @@
 {
   "id": "qry-workflows-catalog",
   "name": "catalog",
-  "description": "What a workflow step may run, as the viewer may (forge 50b-1), for the step picker and the step settings: Step catalog's steps, triggers and expression functions.",
+  "description": "What a workflow step may run, as the viewer may, for the step picker and the step settings: Step catalog's steps, triggers and expression functions.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:workflows",

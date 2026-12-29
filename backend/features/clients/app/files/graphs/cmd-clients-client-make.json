@@ -1,7 +1,7 @@
 {
   "id": "cmd-clients-client-make",
   "name": "clients.client.make",
-  "description": "Makes the target CRM company a client in one commit (forge 66a): a cwClient at the company's id with status onboarding, or its proposal taken, with a retainer line (cwRetainer \u003cclient\u003e-\u003ckind\u003e) per kind named. Refused when the company is a client already, or for a retainer kind it does not know.",
+  "description": "Makes the target CRM company a client in one commit: a cwClient at the company's id with status onboarding, or its proposal taken, with a retainer line (cwRetainer \u003cclient\u003e-\u003ckind\u003e) per kind named. Refused when the company is a client already, or for a retainer kind it does not know.",
   "kind": "command",
   "version": 1,
   "owner": "app:clients",

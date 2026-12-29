@@ -1,7 +1,7 @@
 {
   "id": "cmd-assignments-create",
   "name": "assignments.create",
-  "description": "Gives an agent an assignment (forge 49a-1; or, from an agent, takes on a person's message in a Nexus thread, 49b-1; its tree's board, \u003cid\u003e-board, is made with it, 49e-1), its target the new assignment's id: title and goal, the agent (agentEntity and agent, whose record the caller may read), its home, followers, a budget within the app's ceilings (its defaults when left out) and autonomy; lead, to have its agent lead it (49e-3); standing with wakes for one that has no end (49f-1). It starts in planning with a system entry in its journal; the onAssignment trigger grants the asker, followers and agent their roles.",
+  "description": "Gives an agent an assignment (or, from an agent, takes on a person's message in a Nexus thread; its tree's board, \u003cid\u003e-board, is made with it), its target the new assignment's id: title and goal, the agent (agentEntity and agent, whose record the caller may read), its home, followers, a budget within the app's ceilings (its defaults when left out) and autonomy; lead, to have its agent lead it; standing with wakes for one that has no end. It starts in planning with a system entry in its journal; the onAssignment trigger grants the asker, followers and agent their roles.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
@@ -45,7 +45,7 @@
         },
         "askedFor": {
           "type": "string",
-          "description": "Who asked, a user id: from an agent taking on that person's message in a Nexus thread (home.message), which must mention it (49b-1)"
+          "description": "Who asked, a user id: from an agent taking on that person's message in a Nexus thread (home.message), which must mention it"
         },
         "autonomy": {
           "type": "string",
@@ -53,18 +53,18 @@
         },
         "standing": {
           "type": "boolean",
-          "description": "true for a standing assignment (49f-1): it has no end and no deadline, sleeps between turns, wakes on its wakes, and its budget is a day's (the app's standing defaults when left out)"
+          "description": "true for a standing assignment: it has no end and no deadline, sleeps between turns, wakes on its wakes, and its budget is a day's (the app's standing defaults when left out)"
         },
         "wakes": {
           "type": "array",
           "items": {
             "type": "object"
           },
-          "description": "What wakes a standing one (49f-1): {kind: schedule, minutes (at least 5), at (RFC 3339, when the first is due)}, {kind: record, entity, events (created, updated), where {field: value}} or {kind: connector, connection, contract, event}"
+          "description": "What wakes a standing one: {kind: schedule, minutes (at least 5), at (RFC 3339, when the first is due)}, {kind: record, entity, events (created, updated), where {field: value}} or {kind: connector, connection, contract, event}"
         },
         "lead": {
           "type": "boolean",
-          "description": "true to have its agent lead it (49e-3): plan, give parts to other agents by their descriptions, review their results and ask for rework"
+          "description": "true to have its agent lead it: plan, give parts to other agents by their descriptions, review their results and ask for rework"
         }
       },
       "required": [
@@ -502,7 +502,7 @@
     {
       "id": "mkBoard",
       "type": "records.create",
-      "title": "The tree's board (49e-1)",
+      "title": "The tree's board",
       "position": {
         "x": 3400,
         "y": 0

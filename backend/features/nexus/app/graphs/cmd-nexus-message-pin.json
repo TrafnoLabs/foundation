@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-pin",
   "name": "nexus.message.pin",
-  "description": "Pins the target message to its channel, or unpins it with pinned false (forge 26d-4): a nexusPin record pin-<message> keeps it, with who pinned it and its text then, for the channel's Pinned tab. In a space it takes the pin permission, which its moderators and owner hold, guests among them (forge 68w-3), or being the channel's owner or an admin of it; in a direct conversation either person pins, and in a channel of no space anyone who reads it.",
+  "description": "Pins the target message to its channel, or unpins it with pinned false: a nexusPin record pin-<message> keeps it, with who pinned it and its text then, for the channel's Pinned tab. In a space it takes the pin permission, which its moderators and owner hold, guests among them, or being the channel's owner or an admin of it; in a direct conversation either person pins, and in a channel of no space anyone who reads it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.pin",
     "title": "Pin a message",
-    "description": "Pins the target message to its channel (args.pinned true, the default) or unpins it (false), for the channel's Pinned tab. In a space it takes the pin permission, which its moderators and owner hold, guests among them (forge 68w-3), or being the channel's owner or an admin of it; in a direct conversation either person pins, and in a channel of no space anyone who reads it.",
+    "description": "Pins the target message to its channel (args.pinned true, the default) or unpins it (false), for the channel's Pinned tab. In a space it takes the pin permission, which its moderators and owner hold, guests among them, or being the channel's owner or an admin of it; in a direct conversation either person pins, and in a channel of no space anyone who reads it.",
     "args": {
       "type": "object",
       "properties": {

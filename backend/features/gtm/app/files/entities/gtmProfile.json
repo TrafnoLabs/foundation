@@ -2,7 +2,7 @@
   "id": "gtmProfile",
   "name": "Marketing profile",
   "owner": "app:gtm",
-  "description": "A CRM contact's marketing profile (forge 62b-1), its id the contact's: lifecycle stage, lead source, first and last touch, score and fit. The stage moves forward by itself (a new contact is a lead, or a subscriber when its source is newsletter; an open deal makes an opportunity, a won one a customer) and backwards only by profile.stage with force.",
+  "description": "A CRM contact's marketing profile, its id the contact's: lifecycle stage, lead source, first and last touch, score and fit. The stage moves forward by itself (a new contact is a lead, or a subscriber when its source is newsletter; an open deal makes an opportunity, a won one a customer) and backwards only by profile.stage with force.",
   "titleField": "stage",
   "fields": [
     {

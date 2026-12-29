@@ -1,7 +1,7 @@
 {
   "id": "gtm-onFormSubmission",
   "name": "Someone signed up on a form",
-  "description": "When a form is submitted (forge 62b-2), for each active topic naming the form among its sign-up forms, and when the topic's consent field (if any) was ticked, records the consent of the CRM contact the submission made or updated, as the app (gtm.consent.record, how form, the form as source, the topic's consent text): pending when the topic asks for double opt-in, else granted. A pending sign-up gets a confirmation email with its signed confirm link (Preferences link) through the topic's mail connection; a topic without one leaves it pending.",
+  "description": "When a form is submitted, for each active topic naming the form among its sign-up forms, and when the topic's consent field (if any) was ticked, records the consent of the CRM contact the submission made or updated, as the app (gtm.consent.record, how form, the form as source, the topic's consent text): pending when the topic asks for double opt-in, else granted. A pending sign-up gets a confirmation email with its signed confirm link (Preferences link) through the topic's mail connection; a topic without one leaves it pending.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

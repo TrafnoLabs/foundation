@@ -1,7 +1,7 @@
 {
   "id": "budget-onMorning",
   "name": "Read the banks",
-  "description": "Asks for every connected bank to be read, once a day (forge 83b-1).",
+  "description": "Asks for every connected bank to be read, once a day.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:budget",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-handOff",
   "name": "assignments.agent.handOff",
-  "description": "Hands the target assignment to another agent (49e-2), from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept. Refused for an agent its agent may not run.",
+  "description": "Hands the target assignment to another agent, from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept. Refused for an agent its agent may not run.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.handOff",
     "title": "Hand off",
-    "description": "Hands the target assignment to another agent (49e-2), from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept. Refused for an agent its agent may not run.",
+    "description": "Hands the target assignment to another agent, from its agent in a running turn: agent, agentEntity, note. Done when the turn ends: the next turn is the new agent's, with the plan, journal and boards kept. Refused for an agent its agent may not run.",
     "args": {
       "type": "object",
       "properties": {

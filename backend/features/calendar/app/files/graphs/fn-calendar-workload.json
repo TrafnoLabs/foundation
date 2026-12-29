@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-workload",
   "name": "Read the team's workload",
-  "description": "Each person's load per week as the planner last wrote it (forge 47e, from the calCapacity records the planning job keeps), for a chat or agent asked who is overloaded or who has room: from the week holding from (this week when left out) for weeks weeks (3 when left out), a row per person and week with their name, the week's Monday, working, busy, available, planned and unplaced minutes and the percent of their available time the work takes (over 100 is overloaded; over 110 they were warned). People who do not auto-plan have no rows.",
+  "description": "Each person's load per week as the planner last wrote it (from the calCapacity records the planning job keeps), for a chat or agent asked who is overloaded or who has room: from the week holding from (this week when left out) for weeks weeks (3 when left out), a row per person and week with their name, the week's Monday, working, busy, available, planned and unplaced minutes and the percent of their available time the work takes (over 100 is overloaded; over 110 they were warned). People who do not auto-plan have no rows.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

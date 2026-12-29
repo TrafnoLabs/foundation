@@ -2,7 +2,7 @@
   "id": "ideaSorting",
   "owner": "app:ideas",
   "name": "Ideas sorted",
-  "description": "The last time someone's ideas were sorted onto shelves in one step (forge 73c-1), its id their user id: what was made, so that it can be taken back whole. It names nothing but ids. Only they read it.",
+  "description": "The last time someone's ideas were sorted onto shelves in one step, its id their user id: what was made, so that it can be taken back whole. It names nothing but ids. Only they read it.",
   "fields": [
     {
       "id": "owner",

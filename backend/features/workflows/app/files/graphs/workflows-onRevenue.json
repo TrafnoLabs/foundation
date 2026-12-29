@@ -1,7 +1,7 @@
 {
   "id": "workflows-onRevenue",
   "name": "Subscription revenue moved (workflows)",
-  "description": "When the Go to market app records an MRR movement (forge 62i-2), starts the workflows whose revenue trigger listens to its kind (new, expansion, contraction, churn, reactivation, or any), as the app, with {event, id, company: {id, name}, movement} as their trigger data.",
+  "description": "When the Go to market app records an MRR movement, starts the workflows whose revenue trigger listens to its kind (new, expansion, contraction, churn, reactivation, or any), as the app, with {event, id, company: {id, name}, movement} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

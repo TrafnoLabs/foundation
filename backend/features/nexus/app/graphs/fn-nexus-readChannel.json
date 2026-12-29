@@ -1,7 +1,7 @@
 {
   "id": "fn-nexus-readChannel",
   "name": "Read a channel",
-  "description": "A channel's messages as the caller sees them (nexus.readChannel): oldest first, each {id, author, text, at, files}, the latest limit (30 when left out), or those between since and until, with the channel's name and topic. A post's or forum topic's message also gives its subject, board, tags, reply count and whether it is solved; with topic (forge 26k-4b) it reads that one post or topic and its replies, to catch up on it. Each message is also a passage to cite by its [n], which opens the channel at that message. A channel the caller may not read gives an error.",
+  "description": "A channel's messages as the caller sees them (nexus.readChannel): oldest first, each {id, author, text, at, files}, the latest limit (30 when left out), or those between since and until, with the channel's name and topic. A post's or forum topic's message also gives its subject, board, tags, reply count and whether it is solved; with topic it reads that one post or topic and its replies, to catch up on it. Each message is also a passage to cite by its [n], which opens the channel at that message. A channel the caller may not read gives an error.",
   "kind": "function",
   "version": 1,
   "owner": "app:nexus",
@@ -42,7 +42,7 @@
             "id": "topic",
             "type": "string",
             "optional": true,
-            "description": "One post's or forum topic's id (forge 26k-4b): that post and its replies instead of the channel's top-level messages"
+            "description": "One post's or forum topic's id: that post and its replies instead of the channel's top-level messages"
           }
         ]
       }

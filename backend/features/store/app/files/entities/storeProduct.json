@@ -2,7 +2,7 @@
   "id": "storeProduct",
   "owner": "app:store",
   "name": "Product",
-  "description": "One thing the shop sells (forge 74a-1): something to download, something posted, or a service. Its prices, stock and weights are on its variants, one for each combination of its options and one alone when it has none. Visitors see it only while it is on sale or sold out.",
+  "description": "One thing the shop sells: something to download, something posted, or a service. Its prices, stock and weights are on its variants, one for each combination of its options and one alone when it has none. Visitors see it only while it is on sale or sold out.",
   "fields": [
     {
       "id": "shop",

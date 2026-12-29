@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-send",
   "name": "store.order.send",
-  "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done (forge 74d-1): all that is left, or a parcel with some of it (forge 74c-2), with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already.",
+  "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done: all that is left, or a parcel with some of it, with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -2,7 +2,7 @@
   "id": "dashboards",
   "name": "Dashboards",
   "icon": "dashboard",
-  "description": "The dashboards library app (forge 48a): a person's dashboards of widgets over any app's records (counts, sums and averages grouped by a field or by day, week, month, quarter or year), each widget read live as its viewer may read the records, with the dashboard's date range and person applied. Any member makes dashboards and shares them as editor or viewer; templates make a ready dashboard (the CRM pipeline). Scheduled reports send a dashboard's widgets as charts by mail and to a Nexus channel, as their maker (forge 48b-1b). Forge's Dashboards app draws them.",
+  "description": "The dashboards library app: a person's dashboards of widgets over any app's records (counts, sums and averages grouped by a field or by day, week, month, quarter or year), each widget read live as its viewer may read the records, with the dashboard's date range and person applied. Any member makes dashboards and shares them as editor or viewer; templates make a ready dashboard (the CRM pipeline). Scheduled reports send a dashboard's widgets as charts by mail and to a Nexus channel, as their maker. Forge's Dashboards app draws them.",
   "entities": [
     "dashDashboard",
     "dashWidget",

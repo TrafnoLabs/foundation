@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-call",
   "name": "assignments.turn.call",
-  "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript (forge 49a-3), from its agent's recorder (fn-assignments-recordCall, which the Agent node hands each call as it ends): an asgCall \u003cid\u003e-t\u003cn\u003e-c\u003cseq\u003e holding the call whole. Refused unless the sender is its agent and turn n is the one running.",
+  "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript, from its agent's recorder (fn-assignments-recordCall, which the Agent node hands each call as it ends): an asgCall \u003cid\u003e-t\u003cn\u003e-c\u003cseq\u003e holding the call whole. Refused unless the sender is its agent and turn n is the one running.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.call",
     "title": "Record a call",
-    "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript (forge 49a-3), from its agent's recorder: an asgCall \u003cid\u003e-t\u003cn\u003e-c\u003cseq\u003e. Refused unless the sender is its agent and turn n is the one running.",
+    "description": "Records one model call or tool call of the running turn n of the target assignment in its transcript, from its agent's recorder: an asgCall \u003cid\u003e-t\u003cn\u003e-c\u003cseq\u003e. Refused unless the sender is its agent and turn n is the one running.",
     "args": {
       "type": "object",
       "properties": {

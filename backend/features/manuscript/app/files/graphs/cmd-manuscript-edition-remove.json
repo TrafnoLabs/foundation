@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-edition-remove",
   "name": "manuscript.edition.remove",
-  "description": "Removes an edition of a book with its pages and the files made of it (forge 81d-2); the book is not touched. Refused unless the sender may change the book.",
+  "description": "Removes an edition of a book with its pages and the files made of it; the book is not touched. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

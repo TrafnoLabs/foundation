@@ -1,7 +1,7 @@
 {
   "id": "gtm-fitContact",
   "name": "Score a contact's fit",
-  "description": "The fit job (forge 62b-4), run as the Go to market app, keyed by the contact and its change (gtm-onFitAsked enqueues it): reads the contact, its company and the plans' segments and personas, asks the fit scorer (gtm-fitter) how well the contact fits, and sets the contact's marketing profile's fit and why. A contact whose profile is not made yet is tried again shortly.",
+  "description": "The fit job, run as the Go to market app, keyed by the contact and its change (gtm-onFitAsked enqueues it): reads the contact, its company and the plans' segments and personas, asks the fit scorer (gtm-fitter) how well the contact fits, and sets the contact's marketing profile's fit and why. A contact whose profile is not made yet is tried again shortly.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

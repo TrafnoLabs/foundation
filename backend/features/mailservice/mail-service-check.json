@@ -1,7 +1,7 @@
 {
   "id": "mail-service-check",
   "name": "Prepare a domain's mail",
-  "description": "The job that prepares a domain for mail on Axiom's servers (forge 23k-3), as the Infrastructure tenant's service: adds it to the sending service, has its records kept, has them checked, registers the mailboxes' addresses, and asks for the next check.",
+  "description": "The job that prepares a domain for mail on Axiom's servers, as the Infrastructure tenant's service: adds it to the sending service, has its records kept, has them checked, registers the mailboxes' addresses, and asks for the next check.",
   "kind": "server.action",
   "version": 1,
   "nodes": [

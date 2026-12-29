@@ -80,7 +80,7 @@ func streamOf(ctx context.Context, js jetstream.JetStream) (jetstream.Stream, er
 	st, err := js.Stream(ctx, Stream)
 	if errors.Is(err, jetstream.ErrStreamNotFound) {
 		st, err = js.CreateStream(ctx, natsd.Stream(jetstream.StreamConfig{
-			Name: Stream, Description: "Pushes to people's browsers on their way (forge 68l-1)",
+			Name: Stream, Description: "Pushes to people's browsers on their way",
 			Subjects: []string{Subject + ".>"}, Retention: jetstream.WorkQueuePolicy,
 			MaxAge: 24 * time.Hour, Duplicates: 10 * time.Minute,
 		}))
@@ -136,7 +136,7 @@ func Serve(ctx context.Context, d Deps) error {
 	}
 	c, err := st.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
 		Durable: consumer, AckPolicy: jetstream.AckExplicitPolicy, AckWait: 2 * time.Minute,
-		MaxDeliver: MaxTries, Description: "Sends pushes to browsers (forge 68l-1)",
+		MaxDeliver: MaxTries, Description: "Sends pushes to browsers",
 	})
 	if err != nil {
 		return err

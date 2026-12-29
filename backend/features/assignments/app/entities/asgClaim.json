@@ -2,7 +2,7 @@
   "id": "asgClaim",
   "name": "Claim",
   "owner": "app:assignments",
-  "description": "An assignment's claim on an item of a board (forge 49e-2), <board>-c-<slug of the item>: committed by expected sequence, so two assignments of a tree never take the same item; released by its holder, or by the app when the holder ends.",
+  "description": "An assignment's claim on an item of a board, <board>-c-<slug of the item>: committed by expected sequence, so two assignments of a tree never take the same item; released by its holder, or by the app when the holder ends.",
   "titleField": "item",
   "fields": [
     {

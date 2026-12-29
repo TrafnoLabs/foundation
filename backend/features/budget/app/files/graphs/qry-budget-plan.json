@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-plan",
   "name": "plan",
-  "description": "One budget and all that is in it (forge 83a-1).",
+  "description": "One budget and all that is in it.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-share-set",
   "name": "manuscript.share.set",
-  "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author.",
+  "description": "Changes a book shared in a channel: whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-findInvoice",
   "name": "Find invoices",
-  "description": "Invoices the caller may read (forge 55c), newest first, at most 50: by number (any part of it), customer (a CRM company's id) and status (draft, open, partial, paid, void, or overdue: open or partly paid past its due date), each with its customer's name, dates, total, paid and balance.",
+  "description": "Invoices the caller may read, newest first, at most 50: by number (any part of it), customer (a CRM company's id) and status (draft, open, partial, paid, void, or overdue: open or partly paid past its due date), each with its customer's name, dates, total, paid and balance.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

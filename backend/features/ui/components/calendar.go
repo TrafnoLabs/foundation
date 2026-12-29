@@ -5,7 +5,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "mui.calendar", title: "Calendar", category: "Collection",
 		tags: []string{"calendar", "schedule", "events", "month", "week", "day", "agenda", "dates", "drag"},
-		description: "Dated items in a month, week, work week, day or agenda layout (forge 28d): items that overlap share their column, all-day and multi-day items sit in a strip above the grid, a month cell shows +n more, and the current-time line shows on today. " +
+		description: "Dated items in a month, week, work week, day or agenda layout: items that overlap share their column, all-day and multi-day items sit in a strip above the grid, a month cell shows +n more, and the current-time line shows on today. " +
 			"Generic: an item is {id, title, start, end, allDay, color, readOnly, group}, with start and end as RFC 3339 instants (or dates for all-day items), drawn in zone (the viewer's when left out). " +
 			"With editable, an item dragged or its end stretched is snapped to slotMinutes and sends one move or resize on drop; it stays where it was dropped until the server's value changes. With selectable, dragging over empty slots sends select (to create). " +
 			"Its toolbar (today, back, forward, the view) sends view and range; bind the page's query to the range it sends. With groups, the day view shows a column per group (people or rooms) and items go to their group's column.",

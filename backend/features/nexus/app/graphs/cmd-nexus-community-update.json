@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-community-update",
   "name": "nexus.community.update",
-  "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Changes the target community's name, icon or description, those given in args (an empty icon or description clears it). Only its owner or a tenant administrator changes it. Since forge 68k-1 args.dms narrows its spaces' direct messages (members, off, or empty).",
+  "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Changes the target community's name, icon or description, those given in args (an empty icon or description clears it). Only its owner or a tenant administrator changes it. Args.dms narrows its spaces' direct messages (members, off, or empty).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "community.update",
     "title": "Change a community",
-    "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Changes the target community's name, icon or description, those given in args (an empty icon or description clears it). Only its owner or a tenant administrator changes it. Since forge 68k-1 args.dms narrows its spaces' direct messages (members, off, or empty).",
+    "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Changes the target community's name, icon or description, those given in args (an empty icon or description clears it). Only its owner or a tenant administrator changes it. Args.dms narrows its spaces' direct messages (members, off, or empty).",
     "args": {
       "type": "object",
       "properties": {
@@ -26,7 +26,7 @@
         },
         "dms": {
           "type": "string",
-          "description": "Forge 68k-1: narrows its spaces' direct messages: members (guests start none), off, or empty to leave each space's own"
+          "description": "Narrows its spaces' direct messages: members (guests start none), off, or empty to leave each space's own"
         }
       }
     },

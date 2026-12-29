@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-changeBooking",
   "name": "Move or cancel a booking",
-  "description": "Moves or cancels a meeting somebody booked on one of the caller's own booking links (forge 28n-2); the visitor is told.",
+  "description": "Moves or cancels a meeting somebody booked on one of the caller's own booking links; the visitor is told.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

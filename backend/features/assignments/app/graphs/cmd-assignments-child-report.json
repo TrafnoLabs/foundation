@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-child-report",
   "name": "assignments.child.report",
-  "description": "Records in the target assignment's journal that its sub-assignment child ended (forge 49c-1), sent by the app's onEnded trigger: a child entry \u003cid\u003e-c\u003cchild\u003e with its status and its result or error, once; gives back what the child did not spend of the budget set aside for it and adds what it spent to what the target spent.",
+  "description": "Records in the target assignment's journal that its sub-assignment child ended, sent by the app's onEnded trigger: a child entry \u003cid\u003e-c\u003cchild\u003e with its status and its result or error, once; gives back what the child did not spend of the budget set aside for it and adds what it spent to what the target spent.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "child.report",
     "title": "A child reports",
-    "description": "Records in the target assignment's journal that its sub-assignment child ended (forge 49c-1), sent by the app's onEnded trigger: a child entry \u003cid\u003e-c\u003cchild\u003e with its status and its result or error, once; gives back what the child did not spend of the budget set aside for it and adds what it spent to what the target spent.",
+    "description": "Records in the target assignment's journal that its sub-assignment child ended, sent by the app's onEnded trigger: a child entry \u003cid\u003e-c\u003cchild\u003e with its status and its result or error, once; gives back what the child did not spend of the budget set aside for it and adds what it spent to what the target spent.",
     "args": {
       "type": "object",
       "properties": {

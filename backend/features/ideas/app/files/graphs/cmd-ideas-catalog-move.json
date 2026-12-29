@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-move",
   "name": "ideas.catalog.move",
-  "description": "Moves one of the sender's catalogs among their others (forge 73a-1).",
+  "description": "Moves one of the sender's catalogs among their others.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

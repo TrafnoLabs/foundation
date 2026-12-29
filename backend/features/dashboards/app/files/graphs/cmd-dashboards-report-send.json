@@ -1,7 +1,7 @@
 {
   "id": "cmd-dashboards-report-send",
   "name": "dashboards.report.send",
-  "description": "Sends the target scheduled report now, outside its schedule (forge 48b-1b): only its owner may, and it is sent as them by the dashboards-sendReport job (id dash-rep-\u003creport\u003e-now-\u003cunix seconds\u003e), leaving the schedule as it is.",
+  "description": "Sends the target scheduled report now, outside its schedule: only its owner may, and it is sent as them by the dashboards-sendReport job (id dash-rep-\u003creport\u003e-now-\u003cunix seconds\u003e), leaving the schedule as it is.",
   "kind": "command",
   "version": 1,
   "owner": "app:dashboards",

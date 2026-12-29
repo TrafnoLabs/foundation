@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sdrDraft",
   "name": "Write the draft",
-  "description": "The SDR agent's tool (forge 62e-4): writes its draft of the sequence email it was given with gtm.sequenceSend.draft, as the agent, so only the sequence's own SDR agent can, and only while the email is being drafted. The draft then waits for review or goes, as the agent's autonomy says.",
+  "description": "The SDR agent's tool: writes its draft of the sequence email it was given with gtm.sequenceSend.draft, as the agent, so only the sequence's own SDR agent can, and only while the email is being drafted. The draft then waits for review or goes, as the agent's autonomy says.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

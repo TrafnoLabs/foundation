@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-turn-end",
   "name": "assignments.turn.end",
-  "description": "Ends turn n of the target assignment (forge 49a-2), sent by its turn job as its agent: adds the turn's cost to what it spent, writes the agent's reply, calls and tokens into the turn's journal entry \u003cid\u003e-t\u003cn\u003e, and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until the wait's timeout; else working), pausing it when its budget is spent or its deadline passed; one paused or cancelled during the turn stays so (paused, it resumes to what the turn decided), unless the turn finished or failed it. Enqueues its next turn as its agent: at once when working, at the wait's timeout when waiting; starts the sub-assignments the turn spawned, and a child that ends wakes its parent (49c-1); wakes the waiting assignments of its tree with notes pending, such as messages this turn sent (49b-1). A standing assignment (49f-1) keeps its day's spending, sleeps after each turn on its wakes (its next schedule due, or the next UTC day once the day's budget is spent) and enqueues the day's digest; a turn that ends with steers that came while it ran takes its next turn at once.",
+  "description": "Ends turn n of the target assignment, sent by its turn job as its agent: adds the turn's cost to what it spent, writes the agent's reply, calls and tokens into the turn's journal entry \u003cid\u003e-t\u003cn\u003e, and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until the wait's timeout; else working), pausing it when its budget is spent or its deadline passed; one paused or cancelled during the turn stays so (paused, it resumes to what the turn decided), unless the turn finished or failed it. Enqueues its next turn as its agent: at once when working, at the wait's timeout when waiting; starts the sub-assignments the turn spawned, and a child that ends wakes its parent; wakes the waiting assignments of its tree with notes pending, such as messages this turn sent. A standing assignment keeps its day's spending, sleeps after each turn on its wakes (its next schedule due, or the next UTC day once the day's budget is spent) and enqueues the day's digest; a turn that ends with steers that came while it ran takes its next turn at once.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "turn.end",
     "title": "End a turn",
-    "description": "Ends turn n of the target assignment (forge 49a-2), sent by its turn job as its agent: adds the turn's cost to what it spent, writes the agent's reply, calls and tokens into the turn's journal entry \u003cid\u003e-t\u003cn\u003e, and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until the wait's timeout; else working), pausing it when its budget is spent or its deadline passed; one paused or cancelled during the turn stays so (paused, it resumes to what the turn decided), unless the turn finished or failed it. Enqueues its next turn as its agent: at once when working, at the wait's timeout when waiting; starts the sub-assignments the turn spawned, and a child that ends wakes its parent (49c-1).",
+    "description": "Ends turn n of the target assignment, sent by its turn job as its agent: adds the turn's cost to what it spent, writes the agent's reply, calls and tokens into the turn's journal entry \u003cid\u003e-t\u003cn\u003e, and moves it on by what the turn decided with its tools (finish: done; fail: failed; wait: waiting until the wait's timeout; else working), pausing it when its budget is spent or its deadline passed; one paused or cancelled during the turn stays so (paused, it resumes to what the turn decided), unless the turn finished or failed it. Enqueues its next turn as its agent: at once when working, at the wait's timeout when waiting; starts the sub-assignments the turn spawned, and a child that ends wakes its parent.",
     "args": {
       "type": "object",
       "properties": {
@@ -372,7 +372,7 @@
     {
       "id": "ifDig",
       "type": "flow.branch",
-      "title": "A standing one's daily digest (49f-1)?",
+      "title": "A standing one's daily digest?",
       "position": {
         "x": 2040,
         "y": 0

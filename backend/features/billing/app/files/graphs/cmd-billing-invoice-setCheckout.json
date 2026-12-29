@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-invoice-setCheckout",
   "name": "billing.invoice.setCheckout",
-  "description": "Keeps an open invoice's Pay now link (forge 55c-2): the Stripe Checkout session billing-checkoutLink made for its balance. Sent only by the billing app's job. Refused when the invoice is no longer open or its balance moved since the session was made, so a stale link never replaces a current one.",
+  "description": "Keeps an open invoice's Pay now link: the Stripe Checkout session billing-checkoutLink made for its balance. Sent only by the billing app's job. Refused when the invoice is no longer open or its balance moved since the session was made, so a stale link never replaces a current one.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,14 +1,14 @@
 {
   "id": "qry-tasks-criticalPath",
   "name": "criticalPath",
-  "description": "A project's critical path (forge 47b-2): the chain of tasks that sets when its latest milestone (else its latest task) can finish, found by walking back from it through blockedBy to the blocker that ends last, each step. Tasks without dates are left out. Gives {target, end, tasks: [ids, last first], titles}. params {project}.",
+  "description": "A project's critical path: the chain of tasks that sets when its latest milestone (else its latest task) can finish, found by walking back from it through blockedBy to the blocker that ends last, each step. Tasks without dates are left out. Gives {target, end, tasks: [ids, last first], titles}. params {project}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "query": "criticalPath",
     "title": "A project's critical path",
-    "description": "A project's critical path (forge 47b-2): the chain of tasks that sets when its latest milestone (else its latest task) can finish, walking back through blockedBy to the blocker that ends last. Gives {target, end, tasks, titles}. params {project}.",
+    "description": "A project's critical path: the chain of tasks that sets when its latest milestone (else its latest task) can finish, walking back through blockedBy to the blocker that ends last. Gives {target, end, tasks, titles}. params {project}.",
     "params": {
       "type": "object",
       "properties": {

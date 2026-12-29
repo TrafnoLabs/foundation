@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-edition-make",
   "name": "manuscript.edition.make",
-  "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

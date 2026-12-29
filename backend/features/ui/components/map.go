@@ -6,7 +6,7 @@ func init() {
 	const point = `{"type":"array","description":"[x, y] in map widths, from the upper left","items":{"type":"number"}}`
 	specs = append(specs, spec{id: "map.canvas", title: "Map canvas", category: "Display",
 		tags: []string{"map", "world", "places", "geography", "draw", "brush", "travel", "book", "game"},
-		description: "A map drawn on the server, with its places to take hold of (forge 81b-5): the picture is svg, and places, a path and what is chosen are drawn over it. Points are [x, y] with x from 0 to 1 and y from 0 to tall. " +
+		description: "A map drawn on the server, with its places to take hold of: the picture is svg, and places, a path and what is chosen are drawn over it. Points are [x, y] with x from 0 to 1 and y from 0 to tall. " +
 			"With editable, a row of tools draws on it: places are dragged, and brushes, rivers, roads, borders and names of regions are drawn, each gesture sent as one edit for a command to keep, such as manuscript.map.edit; the browser shows it at once and until the picture that has it comes. " +
 			"A part may be marked to be kept when the map is drawn again (keep), and a line drawn over a distance somebody knows sets its scale. put names a place that the next click puts on the map. It zooms, and with download it is saved as SVG or PNG. It keeps nothing: bind it to a query's map.",
 		props: `"svg":{"type":"string","description":"The map's picture, a whole SVG document"},"picture":{"type":"string","description":"The address of a picture the svg has in it, from this server; it is put in for the browser to draw"},"tall":{"type":"number","description":"Its height for a width of 1; 0.75 when left out"},` +

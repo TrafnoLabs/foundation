@@ -25,7 +25,7 @@ func ContributeTrigger(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OnMerged, Source: "apps", Order: 640}, Title: "On app branch merged", Category: "Events", Event: true,
 		Kinds:       []string{livenodes.KindTrigger},
-		Description: "Starts a trigger, in the background as the app's own principal, each time a branch of any app in the tenant is merged into another (forge 19e's merge commit made): for an app that keeps records per app branch, such as the Requirements app's links from parts to board sections, to carry the source branch's into the target",
+		Description: "Starts a trigger, in the background as the app's own principal, each time a branch of any app in the tenant is merged into another (its merge commit made): for an app that keeps records per app branch, such as the Requirements app's links from parts to board sections, to carry the source branch's into the target",
 		Example:     "On app branch merged, copying the source branch's serves links to the target branch",
 		Tags:        []string{"app", "branch", "merge", "trigger"},
 		Config:      json.RawMessage(`{"type":"object","properties":{}}`),

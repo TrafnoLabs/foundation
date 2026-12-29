@@ -2,7 +2,7 @@
   "id": "taskSyncLog",
   "owner": "app:tasks",
   "name": "Sync log entry",
-  "description": "What the two-way sync with a project's tracker (part 30h) could not apply cleanly: a conflict, where both sides changed a task and the later change was kept, or a failure",
+  "description": "What the two-way sync with a project's tracker could not apply cleanly: a conflict, where both sides changed a task and the later change was kept, or a failure",
   "titleField": "summary",
   "fields": [
     {

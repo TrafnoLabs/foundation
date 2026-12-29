@@ -1,7 +1,7 @@
 {
   "id": "store-onTimeOff",
   "name": "A time was called off",
-  "description": "Gives a buyer their money back when they called their time off before the notice the product gave (forge 74c-3), once.",
+  "description": "Gives a buyer their money back when they called their time off before the notice the product gave, once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

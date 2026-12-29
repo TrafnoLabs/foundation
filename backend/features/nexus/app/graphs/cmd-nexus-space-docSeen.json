@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-docSeen",
   "name": "nexus.space.docSeen",
-  "description": "Marks the target space's document as seen by the caller (forge 68r-1), so its pinned line stops saying Updated until it changes again. Guests mark too.",
+  "description": "Marks the target space's document as seen by the caller, so its pinned line stops saying Updated until it changes again. Guests mark too.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.docSeen",
     "title": "Mark a space's document seen",
-    "description": "Marks the target space's document as seen by the caller (forge 68r-1), so its pinned line stops saying Updated until it changes again. Guests mark too.",
+    "description": "Marks the target space's document as seen by the caller, so its pinned line stops saying Updated until it changes again. Guests mark too.",
     "args": {
       "type": "object",
       "properties": {},

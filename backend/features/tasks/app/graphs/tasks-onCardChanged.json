@@ -1,7 +1,7 @@
 {
   "id": "tasks-onCardChanged",
   "name": "A card changed in a tracker",
-  "description": "Takes a card's change from a tracker connection (part 30h): each card.changed event enqueues tasks-syncPull, one pull at a time per card, once per event.",
+  "description": "Takes a card's change from a tracker connection: each card.changed event enqueues tasks-syncPull, one pull at a time per card, once per event.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

@@ -2,7 +2,7 @@
   "id": "ideaPlace",
   "owner": "app:ideas",
   "name": "Place on a shelf",
-  "description": "An idea on a catalog (forge 73a-1), its id <catalog>_<idea>. An idea may be on many or none. Those who read the shelf read it; nobody learns from it of another shelf.",
+  "description": "An idea on a catalog, its id <catalog>_<idea>. An idea may be on many or none. Those who read the shelf read it; nobody learns from it of another shelf.",
   "fields": [
     {
       "id": "catalog",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-report",
   "name": "manuscript.import.report",
-  "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being looked into, copied, read or made.",
+  "description": "Keeps what an import's own jobs found and made; only they send it. Refused unless the import is being looked into, copied, read or made.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

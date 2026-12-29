@@ -88,7 +88,7 @@ func contributeParallel(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: StartGraph},
 		Title:      "Start graph",
 		Category:   "Flow",
-		Description: "Starts another graph from its On call with these inputs in the background and continues at once, giving a handle that Await collects (forge 49d-1). " +
+		Description: "Starts another graph from its On call with these inputs in the background and continues at once, giving a handle that Await collects. " +
 			"The graph runs as this run's principal, sandboxed or dry when this run is, and ends with this run: a run that ends, fails or is cancelled cancels what it started, and Await cancels what it leaves unfinished. " +
 			"Its pins follow the started graph's signature, as Call graph's do. Several Start graphs before one Await run side by side and take the time of the slowest. To run something else in the background (a tool, a model call), start a function graph that does it, or use Start tool.",
 		Example:  "Start graph Research company for each of three companies, then Await all three",
@@ -125,7 +125,7 @@ func contributeParallel(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: Await},
 		Title:      "Await",
 		Category:   "Flow",
-		Description: "Waits for work Start graph or Start tool began (forge 49d-1): all of it (Need all) or the first to end (Need any), at most Timeout seconds (none: as long as the run may last). " +
+		Description: "Waits for work Start graph or Start tool began: all of it (Need all) or the first to end (Need any), at most Timeout seconds (none: as long as the run may last). " +
 			"It leaves by Then when what it needs has ended, else by Timed out; either way it cancels the work still running, so nothing outlives the Await. " +
 			"Results holds one {done, outputs, error} per handle in order (Handle 1, Handle 2, …, then the Handles list); a failed branch is an error there, never a failed run. First is the index of the first to end.",
 		Example:  "Await all three research runs for at most 120 seconds, then summarize their outputs",
@@ -200,7 +200,7 @@ func contributeParallel(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: Parallel},
 		Title:      "Parallel",
 		Category:   "Flow",
-		Description: "Runs a graph once per item of a list, side by side (at most Limit at once), and gives their outputs in the items' order (forge 49d-1). " +
+		Description: "Runs a graph once per item of a list, side by side (at most Limit at once), and gives their outputs in the items' order. " +
 			"The graph's inputs Item and Index get each item and its index; its other inputs are this node's, the same for every run. " +
 			"Each run is the graph's own, as this run's principal, sandboxed or dry when this run is. A failed run cancels the rest and fails this one, unless Catch failures, which runs them all and leaves by Failed when any failed, with Errors.",
 		Example:  "Parallel Score lead over the new leads, at most 4 at once, then sort by their scores",

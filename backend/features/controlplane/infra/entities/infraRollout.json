@@ -2,7 +2,7 @@
   "id": "infraRollout",
   "owner": "app:infrastructure",
   "name": "Rollout",
-  "description": "Moving the instances that follow a channel to its new version of a package, in waves with a health gate between them that stops on the first failure (forge 20f-2). Create one to start it; set status to paused, running or aborted to pause, resume or abort it.",
+  "description": "Moving the instances that follow a channel to its new version of a package, in waves with a health gate between them that stops on the first failure. Create one to start it; set status to paused, running or aborted to pause, resume or abort it.",
   "titleField": "package",
   "fields": [
     {"id": "channel", "name": "Channel", "type": "text", "description": "The channel whose new version it rolls out", "required": true},

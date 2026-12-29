@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-addConsent",
   "name": "Record consent",
-  "description": "Records a contact's consent for a topic (forge 62b-1) as new evidence through gtm.consent.record, as the caller, with a new id: granted, withdrawn or pending; basis consent or legitimateInterest; how and where. Gives the consent's id and a summary, or why it was refused.",
+  "description": "Records a contact's consent for a topic as new evidence through gtm.consent.record, as the caller, with a new id: granted, withdrawn or pending; basis consent or legitimateInterest; how and where. Gives the consent's id and a summary, or why it was refused.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

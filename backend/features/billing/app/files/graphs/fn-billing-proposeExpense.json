@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-proposeExpense",
   "name": "Turn a receipt into a draft expense",
-  "description": "Files a receipt to be read (file), has one read again (receipt, again), or makes the draft expense of one from what a person says (receipt with amount, date, vendor, category, paidFrom, memo), as the caller (forge 55f-2). What the person leaves out is taken from what was read. For a receipt in another currency the amount is what the bank charged; the amount printed on it goes in the memo and nothing is converted. A person posts the draft. Answers the receipt, or {error}.",
+  "description": "Files a receipt to be read (file), has one read again (receipt, again), or makes the draft expense of one from what a person says (receipt with amount, date, vendor, category, paidFrom, memo), as the caller. What the person leaves out is taken from what was read. For a receipt in another currency the amount is what the bank charged; the amount printed on it goes in the memo and nothing is converted. A person posts the draft. Answers the receipt, or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

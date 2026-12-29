@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBridgedEdited",
   "name": "A bridged message was edited",
-  "description": "Takes a message edited on an outside chat service (forge 26f-2): each messageEdited event of a connection a bridged channel holds enqueues nexus-bridgePull, one at a time per outside message, once per event.",
+  "description": "Takes a message edited on an outside chat service: each messageEdited event of a connection a bridged channel holds enqueues nexus-bridgePull, one at a time per outside message, once per event.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

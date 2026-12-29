@@ -1,7 +1,7 @@
 {
   "id": "ideas-importRead",
   "name": "Read a list of ideas",
-  "description": "Reads the list someone gave (forge 73b-3), as them, and keeps what it would make for them to look over. Private: no trace holds a word of it.",
+  "description": "Reads the list someone gave, as them, and keeps what it would make for them to look over. Private: no trace holds a word of it.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

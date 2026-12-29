@@ -1,7 +1,7 @@
 {
   "id": "nexus-onForumWatch",
   "name": "Tell a forum's watchers",
-  "description": "Tells the people watching a forum, a board or a topic (nexusWatch, forge 26k-3b) of each new topic and reply there, as the app, but for its author and those it mentions (they are told of the mention); a reply's key is nexus:\u003ctopic\u003e:reply:\u003creply\u003e, the one onPostReply uses, so a watcher who also follows the topic is told once, and a topic's nexus:\u003ctopic\u003e:topic.",
+  "description": "Tells the people watching a forum, a board or a topic (nexusWatch) of each new topic and reply there, as the app, but for its author and those it mentions (they are told of the mention); a reply's key is nexus:\u003ctopic\u003e:reply:\u003creply\u003e, the one onPostReply uses, so a watcher who also follows the topic is told once, and a topic's nexus:\u003ctopic\u003e:topic.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
@@ -239,7 +239,7 @@
         "x": 1400,
         "y": 500
       },
-      "title": "The space a person sets a push level for (forge 68l-1)",
+      "title": "The space a person sets a push level for",
       "config": {
         "type": "string",
         "expr": "let c = chan; c == nil ? \"\" : string(c.space ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.space) : string(c.dmSpace ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.dmSpace) : \"nexusChannel:\" + cid"

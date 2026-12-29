@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-setDoc",
   "name": "nexus.channel.setDoc",
-  "description": "Sets the target channel's document title, or a forum's blurb (forge 68r-1): args.title (not a forum's) or args.blurb (a forum's only, Markdown, at most 500 characters; readers see Updated until they open it). The channel's owner, its space's moderators (whose role holds space.editDocument), the Nexus administrators and the tenant's Owner set them; a document itself is edited together in its room.",
+  "description": "Sets the target channel's document title, or a forum's blurb: args.title (not a forum's) or args.blurb (a forum's only, Markdown, at most 500 characters; readers see Updated until they open it). The channel's owner, its space's moderators (whose role holds space.editDocument), the Nexus administrators and the tenant's Owner set them; a document itself is edited together in its room.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.setDoc",
     "title": "Set a channel's document title or a forum's blurb",
-    "description": "Sets the target channel's document title, or a forum's blurb (forge 68r-1): args.title (not a forum's) or args.blurb (a forum's only, Markdown, at most 500 characters; readers see Updated until they open it). The channel's owner, its space's moderators (whose role holds space.editDocument), the Nexus administrators and the tenant's Owner set them; a document itself is edited together in its room.",
+    "description": "Sets the target channel's document title, or a forum's blurb: args.title (not a forum's) or args.blurb (a forum's only, Markdown, at most 500 characters; readers see Updated until they open it). The channel's owner, its space's moderators (whose role holds space.editDocument), the Nexus administrators and the tenant's Owner set them; a document itself is edited together in its room.",
     "args": {
       "type": "object",
       "properties": {

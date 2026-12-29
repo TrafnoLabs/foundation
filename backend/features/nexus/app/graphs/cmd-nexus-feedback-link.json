@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-link",
   "name": "nexus.feedback.link",
-  "description": "Links the target message to a piece of work it became, a task in any tenant (forge 68n-1), and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Links the target message to a piece of work it became, a task in any tenant, and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.link",
     "title": "Link feedback to its work",
-    "description": "Links the target message to a piece of work it became, a task in any tenant (forge 68n-1), and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Links the target message to a piece of work it became, a task in any tenant, and sets what its readers see of it, the least finished status of all it became. Linking the same item again changes nothing. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {

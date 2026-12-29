@@ -66,7 +66,7 @@ func Open(ctx context.Context, js jetstream.JetStream, since string, prepare fun
 		return h, nil
 	}
 	if missing {
-		kv, err = js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "Whether a restored deployment's work is held (forge 23d-7d)"}))
+		kv, err = js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "Whether a restored deployment's work is held"}))
 		if err != nil {
 			return nil, log.Wrap(err)
 		}

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-goal-set",
   "name": "manuscript.goal.set",
-  "description": "Says how many words a day its sender wants to write of a book (forge 81a-2), or none. It is theirs alone. The date the book should be done by, and how long it should be, are the book's (manuscript.book.set).",
+  "description": "Says how many words a day its sender wants to write of a book, or none. It is theirs alone. The date the book should be done by, and how long it should be, are the book's (manuscript.book.set).",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

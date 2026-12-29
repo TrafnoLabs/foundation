@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-documentPdf",
   "name": "Get an invoice or quote PDF",
-  "description": "Gives an invoice's or quote's PDF (forge 55e), as the caller: its download link (served only to those who may read the document), its name, when it was drawn and whether it shows the document as it is now (current; a new one is drawn by itself after each change), and an email draft for Mail: to the document's contact, a subject naming it, a short body with the total or the balance due and, for an unpaid invoice, its Pay now link, and the PDF as an attachment held by the document. Answers {pdf {url, name, drawnAt, current}, draft {to, subject, body, attachments}, document, number, kind} or {error}.",
+  "description": "Gives an invoice's or quote's PDF, as the caller: its download link (served only to those who may read the document), its name, when it was drawn and whether it shows the document as it is now (current; a new one is drawn by itself after each change), and an email draft for Mail: to the document's contact, a subject naming it, a short body with the total or the balance due and, for an unpaid invoice, its Pay now link, and the PDF as an attachment held by the document. Answers {pdf {url, name, drawnAt, current}, draft {to, subject, body, attachments}, document, number, kind} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

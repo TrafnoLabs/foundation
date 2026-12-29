@@ -1,7 +1,7 @@
 {
   "id": "gtm-fitter",
   "name": "Fit scorer",
-  "description": "The fit scorer (forge 62b-4), an editable agent graph: given a contact (name, title, email domain, company) and the plans' segments and personas, asks the model how well the contact fits the ideal customer, 0 to 100, which segment it fits best, and why in a sentence or two. A segment it names that was not given is dropped; the fit is kept within 0 to 100.",
+  "description": "The fit scorer, an editable agent graph: given a contact (name, title, email domain, company) and the plans' segments and personas, asks the model how well the contact fits the ideal customer, 0 to 100, which segment it fits best, and why in a sentence or two. A segment it names that was not given is dropped; the fit is kept within 0 to 100.",
   "kind": "agent",
   "version": 1,
   "owner": "app:gtm",

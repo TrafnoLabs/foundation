@@ -1,7 +1,7 @@
 {
   "id": "approvals-onPage",
   "name": "A Docs page changed",
-  "description": "When a Docs page (docsPage) changes (forge 66b), marks its waiting and approved requests stale if its text is no longer what was asked (fn-approvals-recheck), as the app.",
+  "description": "When a Docs page (docsPage) changes, marks its waiting and approved requests stale if its text is no longer what was asked (fn-approvals-recheck), as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:approvals",

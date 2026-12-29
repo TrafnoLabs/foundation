@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-findFreeTime",
   "name": "Find free time",
-  "description": "Times when several people are free for a meeting: each person's busy time from the occurrences of the calendars they own that the caller may see (a free/busy share is enough, and gives no titles), inside their working hours (their People profile's zone and hours, forge 26l-2c, else their own Availability, else the calendar section's defaults) and buffers, away periods on their profile counting as busy, ranked and spread over days, each slot with its time in every person's zone. Args {people: user ids (the calling person is always included), durationMinutes, from, to, count?}. People with no calendar the caller can see are listed in unknown and treated as free.",
+  "description": "Times when several people are free for a meeting: each person's busy time from the occurrences of the calendars they own that the caller may see (a free/busy share is enough, and gives no titles), inside their working hours (their People profile's zone and hours, else their own Availability, else the calendar section's defaults) and buffers, away periods on their profile counting as busy, ranked and spread over days, each slot with its time in every person's zone. Args {people: user ids (the calling person is always included), durationMinutes, from, to, count?}. People with no calendar the caller can see are listed in unknown and treated as free.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

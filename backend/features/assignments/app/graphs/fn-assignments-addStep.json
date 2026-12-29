@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-addStep",
   "name": "Add a step to the plan",
-  "description": "Adds a step to the plan of the assignment the agent's run is confined to (forge 49a-2): text, and after (a step's id) to put it after one. Returns the new step's id.",
+  "description": "Adds a step to the plan of the assignment the agent's run is confined to: text, and after (a step's id) to put it after one. Returns the new step's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

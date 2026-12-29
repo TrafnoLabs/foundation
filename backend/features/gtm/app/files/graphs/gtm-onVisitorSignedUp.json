@@ -1,7 +1,7 @@
 {
   "id": "gtm-onVisitorSignedUp",
   "name": "A visitor signed up on a form",
-  "description": "When a form submission carries a tracking visitor id (the snippet passes it to embedded forms, forge 62f-2, with the page the form was on, forge 62f-4, whose landing page and campaign the form touch takes from the visitor's view of that page) and made or updated a CRM contact, as the app: keeps a form touch (once per submission), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Tries again in a few seconds while the contact's marketing profile is not made yet.",
+  "description": "When a form submission carries a tracking visitor id (the snippet passes it to embedded forms, with the page the form was on, whose landing page and campaign the form touch takes from the visitor's view of that page) and made or updated a CRM contact, as the app: keeps a form touch (once per submission), gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (Keep a contact's first and last touch). Tries again in a few seconds while the contact's marketing profile is not made yet.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

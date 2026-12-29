@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-sendReport",
   "name": "sendReport",
-  "description": "An email send's live report (forge 62d-2): its recipients counted by status (queued, skipped, sent, rejected, delivered, bounced, complained) and, by subject variant, how many went, were delivered, opened (unreliable), clicked, bounced and complained, with rates over those that went; and how many withdrew consent to its topic since it started (anyone's withdrawal, not only its recipients'). Counted with Aggregate, so it stays light for large sends, as the viewer. params {send}.",
+  "description": "An email send's live report: its recipients counted by status (queued, skipped, sent, rejected, delivered, bounced, complained) and, by subject variant, how many went, were delivered, opened (unreliable), clicked, bounced and complained, with rates over those that went; and how many withdrew consent to its topic since it started (anyone's withdrawal, not only its recipients'). Counted with Aggregate, so it stays light for large sends, as the viewer. params {send}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

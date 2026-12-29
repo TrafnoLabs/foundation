@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-map-set",
   "name": "manuscript.map.set",
-  "description": "Names a map of a story's world, gives it the author's own picture, or puts it away (forge 81b-5); one put away comes back with manuscript.map.make. Refused unless the sender may change the page the story bible belongs to.",
+  "description": "Names a map of a story's world, gives it the author's own picture, or puts it away; one put away comes back with manuscript.map.make. Refused unless the sender may change the page the story bible belongs to.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

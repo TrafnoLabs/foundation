@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-describe",
   "name": "Describe a client",
-  "description": "One client (forge 66a), by its id or a part of its name, as the caller may read it: its status, owner, approvers (with their names and emails), notes, retainer with the month's done and planned counts (YYYY-MM, this month when left out), the month's content items, and the ids of its Tasks project, Docs page and Nexus space.",
+  "description": "One client, by its id or a part of its name, as the caller may read it: its status, owner, approvers (with their names and emails), notes, retainer with the month's done and planned counts (YYYY-MM, this month when left out), the month's content items, and the ids of its Tasks project, Docs page and Nexus space.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

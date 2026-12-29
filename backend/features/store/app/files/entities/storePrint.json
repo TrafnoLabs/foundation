@@ -2,7 +2,7 @@
   "id": "storePrint",
   "owner": "app:store",
   "name": "Print",
-  "description": "The packing slips or labels somebody printed last (forge 74c-2), one for each person, whose user id is its id. The next ones replace it.",
+  "description": "The packing slips or labels somebody printed last, one for each person, whose user id is its id. The next ones replace it.",
   "fields": [
     {
       "id": "who",

@@ -2,7 +2,7 @@
   "id": "docsDatabase",
   "name": "Database",
   "owner": "app:docs",
-  "description": "A database in a page (forge 35c-3): its rows are records of its own user-defined entity type (entity), whose fields are the database's properties, each row with a row page (a docsPage with database set, under the database's page). scope (the page and its ancestors) is what page roles reach it by. Change databases only through docs.database.* and the docs app's database actions.",
+  "description": "A database in a page: its rows are records of its own user-defined entity type (entity), whose fields are the database's properties, each row with a row page (a docsPage with database set, under the database's page). scope (the page and its ancestors) is what page roles reach it by. Change databases only through docs.database.* and the docs app's database actions.",
   "titleField": "name",
   "fields": [
     {

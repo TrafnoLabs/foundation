@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-unlink",
   "name": "nexus.feedback.unlink",
-  "description": "Takes away the target message's link to a piece of work (forge 68n-1); with no link left, its readers see no status. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+  "description": "Takes away the target message's link to a piece of work; with no link left, its readers see no status. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.unlink",
     "title": "Unlink feedback",
-    "description": "Takes away the target message's link to a piece of work (forge 68n-1); with no link left, its readers see no status. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
+    "description": "Takes away the target message's link to a piece of work; with no link left, its readers see no status. Sent only by the Nexus app, for someone whose role in the space holds space.manageFeedback.",
     "args": {
       "type": "object",
       "properties": {

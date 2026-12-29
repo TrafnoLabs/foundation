@@ -2,7 +2,7 @@
   "id": "budgetPaycheck",
   "owner": "app:budget",
   "name": "Paycheck",
-  "description": "One paycheck somebody typed over (forge 83a-1): its hours, or what arrives. The others are worked out.",
+  "description": "One paycheck somebody typed over: its hours, or what arrives. The others are worked out.",
   "fields": [
     {
       "id": "plan",

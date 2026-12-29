@@ -1,7 +1,7 @@
 {
   "id": "nexus-onCardAction",
   "name": "Someone pressed a card's button",
-  "description": "Takes a press of a record card's button on an outside chat service (forge 66c-4), an action id card:\u003capp\u003e:…, which only the card's app could have put there (nexusCardOut). A linked person's press becomes a nexusCardPress, once per press, which the card's app acts on as their word; anyone else is told in the card's thread, once per card, how to link their account.",
+  "description": "Takes a press of a record card's button on an outside chat service, an action id card:\u003capp\u003e:…, which only the card's app could have put there (nexusCardOut). A linked person's press becomes a nexusCardPress, once per press, which the card's app acts on as their word; anyone else is told in the card's thread, once per card, how to link their account.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

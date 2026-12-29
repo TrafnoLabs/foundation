@@ -1,7 +1,7 @@
 {
   "id": "nexus-onModAction",
   "name": "Apply a moderation action",
-  "description": "Applies each new nexusModAction (forge 26k-3c) by sending nexus.mod.apply as the app, since a moderator may not change other people's messages; then, for a removal, tells the post's author why (key nexus:\u003cmessage\u003e:removed).",
+  "description": "Applies each new nexusModAction by sending nexus.mod.apply as the app, since a moderator may not change other people's messages; then, for a removal, tells the post's author why (key nexus:\u003cmessage\u003e:removed).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

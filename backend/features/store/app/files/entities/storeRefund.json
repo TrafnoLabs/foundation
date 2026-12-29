@@ -2,7 +2,7 @@
   "id": "storeRefund",
   "owner": "app:store",
   "name": "Refund",
-  "description": "Money given back on an order (forge 74b-2), all of it or part: asked for by a person here, or made on Stripe's own pages and found. It is done only once Stripe says so, in the books in the same moment, and is refused by nothing but Stripe afterwards.",
+  "description": "Money given back on an order, all of it or part: asked for by a person here, or made on Stripe's own pages and found. It is done only once Stripe says so, in the books in the same moment, and is refused by nothing but Stripe afterwards.",
   "fields": [
     {
       "id": "order",

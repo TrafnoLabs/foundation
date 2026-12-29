@@ -2,7 +2,7 @@
   "id": "wfExecution",
   "name": "Workflow run",
   "owner": "app:workflows",
-  "description": "One run of a workflow (forge 50a-2): the published version it runs (a copy, so a later publish never changes it), what started it, and how many of its steps are still to settle. Each step is a keyed job, workflows-runStep, run as the app, its action as the workflow's agent; the run ends succeeded when no step is left, or failed at the first step that fails past its retries.",
+  "description": "One run of a workflow: the published version it runs (a copy, so a later publish never changes it), what started it, and how many of its steps are still to settle. Each step is a keyed job, workflows-runStep, run as the app, its action as the workflow's agent; the run ends succeeded when no step is left, or failed at the first step that fails past its retries.",
   "titleField": "label",
   "fields": [
     {

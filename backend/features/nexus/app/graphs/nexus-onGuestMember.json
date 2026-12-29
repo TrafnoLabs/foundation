@@ -1,7 +1,7 @@
 {
   "id": "nexus-onGuestMember",
   "name": "A guest's channel membership changed",
-  "description": "Gives guests their channels (forge 68d-1), as the app: a guest made a member of a channel, by a space they joined or by a member adding them, gets the Channel guest role on it, which lets them read it and post as their space role allows; a guest who leaves loses it. Members of the tenant need none: their Nexus user role reaches channels. In the global tenant (2), where every Axiom member counts as a member but holds no role, a member who joined a global space is its guest and gets the role too (forge 68g-3).",
+  "description": "Gives guests their channels, as the app: a guest made a member of a channel, by a space they joined or by a member adding them, gets the Channel guest role on it, which lets them read it and post as their space role allows; a guest who leaves loses it. Members of the tenant need none: their Nexus user role reaches channels. In the global tenant (2), where every Axiom member counts as a member but holds no role, a member who joined a global space is its guest and gets the role too.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

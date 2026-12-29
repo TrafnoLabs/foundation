@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-receipt-file",
   "name": "billing.receipt.file",
-  "description": "Puts a receipt in the inbox (forge 55f-2) to be read: a photo or PDF its sender holds (Keep receipt gives the file and its hash). The target is rc- and the first 24 letters of the hash, so the same file is one receipt however often it is sent; the text of an email itself, drawn as a PDF, is rm- and the message's id. One already there is refused as already_filed, whatever became of it. Being read starts by itself.",
+  "description": "Puts a receipt in the inbox to be read: a photo or PDF its sender holds (Keep receipt gives the file and its hash). The target is rc- and the first 24 letters of the hash, so the same file is one receipt however often it is sent; the text of an email itself, drawn as a PDF, is rm- and the message's id. One already there is refused as already_filed, whatever became of it. Being read starts by itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

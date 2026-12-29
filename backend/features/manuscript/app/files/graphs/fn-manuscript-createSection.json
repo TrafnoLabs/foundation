@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-createSection",
   "name": "Add to a book",
-  "description": "Adds a part, chapter, scene or matter to a book (forge 81a-1), as the caller: a new Docs page under the book or one of its pages, at the end or directly after another, with what is said about it. Gives its id.",
+  "description": "Adds a part, chapter, scene or matter to a book, as the caller: a new Docs page under the book or one of its pages, at the end or directly after another, with what is said about it. Gives its id.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

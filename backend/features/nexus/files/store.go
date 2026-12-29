@@ -52,7 +52,7 @@ func (d Deps) bucketOf(ctx context.Context, tenant uint64, create bool) (jetstre
 	if !create {
 		return nil, nil
 	}
-	return js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, Description: "Files uploaded for Nexus messages, and what guests have stored (forge 68v-1)"}))
+	return js.CreateOrUpdateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, Description: "Files uploaded for Nexus messages, and what guests have stored"}))
 }
 
 func fileKey(id string) string         { return "f." + id }

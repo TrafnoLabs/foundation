@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-setPermissions",
   "name": "nexus.space.setPermissions",
-  "description": "Turns single permissions on or off for a role in the target space (forge 68x-2): args.role (viewer, writer, moderator or role:\u003cid\u003e), args.permissions {\u003cpermission\u003e: true or false}, or args.reset to go back to the role as the tenant has it. Holding manageRoles there, and only permissions the caller holds; the owner's own role never changes. Other spaces keep the role as it is.",
+  "description": "Turns single permissions on or off for a role in the target space: args.role (viewer, writer, moderator or role:\u003cid\u003e), args.permissions {\u003cpermission\u003e: true or false}, or args.reset to go back to the role as the tenant has it. Holding manageRoles there, and only permissions the caller holds; the owner's own role never changes. Other spaces keep the role as it is.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.setPermissions",
     "title": "Change what a role may do in a space",
-    "description": "Turns single permissions on or off for a role in the target space (forge 68x-2): args.role (viewer, writer, moderator or role:\u003cid\u003e), args.permissions {\u003cpermission\u003e: true or false}, or args.reset to go back to the role as the tenant has it. Holding manageRoles there, and only permissions the caller holds; the owner's own role never changes. Other spaces keep the role as it is.",
+    "description": "Turns single permissions on or off for a role in the target space: args.role (viewer, writer, moderator or role:\u003cid\u003e), args.permissions {\u003cpermission\u003e: true or false}, or args.reset to go back to the role as the tenant has it. Holding manageRoles there, and only permissions the caller holds; the owner's own role never changes. Other spaces keep the role as it is.",
     "args": {
       "type": "object",
       "properties": {

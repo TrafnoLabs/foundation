@@ -2,7 +2,7 @@
   "id": "budgetMonth",
   "owner": "app:budget",
   "name": "Month",
-  "description": "One line in one month, where it differs from the usual (forge 83a-1).",
+  "description": "One line in one month, where it differs from the usual.",
   "fields": [
     {
       "id": "plan",

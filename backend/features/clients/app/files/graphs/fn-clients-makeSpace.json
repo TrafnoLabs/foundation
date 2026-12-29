@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-makeSpace",
   "name": "Make a client space",
-  "description": "Makes a CRM company a client with its client space (forge 66a), as the caller, each part once: the client and its retainer (clients.client.make, or its proposal taken), a Tasks project cw-\u003ccompany\u003e with the onboarding tasks, a Docs page named after the client with Brand voice, Strategy and Reports under it in the Volume named, and a private Nexus space cw-\u003ccompany\u003e made from the client template, open to the client's people (forge 66g-1: general, approvals, reports and the team's own channel); each is linked from the client as it is made, so a retried request skips what is linked. What is not installed, refused or not asked for is skipped. Gives the client's id, its parts and what was skipped.",
+  "description": "Makes a CRM company a client with its client space, as the caller, each part once: the client and its retainer (clients.client.make, or its proposal taken), a Tasks project cw-\u003ccompany\u003e with the onboarding tasks, a Docs page named after the client with Brand voice, Strategy and Reports under it in the Volume named, and a private Nexus space cw-\u003ccompany\u003e made from the client template, open to the client's people (general, approvals, reports and the team's own channel); each is linked from the client as it is made, so a retried request skips what is linked. What is not installed, refused or not asked for is skipped. Gives the client's id, its parts and what was skipped.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

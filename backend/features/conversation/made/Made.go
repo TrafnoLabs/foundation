@@ -421,7 +421,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: Projector, Source: source}, Title: "Made chat modes",
-		Description: "Each chat mode a person made (forge 15h): {id, label, icon, purpose, graphRef, focus, owner, shared}",
+		Description: "Each chat mode a person made: {id, label, icon, purpose, graphRef, focus, owner, shared}",
 		Area:        live.AreaDefinitions, Types: []string{TargetType}, Fold: fold,
 	})
 	read := func(d live.Decision) (Mode, bool, []live.Problem) {
@@ -563,7 +563,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "chat.modes.made", Source: source}, Title: "Made chat modes",
-		Description: "The chat modes people made that you see (forge 15h): your own and those shared with the tenant, each {id, label, icon, purpose, graphRef, focus, owner, shared}. The chat's mode menu lists them after the settings' modes.",
+		Description: "The chat modes people made that you see: your own and those shared with the tenant, each {id, label, icon, purpose, graphRef, focus, owner, shared}. The chat's mode menu lists them after the settings' modes.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "conversation.read",

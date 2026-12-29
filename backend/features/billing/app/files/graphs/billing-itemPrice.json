@@ -1,7 +1,7 @@
 {
   "id": "billing-itemPrice",
   "name": "Make an item's Stripe price",
-  "description": "The job making a recurring item's Stripe product and price (forge 55d), as the app, enqueued by billing-onItemChanged with an id naming the item, its rate in cents and its period. Does nothing unless the item is billed every day, week, month or year at a rate above zero, its price is not already for that rate and period, and the business settings name a Stripe connection. Makes the product once (product.create keyed billing-prod-\u003citem\u003e) when the item has none, then a recurring price for the rate (price.create keyed by the item, cents and period, so a retry makes one), then keeps both on the item (billing.item.setStripe), which refuses a price for a rate or period that has moved. A retryable connector error retries the job; another is returned.",
+  "description": "The job making a recurring item's Stripe product and price, as the app, enqueued by billing-onItemChanged with an id naming the item, its rate in cents and its period. Does nothing unless the item is billed every day, week, month or year at a rate above zero, its price is not already for that rate and period, and the business settings name a Stripe connection. Makes the product once (product.create keyed billing-prod-\u003citem\u003e) when the item has none, then a recurring price for the rate (price.create keyed by the item, cents and period, so a retry makes one), then keeps both on the item (billing.item.setStripe), which refuses a price for a rate or period that has moved. A retryable connector error retries the job; another is returned.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

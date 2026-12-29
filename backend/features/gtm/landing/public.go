@@ -194,7 +194,7 @@ func (s *Server) allow(c *gin.Context, d Deps, tenant uint64) bool {
 	if err != nil {
 		return true
 	}
-	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_land_rate_%d", tenant), "Landing pages' rate limits (forge 62f-1)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_land_rate_%d", tenant), "Landing pages' rate limits")
 	if err != nil {
 		return true
 	}

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sendTest",
   "name": "Send a test email",
-  "description": "Sends an email send as it stands to one address, the person testing it (forge 62d-2), as the caller through the send's connection: its design drawn now by Render email HTML (or its html and text with the footer), merge fields filled with sample values (firstName Test, the postal address setting, a placeholder unsubscribe link), the subject marked [Test], once per subject (A and B) when it tests two, under a new key so nothing is deduplicated; nobody else gets anything and no recipient row is written. Keeps the address as the send's testTo. Gives each subject's outcome and what the design left out.",
+  "description": "Sends an email send as it stands to one address, the person testing it, as the caller through the send's connection: its design drawn now by Render email HTML (or its html and text with the footer), merge fields filled with sample values (firstName Test, the postal address setting, a placeholder unsubscribe link), the subject marked [Test], once per subject (A and B) when it tests two, under a new key so nothing is deduplicated; nobody else gets anything and no recipient row is written. Keeps the address as the send's testTo. Gives each subject's outcome and what the design left out.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

@@ -2,7 +2,7 @@
   "id": "docsProject",
   "name": "Writing project",
   "owner": "app:docs",
-  "description": "A writing project (forge 35f-1): a page and its subpages written as one work, its kind picking the writer mode, with a style profile, a glossary and a reference subpage every round in it reads first. scope (the page and its ancestors) is what page roles reach it by. Change projects only through docs.project.*.",
+  "description": "A writing project: a page and its subpages written as one work, its kind picking the writer mode, with a style profile, a glossary and a reference subpage every round in it reads first. scope (the page and its ancestors) is what page roles reach it by. Change projects only through docs.project.*.",
   "titleField": "name",
   "fields": [
     {
@@ -83,7 +83,7 @@
       "id": "ai",
       "name": "What an AI may do",
       "type": "enum",
-      "description": "What an AI may do with the project's pages, when somebody chose (forge 81c-1): off (no model is given a word of them: their Volume is closed to AI, which is what holds; this tells the pages), advise (reads and suggests, and adds no new text) or draft. Without a choice, Draft new text says",
+      "description": "What an AI may do with the project's pages, when somebody chose: off (no model is given a word of them: their Volume is closed to AI, which is what holds; this tells the pages), advise (reads and suggests, and adds no new text) or draft. Without a choice, Draft new text says",
       "options": [
         {
           "id": "off",
@@ -103,7 +103,7 @@
       "id": "factual",
       "name": "True, not invented",
       "type": "bool",
-      "description": "Whether what it tells is true, a memoir or a history, rather than invented (forge 77g-8). Fiction is left out of what an AI is given unless it is named, and marked as fiction. Without a choice, a project of the kinds fiction, fantasy and scifi is invented, and so is every book of the writing app"
+      "description": "Whether what it tells is true, a memoir or a history, rather than invented. Fiction is left out of what an AI is given unless it is named, and marked as fiction. Without a choice, a project of the kinds fiction, fantasy and scifi is invented, and so is every book of the writing app"
     },
     {
       "id": "audience",
@@ -185,13 +185,13 @@
       "id": "styleGuide",
       "name": "Style guide",
       "type": "text",
-      "description": "The id of a page holding the house style the technical writer follows (forge 35f-2); the built-in house style when empty"
+      "description": "The id of a page holding the house style the technical writer follows; the built-in house style when empty"
     },
     {
       "id": "checks",
       "name": "Continuity checks",
       "type": "list",
-      "description": "The continuity check graphs (kind docs.check) the fiction writers run on a chapter (forge 35f-3), by id; the built-ins for the project's kind when empty",
+      "description": "The continuity check graphs (kind docs.check) the fiction writers run on a chapter, by id; the built-ins for the project's kind when empty",
       "items": {
         "id": "item",
         "name": "Item",
@@ -202,7 +202,7 @@
       "id": "hardness",
       "name": "Hardness",
       "type": "text",
-      "description": "A sci-fi project's hardness (forge 35f-4): soft checks only the book's own rules, medium also light's speed where the book is silent, hard real physics throughout; soft when empty"
+      "description": "A sci-fi project's hardness: soft checks only the book's own rules, medium also light's speed where the book is silent, hard real physics throughout; soft when empty"
     }
   ],
   "indexes": [

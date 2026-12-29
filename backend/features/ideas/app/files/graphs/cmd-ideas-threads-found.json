@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-threads-found",
   "name": "ideas.threads.found",
-  "description": "Keeps the threads found through someone's ideas (forge 73b-2). A thread that names an idea that is not theirs, or fewer than three, is left out. The app does this itself.",
+  "description": "Keeps the threads found through someone's ideas. A thread that names an idea that is not theirs, or fewer than three, is left out. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

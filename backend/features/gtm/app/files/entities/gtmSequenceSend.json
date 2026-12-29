@@ -2,7 +2,7 @@
   "id": "gtmSequenceSend",
   "name": "Sequence email",
   "owner": "app:gtm",
-  "description": "One email of a sales sequence to one enrolled contact (forge 62e-2), id sq-<the workflow step's call key>: queued by the sequence's email step (gtm.sequenceEmail), sent by the Go to market app from the owner's mailbox in its window and under its daily cap, threaded under the round's first email.",
+  "description": "One email of a sales sequence to one enrolled contact, id sq-<the workflow step's call key>: queued by the sequence's email step (gtm.sequenceEmail), sent by the Go to market app from the owner's mailbox in its window and under its daily cap, threaded under the round's first email.",
   "titleField": "subject",
   "storage": {
     "projection": "sql"
@@ -71,7 +71,7 @@
       "id": "status",
       "name": "Status",
       "type": "enum",
-      "description": "drafting (the SDR agent writes it, 62e-4), queued, held (for review), waiting (for the window or the daily cap), sent, skipped or failed",
+      "description": "drafting (the SDR agent writes it), queued, held (for review), waiting (for the window or the daily cap), sent, skipped or failed",
       "options": [
         {
           "id": "drafting",
@@ -120,7 +120,7 @@
       "id": "messageId",
       "name": "Message-ID",
       "type": "text",
-      "description": "Its Message-ID once sent (replies name it, 62e-3)"
+      "description": "Its Message-ID once sent (replies name it)"
     },
     {
       "id": "sentAt",
@@ -138,7 +138,7 @@
       "id": "brief",
       "name": "Brief",
       "type": "longText",
-      "description": "The step's own text, kept when the SDR agent drafted the body from it (forge 62e-4)"
+      "description": "The step's own text, kept when the SDR agent drafted the body from it"
     },
     {
       "id": "draftedBy",

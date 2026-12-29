@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-badge-save",
   "name": "nexus.badge.save",
-  "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Makes the target badge with args.name (1 to 30 characters), icon (an emoji), color (primary, secondary, success, warning, info or error) and either args.space or args.community, or changes the name, icon and color of one that exists (its space or community never changes). A tenant administrator, the space's owner or moderators (whose role holds space.manageBadges), or for a community badge the community's owner or anyone moderating one of its spaces.",
+  "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Makes the target badge with args.name (1 to 30 characters), icon (an emoji), color (primary, secondary, success, warning, info or error) and either args.space or args.community, or changes the name, icon and color of one that exists (its space or community never changes). A tenant administrator, the space's owner or moderators (whose role holds space.manageBadges), or for a community badge the community's owner or anyone moderating one of its spaces.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "badge.save",
     "title": "Make or change a badge",
-    "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Makes the target badge with args.name (1 to 30 characters), icon (an emoji), color (primary, secondary, success, warning, info or error) and either args.space or args.community, or changes the name, icon and color of one that exists (its space or community never changes). A tenant administrator, the space's owner or moderators (whose role holds space.manageBadges), or for a community badge the community's owner or anyone moderating one of its spaces.",
+    "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Makes the target badge with args.name (1 to 30 characters), icon (an emoji), color (primary, secondary, success, warning, info or error) and either args.space or args.community, or changes the name, icon and color of one that exists (its space or community never changes). A tenant administrator, the space's owner or moderators (whose role holds space.manageBadges), or for a community badge the community's owner or anyone moderating one of its spaces.",
     "args": {
       "type": "object",
       "properties": {

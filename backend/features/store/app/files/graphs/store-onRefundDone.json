@@ -1,7 +1,7 @@
 {
   "id": "store-onRefundDone",
   "name": "Money was given back",
-  "description": "When Stripe has made a refund the buyer is written to (forge 74b-2).",
+  "description": "When Stripe has made a refund the buyer is written to.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

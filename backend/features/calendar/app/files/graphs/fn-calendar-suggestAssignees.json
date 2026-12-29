@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-suggestAssignees",
   "name": "Who has room for a task",
-  "description": "Finds who could take a task and still finish it in time (forge 46f), as the caller: for each candidate (people given, else everyone assigned to the task's project's active tasks, never its own assignees), plans their time as the caller can see it (their busy time where a free/busy share allows, their tasks the caller may read, their working hours) with the task added, and gives each one's status for the task (scheduled, atRisk, late, unplanned), when it would be done, minutes planned and how many of their other tasks would then be at risk or late, those who can finish it first. Writes nothing: ask the person with tasks.proposeAssignee. Args {task, people?}. A task without an estimate gives an error.",
+  "description": "Finds who could take a task and still finish it in time, as the caller: for each candidate (people given, else everyone assigned to the task's project's active tasks, never its own assignees), plans their time as the caller can see it (their busy time where a free/busy share allows, their tasks the caller may read, their working hours) with the task added, and gives each one's status for the task (scheduled, atRisk, late, unplanned), when it would be done, minutes planned and how many of their other tasks would then be at risk or late, those who can finish it first. Writes nothing: ask the person with tasks.proposeAssignee. Args {task, people?}. A task without an estimate gives an error.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

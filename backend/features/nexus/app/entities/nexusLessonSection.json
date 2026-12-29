@@ -1,6 +1,6 @@
 {
   "name": "Lesson section",
-  "description": "A section of a lessons channel (forge 170j-2): its lessons are the channel's top-level messages naming it in lessonSection. Changed only by nexus.lessonSection.*, by the channel's owner, its space's moderators or a tenant administrator; read by everyone who reads the channel.",
+  "description": "A section of a lessons channel: its lessons are the channel's top-level messages naming it in lessonSection. Changed only by nexus.lessonSection.*, by the channel's owner, its space's moderators or a tenant administrator; read by everyone who reads the channel.",
   "owner": "app:nexus",
   "titleField": "title",
   "fields": [

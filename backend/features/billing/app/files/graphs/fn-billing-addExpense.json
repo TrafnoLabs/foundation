@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-addExpense",
   "name": "Draft an expense",
-  "description": "Keeps an expense as a draft (forge 55f-1), as the caller, for a person to check and post: nothing counts in the books until then. An account may be given by its code or its name. Answers {id, kind, status} or {error}.",
+  "description": "Keeps an expense as a draft, as the caller, for a person to check and post: nothing counts in the books until then. An account may be given by its code or its name. Answers {id, kind, status} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

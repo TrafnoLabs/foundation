@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-author-setAbout",
   "name": "nexus.author.setAbout",
-  "description": "Sets what the caller says about themselves on their author's page in the target space (forge 81n-3): args.about, plain text of at most 600 characters, empty for nothing. Anybody in the space, for themselves alone.",
+  "description": "Sets what the caller says about themselves on their author's page in the target space: args.about, plain text of at most 600 characters, empty for nothing. Anybody in the space, for themselves alone.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "author.setAbout",
     "title": "Say a few words on one's author's page",
-    "description": "Sets what the caller says about themselves on their author's page in the target space (forge 81n-3): args.about, plain text of at most 600 characters, empty for nothing. Anybody in the space, for themselves alone.",
+    "description": "Sets what the caller says about themselves on their author's page in the target space: args.about, plain text of at most 600 characters, empty for nothing. Anybody in the space, for themselves alone.",
     "args": {
       "type": "object",
       "properties": {

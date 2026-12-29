@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBridgeReact",
   "name": "A reaction to send through a bridge",
-  "description": "Sends reactions out through a channel's bridge (forge 26f-2), when someone here reacts to a message of a bridged channel or takes a reaction back, by enqueueing nexus-bridgeReact on the message's bridge key, so it runs after the message itself went out. The app's own changes never start it.",
+  "description": "Sends reactions out through a channel's bridge, when someone here reacts to a message of a bridged channel or takes a reaction back, by enqueueing nexus-bridgeReact on the message's bridge key, so it runs after the message itself went out. The app's own changes never start it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

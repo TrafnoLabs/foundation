@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-issueCreditNote",
   "name": "Credit an invoice",
-  "description": "Takes an amount off an open invoice with a credit note (forge 55c), as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2). It gives back its share of the sales tax and of each income account of the invoice (forge 55l-2, Split payments), so no tax is kept for what was never paid.",
+  "description": "Takes an amount off an open invoice with a credit note, as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}. Without a date it counts on today in the business's time zone. It gives back its share of the sales tax and of each income account of the invoice (Split payments), so no tax is kept for what was never paid.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

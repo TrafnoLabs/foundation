@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-draft-save",
   "name": "nexus.draft.save",
-  "description": "Keeps the target post as a draft (forge 68z-3), its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
+  "description": "Keeps the target post as a draft, its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "draft.save",
     "title": "Save a draft post",
-    "description": "Keeps the target post as a draft (forge 68z-3), its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
+    "description": "Keeps the target post as a draft, its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
     "args": {
       "type": "object",
       "properties": {

@@ -2,7 +2,7 @@
   "id": "supEntry",
   "name": "Ticket entry",
   "owner": "app:support",
-  "description": "One thing that happened on a ticket (forge 60a), in order: a customer's message, the team's reply, an internal note only the team sees, or an event such as a new status. Written only by the app's commands and never changed.",
+  "description": "One thing that happened on a ticket, in order: a customer's message, the team's reply, an internal note only the team sees, or an event such as a new status. Written only by the app's commands and never changed.",
   "titleField": "body",
   "storage": {
     "projection": "sql"

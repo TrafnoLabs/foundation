@@ -1,7 +1,7 @@
 {
   "id": "store-sent",
   "name": "Write to a buyer about a parcel",
-  "description": "Writes to the buyer that a parcel is on its way with its tracking number, or that their order is ready to be collected (forge 74c-2), once for each.",
+  "description": "Writes to the buyer that a parcel is on its way with its tracking number, or that their order is ready to be collected, once for each.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",
