@@ -1,6 +1,6 @@
 // How a tenant's subscription stands, in words (forge 88j-2, 88j-3).
 
-import type { AppSeats, AppTrial, Paid } from '../../services/AppCatalog.ts'
+import type { AppSeats, AppTrial, BundleChange, Charge, Paid, Subscribed } from '../../services/AppCatalog.ts'
 import { stampText } from '../../time/format.ts'
 import { money } from './subscribers.ts'
 
@@ -67,6 +67,42 @@ export function trialLine(t: AppTrial, zone?: string): string {
   return (cost ? `${until} Then the card is charged ${cost}.` : until) + stops
 }
 
+const costs = (c: Pick<Charge, 'amount' | 'interval'>, currency: string) => `${price(c.amount, currency)} a ${c.interval}`
+
+export const names = (list: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(list)
+
+export const buttonPrice = price
+
+// What it has, its price and when it is billed next (forge 88k-4c)
+export function hasLine(x: Subscribed, currency: string, zone?: string): string {
+  const cost = x.amount ? `, ${costs(x, currency)}` : ''
+  const what = `${x.name}${x.quantity > 1 ? ` × ${x.quantity}` : ''}${cost}.`
+  const on = x.until && stampText(x.until, 'date', { zone })
+  if (x.unpaid) return `${what} The last payment did not go through.`
+  if (!on) return what
+  if (x.ends) return `${what} Canceled: it ends ${on}, and nothing more is charged.`
+  if (x.next) return `${what} From ${on}: ${x.next.name}, ${costs(x.next, currency)}.`
+  return `${what} Charged next on ${on}.`
+}
+
+// What a change does, a line for each thing worth knowing before it
+export function changeLines(c: BundleChange, zone?: string): string[] {
+  const at = stampText(c.at, 'date', { zone })
+  const then = costs(c.then, c.currency)
+  const free = !(Number(c.today) > 0)
+  const out: string[] = []
+  if (c.trial) out.push(`It changes now, and nothing is charged in the free trial. On ${at} the card is charged ${then}.`)
+  else if (!c.now) out.push(`Nothing is charged today. Everything stays as it is until ${at}, which is paid. From then on it costs ${then}.`)
+  else {
+    const card = c.card?.last4 ? `Your card ending in ${c.card.last4}` : 'Your card'
+    out.push(`It changes now. ${free ? 'What you have paid covers it, so nothing is charged today' : `${card} is charged ${price(c.today, c.currency)} today, with what is left of what you paid taken off`}. From ${at} on it costs ${then}.`)
+  }
+  if (c.gains.length) out.push(`You also get ${names(c.gains)}.`)
+  if (c.loses.length) out.push(`What was made with ${names(c.loses)} can be read and exported ${c.now ? 'from now on' : 'from then on'}, but not changed. Nothing is deleted.`)
+  if (c.discount) out.push(`Your discount (${c.discount}) is not for this, so it ends with the change.`)
+  return out
+}
+
 // Why somebody may cancel their trial, as the emailed page asks it too
 export const reasons: { id: string; label: string }[] = [
   { id: 'price', label: 'Too expensive' },
@@ -101,3 +137,6 @@ export function limitsLine(t: AppTrial): string {
   ].filter(Boolean)
   return `${has.length ? `A trial has room for ${has.join(', ')}. ` : ''}It does less work at once in the background, and sends no email through Axiom's own mail service. Once it is paid for, these limits are gone.`
 }
+
+// sentence is a server's reason as a person reads it.
+export const sentence = (why: string) => why.charAt(0).toUpperCase() + why.slice(1)

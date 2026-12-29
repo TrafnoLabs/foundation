@@ -6,7 +6,7 @@ import { dayBound, discountable, hasLine, offLine, phaseOf, soldOf, subscribersO
 const sub = (over: Partial<AppSubscription>): AppSubscription => ({
   subscription: 's', customer: 'Harbor', customerId: 'harbor', item: 'Shop', itemId: 'shop', app: 'shopbundle', tenantId: '10', status: 'active',
   paid: { with: 'Shop', standing: 'paid', ends: false }, quantity: 1, extra: false, people: 3, rate: '39.00', interval: 'month', monthly: 3900,
-  discount: '', discountName: '', discountOff: 0, discountUntil: '', nextDiscount: '', ...over,
+  discount: '', discountName: '', discountOff: 0, discountUntil: '', nextDiscount: '', next: '', ...over,
 })
 const stopped = { with: 'Shop', standing: 'stopped' as const, ends: false }
 
