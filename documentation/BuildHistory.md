@@ -3116,3 +3116,7 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-3*). `ident
 ### Forge part 88k-11: Taking your things with you
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Taking your things with you*). `features/takeout` and `takeout/parts`, `identity/Exports.go`, `tenantservice` `Export`, `Exports` and `OpenExport`, `wiring/takeout.go`, `records/data/Walk.go`, `natsd.GetObject`. Stored files (records' files, game files, packages, mail) were cut off when reading one took more than 5 seconds; they are now read to their end. Later parts: *Delete my account…* (88k-9) and closing a personal tenant (79a-4) offer it, and call `tenantservice.Export`, never an export of their own.
+
+### Forge part 88k-3: from a card to a workspace (2026-12-29)
+
+`features/signup` takes a card and makes a workspace ([SignUp.md](SignUp.md) › *From a card to a workspace*): `work.go` (the steps, each done again safely, by any process), `pay.go` (Stripe's form), `wiring/signupshop.go` (what it uses of Billing, Stripe, the catalog, invitations and credits). New: `appcatalogservice.Reserve` and `JoinPurchase`, by which code joins a subscription to a tenant; `invitationservice.SignUp`; on `payments.stripe@1` `subscription.create`, `invoice.payment`, `cardOnly` and a card's fingerprint; Billing's tool `signUpCustomer` (press *Update* on Billing in the tenant that sells). **Later parts**: 79b joins seats and personal plans by the same two calls; 88k-5 asks what a trial may not do.
