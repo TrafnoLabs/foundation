@@ -1,0 +1,1 @@
+- **A new operation starts with `authz.Check`**, on a declared action, and never carries a tenant or user in its request: those come from the principal.

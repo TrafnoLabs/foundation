@@ -1,0 +1,1 @@
+- **A new rule goes in the file that is read when it is needed**, `documentation/rules/<topic>/`. Add to this file (`documentation/claude-md/`) only what nearly every session needs, or what does harm if a session on something else misses it, in a line or two.

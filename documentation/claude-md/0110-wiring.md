@@ -1,0 +1,1 @@
+- **Wiring a feature from its own file**: a new feature registers in `backend/features/wiring/<feature>.go`, never by adding to the lists in `serve.go`, `connectorImpls`, `everything()` or forge's catalog.

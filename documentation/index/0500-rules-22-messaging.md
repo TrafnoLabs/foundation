@@ -1,0 +1,1 @@
+| [MessagingRules.md](MessagingRules.md) | Rules to read before changing Messaging, notifications and people: Messaging (the Nexus): channels, spaces, bridges, bots, lessons channels, notifications, people |
