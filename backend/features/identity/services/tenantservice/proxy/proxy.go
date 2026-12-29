@@ -89,3 +89,31 @@ func (p *Proxy) SweepHelp(args tenantservice.SweepHelpArgs) tenantservice.SweepH
 	}
 	return services.NotServed[tenantservice.SweepHelpResponse](Service, "SweepHelp", services.CodeLocal)
 }
+
+func (p *Proxy) MySides(args tenantservice.MySidesArgs) tenantservice.MySidesResponse {
+	return services.Call[tenantservice.MySidesResponse](p.C, Service, "MySides", args)
+}
+
+func (p *Proxy) MakePersonal(args tenantservice.MakePersonalArgs) tenantservice.MakePersonalResponse {
+	return services.Call[tenantservice.MakePersonalResponse](p.C, Service, "MakePersonal", args)
+}
+
+func (p *Proxy) AskPersonal(args tenantservice.AskPersonalArgs) tenantservice.AskPersonalResponse {
+	return services.Call[tenantservice.AskPersonalResponse](p.C, Service, "AskPersonal", args)
+}
+
+func (p *Proxy) HandOver(args tenantservice.HandOverArgs) tenantservice.HandOverResponse {
+	return services.Call[tenantservice.HandOverResponse](p.C, Service, "HandOver", args)
+}
+
+func (p *Proxy) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantservice.AnswerPersonalResponse {
+	return services.Call[tenantservice.AnswerPersonalResponse](p.C, Service, "AnswerPersonal", args)
+}
+
+func (p *Proxy) WithdrawPersonal(args tenantservice.WithdrawPersonalArgs) tenantservice.WithdrawPersonalResponse {
+	return services.Call[tenantservice.WithdrawPersonalResponse](p.C, Service, "WithdrawPersonal", args)
+}
+
+func (p *Proxy) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveResponse {
+	return services.Call[tenantservice.LeaveResponse](p.C, Service, "Leave", args)
+}

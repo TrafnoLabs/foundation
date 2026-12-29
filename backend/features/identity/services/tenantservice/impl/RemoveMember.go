@@ -16,6 +16,12 @@ func (s *service) RemoveMember(args tenantservice.RemoveMemberArgs) tenantservic
 	if f := check(args.ServiceArgs, "tenant.removeMember", args.TenantID); f != nil {
 		return tenantservice.RemoveMemberResponse{Common: *f}
 	}
+	if own, err := identity.PersonalTenant(s.db.WithContext(args.Context()), args.UserID); err != nil {
+		return tenantservice.RemoveMemberResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	} else if own.ID != 0 && own.ID == args.TenantID {
+		return tenantservice.RemoveMemberResponse{Common: *identity.FailPersonal(args.ServiceArgs,
+			identity.Refuse("personal_owner", "This is their personal tenant: they hand it over or close it themselves"))}
+	}
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		return leave(args.ServiceArgs, tx, args.TenantID, args.UserID)
 	})

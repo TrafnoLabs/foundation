@@ -410,3 +410,9 @@ A row rule may ask **`principal.secondStep()`**: whether this person signs in wi
 ## Changed in forge 88j-5: actions that need a seat
 
 An action may ask for a seat of an application besides a grant (`authz.Action.Seat`): the actions that make and change applications ask for one of `appbuilder`, held only by the people a tenant names for it. It is decided after the grants and only ever refuses (`needs_seat`), for a Super Administrator too. `authz/me` leaves out what somebody lacks a seat for. The rules are in [Apps.md](Apps.md) › *Built in forge 88j-5*.
+
+## Changed in forge 79a-1: roles in a personal tenant
+
+`authz.SetTenantGuard` installs a check that runs inside every grant and every revoke of a role on a tenant. Identity's (`identity.PersonalGuard`) refuses a role in a [personal tenant](MultiTenant.md#built-in-forge-79a-1-a-tenant-that-is-a-persons-own) to anybody who is not in it, and taking *Owner* from the person whose it is. The refusal says so in its own words: read them with `authz.Refused(err)` and answer 409.
+
+`account.personal` is a `self` action: having a personal tenant, answering what one is asked, and leaving a tenant.

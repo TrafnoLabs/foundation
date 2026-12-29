@@ -77,7 +77,12 @@ func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identity
 		return identityservice.Account{}, err
 	}
 	until, err := factors.LostOf(tx, u.ID)
-	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until}, err
+	if err != nil {
+		return identityservice.Account{}, err
+	}
+	var asks int64
+	err = identity.OpenAsks(tx).Model(&identity.PersonalAsk{}).Where("user_id = ?", u.ID).Count(&asks).Error
+	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until, Asks: int(asks)}, err
 }
 
 // rememberTenant records where u works, for their next sign-in.

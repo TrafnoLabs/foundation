@@ -15,6 +15,8 @@ type Account struct {
 	Tenants  []Tenant `json:"tenants"`
 	// LostUntil: somebody gets in without the second step then (88l-6).
 	LostUntil *time.Time `json:"lostUntil,omitempty"`
+	// Asks is how many questions wait in Account › Tenants (forge 79a-1).
+	Asks int `json:"asks,omitempty"`
 }
 
 // User is a user as their own account and the User editor show them; it
@@ -31,6 +33,9 @@ type User struct {
 type Tenant struct {
 	ID   uint64 `json:"id,string"`
 	Name string `json:"name"`
+	// Personal tells that it is a person's own rather than a business's
+	// (forge 79a-1).
+	Personal bool `json:"personal,omitempty"`
 }
 
 // UserFrom converts a user, leaving out the password hash.
@@ -39,11 +44,11 @@ func UserFrom(u identity.User) User {
 }
 
 func TenantFrom(t identity.Tenant) Tenant {
-	return Tenant{ID: t.ID, Name: t.Name}
+	return Tenant{ID: t.ID, Name: t.Name, Personal: t.Personal()}
 }
 
 func AccountFrom(a identityservice.Account) Account {
-	out := Account{User: UserFrom(a.User), TenantID: a.TenantID, LostUntil: a.LostUntil, Tenants: make([]Tenant, len(a.Tenants))}
+	out := Account{User: UserFrom(a.User), TenantID: a.TenantID, LostUntil: a.LostUntil, Asks: a.Asks, Tenants: make([]Tenant, len(a.Tenants))}
 	for i, t := range a.Tenants {
 		out.Tenants[i] = TenantFrom(t)
 	}

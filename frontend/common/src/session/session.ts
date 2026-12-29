@@ -141,6 +141,17 @@ export const session = {
     set({ ...state, account: state.account && { ...state.account, lostUntil } })
   },
 
+  // Reads the account again: its tenants and what the person is asked change
+  // by what others do (forge 79a-1)
+  async look() {
+    try {
+      const { account } = await Identity.status()
+      if (account && state.status === 'signedIn') set({ ...state, account })
+    } catch (err) {
+      sessionLog.fromError(err).warn('cannot read the account again')
+    }
+  },
+
   // The account after the user changed it
   updated(resp: SessionResponse) {
     set({ ...state, account: resp.account ?? state.account, expiresAt: expiryOf(resp) ?? state.expiresAt })

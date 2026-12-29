@@ -12,10 +12,12 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
+import HomeIcon from '@mui/icons-material/HomeOutlined'
 import SyncIcon from '@mui/icons-material/Sync'
 import SyncDisabledIcon from '@mui/icons-material/SyncDisabled'
 import { useQuery } from '../live/index.ts'
 import { log } from '../logging/Logger.ts'
+import { PersonalMark } from '../session/PersonalMark.tsx'
 import { useSession } from '../session/session.ts'
 import { useFormFactor } from '../ui/formFactor.ts'
 import { MenuButton } from '../workbench/MenuButton.tsx'
@@ -92,9 +94,10 @@ const rest = 150
 
 // Where the person is, on the button: <tenant>/<workspace>. A long tenant
 // name is cut before the workspace's.
-function Place({ tenant, workspace }: { tenant: string; workspace: string }) {
+function Place({ tenant, workspace, personal }: { tenant: string; workspace: string; personal?: boolean }) {
   return (
-    <Box component="span" sx={{ display: 'flex', minWidth: 0 }}>
+    <Box component="span" sx={{ display: 'flex', minWidth: 0, alignItems: 'center' }}>
+      {personal && <HomeIcon sx={{ fontSize: 16, mr: 0.5, flexShrink: 0, color: 'text.secondary' }} />}
       <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: '3ch' }}>{tenant}</Box>
       <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', flexShrink: 0, maxWidth: '65%' }}>/{workspace}</Box>
     </Box>
@@ -174,13 +177,15 @@ function WorkspaceMenu({ collapsed }: { collapsed?: boolean }) {
     },
   })
 
-  const tenant = account?.tenants.find((t) => t.id === account.tenantId)?.name
+  const here = account?.tenants.find((t) => t.id === account.tenantId)
+  const tenant = here?.name
+  const personal = !!here?.personal // their own rather than a business's (forge 79a-1)
   const note = unsaved ? ' (not saved in this window)' : ''
   const label = `${tenant ? `${tenant}/` : ''}${current?.name ?? '…'}`
-  const title = current ? `Workspace: ${current.name}${tenant ? ` · ${tenant}` : ''}${note}` : 'Workspaces'
+  const title = current ? `Workspace: ${current.name}${tenant ? ` · ${tenant}` : ''}${personal ? ' (personal)' : ''}${note}` : 'Workspaces'
   return (
     <>
-      <MenuButton guide="workspace-menu" name={title} label={label} text={tenant ? <Place tenant={tenant} workspace={current?.name ?? '…'} /> : undefined} tooltip={`${label}${note}`} popup="menu" collapsed={collapsed} onClick={(e) => setAnchor(e.currentTarget)}>
+      <MenuButton guide="workspace-menu" name={title} label={label} text={tenant ? <Place tenant={tenant} personal={personal} workspace={current?.name ?? '…'} /> : undefined} tooltip={`${label}${personal ? ' · Personal' : ''}${note}`} popup="menu" collapsed={collapsed} onClick={(e) => setAnchor(e.currentTarget)}>
         <Box
           sx={{
             width: 26, height: 26, borderRadius: 1, border: 1, borderColor: 'primary.main', color: 'text.primary',
@@ -207,7 +212,7 @@ function WorkspaceMenu({ collapsed }: { collapsed?: boolean }) {
           },
         }}
       >
-        <ListSubheader sx={{ lineHeight: 2.5, backgroundImage: 'var(--Paper-overlay)' }}>{tenant ? `Workspaces in ${tenant}` : 'Workspaces'}</ListSubheader>
+        <ListSubheader sx={{ lineHeight: 2.5, backgroundImage: 'var(--Paper-overlay)' }}>{tenant ? `Workspaces in ${tenant}` : 'Workspaces'} {personal && <PersonalMark />}</ListSubheader>
         {list.map((w) => (
           <MenuItem key={w.id} selected={w.id === current?.id} onClick={() => { close(); workspaces.switchTo(w.id) }}>
             <ListItemIcon>{w.id === current?.id && <CheckIcon fontSize="small" />}</ListItemIcon>
@@ -279,6 +284,7 @@ function WorkspaceMenu({ collapsed }: { collapsed?: boolean }) {
             <MenuItem key={t.id} data-row selected={into ? into.id === t.id : t.current} aria-expanded={into?.id === t.id} {...pulls((at) => showInto({ id: t.id, at }))}>
               <ListItemIcon>{t.current && <CheckIcon fontSize="small" />}</ListItemIcon>
               <ListItemText slotProps={{ primary: { noWrap: true } }}>{t.name}</ListItemText>
+              {t.personal && <Box component="span" sx={{ ml: 1.5, display: 'flex' }}><PersonalMark /></Box>}
               <ChevronRightIcon fontSize="small" sx={{ color: 'text.secondary', ml: 1 }} />
             </MenuItem>
           )}
@@ -289,10 +295,10 @@ function WorkspaceMenu({ collapsed }: { collapsed?: boolean }) {
           key={into.id} title={`Workspaces in ${inside.name}`} anchor={phone ? anchor : into.at} items={inside.workspaces ?? []} loading={!inside.workspaces}
           phone={phone} onBack={() => showInto()} onEnter={stay}
           row={(w) => {
-            const here = inside.current && w.id === current?.id
+            const shown = inside.current && w.id === current?.id
             return (
-              <MenuItem key={w.id} data-row selected={here} onClick={() => switchTo(inside, w)}>
-                <ListItemIcon>{here && <CheckIcon fontSize="small" />}</ListItemIcon>
+              <MenuItem key={w.id} data-row selected={shown} onClick={() => switchTo(inside, w)}>
+                <ListItemIcon>{shown && <CheckIcon fontSize="small" />}</ListItemIcon>
                 <ListItemText slotProps={{ primary: { noWrap: true } }}>{w.name}</ListItemText>
               </MenuItem>
             )
