@@ -94,7 +94,7 @@ type Round struct {
 	CostMicros     int64  // millionths of Currency, priced as the usage record is
 	Currency       string // empty when the model is not in the catalog; "credits" when prepaid credits paid, 10 000 millionths to one (usage.Credits)
 	LatencyMs      int64
-	Feedback       string // a retrieval.Feedback: "", up, down or ignore
+	Feedback       string // a retrieval.Feedback: up once the reply finished (forge 15o), down or ignore; "" for a stopped, failed or branched round, and those from before
 }
 
 // PreModeDecision is what the pre-mode decided for a round (forge 15f),
