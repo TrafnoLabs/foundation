@@ -3,7 +3,8 @@
 // person there, with queries of its own, and the answers are joined for the
 // person's own connection and kept nowhere: not in a session, an activity
 // history, a log or a chat, so that nothing of one tenant reaches what
-// another keeps.
+// another keeps. An application adds a section of its own by marking one of
+// its queries (apps.DaySection, 099-120).
 package myday
 
 import (
@@ -28,8 +29,9 @@ var log = logging.In("identity").Tags("myday")
 // Query is the live query's name.
 const Query = "myday.mine"
 
-// The queries asked in each tenant. This is the whole list: nothing else of
-// another tenant is read for a member.
+// The queries asked in each tenant, beside those its own applications mark
+// as sections of My day. This is the whole list: nothing else of another
+// tenant is read for a member.
 const (
 	recordsQuery = "records.find" // of calCalendar and calOccurrence alone
 	tasksQuery   = "tasks.myDay"
@@ -51,6 +53,9 @@ type Deps struct {
 	// Tenants lists the tenants a person belongs to: never one where they
 	// are a guest or were let in to help.
 	Tenants func(ctx context.Context, user uint64) ([]Tenant, error)
+	// Sections gives changed the sections a tenant's applications add, at
+	// once and whenever they change, until ctx ends; nil for none.
+	Sections func(ctx context.Context, tenant uint64, changed func([]Section)) error
 	// Subscriptions opens the tenants' queries.
 	Subscriptions *subscribe.Subscriptions
 	// Refresh is how often the tenants are read again when nothing says
@@ -61,6 +66,14 @@ type Deps struct {
 	// Patience is how long a tenant may take to answer before it is shown
 	// as one that does not (10 s). What it says later is still shown.
 	Patience time.Duration
+}
+
+// Section is one an application adds.
+type Section struct {
+	App    string
+	Query  string // as the live core names it, <appId>.<name>
+	Title  string
+	Params []string // which of today, tomorrow and zone it takes
 }
 
 // How a part of a tenant's day stands.
@@ -92,6 +105,31 @@ type Day struct {
 	Due           []Task   `json:"due"`
 	Notices       string   `json:"notices"`
 	Notifications []Notice `json:"notifications"`
+	// Sections are what its other applications add, by title. One that is
+	// not for the person is left out.
+	Sections []Part `json:"sections"`
+}
+
+// Part is an application's section.
+type Part struct {
+	App   string `json:"app"`
+	Query string `json:"query"`
+	Title string `json:"title"`
+	State string `json:"state"` // Waiting, Ready or Silent
+	Items []Item `json:"items"`
+	// More is how many there are past those given.
+	More int `json:"more,omitempty"`
+}
+
+// Item is one thing of an application's section.
+type Item struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Detail string `json:"detail,omitempty"`
+	Due    string `json:"due,omitempty"`  // a date, or an instant
+	On     string `json:"on"`             // the day of the two it stands under
+	Late   bool   `json:"late,omitempty"` // due before today
+	Link   string `json:"link,omitempty"` // a workbench: link, in its tenant
 }
 
 // Event is one event of today or tomorrow.
@@ -128,12 +166,15 @@ type Notice struct {
 // maxNotices is how many unread notifications of a tenant are shown.
 const maxNotices = 20
 
+// maxItems is how many things an application's section shows in a tenant.
+const maxItems = 50
+
 // Contribute registers myday.mine.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: Query, Source: "myday"},
 		Title:       "My day in every tenant",
-		Description: "Today and tomorrow in every tenant the caller belongs to: {today, tomorrow, tenants: [{id, name, personal, current, asks, calendar, events: [{id, title, start, end, allDay, location, calendar, on, link}], tasks, due: [{id, title, due, priority, link}], notices, notifications: [{id, title, body, link, created}]}]}. calendar, tasks and notices say how that part stands: waiting, ready, none (no such application there) or silent (it does not answer). Only the person's own live connection may open it, never a page, graph or tool.",
+		Description: "Today and tomorrow in every tenant the caller belongs to: {today, tomorrow, tenants: [{id, name, personal, current, asks, calendar, events: [{id, title, start, end, allDay, location, calendar, on, link}], tasks, due: [{id, title, due, priority, link}], notices, notifications: [{id, title, body, link, created}], sections: [{app, query, title, state, items: [{id, title, detail, due, on, late, link}], more}]}]}. sections are what other applications add (a query of theirs with day). calendar, tasks and notices say how that part stands: waiting, ready, none (no such application there) or silent (it does not answer). Only the person's own live connection may open it, never a page, graph or tool.",
 		Params:      json.RawMessage(`{"type":"object","required":["today"],"properties":{"today":{"type":"string","description":"The person's date, 2026-12-29"},"zone":{"type":"string","description":"Their IANA time zone, UTC when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"today":"2026-12-29","zone":"America/Chicago"}`)},
 		Action:      "account.switchTenant",
@@ -215,6 +256,15 @@ type tenant struct {
 	// shown are the calendars the events are asked of, by id with names
 	shown       map[string]string
 	closeEvents context.CancelFunc
+	sections    []*section
+}
+
+// section is an application's open section.
+type section struct {
+	Section
+	part  part
+	since time.Time
+	close context.CancelFunc
 }
 
 // part is one query's last answer.
@@ -344,6 +394,9 @@ func (h *day) readTenants() error {
 		for _, p := range []*part{&open.calendars, &open.events, &open.tasks, &open.notices} {
 			p.again(h.d.Refresh * 3)
 		}
+		for _, s := range open.sections {
+			s.part.again(h.d.Refresh * 3)
+		}
 	}
 	for id, t := range h.tenants {
 		if !keep[id] {
@@ -387,6 +440,56 @@ func (h *day) open(id uint64) {
 		func() { h.openEvents(t) })
 	h.ask(t.args, &t.tasks, tasksQuery, map[string]any{"today": h.days.today}, nil)
 	h.ask(t.args, &t.notices, noticesQuery, map[string]any{"unread": true, "limit": maxNotices}, nil)
+	if h.d.Sections != nil {
+		go func() {
+			err := h.d.Sections(ctx, id, func(list []Section) {
+				h.mu.Lock()
+				if ctx.Err() == nil {
+					h.openSections(t, list)
+				}
+				h.mu.Unlock()
+				signal(h.poke)
+			})
+			if err != nil && ctx.Err() == nil {
+				log.Warn(ctx, "reading the sections of a day: %v", err)
+			}
+		}()
+	}
+}
+
+// openSections asks for the sections a tenant's applications add, keeping
+// the open ones that are still there; h.mu is held.
+func (h *day) openSections(t *tenant, list []Section) {
+	was := t.sections
+	t.sections = nil
+	for _, s := range list {
+		i := slices.IndexFunc(was, func(o *section) bool { return o.Query == s.Query && slices.Equal(o.Params, s.Params) })
+		if i >= 0 {
+			was[i].Section = s // it may have a new title
+			t.sections = append(t.sections, was[i])
+			was = slices.Delete(slices.Clone(was), i, i+1)
+			continue
+		}
+		o := &section{Section: s, since: time.Now()}
+		args := t.args
+		args.Ctx, o.close = context.WithCancel(t.args.Context())
+		params := map[string]any{}
+		for _, p := range s.Params {
+			switch p {
+			case "today":
+				params[p] = h.days.today
+			case "tomorrow":
+				params[p] = h.days.tomorrow
+			case "zone":
+				params[p] = h.days.start.Location().String()
+			}
+		}
+		t.sections = append(t.sections, o)
+		h.ask(args, &o.part, s.Query, params, nil)
+	}
+	for _, o := range was {
+		o.close()
+	}
 }
 
 // openEvents asks for the events of the calendars that are the person's,

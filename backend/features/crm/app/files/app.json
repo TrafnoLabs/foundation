@@ -212,6 +212,14 @@
       "description": "Count, total and weighted amount of a pipeline's active deals per stage or owner: params {pipeline, groupBy}"
     },
     {
+      "name": "myDay",
+      "graph": "qry-crm-myDay",
+      "description": "The person's own follow-ups due by the end of tomorrow and still to do, the earliest first, a section of My day: params {tomorrow, zone?}",
+      "day": {
+        "title": "Follow-ups"
+      }
+    },
+    {
       "name": "groups",
       "graph": "qry-crm-groups",
       "description": "The groups of contacts the person may read, with how many people each holds. No params"

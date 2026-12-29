@@ -18,7 +18,7 @@ func (h *day) result() Result {
 	r := Result{Today: h.days.today, Tomorrow: h.days.tomorrow, Tenants: []Day{}}
 	for _, info := range h.order {
 		out := Day{ID: strconv.FormatUint(info.ID, 10), Name: info.Name, Personal: info.Personal, Current: info.ID == h.here, Asks: info.Asks,
-			Events: []Event{}, Due: []Task{}, Notifications: []Notice{}, Calendar: None, Tasks: None, Notices: None}
+			Events: []Event{}, Due: []Task{}, Notifications: []Notice{}, Sections: []Part{}, Calendar: None, Tasks: None, Notices: None}
 		if t := h.tenants[info.ID]; t != nil {
 			late := time.Since(t.since) >= h.d.Patience
 			if out.Calendar = t.calendars.state(late); out.Calendar == Ready {
@@ -31,6 +31,16 @@ func (h *day) result() Result {
 			}
 			if out.Notices = t.notices.state(late); out.Notices == Ready {
 				out.Notifications = noticesOf(t.notices.value)
+			}
+			for _, s := range t.sections {
+				p := Part{App: s.App, Query: s.Query, Title: s.Title, State: s.part.state(time.Since(s.since) >= h.d.Patience), Items: []Item{}}
+				if p.State == None {
+					continue
+				}
+				if p.State == Ready {
+					p.Items, p.More = h.days.items(s.part.value)
+				}
+				out.Sections = append(out.Sections, p)
 			}
 		}
 		r.Tenants = append(r.Tenants, out)
@@ -142,6 +152,56 @@ func (h *day) tasksOf(v any) []Task {
 	}
 	slices.SortStableFunc(out, func(a, b Task) int { return strings.Compare(a.Due, b.Due) })
 	return out
+}
+
+// items are the things of an application's section that are of the two days
+// or late, the earliest first and those without a time last, and how many
+// more there are than are shown.
+func (d days) items(v any) ([]Item, int) {
+	var r struct {
+		Items []struct {
+			ID     string `json:"id"`
+			Title  string `json:"title"`
+			Detail string `json:"detail"`
+			Due    string `json:"due"`
+			Link   string `json:"link"`
+		} `json:"items"`
+	}
+	decode(v, &r)
+	type placed struct {
+		Item
+		at time.Time
+	}
+	list := []placed{}
+	for _, x := range r.Items {
+		if x.ID == "" || x.Title == "" {
+			continue
+		}
+		it := placed{Item: Item{ID: x.ID, Title: x.Title, Detail: x.Detail, Due: x.Due, On: d.today}, at: d.end}
+		if strings.HasPrefix(x.Link, "workbench:") {
+			it.Link = x.Link
+		}
+		if x.Due != "" {
+			at, err := time.ParseInLocation(time.DateOnly, x.Due, d.start.Location())
+			if err != nil {
+				at, err = time.Parse(time.RFC3339, x.Due)
+			}
+			if err != nil || !at.Before(d.end) {
+				continue // no time of these days
+			}
+			it.at, it.Late = at, at.Before(d.start)
+			if !at.Before(d.mid) {
+				it.On = d.tomorrow
+			}
+		}
+		list = append(list, it)
+	}
+	slices.SortStableFunc(list, func(a, b placed) int { return a.at.Compare(b.at) })
+	out := []Item{}
+	for _, it := range list[:min(len(list), maxItems)] {
+		out = append(out, it.Item)
+	}
+	return out, len(list) - len(out)
 }
 
 func noticesOf(v any) []Notice {
