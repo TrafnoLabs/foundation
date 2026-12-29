@@ -3282,6 +3282,10 @@ Built 2026-12-29 for 0.7.x (`Calendar.md` › *Built in forge 79c-2*). `features
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *From a story to a game, whole*, `Live.md` › *Changed in forge 394i-1*). Later parts: raise a projector's `Format` when its values gain a field; a new road from a story to a game gets its line in `TestAStoryBecomesAGame`.
 
+### Forge 099-113
+
+A UI session knows whether its page can be seen: *Page seen* and *On seen* for a prefab's logic (2026-12-29; `ServerUI.md` › *Changed in forge 099-113*).
+
 ### Forge part 79c-3: copying something into another tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-3*). `features/copyto`, `identity.Tenant.KeepsIn`, `data.CopyFilesTo`, and in the browser `services/CopyTo.ts`, `src/copyto` and `editors/tenants/CopyingOut.tsx`.
