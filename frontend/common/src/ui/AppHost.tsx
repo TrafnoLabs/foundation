@@ -35,6 +35,7 @@ import UiRenderer from './UiRenderer.tsx'
 
 // The Share dialog a page's Share button opens on one record (forge 07j)
 const ShareDialog = lazy(() => import('../components/share/ShareDialog.tsx'))
+import { useSeen } from './useSeen.ts'
 import { UiSession, type UiSessionState } from './UiSession.ts'
 import type { FormFactor } from './formFactorRule.ts'
 
@@ -220,6 +221,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   const may = !!state.mayInspect && !!inspector && !object.tenant && (!inspector.app || mayOpenApp(inspector.app, { can, tenantId }))
   const changingOn = !!state.inspecting
   const [area, setArea] = useState<HTMLElement | null>(null)
+  useSeen(session, area)
   const [pointed, setPointed] = useState<PointedThing>()
   // Your changes in place of a thing, and how the app will be beside how it
   // is (forge 97c-2)
