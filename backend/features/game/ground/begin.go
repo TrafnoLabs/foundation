@@ -74,7 +74,7 @@ func rough(seed uint32, x, y float64) float64 {
 	for i := range uint32(3) {
 		x0, y0 := math.Floor(x), math.Floor(y)
 		u, v := ease(x-x0), ease(y-y0)
-		at := func(i2, j int32) float64 { return dice(seed+i*7919, int32(x0)+i2, int32(y0)+j) }
+		at := func(i2, j int32) float64 { return Dice(seed+i*7919, int32(x0)+i2, int32(y0)+j) }
 		n := at(0, 0) + (at(1, 0)-at(0, 0))*u
 		s := at(0, 1) + (at(1, 1)-at(0, 1))*u
 		sum += size * (n + (s-n)*v)
@@ -84,8 +84,8 @@ func rough(seed uint32, x, y float64) float64 {
 	return sum / most
 }
 
-// dice is a number from -1 to 1 for a point of a grid.
-func dice(seed uint32, x, y int32) float64 {
+// Dice is a number from -1 to 1 for a point of a grid.
+func Dice(seed uint32, x, y int32) float64 {
 	n := seed ^ uint32(x)*0x8DA6B343 ^ uint32(y)*0xD8163841
 	n = (n ^ n>>15) * 0x2C1B3C6D
 	n = (n ^ n>>12) * 0x297A2D39
