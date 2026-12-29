@@ -37,9 +37,15 @@ type SignUp struct {
 	Trial    bool   `gorm:"not null;default:false"`
 	Campaign string `gorm:"not null;default:''"` // from the website's link
 	// Source and Medium are where the link was, as its utm tags say.
-	Source   string `gorm:"not null;default:''"`
-	Medium   string `gorm:"not null;default:''"`
-	Offer    string `gorm:"not null;default:''"` // the offered place it began from
+	Source string `gorm:"not null;default:''"`
+	Medium string `gorm:"not null;default:''"`
+	Offer  string `gorm:"not null;default:''"` // the offered place it began from
+	// Heard is how they heard of Axiom, as they typed it, and News that they
+	// ticked the box for news, which is no part of signing up.
+	Heard string `gorm:"not null;default:''"`
+	News  bool   `gorm:"not null;default:false"`
+	// Told is the State the seller's Go to market app was last told of.
+	Told     string `gorm:"not null;default:''"`
 	State    string `gorm:"index;not null"`
 	ProvedAt *time.Time
 	TenantID uint64 `gorm:"index;not null;default:0"` // the workspace made of it
@@ -84,7 +90,7 @@ type SignUp struct {
 }
 
 // SignUpClaim is a card or a mailbox that has had its free trial, as a keyed
-// hash that tells nothing of either (forge 88k-3).
+// hash that tells nothing of either (forge 88k-3), for 24 months (signup.KeepClaims).
 type SignUpClaim struct {
 	db.Model
 	Key      string `gorm:"uniqueIndex;not null"`

@@ -423,4 +423,6 @@ Built 2026-12-28.
 - **A form opened from a campaign's link** keeps the campaign too, with tracking off and no visitor id: the public form keeps the link's `utm_*` as `source.utm` (`Forms.md`), and `onVisitorSignedUp` makes the form touch with it, under a visitor of the submission's own.
 - **Workflows** may start on a trial: see `Workflows.md`.
 
-Whoever makes the sign-ups (88k-2, 88k-3) sends `gtm.signup.record` at each step and uses its `company` as the Billing customer, so the subscription, the contact and the campaign are one person's.
+The sign-up page sends `gtm.signup.record` at each step ([SignUp.md](SignUp.md) › *Told to Go to market*) with the Billing customer as its `company`, so the subscription, the contact and the campaign are one person's.
+
+**Changed in forge 88k-12**: a bundle is paid beside the person's own plan, as two subscriptions of one customer. `gtmSignup.planSubscription` names the second. It has no row of its own among the subscribers, its money is in the sign-up's row, and `gtm.roi` and `gtm.growthStats` count a company's trial once.

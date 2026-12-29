@@ -83,6 +83,7 @@ const (
 const (
 	whyCard     = "card"     // the card or the mailbox has had its trial
 	whyDisabled = "disabled" // the person's account is disabled
+	whyAccount  = "account"  // they have an account, made meanwhile, so no personal tenant by signing up
 	whyLate     = "late"     // it could not be finished
 )
 
@@ -304,6 +305,9 @@ func (w *work) make() error {
 	if r.Common.ErrorCode == "account_disabled" {
 		return w.takeBack(whyDisabled)
 	}
+	if r.Common.ErrorCode == "account_exists" {
+		return w.takeBack(whyAccount)
+	}
 	if err := failed("the workspace is not made", r.Common); err != nil {
 		return err
 	}
@@ -400,7 +404,7 @@ func (d Deps) workspace(args features.ServiceArgs, s identity.SignUp, ready bool
 	if app == PlanOnly {
 		app = ""
 	}
-	return invitationservice.SignUpArgs{ServiceArgs: args, SignUp: s.ID, Email: s.Email, Name: s.Name, TenantName: s.Workspace, Preset: s.Preset, App: app, Note: note,
+	return invitationservice.SignUpArgs{ServiceArgs: args, SignUp: s.ID, Email: s.Email, Name: s.Name, TenantName: s.Workspace, Preset: s.Preset, App: app, Personal: s.App == PlanOnly, Note: note,
 		Base: strings.TrimRight(d.Base(), "/"), Ready: ready}
 }
 
@@ -478,6 +482,8 @@ func (w *work) undo() error {
 		state, subject, body = identity.SignUpRefused, "Your free trial of Axiom did not start", "There is one free trial for each person, and this card or address has had one. Nothing was charged, and the subscription is canceled."
 	case whyDisabled:
 		state, subject, body = identity.SignUpRefused, "Your Axiom workspace was not made", "The Axiom account with this address is closed, so no workspace was made for it. Your subscription is canceled, and whatever was charged is on its way back to your card.\n\nIf you want to use that account again, please answer this email."
+	case whyAccount:
+		state, subject, body = identity.SignUpRefused, "You have an Axiom account already", "There is an Axiom account with this address, so no second one was made. Sign in to it and open Account › Tenants, where you get your personal tenant. The subscription you just began is canceled, and whatever was charged is on its way back to your card."
 	}
 	late, email, name := w.s.Why == whyLate, w.s.Email, w.s.Name
 	problem := w.s.Problem

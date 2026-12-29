@@ -106,6 +106,12 @@
       "description": "The billing subscription it became"
     },
     {
+      "id": "planSubscription",
+      "name": "Plan's subscription",
+      "type": "text",
+      "description": "The billing subscription to the person's own plan, sold with a bundle and counted with it"
+    },
+    {
       "id": "company",
       "name": "Company",
       "type": "relation",
