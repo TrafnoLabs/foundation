@@ -3291,3 +3291,6 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-3*). `featu
 Built 2026-12-29 for 0.7.x. The walk of iteration 79 found one fault here: whoever a business stopped paying for within an hour of getting their personal tenant had never been seen as paid for, so got none of the 60 days (`KeepPersonal`; `TestUnpaidWithinTheHour`; `MultiTenant.md` › *Built in forge 79b-4*).
 
 The search for a trace found another: a business's own log said that somebody had made a personal tenant, and its id. Requests about a person's account or personal tenant are now logged for no tenant (`logging.OfPerson`, `MultiTenant.md` › *Built in forge 79e-1*).
+
+### Forge 16e-6: a novel only where it was chosen
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-6](Workspaces.md#changed-in-forge-16e-6)). `chronicle.SaidIn`, `Switches.Rule`, `PageOff`, `FileOff`, `Unchosen`; the rule applied in `retrievalservice`; the live query `story.works`; three states of a novel's box. Later work: a new way to give a model a page or a file without a search asks `PageOff` or `FileOff` beside `ClosedToAI`.
