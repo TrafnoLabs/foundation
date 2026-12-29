@@ -3165,3 +3165,7 @@ Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-publ
 
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
+
+### Forge part 79b-2: a personal tenant while a business pays
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-2*). `identity/Sponsor.go`, `Tenant.Sponsors`, `User.PersonalOfferedAt`, `tenantservice`'s `Sponsor` and `LaterPersonal`, `catalog.PersonalPlan` with `appcatalogservice.Deps.Covered`, and Account › Tenants. Later parts: paying oneself (79b-3) is another way for `PersonalCovered` to say yes.
