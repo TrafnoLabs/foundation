@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -40,7 +41,10 @@ type stack struct {
 	bus     *bus.Bus
 	subs    *subscribe.Subscriptions
 	changes *chronicle.Changes
+	reg     *extensions.Registry
 	mu      sync.Mutex
+	offers  []gamelore.Offer
+	rings   []func()
 	bible   []chronicle.Entry // of the story "harbour", which person 1 may read and person 2 may not
 }
 
@@ -73,8 +77,35 @@ func newStack(t *testing.T) *stack {
 	branches.Contribute(reg, func() branches.Deps { return branches.Deps{Projections: p} })
 	ops.Contribute(reg)
 	ops.ContributeUndo(reg, func() ops.Deps { return ops.Deps{Bus: st.bus, Store: p} })
+	st.reg = reg
 	gamelore.Contribute(reg, func() gamelore.Deps {
-		return gamelore.Deps{Changes: st.changes, Title: func(features.ServiceArgs, string) string { return "The harbour" },
+		return gamelore.Deps{
+			Stories: func(args features.ServiceArgs) ([]gamelore.Offer, error) {
+				st.mu.Lock()
+				defer st.mu.Unlock()
+				if args.Principal.UserID != 1 {
+					return nil, nil
+				}
+				return append([]gamelore.Offer{}, st.offers...), nil
+			},
+			StoriesChange: func(_ context.Context, _ uint64, ring func()) error {
+				st.mu.Lock()
+				st.rings = append(st.rings, ring)
+				st.mu.Unlock()
+				return nil
+			},
+			MayStart: func(args features.ServiceArgs) bool { return args.Principal.UserID == 1 },
+			Start: func(args features.ServiceArgs, title string) (string, error) {
+				st.mu.Lock()
+				st.offers = append(st.offers, gamelore.Offer{Project: "new", Title: title, Write: true})
+				rings := slices.Clone(st.rings)
+				st.mu.Unlock()
+				for _, ring := range rings {
+					ring()
+				}
+				return "new", nil
+			},
+			Changes: st.changes, Title: func(features.ServiceArgs, string) string { return "The harbour" },
 			Bible: func(args features.ServiceArgs, project string) chronicleservice.BibleResponse {
 				if project != "harbour" || args.Principal.UserID != 1 {
 					return chronicleservice.BibleResponse{Common: features.ServiceResponse{Code: http.StatusNotFound}}
@@ -167,12 +198,17 @@ func (w *watch) set(v any) {
 
 func (st *stack) watch(as uint64, branch string) *watch {
 	st.t.Helper()
+	return st.open(as, gamelore.Query, obj{"game": "mill", "branch": branch})
+}
+
+func (st *stack) open(as uint64, query string, params obj) *watch {
+	st.t.Helper()
 	ctx, stop := context.WithCancel(context.Background())
 	st.t.Cleanup(stop)
 	args, w := user(as), &watch{}
 	args.Ctx = ctx
-	raw, _ := json.Marshal(obj{"game": "mill", "branch": branch})
-	if fail := st.subs.Open(subscribe.OpenArgs{ServiceArgs: args, Query: gamelore.Query, Params: raw, Sink: w}); fail != nil {
+	raw, _ := json.Marshal(params)
+	if fail := st.subs.Open(subscribe.OpenArgs{ServiceArgs: args, Query: query, Params: raw, Sink: w}); fail != nil {
 		st.t.Fatal(fail.Message)
 	}
 	return w
@@ -271,4 +307,70 @@ func TestLoreBesideABible(t *testing.T) {
 	st.until(ann, "taken apart", func(v gamelore.View) bool { return v.Story == nil && state("mara")(v) == gamelore.StateHidden })
 	st.ok(1, "", "game.lore.link", "mill", obj{"project": "harbour"})
 	st.until(ann, "linked again", func(v gamelore.View) bool { return state("mara")(v) == gamelore.StateSame })
+}
+
+// json waits for a query's answer to be want.
+func (st *stack) json(w *watch, what, want string) {
+	st.t.Helper()
+	var got string
+	for end := time.Now().Add(15 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		w.mu.Lock()
+		got = string(w.raw)
+		w.mu.Unlock()
+		if got == want {
+			return
+		}
+	}
+	st.t.Fatalf("%s: it is %s, not %s", what, got, want)
+}
+
+func TestGamesOfAnEntry(t *testing.T) {
+	st := newStack(t)
+	ann, ben := st.open(1, gamelore.OfQuery, obj{"entry": "11"}), st.open(2, gamelore.OfQuery, obj{"entry": "11"})
+	st.json(ann, "Mara is in no game", `[]`)
+	st.ok(1, "", "game.create", "mill", obj{"title": "The mill", "from": "sample"})
+	st.ok(1, "", "game.lore.link", "mill", obj{"project": "harbour"})
+	st.ok(1, "", "game.branch.create", "", obj{"game": "mill", "name": "slip"})
+	st.ok(1, "slip", "game.putPart", "mill_lore_twin", part("twin", obj{"title": "Her twin", "kind": "person", "entry": "11"}))
+	mark := gamelore.MarkOf(st.bible[0])
+	st.ok(1, "", "game.putPart", "mill_lore_mara", part("mara", obj{"title": "The ferrywoman", "kind": "person", "entry": "11", "seen": mark}))
+	const in = `[{"game":"mill","title":"The mill","part":"mara","name":"The ferrywoman","state":"%s"}]`
+	st.json(ann, "in the game, and not what only a branch has", fmt.Sprintf(in, "same"))
+	st.entry(11, func(e *chronicle.Entry) { e.Title = "Marah" })
+	st.json(ann, "changed since", fmt.Sprintf(in, "changed"))
+	st.json(ben, "Ben may not read the story", `[]`)
+	st.ok(1, "", "game.lore.unlink", "mill", obj{})
+	st.json(ann, "a game taken apart from the story", `[]`)
+	st.ok(1, "", "game.lore.link", "mill", obj{"project": "harbour"})
+	st.json(ann, "and joined again", fmt.Sprintf(in, "changed"))
+	st.ok(1, "", "game.delete", "mill", obj{})
+	st.json(ann, "a game that was deleted", `[]`)
+}
+
+func TestStories(t *testing.T) {
+	st := newStack(t)
+	st.offers = []gamelore.Offer{{Project: "harbour", Title: "The harbour"}}
+	ann, ben := st.open(1, gamelore.StoriesQuery, obj{}), st.open(2, gamelore.StoriesQuery, obj{})
+	st.json(ann, "Ann's stories", `{"stories":[{"project":"harbour","title":"The harbour","write":false}],"start":true}`)
+	st.json(ben, "Ben has none", `{"stories":[],"start":false}`)
+	start := func(as uint64, args string) (project string, fail string) {
+		for _, c := range live.Calls.All(st.reg) {
+			if c.ID == gamelore.StartCall {
+				if got := c.Run(live.CallRun{ServiceArgs: user(as), Args: json.RawMessage(args), Emit: func(_ string, data any) { project = data.(map[string]string)["project"] }}); got != nil {
+					fail = got.ErrorCode
+				}
+			}
+		}
+		return project, fail
+	}
+	if _, code := start(2, `{"title":"Mine"}`); code != "no_story_desk" {
+		t.Errorf("where there is no Story Desk: %q", code)
+	}
+	if _, code := start(1, `{"title":" "}`); code != "invalid_args" {
+		t.Errorf("without a title: %q", code)
+	}
+	if p, code := start(1, `{"title":"The ferry"}`); p != "new" || code != "" {
+		t.Errorf("a new story: %q %q", p, code)
+	}
+	st.json(ann, "the new one beside it", `{"stories":[{"project":"new","title":"The ferry","write":true},{"project":"harbour","title":"The harbour","write":false}],"start":true}`)
 }
