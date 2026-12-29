@@ -3168,3 +3168,6 @@ Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `f
 
 ### Forge 099-131
 Built 2026-12-29: `rest.Middleware` gives a changing request made by another origin's page no principal (`rest.FromElsewhere`, by `Sec-Fetch-Site`). **Later slices**: a page that posts to `/api/v1` is served from the app's own origin; a public route that takes posts from other sites acts as its own principal and never reads the request's.
+
+### forge 099-132: logic before model calls
+Built 2026-12-29 (forge `plans/archive/099-132-builders-prefer-logic.md`): *Why a model* on *Agent* and *Ask model* and the check's warning without it, `workflows.make` (a whole workflow checked and made in one commit), `workflows.delete`, and the roles in `workflows.steps` (`Workflows.md`, `Tools.md`, `Apps.md`). **Later parts**: a node type that asks a model for an app's graph takes `toolsnodes.WhyProp`; a shipped graph with a model node fills in `why`.
