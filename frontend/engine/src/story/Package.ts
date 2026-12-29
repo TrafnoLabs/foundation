@@ -38,6 +38,29 @@ export interface StoryPackage {
   models: Readonly<Record<string, ModelDef>>
   assets: Readonly<Record<string, AssetDef>>
   lore: Readonly<Record<string, LoreDef>>
+  maps?: Readonly<Record<string, MapDef>>
+}
+
+export type MapPoint = readonly [number, number]
+
+// A map of the game's world or of one place in it (Map.go): points are in
+// widths of the map from its north west corner
+export interface MapDef {
+  id: string
+  title: string
+  of?: string // by its lore
+  width: number // km
+  style: string // parchment, ink or plain
+  picture?: string // an asset shown in place of the land
+  pins?: Readonly<Record<string, { at: MapPoint }>> // by the lore each is
+  journeys?: boolean
+  horse?: string // the item whoever rides holds
+  speeds: { foot: number; horse: number; ship?: number } // km a day
+  land?: string
+  lakes?: string
+  woods?: string
+  lines?: readonly { line: string; name?: string; points: readonly MapPoint[] }[]
+  regions?: readonly { name: string; at: MapPoint; size: number }[]
 }
 
 // Somebody, something or a truth of the game's world, as the player may read

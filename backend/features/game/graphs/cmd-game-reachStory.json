@@ -99,6 +99,13 @@
               "items": {
                 "type": "string"
               }
+            },
+            "way": {
+              "type": "array",
+              "description": "The ids of the areas they came to since, one after another, for the way on their map",
+              "items": {
+                "type": "string"
+              }
             }
           }
         }
@@ -337,7 +344,7 @@
         "y": 700
       },
       "config": {
-        "expr": "knows == nil ? nil : {lore: filter(knows.lore ?? [], # in lore), read: filter(knows.read ?? [], # in lore), areas: filter(knows.areas ?? [], # in areas)}",
+        "expr": "knows == nil ? nil : (len(knows.way ?? []) == 0 ? {lore: filter(knows.lore ?? [], # in lore), read: filter(knows.read ?? [], # in lore), areas: filter(knows.areas ?? [], # in areas)} : {lore: filter(knows.lore ?? [], # in lore), read: filter(knows.read ?? [], # in lore), areas: filter(knows.areas ?? [], # in areas), way: filter(knows.way, # in areas)})",
         "type": "json"
       }
     }

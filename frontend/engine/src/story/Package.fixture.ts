@@ -25,6 +25,7 @@ export function packed(id: string): StoryPackage {
     creatures: folder('creatures/'),
     rules: read('rules.json'),
     cards: folder('cards/'),
+    maps: folder('maps/'),
     dishes: folder('dishes/'),
     notes: folder('journal/notes/'),
     links: folder('journal/links/'),

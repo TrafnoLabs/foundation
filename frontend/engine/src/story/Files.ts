@@ -54,6 +54,14 @@ export class GameFiles implements PartFiles {
     )
   }
 
+  // An address a picture is shown at outside the scene, for whoever asks to
+  // let go (URL.revokeObjectURL)
+  address(id: string): Promise<string> {
+    const { sha256 = '', type = '' } = this.assets[id] ?? {}
+    if (!sha256 || !this.open) return Promise.reject(new Error(`the file ${id} is not here`))
+    return this.open(sha256).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: `image/${type === 'jpg' ? 'jpeg' : type}` })))
+  }
+
   dispose(): void {
     this.gone = true
     for (const m of this.models.values()) m.then(freed, () => {})
