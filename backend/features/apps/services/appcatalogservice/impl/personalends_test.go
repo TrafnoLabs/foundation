@@ -117,6 +117,31 @@ func TestUnpaidPersonAlone(t *testing.T) {
 	}
 }
 
+// A business that stops within the hour, before the server went through every
+// personal tenant again, leaves them the days it would have a day later
+// (forge 79e-1).
+func TestUnpaidWithinTheHour(t *testing.T) {
+	h := newHome(t)
+	h.leaves(22, 23)
+	h.now = start
+	h.keep() // the whole look, and the one five minutes later, before there is anything to see
+	h.now = start.Add(6 * time.Minute)
+	h.keep()
+	business := h.sponsor(21)
+	if err := h.db.Model(&identity.Membership{}).Where("tenant_id = ? AND user_id = ?", h.id, 21).Update("created_at", h.now).Error; err != nil {
+		t.Fatal(err)
+	}
+	h.now = h.now.Add(time.Minute)
+	h.keep()
+	h.unsponsor(business)
+	h.now = h.now.Add(time.Minute)
+	h.keep()
+	if me := h.sees(21).Tenants[0]; me.FreeUntil == nil || !me.FreeUntil.Equal(h.now.Add(catalog.FreeAfterBusiness)) {
+		t.Errorf("free until %v", me.FreeUntil)
+	}
+	h.is("mailed", len(h.mail[21]), 1)
+}
+
 // Who paid themselves has the days of any subscription, and so have those
 // they paid for; and one never covered is held to nothing.
 func TestUnpaidAfterPaying(t *testing.T) {

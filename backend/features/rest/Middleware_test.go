@@ -72,3 +72,23 @@ func TestBindFailure(t *testing.T) {
 		t.Error("the trace must not be in the body")
 	}
 }
+
+// What people do with their account and with a tenant of their own is logged
+// for no tenant: a business reads its own log (forge 79e-1).
+func TestPersonsRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(Middleware())
+	var tenant, user string
+	for _, route := range []string{"/api/v1/identity/tenants/make-personal", "/api/v1/identity/switch-tenant", "/api/v1/identity/private-address/give", "/api/v1/apps/catalog/personal", "/api/v1/apps/catalog/pay-personal", "/api/v1/identity/tenants/add-member", "/api/v1/apps/catalog/list"} {
+		r.POST(route, func(c *gin.Context) { tenant, user = logging.Who(c.Request.Context()) })
+		want := ""
+		if strings.HasSuffix(route, "add-member") || strings.HasSuffix(route, "list") {
+			want = "1"
+		}
+		r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, route, nil))
+		if tenant != want || user != "1" {
+			t.Errorf("%s is logged for tenant %q and user %q, not tenant %q", route, tenant, user, want)
+		}
+	}
+}

@@ -74,7 +74,7 @@ func Middleware(opts ...MiddlewareOption) gin.HandlerFunc {
 		if p.UserID != 0 {
 			b = b.User(strconv.FormatUint(p.UserID, 10))
 		}
-		if p.TenantID != 0 {
+		if p.TenantID != 0 && !logging.OfPerson(c.FullPath()) {
 			b = b.Tenant(strconv.FormatUint(p.TenantID, 10))
 		}
 		ctx := logging.WithContext(c.Request.Context(), b)
