@@ -3328,5 +3328,9 @@ Built 2026-12-29: a `crmActivity` that is planned may have something to do first
 ### Forge 099-121: a person's own CRM choices
 Built 2026-12-29 (`CRM.md`, `RBAC.md`): `crmPreference`, one record per person with their id, and *Has role* in prefab logic graphs. **Later slices**: a page decides once on mount what its viewer's role allows; another choice a person makes in the CRM is a field there.
 
+### Forge 099-125: every application in My day
+
+Built 2026-12-29. Support, Billing, Approvals, Store, Client work, Go to market, Assignments, Messaging, Docs, Time tracking and Budget each have a section of *My day* (`<app>.myDay`; the table is in `Apps.md`). *Read projection* reads several keys at once (`keys`, `values`), and *Bills due* (`budget.due`) says which bills fall between two days. **Later parts**: a new application with something that waits for a person has a section from the start, for that person's own things, and a test that somebody else is shown nothing of theirs.
+
 ### forge 099-126: a filter asks not, and what other records say
 Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a records filter's `not`, and `among`, an `in` condition's values from other records (`Records.md` › *Changed in forge 099-126*). **Later parts**: build who is in a group, a segment or a project into a filter with `among`, never by reading the ids first and sending them.
