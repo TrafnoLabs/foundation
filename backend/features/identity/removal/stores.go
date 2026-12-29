@@ -224,6 +224,10 @@ func about(tenant uint64) func(bucket, key string, value []byte) bool {
 	}
 }
 
+// scratch is where ids begin that no tenant ever has: a server's tools work
+// in such a place of their own (Forge's golden tests).
+const scratch = uint64(0x7fff) << 48
+
 // Leftovers lists as closed what is still there of tenants deleted
 // before deleting kept a record (forge 88k-10): nothing can bring them back,
 // and only somebody's word removes them.
@@ -257,7 +261,7 @@ func Leftovers(ctx context.Context, s Stores, now time.Time) (int, error) {
 	}
 	n := 0
 	for id := range found {
-		if id <= features.RootTenantID || slices.Contains(there, id) || slices.Contains(listed, id) {
+		if id <= features.RootTenantID || id >= scratch || slices.Contains(there, id) || slices.Contains(listed, id) {
 			continue
 		}
 		row := identity.Removal{Kind: identity.RemovalTenant, Subject: id, State: identity.RemovalClosed, AskedAt: now, StateAt: now}

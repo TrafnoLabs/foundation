@@ -49,6 +49,18 @@ func of(tenant uint64) State {
 // still there.
 func Closed(tenant uint64) bool { s := of(tenant); return s.Closed || s.Gone }
 
+// AnyClosed tells whether any tenant is closed.
+func AnyClosed() bool {
+	if m := known.Load(); m != nil {
+		for _, s := range *m {
+			if s.Closed || s.Gone {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Gone tells whether the tenant's data is being removed, or has been.
 func Gone(tenant uint64) bool { return of(tenant).Gone }
 
