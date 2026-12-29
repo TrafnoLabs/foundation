@@ -760,3 +760,11 @@ A rule in a role limits that role only: roles add up, so someone who holds anoth
 ## Changed in forge 97g-1: names for the fields a view shows
 
 A query of records takes `titles`, the fields a view shows (`"*"` for all of them). Those that point to a record or a person are expanded as if `expand` named them, so their titles are under `_expanded.<field>`; other fields are ignored, and so is a relation to an entity type that is not published here, whose ids are shown as they are. It is for a view over any entity type, which knows what it shows but not which of it is a link: `expand` refuses a field that is none.
+
+## Built in forge 88k-9: forgetting records
+
+`data.Forget(ctx, deps, tenant, entity, ids)` deletes records for good when the person they belonged to deleted their account: the internal command `record.forget` deletes each whatever the type's rules say, then every follower has read that before the events are erased (`Projections.Passed`, `EraseTargets`). Records deleted earlier, whose events are still there, go the same way (`data.EveryRecord` gives both).
+
+- **No app's trigger starts on it**, so that nothing outside is taken away with it, such as the events of the person's own calendar at another service.
+- It is for the server alone, and may run again in any process.
+- Which types it reaches is said by `records/personal` ([MultiTenant.md › Deleting an account](MultiTenant.md#deleting-an-account)).

@@ -116,7 +116,10 @@ func (s *service) Restore(args tenantservice.RestoreArgs) tenantservice.RestoreR
 				return err
 			}
 		}
-		return snap.PutBack(tx)
+		if err := snap.PutBack(tx); err != nil {
+			return err
+		}
+		return identity.RemoveAgain(tx, snap, now)
 	})
 	if errors.Is(err, errBegun) {
 		_, _, f := s.removal(args.ServiceArgs, args.TenantID)

@@ -630,6 +630,11 @@ func (r *Runner) handle(t *tenant, msg jetstream.Msg) {
 		case j.Status == StatusQueued && time.Until(j.RunAt) > 0:
 			_ = msg.NakWithDelay(time.Until(j.RunAt)) // not due yet
 			return
+		case tenancy.PersonClosed(j.As.UserID, j.As.OnBehalfOf) && !tenancy.PersonGone(max(j.As.UserID, j.As.OnBehalfOf)):
+			// Whoever it runs as deleted their account and may yet change
+			// their mind (forge 88k-9); once they are gone it is refused
+			_ = msg.NakWithDelay(r.o.HeldWait)
+			return
 		case j.Status == StatusRunning && md.NumDelivered == 1:
 			// Running elsewhere: this is a copy of its message
 			_ = msg.Ack()

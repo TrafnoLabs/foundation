@@ -415,7 +415,7 @@ func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own
 		_ = msg.Term()
 		return
 	}
-	if (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
+	if e.Command == live.ForgetCommand || (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
 		_ = msg.Ack()
 		return
 	}

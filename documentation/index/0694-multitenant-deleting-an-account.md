@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *Deleting an account* | Deleting a person's account: closed at once, brought back within seven days, then what was theirs is removed for good; which records are somebody's own; what happens after a restored backup |

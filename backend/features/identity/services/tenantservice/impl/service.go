@@ -3,7 +3,6 @@ package impl
 import (
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -64,21 +63,7 @@ func invalid(args features.ServiceArgs, err error) *features.ServiceResponse {
 	return args.Fail(http.StatusBadRequest, log.Code("invalid_tenant").Public(err.Error()).Wrap(err))
 }
 
-// leave removes the user from the tenant inside tx, with their grants
-// there, ending their sessions there and raising their policy version.
+// leave is identity.LeaveTenant as the request's person.
 func leave(args features.ServiceArgs, tx *gorm.DB, tenant, user uint64) error {
-	if err := tx.Where("tenant_id = ? AND user_id = ?", tenant, user).Delete(&identity.Membership{}).Error; err != nil {
-		return err
-	}
-	if err := tx.Model(&identity.Help{}).Where("tenant_id = ? AND user_id = ? AND ended_at IS NULL", tenant, user).
-		Updates(map[string]any{"ended_at": time.Now().UTC(), "ended_by": args.Principal.UserID}).Error; err != nil {
-		return err
-	}
-	if err := identity.RevokeUnder(args.Context(), tx, user, authz.Resource("tenant", tenant), args.Principal.UserID); err != nil {
-		return err
-	}
-	if err := (identity.Sessions{}).RevokeUser(tx, user, tenant); err != nil {
-		return err
-	}
-	return tx.Model(&identity.User{}).Where("id = ?", user).UpdateColumn("policy_version", gorm.Expr("policy_version + 1")).Error
+	return identity.LeaveTenant(args.Context(), tx, tenant, user, args.Principal.UserID)
 }

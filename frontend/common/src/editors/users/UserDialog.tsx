@@ -120,6 +120,7 @@ export default function UserDialog({
             />
           )}
           {user?.secondStep && !self && me?.user.superAdmin && <ResetSecondStep user={user} onReset={onSaved} />}
+          {user && !self && <AskToLeave user={user} onAsked={onSaved} />}
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
@@ -149,6 +150,24 @@ function ResetSecondStep({ user, onReset }: { user: UserSummary; onReset: () => 
       <TextField label={`Type ${user.username} to reset it`} value={typed} autoFocus autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
       {error && <Alert severity="error">{error}</Alert>}
       <Button color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} disabled={typed.trim() !== user.username} onClick={() => void reset()}>Reset two-factor sign-in</Button>
+    </Stack>
+  )
+}
+
+// For somebody who wrote in to have their account deleted and cannot sign in
+// (forge 88k-9): only they can say yes, by the link mailed to them.
+function AskToLeave({ user, onAsked }: { user: UserSummary; onAsked: () => void }) {
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string>()
+  const ask = () => Users.askToLeave(user.id).then(onAsked, (err: Error) => setError(err.message))
+  if (!asking) return <Button color="error" sx={{ alignSelf: 'flex-start' }} onClick={() => setAsking(true)}>Ask to delete…</Button>
+  return (
+    <Stack spacing={1}>
+      <Alert severity="info">
+        For somebody who wants their account deleted and cannot sign in. {user.displayName || user.username} is mailed a link that says what goes and what stays, and nothing happens until they say so there.
+      </Alert>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Button color="error" variant="outlined" sx={{ alignSelf: 'flex-start' }} onClick={() => void ask()}>Mail them the link</Button>
     </Stack>
   )
 }

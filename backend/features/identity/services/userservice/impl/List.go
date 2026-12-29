@@ -16,7 +16,7 @@ func (s *service) List(args userservice.ListArgs) userservice.ListResponse {
 	}
 	tx := s.db.WithContext(args.Context())
 	var users []identity.User
-	if err := tx.Order("username").Find(&users).Error; err != nil {
+	if err := tx.Where("id NOT IN (SELECT subject FROM removals WHERE kind = ? AND state IN ?)", identity.RemovalPerson, []string{identity.RemovalRunning, identity.RemovalDone}).Order("username").Find(&users).Error; err != nil {
 		return userservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	if err := identity.MarkSuperAdmins(tx, users); err != nil {

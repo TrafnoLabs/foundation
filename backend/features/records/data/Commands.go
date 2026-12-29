@@ -31,6 +31,9 @@ type Projections interface {
 	Rekeep(ctx context.Context, tenant uint64, projector, key string, fn func(value json.RawMessage, kept []string) ([]string, error)) error
 	Settle(ctx context.Context, tenant uint64, projector string) error
 	EraseDeleted(ctx context.Context, tenant uint64, projector, typ, deleted string) (int, error)
+	EraseTargets(ctx context.Context, tenant uint64, projector, typ string, ids []string, living bool) error
+	Known(ctx context.Context, tenant uint64, area live.Area, typ, event string, fn func(id string, last live.Event) error) error
+	Passed(ctx context.Context, tenant uint64, area live.Area) error
 	Folded(ctx context.Context, tenant uint64, projector string) (live.Position, error)
 	WaitFor(ctx context.Context, tenant uint64, projector, key string, seq uint64, timeout time.Duration) (live.Projected, error)
 	CatchUp(ctx context.Context, tenant uint64, projector, pattern string) (live.Projected, bool)
@@ -501,6 +504,7 @@ func commandSpecs() []spec {
 			},
 		},
 		putBackSpec(),
+		forgetSpec(),
 		moveSpec(),
 		rebalanceSpec(),
 		listSpec("record.addTo", "Add to a list", EventAdded,

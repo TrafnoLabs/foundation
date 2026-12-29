@@ -51,6 +51,14 @@ func (p *Proxy) ResetFactors(args userservice.ResetFactorsArgs) userservice.Rese
 	return services.Call[userservice.ResetFactorsResponse](p.C, Service, "ResetFactors", args)
 }
 
+func (p *Proxy) AskToLeave(args userservice.AskToLeaveArgs) userservice.AskToLeaveResponse {
+	return services.Call[userservice.AskToLeaveResponse](p.C, Service, "AskToLeave", args)
+}
+
+func (p *Proxy) Leavers(args userservice.LeaversArgs) userservice.LeaversResponse {
+	return services.Call[userservice.LeaversResponse](p.C, Service, "Leavers", args)
+}
+
 func (p *Proxy) Names(args userservice.NamesArgs) userservice.NamesResponse {
 	return services.Call[userservice.NamesResponse](p.C, Service, "Names", args, services.Idempotent())
 }
