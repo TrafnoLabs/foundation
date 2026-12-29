@@ -21,6 +21,11 @@ type Tenant struct {
 	// 88l-6, TenantAsks.go), and SecondFactorSince when it began to.
 	SecondFactor      string `gorm:"not null;default:''"`
 	SecondFactorSince *time.Time
+	// Kind is empty for a business's tenant, or TenantPersonal (forge 79a-1,
+	// Personal.go), and PersonalOf the person whose side a personal one is,
+	// 0 for any other. Each person has at most one.
+	Kind       string `gorm:"not null;default:''"`
+	PersonalOf uint64 `gorm:"not null;default:0;uniqueIndex:tenant_personal_of,where:personal_of <> 0"`
 }
 
 // User is a person who signs in. The first one, made by setup, has the
@@ -222,7 +227,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}, &PersonalAsk{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

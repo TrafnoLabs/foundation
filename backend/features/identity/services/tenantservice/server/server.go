@@ -13,18 +13,25 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc tenantservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"List":         services.Unary(svc.List),
-		"Create":       services.Unary(svc.Create),
-		"Rename":       services.Unary(svc.Rename),
-		"Delete":       services.Unary(svc.Delete),
-		"Members":      services.Unary(svc.Members),
-		"SecondFactor": services.Unary(svc.SecondFactor),
-		"AddMember":    services.Unary(svc.AddMember),
-		"AddGuest":     services.Unary(svc.AddGuest),
-		"RemoveMember": services.Unary(svc.RemoveMember),
-		"Help":         services.Unary(svc.Help),
-		"EndHelp":      services.Unary(svc.EndHelp),
-		"Helping":      services.Unary(svc.Helping),
+		"List":             services.Unary(svc.List),
+		"Create":           services.Unary(svc.Create),
+		"Rename":           services.Unary(svc.Rename),
+		"Delete":           services.Unary(svc.Delete),
+		"Members":          services.Unary(svc.Members),
+		"SecondFactor":     services.Unary(svc.SecondFactor),
+		"AddMember":        services.Unary(svc.AddMember),
+		"AddGuest":         services.Unary(svc.AddGuest),
+		"RemoveMember":     services.Unary(svc.RemoveMember),
+		"Help":             services.Unary(svc.Help),
+		"EndHelp":          services.Unary(svc.EndHelp),
+		"Helping":          services.Unary(svc.Helping),
+		"MySides":          services.Unary(svc.MySides),
+		"MakePersonal":     services.Unary(svc.MakePersonal),
+		"AskPersonal":      services.Unary(svc.AskPersonal),
+		"HandOver":         services.Unary(svc.HandOver),
+		"AnswerPersonal":   services.Unary(svc.AnswerPersonal),
+		"WithdrawPersonal": services.Unary(svc.WithdrawPersonal),
+		"Leave":            services.Unary(svc.Leave),
 	}
 }
 

@@ -27,6 +27,7 @@ type Everywhere struct {
 type TenantWorkspaces struct {
 	ID         string        `json:"id"`
 	Name       string        `json:"name"`
+	Personal   bool          `json:"personal,omitempty"` // a person's own (forge 79a-1)
 	Workspaces []NamedChoice `json:"workspaces"`
 }
 
@@ -41,7 +42,7 @@ func contributeEverywhere(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: EverywhereQuery, Source: source},
 		Title:       "Your workspaces in every tenant",
-		Description: "The tenants you belong to, by name, each with your own workspaces there (forge 89j): {tenants: [{id, name, workspaces: [{id, name, isDefault}]}]}. Reading it makes nothing: a tenant you have not opened yet shows the Default it will have. The menu that switches tenant and workspace reads it while it is open.",
+		Description: "The tenants you belong to, by name, each with your own workspaces there (forge 89j): {tenants: [{id, name, personal, workspaces: [{id, name, isDefault}]}]}. Reading it makes nothing: a tenant you have not opened yet shows the Default it will have. The menu that switches tenant and workspace reads it while it is open.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "workspace.read",
@@ -94,7 +95,7 @@ func runEverywhere(f live.Feed, d Deps) error {
 		}
 		r := Everywhere{Tenants: make([]TenantWorkspaces, len(tenants))}
 		for i, t := range tenants {
-			r.Tenants[i] = TenantWorkspaces{ID: strconv.FormatUint(t.ID, 10), Name: t.Name, Workspaces: choices(kept[i])}
+			r.Tenants[i] = TenantWorkspaces{ID: strconv.FormatUint(t.ID, 10), Name: t.Name, Personal: t.Personal(), Workspaces: choices(kept[i])}
 		}
 		raw, _ := json.Marshal(r)
 		switch said := string(raw); {

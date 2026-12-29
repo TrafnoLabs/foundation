@@ -89,7 +89,7 @@ func (s *service) Create(args userservice.CreateArgs) userservice.CreateResponse
 	case errors.Is(err, errTaken):
 		return userservice.CreateResponse{Common: *args.Fail(http.StatusConflict, log.Code("username_taken").Public("That username is taken").Wrap(err))}
 	case err != nil:
-		return userservice.CreateResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return userservice.CreateResponse{Common: *identity.FailPersonal(args.ServiceArgs, err)}
 	}
 	identity.Changed()
 	log.With("userId", u.ID).Info(args.Context(), "user created")

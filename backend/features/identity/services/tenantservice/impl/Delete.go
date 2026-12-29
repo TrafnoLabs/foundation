@@ -45,6 +45,9 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 		if err := identity.RevokeUnder(args.Context(), tx, 0, authz.Resource("tenant", args.TenantID), args.Principal.UserID); err != nil {
 			return err
 		}
+		if err := tx.Where("tenant_id = ?", args.TenantID).Delete(&identity.PersonalAsk{}).Error; err != nil {
+			return err
+		}
 		return tx.Delete(&identity.Tenant{}, args.TenantID).Error
 	})
 	if err != nil {

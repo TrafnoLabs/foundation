@@ -47,6 +47,26 @@ type Service interface {
 	// process asks for it now and then, and doing it twice is harmless.
 	//svc:local
 	SweepHelp(args SweepHelpArgs) SweepHelpResponse
+	// MySides is the caller's tenants, what each may become, and what the
+	// caller is asked (forge 79a-1).
+	MySides(args MySidesArgs) MySidesResponse
+	// MakePersonal makes the caller a personal side, or makes one of a tenant
+	// they own where it stands, once everybody in it has said yes.
+	MakePersonal(args MakePersonalArgs) MakePersonalResponse
+	// AskPersonal asks somebody into the caller's personal side. It answers
+	// the same whether or not anybody has the username.
+	AskPersonal(args AskPersonalArgs) AskPersonalResponse
+	// HandOver asks somebody in the caller's personal side to take it over.
+	// An ordinary tenant is handed over by giving the Owner role.
+	HandOver(args HandOverArgs) HandOverResponse
+	// AnswerPersonal answers a question the caller was asked; a yes does what
+	// was asked.
+	AnswerPersonal(args AnswerPersonalArgs) AnswerPersonalResponse
+	// WithdrawPersonal takes a question back that the caller asked.
+	WithdrawPersonal(args WithdrawPersonalArgs) WithdrawPersonalResponse
+	// Leave takes the caller out of a tenant: not its only Owner, nor the
+	// person whose personal side it is.
+	Leave(args LeaveArgs) LeaveResponse
 }
 
 // Summary is a tenant with its member count.
@@ -221,4 +241,124 @@ type SweepHelpResponse struct {
 	Common features.ServiceResponse
 	Ended  int
 	Told   int
+}
+
+// Personal sides (forge 79a-1, identity/Personal.go).
+
+// PersonalPerson is somebody in a personal side, or in a tenant its Owner may
+// make one of.
+type PersonalPerson struct {
+	UserID uint64
+	Name   string
+	Owner  bool
+	Mine   bool // whose side it is
+}
+
+// PersonalQuestion is a question somebody was asked, as its asker sees it:
+// waiting, yes or no. A username nobody has waits as any other does.
+type PersonalQuestion struct {
+	ID      uint64
+	Kind    string // identity.AskTurn and so on
+	Name    string
+	State   string
+	Expires time.Time
+}
+
+// MySide is one of the caller's tenants as Account › Tenants shows it.
+type MySide struct {
+	Tenant identity.Tenant
+	Owner  bool
+	// People and Questions are there for a personal side, and for the Owner
+	// of a small tenant.
+	People    []PersonalPerson
+	Questions []PersonalQuestion
+	// Problems is what stops it from becoming the caller's personal side, for
+	// its Owner; CannotLeave why the caller may not leave it.
+	Problems    []identity.PersonalProblem
+	CannotLeave string
+}
+
+// MyQuestion is one the caller is asked.
+type MyQuestion struct {
+	ID       uint64
+	Kind     string
+	TenantID uint64
+	Tenant   string
+	From     string
+	People   []string // who is there
+	Expires  time.Time
+}
+
+type MySidesArgs struct {
+	features.ServiceArgs
+}
+
+type MySidesResponse struct {
+	Common    features.ServiceResponse
+	Sides     []MySide
+	Questions []MyQuestion
+	MayMake   bool // the caller may make a new personal side
+	Most      int  // how many people one has at most
+}
+
+type MakePersonalArgs struct {
+	features.ServiceArgs
+	TenantID uint64 // 0 makes a new tenant
+	Name     string // the new one's; the person's own name when empty
+}
+
+type MakePersonalResponse struct {
+	Common features.ServiceResponse
+	Tenant identity.Tenant
+	// Waiting are those who were asked and have not answered; it is personal
+	// once the last says yes.
+	Waiting []string
+}
+
+type AskPersonalArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	Username string
+}
+
+type AskPersonalResponse struct {
+	Common features.ServiceResponse
+}
+
+type HandOverArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	UserID   uint64
+}
+
+type HandOverResponse struct {
+	Common features.ServiceResponse
+}
+
+type AnswerPersonalArgs struct {
+	features.ServiceArgs
+	QuestionID uint64
+	Yes        bool
+}
+
+type AnswerPersonalResponse struct {
+	Common features.ServiceResponse
+}
+
+type WithdrawPersonalArgs struct {
+	features.ServiceArgs
+	QuestionID uint64
+}
+
+type WithdrawPersonalResponse struct {
+	Common features.ServiceResponse
+}
+
+type LeaveArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type LeaveResponse struct {
+	Common features.ServiceResponse
 }
