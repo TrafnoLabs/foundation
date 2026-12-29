@@ -49,7 +49,7 @@ func Contribute(reg *extensions.Registry, d Deps) {
 	}
 	part(10, "records", "Records and their files", "**Records**: what the applications keep, a folder for each. Every kind of record is there twice: as a `.csv` file any spreadsheet opens, and as a `.json` file with everything in it, one record on each line. **Files** holds the files those records have.", false, d.records)
 	part(20, "documents", "Documents", "**Documents**: each document as a `.md` text file, beside it the original (`.doc.json`) with all of its layout.", false, d.documents)
-	part(30, "volumes", "Volumes", "**Volumes**: the files of each Volume as they are; documents and sheets also as text.", true, d.volumes)
+	part(30, "volumes", "Libraries", "**Libraries**: the files of each Library as they are; documents and sheets also as text.", true, d.volumes)
 	part(40, "chats", "Your chats", "**Chats**: your own chats with the assistant, one file each.", false, d.chats)
 	part(50, "chronicles", "Chronicles", "**Chronicles**: what the assistant remembers for you, one file for each entry.", false, d.chronicles)
 }
@@ -367,7 +367,7 @@ func (d Deps) volumes(j *takeout.Job) error {
 			continue
 		}
 		if volumeservice.ReadOnly(root, dir) {
-			j.Warn("The Volume “%s”, which is a copy of what is kept elsewhere", v.Name)
+			j.Warn("The Library “%s”, which is a copy of what is kept elsewhere", v.Name)
 			continue
 		}
 		err = filepath.WalkDir(dir, func(file string, e fs.DirEntry, err error) error {

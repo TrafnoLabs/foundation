@@ -28,7 +28,7 @@ function MarkdownStatusBar({ state }: { state: CollabState }) {
     >
       <Chip size="small" label={chip.label} color={chip.color} variant="outlined" />
       {state.readOnly && (
-        <Tooltip title="You may read this Volume but not change it">
+        <Tooltip title="You may read this Library but not change it">
           <Chip size="small" label="Read-only" variant="outlined" />
         </Tooltip>
       )}

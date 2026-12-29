@@ -121,7 +121,7 @@ func TestPostsPerNetwork(t *testing.T) {
 func TestAskedDocsPage(t *testing.T) {
 	f := setup(t)
 	dir := f.volume()
-	f.ok("entity.import", "docsPage", map[string]any{"entity": map[string]any{"id": "docsPage", "name": "Page", "fields": []any{map[string]any{"id": "volume", "name": "Volume", "type": "text"}}}})
+	f.ok("entity.import", "docsPage", map[string]any{"entity": map[string]any{"id": "docsPage", "name": "Page", "fields": []any{map[string]any{"id": "volume", "name": "Library", "type": "text"}}}})
 	res := f.ok("entity.publish", "docsPage", map[string]any{"rev": 1})
 	if _, err := f.p.WaitFor(context.Background(), 1, entities.PublishedProjector, "entity.docsPage", res.Seq, 3*time.Second); err != nil {
 		t.Fatal(err)

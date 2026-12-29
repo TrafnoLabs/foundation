@@ -72,7 +72,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: EmbeddingID, Order: 112, Source: "ai"},
 		Title:       "Embedding model",
-		Description: "The model that embeds the Volumes' chunks, Chronicle entries and searchable records, and every search query, from the catalog's embedding models of any provider with embeddings (Gemini, OpenAI, Azure OpenAI or the firm's server). Changing it embeds everything again in the background, while search answers by keywords. Empty is the server's default.",
+		Description: "The model that embeds the Libraries' chunks, Chronicle entries and searchable records, and every search query, from the catalog's embedding models of any provider with embeddings (Gemini, OpenAI, Azure OpenAI or the firm's server). Changing it embeds everything again in the background, while search answers by keywords. Empty is the server's default.",
 		Category:    []string{"AI"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(embeddingSchema),
@@ -82,7 +82,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: PolicyID, Order: 115, Source: "ai"},
 		Title:       "Model policy",
-		Description: "Which models may read which data. Every Volume has a data class; a chat round or run that has read a class may only call the models that class's rule allows, or is moved to the rule's fallback model. Empty allows every model.",
+		Description: "Which models may read which data. Every Library has a data class; a chat round or run that has read a class may only call the models that class's rule allows, or is moved to the rule's fallback model. Empty allows every model.",
 		Category:    []string{"AI"},
 		Scopes:      []string{"app", "tenant"},
 		Schema:      json.RawMessage(policySchema),

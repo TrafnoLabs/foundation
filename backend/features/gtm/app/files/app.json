@@ -689,7 +689,7 @@
       "graph": "fn-gtm-planPage",
       "title": "Make a plan's living page",
       "effect": "write",
-      "description": "Makes a plan's living plan page in a Docs Volume (args {plan, volume}): Where it stands from the plan's summary, live tables of its campaigns and decisions, Links and Still open, kept current daily by a Plan keeper that reads only that plan; gives the page's id, or the page the plan has already"
+      "description": "Makes a plan's living plan page in a Docs Library (args {plan, volume}): Where it stands from the plan's summary, live tables of its campaigns and decisions, Links and Still open, kept current daily by a Plan keeper that reads only that plan; gives the page's id, or the page the plan has already"
     },
     {
       "name": "contentCalendar",

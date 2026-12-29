@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-createPage",
   "name": "Create a page",
-  "description": "Makes a page as the caller in one request: its document file in the Volume (pages/\u003cid\u003e.doc.json, empty or a copy of a template's), then its record at the end of its parent's subpages (docs.page.add). The caller needs volume.write on the Volume, or Member on the parent page or one of its ancestors. If the record is refused, the new file is removed again. Gives the new page's id.",
+  "description": "Makes a page as the caller in one request: its document file in the Library (pages/\u003cid\u003e.doc.json, empty or a copy of a template's), then its record at the end of its parent's subpages (docs.page.add). The caller needs volume.write on the Library, or Member on the parent page or one of its ancestors. If the record is refused, the new file is removed again. Gives the new page's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",
@@ -18,13 +18,13 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume's id (kb.volumes)"
+            "description": "The Library's id (kb.volumes)"
           },
           {
             "id": "parent",
             "type": "string",
             "optional": true,
-            "description": "The page it goes under; the Volume's top level when left out"
+            "description": "The page it goes under; the Library's top level when left out"
           },
           {
             "id": "template",

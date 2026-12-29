@@ -138,7 +138,7 @@
     {
       "id": "ifWants",
       "type": "flow.branch",
-      "title": "In no Volume yet",
+      "title": "In no Library yet",
       "position": {
         "x": 1360,
         "y": 0
@@ -183,7 +183,7 @@
     {
       "id": "own",
       "type": "kb.makeVolume",
-      "title": "A Volume of their own",
+      "title": "A Library of their own",
       "position": {
         "x": 1700,
         "y": 0
@@ -198,7 +198,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{state: \"failed\", error: \"Their Volume could not be made: \" + why}"
+        "expr": "{state: \"failed\", error: \"Their Library could not be made: \" + why}"
       }
     },
     {

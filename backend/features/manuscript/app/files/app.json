@@ -556,7 +556,7 @@
       "graph": "fn-manuscript-startImport",
       "title": "Bring books in",
       "effect": "write",
-      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), or drive ({connection, link}, a Google Drive folder's link; the import is then choosing until takeImportFiles), and series (the books query) to add to a series there is, or seriesTitle for a new one. The books get a Volume of their own: give volume (kb.volumes) only when the person names one. ai is what an AI may do with them; leave it out unless the person says, and with off no AI can read them, you included. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
+      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), or drive ({connection, link}, a Google Drive folder's link; the import is then choosing until takeImportFiles), and series (the books query) to add to a series there is, or seriesTitle for a new one. The books get a Library of their own: give volume (kb.volumes) only when the person names one. ai is what an AI may do with them; leave it out unless the person says, and with off no AI can read them, you included. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
     },
     {
       "name": "takeImportFiles",

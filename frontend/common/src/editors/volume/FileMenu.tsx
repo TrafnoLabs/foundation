@@ -102,7 +102,7 @@ function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace,
         <Dialog open onClose={done}>
           <DialogTitle>Delete {label(asking.file)}?</DialogTitle>
           <DialogContent>
-            <DialogContentText>It is deleted for everyone who uses this Volume, and this cannot be undone. Download it first if you may need it.</DialogContentText>
+            <DialogContentText>It is deleted for everyone who uses this Library, and this cannot be undone. Download it first if you may need it.</DialogContentText>
           </DialogContent>
           <DialogActions>
             <Button autoFocus onClick={done}>Cancel</Button>

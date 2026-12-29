@@ -20,7 +20,7 @@ func (s *service) SetClosed(args volumeservice.SetClosedArgs) volumeservice.SetC
 	root := kbservice.RootFor(s.root, sa.Principal)
 	dir, ok := volumeservice.DirOf(root, args.VolumeID)
 	if !ok {
-		return fail(sa.Fail(http.StatusNotFound, log.Code("volume_not_found").Errorf("there is no Volume %d", args.VolumeID)))
+		return fail(sa.Fail(http.StatusNotFound, log.Code("volume_not_found").Errorf("there is no Library %d", args.VolumeID)))
 	}
 	if f := volumeservice.Check(sa, root, dir, "write"); f != nil {
 		return fail(f)
@@ -41,7 +41,7 @@ func (s *service) SetClosed(args volumeservice.SetClosedArgs) volumeservice.SetC
 			s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileAgain, File: file})
 		})
 	}
-	log.With("volumeId", marker.ID, "closed", args.Closed).Info(sa.Context(), "Volume %d is now %s", marker.ID,
+	log.With("volumeId", marker.ID, "closed", args.Closed).Info(sa.Context(), "Library %d is now %s", marker.ID,
 		map[bool]string{true: "closed to AI", false: "open to AI"}[args.Closed])
 	return volumeservice.SetClosedResponse{Common: features.OK(), Changed: true}
 }

@@ -8,16 +8,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { live } from '../live/index.ts'
 import { log } from '../logging/Logger.ts'
+import { changed, isOpen, releaseOf, type MenuState } from './menuModel.ts'
 import { useWorkspaceWindows } from './windows.ts'
 import { useWorkspace } from './workspaceStore.ts'
 
 const menuLog = log.In('workspace').Tags('menu')
 const storageKey = 'workbench.menu'
 
-export interface MenuState {
-  collapsed?: boolean
-  open?: Record<string, boolean> // the sections the person opened or closed
-}
+// The version of Axiom this page runs: what is open is kept for it alone
+const release = releaseOf(document)
 
 // A side view shown in the menu's place, at a place inside it
 export interface OpenView {
@@ -68,17 +67,17 @@ export function useMenuState() {
   }, [kept])
 
   // Shown at once; only what is named changes
-  const change = (patch: MenuState) => {
-    setKept((k) => ({ ...k, menu: { ...k.menu, ...patch, open: { ...k.menu.open, ...patch.open } } }))
+  const change = (patch: Pick<MenuState, 'collapsed' | 'open'>) => {
+    setKept((k) => ({ ...k, menu: changed(k.menu, release, patch) }))
     if (!id || mode === 'unsaved') return
     sending.current++
     live
-      .command('workspace.menu', id, { ...patch })
+      .command('workspace.menu', id, { ...patch, ...(release ? { release } : {}) })
       .catch((err) => menuLog.fromError(err).With('workspace', id).warn('cannot save how the menu is shown'))
       .finally(() => {
         sending.current--
       })
   }
   const setView = (view: OpenView | undefined) => setKept((k) => ({ ...k, view }))
-  return { menu: kept.menu, view: kept.view, ready: !!id && kept.workspace === id, change, setView }
+  return { collapsed: !!kept.menu.collapsed, open: (section: string) => isOpen(kept.menu, release, section), view: kept.view, ready: !!id && kept.workspace === id, change, setView }
 }

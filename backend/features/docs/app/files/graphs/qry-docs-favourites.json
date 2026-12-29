@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-favourites",
   "name": "favourites",
-  "description": "The caller's Favourites in their order, each with its page (title, icon, Volume), leaving out pages in the trash or deleted.",
+  "description": "The caller's Favourites in their order, each with its page (title, icon, Library), leaving out pages in the trash or deleted.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

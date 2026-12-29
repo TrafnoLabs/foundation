@@ -177,13 +177,13 @@ func TestAgentRetrievalAccess(t *testing.T) {
 		t.Errorf("the agent cannot read what Ana can: %s", d.Reason)
 	}
 	if Check(ctx, forAna, "volume.read", "tenant:1/volume:8").Allowed {
-		t.Error("the agent read a Volume Ana cannot, by its own grant")
+		t.Error("the agent read a Library Ana cannot, by its own grant")
 	}
 	if Check(ctx, features.AgentPrincipal(1, 50, 3), "volume.read", "tenant:1/volume:7").Allowed {
 		t.Error("acting for Bo, who cannot read it, the agent read Support")
 	}
 	if Check(ctx, features.AgentPrincipal(1, 50, 0), "volume.read", "tenant:1/volume:7").Allowed {
-		t.Error("a run acting for no one read a Volume")
+		t.Error("a run acting for no one read a Library")
 	}
 }
 

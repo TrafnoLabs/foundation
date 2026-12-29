@@ -64,15 +64,15 @@ export interface SideViewProps extends WorkbenchContext {
 }
 
 // A section of the main menu (forge 89a); the contribution's id is the name
-// commands and side views give as their section
+// commands and side views give as their section. Every section starts
+// closed, and all but Apps are under Advanced (forge 89k)
 export interface MenuSectionContribution extends Contribution {
   icon: ComponentType<{ fontSize?: 'small' | 'medium' }> // all that shows of it in the collapsed menu
-  closed?: boolean // starts closed, until the person opens it
 }
 
 export const menuSections = defineExtensionPoint<MenuSectionContribution>(
   'workbench.menuSection',
-  'Sections of the main menu, such as Apps and Knowledge',
+  'Sections of the main menu, such as Apps and Files and Notes',
 )
 
 // A view that opens in the main menu's place with a back arrow, such as the
@@ -123,7 +123,7 @@ export const overlays = defineExtensionPoint<OverlayContribution>(
 export interface CommandContribution extends Contribution {
   title: string
   icon?: ComponentType<{ fontSize?: 'small' | 'medium' }>
-  section?: string // the id of a workbench.menuSection, e.g. 'AgentOS'
+  section?: string // the id of a workbench.menuSection, e.g. 'AI Assistant', or 'Top of the menu' for one always in sight
   run: (ctx: WorkbenchContext) => void
 }
 

@@ -404,7 +404,7 @@ func TestWhoMayAddFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d.dir, volumeservice.MarkerFile), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want("a managed Volume", try(d.args), authz.Status, 200)
+	want("a managed Library", try(d.args), authz.Status, 200)
 	if d.names() != "Mine.pdf" {
 		t.Errorf("left %s", d.names())
 	}

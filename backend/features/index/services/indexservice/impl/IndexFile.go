@@ -76,7 +76,7 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 	volumeID := s.volumeOf(file)
 	tenant, root := s.tenantOf(file)
 	if volumeID == 0 || tenant == 0 {
-		return 0, 0, args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("%q is not inside a volume", s.rel(file)))
+		return 0, 0, args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("%q is not inside a Library", s.rel(file)))
 	}
 	store, err := s.storeOf(ctx, tenant)
 	if err != nil {

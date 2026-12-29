@@ -11,7 +11,7 @@ import { useConfig } from '../../settings/configStore.ts'
 
 const indexLog = log.In('index')
 
-const titles: Record<PartStatus['id'], string> = { volumes: 'Volumes', chronicles: 'Chronicles', records: "Apps' records" }
+const titles: Record<PartStatus['id'], string> = { volumes: 'Libraries', chronicles: 'Chronicles', records: "Apps' records" }
 
 const RUNNING = 2_000
 const IDLE = 20_000
@@ -89,7 +89,7 @@ function EmbeddingStatus() {
         <DialogTitle>Reindex everything?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Every Volume, Chronicle entry and searchable record of every tenant is embedded again with {status?.model}, which your AI provider charges for. Switching the
+            Every Library, Chronicle entry and searchable record of every tenant is embedded again with {status?.model}, which your AI provider charges for. Switching the
             model already does this by itself; you need it only when the results look wrong, or when what answers under the model's name has changed.
           </DialogContentText>
         </DialogContent>

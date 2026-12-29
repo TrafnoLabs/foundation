@@ -689,3 +689,42 @@ func (s *everySink) wait(t *testing.T, want string) {
 		}
 	}
 }
+
+// What was opened in the menu is of the release it was opened in, and what
+// a person has seen of new apps is kept once, on Default (forge 89k).
+func TestMenuAfterAnUpgradeAndSeenApps(t *testing.T) {
+	pr := setup(t, 1)[0]
+	list(t, pr, ana)
+	menu := func(args map[string]any) *workspace.Menu {
+		t.Helper()
+		ok(t, cmd(pr, ana, "workspace.menu", "default", args))
+		settle(t, pr)
+		return list(t, pr, ana)[0].Menu
+	}
+	open := func(name string) map[string]bool { return map[string]bool{name: true} }
+	menu(map[string]any{"collapsed": true, "open": open("Apps")}) // a page from before releases were kept
+	if m := menu(map[string]any{"open": open("Advanced"), "release": "0.5.3"}); m.Release != "0.5.3" || !m.Collapsed || m.Open["Apps"] || !m.Open["Advanced"] {
+		t.Fatalf("after the upgrade %+v", m)
+	}
+	if m := menu(map[string]any{"open": open("Forge"), "release": "0.5.3"}); len(m.Open) != 2 {
+		t.Fatalf("in the same release %+v", m)
+	}
+	if m := menu(map[string]any{"open": open("Games")}); m.Release != "0.5.3" || len(m.Open) != 3 {
+		t.Fatalf("from a page outside a release %+v", m)
+	}
+
+	seen := func(apps map[string]int) map[string]any { return map[string]any{"apps": apps} }
+	version := list(t, pr, ana)[0].Version
+	ok(t, cmd(pr, ana, "workspace.seen", "default", seen(map[string]int{"sales": 4})))
+	ok(t, cmd(pr, ana, "workspace.seen", "default", seen(map[string]int{"sales": 3, "mail": 1})))
+	ok(t, cmd(pr, ana, "workspace.create", "w1", map[string]any{"name": "Copy", "from": "default"}))
+	refused(t, cmd(pr, ana, "workspace.seen", "w1", seen(map[string]int{"sales": 9})), "command_rejected")
+	settle(t, pr)
+	ws := list(t, pr, ana)
+	if s := ws[0].Seen; len(s) != 2 || s["sales"] != 4 || s["mail"] != 1 || ws[0].Version != version {
+		t.Fatalf("seen %+v at version %d", s, ws[0].Version)
+	}
+	if ws[1].Seen != nil {
+		t.Fatalf("a copy's seen %+v", ws[1].Seen)
+	}
+}

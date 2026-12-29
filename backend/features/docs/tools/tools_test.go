@@ -75,7 +75,7 @@ func TestSearchKeepsToTheRun(t *testing.T) {
 	// a run that searches no Volumes finds nothing
 	ctx = retrieval.WithOptions(context.Background(), retrieval.Options{Sources: []string{"chronicle"}})
 	if res := search(t, ctx, lib, map[string]any{"query": "procedure"}); len(res.Segments) != 0 {
-		t.Errorf("a run without Volumes found %v", res.Segments)
+		t.Errorf("a run without Libraries found %v", res.Segments)
 	}
 	// with no options, every Volume the caller may read, pages only
 	if res := search(t, context.Background(), lib, map[string]any{"query": "procedure"}); len(res.Segments) != 2 {

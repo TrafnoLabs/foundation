@@ -38,7 +38,7 @@ const workers = 2
 
 var (
 	log     = logging.In("reading")
-	waiting = metrics.Gauge("axiom_reading_waiting", "PDF and Word files in Volumes waiting to be read for search.")
+	waiting = metrics.Gauge("axiom_reading_waiting", "PDF and Word files in Libraries waiting to be read for search.")
 )
 
 // Reader reads files.
@@ -81,7 +81,7 @@ func (r *Reader) Start(ctx context.Context) (wait func()) {
 func (r *Reader) scan(ctx context.Context) {
 	tenants, err := kbservice.Tenants(r.root)
 	if err != nil {
-		log.Error(ctx, err, "the files of Volumes cannot be looked through")
+		log.Error(ctx, err, "the files of Libraries cannot be looked through")
 		return
 	}
 	for _, tenant := range tenants {
@@ -133,7 +133,7 @@ func (r *Reader) read(ctx context.Context, file string) {
 	}
 	at := log.With("path", volumeservice.Rel(root, file))
 	if err != nil {
-		at.Error(ctx, err, "a file of a Volume cannot be read")
+		at.Error(ctx, err, "a file of a Library cannot be read")
 		return
 	}
 	if settled(file, info) {
@@ -142,7 +142,7 @@ func (r *Reader) read(ctx context.Context, file string) {
 	}
 	content, err := os.ReadFile(file)
 	if err != nil {
-		at.Error(ctx, err, "a file of a Volume cannot be read")
+		at.Error(ctx, err, "a file of a Library cannot be read")
 		return
 	}
 	state := volumeservice.KeptState{Hash: hash(content), Size: info.Size(), Modified: info.ModTime(), Reader: Version}
@@ -207,7 +207,7 @@ func (r *Reader) read(ctx context.Context, file string) {
 		return
 	}
 	r.queue.settled(file)
-	at.With("state", state.State, "pages", state.Pages, "ms", time.Since(began).Milliseconds()).Info(ctx, "a file of a Volume was read")
+	at.With("state", state.State, "pages", state.Pages, "ms", time.Since(began).Milliseconds()).Info(ctx, "a file of a Library was read")
 	r.tell(file)
 }
 
