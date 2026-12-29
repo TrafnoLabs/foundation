@@ -37,6 +37,7 @@ import { clarity, ReadingScene } from '../story/Reading.ts'
 import { after, arrived, canSleep, clockStart, clockText, dayOf, isDay, nightOf, showAlmanac, sleep, stepClock, type Clock } from '../story/Clock.ts'
 import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCooking, stepBody, type Body } from '../story/Hum.ts'
 import { levelled } from './Ground.ts'
+import { entryOf } from './Entry.ts'
 import { fitted, LandGround, MOST_DABS, shape, type Brush, type Land, type Stroke } from './Land.ts'
 import { drawLand, putOnLand, type LandLook } from './LandMesh.ts'
 import { airAt, between, Falling, fogReach, lookOf, usual, type Look } from './Air.ts'
@@ -138,6 +139,8 @@ export interface StoryPlace {
 
 // A beginner's skills, for a host that gives none
 export const STARTING_SKILLS: Skills = { blade: 2, polearm: 1, reading: 1 }
+
+export type Sight = 'above' | 'entered'
 
 export interface AreaStats {
   backend: string
@@ -1091,6 +1094,47 @@ export class AreaViewport {
   screenshot(): string {
     this.render()
     return this.renderer.screenshot()
+  }
+
+  // Everything here drawn, files that had to come first too
+  async whole(): Promise<void> {
+    await this.files.ready()
+    this.filesCame()
+    this.buildWalk() // so that nobody comes in inside a barn
+  }
+
+  // The area with nothing of the editor over it, seen by a person who comes
+  // in, or from above with north up: for a picture of it (AreaSheet)
+  see(from: Sight): HTMLCanvasElement {
+    const c = this.set.cell
+    const [W, D] = [this.area.width * c, this.area.depth * c]
+    const had = [this.grid.visible, this.selection.visible, this.scene.fog] as const
+    this.grid.visible = this.selection.visible = false
+    const eye = this.orbit.camera.clone()
+    if (from === 'above') {
+      const back = Math.max(W, D) / 2 / Math.tan((eye.fov * Math.PI) / 360)
+      eye.position.set(W / 2, this.up(W / 2, D / 2) + back * 1.06, D / 2)
+      eye.up.set(0, 0, -1)
+      eye.far = back * 4
+      eye.lookAt(W / 2, 0, D / 2)
+      // what is seen in fog is for the one who stands in it
+      this.scene.fog = null
+    } else {
+      const at = entryOf(this.doors(), this.spawnPoint(), W, D)
+      const near = this.walk?.nearestWalkable(at, 40)
+      if (near) Object.assign(at, this.walk!.centre(near[0], near[1]))
+      const y = this.up(at.x, at.z) + 1.7
+      eye.fov = 70
+      eye.near = 0.1
+      // Right over a corner of the land, what is under one's feet is drawn black
+      eye.position.set(at.x + 0.31, y, at.z + 0.17)
+      eye.lookAt(at.to.x, Math.max(this.up(at.to.x, at.to.z) + 1.7, y - 1), at.to.z)
+      ;[this.fog.near, this.fog.far] = fogReach(this.lit.haze, 0, ...this.fogUsual)
+    }
+    eye.updateProjectionMatrix()
+    this.renderer.render(this.scene, eye)
+    ;[this.grid.visible, this.selection.visible, this.scene.fog] = had
+    return this.renderer.canvas
   }
 
   stats(): AreaStats {

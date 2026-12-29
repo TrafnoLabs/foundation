@@ -588,6 +588,21 @@ Before a model is made, people may agree on a picture of how something looks. Th
 
 **Tests**: `game/lore/pictures_test.go`, with a stand-in for the image service on the connector bus: made, refused by the service, changed, chosen and given to the model's maker; one for reference only reaches no call.
 
+## A place laid out from its words (forge 394g-3)
+An area may be laid out from what the story says of its place. It goes as *Models from a look* does, with the same record (`gameLook`, here `<game>_place_<area>`), steps and limits, and **the area stays as it is until somebody uses what was laid**.
+
+1. **What is asked.** `gamelore.PlaceBriefOf` reads the place's look as whoever asks, with what is said of its `light`, `weather`, `sounds`, `smells` and `people` (new parts of a look, which `story.look.set` and the finder take for a place). It refuses what `BriefOf` refuses.
+2. **What it may cost** is `game.place.quote`; `game.place.make` keeps it as the limit. `game.look.drawn`, `tick` and `stop` serve a place too.
+3. **Named, not placed.** The editable graph `gamePlaceMake` is one call without tools. It gets the words, the piece set, the game's models, and the area as it stands as a small picture of letters (`Sketch`), and names buildings, things, people, woods, light and weather with about where each stands, in percent of the area, and ways as lines between them. It counts no cells.
+4. **Arranged with no model** by `game.Arrange` (`AreaPlaces.go`): the nearest place where a thing fits, doors free and within reach, a boat afloat and a cart ashore, ways through `layRoads`. The same plan in the same area comes out the same. What has no piece, no model or no room is a `lack`, with why; sounds and smells always are, since an area has none.
+5. **Checked before anybody sees it** by `LayoutWrong`: nobody in the water or in a wall, no door against one, no house in the water, nothing out of reach. A plan that fails goes back once with what is wrong, as a try.
+6. **Drawn** by a browser that has the game open (`engine/area/AreaSheet.ts`): from above, north up, and from where a player comes in (`Entry.ts`), on one JPEG. **Reviewed** by `gamePlaceReview`, which gets the picture and a list of what stands where, line by line. What an area cannot have is not asked of it.
+7. **A person decides**: `game.place.use` puts a round in the area by one op, `game.layPlace`, which one Undo takes back; then anybody moves what they like.
+
+What is laid has the ids `made1`, `made2`, …. Laid from its words anew, only that gives way; what people placed stays, and so do the map's roads. A map's tree gives way to a house. A piece set marks as `solid` what is not walked through.
+
+**Tests**: `game/area_places_test.go` (a village, a room, and layouts nobody would make), `game/lore/places_test.go` (six lines laid out, one lacking and then there; used, moved, undone), `manuscript/app/leak_test.go`, `Entry.test.ts`.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

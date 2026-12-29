@@ -392,6 +392,13 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		} else if b.book == shut.book && (err == nil || told+brief.Summary+brief.Unsaid != "") {
 			t.Errorf("a model is made of what the book that is off says: %v %+v", err, brief)
 		}
+		// So is what lays a place out from its words (forge 394g-3)
+		place, err := gamelore.PlaceBriefOf(s.args(), lore(), b.game, "", "wall")
+		if told := strings.Join(slices.Concat(place.Look, place.Unseen), " "); b.book == open.book && (err != nil || !strings.Contains(told, "all lampwright and slate")) {
+			t.Errorf("no place can be laid out from the open book's: %v %q", err, told)
+		} else if b.book == shut.book && (err == nil || told+place.Summary+place.Unsaid != "" || len(place.People) > 0) {
+			t.Errorf("a place is laid out from what the book that is off says: %v %+v", err, place)
+		}
 	}
 
 	// A chat about the open book, whose tools find what they can
