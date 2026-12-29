@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Alert, Badge, Box, Button, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Identity } from '../../services/Identity.ts'
@@ -10,6 +10,7 @@ import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
 import MyTenants from './MyTenants.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
+import { onShowAccountTab, type AccountTab } from './showTab.ts'
 import SecondStep from './SecondStep.tsx'
 import { NextHolidays, TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
@@ -85,7 +86,6 @@ function Password() {
   )
 }
 
-type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 
 // The account page, in tabs (forge 250b-2): the user's profile, where and
 // when they work and their time away (forge 26l-3a, with the People app),
@@ -94,6 +94,7 @@ type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const s = useSession()
   const [tab, setTab] = useState<AccountTab>(s.account?.asks ? 'tenants' : 'profile') // what waits for an answer comes first
+  useEffect(() => onShowAccountTab(setTab), [])
   const { missing } = useMyProfile() // no People app here
   const navigate = useNavigate()
 

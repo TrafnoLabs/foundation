@@ -224,6 +224,10 @@ func TestKeeper(t *testing.T) {
 	if b := shop.Bills["sub_1"]; err != nil || shop.Currency != "eur" || shop.Manages || b.Rate != "12.00" || b.Interval != "month" || b.Discount != "d1" || b.DiscountOff != 50 || !b.DiscountUntil.Equal(until.Truncate(time.Second)) {
 		t.Fatalf("the shop: %+v, %v", shop, err)
 	}
+	// the sign-up page adds prices up, so it needs the number (forge 88k-2)
+	if it := shop.Items; len(it) != 1 || it[0].Item != "i1" || it[0].Rate != "12.00" || it[0].Ended {
+		t.Fatalf("what is sold: %+v", it)
+	}
 
 	s := f.ps[0].service
 	f.ok(s.SetSeller(appcatalogservice.SetSellerArgs{ServiceArgs: admin, TenantID: seller}).Common)

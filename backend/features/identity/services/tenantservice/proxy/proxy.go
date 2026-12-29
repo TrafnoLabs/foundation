@@ -63,6 +63,21 @@ func (p *Proxy) RemoveNow(args tenantservice.RemoveNowArgs) tenantservice.Remove
 	return services.Call[tenantservice.RemoveNowResponse](p.C, Service, "RemoveNow", args)
 }
 
+func (p *Proxy) Export(args tenantservice.ExportArgs) tenantservice.ExportResponse {
+	return services.Call[tenantservice.ExportResponse](p.C, Service, "Export", args)
+}
+
+func (p *Proxy) Exports(args tenantservice.ExportsArgs) tenantservice.ExportsResponse {
+	return services.Call[tenantservice.ExportsResponse](p.C, Service, "Exports", args)
+}
+
+func (p *Proxy) OpenExport(args tenantservice.OpenExportArgs) tenantservice.OpenExportResponse {
+	if p.Local != nil {
+		return p.Local.OpenExport(args)
+	}
+	return services.NotServed[tenantservice.OpenExportResponse](Service, "OpenExport", services.CodeLocal)
+}
+
 func (p *Proxy) Members(args tenantservice.MembersArgs) tenantservice.MembersResponse {
 	return services.Call[tenantservice.MembersResponse](p.C, Service, "Members", args)
 }

@@ -3,12 +3,14 @@ import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { Identity, type PrivateAddressResponse } from '../../services/Identity.ts'
-import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantRemoval } from '../../services/Tenants.ts'
+import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { usePrivateAddress } from '../../session/PrivateAddress.tsx'
 import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
+import MyCopies from './MyCopies.tsx'
+import TakeThingsDialog from './TakeThingsDialog.tsx'
 import { asked, listed, mayTurn, room, whom, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
@@ -19,6 +21,7 @@ interface Confirm {
   body: ReactNode
   action: string
   color?: 'error'
+  take?: Side // offers to take a copy first
   run?: () => Promise<unknown> // none: there is nothing to confirm yet
 }
 
@@ -47,13 +50,14 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (who: string) => Promise<
 
 // One tenant: who is in a personal one, what was asked, and what the caller
 // may do with it.
-function SideCard({ side, most, off, current, act, confirm }: {
+function SideCard({ side, most, off, current, act, confirm, take }: {
   side: Side
   most: number
   off?: boolean // no more personal tenants are made here
   current: string
   act: (done: string | undefined, op: () => Promise<unknown>) => Promise<boolean>
   confirm: (c: Confirm) => void
+  take: (side: Side) => void
 }) {
   const me = useSession().account?.user.id
   const stay = whyStay(side, current)
@@ -93,13 +97,14 @@ function SideCard({ side, most, off, current, act, confirm }: {
         {side.id === current && <Chip size="small" label="Current" />}
         <Box sx={{ flex: 1 }} />
         {side.id !== current && <Button size="small" onClick={() => void act(undefined, () => session.switchTenant(side.id))}>Switch</Button>}
+        <Button size="small" aria-label={`Take your things from ${side.name}`} onClick={() => take(side)}>Take your things…</Button>
         {!side.mine && (
           <Tooltip title={stay ?? ''}>
             <span>
               <Button
                 size="small" disabled={!!stay}
                 onClick={() => confirm({
-                  title: `Leave ${side.name}?`, action: 'Leave', color: 'error',
+                  title: `Leave ${side.name}?`, action: 'Leave', color: 'error', take: side,
                   body: 'You no longer see anything in it. What you made there stays there. To come back you have to be let in again.',
                   run: () => Tenants.leave(side.id),
                 })}
@@ -180,9 +185,12 @@ function MyTenants() {
   const [address, setAddress] = useState<PrivateAddressResponse>()
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const { run: withAddress, open: giveAddress, dialog } = usePrivateAddress()
+  const [copies, setCopies] = useState<TenantExport[]>([])
+  const [taking, setTaking] = useState<Side>()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [confirming, setConfirming] = useState<Confirm>()
+  const loadCopies = useCallback(() => void Tenants.exports().then((r) => setCopies(r.exports), (err: Error) => setError(err.message)), [])
   const load = useCallback(async () => {
     try {
       const [sides, deleted, own] = await Promise.all([Tenants.mine(), Tenants.removals(), Identity.privateAddress()])
@@ -193,7 +201,10 @@ function MyTenants() {
       setError((err as Error).message)
     }
   }, [])
-  useEffect(() => void load(), [load])
+  useEffect(() => {
+    void load()
+    loadCopies()
+  }, [load, loadCopies])
 
   // The account in the menus follows what changed here
   const act = async (said: string | undefined, op: () => Promise<unknown>) => {
@@ -235,7 +246,7 @@ function MyTenants() {
           </Paper>
         )
       })}
-      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} />)}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
       {mine?.mayMake && (
         <Box>
           <Button
@@ -262,6 +273,7 @@ function MyTenants() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>We write there about your personal tenant: who came in or left, who was let in to help, and a new browser. By it you also get a new password. No business you work with is shown it.</Typography>
         </Paper>
       )}
+      {copies.length > 0 && <MyCopies copies={copies} onChange={loadCopies} />}
       {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => void Promise.all([load(), session.look()])} />}
       <Dialog open={!!confirming} onClose={() => setConfirming(undefined)} maxWidth="xs" fullWidth>
         <DialogTitle>{confirming?.title}</DialogTitle>
@@ -269,6 +281,7 @@ function MyTenants() {
           <Typography variant="body2" component="div">{confirming?.body}</Typography>
         </DialogContent>
         <DialogActions>
+          {confirming?.take && <Button sx={{ mr: 'auto' }} onClick={() => { setTaking(confirming.take); setConfirming(undefined) }}>Take your things first…</Button>}
           {confirming?.run && <Button onClick={() => setConfirming(undefined)}>Cancel</Button>}
           <Button
             variant={confirming?.run ? 'contained' : 'text'} color={confirming?.color}
@@ -283,6 +296,7 @@ function MyTenants() {
         </DialogActions>
       </Dialog>
       {dialog}
+      {taking && <TakeThingsDialog tenant={taking} owner={!!taking.owner} onClose={() => setTaking(undefined)} onAsked={loadCopies} />}
     </Stack>
   )
 }

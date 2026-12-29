@@ -294,7 +294,7 @@ func (s *Shipper) read(line []byte) (entry, bool) {
 var (
 	// secretPath is a public page's address whose next part is a token or
 	// belongs to one person.
-	secretPath = regexp.MustCompile(`((?:^|[\s"'=(]|https?://[^/\s"']+)/(?:r|f|join|prefs|t|book|b|digest|hooks/cx|p/[^/\s"'?]+/[^/\s"'?]+/i)/)[^\s"')]+`)
+	secretPath = regexp.MustCompile(`((?:^|[\s"'=(]|https?://[^/\s"']+)/(?:r|f|start/offer|join|prefs|t|book|b|digest|hooks/cx|p/[^/\s"'?]+/[^/\s"'?]+/i)/)[^\s"')]+`)
 	// webQuery is an address's query string, after a path.
 	webQuery = regexp.MustCompile(`((?:^|[\s"'=(]|https?://[^/\s"']+)/[^\s"'?]*)\?[^\s"')]+`)
 )
