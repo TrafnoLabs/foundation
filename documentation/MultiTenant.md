@@ -698,7 +698,7 @@ Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestPersona
 
 ## Built in forge 79b-4: when nobody pays any more
 
-**Whether somebody is paid for** is asked as in 79b-3: they or a business elsewhere, their own subscription, or that of whoever's offer they took. Nothing keeps the answer. What is kept, in their row of `app_personal_bills`, is who paid last (`Paid`), since when nobody does (`LapsedAt`), until when everything goes on all the same (`FreeUntil`) and the last mail about it (`Told`). `KeepPersonal` writes them, each change once whichever process comes first; it looks each minute at the tenants somebody said or paid something in, and once an hour at every personal tenant.
+**Whether somebody is paid for** is asked as in 79b-3: they or a business elsewhere, their own subscription, or that of whoever's offer they took. Nothing keeps the answer. What is kept, in their row of `app_personal_bills`, is who paid last (`Paid`), since when nobody does (`LapsedAt`), until when everything goes on all the same (`FreeUntil`) and the last mail about it (`Told`). `KeepPersonal` writes them, each change once whichever process comes first; it looks each minute at the tenants somebody said or paid something in, or came into in the last two hours without having been seen (forge 79e-1: a business that stopped within the hour left them no days), and once an hour at every personal tenant.
 
 **How long everything goes on**, for that person alone:
 
@@ -749,3 +749,14 @@ People, labels, statuses, comments, history, shelves and guests of an event stay
 **A new kind** is an entry in `kinds`: `read` gives the thing cleaned, with the lines a person sees, `places` where they may put one, and `write` makes it. A new block or mark of documents that names something is handled in `clean.go`, with a line in `TestDocument`.
 
 In the browser, `copyTo(kind, id)` of `src/copyto` opens the window. An application's ⋮ (`app.menu`) offers it by itself on a tab that shows such a record, and a Volume's files have it in their menu. The places are searched by words only: a search by meaning would hand one tenant's names to the other's model.
+
+## Built in forge 79e-1: what a business's log says
+
+A business's administrators read its log, and a record belongs to the tenant the session is in. So somebody making a personal tenant from *Account › Tenants* while at work left *a personal tenant was made* and its id in the business's log. Now:
+
+- **A request about somebody's own account or personal tenant is logged for no tenant** (`logging.OfPerson`, asked by `rest.Middleware` and by `logsservice.Ingest` for what a browser forwards): only who may read every tenant's logs sees it. A new route of that kind is a line there; `TestPersonsRoutes` lists them.
+- **What becomes of a personal tenant, and a sign-in, are logged for that tenant** (`log.Tenant(id)`), not for the one the session came from.
+
+Anything that writes about one tenant while it runs in another says whose record it is with `log.Tenant`.
+
+`forge kept` in Forge searches everything a stopped server keeps for a word, tenant by tenant, which is how it was found.

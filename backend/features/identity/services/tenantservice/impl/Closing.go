@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -147,11 +148,11 @@ func (s *service) ClosePersonal(args tenantservice.ClosePersonalArgs) tenantserv
 	}
 	if out.Closes == nil {
 		s.changed(ctx)
-		log.With("tenantId", own.ID).Info(ctx, "a personal tenant is closed; its data is kept until %s", now.Add(identity.KeepDeleted).Format(time.DateOnly))
+		log.Tenant(strconv.FormatUint(own.ID, 10)).With("tenantId", own.ID).Info(ctx, "a personal tenant is closed; its data is kept until %s", now.Add(identity.KeepDeleted).Format(time.DateOnly))
 		return out
 	}
 	if len(told) > 0 {
-		log.With("tenantId", own.ID).Info(ctx, "a personal tenant closes on %s", out.Closes.Format(time.DateOnly))
+		log.Tenant(strconv.FormatUint(own.ID, 10)).With("tenantId", own.ID).Info(ctx, "a personal tenant closes on %s", out.Closes.Format(time.DateOnly))
 		s.private().TellCloses(ctx, own, told, *out.Closes)
 	}
 	return out

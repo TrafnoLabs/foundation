@@ -3,6 +3,7 @@ package impl
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -57,7 +58,7 @@ func (s *service) begin(args features.ServiceArgs, u identity.User, tenant uint6
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	if step != nil {
-		log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
+		log.Tenant(strconv.FormatUint(tenant, 10)).With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
 		out := identityservice.LoginResponse{Common: features.OK(), Step: step}
 		if step.ForTenant != 0 {
 			if out.Elsewhere, err = s.elsewhere(args, u, tenant); err != nil {
@@ -136,7 +137,7 @@ func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint6
 	if err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "signed in")
+	log.Tenant(strconv.FormatUint(tenant, 10)).With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "signed in")
 	return identityservice.LoginResponse{Common: features.OK(), Session: session, Account: account, Device: s.knowDevice(args, account, by)}
 }
 

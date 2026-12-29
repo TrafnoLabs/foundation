@@ -755,6 +755,19 @@ func (s *service) KeepPersonal(args appcatalogservice.KeepPersonalArgs) appcatal
 			tenants = append(tenants, e.TenantID)
 		}
 	}
+	// Whoever came in lately and was not seen yet: a business that stops within
+	// the hour would leave them without the days they have (forge 79e-1)
+	var fresh []uint64
+	if err := gdb.Model(&identity.Membership{}).
+		Joins("JOIN tenants ON tenants.id = memberships.tenant_id AND tenants.kind = ?", identity.TenantPersonal).
+		Where("memberships.kind = ? AND memberships.created_at > ?", identity.KindMember, s.now().Add(-2*time.Hour)).
+		Where("NOT EXISTS (SELECT 1 FROM app_personal_bills b WHERE b.tenant_id = memberships.tenant_id AND b.user_id = memberships.user_id)").
+		Distinct().Pluck("memberships.tenant_id", &fresh).Error; err != nil {
+		return broke(err)
+	}
+	if p.sold {
+		tenants = append(tenants, fresh...)
+	}
 	whole := s.wholeLook()
 	if whole && p.sold { // somebody a business paid for has said nothing yet
 		var all []uint64
