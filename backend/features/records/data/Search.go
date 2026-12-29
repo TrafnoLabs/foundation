@@ -96,7 +96,11 @@ func SearchRecords(args features.ServiceArgs, d Deps, q SearchQuery) (SearchResu
 		if problems != nil {
 			return out, log.Code("entity_not_found").Errorf("%s", problems[0].Message)
 		}
-		n, err := compile(e, *q.Filter)
+		filter, _, err := q.Filter.answerable(args, d)
+		if err != nil {
+			return out, err
+		}
+		n, err := compile(e, filter)
 		if err != nil {
 			return out, log.Code("bad_filter").Errorf("%s", err.Error())
 		}

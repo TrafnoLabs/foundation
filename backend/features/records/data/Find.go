@@ -37,13 +37,17 @@ type Query struct {
 	Titles []string `json:"titles,omitempty"`
 }
 
-// Filter is a condition on a field, or an and or or of filters.
+// Filter is a condition on a field, an and or or of filters, or one filter
+// that must not hold.
 type Filter struct {
 	And   []Filter        `json:"and,omitempty"`
 	Or    []Filter        `json:"or,omitempty"`
+	Not   *Filter         `json:"not,omitempty"`
 	Field string          `json:"field,omitempty"` // a field id, or _id, _createdAt or _updatedAt
 	Op    string          `json:"op,omitempty"`    // Ops; eq when left out
 	Value json.RawMessage `json:"value,omitempty"`
+	// Among is where an in condition takes its values from, in place of Value
+	Among *Among `json:"among,omitempty"`
 }
 
 // Ops are a filter's operators. A record without a value matches only eq
@@ -83,6 +87,10 @@ type Plan struct {
 	// LeftOut is set for a model outside Axiom when some records that match
 	// are closed to AI, and so are not in the answer (forge 77g-1).
 	LeftOut bool `json:"someClosedToAi,omitempty"`
+	// Problem is why nothing was looked for: a condition is about a record
+	// that is gone or that the reader may not read, such as a group that
+	// was deleted, so nobody can be told to be in it or not (forge 099-126).
+	Problem string `json:"problem,omitempty"`
 }
 
 // metaFields are the record's own data a query may filter and sort by.
@@ -108,6 +116,7 @@ type cond struct {
 // node is a compiled filter.
 type node struct {
 	and, or []node
+	not     *node
 	c       *cond
 }
 
@@ -117,6 +126,8 @@ func (n node) match(r Record) bool {
 		return n.c.match(r)
 	case n.or != nil:
 		return slices.ContainsFunc(n.or, func(m node) bool { return m.match(r) })
+	case n.not != nil:
+		return !n.not.match(r)
 	}
 	for _, m := range n.and {
 		if !m.match(r) {
@@ -196,6 +207,16 @@ func fieldOf(e records.EntityType, id string) (records.Field, error) {
 }
 
 func compile(e records.EntityType, f Filter) (node, error) {
+	if f.Not != nil {
+		if f.Field != "" || len(f.And) > 0 || len(f.Or) > 0 {
+			return node{}, log.Code("bad_filter").Errorf("a filter is a condition, an and/or, or a not, one of them")
+		}
+		m, err := compile(e, *f.Not)
+		if err != nil {
+			return node{}, err
+		}
+		return node{not: &m}, nil
+	}
 	if len(f.And) > 0 || len(f.Or) > 0 {
 		if f.Field != "" {
 			return node{}, log.Code("bad_filter").Errorf("a filter is a condition or an and/or, not both")
@@ -206,7 +227,7 @@ func compile(e records.EntityType, f Filter) (node, error) {
 			if err != nil {
 				return node{}, err
 			}
-			if m.c == nil && m.or == nil { // an and in an and is one and
+			if m.c == nil && m.or == nil && m.not == nil { // an and in an and is one and
 				n.and = append(n.and, m.and...)
 			} else {
 				n.and = append(n.and, m)
@@ -232,7 +253,7 @@ func compile(e records.EntityType, f Filter) (node, error) {
 		return n, nil
 	}
 	if f.Field == "" {
-		return node{}, log.Code("bad_filter").Errorf("a filter needs a field, and or or")
+		return node{}, log.Code("bad_filter").Errorf("a filter needs a field, and, or or not")
 	}
 	field, err := fieldOf(e, f.Field)
 	if err != nil {
@@ -400,6 +421,7 @@ type planned struct {
 	expand  []expansion
 	// leftOut tells that some matches are closed to AI (leaveOut)
 	leftOut bool
+	problem string // why nothing can match (Plan.Problem)
 }
 
 // match reports whether a record is one the query gives its principal.
@@ -427,10 +449,14 @@ func prepare(args features.ServiceArgs, d Deps, q Query) (*planned, error) {
 	for _, id := range ids {
 		and = append(and, Filter{Field: id, Op: "eq", Value: q.Where[id]})
 	}
-	if q.Filter != nil {
-		and = append(and, *q.Filter)
-	}
 	var err error
+	if q.Filter != nil {
+		var f Filter
+		if f, p.problem, err = q.Filter.answerable(args, d); err != nil {
+			return nil, err
+		}
+		and = append(and, f)
+	}
 	if len(and) > 0 {
 		if p.filter, err = compile(e, Filter{And: and}); err != nil {
 			return nil, err
@@ -618,6 +644,7 @@ func (p *planned) run(args features.ServiceArgs, d Deps) (Result, error) {
 func (p *planned) read(args features.ServiceArgs, d Deps) (Result, []row, error) {
 	res, rows, err := p.readAll(args, d)
 	res.Plan.LeftOut = p.leftOut
+	res.Plan.Problem = p.problem
 	return res, rows, err
 }
 
