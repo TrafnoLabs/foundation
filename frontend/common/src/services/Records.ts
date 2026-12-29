@@ -37,14 +37,28 @@ export interface GetRecordResponse extends ResponseStatus {
   record: RecordData | null
 }
 
-// A condition on a field, or an and/or of filters. op is eq when left
+// A condition on a field, an and/or of filters, or a not of one. op is eq when left
 // out; field may also be _id, _createdAt or _updatedAt.
 export interface RecordFilter {
   and?: RecordFilter[]
   or?: RecordFilter[]
+  not?: RecordFilter
   field?: string
   op?: 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte' | 'in' | 'prefix' | 'contains'
   value?: unknown
+  among?: RecordAmong
+}
+
+// The values an in condition takes from other records, in place of value:
+// field's (_id when left out) in the records of entity that match filter and
+// the own where and filter of saved, or of the record its field names. While
+// about or saved is gone nothing is found, and plan.problem says why.
+export interface RecordAmong {
+  entity: string
+  field?: string
+  filter?: RecordFilter
+  saved?: { entity: string; id: string; field?: string }
+  about?: { entity: string; id: string }
 }
 
 // Ties are broken by record id, in the last sort field's direction
@@ -86,6 +100,7 @@ export interface QueryPlan {
   scan?: boolean // every record of the type was read
   read: number
   complete: boolean // false when a scan stopped at the scan limit
+  problem?: string // why nothing was looked for: a condition is about something that is gone
 }
 
 export interface FindRecordsResponse extends ResponseStatus {
