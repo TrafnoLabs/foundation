@@ -47,12 +47,27 @@ func several(name, description string, options ...string) records.Field {
 // TypeWorldRule is the entry type of a world's rules (forge 81b-1).
 const TypeWorldRule = "worldRule"
 
+// TypeWorldMap is the entry type of the maps of a story's world (forge
+// 394g-1). Story Desk writes these entries from its maps, so that search and
+// a model find in words what a map shows; nobody writes one by hand.
+const TypeWorldMap = "worldMap"
+
+// WorldMap is its definition, given to a project with its first map.
+var WorldMap = EntryType{ID: TypeWorldMap, Title: "Maps", Icon: "🗺️", Description: "a map of the story's world in words: its regions, its places and how far apart they are; written by Story Desk from the map itself, never by hand",
+	RecordFields: []records.Field{entryRef("Map of", "The Place it is a map of; the whole world when empty", false),
+		{ID: "map", Name: "Map", Type: "text", Description: "The map it is written from, by id", Hidden: true}}}
+
+// Kept says whether an app keeps the entries of a type itself (forge
+// 394g-1): they are read, searched and switched like any other, and changed
+// only where they come from.
+func Kept(entryType string) bool { return entryType == TypeWorldMap }
+
 // Met says whether entries of a type are things one meets in a scene, found
 // there by their names (forge 81b-1); rules, events, love stories and
 // sources are about the story, not in it.
 func Met(entryType string) bool {
 	switch entryType {
-	case TypeWorldRule, "magicRule", "physicalRule", "storyEvent", "romance", "source":
+	case TypeWorldRule, TypeWorldMap, "magicRule", "physicalRule", "storyEvent", "romance", "source":
 		return false
 	}
 	return true

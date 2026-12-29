@@ -1,0 +1,77 @@
+{
+  "id": "manuscript-onMapChange",
+  "name": "What is on a map changed",
+  "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when somebody changed what is on the map, or took a change back.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "msMapChange",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "map",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 160
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.map ?? \"\")"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "manuscript.keepMapEntry",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "map",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "map",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "map"
+      }
+    }
+  ]
+}

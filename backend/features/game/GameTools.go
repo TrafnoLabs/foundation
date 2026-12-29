@@ -133,7 +133,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			}
 			told := map[string]any{"game": w.Game, "parts": ids, "areas": areas, "lines": lines, "check": check}
 			if left > 0 {
-				told["leftOut"] = fmt.Sprintf("%d lore parts, whose Chronicles are switched off in this workspace; the person can switch them on in the Context view", left)
+				told["leftOut"] = fmt.Sprintf("%d lore or map parts, whose Chronicles are switched off in this workspace; the person can switch them on in the Context view", left)
 			}
 			return tools.Result{Content: content(told),
 				Summary: fmt.Sprintf("**%s**: %d parts, %s", w.Game.Title, len(w.Parts), state)}, nil
@@ -184,6 +184,14 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if off(p) {
 				return tools.Result{}, chronicletools.ErrSwitchedOff
 			}
+			if p.Kind == "map" {
+				whole, err := ReadGame(call.Context(), store, call.Principal.TenantID, a.Game)
+				if err != nil || whole == nil {
+					log.Error(call.Context(), err, "cannot read game %s", a.Game)
+					return tools.Result{}, fmt.Errorf("the game cannot be read")
+				}
+				p.Value = mapForModel(p.Value, func(lore string) bool { return off(whole.Parts["lore/"+lore]) })
+			}
 			return tools.Result{Content: content(p), Summary: "Read " + k.Path(a.ID)}, nil
 		},
 	})
@@ -225,13 +233,46 @@ func switchedOff(call tools.Call) (func(Part) bool, error) {
 		return nil, fmt.Errorf("which Chronicles are switched on here cannot be told now, so the game's lore cannot be read")
 	}
 	return func(p Part) bool {
-		var l story.Lore
-		if len(off) == 0 || p.Kind != "lore" || json.Unmarshal(p.Value, &l) != nil {
+		var l struct{ Entry string }
+		if len(off) == 0 || p.Kind != "lore" && p.Kind != "map" || json.Unmarshal(p.Value, &l) != nil {
 			return false
 		}
 		n, _ := strconv.ParseUint(l.Entry, 10, 64)
 		return n != 0 && off[n]
 	}, nil
+}
+
+// mapForModel is a map without its land, which is thousands of numbers and
+// nothing to read, and without the pins of what is left out.
+func mapForModel(value json.RawMessage, left func(lore string) bool) json.RawMessage {
+	var m story.Map
+	if json.Unmarshal(value, &m) != nil {
+		return value
+	}
+	for _, grid := range []*string{&m.Land, &m.Lakes, &m.Woods} {
+		if *grid != "" {
+			*grid = "(kept, and not shown here)"
+		}
+	}
+	m.Lines = slices.DeleteFunc(m.Lines, func(l story.MapLine) bool { return l.Name == "" })
+	for i := range m.Lines { // where it begins and ends says enough
+		if p := m.Lines[i].Points; len(p) > 2 {
+			m.Lines[i].Points = [][2]float64{p[0], p[len(p)-1]}
+		}
+	}
+	for lore := range m.Pins {
+		if left(lore) {
+			delete(m.Pins, lore)
+		}
+	}
+	if left(m.Of) {
+		m.Of = ""
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		return value
+	}
+	return out
 }
 
 func listGames(call tools.Call, store live.Store) ([]Game, error) {

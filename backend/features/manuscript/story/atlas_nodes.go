@@ -30,6 +30,7 @@ func withMaps(args features.ServiceArgs, d Deps, page string, load func(features
 		return nil, err
 	}
 	s.Maps, err = readMaps(args, d, s)
+	s.Maps = slices.DeleteFunc(s.Maps, func(m Map) bool { return slices.Contains(s.offMaps, m.ID) })
 	return s, err
 }
 

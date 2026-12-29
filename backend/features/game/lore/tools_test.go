@@ -145,7 +145,7 @@ func TestLoreSwitchedOff(t *testing.T) {
 	said, _, _ := st.tool(1, gamelore.ReadTool, obj{"game": "mill"})
 	st.says("off", said, []string{`"leftOut":2`, "The wind"}, nil)
 	said, _, _ = st.tool(1, "game.describe", obj{"game": "mill"})
-	st.says("described", said, []string{"1 lore parts", `"wind"`}, []string{`"mara"`})
+	st.says("described", said, []string{"1 lore or map parts", `"wind"`}, []string{`"mara"`})
 	if said, _, err := st.tool(1, "game.readPart", obj{"game": "mill", "kind": "lore", "id": "mara"}); err == nil || strings.Contains(said, "deaf") {
 		t.Errorf("the part itself: %v %s", err, said)
 	}

@@ -37,6 +37,7 @@ type Notice struct {
 // from the game it was read of, which changes afterwards.
 type told struct {
 	lore   []story.Lore
+	maps   []story.Map
 	talks  []story.Dialogue
 	steps  map[string]story.Step
 	before map[string]string // the step before each in its line
@@ -54,6 +55,11 @@ func toldOf(w *game.WholeGame) told {
 			}
 		}
 		switch p.Kind {
+		case "map":
+			var m story.Map
+			if json.Unmarshal(p.Value, &m) == nil {
+				t.maps = append(t.maps, m)
+			}
 		case "dialogue":
 			var d story.Dialogue
 			if json.Unmarshal(p.Value, &d) == nil {

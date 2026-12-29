@@ -1,6 +1,7 @@
 package game_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -70,6 +71,11 @@ func TestStorySaves(t *testing.T) {
 	place(obj{"knows": obj{"lore": []string{"pin"}, "read": []string{"tamsin", "dragon"}}})
 	if p := place(obj{"step": "rest"}); p.Knows == nil || len(p.Knows.Lore) != 2 || !p.Knows.Lore["tamsin"] || !p.Knows.Lore["pin"] || len(p.Knows.Read) != 1 || !p.Knows.Read["tamsin"] || len(p.Knows.Areas) != 1 || !p.Knows.Areas["mill"] {
 		t.Fatalf("knows %+v", p.Knows)
+	}
+	// the way behind them, in order
+	place(obj{"knows": obj{"way": []string{"mill", "moon", "spare"}}})
+	if p := place(obj{"knows": obj{"way": []string{"mill"}}}); fmt.Sprint(p.Knows.Way) != "[mill spare mill]" || len(p.Knows.Lore) != 2 {
+		t.Fatalf("way %+v", p.Knows)
 	}
 	// what a step gives is given once, and used up as anything is
 	place(obj{"step": "fight"})

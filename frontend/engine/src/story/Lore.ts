@@ -7,7 +7,7 @@ import { holds, type LineDef, type LoreDef, type StoryPackage } from './Package.
 // told it passes: so the saved game keeps the list. Nothing here ever says
 // that there is something not known yet.
 
-export type Loreful = Partial<Pick<StoryPackage, 'lore' | 'areas' | 'places'>> & { lines?: Readonly<Record<string, LineDef>> }
+export type Loreful = Partial<Pick<StoryPackage, 'lore' | 'areas' | 'places' | 'maps'>> & { lines?: Readonly<Record<string, LineDef>> }
 
 type Marks = Readonly<Record<string, boolean>>
 
@@ -16,6 +16,7 @@ export interface Knows {
   lore?: Marks // learned
   read?: Marks // and looked at since
   areas?: Marks // the story's areas they have been in
+  way?: readonly string[] // those they came to, one after another
 }
 
 // What is new since it was last saved, as a save sends it
@@ -23,6 +24,7 @@ export interface Learned {
   lore?: string[]
   read?: string[]
   areas?: string[]
+  way?: string[]
 }
 
 export const KINDS = ['person', 'creature', 'place', 'society', 'object', 'rule', 'event', 'other'] as const satisfies readonly LoreDef['kind'][]
@@ -38,11 +40,13 @@ export class Lore {
   private readonly learned = new Set<string>()
   private readonly looked = new Set<string>()
   private readonly been = new Set<string>()
-  private unsaved: Required<Learned> = { lore: [], read: [], areas: [] }
+  private readonly came: string[] = []
+  private unsaved: Required<Learned> = { lore: [], read: [], areas: [], way: [] }
   private names: { id: string; find: RegExp }[] | null = null
 
   constructor(pack: Loreful, saved?: Knows) {
     this.pack = pack
+    this.came.push(...(saved?.way ?? []))
     for (const [ids, into] of [
       [saved?.lore, this.learned],
       [saved?.read, this.looked],
@@ -69,9 +73,19 @@ export class Lore {
 
   // The player is in one of the story's areas
   be(area: string | undefined): void {
-    if (!area || this.been.has(area)) return
+    if (!area) return
+    if (this.way.at(-1) !== area) {
+      this.came.push(area)
+      this.unsaved.way.push(area)
+    }
+    if (this.been.has(area)) return
     this.been.add(area)
     this.unsaved.areas.push(area)
+  }
+
+  // The areas they came to, one after another
+  get way(): readonly string[] {
+    return this.came
   }
 
   // What is known, by name
@@ -126,9 +140,9 @@ export class Lore {
 
   // What to send with the next save, once
   toSave(): Learned | undefined {
-    const { lore, read, areas } = this.unsaved
-    this.unsaved = { lore: [], read: [], areas: [] }
-    const out = { ...(lore.length && { lore }), ...(read.length && { read }), ...(areas.length && { areas }) }
+    const { lore, read, areas, way } = this.unsaved
+    this.unsaved = { lore: [], read: [], areas: [], way: [] }
+    const out = { ...(lore.length && { lore }), ...(read.length && { read }), ...(areas.length && { areas }), ...(way.length && { way }) }
     return Object.keys(out).length ? out : undefined
   }
 
