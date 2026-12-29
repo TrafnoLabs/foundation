@@ -179,3 +179,15 @@ func TestIngestUsesThePrincipal(t *testing.T) {
 		}
 	}
 }
+
+// What went wrong while somebody made a tenant of their own is not in the log
+// of the business their browser was in (forge 79e-1).
+func TestIngestLeavesOutWhoseTenant(t *testing.T) {
+	srv, _, ingested := fakeVictoria(t)
+	s, v := newTestService(t, srv.URL)
+	s.Ingest(logsservice.IngestArgs{ServiceArgs: args(), Records: []logsservice.BrowserRecord{{Level: "error", Message: "← 409 POST /identity/tenants/make-personal", Domain: "http"}}})
+	v.Close(context.Background())
+	if len(*ingested) != 1 || strings.Contains((*ingested)[0], "tenant.id") {
+		t.Errorf("stored %v", *ingested)
+	}
+}

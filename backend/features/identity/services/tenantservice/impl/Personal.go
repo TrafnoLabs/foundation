@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -258,7 +259,7 @@ func (s *service) MakePersonal(args tenantservice.MakePersonalArgs) tenantservic
 	}
 	out.Tenant = t
 	if t.Personal() {
-		log.With("tenantId", t.ID).Info(ctx, "a tenant became a personal tenant")
+		log.Tenant(strconv.FormatUint(t.ID, 10)).With("tenantId", t.ID).Info(ctx, "a tenant became a personal tenant")
 	}
 	return out
 }
@@ -294,7 +295,7 @@ func (s *service) newPersonal(args tenantservice.MakePersonalArgs) tenantservice
 	if resp.Code >= 300 {
 		return tenantservice.MakePersonalResponse{Common: *s.oneEach(args.ServiceArgs, &resp, me.ID, 0)}
 	}
-	log.With("tenantId", t.ID).Info(args.Context(), "a personal tenant was made")
+	log.Tenant(strconv.FormatUint(t.ID, 10)).With("tenantId", t.ID).Info(args.Context(), "a personal tenant was made")
 	return tenantservice.MakePersonalResponse{Common: resp, Tenant: t, Covered: sponsored}
 }
 
@@ -534,7 +535,7 @@ func (s *service) askByEmail(args tenantservice.AskPersonalArgs) tenantservice.A
 		Body: from + " asks you to come into their personal tenant on Axiom, a private place for at most three people that no business can open.\n\nThe link works once, until " + ask.ExpiresAt.Format("2 January 2006") + ". If you do not know who this is, ignore this email.",
 		Path: "/invite#" + identity.PersonalLink + token})
 	if err != nil {
-		log.With("tenantId", args.TenantID).Error(ctx, err, "somebody asked into a personal tenant was not mailed")
+		log.Tenant(strconv.FormatUint(args.TenantID, 10)).With("tenantId", args.TenantID).Error(ctx, err, "somebody asked into a personal tenant was not mailed")
 		if err := s.db.WithContext(ctx).Delete(&ask).Error; err != nil {
 			return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
 		}
