@@ -3216,3 +3216,7 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Models from a look*). Later parts: wh
 ### Forge part 79b-4: when nobody pays for a personal tenant any more
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-4*). `authz.SetPersonHolds`, `Hold.UserID`, dates on `app_personal_bills`, the table `app_personal_ends`, `Deps.Reach` and `End` of `appcatalogservice`, `DeleteArgs.Unpaid` of `tenantservice`, `factors.Keeper.Reach`. Later parts: the month's AI (79b-5) is a person's while `paidBy` names somebody or their free days last.
+
+### Forge part 79b-5: the month's AI in a personal tenant
+
+Built 2026-12-29 for 0.7.x (`Usage.md` › *Built in forge 79b-5*). `credits.Deps.Monthly`, `Month`, `Forget`, `held.Month`, `View.Mine`; `appcatalogservice.Covers`; the setting `identity.personal.monthlyCredits`.
