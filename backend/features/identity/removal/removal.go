@@ -127,7 +127,7 @@ func (r *Remover) Sweep(ctx context.Context) error {
 	if err := r.rows(ctx).Where("state <> ?", identity.RemovalUndone).Order("state_at").Find(&all).Error; err != nil {
 		return err
 	}
-	var errs []error
+	errs := []error{r.quietSuspended(ctx)}
 	for _, row := range all {
 		if ctx.Err() != nil {
 			break
@@ -167,15 +167,43 @@ func (r *Remover) there(ctx context.Context, tenant uint64) (bool, error) {
 	return n > 0 || tenant <= features.RootTenantID, err
 }
 
-// quiet stops what runs outside for a tenant that was deleted.
-func (r *Remover) quiet(ctx context.Context, row identity.Removal) error {
+func (r *Remover) stop(ctx context.Context, tenant uint64) error {
 	for _, p := range Parts.All(r.Registry) {
 		if p.Quiet == nil {
 			continue
 		}
-		if err := p.Quiet(ctx, row.Subject); err != nil {
+		if err := p.Quiet(ctx, tenant); err != nil {
 			return fmt.Errorf("%s: %w", p.ID, err)
 		}
+	}
+	return nil
+}
+
+// quietSuspended stops what runs outside for the tenants that were suspended
+// (forge 88k-5).
+func (r *Remover) quietSuspended(ctx context.Context) error {
+	var rows []identity.Suspension
+	open := func() *gorm.DB {
+		return r.DB.WithContext(ctx).Model(&identity.Suspension{}).Where("lifted_at IS NULL AND quiet = ?", false)
+	}
+	if err := open().Find(&rows).Error; err != nil {
+		return err
+	}
+	var errs []error
+	for _, row := range rows {
+		err := r.stop(ctx, row.TenantID)
+		if err == nil {
+			err = open().Where("id = ?", row.ID).Update("quiet", true).Error
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+// quiet stops what runs outside for a tenant that was deleted.
+func (r *Remover) quiet(ctx context.Context, row identity.Removal) error {
+	if err := r.stop(ctx, row.Subject); err != nil {
+		return err
 	}
 	return r.rows(ctx).Where("id = ? AND state = ?", row.ID, identity.RemovalClosed).Update("quiet", true).Error
 }

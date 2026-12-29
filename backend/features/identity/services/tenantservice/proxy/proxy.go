@@ -63,6 +63,14 @@ func (p *Proxy) RemoveNow(args tenantservice.RemoveNowArgs) tenantservice.Remove
 	return services.Call[tenantservice.RemoveNowResponse](p.C, Service, "RemoveNow", args)
 }
 
+func (p *Proxy) Suspend(args tenantservice.SuspendArgs) tenantservice.SuspendResponse {
+	return services.Call[tenantservice.SuspendResponse](p.C, Service, "Suspend", args)
+}
+
+func (p *Proxy) Lift(args tenantservice.LiftArgs) tenantservice.LiftResponse {
+	return services.Call[tenantservice.LiftResponse](p.C, Service, "Lift", args)
+}
+
 func (p *Proxy) Export(args tenantservice.ExportArgs) tenantservice.ExportResponse {
 	return services.Call[tenantservice.ExportResponse](p.C, Service, "Export", args)
 }

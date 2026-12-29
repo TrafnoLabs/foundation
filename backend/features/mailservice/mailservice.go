@@ -773,7 +773,7 @@ func Sender(args features.ServiceArgs, d Deps, tenant uint64, id, from string) (
 	case !ok:
 		return s, m, refuse("mailbox_not_found", "this mailbox is no longer there: ask your mail administrator")
 	case tenancy.Closed(tenant):
-		return s, m, refuse("sending_off", "sending from %s has stopped: its tenant was deleted", s.Domain)
+		return s, m, refuse("sending_off", "sending from %s has stopped: its tenant is closed", s.Domain)
 	case !m.On:
 		return s, m, refuse("mailbox_off", "%s is turned off: ask your mail administrator", m.Address)
 	case !s.Sending:

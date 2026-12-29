@@ -105,6 +105,9 @@ func Register(router gin.IRouter, deps func() Deps) {
 			d := deps()
 			ctx := c.Request.Context()
 			v := &visit{c: c, ctx: ctx, d: d, st: d.Settings(ctx)}
+			if v.st.Stopped {
+				v.st.Trials, v.st.Subscribe = "closed", false
+			}
 			if c.Request.Method == http.MethodPost {
 				if err := c.Request.ParseForm(); err != nil {
 					v.say(http.StatusBadRequest, "That did not work", "Go back and try again.")
@@ -732,6 +735,10 @@ func (d Deps) OfferLink(ctx context.Context, p Place) (string, error) {
 // offered is the place of the offer this link is for, or nil, which is
 // then told.
 func (v *visit) offered() *Place {
+	if v.st.Stopped {
+		v.closed("", "")
+		return nil
+	}
 	id, mac, _ := strings.Cut(v.c.Param("token"), ".")
 	p, ok, err := v.d.Places.Offered(v.ctx, id)
 	if err != nil {

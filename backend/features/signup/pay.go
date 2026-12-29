@@ -71,6 +71,10 @@ type order struct {
 // order checks that a proved sign-up can go on to its card, holding its
 // place if it is a trial; when it cannot, the page says why and it is nil.
 func (v *visit) order(s *identity.SignUp) *order {
+	if v.st.Stopped { // meanwhile (forge 88k-5): only who is at the card goes on
+		v.closed(s.App, s.Campaign)
+		return nil
+	}
 	items, plan := v.chosen(*s)
 	if items == nil {
 		v.say(http.StatusConflict, "This has changed", "What you chose is no longer offered that way. Nothing was charged: please choose again.")

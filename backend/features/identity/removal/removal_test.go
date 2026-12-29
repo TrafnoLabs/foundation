@@ -96,6 +96,7 @@ func newWorld(t *testing.T) *world {
 		_, err := kv.Put(ctx, fmt.Sprintf("config/tenant:%d/ai.providers/gemini.apiKey", id), map[string]any{"value": "x"})
 		must(t, err)
 	}
+	must(t, w.s.App.Model(&identity.Suspension{}).Where("1 = 1").Update("lifted_at", time.Now()).Error) // over, or both are closed
 	removal.ContributeStores(w.reg, func() removal.Stores { return w.s })
 	return w
 }

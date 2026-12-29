@@ -3,6 +3,7 @@
 
 import { live } from '../live/LiveConnection.ts'
 import { useQuery } from '../live/useQuery.ts'
+import { Config } from './Config.ts'
 
 export interface TrialPlace {
   id: string
@@ -17,6 +18,7 @@ export interface TrialPlace {
 }
 
 export interface TrialPlaces {
+  stopped?: boolean // whatever the rest says (forge 88k-5)
   trials: string // closed or open
   places: number // how many trials may run at once
   subscribe: boolean
@@ -46,5 +48,12 @@ async function ask(call: string, args: object): Promise<string> {
 
 export const SignUps = {
   give: (to: { email: string; name?: string; bundle?: string }) => ask('give', to),
+  // Stops sign-ups, whatever is open, or allows them again (forge 88k-5): a
+  // setting, so whoever may change it may do this
+  stop: async (stopped: boolean) => {
+    const at = await Config.get({ section: 'signup', scope: 'app' })
+    const got = await Config.set({ section: 'signup', scope: 'app', patch: { stopped }, revision: at.revision })
+    if (got.errors?.length) throw new Error(got.errors[0].message)
+  },
   takeBack: (id: string) => ask('takeBack', { id }),
 }
