@@ -38,4 +38,9 @@ func (th *TenantHandler) Register(router gin.IRouter, service tenantservice.Serv
 	removals.POST("/list", th.Removals)
 	removals.POST("/restore", th.Restore)
 	removals.POST("/now", th.RemoveNow)
+
+	exports := router.Group("/identity/exports") // what people take with them (forge 88k-11)
+	exports.POST("/ask", th.Export)
+	exports.GET("", th.Exports)
+	exports.GET("/:id/file", th.OpenExport)
 }
