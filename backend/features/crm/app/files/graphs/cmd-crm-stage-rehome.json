@@ -1,0 +1,531 @@
+{
+  "id": "cmd-crm-stage-rehome",
+  "name": "crm.stage.rehome",
+  "description": "Puts the deals still in a stage that was deleted (the target) into another one, sent by the app's own onStageDeleted trigger: a deal put there while it was being deleted, or a stage deleted without crm.stage.delete. At most 300 at once.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "stage.rehome",
+    "title": "Take deals out of a deleted stage",
+    "description": "Puts the deals of the deleted stage (the target) into the stage to. Sent by the CRM app after a deletion only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "description": "The stage they go to (a crmStage id)"
+        },
+        "chance": {
+          "type": "number",
+          "description": "The chance the deleted stage had; the deals that followed it get the new one"
+        }
+      },
+      "required": [
+        "to"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmStage",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "toId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let to = string(args.to ?? \"\"); to == \"\" ? \"none\" : to"
+      }
+    },
+    {
+      "id": "to",
+      "type": "records.get",
+      "title": "Where they go",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "dealsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {stage: target}, sort: [{field: \"position\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "deals",
+      "type": "records.query",
+      "title": "The deals left",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {stage: toId}, sort: [{field: \"position\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The last deal there",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(lastDeals ?? [])?.position ?? \"\")"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "n",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(deals ?? []))"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"app\" ? \"only the CRM app moves the deals of a deleted stage\" : s != nil ? target + \" is not deleted\" : to == nil ? \"there is no stage \" + toId : \"\",\n deals: map(deals ?? [], ({id: #._id, expect: #._seq, place: {pipeline: to?.pipeline, stage: toId, position: ranks[#index], probability: #.probability == nil || #.probability == args.chance ? to?.probability : #.probability}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "movedList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.deals"
+      }
+    },
+    {
+      "id": "moved",
+      "type": "records.writeMany",
+      "title": "They go there",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "to",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dealsQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dealsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "toId"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "after",
+        "pin": "lastDeals"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "n",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "toId"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "movedList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "movedList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "then"
+      }
+    }
+  ]
+}

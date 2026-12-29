@@ -140,7 +140,7 @@
         "y": 0
       },
       "config": {
-        "expr": "(stage ?? \"\") != \"\" ? stage : (find(stages ?? [], (#.category ?? \"open\") == \"open\")?._id ?? \"none\")",
+        "expr": "(stage ?? \"\") != \"\" ? stage : (find(stages ?? [], (#.category ?? \"open\") == \"open\" && string(#.into ?? \"\") == \"\")?._id ?? \"none\")",
         "type": "string"
       }
     },

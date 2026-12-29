@@ -3157,5 +3157,11 @@ Built 2026-12-29 (`CRM.md`, `RBAC.md`): `crmPreference`, one record per person w
 
 Built 2026-12-29. Support, Billing, Approvals, Store, Client work, Go to market, Assignments, Messaging, Docs, Time tracking and Budget each have a section of *My day* (`<app>.myDay`; the table is in `Apps.md`). *Read projection* reads several keys at once (`keys`, `values`), and *Bills due* (`budget.due`) says which bills fall between two days. **Later parts**: a new application with something that waits for a person has a section from the start, for that person's own things, and a test that somebody else is shown nothing of theirs.
 
+### Forge 099-129: changing the CRM's pipelines and stages
+Built 2026-12-29 (`CRM.md`, `Records.md`): `crm.pipeline.update|delete` and `crm.stage.add|update|move|delete`, with deals moved and never deleted, and *Write records* `place`. **Later slices**: a stage or pipeline with `into` is being deleted, so leave it out of choices; a listener on `crmDeal` passes over a deal whose old stage is gone or has `into`; hundreds of records go to another column with *Write records* `place`, never one by one.
+
 ### forge 099-126: a filter asks not, and what other records say
 Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a records filter's `not`, and `among`, an `in` condition's values from other records (`Records.md` › *Changed in forge 099-126*). **Later parts**: build who is in a group, a segment or a project into a filter with `among`, never by reading the ids first and sending them.
+
+### Forge 099-130
+Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `from` and `list`, `crm.todo.add` plans several things at once, and `record.form` takes `fieldActions`. **Later slices**: a feature that plans CRM work from a text sets `about`, and `from` when the text is an activity.

@@ -41,7 +41,7 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"existing":{"type":"string","enum":["refuse","skip"],"title":"Existing","description":"What to do with a create whose record exists: refuse the command, or skip that create"}},"required":["entity"]}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
-				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set, expect?} changes one, {id, delete: true, expect?} deletes one"}},
+				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set, expect?} changes one, {id, place, expect?} changes one as set does and may give its position too, a rank from Rank between, to put many in another column in one commit, {id, delete: true, expect?} deletes one"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("ids", "IDs", "json", "The records' ids, in the same order"), cognition.DataPin("made", "Made", "json", "The ids of the records created, without those skipped")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -57,12 +57,13 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 				ID     string
 				Values map[string]any
 				Set    map[string]any
+				Place  map[string]any
 				Delete bool
 				Expect uint64
 			}
 			raw, _ := json.Marshal(in["writes"])
 			if err := json.Unmarshal(raw, &writes); err != nil {
-				return nil, "", fmt.Errorf("the writes are not a list of {id?, values}, {id, set} or {id, delete: true}: %v", err)
+				return nil, "", fmt.Errorf("the writes are not a list of {id?, values}, {id, set}, {id, place} or {id, delete: true}: %v", err)
 			}
 			if len(writes) > maxWrites {
 				return nil, "", fmt.Errorf("at most %d records are written at a time, not %d", maxWrites, len(writes))
@@ -70,8 +71,16 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 			dd, ids, made := deps().For(x.ServiceArgs), make([]any, 0, len(writes)), []any{}
 			for i, w := range writes {
 				command, args := "", map[string]any{"entity": c.Entity}
+				given := 0
+				for _, there := range []bool{w.Values != nil, w.Set != nil, w.Place != nil, w.Delete} {
+					if there {
+						given++
+					}
+				}
 				switch {
-				case w.Values != nil && w.Set == nil && !w.Delete:
+				case given != 1:
+					return nil, "", fmt.Errorf("write %d needs one of values, set, place and delete", i+1)
+				case w.Values != nil:
 					command, args["values"] = "record.create", w.Values
 					if c.Existing == "skip" && w.ID != "" {
 						there, err := data.GetFor(d, dd, c.Entity, w.ID)
@@ -83,12 +92,12 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 							continue
 						}
 					}
-				case w.Set != nil && w.Values == nil && !w.Delete:
+				case w.Set != nil:
 					command, args["set"] = "record.update", w.Set
-				case w.Delete && w.Values == nil && w.Set == nil:
-					command = "record.delete"
+				case w.Place != nil:
+					command, args["set"] = data.Place, w.Place
 				default:
-					return nil, "", fmt.Errorf("write %d needs one of values, set and delete", i+1)
+					command = "record.delete"
 				}
 				if w.Expect != 0 && command != "record.create" {
 					args["expect"] = w.Expect

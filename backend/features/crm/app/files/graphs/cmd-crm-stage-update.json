@@ -1,0 +1,499 @@
+{
+  "id": "cmd-crm-stage-update",
+  "name": "crm.stage.update",
+  "description": "Renames the target stage, or changes its chance or its kind (open, won or lost). The deals in it whose chance was the stage's get its new one in the same commit; one set by hand is kept. The kind changes only while no deal is in it, since that would win, lose or reopen them, and never of the last stage of its kind. At most 400 deals change at once; the onStageChance trigger sends it again, with was, for the rest. Only Sales managers may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "stage.update",
+    "title": "Change a stage",
+    "description": "Changes the target stage: name, probability (the chance, 0 to 100, that a deal in it closes; the deals in it that had the old one get it too, those set by hand keep theirs) and category open, won or lost, which only a stage without deals may change. Sales managers only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The stage's new name"
+        },
+        "probability": {
+          "type": "number",
+          "description": "The chance, 0 to 100, that a deal in it closes"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "open",
+            "won",
+            "lost"
+          ],
+          "description": "open while a deal is being worked, won or lost once it is decided"
+        },
+        "was": {
+          "type": "number",
+          "description": "Sent by the CRM itself: the chance the stage had before, for deals that still have it"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "crmStage",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "stagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: string(s?.pipeline ?? \"none\")}, limit: 50}"
+      }
+    },
+    {
+      "id": "stages",
+      "type": "records.query",
+      "title": "Its pipeline's stages",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "countQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {stage: target}}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.aggregate",
+      "title": "How many deals are in it",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dealsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {stage: target, probability: args.was ?? s?.probability ?? -1}, limit: 400}"
+      }
+    },
+    {
+      "id": "deals",
+      "type": "records.query",
+      "title": "The deals with the chance it had",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let named = args.name != nil;\nlet name = trim(string(args.name ?? \"\"));\nlet kind = s?.category ?? \"open\";\nlet turns = args.category != nil \u0026\u0026 args.category != kind;\nlet held = int(counted?.n ?? 0);\nlet chance = args.probability ?? (args.was != nil ? s?.probability : nil);\n{problem: s == nil ? \"there is no stage \" + target\n   : string(s.into ?? \"\") != \"\" ? \"this stage is being deleted\"\n   : named \u0026\u0026 name == \"\" ? \"give the stage a name\"\n   : named \u0026\u0026 any(stages ?? [], #._id != target \u0026\u0026 lower(trim(#.name)) == lower(name)) ? \"this pipeline already has a stage called \" + name\n   : chance != nil \u0026\u0026 (chance \u003c 0 || chance \u003e 100) ? \"the chance is between 0 and 100 percent\"\n   : turns \u0026\u0026 held \u003e 0 ? \"it holds \" + string(held) + (held == 1 ? \" deal\" : \" deals\") + \", which would become \" + args.category + \": move them to another stage first\"\n   : turns \u0026\u0026 len(filter(stages ?? [], (#.category ?? \"open\") == kind)) \u003c 2 ? \"it is the pipeline's only \" + kind + \" stage: add another one first\" : \"\",\n save: [{id: target, set: fromPairs(concat(named ? [[\"name\", name]] : [], args.probability != nil ? [[\"probability\", args.probability]] : [], turns ? [[\"category\", args.category]] : []))}],\n deals: chance == nil ? [] : map(filter(deals ?? [], #.probability != chance), ({id: #._id, expect: #._seq, set: {probability: chance}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "saveList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.save"
+      }
+    },
+    {
+      "id": "save",
+      "type": "records.writeMany",
+      "title": "Change the stage",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "followList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.deals"
+      }
+    },
+    {
+      "id": "follow",
+      "type": "records.writeMany",
+      "title": "The deals that followed its chance",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "stagesQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "stagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "countQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "countQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "dealsQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "dealsQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dealsQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dealsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "stages"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "counted"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "saveList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "followList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "followList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "follow",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "then"
+      },
+      "to": {
+        "node": "follow",
+        "pin": "then"
+      }
+    }
+  ]
+}

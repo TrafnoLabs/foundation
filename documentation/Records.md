@@ -611,7 +611,7 @@ Ordered positions (forge's `documentation/plans/archive/030a-Ranks.md`): a card'
 - **`record.move {entity, field, after?, before?, set?, expect?}`** (action `record.update`, `records/data/Ranks.go`): `after` and `before` are the ids of the records it goes between (left out: the start or the end); the decision reads them (no expectation on them, so a neighbour moving meanwhile is no conflict) and sets the rank and the other values in `set` in one `updated` event, so a board drop changes `status` and position together. Two moves of one card end in the later commit's place; two cards dropped in one gap both stay there.
 - **A rank is set only by moving**: `record.update` (and *Update record*) refuses a rank field with a fix naming `record.move`; `record.create` and import take a typed rank (the *Rank between* node's).
 - **Rebalancing**: the follower `records.ranks` watches `updated` events and, for a rank longer than `records.RankRebalanceAt` (64), sends the internal `record.rebalance {entity, field, scope}` (id `rebalance-<seq>-<field>`), which rewrites that scope's ranks with `EvenRanks` in their order as one atomic batch (scopes over `data.MaxRebalance`, 900, are left as they are; their ranks still order them).
-- **Node *Rank between*** (`records.rankBetween`, pure): two ranks in, one out, for graphs that make records in place (a new card at the top of its column). With `count` it gives that many in order, `ranks` (at most 500; forge 73c-1).
+- **Node *Rank between*** (`records.rankBetween`, pure): two ranks in, one out, for graphs that make records in place (a new card at the top of its column). With `count` it gives that many in order, `ranks` (at most 500; forge 73c-1). Since forge 099-129 the ranks stay short however many are asked for.
 - In the browser `record.fieldEditor` shows a rank read-only, as it does a computed field; `EntityField.scope` in `services/Entities.ts`.
 
 ## Built in forge 40c: CSV import and `record.upsert`
@@ -711,6 +711,7 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 
 - ***Parse CSV*** with `asText` gives every cell as it is written, so a graph decides itself what is a date or a number.
 - ***Write records*** with `existing: skip` passes over a record whose id is there already, and `made` says which were made.
+- ***Write records*** takes `{id, place, expect?}` too (forge 099-129): as `{id, set}`, but it may also give the record its position, from *Rank between*. It puts hundreds of records in another column in one commit, where *Move record* puts one. Outside a command graph a rank is still set only by `record.move`.
 
 ## Changed in forge 74c-1: large files
 

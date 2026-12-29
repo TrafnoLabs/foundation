@@ -987,6 +987,12 @@
       "description": "Takes the deal's contacts out of the sequences that exit at that stage"
     },
     {
+      "id": "onStageDeleted",
+      "graph": "gtm-onStageDeleted",
+      "title": "A stage of the CRM was deleted",
+      "description": "When a stage of the CRM is deleted, the sequences that take people out at it (exitStage) do so at the stage its deals went to instead, else at the first one of its kind in the same pipeline, as the app; with none, at no stage."
+    },
+    {
       "id": "onSdrAgent",
       "graph": "gtm-onSdrAgent",
       "title": "An SDR agent was set",

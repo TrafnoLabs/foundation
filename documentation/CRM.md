@@ -178,6 +178,16 @@ A follow-up may begin with something to do before the person is reached. The act
 
 Tests: Forge's `TestFollowUpFirst`.
 
+## Changed in forge 099-130: things to do, from a note
+
+- **The type `todo`** of `crmActivity` is a thing to do about somebody, with no message after it. It needs a `due`, is finished with `crm.followUp.done`, and is on the timeline, in `crm.followUps` and in `crm.myDay` like any follow-up; its `task`, when it is one in Tasks too, is the thing itself. Go to market does not score it.
+- **Fields** of any planned activity: `about`, the words of the note it came from; `from`, the activity it was planned from; `list`, shared by the things to do planned together (the id of the first; index `by_list`).
+- **`crm.todo.add {items: [{title, task?}], due, contact?, company?, deal?, about?, from?, taskProject?}`** plans up to 50 in one commit. Its target is the first one's id, and the others are `<target>-2` and on.
+- **The reminder** comes once for a list, an owner and a time, naming the first five; it has *Done* only when one is left. `crm.followUps` and `crm.timeline` give `about` and `from`, and `crm.logActivity` takes `about` and the type.
+- **Ways out**: each is changed with `record.update` and deleted by itself; deleting the first of a list leaves the others.
+
+Test: Forge's `TestFollowUpFromANote`.
+
 ## Changed in forge 099-120: follow-ups in My day
 
 `crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.
@@ -185,3 +195,24 @@ Tests: Forge's `TestFollowUpFirst`.
 ## Changed in forge 099-121: a person's own choices
 
 *Preference* (`crmPreference`) is what one person chose in the CRM, its id theirs: `person`, `startHere` (`shown` or `hidden` for the *Start here* list on Forge's Dashboard; empty shows it until its steps are done) and `imported` (whether they have imported contacts). Only that person reads or changes it, not even a Sales manager. Deleting it goes back to the defaults. Forge's `TestStartHere` tests it.
+
+## Changed in forge 099-129: changing pipelines and stages
+
+Sales managers change what `pipeline.create` made. Every one of these is a command of the `crm` app, and none of them deletes a deal:
+
+| Command | What it does |
+|---|---|
+| `crm.pipeline.update {name?, default?}` | Renames it, or makes it the one new deals go to |
+| `crm.pipeline.delete {moveTo?}` | Deletes it with its stages. Holding deals, it needs `moveTo`, another pipeline: each deal goes to the stage there of the same name, else the first of the same kind (open, won or lost). The default passes to `moveTo`, else to the first of the others by name. An empty one may go even when it is the last |
+| `crm.stage.add {pipeline, name, probability?, category?, after?}` | At most 20 stages, no name twice |
+| `crm.stage.update {name?, probability?, category?}` | Deals whose chance was the stage's get the new one, those set by hand keep theirs. The kind changes only while no deal is in the stage |
+| `crm.stage.move {after?, before?}` | Its place among the stages |
+| `crm.stage.delete {moveTo?}` | Holding deals, it needs `moveTo`, a stage of the same pipeline and kind. The last open, won and lost stage stay |
+
+- **Nothing is won, lost or reopened by it**: a deal only ever goes to a stage of its own kind. Archived deals move too, since bringing one back needs a stage. No activity is logged on a deal moved this way.
+- **Hundreds of deals**: at most 300 move in one commit (400 for a change of chance). With more, the stage or pipeline keeps where the rest go in its field `into`, and the app's triggers `onStageClosing`, `onPipelineClosing` and `onStageChance` send the command again until it is done. A record with `into` is being deleted: leave it out of what people choose from, and make no deal in it.
+- **A deal put in a stage while it was deleted**, or left by a raw `record.delete` of a stage, is taken out by the trigger `onStageDeleted` (`crm.stage.rehome`). A raw delete of a pipeline is not put right.
+- **What listens to deals changing stage takes none of this for a sale's progress**: `workflows-onDeal`, `clients-onDealWon` and `gtm-onSequenceDeal` pass over a deal whose old stage is gone or has `into`, and Workflows passes over a chance that only followed its stage. A new listener does the same. A deal a person moved by hand moments before its old stage is deleted may be passed over with them.
+- **A sequence that ends at a stage** (`gtmSequence.exitStage`) follows it: the Go to market app's trigger `onStageDeleted` names the stage the deals went to, or clears it.
+
+Forge's `TestChangePipelines`, `TestDeleteStagesOfHundreds` (720 deals), `TestSequencesOutliveTheirStage` and `TestPipelinePage` test it.
