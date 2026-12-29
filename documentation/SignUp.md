@@ -145,3 +145,18 @@ A feature that sends something, stores something or runs something for a tenant 
 - **A card that refuses** leaves the subscription unpaid with its days of grace, as any failed payment does, and the page says so within seconds. The limits stay until it is paid.
 
 Tests: `limits_test.go`, `tenancy/trial`, `tenantservice/impl/Trial_test.go`, `jobs/trial_test.go`, `appcatalogservice/impl`'s `TestStartNow`, `payments/contracttest`; forge's `TestBillingStartNow` and walk 88k-5b.
+
+## A trial's public pages
+Built in forge 88k-5c. Anybody with a card can put a page under Axiom's own address, so a trial's pages say what they are.
+
+- **Every page says** *Trial workspace, made with Axiom. Report this page* at its foot, and its answer carries `X-Robots-Tag: noindex, nofollow`, pictures and files too. `wiring`'s `onTrial` does it around every route of `Feature.Routes` whose address holds the tenant's id, as all of them do: the feature that draws a page knows nothing of it. With the first payment both are gone.
+- **`/report?page=<path>`** (`signup/report.go`) asks a visitor what is wrong and for a few words if they like, never for an address. The page of any tenant can be reported by its path. Five a day from one visitor, twenty open ones for one tenant; more are thanked for and not kept.
+- **Those who give places are told** by one notification a day for each tenant, and see the reports in Administration › Sign-ups (`identity.PageReport`). *Done* (`signup.reportSeen`) takes one off the list and does nothing to the page: a bad one is closed by [suspending its tenant](MultiTenant.md#suspending-a-tenant). A report looked at is deleted after a year.
+
+## How signing up goes
+Administration › Sign-ups also shows (`signup.places`' `figures`, `signup/figures.go`): trials running, who waits, new workspaces of the last 24 hours against the day's limit, trials and subscriptions of the last 30 days, by day in UTC, and who proved their address and gave no card within the hour, for the week their sign-up is kept.
+
+- The alert `signupsFull` opens when the day's limit turned somebody away (`axiom_signup_full_total`).
+- **A trial that is paid for early frees its place** at once (`Places.Paid`), so *running* counts trials only.
+
+Tests: `report_test.go`, `limits_test.go`, `wiring`'s `trialpages_test.go`; forge's walk 88k-5c.
