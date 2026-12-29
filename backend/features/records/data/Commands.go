@@ -34,6 +34,9 @@ type Projections interface {
 	EraseTargets(ctx context.Context, tenant uint64, projector, typ string, ids []string, living bool) error
 	Known(ctx context.Context, tenant uint64, area live.Area, typ, event string, fn func(id string, last live.Event) error) error
 	Passed(ctx context.Context, tenant uint64, area live.Area) error
+	EraseDeletedIf(ctx context.Context, tenant uint64, projector, typ, deleted string, pick func(live.Event) (bool, error)) (int, error)
+	EraseTarget(ctx context.Context, tenant uint64, projector string, t live.Target) error
+	Lagging(ctx context.Context, tenant uint64, area live.Area, typ string) ([]string, error)
 	Folded(ctx context.Context, tenant uint64, projector string) (live.Position, error)
 	WaitFor(ctx context.Context, tenant uint64, projector, key string, seq uint64, timeout time.Duration) (live.Projected, error)
 	CatchUp(ctx context.Context, tenant uint64, projector, pattern string) (live.Projected, bool)

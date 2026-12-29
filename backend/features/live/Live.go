@@ -106,6 +106,16 @@ func TargetOf(subject string) (tenant uint64, t Target, event string, ok bool) {
 	return tenant, Target{Area: Area(parts[2]), Type: parts[3], ID: parts[4]}, parts[5], true
 }
 
+// ActorMove is the actor of the events by which the server brings records
+// from another tenant, or takes them away once they are there (forge
+// 7t-1). They are old news in both tenants, so no app's trigger starts on
+// them. It counts only on an event no user sent (Moved).
+const ActorMove = "move"
+
+// Moved tells whether the event only brought or took away what is moved
+// between tenants.
+func (e Event) Moved() bool { return e.Actor == ActorMove && e.UserID == 0 && e.AgentID == 0 }
+
 // Event is a committed fact, as stored in the stream.
 type Event struct {
 	Type      string          `json:"type"` // the event name, the subject's last token

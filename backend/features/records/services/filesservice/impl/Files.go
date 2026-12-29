@@ -119,6 +119,20 @@ func (s *service) Delete(args filesservice.DeleteArgs) filesservice.DeleteRespon
 	return filesservice.DeleteResponse{Common: features.OK()}
 }
 
+func (s *service) CopyTo(args filesservice.CopyToArgs) filesservice.CopyToResponse {
+	if f := s.unavailable(args.ServiceArgs); f != nil {
+		return filesservice.CopyToResponse{Common: *f}
+	}
+	if args.Principal.Kind != features.PrincipalService || args.To == 0 {
+		return filesservice.CopyToResponse{Common: *args.Fail(http.StatusForbidden, log.Code("not_the_server").New("only the server copies files between tenants"))}
+	}
+	ok, err := s.store.CopyTo(args.Context(), args.Principal.TenantID, args.To, args.ID)
+	if err != nil {
+		return filesservice.CopyToResponse{Common: *args.Fail(http.StatusInternalServerError, err)}
+	}
+	return filesservice.CopyToResponse{Common: features.OK(), Found: ok}
+}
+
 // Get sends the file's reference, then its content in parts of at most
 // files.PartSize, until the read ends.
 func (s *service) Get(args filesservice.GetArgs) *filesservice.GetRequest {

@@ -20,6 +20,7 @@ func Ops(svc filesservice.Service) map[string]services.Handler {
 		"Uploader":  services.Unary(svc.Uploader),
 		"Get":       services.Streamed(svc.Get),
 		"Delete":    services.Unary(svc.Delete),
+		"CopyTo":    services.Unary(svc.CopyTo),
 	}
 }
 
