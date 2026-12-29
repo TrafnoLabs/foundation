@@ -265,6 +265,13 @@ type Subscription struct {
 	Invoice string `json:"invoice,omitempty"`
 }
 
+// Preview is what a change of a subscription's price would charge now.
+type Preview struct {
+	AmountDue int64  `json:"amountDue"`
+	Currency  string `json:"currency"`
+	ProrateAt string `json:"prorateAt"` // the moment it was worked out for
+}
+
 // Card is what can be told of a card without its number. The fingerprint
 // is the same for one card number however often and by whomever it is given
 // in one Stripe account.
@@ -831,10 +838,37 @@ func Contract() connectors.Contract {
   "cancelAtPeriodEnd":{"type":"boolean","description":"true ends it at the end of the period, false keeps it renewing"},
   "endTrial":{"type":"boolean","description":"true ends its trial now: the card is charged at once and the first period begins"},
   "prorate":{"type":"boolean","description":"Whether to charge or credit the difference for the rest of the period; true when left out"},
+  "orNothing":{"type":"boolean","description":"true charges the difference now rather than on the next bill, and changes nothing when the card refuses it; a new try then needs a new key"},
+  "prorateAt":{"type":"string","description":"The moment the difference is worked out for, RFC 3339, as subscription.preview was asked for, so that it comes out the same; now when left out"},
   "coupon":{"type":"string","description":"A coupon's id: its percentage is off the bills of its months from now, in place of any discount the subscription has"},
   "removeDiscount":{"type":"boolean","description":"true takes away the discount it has"},
   "metadata":{"type":"object","additionalProperties":{"type":"string"},"description":"Our own keys and values to keep on it beside those it has; an empty value removes its key"}`, "key", "id"),
 				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"key":"seats-sub_1-4","id":"sub_1","quantity":4}`, `{"id":"sub_1","status":"active","customer":"cus_1","items":[{"id":"si_1","price":"price_1","quantity":4}],"currentPeriodEnd":"2027-01-11T15:00:00Z","cancelAtPeriodEnd":false}`),
+				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
+			},
+			{
+				ID: "subscription.preview", Title: "Preview another price", Description: "What changing a subscription to another price now would charge now: the rest of the period at the new price less what is left of the old, or a whole new period when the price is charged as often as another. Nothing is changed. To make the change at this amount, give subscription.update the same price and prorateAt, with orNothing. A subscription with a change planned for the end of its period is refused.",
+				Effect: connectors.EffectRead,
+				Args: obj(`"id":{"type":"string","description":"The subscription's id"},
+  "price":{"type":"string","description":"The price it would change to"},
+  "quantity":{"type":"integer","minimum":1,"description":"How many of it; as many as now when left out"},
+  "removeDiscount":{"type":"boolean","description":"true works it out without the discount it has"},
+  "prorateAt":{"type":"string","description":"The moment it is worked out for, RFC 3339"}`, "id", "price", "prorateAt"),
+				Result: obj(`"amountDue":{"type":"integer","description":"What would be charged now, in the currency's smallest unit; never below 0"},
+  "currency":{"type":"string","description":"The currency, as three small letters"},
+  "prorateAt":{"type":"string","description":"The moment it was worked out for"}`, "amountDue", "currency", "prorateAt"),
+				Examples: ex(`{"id":"sub_1","price":"price_2","prorateAt":"2026-12-29T15:00:00Z"}`, `{"amountDue":1523,"currency":"usd","prorateAt":"2026-12-29T15:00:00Z"}`),
+				Errors:   errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
+			},
+			{
+				ID: "subscription.plan", Title: "Plan another price", Description: "Has a paid subscription change to another price when the period paid for ends, such as a smaller plan: nothing is charged or given back now, the next bill is the new price's, and a discount it has ends with the old one. Planned again, the last one counts. Without a price it takes back what was planned. Canceling the subscription, or changing its price now, takes it back too.",
+				Effect: connectors.EffectWrite, Key: "key",
+				Args: obj(`"key":{"type":"string","description":"Our id for this plan, so a retried call makes one"},
+  "id":{"type":"string","description":"The subscription's id"},
+  "price":{"type":"string","description":"The price that begins then; left out, what was planned is taken back"},
+  "quantity":{"type":"integer","minimum":1,"description":"How many of it; 1 when left out"},
+  "metadata":{"type":"object","additionalProperties":{"type":"string"},"description":"Our own keys and values the subscription gets when the price begins; an empty value removes its key"}`, "key", "id"),
+				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"key":"plan-sub_1-1","id":"sub_1","price":"price_2","metadata":{"item":"ideas"}}`, exSubscription),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
 			},
 			{

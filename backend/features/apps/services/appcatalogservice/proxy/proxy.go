@@ -182,3 +182,19 @@ func (p *Proxy) Again(args appcatalogservice.AgainArgs) appcatalogservice.AgainR
 func (p *Proxy) StartAgain(args appcatalogservice.StartAgainArgs) appcatalogservice.StartAgainResponse {
 	return services.Call[appcatalogservice.StartAgainResponse](p.C, Service, "StartAgain", args)
 }
+
+func (p *Proxy) Changes(args appcatalogservice.ChangesArgs) appcatalogservice.ChangesResponse {
+	return services.Call[appcatalogservice.ChangesResponse](p.C, Service, "Changes", args)
+}
+
+func (p *Proxy) PreviewChange(args appcatalogservice.PreviewChangeArgs) appcatalogservice.PreviewChangeResponse {
+	return services.Call[appcatalogservice.PreviewChangeResponse](p.C, Service, "PreviewChange", args)
+}
+
+func (p *Proxy) ChangeBundle(args appcatalogservice.ChangeBundleArgs) appcatalogservice.ChangeBundleResponse {
+	return services.Call[appcatalogservice.ChangeBundleResponse](p.C, Service, "ChangeBundle", args)
+}
+
+func (p *Proxy) EndSubscription(args appcatalogservice.EndSubscriptionArgs) appcatalogservice.EndSubscriptionResponse {
+	return services.Call[appcatalogservice.EndSubscriptionResponse](p.C, Service, "EndSubscription", args)
+}

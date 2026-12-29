@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import type { Lies } from './LandMesh.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
 
 // Placeholder piece models made in code (models as code: forge plan
@@ -61,6 +62,17 @@ function box(w: number, h: number, d: number, color: number, x: number, y: numbe
   return m
 }
 
+// Says how a part lies on land that is not flat
+function lies<T extends THREE.Object3D>(m: T, how: Lies): T {
+  m.userData.lies = how
+  return m
+}
+
+// A long part, which follows the slopes it goes over
+function long(w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
+  return lies(box(w, h, d, color, x, y, z), { how: 'long', w, h, d })
+}
+
 // A gable roof: a triangular prism along x, its ridge h above its base
 function gable(w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
   const hw = w / 2
@@ -85,16 +97,19 @@ function gable(w: number, h: number, d: number, color: number, x: number, y: num
 function ground(W: number, D: number, color = palette.grass): THREE.Mesh {
   const m = box(W, 0.3, D, color, 0, -0.3, 0)
   m.castShadow = false
-  return m
+  return lies(m, { how: 'slab', color })
 }
 
 // A road strip from (x1, z1) to (x2, z2), axis-aligned
 function strip(x1: number, z1: number, x2: number, z2: number, width: number, color = palette.dirt): THREE.Mesh {
   const w = Math.abs(x2 - x1) + width
   const d = Math.abs(z2 - z1) + width
-  const m = box(w, 0.06, d, color, (x1 + x2) / 2, 0, (z1 + z2) / 2)
+  const x = (x1 + x2) / 2
+  const z = (z1 + z2) / 2
+  const m = box(w, 0.06, d, color, x, 0, z)
   m.castShadow = false
-  return m
+  // prettier-ignore
+  return lies(m, { how: 'flat', color, outline: [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]] })
 }
 
 function tree(g: THREE.Group, x: number, z: number, scale: number, rand: () => number): void {
@@ -195,6 +210,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       g.add(ground(W, D), strip(0, -D / 2 + road / 2, 0, 0, road))
       const end = new THREE.Mesh(new THREE.CylinderGeometry(road / 2, road / 2, 0.06, 10), material(palette.dirt))
       end.position.set(0, 0.03, 0)
+      lies(end, { how: 'flat', color: palette.dirt, outline: Array.from({ length: 10 }, (_, i) => [(Math.sin((i * Math.PI) / 5) * road) / 2, (Math.cos((i * Math.PI) / 5) * road) / 2]) })
       g.add(end)
       break
     }
@@ -203,7 +219,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       tufts(g, W, D, 4, rand)
       const z = -D / 2 + 0.4
       for (let x = -W / 2 + 0.3; x <= W / 2 - 0.2; x += W / 4) g.add(box(0.25, 1.3, 0.25, palette.wood, x, 0, z))
-      g.add(box(W - 0.4, 0.12, 0.1, palette.wood, 0, 0.55, z), box(W - 0.4, 0.12, 0.1, palette.wood, 0, 1.0, z))
+      g.add(long(W - 0.4, 0.12, 0.1, palette.wood, 0, 0.55, z), long(W - 0.4, 0.12, 0.1, palette.wood, 0, 1.0, z))
       blockers(g, [[-W / 2, z - 0.2, W / 2, z + 0.2]])
       break
     }
@@ -216,9 +232,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       // and a lantern; its door is the way on to the area it leads to
       g.add(ground(W, D))
       tufts(g, W, D, 4, rand)
-      g.add(box(0.22, 2.6, 0.22, palette.wood, 0, 0, 0))
-      g.add(box(1.6, 0.4, 0.08, palette.plank, 0.55, 2.0, 0.12))
-      g.add(box(0.25, 0.3, 0.25, palette.window, -0.05, 2.65, 0, 1.4))
+      for (const part of [box(0.22, 2.6, 0.22, palette.wood, 0, 0, 0), box(1.6, 0.4, 0.08, palette.plank, 0.55, 2.0, 0.12), box(0.25, 0.3, 0.25, palette.window, -0.05, 2.65, 0, 1.4)]) g.add(lies(part, { how: 'foot' }))
       blockers(g, [[-0.3, -0.3, 0.3, 0.3]])
       door(g, 0, 2)
       lights(g, [[0, 2.7, 0.6]])
@@ -233,9 +247,9 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       const rows = 7
       for (let i = 0; i < rows; i++) {
         const x = -W / 2 + 1 + (i * (W - 2)) / (rows - 1)
-        g.add(box(0.7, 0.55, D - 1.6, palette.barley, x, 0, 0))
+        g.add(long(0.7, 0.55, D - 1.6, palette.barley, x, 0, 0))
       }
-      g.add(box(W, 0.15, 0.3, palette.grassDark, 0, 0, -D / 2 + 0.15), box(W, 0.15, 0.3, palette.grassDark, 0, 0, D / 2 - 0.15))
+      g.add(long(W, 0.15, 0.3, palette.grassDark, 0, 0, -D / 2 + 0.15), long(W, 0.15, 0.3, palette.grassDark, 0, 0, D / 2 - 0.15))
       break
     }
     case 'farmhouse': {

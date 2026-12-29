@@ -442,7 +442,7 @@ function ChronicleEditor({ object, registry, tabId }: EditorProps<ChronicleObjec
         <DialogTitle>{entry?.status === 'proposed' ? 'Dismiss' : 'Delete'} “{entry?.title}”?</DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            Its children move up to its parent, and its related links are removed. This cannot be undone.
+            What was said of how it looks goes with it. Its children move up to its parent, and its related links are removed. This cannot be undone.
           </Typography>
         </DialogContent>
         <DialogActions>

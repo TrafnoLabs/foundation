@@ -364,6 +364,8 @@ func Sentence(h appcatalogservice.Hold) string {
 		return fmt.Sprintf("You can read and export %s but not change it, because your Personal plan is not paid for. You can pay for it in Account › Tenants.", h.Name)
 	case h.Personal:
 		return fmt.Sprintf("%s can be read and exported but not changed, because nobody pays for this personal tenant. You can pay for your Personal plan in Account › Tenants.", h.Name)
+	case h.Left:
+		return fmt.Sprintf("%s can be read and exported but not changed, because it is not in what this workspace subscribes to now. An owner can change that in Administration › Tenants › Applications.", h.Name)
 	}
 	return fmt.Sprintf("%s can be read and exported but not changed, because the %s subscription is not paid. An owner can pay it in Administration › Tenants › Applications.", h.Name, h.With)
 }

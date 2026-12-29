@@ -52,7 +52,7 @@ const BaseURL = "https://api.stripe.com"
 
 // SettingsSchema is stripe.api's settings.
 const SettingsSchema = `{"type":"object","properties":{
-  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, coupons, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions, disputes and events"},
+  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, coupons, Checkout sessions, payment intents, refunds, invoices, subscriptions, subscription schedules, portal sessions, webhook endpoints, balance transactions, disputes and events"},
   "publishableKey":{"type":"string","title":"Publishable key","description":"The key beside it on Stripe's API keys page (pk_test_ or pk_live_, of the same sandbox or account). It is no secret. With it, buyers pay in a form inside your own shop's page; without it they are taken to a page of Stripe's"},
   "webhookSecret":{"type":"secret","title":"Webhook signing secret","description":"Only for an endpoint made by hand in Stripe's dashboard (whsec_); left empty, Axiom registers its own endpoint and keeps its secret"}},
   "required":["secretKey"]}`
@@ -553,6 +553,7 @@ type sSubscription struct {
 	Metadata          map[string]string `json:"metadata"`
 	Method            sMethod           `json:"default_payment_method"`
 	LatestInvoice     ref               `json:"latest_invoice"`
+	Schedule          ref               `json:"schedule"`
 }
 
 // sMethod is a payment method, given as its id unless it was asked for.
@@ -695,6 +696,19 @@ func (f form) num(k string, n int64) {
 	}
 }
 
+// at sets a time given as RFC 3339 in arg, none when it is empty.
+func (f form) at(k, arg, v string) error {
+	if v == "" {
+		return nil
+	}
+	at, err := time.Parse(time.RFC3339, v)
+	if err != nil {
+		return connectors.Errorf(connectors.CodeInvalid, "%s cannot be read: %v", arg, err)
+	}
+	f.num(k, at.Unix())
+	return nil
+}
+
 func (f form) metadata(prefix string, m map[string]string) {
 	keys := make([]string, 0, len(m))
 	for k := range m {
@@ -792,6 +806,10 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		out, err = x.subscriptionCreate(ctx, args)
 	case "subscription.update":
 		out, err = x.subscriptionUpdate(ctx, args)
+	case "subscription.preview":
+		out, err = x.subscriptionPreview(ctx, args)
+	case "subscription.plan":
+		out, err = x.subscriptionPlan(ctx, args)
 	case "subscription.cancel":
 		out, err = x.subscriptionCancel(ctx, args)
 	case "portal.create":
@@ -1200,11 +1218,9 @@ func (x *Session) subscriptionCreate(ctx adapter.Context, args json.RawMessage) 
 	f.num("items[0][quantity]", max(in.Quantity, 1))
 	f.set("off_session", "true")
 	if in.TrialEnd != "" {
-		at, err := time.Parse(time.RFC3339, in.TrialEnd)
-		if err != nil {
-			return nil, connectors.Errorf(connectors.CodeInvalid, "trialEnd cannot be read: %v", err)
+		if err := f.at("trial_end", "trialEnd", in.TrialEnd); err != nil {
+			return nil, err
 		}
-		f.num("trial_end", at.Unix())
 	}
 	if in.OrNothing {
 		f.set("payment_behavior", "error_if_incomplete")
@@ -1227,6 +1243,8 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 		CancelAtPeriodEnd *bool             `json:"cancelAtPeriodEnd"`
 		EndTrial          bool              `json:"endTrial"`
 		Prorate           *bool             `json:"prorate"`
+		OrNothing         bool              `json:"orNothing"`
+		ProrateAt         string            `json:"prorateAt"`
 		Coupon            string            `json:"coupon"`
 		RemoveDiscount    bool              `json:"removeDiscount"`
 		Metadata          map[string]string `json:"metadata"`
@@ -1250,22 +1268,35 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 	f := form{}
 	keep := in.CancelAtPeriodEnd != nil && !*in.CancelAtPeriodEnd
 	var cur sSubscription
-	if in.Quantity > 0 || in.Price != "" || keep {
+	if in.Quantity > 0 || in.Price != "" || in.CancelAtPeriodEnd != nil {
 		if err := x.call(ctx, http.MethodGet, "/v1/subscriptions/"+id, nil, "", &cur); err != nil {
 			return nil, err
 		}
 	}
+	if in.Quantity > 0 || in.Price != "" || in.CancelAtPeriodEnd != nil && *in.CancelAtPeriodEnd {
+		if err := x.unplan(ctx, cur, in.CancelAtPeriodEnd != nil || in.Price != ""); err != nil {
+			return nil, err
+		}
+	}
 	if in.Quantity > 0 || in.Price != "" {
-		if len(cur.Items.Data) != 1 {
-			return nil, connectors.Errorf(connectors.CodeInvalid, "the subscription has %d items; only one item's quantity or price can be changed", len(cur.Items.Data))
+		if err := oneItem(cur); err != nil {
+			return nil, err
 		}
 		f.set("items[0][id]", cur.Items.Data[0].ID)
 		f.num("items[0][quantity]", in.Quantity)
 		f.set("items[0][price]", in.Price)
-		if in.Prorate != nil && !*in.Prorate {
+		switch {
+		case in.Prorate != nil && !*in.Prorate:
 			f.set("proration_behavior", "none")
-		} else {
+		case in.OrNothing:
+			f.set("proration_behavior", "always_invoice")
+			f.set("payment_behavior", "error_if_incomplete")
+			f.set("off_session", "true")
+		default:
 			f.set("proration_behavior", "create_prorations")
+		}
+		if err := f.at("proration_date", "prorateAt", in.ProrateAt); err != nil {
+			return nil, err
 		}
 	}
 	switch {

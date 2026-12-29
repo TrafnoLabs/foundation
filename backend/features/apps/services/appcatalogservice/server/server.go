@@ -50,6 +50,10 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"StartNow":           services.Unary(svc.StartNow),
 		"Again":              services.Unary(svc.Again),
 		"StartAgain":         services.Unary(svc.StartAgain),
+		"Changes":            services.Unary(svc.Changes),
+		"PreviewChange":      services.Unary(svc.PreviewChange),
+		"ChangeBundle":       services.Unary(svc.ChangeBundle),
+		"EndSubscription":    services.Unary(svc.EndSubscription),
 	}
 }
 

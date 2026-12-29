@@ -163,6 +163,15 @@ func (e *Env) pricesOf(ctx context.Context, items []appcatalogservice.SaleItem) 
 	return a.Shop.Connection, out, nil
 }
 
+// sellersStripe is the connection of whoever sells an item.
+func (e *Env) sellersStripe(ctx context.Context, item string) (string, error) {
+	a, err := e.signUpAccount(ctx, map[string]any{"items": []string{item}})
+	if err != nil {
+		return "", err
+	}
+	return a.Shop.Connection, nil
+}
+
 func (e *Env) signUpReady(ctx context.Context, items []string) error {
 	items = slices.Clone(items)
 	slices.Sort(items)

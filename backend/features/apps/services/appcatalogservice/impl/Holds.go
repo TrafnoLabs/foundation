@@ -50,6 +50,20 @@ func (s *service) less(o offers, tenant uint64, app string, others ...string) ma
 	return out
 }
 
+// leftApps are the applications a tenant had by what it left, and nothing
+// that is live includes.
+func (s *service) leftApps(o offers, l catalog.Left) (map[string]bool, error) {
+	return s.alone(o, sold{Entitlement: catalog.Entitlement{TenantID: l.TenantID}, app: l.AppID, paid: appcatalogservice.Paid{Standing: catalog.StandingStopped}})
+}
+
+// title is an application's name.
+func (s *service) title(app string) string {
+	if p, ok := catalog.Find(s.deps().Registry, app); ok {
+		return p.Title
+	}
+	return app
+}
+
 // Holds is what every tenant's stopped subscriptions hold, and whom to tell.
 func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.HoldsResponse {
 	if f := onlyServer(args.ServiceArgs); f != nil {
@@ -122,11 +136,22 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 				continue
 			}
 			held[sub.TenantID][id] = true
-			name := id
-			if p, ok := catalog.Find(d.Registry, id); ok {
-				name = p.Title
+			out.Holds = append(out.Holds, appcatalogservice.Hold{TenantID: sub.TenantID, App: id, Name: s.title(id), With: sub.paid.With, Since: sub.paid.Until})
+		}
+	}
+	for _, l := range o.left {
+		apps, err := s.leftApps(o, l)
+		if err != nil {
+			return refuse(err)
+		}
+		if held[l.TenantID] == nil {
+			held[l.TenantID] = map[string]bool{}
+		}
+		for _, id := range slices.Sorted(maps.Keys(apps)) {
+			if !held[l.TenantID][id] {
+				held[l.TenantID][id] = true
+				out.Holds = append(out.Holds, appcatalogservice.Hold{TenantID: l.TenantID, App: id, Name: s.title(id), With: s.title(l.AppID), Since: l.At, Left: true})
 			}
-			out.Holds = append(out.Holds, appcatalogservice.Hold{TenantID: sub.TenantID, App: id, Name: name, With: sub.paid.With, Since: sub.paid.Until})
 		}
 	}
 	return out
@@ -157,6 +182,14 @@ func (s *service) Standing(args appcatalogservice.StandingArgs) appcatalogservic
 		}
 		if len(apps) > 0 {
 			out.Stopped = append(out.Stopped, appcatalogservice.Stopped{Subscription: sub.Subscription, Paid: sub.paid, Apps: slices.Sorted(maps.Keys(apps)), Ended: over(sub.Entitlement)})
+		}
+	}
+	if out.Left, err = s.heldSinceLeft(args.Context(), o, args.TenantID); err != nil {
+		return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+	}
+	if out.MayPay {
+		if out.Has, out.Currency, err = s.has(args.Context(), args.TenantID, args.Principal.UserID); err != nil {
+			return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
 		}
 	}
 	if out.Trial, err = s.trial(args.Context(), args.TenantID, out.MayPay); err != nil {

@@ -101,11 +101,20 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 	if l.Width < 1 || l.Depth < 1 || l.Width > MaxAreaCells || l.Depth > MaxAreaCells {
 		return nil, fmt.Sprintf("an area is 1 to %d cells across", MaxAreaCells)
 	}
+	if why := l.Land.Check(); why != "" {
+		return nil, why
+	}
+	if l.Land != nil && set.Interior {
+		return nil, flatInside
+	}
 	name := strings.TrimSpace(part.Title)
 	if name == "" {
 		name = part.ID
 	}
 	a := &GameArea{ID: id, Name: name, PieceSet: l.PieceSet, Width: l.Width, Depth: l.Depth, Game: game, Part: part.ID, Pieces: map[string]Placement{}}
+	if l.Land != nil {
+		a.Land = landOrNone(l.Land.Fitted(a.Width, a.Depth))
+	}
 	// Pieces and people without an id are numbered, so an area is laid out
 	// the same each time
 	settled := l.Settled()

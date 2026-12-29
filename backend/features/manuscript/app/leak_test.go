@@ -40,6 +40,7 @@ import (
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/services/recordservice"
 	recordsimpl "github.com/SgtFlame/foundation/backend/features/records/services/recordservice/impl"
@@ -174,6 +175,7 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 				Bible: func(args features.ServiceArgs, project string) chronicleservice.BibleResponse {
 					return s.entries.Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 				},
+				Look: story.LookInWords,
 				Title: func(_ features.ServiceArgs, project string) string {
 					return str(s.record("docsPage", project)["title"])
 				}}
@@ -218,6 +220,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		b.book = s.made("createBook", cognition.Values{"title": title, "ai": ai})
 		b.scene = s.made("createSection", cognition.Values{"parent": b.book, "title": scene, "markdown": "## " + scene + "\n\n" + text})
 		b.entry = s.entry(b.book, "place", who, `{}`)
+		// How it looks, in a line of its author's own (forge 394f-1)
+		s.look(b.entry, map[string]any{"lines": []any{map[string]any{"text": "all " + strings.ToLower(title) + " and slate"}}})
+		b.words = append(b.words, "all "+strings.ToLower(title)+" and slate")
 		b.edition = s.made("newEdition", cognition.Values{"book": b.book})
 		s.do("manuscript.edition.set", b.edition, map[string]any{"description": "All of " + scene + ", with " + who + "."})
 		s.do("manuscript.matter.add", strconv.FormatUint(features.NewTSID(), 10), map[string]any{"edition": b.edition, "side": "front", "title": "To " + who})
@@ -231,8 +236,8 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		found.Library.Add(n, b.pdf, text)
 		return b
 	}
-	open := write("advise", "Lampwright", "Tallowmere", "Quenby lit every lamp by the harbour wall.", "Osterley")
-	shut := write("off", "Underharbour", "Drownstairs", "Zanthe hid every lamp by the harbour wall.", "Morwenna")
+	open := write("advise", "Lampwright", "Tallowmere", "Quenby lit every lamp by the harbour wall of Osterley.", "Osterley")
+	shut := write("off", "Underharbour", "Drownstairs", "Zanthe hid every lamp by the harbour wall of Morwenna.", "Morwenna")
 
 	aGame := false // what is asked about is a game whose world is from the book
 	pry := func(b told) []chatservice.ToolCall {
@@ -302,6 +307,10 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		}
 	})
 
+	hears("how something looks", func(b told) {
+		_, _ = s.lookCall(s.args(), story.LookFindCall, map[string]any{"entry": b.entry})
+	})
+
 	// jobs is how many runs of a page keeper have ended
 	jobs := func() (n int) {
 		v, _, _ := s.subs.Once(s.args(), "jobs.list", json.RawMessage(`{}`))
@@ -365,7 +374,7 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 	}
 
 	aGame = false
-	for _, w := range []string{"Osterley (place, entry", "In the story bible, for who makes the game"} {
+	for _, w := range []string{"Osterley (place, entry", "In the story bible, for who makes the game", "How it looks: all lampwright and slate"} {
 		if !strings.Contains(arrived["a chat about a game"], w) {
 			t.Errorf("the lore of the open book's game did not arrive, so that tests nothing: %s", w)
 		}

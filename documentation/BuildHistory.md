@@ -3181,6 +3181,9 @@ Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-tria
 ### Forge 88k-4b: after a trial
 `signup/removals.go`, `appcatalogservice.Again`/`StartAgain`, `tenantservice.DeleteArgs.RemoveAt` and `payments.stripe@1`'s `orNothing` ([SignUp.md](SignUp.md) › *After it ended unpaid*). A deployment's own work deletes a tenant only with a day its people were told of.
 
+### Forge 88k-4c: another bundle, or the year
+`appcatalogservice.Changes`/`PreviewChange`/`ChangeBundle`/`EndSubscription`, `catalog.Left`, and `payments.stripe@1`'s `subscription.preview` and `subscription.plan` ([SignUp.md](SignUp.md) › *Changing it, and canceling what is paid*). A tenant's bundle is changed only with `ChangeBundle`: what an application's hold says comes from the catalog, never from a rule of its own.
+
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
 
@@ -3197,3 +3200,11 @@ Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-4](Workspaces.md#chang
 ### Forge part 79b-3: paying for a personal tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-3*). `appcatalogservice`'s `PersonalPlans`, `PayPersonal`, `SetPersonalBill` and `KeepPersonal`, the table `app_personal_bills`, `identity.SetPaysPersonal` and `NewPersonal`, `once` on Billing's `fn-billing-changeSubscription`, and Account › Tenants. Later parts: when nobody pays any more (79b-4) begins where `identity.PersonalCovered` turns to no.
+
+### Forge part 394g-2: The land under an area
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *The land under an area*). Later parts: a place laid out from words (394g-3) shapes its land with `game.shapeLand` or `game.setLand` after `game.beginLand`, and asks `game.describeArea` for `unreached`; a piece that must stand level says `level` in its set. What an op touches of something large is named by its inverse (`landItems`), so that Undo asks only where two people's work meets. A line drawn over the view needs `frustumCulled = false` when its points are given after it was made.
+
+### Forge part 394f-1: What the books say a thing looks like
+
+Built 2026-12-29 for 0.7.x (`Manuscript.md` › *Built in forge 394f-1*, `Game.md` › *How it looks*). Later parts: whatever makes a picture or a model of something in a story reads its look through `story.LookInWords` (in a game, `Entry.Look`) and the game's `style`, never the quotes; a model that picks from a text gets numbered sentences and answers by number. An empty string is no value for an `enum` in a schema for Gemini.

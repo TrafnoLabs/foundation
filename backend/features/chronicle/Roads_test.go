@@ -27,6 +27,7 @@ var roads = map[string]string{
 	"chronicle/tools/Contribute.go": roadAsks,
 	"manuscript/story/story.go":     roadAsks, // Load is a person's, ForAI a model's
 	"manuscript/story/queries.go":   roadAsks,
+	"manuscript/story/mapentry.go":  "writes the entries of maps and looks, for no model",
 	"wiring/things.go":              roadAsks,
 	"wiring/gamelore.go":            "gives game/lore its bible, whose tools ask (TestLoreSwitchedOff there)",
 	"manuscript/story/forget.go":    "deletes a book's entries",

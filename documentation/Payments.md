@@ -98,3 +98,13 @@ Every payments type passes the contract test's part on them. The Stripe test ser
 - **A card given there** is the customer's own default, while a subscription made by Checkout keeps its own and is charged on that. So `portal.create` first gives the customer the card of their newest subscription, when they have none, and has every subscription on that same card follow the customer's. One paid with another card keeps it. If that fails, the portal is not opened.
 - A subscription without a card of its own gives the customer's as its `card`.
 - The Stripe test server has `trialLeft {subscription, days}`, which brings a trial's end near, `portalCancel {subscription}`, and `portalCard {subscription, card, last4?}` (forge 88k-4b), another card given on the portal; a card whose name ends in *refuses* is declined.
+
+## Changed in forge 88k-4c: changing what is subscribed to
+
+- `subscription.preview {id, price, quantity?, removeDiscount?, prorateAt}` answers `{amountDue, currency, prorateAt}`: what changing the price would charge at that moment, with what is left of the paid period taken off. It changes nothing.
+- `subscription.update` with `price`, `orNothing` and the same `prorateAt` changes it at once and charges just that. A card that is refused is an `invalid` error, and the subscription stays as it was.
+- `subscription.plan {key, id, price?, quantity?, metadata?}` changes the price when the paid period ends (a [subscription schedule](https://docs.stripe.com/billing/subscriptions/subscription-schedules) that is released once it is over). Without a price it takes a planned change back.
+- **A planned change is never lost by accident**: a new quantity is refused (`conflict`) while one waits, and a new price or canceling gives it up.
+- A restricted key also needs write access to *Subscription schedules*.
+
+Every payments type passes the contract test's part on them. The Stripe test server makes the planned change when `renew` begins the next period, and a year's price begins a period of a year.

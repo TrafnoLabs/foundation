@@ -141,7 +141,7 @@ var everyTenants = []string{"assignments", "people", "tasks", "timetrack"}
 func appCatalogDeps() appcatalogimpl.Deps {
 	env := appCatalogEnv.env
 	r := env.RecordDeps()
-	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Till: appcatalogimpl.Till{Prices: env.pricesOf, Stripe: env.sellerStripe}, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
+	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Till: appcatalogimpl.Till{Prices: env.pricesOf, Connection: env.sellersStripe, Stripe: env.sellerStripe}, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
 		return signup.Left(ctx, env.SignUp(), tenant, reason, text)
 	}, Registry: appCatalogEnv.reg, Policy: authz.Installed(),
 		Tenant: func(ctx context.Context, tenant uint64) (bool, error) {

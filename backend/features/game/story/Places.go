@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"github.com/SgtFlame/foundation/backend/features/game/ground"
 )
 
 // Where a story happens and what is seen there. An area is known by what is
@@ -38,6 +40,7 @@ type Layout struct {
 	Depth    int          `json:"depth"`
 	Pieces   []LaidPiece  `json:"pieces"`
 	People   []LaidPerson `json:"people,omitempty"`
+	Land     *ground.Land `json:"land,omitempty"` // flat without it
 }
 
 // LaidPiece is one piece of a layout. A door may lead to another area.
@@ -351,8 +354,11 @@ func (p *Package) checkPlaces() error {
 }
 
 func (p *Package) checkLayout(file string, l *Layout) error {
-	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces) == 0 {
+	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces) == 0 && l.Land == nil {
 		return fmt.Errorf("%s: a layout needs a piece set, a width and depth in cells, and pieces", file)
+	}
+	if why := l.Land.Check(); why != "" {
+		return fmt.Errorf("%s: %s", file, why)
 	}
 	ids := map[string]bool{}
 	for _, pc := range l.Pieces {

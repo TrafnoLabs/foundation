@@ -18,8 +18,9 @@ type Kind struct {
 	Title       string
 	Folder      string // where its files are; "" for a Single one
 	Description string // what it is, for a person or a model writing one (Fields says what its file holds)
-	// Single kinds have one file, named after them: rules, play and world. A
-	// story has the first two, a game with a world to build in the last.
+	// Single kinds have one file, named after them: rules, play, world
+	// and style. A story has the first two, a game with a world to build in the
+	// third.
 	Single bool
 
 	ids *regexp.Regexp
@@ -66,6 +67,8 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Lore { return &p.Lore }, func(v *Lore) string { return v.ID }),
 	many("map", "Map", "maps", dashedID, "A map of the game's world, or of one place in it (of, by its lore), which the player unfolds with L: how wide it is in km, its style, and pins, where the places are that lore tells of: a point [x, y] in widths of the map from its north west corner, y at most 0.75. A place appears once its lore is known, and the areas its lore names are there. With journeys, going from area to area takes the time the map has it take, on foot or on horseback for who holds the item horse; speeds are km a day. The land (land, lakes and woods, a grid of 96 by 72 in base64), its lines and regions come from a map of Story Desk, which a person takes in the game's Lore tab: never write or change land, lakes, woods, lines, regions, entry or seen, and change a map with game.changePart, so that they stay.",
 		func(p *Package) *map[string]*Map { return &p.Maps }, func(v *Map) string { return v.ID }),
+	single("style", "Style", "How everything in the game is to look, for who makes its models and pictures: in a sentence or two (summary), the palette with what each colour is for (#rrggbb, those most used first), the proportions of people and things, how much detail and where it goes, how materials are drawn, the light, words to keep to and what is never in it. Each is made from its own look and this. A player gets nothing of it.",
+		func(p *Package) **Style { return &p.Style }),
 	many("ward", "Ward", "wards", plainID, "A ward to lay at a place. Its id is the step laying it reaches, which says what it takes.",
 		func(p *Package) *map[string]*Ward { return &p.Wards }, func(v *Ward) string { return v.ID }),
 	many("sense", "Sense", "senses", dashedID, "A smell or a sound, noticed near its place.",
@@ -246,7 +249,30 @@ func Write(value json.RawMessage) ([]byte, error) {
 		return nil, err
 	}
 	b.WriteByte('\n')
-	return b.Bytes(), nil
+	return heightsInRows(b.Bytes()), nil
+}
+
+// heights is the land under an area as Indent writes it, a line a number.
+var heights = regexp.MustCompile(`"heights": \[(\s*\[[-\d,\s]*\],?)+\s*\]`)
+
+// heightsInRows puts each row of an area's heights on a line of its own, so
+// that the file reads as the land lies and a hill changes few lines of it.
+func heightsInRows(b []byte) []byte {
+	if !bytes.Contains(b, []byte(`"heights": [`)) {
+		return b
+	}
+	return heights.ReplaceAllFunc(b, func(m []byte) []byte {
+		head, rest, _ := bytes.Cut(m, []byte("["))
+		out := append(slices.Clone(head), '[')
+		for {
+			from, to := bytes.IndexByte(rest, '['), bytes.IndexByte(rest, ']')
+			if from < 0 {
+				return append(out, rest...)
+			}
+			out = append(append(out, rest[:from]...), bytes.Join(bytes.Fields(rest[from:to+1]), nil)...)
+			rest = rest[to+1:]
+		}
+	})
 }
 
 // File is one file of a game as it is kept: its kind, its id ("" for a

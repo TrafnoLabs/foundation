@@ -410,6 +410,12 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 		get(p[1], "payment_intent")
 	case p[0] == "refunds" && len(p) == 1 && r.Method == "POST":
 		s.createRefund(w, a, f)
+	case p[0] == "invoices" && len(p) == 2 && p[1] == "create_preview" && r.Method == "POST":
+		s.preview(w, a, f)
+	case p[0] == "subscription_schedules":
+		s.schedules(w, r, a, p, f)
+	case p[0] == "prices" && len(p) == 2 && r.Method == "GET":
+		get(p[1], "price")
 	case p[0] == "invoices" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "invoice")
 	case p[0] == "subscriptions" && len(p) == 1 && r.Method == "GET":
@@ -888,7 +894,16 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 		fail(w, 400, "invalid_request_error", "", "A canceled subscription can only update its cancellation_details and metadata.", "")
 		return
 	}
+	if waits(a.objects[text(sub["schedule"])]) && (f.Get("cancel_at_period_end") == "true" || f.Get("items[0][price]") != "") {
+		invalid(w, "", "The subscription is managed by the subscription schedule `"+text(sub["schedule"])+"`, and updating any cancelation behavior directly is not allowed.")
+		return
+	}
 	items := sub["items"].(map[string]any)["data"].([]map[string]any)
+	if f.Get("items[0][price]") != "" && f.Get("proration_behavior") == "always_invoice" && sub["status"] != "trialing" {
+		if !s.changeNow(w, a, sub, f) {
+			return
+		}
+	}
 	if iid := f.Get("items[0][id]"); iid != "" {
 		var it map[string]any
 		for _, x := range items {
@@ -932,16 +947,7 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 	} else if f.Has("discounts") {
 		sub["discounts"], sub["_coupon"], sub["_couponEnd"] = []any{}, nil, nil
 	}
-	meta := map[string]any{} // its own, not the session's it came from
-	if m, ok := sub["metadata"].(map[string]any); ok {
-		maps.Copy(meta, m)
-	}
-	for k, v := range metadata(f, "metadata") {
-		if meta[k] = v; v == "" {
-			delete(meta, k)
-		}
-	}
-	sub["metadata"] = meta
+	merge(sub, metadata(f, "metadata"))
 	if f.Get("trial_end") == "now" && sub["status"] == "trialing" {
 		now := s.now().Unix()
 		for _, it := range items {

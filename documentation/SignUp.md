@@ -80,7 +80,11 @@ It is tried again after 5 seconds, then 10, and so on up to 5 minutes. After an 
 
 ### Where somebody came from
 
-`/start?from=` or a link's `utm_campaign`, `utm_source` and `utm_medium` are kept on the sign-up (`Campaign`, `Source`, `Medium`).
+`/start?from=` or a link's `utm_campaign`, `utm_source` and `utm_medium` are kept on the sign-up (`Campaign`, `Source`, `Medium`); a link that has both is counted under its `utm_campaign`, since a website's button says with `from` only which page it stood on.
+
+### Terms and privacy
+
+The `signup` settings `terms` and `privacy` are the addresses of the terms of service and the privacy policy. Each is linked above the button that goes to the card once it is filled in, and nothing stands there while it is empty.
 
 ### Not yet
 
@@ -193,8 +197,21 @@ Built in forge 88k-4b (`signup/removals.go`, `appcatalogservice/impl/Again.go`).
 
 In the browser it is `SubscribeAgain.tsx`, wherever `stopped[].ended`.
 
+### Changing it, and canceling what is paid
+Built in forge 88k-4c (`appcatalogservice/impl/Change.go`). For whoever may install the tenant's applications, and only a person; each is `POST /apps/catalog/…`.
+
+- **What it can change to** (`changes`) is what is sold on the sign-up page (`SignUpOffers`), another bundle or another interval, counted in people as this one is.
+- **At once, or later**: in a free trial everything changes at once and nothing is charged. A bundle that costs more a month, or the same one by the year, begins at once for the difference. Anything else begins when the paid period ends, and until then can be taken back by naming the item it has.
+- **What it does** is read first (`preview-change`): what is charged today, by Stripe's own figures, what it costs from which day on, which applications open and which can only be read, a discount that ends with it, and the card. `change-bundle` is given back the amount and the moment, and is refused (409 `offer_changed`) when they no longer hold. Asked again after no answer it first reads whether it was done, so it charges once. A refused card (402 `card_refused`) changes nothing.
+- **Refused** while its last payment is missing (`unpaid`), once it is canceled (`ends`), while another change waits (`change_planned`) and while extra people are paid beside it (`has_extra`).
+- **What it leaves** (`catalog.Left`, written in the transaction that takes in Stripe's event) is held as a stopped subscription's applications are, at once and without days of grace, until something the tenant has includes it again. `apps.standing`'s `left` names them.
+- **Canceling** (`end-subscription`) has it end with what is paid, or with `keep` go on. The last bundle takes along what the same customer pays beside it; the plan alone cannot be canceled while there is a bundle (`beside_bundle`). In a personal tenant each person's plan is theirs, looked after in *Account › Tenants* (forge 79b-3), so it neither stands here nor ends with a bundle. Why is asked, and kept where a trial's is.
+- `apps.standing`'s `has` is what the tenant subscribes to, only for who may pay.
+
+In the browser: `YourSubscription.tsx` above the tenant's applications, and `ChangeSubscription.tsx`, also in a trial's notice.
+
 Links to Stripe made in Axiom come back to it (`selling.PayLink`'s return address), whatever Billing's own return page is.
 
 **On Stripe's side**: switch off Stripe's own mail before a trial ends, and let the customer portal change cards and cancel at the end of the period.
 
-Tests: `ending_test.go`, `removals_test.go`, `appcatalogservice/impl`'s `TestCancelTrial` and `again_test.go`, `credits`' `TestTakeBack`, `payments/stripe`'s `TestPortal`; forge's walks 88k-4a and 88k-4b.
+Tests: `ending_test.go`, `removals_test.go`, `appcatalogservice/impl`'s `TestCancelTrial` and `again_test.go` and `change_test.go`, `credits`' `TestTakeBack`, `payments/stripe`'s `TestPortal`; forge's walks 88k-4a to 88k-4c.
