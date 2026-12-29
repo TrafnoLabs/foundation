@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Alert, Box, Button, Chip, List, ListItem, ListItemText, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Identity } from '../../services/Identity.ts'
@@ -10,6 +10,7 @@ import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
 import SecondStep from './SecondStep.tsx'
+import { onShowAccount } from './showAccount.ts'
 import { NextHolidays, TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
 type Notice = { severity: 'success' | 'error'; text: string } | undefined
@@ -123,6 +124,7 @@ type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const s = useSession()
   const [tab, setTab] = useState<AccountTab>('profile')
+  useEffect(() => onShowAccount((id) => setTab(id as AccountTab)), []) // one that is not there shows the profile
   const { missing } = useMyProfile() // no People app here
   const navigate = useNavigate()
 

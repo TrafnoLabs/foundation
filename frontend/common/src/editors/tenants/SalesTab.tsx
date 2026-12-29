@@ -4,11 +4,13 @@
 // says who paid; nothing here is typed by hand but these three.
 
 import { useState } from 'react'
-import { Alert, Autocomplete, Checkbox, CircularProgress, FormControlLabel, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Autocomplete, Checkbox, CircularProgress, FormControlLabel, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useQuery } from '../../live/useQuery.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
 import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type SaleItem } from '../../services/AppCatalog.ts'
+import { useAICreditShop } from '../../services/AICredits.ts'
+import { saveSetting } from '../../settings/save.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import Standing from './Standing.tsx'
@@ -56,6 +58,25 @@ function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seat
   )
 }
 
+// Whether tenants buy AI credits by card, with a button in Account › AI
+// (forge 250b-4), and what keeps them from it
+function CreditSales({ run }: { run: (op: Promise<unknown>) => void }) {
+  const { data: shop } = useAICreditShop()
+  if (!shop?.metered) return null
+  return (
+    <Stack spacing={1}>
+      <FormControlLabel
+        control={<Switch checked={shop.sell} onChange={(e) => run(saveSetting('ai.creditSales', { sell: e.target.checked }, 'app'))} />}
+        label="Sell AI credits by card"
+      />
+      <Typography variant="body2" color="text.secondary">
+        Owners and administrators of a tenant can then buy packs of 1,000 credits for $10 in Account, AI. Each sale goes into the books of the tenant above. Tenants without a limit are offered nothing.
+      </Typography>
+      {shop.sell && shop.problem && <Alert severity="warning">Not sold yet. {shop.problem}</Alert>}
+    </Stack>
+  )
+}
+
 function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
   const { data, error, loading } = useQuery<AppSales>('apps.sales')
   const { data: offers } = useQuery<{ apps: AppOffer[] }>('apps.offers')
@@ -90,6 +111,7 @@ function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
           <TenantField label="Sold by" tenants={tenants} value={data.seller} onChange={(id) => run(AppCatalog.setSeller(id))} />
         </Stack>
       )}
+      <CreditSales run={run} />
       {data?.seller && (
         <>
           <Typography variant="subtitle1" component="h2">

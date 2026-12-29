@@ -170,6 +170,19 @@ Where an app writes what AI cost as text, it says credits to whoever pays with t
 - **Stored amounts stay in dollars**, what the tenant pays. The `assignments` app's texts and history lines use it; its prompts and tools keep dollars, so a model has one unit to work in.
 - **Tests**: `features/ai/amounts`, `features/text/textexpr`, `features/assignments` `TestStatusCardAndControlReplies`.
 
+## Built in forge 250b-4: buying AI credits by card
+
+Whoever may pay for a tenant buys credits in Account › *AI*: packs of 1,000 for $10, 1 to 20 at once, paid once. `features/ai/credits/buying`, wired in `features/wiring/aicredits.go`.
+
+- **The switch** is the setting `ai.creditSales {sell}` of the whole server, off at first: *Sell AI credits by card* in Administration › Application catalog › *Subscriptions*. The seller is the tenant that sells the applications. `Deps.ready` says what is missing: no seller, no `--public-url`, a Billing that needs *Update*, no Stripe connection, or a currency other than US dollars (a credit is a cent).
+- **`ai.creditShop`** (live) is what the caller may buy (`offer`, `may`), and for who gives credits the switch and its `problem`. A tenant without a limit is offered nothing. What changes in the seller's Billing shows within 20 seconds.
+- **`aiCredits.buy {packs}`** is a live call and no tool, so no model spends money. It needs `app.install` on the tenant. It runs Billing's `fn-billing-sellCredits` as the seller's Billing and gives the address where to pay.
+- **The payment page** `/api/v1/ai/credits/pay/<sale>` holds Stripe's form (`storehtml.PayForm`, `PayPolicy`, shared with the store) and opens only for whoever may pay for the tenant of that sale. What opens the form is read from Stripe at each load and kept nowhere. *Pay on Stripe's own page* closes the session and begins another sale there.
+- **Paid is what Stripe says**: Billing's keyed job reads the session ([Billing.md](Billing.md#built-in-forge-250b-4-ai-credits-sold)). A follower of the seller's `billingCreditSale` events (`buying.Start`, in every process; one takes each event) hands the sale to `credits.Deps.Follow`, which gives the credits under `sale-<id>`, so once.
+- **Money that goes back** takes its share of the credits, at most what is left (`refund-<id>`); a refund that failed after all gives back what it took. A lost dispute takes what is left (`dispute-<id>`).
+- **Notices** to the tenant's owners and administrators: `ai-credits:<grant>:low` at a fifth of the last credits added, `ai-credits:<grant>:out` when none are left, both opening `workbench:account/ai`. None are sent while restored work is held.
+- **Tests**: `credits/sales_test.go` (what a sale gives and takes, the levels) and forge's `TestBillingSellsCredits` (two processes, the pages, refunds, a dispute, the books). Forge's walk is `walks/250b-4.cjs`. Never tried with a real Stripe account.
+
 ## Changed in forge 73b-2: private calls are not captured
 
 A model call made by a graph marked `private` (`Cognition.md` › *Changed in forge 73b-1*) carries `features.Meta.Private`, and `usage.capture` never keeps its prompt or reply, whatever the setting says. Its tokens and cost are recorded as ever.

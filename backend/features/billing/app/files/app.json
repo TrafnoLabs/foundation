@@ -8,6 +8,7 @@
     "billingBalance",
     "billingBankRule",
     "billingCreditNote",
+    "billingCreditSale",
     "billingDiscount",
     "billingEntry",
     "billingExpense",
@@ -296,6 +297,20 @@
       "action": "entity:billingDiscount.update",
       "title": "Stop a discount",
       "description": "Stops a discount (target its id; args {}): nobody is given it any more, and subscriptions that have it keep it until it ends."
+    },
+    {
+      "type": "creditSale.open",
+      "graph": "cmd-billing-creditSale-open",
+      "action": "entity:billingCreditSale.create",
+      "title": "Begin a sale of AI credits",
+      "description": "Begins a sale of AI credits to a tenant (target its id; args tenant, tenantName, buyer, credits, amount, currency, connection). Sent by billing's own graph fn-billing-sellCredits."
+    },
+    {
+      "type": "creditSale.step",
+      "graph": "cmd-billing-creditSale-step",
+      "action": "entity:billingCreditSale.update",
+      "title": "Move a sale of AI credits on",
+      "description": "Keeps what Stripe says of a sale of AI credits (target its id; args do: paying, paid, closed, refunded, cameBack or lost, with session, payment, refund, amount or dispute). Sent by billing's own graphs."
     }
   ],
   "queries": [
@@ -565,6 +580,13 @@
       "title": "Change a subscription",
       "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), discount? (a billingDiscount's id, or none to take its discount away)}. It changes what the customer is charged. Answers {changed, error}.",
       "effect": "external"
+    },
+    {
+      "name": "sellCredits",
+      "graph": "fn-billing-sellCredits",
+      "title": "Sell AI credits",
+      "effect": "external",
+      "description": "Begins a sale of AI credits to a tenant of this Axiom and its Stripe payment page. Axiom itself runs this when somebody presses Buy credits in Account, AI: anybody else who calls it is refused, so tell them to press that button."
     }
   ],
   "roles": [
@@ -578,6 +600,7 @@
         "entity:billingBalance.*",
         "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
+        "entity:billingCreditSale.*",
         "entity:billingDiscount.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
@@ -619,6 +642,7 @@
         "entity:billingBalance.*",
         "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
+        "entity:billingCreditSale.*",
         "entity:billingDiscount.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
@@ -660,6 +684,7 @@
         "entity:billingBalance.read",
         "entity:billingBankRule.read",
         "entity:billingCreditNote.read",
+        "entity:billingCreditSale.read",
         "entity:billingDiscount.read",
         "entity:billingEntry.read",
         "entity:billingExpense.read",
@@ -799,6 +824,42 @@
       "title": "Another app posted a payment",
       "description": "A change of the Stripe balance that waited for somebody is looked at again once the app that took the money has posted it (forge 74b-2).",
       "graph": "billing-onTaking"
+    },
+    {
+      "id": "onCreditCheckout",
+      "graph": "billing-onCreditCheckout",
+      "title": "AI credits were paid",
+      "description": "Reads from Stripe whether they are paid, and keeps the sale and its entry, once"
+    },
+    {
+      "id": "onCreditExpired",
+      "graph": "billing-onCreditExpired",
+      "title": "A payment page for AI credits is over",
+      "description": "Closes the sale that nobody paid"
+    },
+    {
+      "id": "onCreditRefund",
+      "graph": "billing-onCreditRefund",
+      "title": "Money for AI credits goes back",
+      "description": "Keeps the refund and its entry, once"
+    },
+    {
+      "id": "onCreditRefundUpdated",
+      "graph": "billing-onCreditRefundUpdated",
+      "title": "A refund of AI credits changed",
+      "description": "Takes a refund back that failed after all"
+    },
+    {
+      "id": "onCreditRefundFailed",
+      "graph": "billing-onCreditRefundFailed",
+      "title": "A refund of AI credits failed",
+      "description": "Takes the refund back"
+    },
+    {
+      "id": "onCreditDispute",
+      "graph": "billing-onCreditDispute",
+      "title": "A dispute over AI credits is over",
+      "description": "Notes one that was lost, so that the credits go back"
     }
   ]
 }
