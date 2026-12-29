@@ -1,7 +1,7 @@
 {
   "id": "gtm-mrrApply",
   "name": "Keep a subscription's MRR",
-  "description": "The job keeping one billing subscription's MRR (forge 62i-1), as the app, enqueued by gtm-onSubscriptionMrr and keyed by the subscription. Reads the subscription as it is now: its MRR is its rate times its quantity made monthly (a day's rate x365/12, a week's x52/12, a year's /12, to 2 decimals) while active or past due, its trial MRR the same while trialing, 0 otherwise; the currency is the business settings'. Sends gtm.mrr.apply with the time of the Stripe event behind it, which writes the movement, or refuses a change older than the last applied or one that moves nothing (answered unchanged).",
+  "description": "The job keeping one billing subscription's MRR (forge 62i-1), as the app, enqueued by gtm-onSubscriptionMrr and keyed by the subscription. Reads the subscription as it is now: its MRR is its rate times its quantity made monthly (a day's rate x365/12, a week's x52/12, a year's /12, to 2 decimals) while active or past due and paid for at least once (forge 88k-7: the first paid invoice billing keeps of it; one that names no customer has no invoices, and counts once active), its trial MRR the same while trialing, 0 otherwise; the currency is the business settings'. Sends gtm.mrr.apply with the time of the Stripe event behind it, which writes the movement, or refuses a change older than the last applied or one that moves nothing (answered unchanged).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",
@@ -19,6 +19,11 @@
             "id": "subscription",
             "type": "string",
             "description": "The billing subscription's id"
+          },
+          {
+            "id": "ending",
+            "type": "bool",
+            "description": "Whether to say that its trial ends within three days (forge 88k-8)"
           }
         ]
       }
@@ -33,6 +38,30 @@
       },
       "config": {
         "entity": "billingSubscription"
+      }
+    },
+    {
+      "id": "invQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {customer: string(s?.customer ?? \"\") == \"\" ? \"none\" : string(s.customer)}, sort: [{field: \"date\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "invoices",
+      "type": "records.query",
+      "title": "The customer's invoices",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingInvoice"
       }
     },
     {
@@ -63,19 +92,19 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1360,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "let st = string(s?.status ?? \"\");\nlet rate = string(s?.rate ?? \"\") != \"\" ? string(s.rate) : \"0\";\nlet base = decMul(rate, int(s?.quantity ?? 1));\nlet iv = string(s?.interval ?? \"month\");\nlet monthly = iv == \"day\" ? decDiv(decMul(base, 365), 12, 2) : iv == \"week\" ? decDiv(decMul(base, 52), 12, 2) : iv == \"year\" ? decDiv(base, 12, 2) : decRound(base, 2);\n{go: s != nil \u0026\u0026 string(s?.lastEventAt ?? \"\") != \"\",\n args: fromPairs(concat(\n   [[\"at\", string(s?.lastEventAt ?? \"\")], [\"status\", st],\n    [\"mrr\", st in [\"active\", \"pastDue\"] ? monthly : \"0.00\"], [\"trialMrr\", st == \"trialing\" ? monthly : \"0.00\"],\n    [\"name\", string(s?.name ?? id)], [\"currency\", lower(string(b?.currency ?? \"usd\"))], [\"item\", string(s?.item ?? \"\")]],\n   string(s?.customer ?? \"\") != \"\" ? [[\"company\", string(s.customer)]] : []))}"
+        "expr": "let st = string(s?.status ?? \"\");\nlet rate = string(s?.rate ?? \"\") != \"\" ? string(s.rate) : \"0\";\nlet base = decMul(rate, int(s?.quantity ?? 1));\nlet iv = string(s?.interval ?? \"month\");\nlet monthly = iv == \"day\" ? decDiv(decMul(base, 365), 12, 2) : iv == \"week\" ? decDiv(decMul(base, 52), 12, 2) : iv == \"year\" ? decDiv(base, 12, 2) : decRound(base, 2);\nlet mine = filter(invoices ?? [], (string(#.subscription ?? \"\") == string(id) || string(#.subscription ?? \"\") == \"\" \u0026\u0026 string(#.notes ?? \"\") endsWith \"for subscription \" + string(id))\n  \u0026\u0026 string(#.status ?? \"\") != \"void\" \u0026\u0026 decCmp(string(#.paid ?? \"0\"), 0) \u003e 0);\nlet firstInv = len(mine) \u003e 0 ? mine[0] : nil;\nlet day = string(firstInv?.date ?? \"\");\nlet pa = string(firstInv?.paidAt ?? \"\");\nlet alone = string(s?.customer ?? \"\") == \"\" \u0026\u0026 st in [\"active\", \"pastDue\"];\nlet paidAt = firstInv == nil ? (alone ? string(s?.lastEventAt ?? \"\") : \"\") : pa != \"\" \u0026\u0026 (day == \"\" || date(pa).Sub(date(day)).Hours() \u003c 72) ? pa : day + \"T12:00:00Z\";\n{go: s != nil \u0026\u0026 string(s?.lastEventAt ?? \"\") != \"\",\n args: fromPairs(concat(\n   [[\"at\", string(s?.lastEventAt ?? \"\")], [\"status\", st],\n    [\"mrr\", st in [\"active\", \"pastDue\"] \u0026\u0026 paidAt != \"\" ? monthly : \"0.00\"], [\"trialMrr\", st == \"trialing\" ? monthly : \"0.00\"],\n    [\"name\", string(s?.name ?? id)], [\"currency\", lower(string(b?.currency ?? \"usd\"))], [\"item\", string(s?.item ?? \"\")],\n    [\"interval\", iv], [\"monthly\", monthly], [\"paidTotal\", dec(decSum(mine, \"paid\"), 2)],\n    [\"canceling\", s?.cancelAtPeriodEnd == true], [\"ending\", ending == true]],\n   paidAt != \"\" ? [[\"firstPaidAt\", paidAt]] : [],\n   string(s?.trialEnd ?? \"\") != \"\" ? [[\"trialEndsAt\", string(s.trialEnd)]] : [],\n   string(s?.endedAt ?? \"\") != \"\" ? [[\"endedAt\", string(s.endedAt)]] : [],\n   string(s?.customer ?? \"\") != \"\" ? [[\"company\", string(s.customer)]] : []))}"
       }
     },
     {
       "id": "go",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -87,7 +116,7 @@
       "id": "goIf",
       "type": "flow.branch",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       }
     },
@@ -108,7 +137,7 @@
       "type": "flow.return",
       "title": "Nothing to keep",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -125,7 +154,7 @@
       "id": "args",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 200
       },
       "config": {
@@ -138,7 +167,7 @@
       "type": "live.sendCommand",
       "title": "Keep the MRR",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -162,7 +191,7 @@
       "type": "flow.return",
       "title": "Applied",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -192,7 +221,7 @@
       "type": "flow.return",
       "title": "Older, or nothing moved",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -235,6 +264,46 @@
       "to": {
         "node": "plan",
         "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "sub",
+        "pin": "record"
+      },
+      "to": {
+        "node": "invQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "invQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invoices",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "invoices",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "invoices"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ending"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ending"
       }
     },
     {

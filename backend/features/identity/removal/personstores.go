@@ -41,6 +41,8 @@ var (
 		{Table: "recovery_codes", Where: "user_id = @id"},
 		{Table: "sign_in_steps", Where: "user_id = @id"},
 		{Table: "lost_factors", Where: "user_id = @id"},
+		{Table: "private_addresses", Where: "user_id = @id"},
+		{Table: "known_devices", Where: "user_id = @id"},
 		{Table: "user_log_levels", Where: "user_id = @id"},
 		{Table: "group_members", Where: "user_id = @id"},
 		{Table: "app_seats", Where: "user_id = @id"},

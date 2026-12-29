@@ -38,6 +38,6 @@ func (ih *IdentityHandler) PasskeySignIn(c *gin.Context) {
 	}
 	var req identitydto.PasskeySignInRequest
 	if args, ok := rest.Bind(c, &req); ok {
-		begun(c, ih.service.PasskeySignIn(identityservice.PasskeySignInArgs{ServiceArgs: args, TenantID: req.TenantID, Visitor: rest.Visitor(c), Passkey: req.From(c.GetHeader("Origin"))}))
+		begun(c, ih.service.PasskeySignIn(identityservice.PasskeySignInArgs{ServiceArgs: args, TenantID: req.TenantID, Visitor: rest.Visitor(c), Browser: browser(c), Passkey: req.From(c.GetHeader("Origin"))}))
 	}
 }

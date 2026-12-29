@@ -105,6 +105,9 @@ func Look(args features.ServiceArgs, d Deps) (View, error) {
 	// What calls under way hold is not used yet: shown, it would come back
 	v.Given, v.Left, v.Month = a.Credits, credits(max(0, b.Left+b.Held)), spent(b.Month)
 	for _, g := range slices.Backward(a.Grants) {
+		if g.Credits == 0 { // a refund when none were left
+			continue
+		}
 		v.Grants = append(v.Grants, Added{ID: g.ID, Credits: g.Credits, At: g.At})
 	}
 	return v, nil

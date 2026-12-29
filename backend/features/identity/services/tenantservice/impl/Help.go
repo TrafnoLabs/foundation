@@ -150,6 +150,8 @@ func (s *service) askHelp(args tenantservice.HelpArgs, t identity.Tenant, length
 	if resp.Code >= 300 {
 		return tenantservice.HelpResponse{Common: resp}
 	}
+	s.private().TellPrivately(args.Context(), []uint64{t.PersonalOf}, "Somebody asks to help in your personal tenant",
+		"Whoever looks after the server asks to let "+identity.UserName(args.Context(), s.db, args.UserID)+" into your personal tenant for a while, to help. Nobody comes in unless you say yes, in Account › Tenants.")
 	log.With("tenantId", t.ID, "helperId", args.UserID).Info(args.Context(), "whose personal tenant it is was asked for help in it")
 	return tenantservice.HelpResponse{Common: resp, Asked: true}
 }

@@ -76,7 +76,7 @@ func (r *Remover) person(ctx context.Context, row identity.Removal) error {
 		if snap.Told {
 			return nil
 		}
-		if u.Email != "" && r.Tell != nil {
+		if r.Tell != nil {
 			if err := r.Tell(ctx, u); err != nil {
 				if row.Attempts+1 < lastTries {
 					return err

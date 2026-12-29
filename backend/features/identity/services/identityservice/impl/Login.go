@@ -46,6 +46,12 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 	if f != nil {
 		return identityservice.LoginResponse{Common: *f}
 	}
+	return s.begin(args.ServiceArgs, u, tenant, args.Browser)
+}
+
+// begin starts a session of somebody whose password was right, or gives the
+// step that is left.
+func (s *service) begin(args features.ServiceArgs, u identity.User, tenant uint64, by identityservice.Browser) identityservice.LoginResponse {
 	session, step, err := s.sessions.Begin(args.Context(), u, tenant)
 	if err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
@@ -54,13 +60,13 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 		log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
 		out := identityservice.LoginResponse{Common: features.OK(), Step: step}
 		if step.ForTenant != 0 {
-			if out.Elsewhere, err = s.elsewhere(args.ServiceArgs, u, tenant); err != nil {
+			if out.Elsewhere, err = s.elsewhere(args, u, tenant); err != nil {
 				return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 			}
 		}
 		return out
 	}
-	return s.begun(args.ServiceArgs, u, tenant, session)
+	return s.begun(args, u, tenant, session, by)
 }
 
 // elsewhere are u's tenants but one that they may enter as they are.
@@ -106,7 +112,7 @@ func (s *service) startsIn(args features.ServiceArgs, u identity.User, asked uin
 }
 
 // begun is a started session with its user's account.
-func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint64, session identity.Session) identityservice.LoginResponse {
+func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint64, session identity.Session, by identityservice.Browser) identityservice.LoginResponse {
 	tx := s.db.WithContext(args.Context())
 	if err := rememberTenant(tx, &u, tenant); err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
@@ -116,7 +122,7 @@ func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint6
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "signed in")
-	return identityservice.LoginResponse{Common: features.OK(), Session: session, Account: account}
+	return identityservice.LoginResponse{Common: features.OK(), Session: session, Account: account, Device: s.knowDevice(args, account, by)}
 }
 
 func badCredentials(args features.ServiceArgs) *features.ServiceResponse {

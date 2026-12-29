@@ -1,0 +1,289 @@
+{
+  "id": "billing-onCreditDispute",
+  "name": "A dispute over AI credits is over",
+  "description": "When a buyer's bank takes the money for AI credits back for good, the sale says so (forge 250b-4). One that is won changes nothing. The money itself is in the Stripe balance's changes.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "event": "disputeClosed",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The Stripe event's id, evt_..."
+          },
+          {
+            "id": "type",
+            "name": "Type",
+            "type": "string",
+            "description": "The Stripe event's type, e.g. invoice.paid"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "object",
+            "name": "Object",
+            "type": "json",
+            "description": "A payment the buyer's bank took back, or asks about"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {payment: string(o?.paymentIntent ?? \"\") == \"\" ? \"-\" : string(o.paymentIntent)}, limit: 1}"
+      }
+    },
+    {
+      "id": "sales",
+      "type": "records.query",
+      "title": "Which sale is it of?",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingCreditSale"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) \u003e 0 \u0026\u0026 string(o?.id ?? \"\") matches \"^[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "sale",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(found ?? []) == 0 ? \"none\" : string(found[0]._id)"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(o?.status ?? \"\") == \"lost\""
+      }
+    },
+    {
+      "id": "ifLost",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{do: \"lost\", dispute: string(o?.id ?? \"\")}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.creditSale.step"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "q",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sales",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sales",
+        "pin": "records"
+      },
+      "to": {
+        "node": "go",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "go",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "sales",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sale",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifLost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLost",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "args",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLost",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    }
+  ]
+}

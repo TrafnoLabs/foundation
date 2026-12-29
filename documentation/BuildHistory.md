@@ -3077,6 +3077,10 @@ Built 2026-12-28 (`Apps.md` › *Built in forge 88m*, `Billing.md` › *Built in
 ### Forge 97g-1
 What the first run of forge's iteration 97 with a real model showed (2026-12-28): merges that follow moves, clashes that name every change bound up with them (`Apps.md`), names for the fields a view shows (`titles`, `Records.md`), the default level for *Ask model* and one tool by its name (`Tools.md`). An extension point is now sorted when something is registered.
 
+### Forge part 250b-4: buying AI credits by card
+
+Built 2026-12-29 (`Usage.md` and `Billing.md` › *Built in forge 250b-4*). `ai/credits/buying`, `credits.Deps.Follow`, Billing's `billingCreditSale` with its graphs, *Buy credits* in Account › AI, and the `workbench:account/<tab>` link. Later parts: a trial's credits are given with `credits.Give` under a key of their own; whether credits are sold is `buying.Deps.Open`. The policy of a payment page lets its button lead on to another site, without which Chrome blocks *Pay on Stripe's own page*.
+
 ### Forge part 79a-1: A tenant that is a person's own
 
 Built 2026-12-28 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-1*). `identity/Personal.go`, seven operations of `tenantservice`, `authz.SetTenantGuard`, `wiring/personal.go`, and *Account › Tenants*. Later parts: who may have one and who pays goes where `MakePersonal` and `PersonalRoom` decide; a feature that cannot be in a personal tenant says so with `identity.SetPersonalBlocker`; what puts people back into one does it on `identity.Agreed(tx)`.
@@ -3100,6 +3104,10 @@ Built 2026-12-28 for 0.7.x (`MultiTenant.md` and `RBAC.md` › *Changed in forge
 ### Forge part 88k-10: Deleting a tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features/tenancy`, `identity/Removals.go`, `identity/removal`, `wiring/removal.go` and `wiring/closed.go`, `natsd/Erase.go`, `db/Erase.go`, `project/Forget.go`; `tenantservice` gains `Removals`, `Restore` and `RemoveNow`. Later parts: a feature that keeps something of a tenant outside the databases, its streams and its folders contributes a `removal.Part`; deleting a person's account (88k-9) uses the same removal for a tenant that goes with them. Not run: Vault's `metadata` delete against a real Vault, and removing with the control plane's real hosts.
+
+### Forge part 79a-3: A private address, and asking in by email
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-3*). `identity/PrivateAddress.go`, `identity/factors/private.go`, `identity.JoinTenant`, and in the browser `session/PrivateAddress.tsx`, `session/secondStep/AddressStep.tsx` and `pages/InvitePersonal.tsx`. Later parts: a feature that makes an account for somebody whose mailbox is proven keeps it with `factors.SetAddress`; a new way to change how somebody else signs in calls `identity.ProveAddress`; anything a personal tenant has to tell goes through `TellSide`. Fixed with it: the invitation page of 88g filled in an email address as the username, which was then refused.
 
 ### Forge part 88k-11: Taking your things with you
 

@@ -95,5 +95,5 @@ func (s *service) PasskeySignIn(args identityservice.PasskeySignInArgs) identity
 	}
 	s.found(args.ServiceArgs, u)
 	s.limits().Seen(ctx, u.Username, args.Visitor)
-	return s.begun(args.ServiceArgs, u, tenant, session)
+	return s.begun(args.ServiceArgs, u, tenant, session, args.Browser)
 }

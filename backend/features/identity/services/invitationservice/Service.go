@@ -34,6 +34,8 @@ type Service interface {
 	// in it by now.
 	Cancel(args CancelArgs) CancelResponse
 	// Look is what the accept page shows of a link; anyone holding it asks.
+	// Of one into a personal side (identity.PersonalLink, forge 79a-3) it
+	// says who asks, and into what.
 	Look(args LookArgs) LookResponse
 	// Accept gives the invited person their username and password, or checks
 	// the password they have, and signs them in to the tenant.
@@ -182,6 +184,16 @@ type LookResponse struct {
 	// Username is the account of someone who has a password already: they
 	// accept with it.
 	Username string
+	// Personal: the link leads into a personal side, where People are. Me is
+	// the caller's username, who may join as they are, and MyAddress tells
+	// that they have a private address already.
+	Personal  bool
+	People    []string
+	Me        string
+	MyAddress bool
+	// SameAddress: Email is the address of Me's account, so that joining
+	// needs AcceptArgs.Mine.
+	SameAddress bool
 }
 
 type AcceptArgs struct {
@@ -191,6 +203,13 @@ type AcceptArgs struct {
 	DisplayName string
 	Password    string
 	Visitor     string // who asks, for the limits (rest.Visitor)
+	// For a link into a personal side: AsMe joins as the caller, whose
+	// Refresh cookie shows that they proved who they are (403
+	// confirm_needed), No declines, and Mine is GiveAddressArgs'.
+	AsMe    bool
+	No      bool
+	Mine    bool
+	Refresh string
 }
 
 type AcceptResponse struct {
@@ -201,6 +220,8 @@ type AcceptResponse struct {
 	// Step is what is left, in place of the session, for an account with a
 	// second step (forge 88l-2): identityservice.GiveStep.
 	Step *identity.Step
+	// Joined is the tenant the caller joined as they are: no session began.
+	Joined uint64
 }
 
 type SweepArgs struct {

@@ -84,10 +84,92 @@ type Service interface {
 	// ComeBack brings a deleted account back with its password, for
 	// somebody Login answered with account_closing.
 	ComeBack(args ComeBackArgs) ComeBackResponse
+	// MailStep mails the code that a step asks for whose method is
+	// identity.StepAddress, and gives the address so that its person knows
+	// it (forge 79a-3).
+	MailStep(args MailStepArgs) MailStepResponse
+	// ForgotPassword mails the link to a new password to the private address
+	// of the account, if there is one. Its answer is always the same.
+	ForgotPassword(args ForgotPasswordArgs) ForgotPasswordResponse
+	// NewPassword sets the password that such a link is for, once; signing
+	// in comes after it.
+	NewPassword(args NewPasswordArgs) NewPasswordResponse
+	// PrivateAddress is the signed-in person's address that no business sees
+	// (identity.PrivateAddress), and nobody else's.
+	PrivateAddress(args PrivateAddressArgs) PrivateAddressResponse
+	// GiveAddress mails a code to the address that is to be it, once
+	// confirmed (Confirm); ConfirmAddress takes the code.
+	GiveAddress(args GiveAddressArgs) PrivateAddressResponse
+	ConfirmAddress(args ConfirmAddressArgs) PrivateAddressResponse
 	RenameFactor(args RenameFactorArgs) FactorsResponse
 	RemoveFactor(args RemoveFactorArgs) FactorsResponse
 	// RecoveryCodes makes new recovery codes; the old no longer work.
 	RecoveryCodes(args RecoveryCodesArgs) FactorsResponse
+}
+
+// Browser is what signs in: Device is the token of its cookie that tells it
+// from others, "" before it has one, and Name what it calls itself.
+type Browser struct {
+	Device string
+	Name   string
+}
+
+type MailStepArgs struct {
+	features.ServiceArgs
+	ID string
+}
+
+type MailStepResponse struct {
+	Common  features.ServiceResponse
+	Address string // enough of it to know it by
+}
+
+type ForgotPasswordArgs struct {
+	features.ServiceArgs
+	Username string
+	Visitor  string // who asks (rest.Visitor)
+}
+
+type ForgotPasswordResponse struct {
+	Common     features.ServiceResponse
+	RetryAfter time.Duration
+}
+
+type NewPasswordArgs struct {
+	features.ServiceArgs
+	Token    string // after the # of the mailed link
+	Password string
+}
+
+type NewPasswordResponse struct {
+	Common features.ServiceResponse
+}
+
+type PrivateAddressArgs struct {
+	features.ServiceArgs
+}
+
+// PrivateAddressResponse is the person's private address, "" while there is
+// none, and the one that waits for its code.
+type PrivateAddressResponse struct {
+	Common  features.ServiceResponse
+	Address string
+	Since   *time.Time
+	Pending string
+}
+
+type GiveAddressArgs struct {
+	features.ServiceArgs
+	Address string
+	// Mine: nobody but the person reads the account's own address, which
+	// Address is.
+	Mine  bool
+	Token string // the refresh cookie
+}
+
+type ConfirmAddressArgs struct {
+	features.ServiceArgs
+	Code string
 }
 
 // GiveStepArgs answers the step ID with a Code of the Method
@@ -102,6 +184,7 @@ type GiveStepArgs struct {
 	FactorID uint64
 	Name     string
 	Visitor  string // who asks (rest.Visitor)
+	Browser  Browser
 }
 
 type SetUpStepArgs struct {
@@ -169,6 +252,8 @@ type LostResponse struct {
 	Common features.ServiceResponse
 	Does   string     // what the link does (factors.LinkStarts and so on)
 	Until  *time.Time // when the wait ends
+	// Username is whose password the link changes (LostSetsPassword).
+	Username string
 }
 
 type ReturnLostArgs struct {
@@ -183,6 +268,7 @@ type PasskeySignInArgs struct {
 	Passkey  PasskeyAnswer
 	TenantID uint64 // optional: where to start
 	Visitor  string // who asks (rest.Visitor)
+	Browser  Browser
 }
 
 // ConfirmArgs has either the Password, or a Method and its Code or Passkey.
@@ -321,6 +407,7 @@ type LoginArgs struct {
 	Password string
 	TenantID uint64 // optional: where to start
 	Visitor  string // who asks, for the limits (rest.Visitor)
+	Browser  Browser
 }
 
 // LoginResponse is 401 bad_credentials for a wrong username or password,
@@ -339,6 +426,8 @@ type LoginResponse struct {
 	// Elsewhere are the person's tenants they may enter without setting one
 	// up, when a tenant is why Step asks (forge 88l-6).
 	Elsewhere []identity.Tenant
+	// Device is what the browser keeps to be known again, when it changed.
+	Device string
 }
 
 type RefreshArgs struct {
@@ -367,6 +456,7 @@ type SwitchTenantArgs struct {
 	features.ServiceArgs
 	TenantID uint64
 	Token    string // the refresh cookie, whose session ends
+	Browser  Browser
 }
 
 // SwitchTenantResponse is 404 tenant_not_found unless the user is a member.
@@ -374,6 +464,8 @@ type SwitchTenantResponse struct {
 	Common  features.ServiceResponse
 	Session identity.Session
 	Account Account
+	// Device is what the browser keeps to be known again, when it changed.
+	Device string
 }
 
 // UpdateAccountArgs changes what is set. A new password needs the current
@@ -426,6 +518,7 @@ type LeavingResponse struct {
 	Does   string     // what the link does (leaving.LinkConfirms, LinkUndoes)
 	Until  *time.Time // when the link, or changing their mind, is over
 	Name   string     // whose account a link is about
+	Guest  bool       // a guest's, who signs in on the guest host
 	Settle leaving.Settle
 }
 

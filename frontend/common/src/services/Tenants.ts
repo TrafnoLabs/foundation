@@ -288,9 +288,10 @@ export const Tenants = {
     return (await http.post<MakePersonalResponse>('/identity/tenants/make-personal', { tenantId, name })).data
   },
 
-  // The answer is the same whether or not anybody has the username
-  async ask(tenantId: string, username: string): Promise<ResponseStatus> {
-    return (await http.post<ResponseStatus>('/identity/tenants/ask', { tenantId, username })).data
+  // Asks somebody in by their username, or mails a link to an address. The
+  // answer is the same whether or not anybody has it
+  async ask(tenantId: string, who: { username: string } | { email: string }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/ask', { tenantId, ...who })).data
   },
 
   async handOver(tenantId: string, userId: string): Promise<ResponseStatus> {

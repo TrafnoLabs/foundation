@@ -66,10 +66,11 @@ type LeavingResponse struct {
 	Does      string     `json:"does,omitempty"`
 	Until     *time.Time `json:"until,omitempty"`
 	Name      string     `json:"name,omitempty"`
+	Guest     bool       `json:"guest,omitempty"`
 	LastAdmin bool       `json:"lastAdmin,omitempty"`
 	Tenants   []Held     `json:"tenants"`
 }
 
 func LeavingResponseFrom(resp identityservice.LeavingResponse) LeavingResponse {
-	return LeavingResponse{Status: rest.StatusFrom(resp.Common), Does: resp.Does, Until: resp.Until, Name: resp.Name, LastAdmin: resp.Settle.LastAdmin, Tenants: HeldFrom(resp.Settle.Tenants)}
+	return LeavingResponse{Status: rest.StatusFrom(resp.Common), Does: resp.Does, Until: resp.Until, Name: resp.Name, Guest: resp.Guest, LastAdmin: resp.Settle.LastAdmin, Tenants: HeldFrom(resp.Settle.Tenants)}
 }

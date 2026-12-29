@@ -41,6 +41,23 @@ export interface UpdateRequest {
   password?: string
 }
 
+// Somebody whose account is deleted, or who was asked by mail (forge 88k-9)
+export interface Leaver {
+  userId: string
+  name?: string // empty once it is gone
+  state: 'asked' | 'closed' | 'running' | 'done'
+  askedAt: string
+  removeAt: string // when it is removed, or the mailed link ends
+  doneAt?: string
+  step?: string // what is being removed
+  error?: string // what is in the way; it is tried again
+  onAsk?: boolean // an administrator had them asked
+}
+
+export interface LeaversResponse extends ResponseStatus {
+  leavers: Leaver[]
+}
+
 export const Users = {
   async list(): Promise<ListResponse> {
     return (await http.post<ListResponse>('/identity/users/list', {})).data
@@ -52,6 +69,16 @@ export const Users = {
 
   async update(request: UpdateRequest): Promise<UserResponse> {
     return (await http.post<UserResponse>('/identity/users/update', request)).data
+  },
+
+  // Mails somebody who cannot sign in the link that deletes their account:
+  // nothing happens until they say so there
+  async askToLeave(userId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/users/ask-to-leave', { userId })).data
+  },
+
+  async leavers(): Promise<LeaversResponse> {
+    return (await http.get<LeaversResponse>('/identity/users/leavers')).data
   },
 
   // Takes a person's second step away and signs them out; their next

@@ -2,7 +2,7 @@
   "id": "gtmMrr",
   "name": "Subscription MRR",
   "owner": "app:gtm",
-  "description": "What one billing subscription brings in each month (forge 62i-1), its id the subscription's: its MRR now (counted while active or past due), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription, in the order of Stripe's events.",
+  "description": "What one billing subscription brings in each month (forge 62i-1), its id the subscription's: its MRR now (counted while active or past due, and since forge 88k-7 only from its first payment on), its trial MRR while trialing, the month it first counted (its cohort) and how its trial ended. Kept only by gtm.mrr.apply from billing's subscription and its invoices, in the order of Stripe's events.",
   "titleField": "name",
   "fields": [
     {
@@ -124,6 +124,65 @@
       "name": "Last event",
       "type": "dateTime",
       "description": "When the Stripe event behind the last change applied happened; older changes are refused"
+    },
+    {
+      "id": "interval",
+      "name": "Paid every",
+      "description": "How often it is paid: day, week, month or year (forge 88k-7)",
+      "type": "text"
+    },
+    {
+      "id": "monthly",
+      "name": "Price a month",
+      "description": "Its price made monthly, whatever its state",
+      "type": "decimal",
+      "scale": 2,
+      "default": "0.00"
+    },
+    {
+      "id": "firstPaidAt",
+      "name": "First payment",
+      "description": "When its first payment went through; empty while nothing was ever paid, and then it counts towards no MRR",
+      "type": "dateTime"
+    },
+    {
+      "id": "paidTotal",
+      "name": "Paid",
+      "description": "All that was paid for it so far",
+      "type": "decimal",
+      "scale": 2,
+      "default": "0.00"
+    },
+    {
+      "id": "trialEndsAt",
+      "name": "Trial ends",
+      "description": "The day its trial ends, or ended",
+      "type": "dateTime"
+    },
+    {
+      "id": "canceling",
+      "name": "Will not go on",
+      "description": "Whether it ends when what is paid for, or its trial, is over",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "canceledAt",
+      "name": "Canceled",
+      "description": "When it was said that it will not go on",
+      "type": "dateTime"
+    },
+    {
+      "id": "endedAt",
+      "name": "Ended",
+      "description": "When it ended",
+      "type": "dateTime"
+    },
+    {
+      "id": "trialEndingAt",
+      "name": "Trial end told",
+      "description": "The trial end that workflows were told is three days away",
+      "type": "dateTime"
     }
   ],
   "indexes": [

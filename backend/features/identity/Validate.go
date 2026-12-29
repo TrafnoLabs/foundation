@@ -1,6 +1,7 @@
 package identity
 
 import (
+	"errors"
 	"fmt"
 	"net/mail"
 	"regexp"
@@ -38,6 +39,9 @@ func CheckPassword(password string) error {
 	return nil
 }
 
+// ErrBadEmail is an address that is none.
+var ErrBadEmail = errors.New("not an email address")
+
 // Email is address trimmed, if it is empty or valid.
 func Email(address string) (string, error) {
 	address = strings.TrimSpace(address)
@@ -45,7 +49,7 @@ func Email(address string) (string, error) {
 		return "", nil
 	}
 	if a, err := mail.ParseAddress(address); err != nil || a.Address != address {
-		return "", fmt.Errorf("%q is not an email address", address)
+		return "", fmt.Errorf("%q is %w", address, ErrBadEmail)
 	}
 	return address, nil
 }

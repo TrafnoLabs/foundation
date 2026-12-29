@@ -1,14 +1,14 @@
 {
   "id": "cmd-gtm-profile-stage",
   "name": "gtm.profile.stage",
-  "description": "Sets the lifecycle stage of the target contact's marketing profile (gtmProfile, its id the contact's; forge 62b-1), making the profile when it has none. Stages go subscriber, lead, qualified, opportunity, customer; a stage only moves forward, and backwards or to churned only with force. Refused for a missing contact, an unknown stage, or a stage that is not forward without force.",
+  "description": "Sets the lifecycle stage of the target contact's marketing profile (gtmProfile, its id the contact's; forge 62b-1), making the profile when it has none. Stages go subscriber, lead, qualified, opportunity, trial (on a free trial of a subscription, forge 88k-8), customer; a stage only moves forward, and backwards or to churned only with force. Refused for a missing contact, an unknown stage, or a stage that is not forward without force.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",
   "spec": {
     "command": "profile.stage",
     "title": "Set a lifecycle stage",
-    "description": "Sets the target contact's lifecycle stage (the target is the contact's id): subscriber, lead, qualified, opportunity, customer or churned, with its lead source when the profile has none. Only forward unless force. Marketers only.",
+    "description": "Sets the target contact's lifecycle stage (the target is the contact's id): subscriber, lead, qualified, opportunity, trial, customer or churned, with its lead source when the profile has none. Only forward unless force. Marketers only.",
     "args": {
       "type": "object",
       "required": [
@@ -17,7 +17,7 @@
       "properties": {
         "stage": {
           "type": "string",
-          "description": "subscriber, lead, qualified, opportunity, customer or churned"
+          "description": "subscriber, lead, qualified, opportunity, trial, customer or churned"
         },
         "source": {
           "type": "string",
@@ -79,7 +79,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let order = [\"subscriber\", \"lead\", \"qualified\", \"opportunity\", \"customer\"];\nlet to = string(args?.stage ?? \"\");\nlet from = state == nil ? \"\" : string(state.stage ?? \"\");\nlet rankTo = findIndex(order, {# == to});\nlet rankFrom = from == \"\" ? -1 : findIndex(order, {# == from});\nlet force = args?.force == true;\nlet src = string(args?.source ?? \"\");\n{problem: contact == nil ? \"there is no contact \" + target\n   : !(to in order) \u0026\u0026 to != \"churned\" ? \"the stage must be subscriber, lead, qualified, opportunity, customer or churned\"\n   : !force \u0026\u0026 to == \"churned\" ? \"only force sets a contact churned\"\n   : !force \u0026\u0026 from == \"churned\" ? \"the contact is churned; set its stage with force\"\n   : !force \u0026\u0026 from != \"\" \u0026\u0026 rankTo \u003c= rankFrom ? \"the contact is already \" + from\n   : \"\",\n make: state == nil,\n values: {contact: target, stage: to, stageAt: clock, source: src},\n set: src != \"\" \u0026\u0026 string(state?.source ?? \"\") == \"\" ? {stage: to, stageAt: clock, source: src} : {stage: to, stageAt: clock}}"
+        "expr": "let order = [\"subscriber\", \"lead\", \"qualified\", \"opportunity\", \"trial\", \"customer\"];\nlet to = string(args?.stage ?? \"\");\nlet from = state == nil ? \"\" : string(state.stage ?? \"\");\nlet rankTo = findIndex(order, {# == to});\nlet rankFrom = from == \"\" ? -1 : findIndex(order, {# == from});\nlet force = args?.force == true;\nlet src = string(args?.source ?? \"\");\n{problem: contact == nil ? \"there is no contact \" + target\n   : !(to in order) \u0026\u0026 to != \"churned\" ? \"the stage must be subscriber, lead, qualified, opportunity, trial, customer or churned\"\n   : !force \u0026\u0026 to == \"churned\" ? \"only force sets a contact churned\"\n   : !force \u0026\u0026 from == \"churned\" ? \"the contact is churned; set its stage with force\"\n   : !force \u0026\u0026 from != \"\" \u0026\u0026 rankTo \u003c= rankFrom ? \"the contact is already \" + from\n   : \"\",\n make: state == nil,\n values: {contact: target, stage: to, stageAt: clock, source: src},\n set: src != \"\" \u0026\u0026 string(state?.source ?? \"\") == \"\" ? {stage: to, stageAt: clock, source: src} : {stage: to, stageAt: clock}}"
       }
     },
     {

@@ -177,11 +177,24 @@ func TestLeaving(t *testing.T) {
 		t.Fatalf("the link %+v", out)
 	}
 	b.refused("leaving/link", m{"token": token, "do": "confirm"}, 409, "settle_first")
+	// Only her private address is asked, and both are told
+	add(&identity.PrivateAddress{UserID: dana, Address: "dana@home.example"})
+	us.AskToLeave(userservice.AskToLeaveArgs{ServiceArgs: as(lee), UserID: dana})
+	if len(box.letters) != 4 || box.letters[3].To != "dana@home.example" {
+		t.Fatalf("asked at %+v", box.letters[3:])
+	}
+	b.refused("leaving/link", m{"token": token, "do": "look"}, 410, "link_ended")
+	_, token, _ = strings.Cut(box.letters[3].Path, leaving.Path)
 	b.ok("leaving/link", map[string]any{"token": token, "do": "confirm", "with": []string{"5000", "5001"}}, nil)
 	b.refused("login", login("dana", right), 403, "account_closing")
+
+	if len(box.letters) != 6 || box.letters[5].To != "dana@home.example" || box.letters[5].Path != box.letters[4].Path {
+		t.Fatalf("her private address was not told: %+v", box.letters[4:])
+	}
+	box.letters = box.letters[:5]
 
 	// Too late
 	s.now = s.now.Add(leaving.Wait + time.Minute)
 	b.refused("come-back", login("dana", right), 410, "link_ended")
-	b.refused("leaving/link", m{"token": link(4), "do": "undo"}, 410, "link_ended")
+	b.refused("leaving/link", m{"token": link(5), "do": "undo"}, 410, "link_ended")
 }

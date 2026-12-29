@@ -256,12 +256,54 @@ func (k Keeper) Close(args features.ServiceArgs, u identity.User, with []uint64,
 	}
 	k.changed(ctx)
 	log.With("userId", u.ID).Info(ctx, "an account was deleted; it can be brought back until %s", until.Format(time.DateOnly))
-	if u.Email != "" {
-		if err := k.mail(ctx, closedLetter(u, until, token)); err != nil { // signing in brings it back too
-			log.With("userId", u.ID).Error(ctx, err, "the letter about a deleted account was not mailed")
-		}
+	if err := k.write(ctx, u, closedLetter(u, until, token), false); err != nil && !errors.Is(err, ErrNoAddress) { // signing in brings it back too
+		log.With("userId", u.ID).Error(ctx, err, "the letter about a deleted account was not mailed")
 	}
 	return until, nil
+}
+
+// write mails l to every address of u's, their private one too (forge
+// 79a-3), which no error names: a business may read the other. It is no
+// error when one of them got it, and ErrNoAddress when they have none.
+// alone leaves the other out when there is a private one: what the letter
+// leads to names their personal tenant, and can delete it.
+func (k Keeper) write(ctx context.Context, u identity.User, l factors.Letter, alone bool) error {
+	row, err := identity.PrivateAddressOf(k.DB.WithContext(ctx), u.ID)
+	if err != nil {
+		return err
+	}
+	all := []string{u.Email, row.Address}
+	if alone && row.Address != "" {
+		all = all[1:]
+	}
+	var to []string
+	for _, a := range all {
+		if a != "" && !slices.Contains(to, a) {
+			to = append(to, a)
+		}
+	}
+	if len(to) == 0 {
+		return ErrNoAddress
+	}
+	var failed []error
+	for _, a := range to {
+		l.To = a
+		if err := (factors.Keeper{Mail: k.mail}).Send(ctx, l); err != nil {
+			failed = append(failed, err)
+		}
+	}
+	if len(failed) == len(to) {
+		return errors.Join(failed...)
+	}
+	return nil
+}
+
+// TellGone mails u that it is over, before their addresses are removed.
+func (k Keeper) TellGone(ctx context.Context, u identity.User) error {
+	if err := k.write(ctx, u, lastLetter(u), false); !errors.Is(err, ErrNoAddress) {
+		return err
+	}
+	return nil
 }
 
 func last(t Held) int {
@@ -293,9 +335,6 @@ func (k Keeper) changed(ctx context.Context) {
 // Ask mails u the link that begins it, for somebody who wrote in and cannot
 // sign in: nothing happens until their address has answered.
 func (k Keeper) Ask(ctx context.Context, u identity.User, by uint64) error {
-	if u.Email == "" {
-		return ErrNoAddress
-	}
 	token, hash, err := identity.NewRefreshToken()
 	if err != nil {
 		return err
@@ -314,7 +353,7 @@ func (k Keeper) Ask(ctx context.Context, u identity.User, by uint64) error {
 	if err != nil {
 		return err
 	}
-	if err := k.mail(ctx, askLetter(u, token)); err != nil {
+	if err := k.write(ctx, u, askLetter(u, token), true); err != nil {
 		_ = k.DB.WithContext(ctx).Where("kind = ? AND subject = ? AND hash = ?", identity.RemovalPerson, u.ID, hash).Delete(&identity.Removal{}).Error
 		return errors.Join(ErrNoAddress, err)
 	}
@@ -333,6 +372,7 @@ type Link struct {
 	Until  time.Time // when it is over
 	User   identity.User
 	Settle Settle // before it can close, for LinkConfirms
+	Guest  bool   // they are a guest and no more, who signs in elsewhere
 }
 
 // LookLink says what a link does. Opening one changes nothing, since mail
@@ -360,6 +400,11 @@ func (k Keeper) LookLink(ctx context.Context, token string) (l Link, err error) 
 	if err := tx.First(&l.User, r.Subject).Error; err != nil {
 		return l, err
 	}
+	var kinds []string
+	if err := tx.Model(&identity.Membership{}).Where("user_id = ?", r.Subject).Distinct().Pluck("kind", &kinds).Error; err != nil {
+		return l, err
+	}
+	l.Guest = len(kinds) == 1 && kinds[0] == identity.KindGuest
 	if l.Does == LinkConfirms {
 		l.Settle, err = k.Look(ctx, r.Subject)
 	}
@@ -424,20 +469,19 @@ const Path = "/leaving#"
 func day(t time.Time) string { return t.UTC().Format("January 2, 2006 at 15:04") + " UTC" }
 
 func closedLetter(u identity.User, until time.Time, token string) factors.Letter {
-	return factors.Letter{To: u.Email, Subject: "Your account was deleted",
+	return factors.Letter{Subject: "Your account was deleted",
 		Body: "Your Axiom account (" + u.Username + ") is closed: nobody can sign in to it, and nothing runs as you.\n\nWhat is yours is removed for good on " + day(until) +
-			". Until then you can change your mind, with this link or by signing in with your password.\n\nIf it was not you, bring it back now and then change your password:",
+			". Until then you can change your mind, with this link or by signing in as you always do.\n\nIf it was not you, bring it back now and then change your password:",
 		Path: Path + token}
 }
 
 func askLetter(u identity.User, token string) factors.Letter {
-	return factors.Letter{To: u.Email, Subject: "Do you want your account deleted?",
+	return factors.Letter{Subject: "Do you want your account deleted?",
 		Body: "Somebody asked for your Axiom account (" + u.Username + ") to be deleted.\n\nIf it was you, open this link within a week. It says what goes and what stays, and nothing is deleted until you say so there.\n\nIf it was not you, do nothing.",
 		Path: Path + token}
 }
 
-// LastLetter says that it is over, sent before the address is removed.
-func LastLetter(u identity.User) factors.Letter {
-	return factors.Letter{To: u.Email, Subject: "Your account is gone",
+func lastLetter(u identity.User) factors.Letter {
+	return factors.Letter{Subject: "Your account is gone",
 		Body: "The seven days are over. What was yours in Axiom is being removed for good now, this address with it, and it cannot be brought back. Backups keep it until they run out.\n\nThis is the last letter you get from us about this account."}
 }

@@ -56,7 +56,7 @@ func (s *service) LeavingLink(args identityservice.LeavingLinkArgs) identityserv
 	if err != nil {
 		return leavingFail(k.Fail(args.ServiceArgs, err))
 	}
-	out := identityservice.LeavingResponse{Common: features.OK(), Does: l.Does, Until: &l.Until, Name: l.User.Username, Settle: l.Settle}
+	out := identityservice.LeavingResponse{Common: features.OK(), Does: l.Does, Until: &l.Until, Name: l.User.Username, Guest: l.Guest, Settle: l.Settle}
 	switch {
 	case args.Do == identityservice.LeavingLook:
 	case args.Do == identityservice.LeavingConfirm && l.Does == leaving.LinkConfirms:
