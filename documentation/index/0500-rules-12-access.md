@@ -1,0 +1,1 @@
+| [AccessRules.md](AccessRules.md) | Rules to read before changing access, identity and secrets: roles, grants, row rules or agents as principals; sign-in, two-factor sign-in, connected programs; secrets |

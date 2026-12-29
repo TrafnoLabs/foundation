@@ -1,0 +1,1 @@
+- **An outside service is reached only through its connector contract**, with a `key` so a retry acts once, and tested against its simulator, never the real service. Fetch a web address only through `web.pages@1`. A file from a stranger is parsed only in a child process.

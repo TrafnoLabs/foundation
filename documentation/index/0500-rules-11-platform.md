@@ -1,0 +1,1 @@
+| [PlatformRules.md](PlatformRules.md) | Rules to read before changing wiring, extension points, configuration, usage, logs and building: the wiring in `serve.go`, an extension point, a setting, usage records, stored logs, or the build |

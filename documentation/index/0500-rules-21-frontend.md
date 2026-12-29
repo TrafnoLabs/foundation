@@ -1,0 +1,1 @@
+| [FrontendRules.md](FrontendRules.md) | Rules to read before changing the frontend and the workbench: `frontend/common`: the workbench, its editors, tabs, menus and links, sessions, settings, workspaces |
