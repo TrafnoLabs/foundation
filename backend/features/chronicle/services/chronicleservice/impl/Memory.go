@@ -69,3 +69,19 @@ func (s *service) MemoryFlag(args chronicleservice.MemoryFlagArgs) chronicleserv
 	}
 	return chronicleservice.MemoryFlagResponse{Common: features.OK()}
 }
+
+// MemoryOff answers for entries whoever they belong to, so only the server
+// may ask it.
+func (s *service) MemoryOff(args chronicleservice.MemoryOffArgs) chronicleservice.MemoryOffResponse {
+	if args.Principal.Kind != features.PrincipalService {
+		return chronicleservice.MemoryOffResponse{Common: *args.Fail(http.StatusForbidden, log.Code("access_denied").New("only the server reads what is switched off"))}
+	}
+	if f := check(args.ServiceArgs, "chronicle.read", 0); f != nil {
+		return chronicleservice.MemoryOffResponse{Common: *f}
+	}
+	off, err := chronicle.OffIn(args.Context(), s.db, args.Principal.TenantID, args.Switches)
+	if err != nil {
+		return chronicleservice.MemoryOffResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	return chronicleservice.MemoryOffResponse{Common: features.OK(), Entries: off}
+}

@@ -4,7 +4,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { live } from '../live/index.ts'
 import { log } from '../logging/Logger.ts'
-import { ContextWriter, isChecked, type WorkspaceContext } from './context.ts'
+import { ContextWriter, isChecked, type Switch, type WorkspaceContext } from './context.ts'
 import { workspaces, type Workspace } from './workspaceStore.ts'
 
 const ctxLog = log.In('workspace')
@@ -14,6 +14,8 @@ export interface ActiveKnowledge {
   context: WorkspaceContext
   checked(kind: string, id: string): boolean
   setChecked(kind: string, id: string, on: boolean): void
+  // Switches a Chronicle entry or a story bible on or off (forge 16e)
+  setSwitch(change: Switch): void
   // The last write that failed, for the view to show
   error?: string
 }
@@ -74,12 +76,19 @@ function setChecked(kind: string, id: string, on: boolean) {
   notify()
 }
 
+function setSwitch(change: Switch) {
+  const current = workspaces.get().current
+  if (!current) return
+  writerFor(current.id).setSwitch(change)
+  notify()
+}
+
 function get(): ActiveKnowledge {
   const current = workspaces.get().current
   const key = `${epoch}|${current?.id}|${current?.version}`
   if (snapshot?.key === key) return snapshot.value
   const context = current ? writerFor(current.id).effective() : {}
-  const value: ActiveKnowledge = { workspace: current, context, checked: (kind, id) => isChecked(context, kind, id), setChecked, error }
+  const value: ActiveKnowledge = { workspace: current, context, checked: (kind, id) => isChecked(context, kind, id), setChecked, setSwitch, error }
   snapshot = { key, value }
   return value
 }

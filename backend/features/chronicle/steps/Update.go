@@ -87,10 +87,16 @@ func (s Steps) Update(in UpdateIn) (Changes, error) {
 	if s.Chat == nil {
 		return changes, nil
 	}
-	all, err := s.entries(in.ServiceArgs)
+	mine, err := s.Memory.Entries(in.ServiceArgs, false, nil)
 	if err != nil {
 		return changes, err
 	}
+	mine = chronicle.OpenToAI(in.Context(), mine) // forge 81c-1
+	active, err := chronicle.ActiveOnly(in.ServiceArgs, mine)
+	if err != nil {
+		return changes, err
+	}
+	all := byID(active) // what the model may read and change
 	var used []chronicle.Entry
 	for _, id := range in.Used {
 		if e, ok := all[id]; ok && e.Status == chronicle.StatusActive && !slices.ContainsFunc(used, func(u chronicle.Entry) bool { return u.ID == id }) {
@@ -123,8 +129,10 @@ func (s Steps) Update(in UpdateIn) (Changes, error) {
 		return changes, log.Code("bad_memory_update").Wrapf(err, "the memory update's reply is not the JSON asked for")
 	}
 
+	// One switched off in the workspace (forge 16e) is not told to the
+	// model, but is not proposed a second time either
 	titles := map[string]bool{}
-	for _, e := range all {
+	for _, e := range mine {
 		titles[strings.ToLower(strings.TrimSpace(e.Title))] = true
 	}
 	u := chronicle.MemoryUpdate{RoundID: in.Round.ID, ConversationID: in.Round.ConversationID}

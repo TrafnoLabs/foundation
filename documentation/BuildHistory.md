@@ -3141,10 +3141,17 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catalog.Sale.Members`, `appcatalogservice`'s `SeatPrice` and `AddSeat`, the `apps.seats` query, `identity/Seats.go`, and *Members* in Administration › Tenants. Later parts: free while a business pays (79b-2) asks `identity.HasPaidSeat`.
 
+### Forge part 394b-2: The Lore page, and games in Story Desk
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/stories.go` (`game.stories`, `game.loreOf`, `game.lore.start`), and `byMeaning` in `useListSearch` (`ListSearch.md`): set it to `false` for a list whose words may be closed to AI. A search by meaning sends them to an embedding model.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
 - **Forge 15o** (2026-12-29): a finished chat reply is 👍 until its person marks it 👎 or 🚫, so its sources get the vote without a press; the 👍 button is gone (`ContextRetrieval.md` › *Changed in forge 15o*).
+
+### Forge 16e-1: which Chronicles a workspace's AI may use
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-1](Workspaces.md#changed-in-forge-16e-1), [Chronicle.md › Changed in forge 16e-1](Chronicle.md#changed-in-forge-16e-1)). `features.Meta.Workspace`, the context kind `chronicleActive`, `chronicle.ActiveOnly` and `SwitchedOff`, `chronicleservice.MemoryOff`, `wiring/activememory.go`. Later work: a new road from an entry to a model asks `ActiveOnly`; a new `features.Meta` made for a person's work keeps `Workspace`.
 
 ### Forge part 79a-4: leaving a personal tenant with one's things, and closing one
 
@@ -3152,3 +3159,9 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-4*). `ident
 
 ### Forge 88k-5b: what a trial may do, and Start now
 Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may-do)). `tenancy/trial` (`Limits`, `Refuse`, `Room`, `Mail`, `JobsOf`), `signup.Limit`/`KeepLimits`/`Invite`, six settings of `signup`, `SignUp.LiftedAt`; `appcatalogservice.StartNow` and `Standing.Trial`; `subscription.update`'s `endTrial` in `payments.stripe@1`. Later work: whatever sends, stores or runs something for a tenant by a new road asks `tenancy/trial` first; a new store of files is added to `wiring`'s `stored`.
+
+### Forge 88k-5c: a trial's public pages, and how signing up goes
+Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-public-pages)). `wiring`'s `onTrial` around every public route, `/report` and `identity.PageReport`, `signup.Figures`, `Places.Paid`, the alert `signupsFull`. Later work: a new public page goes through `wiring.Feature.Routes` with its tenant's id in the address, and is marked by that alone; never answer one outside it.
+
+### Forge 16e-2: the Chronicle switches in the Context view
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).

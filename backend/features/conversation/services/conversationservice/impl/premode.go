@@ -78,7 +78,7 @@ func (s *service) preMode(args conversationservice.SendArgs, r *round, h *host) 
 	defer cancel()
 	call := args.ServiceArgs
 	call.Ctx = ctx
-	call.Meta = features.Meta{Feature: "chat-premode", ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug}
+	call.Meta = features.Meta{Feature: "chat-premode", ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug, Workspace: r.workspaceRef(call.Principal)}
 	start := time.Now()
 	res, err := s.engine.Run(engine.RunArgs{
 		ServiceArgs: call, GraphID: set.GraphID(), Event: cognition.EventCall, Trigger: "chat-premode",

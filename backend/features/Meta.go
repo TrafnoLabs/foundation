@@ -31,6 +31,17 @@ type Meta struct {
 	// Fallback names the model the policy replaced on this call, and why:
 	// "<model> (<class>)"; empty when the call went where it was asked.
 	Fallback string
+	// Workspace is the workspace the work was asked for in (forge 16e),
+	// whose switched off Chronicle entries no model is given
+	// (chronicle.ActiveOnly). Only the server sets it, for the person who
+	// asked; work that nobody asked for in one has none.
+	Workspace WorkspaceRef
+}
+
+// WorkspaceRef names one person's workspace; the zero one is none.
+type WorkspaceRef struct {
+	UserID uint64
+	ID     string
 }
 
 // WithFeature is m with Feature set, unless it already has one.

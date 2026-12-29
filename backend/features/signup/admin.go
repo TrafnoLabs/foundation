@@ -38,6 +38,9 @@ type View struct {
 	Problem string `json:"problem,omitempty"`
 	// Stuck are the sign-ups whose workspace is not made yet and was tried.
 	Stuck []Stuck `json:"stuck"`
+	// Reports are pages visitors reported and nobody looked at (forge 88k-5c).
+	Reports []Report `json:"reports"`
+	Figures Figures  `json:"figures"`
 }
 
 // Stuck is a sign-up that gave a card and waits.
@@ -76,6 +79,12 @@ func (d Deps) Look(ctx context.Context) (View, error) {
 			x.Since = *s.PaidAt
 		}
 		v.Stuck = append(v.Stuck, x)
+	}
+	if v.Reports, err = d.reports(ctx); err != nil {
+		return v, err
+	}
+	if v.Figures, err = d.figures(ctx, st); err != nil {
+		return v, err
 	}
 	sale, err := d.Offers(ctx)
 	if err != nil { // the places are worth seeing without
@@ -165,13 +174,13 @@ func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place,
 func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: PlacesQuery, Source: source}, Title: "Places in the free trial",
-		Description: "For who may give places in Axiom's free trial: {stopped (sign-ups are stopped, whatever the rest says), trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace}. Empty for anybody else.",
+		Description: "For who may give places in Axiom's free trial: {stopped (sign-ups are stopped, whatever the rest says), trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace, reports: [{id, tenantId, tenant, page, kind, why, at}] public pages visitors reported and nobody looked at, figures: {days: [{day, trials, subscribed}] new workspaces of the last 30 days that had any, running (trials now), waiting (on the trial list), today, dayCap, atCard: [{email, name, bundle, at}] who proved their address in the last week and never gave a card}}. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Run: func(f live.Feed) error {
 			ctx := f.Context()
 			if May(f.Args()) != nil {
-				f.Snapshot(View{Held: []Place{}, Bundles: []Named{}, Stuck: []Stuck{}}, nil)
+				f.Snapshot(View{Held: []Place{}, Bundles: []Named{}, Stuck: []Stuck{}, Reports: []Report{}, Figures: Figures{Days: []Day{}, AtCard: []AtCard{}}}, nil)
 				<-ctx.Done()
 				return nil
 			}
@@ -243,6 +252,18 @@ func adminTools(deps func() Deps) []tools.Tool {
 				}
 				p, err := deps().Places.TakeBack(c.Context(), a.ID)
 				return tools.Result{Content: map[string]any{"result": p}, Summary: "Took back the place of " + p.Email}, err
+			}},
+		{Descriptor: extensions.Descriptor{ID: "signup.reportSeen"}, Title: "Take a reported page off the list", Effect: tools.EffectWrite,
+			Description: "Marks a visitor's report of a public page (abuse, spam, phishing) as looked at, so it leaves the list. It does nothing to the page or its workspace: suspend the tenant for that. For super administrators.",
+			Input:       json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The report's id, from signup.show"}},"required":["id"]}`),
+			Run: func(c tools.Call) (tools.Result, error) {
+				a, err := tools.Decode[struct {
+					ID uint64 `json:"id,string"`
+				}](c)
+				if err != nil {
+					return tools.Result{}, err
+				}
+				return tools.Result{Content: map[string]any{"seen": true}, Summary: "Took a reported page off the list"}, Seen(c.ServiceArgs, deps(), a.ID)
 			}},
 	}
 }

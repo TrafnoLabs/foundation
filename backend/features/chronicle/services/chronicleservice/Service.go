@@ -70,6 +70,9 @@ type Service interface {
 	MemoryApply(args MemoryApplyArgs) MemoryApplyResponse
 	//svc:idempotent
 	MemoryFlag(args MemoryFlagArgs) MemoryFlagResponse
+	// MemoryOff tells which entries of the tenant's memory a workspace's
+	// switches put off (forge 16e, chronicle.OffIn). Only the server asks.
+	MemoryOff(args MemoryOffArgs) MemoryOffResponse
 }
 
 type MemoryEntriesArgs struct {
@@ -112,6 +115,16 @@ type MemoryApplyResponse struct {
 	Common   features.ServiceResponse
 	Updated  []chronicle.Entry
 	Proposed []chronicle.Entry
+}
+
+type MemoryOffArgs struct {
+	features.ServiceArgs
+	Switches chronicle.Switches
+}
+
+type MemoryOffResponse struct {
+	Common  features.ServiceResponse
+	Entries []uint64
 }
 
 type MemoryFlagArgs struct {

@@ -77,7 +77,11 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}
 			e := resp.Entry
-			if err := openToAI(call, e); err != nil {
+			if err := mayGive(call, e); err != nil {
+				return tools.Result{}, err
+			}
+			off, err := chronicle.SwitchedOff(call.ServiceArgs)
+			if err != nil {
 				return tools.Result{}, err
 			}
 			related := []string{}
@@ -86,13 +90,16 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				if other == e.ID {
 					other = l.FromID
 				}
+				if off[other] {
+					continue
+				}
 				related = append(related, strconv.FormatUint(other, 10))
 			}
 			content := map[string]any{
 				"id": strconv.FormatUint(e.ID, 10), "type": e.Type, "status": e.Status, "fields": json.RawMessage(orEmpty(e.Fields)),
 				"fullContext": e.FullContext, "related": related,
 			}
-			if e.ParentID != 0 {
+			if e.ParentID != 0 && !off[e.ParentID] {
 				content["parentId"] = strconv.FormatUint(e.ParentID, 10)
 			}
 			seg := retrieval.Scored{Segment: retrieval.Segment{
@@ -130,7 +137,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, errors.New(got.Common.Message)
 			}
 			e := got.Entry
-			if err := openToAI(call, e); err != nil {
+			if err := mayGive(call, e); err != nil {
 				return tools.Result{}, err
 			}
 			change := chronicleservice.ChangeArgs{ServiceArgs: call.ServiceArgs, ID: id, RoundID: call.Meta.RoundID, ConversationID: call.Meta.ConversationID}
@@ -209,6 +216,26 @@ func openToAI(call tools.Call, e chronicle.Entry) error {
 	}
 	return nil
 }
+
+// mayGive refuses an entry that is not for this call's model: one of a
+// project closed to AI, or one switched off in the workspace (forge 16e).
+func mayGive(call tools.Call, e chronicle.Entry) error {
+	if err := openToAI(call, e); err != nil {
+		return err
+	}
+	off, err := chronicle.SwitchedOff(call.ServiceArgs)
+	if err != nil {
+		return err
+	}
+	if off[e.ID] {
+		return ErrSwitchedOff
+	}
+	return nil
+}
+
+// ErrSwitchedOff is what a tool says of an entry that is off in the
+// workspace: enough for a reply to tell the person why, and not its name.
+var ErrSwitchedOff = errors.New("this Chronicle is switched off in this workspace, so it cannot be used here; the person can switch it on in the Context view")
 
 // entryID is a call's "id" argument as an entry ID.
 func entryID(call tools.Call) (uint64, error) {

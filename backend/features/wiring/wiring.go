@@ -514,9 +514,10 @@ func GrantChanges(nc *nats.Conn) func(ctx context.Context) (<-chan struct{}, err
 }
 
 // RoutesAll adds every feature's public routes to router, in name order.
-// None of them answers for a deleted tenant (notClosed).
+// None of them answers for a deleted tenant (notClosed), and those of a trial
+// say so (onTrial).
 func RoutesAll(router gin.IRouter, env *Env) {
-	router = router.Group("", notClosed)
+	router = router.Group("", notClosed, onTrial)
 	for _, f := range Features() {
 		if f.Routes != nil {
 			f.Routes(router, env)

@@ -163,3 +163,13 @@ A writing project's entries are a **story bible** its writers share ([Manuscript
 ## Changed in forge 81e-3: a project forgotten
 
 `ForgetProject {scope}` (Go and service principals only) deletes everything a project scope holds, for a project that is gone for good: its entries with their links and rounds, their copies in the global tenant, and its entry types, and takes them out of search. The writing app calls it when a book or a series is deleted for good.
+
+## Changed in forge 16e-1
+A workspace may switch entries and story bibles off for its AI (2026-12-29, [Workspaces.md](Workspaces.md#changed-in-forge-16e-1)).
+
+- **`chronicle.ActiveOnly(args, entries)`** is a list without those switched off in the workspace `args`' work was asked for in, and `SwitchedOff(args)` their ids. **Whatever gives an entry to a model asks it beside `OpenToAI`**, after who may read the entry is settled: it only takes away. An error means the switches cannot be read, and then no entry is given.
+- **`OffIn`** works out what switches cover, by the parents of entries; `chronicleservice.MemoryOff` serves it, only to a service principal, since it answers for entries whoever they belong to.
+- **What follows it**: the `chronicle` source (`Owner.Except`), a round's candidates, always used ones too, the memory update, `chronicle.getEntry` and `updateEntry`, an entry open in a tab, the *Story bible* node and `story.Load`, so the companion. The memory update does not propose an entry that is there but off.
+- **People see everything they may read**, whatever is switched off.
+- **Known limit**: a story's text, an earlier reply and another entry's facts may still name an entry that is off.
+- Tested by `TestOffIn`, `TestActiveOnly`, `TestSwitchedOff`, `TestSwitchedOffMemory`, `TestMemoryOff` and `TestTheCompanionKeepsToTheWorkspace`.

@@ -217,6 +217,13 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 	case code != http.StatusOK:
 		return nil, ErrNone
 	}
+	// What is switched off in the workspace this was asked for in is not
+	// there for its AI (forge 16e)
+	active, err := chronicle.ActiveOnly(args, s.Bible.Entries)
+	if err != nil {
+		return nil, err
+	}
+	s.Bible.Entries = active
 	s.View = s.Bible.View()
 	slices.SortStableFunc(s.View.Types, func(a, b chronicleservice.TypeView) int { return typeRank(a.ID) - typeRank(b.ID) })
 	for i, e := range s.View.Entries {
