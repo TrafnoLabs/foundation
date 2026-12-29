@@ -192,7 +192,7 @@ func remember(t *testing.T, f *stack) {
 
 	// A new one is shown, then made, and waits to be accepted
 	p := f.preview(dana, entries.Create, m{"type": "event", "title": "Moved to Leeds", "shortSummary": "We moved in May.", "fields": m{"date": "2026-05-02"}})
-	if p.Summary != "In Home: makes 1 proposed Chronicle; deletes nothing" || p.Changes[0].Name != "Moved to Leeds" || fieldOf(p, "date").After != "2026-05-02" || !strings.Contains(fieldOf(p, "Use").After, "once this person accepts it") {
+	if p.Summary != `In Home: makes 1 proposed Chronicle ("Moved to Leeds"); deletes nothing` || p.Changes[0].Name != "Moved to Leeds" || fieldOf(p, "date").After != "2026-05-02" || !strings.Contains(fieldOf(p, "Use").After, "once this person accepts it") {
 		t.Fatalf("shown %+v", p)
 	}
 	id := p.Changes[0].ID
@@ -222,7 +222,7 @@ func remember(t *testing.T, f *stack) {
 
 	// A change shows old and new, and changes nothing else
 	p = f.preview(dana, entries.Update, m{"entry": office, "shortSummary": "In Leeds, on Park Row.", "unrelated": []string{id}})
-	if got := fieldOf(p, "Short summary"); got.Before != "In Leeds." || got.After != "In Leeds, on Park Row." || !strings.Contains(p.Summary, `changes 1 chronicle ("Office")`) {
+	if got := fieldOf(p, "Short summary"); got.Before != "In Leeds." || got.After != "In Leeds, on Park Row." || !strings.Contains(p.Summary, `changes 1 Chronicle ("Office")`) {
 		t.Fatalf("shown %+v", p)
 	}
 	changed := f.apply(dana, p)

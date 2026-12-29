@@ -92,8 +92,6 @@ type Detail struct {
 	Change
 	Tenant   string `json:"tenant"`
 	TenantID uint64 `json:"tenantId,string"`
-	// Changes is definitions, records or an app's own data.
-	Changes string `json:"changes"`
 	// Commands are the commands in order, their targets named; none for a
 	// change that takes another back.
 	Commands []SentCommand `json:"commands,omitempty"`
@@ -137,8 +135,8 @@ func Read(args features.ServiceArgs, deps Deps, a ReadArgs) (Detail, *features.S
 	if fail := noteChange(args, deps, r); fail != nil {
 		return Detail{}, fail
 	}
-	out := Detail{Tenant: deps.tenant(args), TenantID: args.Principal.TenantID, Changes: deps.areaName(r.Mark.Area),
-		Change: Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: takenBy(all)[r.Request]}}
+	out := Detail{Tenant: deps.tenant(args), TenantID: args.Principal.TenantID,
+		Change: Change{Changes: deps.areaName(r.Mark.Area), Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: takenBy(all)[r.Request]}}
 	if r.Undoes != "" {
 		return out, nil
 	}

@@ -218,7 +218,7 @@ func items(args features.ServiceArgs, d Deps, events []bus.PlannedEvent) ([]chan
 			return nil, []live.Problem{{Path: fmt.Sprintf("commands.%d", e.Op), Message: "one preview changes a Chronicle once", Fix: "put everything about it in one command"}}
 		}
 		seen[c.Entry] = e.Op
-		it := changes.Item{Does: changes.Alters, Kind: "Chronicle", Type: "chronicle", ID: c.Entry}
+		it := changes.Item{Does: changes.Alters, Kind: "Chronicle", Named: true, Type: "chronicle", ID: c.Entry}
 		from, to := c.Old, c.New
 		switch {
 		case to == nil:

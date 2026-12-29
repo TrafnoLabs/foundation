@@ -147,6 +147,8 @@ type Change struct {
 	Title   string    `json:"title,omitempty"`
 	Summary string    `json:"summary"`
 	At      time.Time `json:"at"`
+	// Changes is definitions, records, an app's own data or another area's.
+	Changes string `json:"changes,omitempty"`
 	// TakesBack is the change it took back, and TakenBackBy the one that
 	// took it back.
 	TakesBack   string `json:"takesBack,omitempty"`
@@ -179,7 +181,8 @@ func Made(args features.ServiceArgs, deps Deps, a MadeArgs) ([]Change, *features
 		} else if closed {
 			continue
 		}
-		out = append(out, Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: by[r.Request]})
+		out = append(out, Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second),
+			Changes: deps.areaName(r.Mark.Area), TakesBack: r.Undoes, TakenBackBy: by[r.Request]})
 	}
 	return out, nil
 }

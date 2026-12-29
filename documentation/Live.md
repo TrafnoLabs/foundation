@@ -408,3 +408,9 @@ A program connected to Axiom, such as Claude, is held to the AI switch as Axiom'
 - **A job says whether its runs read anything closed** (`jobs.Run.Open`): `jobs.list` and `jobs.trace` tell a model what a job was given, gave and failed with only when they did not. Runs from before this say nothing, and count as if they had.
 
 A new way for a program to read something, or a new query, starts from `ModelMay` only when its author has thought of what is closed. Tested by `go test ./features/records/data ./features/live/... ./features/jobs -run 'Model|Closed'`, and by `manuscript/app`'s `TestNoWordOfABookThatIsOff`, which asks every query there is about a book that is off.
+
+## Changed in forge 77g-6: state kept outside the projections
+
+- **An area's events may age out**: `Area.Kept()` is how long; nothing says forever. `AreaMemory` (`mem`, the changes to people's Chronicles) keeps 31 days, a day more than a change may be taken back in. A command on such an area must not decide by folding its events.
+- **A command may name no `Projection`**: its state is then empty, and it reads what it decides on itself, from the service that keeps it. The commit still expects the target's last event, so give each change a target of its own, or one that is safe to repeat.
+- **`change.*` over such an area** (`changes.Deps.Areas`): `Items` says what the events make and change, for the preview; `Made` waits until a commit is carried out, for which `Projections.Followed(ctx, tenant, area, name, seq)` waits on a follower; `Back` gives the commands that take it back, or the reason it cannot be. An `Item` with `Named` is named in the summary when it is made too, where the name is what a person approves. `change.list` says in `changes` what each changed.
