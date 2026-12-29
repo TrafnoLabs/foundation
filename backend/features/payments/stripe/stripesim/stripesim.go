@@ -851,6 +851,10 @@ func (s *Sim) createSubscription(w http.ResponseWriter, a *Account, f url.Values
 		status, end, trialEnd = "trialing", time.Unix(at, 0), at
 	}
 	refused := pm["_refuses"] == true && trialEnd == nil
+	if refused && f.Get("payment_behavior") == "error_if_incomplete" {
+		fail(w, 402, "card_error", "card_declined", "Your card was declined.", "")
+		return
+	}
 	if refused {
 		status = "incomplete"
 	}

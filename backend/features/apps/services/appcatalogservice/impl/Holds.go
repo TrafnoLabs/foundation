@@ -138,11 +138,16 @@ func (s *service) Standing(args appcatalogservice.StandingArgs) appcatalogservic
 			return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
 		}
 		if len(apps) > 0 {
-			out.Stopped = append(out.Stopped, appcatalogservice.Stopped{Subscription: sub.Subscription, Paid: sub.paid, Apps: slices.Sorted(maps.Keys(apps))})
+			out.Stopped = append(out.Stopped, appcatalogservice.Stopped{Subscription: sub.Subscription, Paid: sub.paid, Apps: slices.Sorted(maps.Keys(apps)), Ended: over(sub.Entitlement)})
 		}
 	}
 	if out.Trial, err = s.trial(args.Context(), args.TenantID, out.MayPay); err != nil {
 		return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+	}
+	if goes := s.deps().Goes; goes != nil && len(out.Stopped) > 0 {
+		if out.Goes, err = goes(args.Context(), args.TenantID); err != nil {
+			return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+		}
 	}
 	return out
 }
@@ -167,7 +172,7 @@ func (s *service) PayLink(args appcatalogservice.PayLinkArgs) appcatalogservice.
 	if pay == nil {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "no_pay_link", "a link to pay cannot be made here"))
 	}
-	ended := sub.Status == "canceled" || sub.Status == "incompleteExpired"
+	ended := over(sub.Entitlement) && !args.Card
 	url, err := pay(args.Context(), sub.SellerID, sub.Subscription, sub.Customer, sub.Item, ended)
 	if err != nil {
 		// why is the seller's to know, in the log
