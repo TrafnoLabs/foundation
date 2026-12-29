@@ -111,6 +111,30 @@ func (p *Proxy) ReturnLost(args identityservice.ReturnLostArgs) identityservice.
 	return services.Call[identityservice.LoginResponse](p.C, Service, "ReturnLost", args)
 }
 
+func (p *Proxy) MailStep(args identityservice.MailStepArgs) identityservice.MailStepResponse {
+	return services.Call[identityservice.MailStepResponse](p.C, Service, "MailStep", args)
+}
+
+func (p *Proxy) ForgotPassword(args identityservice.ForgotPasswordArgs) identityservice.ForgotPasswordResponse {
+	return services.Call[identityservice.ForgotPasswordResponse](p.C, Service, "ForgotPassword", args)
+}
+
+func (p *Proxy) NewPassword(args identityservice.NewPasswordArgs) identityservice.NewPasswordResponse {
+	return services.Call[identityservice.NewPasswordResponse](p.C, Service, "NewPassword", args)
+}
+
+func (p *Proxy) PrivateAddress(args identityservice.PrivateAddressArgs) identityservice.PrivateAddressResponse {
+	return services.Call[identityservice.PrivateAddressResponse](p.C, Service, "PrivateAddress", args)
+}
+
+func (p *Proxy) GiveAddress(args identityservice.GiveAddressArgs) identityservice.PrivateAddressResponse {
+	return services.Call[identityservice.PrivateAddressResponse](p.C, Service, "GiveAddress", args)
+}
+
+func (p *Proxy) ConfirmAddress(args identityservice.ConfirmAddressArgs) identityservice.PrivateAddressResponse {
+	return services.Call[identityservice.PrivateAddressResponse](p.C, Service, "ConfirmAddress", args)
+}
+
 func (p *Proxy) RenameFactor(args identityservice.RenameFactorArgs) identityservice.FactorsResponse {
 	return services.Call[identityservice.FactorsResponse](p.C, Service, "RenameFactor", args)
 }

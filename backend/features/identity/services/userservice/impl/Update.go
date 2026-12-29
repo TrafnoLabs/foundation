@@ -103,6 +103,11 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 			if err := tx.Where("user_id = ?", u.ID).Delete(&identity.LostFactor{}).Error; err != nil {
 				return err
 			}
+			if !self { // whoever knows it reaches their personal tenant
+				if err := identity.ProveAddress(tx, u.ID); err != nil {
+					return err
+				}
+			}
 		}
 		if mayChange || args.Password != "" {
 			if err := (identity.Sessions{}).SignOutEverywhere(tx, u.ID); err != nil {

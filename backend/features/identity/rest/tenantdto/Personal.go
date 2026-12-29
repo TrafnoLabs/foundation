@@ -133,11 +133,12 @@ func MakePersonalResponseFrom(resp tenantservice.MakePersonalResponse) MakePerso
 
 type AskPersonalRequest struct {
 	TenantID uint64 `json:"tenantId,string"`
-	Username string `json:"username"`
+	Username string `json:"username,omitempty"`
+	Email    string `json:"email,omitempty"` // in place of a username
 }
 
 func (r AskPersonalRequest) ToArgs(args features.ServiceArgs) tenantservice.AskPersonalArgs {
-	return tenantservice.AskPersonalArgs{ServiceArgs: args, TenantID: r.TenantID, Username: r.Username}
+	return tenantservice.AskPersonalArgs{ServiceArgs: args, TenantID: r.TenantID, Username: r.Username, Email: r.Email}
 }
 
 func (r Member) ToHandOverArgs(args features.ServiceArgs) tenantservice.HandOverArgs {

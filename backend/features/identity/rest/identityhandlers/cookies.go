@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"github.com/gin-gonic/gin"
 )
 
@@ -57,6 +58,30 @@ func refreshToken(c *gin.Context) string {
 	}
 	return cookie.Value
 }
+
+// deviceCookie tells a browser that opened a personal side from others
+// (forge 79a-3). It lets nobody in.
+const (
+	deviceCookie = "foundation_device"
+	deviceFor    = 400 * 24 * time.Hour // as long as browsers keep one
+)
+
+func browser(c *gin.Context) identityservice.Browser {
+	b := identityservice.Browser{Name: c.Request.UserAgent()}
+	if cookie, err := c.Request.Cookie(deviceCookie); err == nil {
+		b.Device = cookie.Value
+	}
+	return b
+}
+
+func keepDevice(c *gin.Context, token string) {
+	if token != "" {
+		setCookie(c, deviceCookie, token, identity.RefreshPath, time.Now().Add(deviceFor))
+	}
+}
+
+// RefreshToken is refreshToken for the other handlers.
+func RefreshToken(c *gin.Context) string { return refreshToken(c) }
 
 // refusedOnGuestHost answers 403 wrong_host when the request came to a
 // guest host, where only guests sign in (forge 68b-1), and says whether it

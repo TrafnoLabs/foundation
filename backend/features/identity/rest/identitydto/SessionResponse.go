@@ -21,6 +21,9 @@ type SessionResponse struct {
 	Step *Step `json:"step,omitempty"`
 	// Codes are the recovery codes, once, after a step that set one up.
 	Codes []string `json:"codes,omitempty"`
+	// Joined is the tenant somebody signed in joined with a link, in the
+	// session they have (forge 79a-3).
+	Joined uint64 `json:"joined,string,omitempty"`
 }
 
 // Step is a sign-in's second step (forge 88l-2).

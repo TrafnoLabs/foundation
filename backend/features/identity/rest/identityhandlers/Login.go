@@ -19,7 +19,7 @@ func (ih *IdentityHandler) Login(c *gin.Context) {
 	}
 
 	in := req.ToArgs(args)
-	in.Visitor = rest.Visitor(c)
+	in.Visitor, in.Browser = rest.Visitor(c), browser(c)
 	resp := ih.service.Login(in)
 	if resp.Common.Code >= 300 {
 		RetryAfter(c, resp.RetryAfter)
@@ -31,6 +31,7 @@ func (ih *IdentityHandler) Login(c *gin.Context) {
 		return
 	}
 	setSession(c, resp.Session)
+	keepDevice(c, resp.Device)
 	account := identitydto.AccountFrom(resp.Account)
 	c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, &account))
 }

@@ -7,7 +7,7 @@ import { TimeStamp } from '../time/TimeStamp.tsx'
 
 // Where the letters of getting back in lead (forge 88l-6): the first begins
 // the wait, those of the wait stop it, and the last lets the person in with
-// their password. The token is after the #, so it reaches no log. Opening a
+// their password. One more sets a new password (forge 79a-3). The token is after the #, so it reaches no log. Opening a
 // link only says what it does, since mail programs open them too.
 function Lost() {
   const [token] = useState(() => location.hash.slice(1))
@@ -17,6 +17,8 @@ function Lost() {
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [set, setSet] = useState(false) // the new password is
   const [step, setStep] = useState<Step>()
 
   useEffect(() => {
@@ -52,6 +54,15 @@ function Lost() {
     })
   }
 
+  const setNew = (e: FormEvent) => {
+    e.preventDefault()
+    if (password !== again) return
+    void run(async () => {
+      await Identity.newPassword(token, password)
+      setSet(true)
+    })
+  }
+
   let body
   if (closed) {
     body = (
@@ -68,6 +79,25 @@ function Lost() {
         <Typography>Now sign in and change your password, in Account › Security: whoever asked knows it. Nobody can ask again until you have.</Typography>
         <Button variant="contained" href="/login">Go to the sign-in page</Button>
       </>
+    )
+  } else if (set) {
+    body = (
+      <>
+        <Typography variant="h5" component="h1">Your password is changed</Typography>
+        <Typography>You are signed out everywhere. Sign in with the new one.</Typography>
+        <Button variant="contained" href="/login">Go to the sign-in page</Button>
+      </>
+    )
+  } else if (link?.does === 'setsPassword') {
+    const differ = again !== '' && again !== password
+    body = (
+      <Stack component="form" spacing={2} noValidate onSubmit={setNew}>
+        <Typography variant="h5" component="h1">Choose a new password</Typography>
+        <TextField label="Username" value={link.username ?? ''} disabled autoComplete="username" />
+        <TextField label="New password" type="password" required autoFocus autoComplete="new-password" helperText="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField label="Confirm new password" type="password" required autoComplete="new-password" error={differ} helperText={differ ? 'The passwords differ' : undefined} value={again} onChange={(e) => setAgain(e.target.value)} />
+        <Button type="submit" variant="contained" disabled={busy || !password || again !== password}>Change password</Button>
+      </Stack>
     )
   } else if (link?.does === 'start') {
     body = (
@@ -108,7 +138,7 @@ function Lost() {
     <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
       {!body && <CircularProgress aria-label="Loading" />}
       {body && (
-        <Paper variant="outlined" sx={{ width: '100%', maxWidth: 480, p: 3 }}>
+        <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 480, p: 3 }}>
           {step ? (
             <SignInStep step={step} username="" onSignedIn={signedIn} onBack={() => location.assign('/login')} />
           ) : (

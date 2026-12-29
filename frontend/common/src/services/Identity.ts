@@ -50,7 +50,9 @@ export interface SessionResponse extends ResponseStatus {
   codes?: string[] // recovery codes just made, given this once
 }
 
-export type StepMethod = 'app' | 'recovery' | 'passkey'
+// address is a code mailed to the private address, asked for once after
+// somebody else changed how the account signs in (forge 79a-3)
+export type StepMethod = 'app' | 'recovery' | 'passkey' | 'address'
 
 // What a passkey is asked for (forge 88l-5)
 export type PasskeyFor = 'add' | 'step' | 'confirm' | 'sign-in'
@@ -79,8 +81,17 @@ export interface Step {
 
 // What a link to get back in does, and when the wait ends (forge 88l-6)
 export interface LostResponse extends ResponseStatus {
-  does?: 'start' | 'waiting' | 'return' | 'stop'
+  does?: 'start' | 'waiting' | 'return' | 'stop' | 'setsPassword'
   until?: string
+  username?: string // whose password setsPassword sets
+}
+
+// The address only its person is shown, which opens their personal tenant
+// (forge 79a-3)
+export interface PrivateAddressResponse extends ResponseStatus {
+  address?: string
+  since?: string
+  pending?: string // waits for its code
 }
 
 export interface GiveStepRequest {
@@ -203,6 +214,34 @@ export const Identity = {
 
   async returnLost(token: string, password: string): Promise<SessionResponse> {
     return (await http.post<SessionResponse>('/identity/lost/return', { token, password }, { ...quiet, ...secret })).data
+  },
+
+  // Mails the code a step with the method address asks for, and says where to
+  async mailStep(id: string): Promise<ResponseStatus & { address?: string }> {
+    return (await http.post<ResponseStatus & { address?: string }>('/identity/step/mail', { id }, { ...quiet, ...secret })).data
+  },
+
+  // The answer is the same whether or not a link is mailed
+  async forgotPassword(username: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/password/forgot', { username }, quiet)).data
+  },
+
+  async newPassword(token: string, password: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/password/new', { token, password }, { ...quiet, ...secret })).data
+  },
+
+  async privateAddress(): Promise<PrivateAddressResponse> {
+    return (await http.post<PrivateAddressResponse>('/identity/private-address', {}, secret)).data
+  },
+
+  // Mails a code to it; mine says that nobody else reads the account's own.
+  // Throws confirm_needed as the factors' changes do
+  async giveAddress(address: string, mine = false): Promise<PrivateAddressResponse> {
+    return (await http.post<PrivateAddressResponse>('/identity/private-address/give', { address, mine }, secret)).data
+  },
+
+  async confirmAddress(code: string): Promise<PrivateAddressResponse> {
+    return (await http.post<PrivateAddressResponse>('/identity/private-address/confirm', { code }, secret)).data
   },
 
   // Proves again who is signed in, for a while

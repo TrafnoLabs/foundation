@@ -83,13 +83,28 @@ export interface LookResponse extends ResponseStatus {
   firstStep?: string
   ready: boolean
   username?: string // they have an account: ask for its password
+  // A link into somebody's personal tenant (forge 79a-3)
+  personal?: boolean
+  people?: string[] // who is in it, but for who asks
+  me?: string // the username of who is signed in here
+  myAddress?: boolean // they have a private address already
+  sameAddress?: boolean // the link went to the address their account has
 }
 
 export interface AcceptRequest {
   token: string
   username?: string
   displayName?: string
-  password: string
+  password?: string
+  // For a link into a personal tenant: join as who is signed in (confirm_needed
+  // until they proved who they are), or say no
+  asMe?: boolean
+  no?: boolean
+  mine?: boolean // nobody else reads the address, though it is the account's
+}
+
+export interface AcceptResponse extends SessionResponse {
+  joined?: string // with asMe: the tenant they are now in
 }
 
 export const Invitations = {
@@ -127,7 +142,7 @@ export const Invitations = {
     return (await http.post<LookResponse>('/identity/invitation/look', { token }, { capture: false, noRefresh: true })).data
   },
 
-  async accept(request: AcceptRequest): Promise<SessionResponse> {
-    return (await http.post<SessionResponse>('/identity/invitation/accept', request, { capture: false, noRefresh: true })).data
+  async accept(request: AcceptRequest): Promise<AcceptResponse> {
+    return (await http.post<AcceptResponse>('/identity/invitation/accept', request, { capture: false, noRefresh: true })).data
   },
 }

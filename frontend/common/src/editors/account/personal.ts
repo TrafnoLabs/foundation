@@ -57,6 +57,11 @@ export function room(side: Side, most: number): number {
   return Math.max(0, most - side.people.length - side.questions.filter((q) => q.kind === 'join' && q.state === 'waiting').length)
 }
 
+// Whom what was typed names: an address has an @, which no username has
+export function whom(typed: string): { username: string } | { email: string } {
+  return typed.includes('@') ? { email: typed } : { username: typed }
+}
+
 // Why the caller cannot leave a tenant now, or undefined
 export function whyStay(side: Side, current: string): string | undefined {
   return side.cannotLeave || (side.id === current ? 'Switch to another tenant first' : undefined)

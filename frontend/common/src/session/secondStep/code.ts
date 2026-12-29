@@ -10,3 +10,6 @@ export const grouped = (key: string) => key.match(/.{1,4}/g)?.join(' ') ?? ''
 export function codesText(codes: string[], site: string, username: string): string {
   return `Recovery codes for ${username} at ${site}\n\nEach signs you in once, with your password, when you do not have your authenticator app or passkey.\n\n${codes.join('\n')}\n`
 }
+
+// Why a sign-in begins again at the password
+export const tooLong = 'That took too long, or too many codes were wrong. Give your password again.'

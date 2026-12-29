@@ -18,7 +18,7 @@ func (ih *IdentityHandler) GiveStep(c *gin.Context) {
 		return
 	}
 	in := req.ToArgs(args)
-	in.Visitor, in.Passkey.Origin = rest.Visitor(c), c.GetHeader("Origin")
+	in.Visitor, in.Passkey.Origin, in.Browser = rest.Visitor(c), c.GetHeader("Origin"), browser(c)
 	begun(c, ih.service.GiveStep(in))
 }
 
@@ -28,7 +28,12 @@ func begun(c *gin.Context, resp identityservice.LoginResponse) {
 		c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
 		return
 	}
+	if resp.Step != nil { // another one is left
+		c.JSON(int(resp.Common.Code), identitydto.StepResponse(resp.Common, *resp.Step, resp.Elsewhere...))
+		return
+	}
 	setSession(c, resp.Session)
+	keepDevice(c, resp.Device)
 	account := identitydto.AccountFrom(resp.Account)
 	out := identitydto.SessionResponseFrom(resp.Common, resp.Session, &account)
 	out.Codes = resp.Codes

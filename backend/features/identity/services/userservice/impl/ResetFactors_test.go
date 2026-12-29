@@ -77,4 +77,38 @@ func TestResetFactors(t *testing.T) {
 	if n+codes != 0 || audits != 1 || !u.MustSetUp {
 		t.Errorf("%d methods, %d codes and %d audits are left; must set up: %v", n, codes, audits, u.MustSetUp)
 	}
+	if u.ProveAddress { // no personal tenant: nothing is asked
+		t.Error("asked for a private address")
+	}
+
+	// With one, neither a reset nor a new password by somebody else opens it
+	// (forge 79a-3): the next sign-in asks for a code from the private address
+	tx := identity.Agreed(gdb)
+	for _, row := range []any{&identity.Tenant{Model: db.Model{ID: 2}, Name: "Dana's own", Kind: identity.TenantPersonal, PersonalOf: 9}, &identity.Membership{TenantID: 2, UserID: 9}, &identity.PrivateAddress{UserID: 9, Address: "dana@home.example"}} {
+		if err := tx.Create(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	asked := func() bool {
+		var u identity.User
+		gdb.First(&u, 9)
+		gdb.Model(&identity.User{}).Where("id = 9").Update("prove_address", false)
+		return u.ProveAddress
+	}
+	if r := reset(7, 9); r.Common.Code != 200 || !asked() {
+		t.Errorf("a reset does not ask for the address: %+v", r.Common)
+	}
+	change := func(by uint64, args userservice.UpdateArgs) bool {
+		t.Helper()
+		args.UserID, args.ServiceArgs = 9, features.ServiceArgs{Ctx: ctx, Principal: features.Principal{Kind: features.PrincipalUser, UserID: by, TenantID: 1}}
+		r := s.Update(args)
+		if r.Common.Code != 200 {
+			t.Fatalf("%+v", r.Common)
+		}
+		return asked()
+	}
+	name := "Dana M"
+	if !change(7, userservice.UpdateArgs{Password: "a new long password"}) || change(7, userservice.UpdateArgs{DisplayName: &name}) {
+		t.Error("a password set by an administrator asks for the address, and a name does not")
+	}
 }
