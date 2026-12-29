@@ -37,7 +37,9 @@ const (
 	// contact enrolled in it (forge 62e-1, the gtm app's gtmEnrollment).
 	TriggerSequence = "trigger.sequence"
 	// TriggerRevenue starts a workflow when subscription revenue moves
-	// (forge 62i-2): an MRR movement, or a subscription turning pastDue.
+	// (forge 62i-2): an MRR movement, or a subscription turning pastDue. Since
+	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end. Since
+	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end.
 	TriggerRevenue = "trigger.revenue"
 	StepFilter      = "wf.filter"
 	StepSet         = "wf.set"
@@ -99,8 +101,8 @@ var Triggers = []Step{
 		Description: "Runs once for each contact enrolled in a sales sequence (Go to market), and is cancelled when the contact leaves it (a reply, a meeting, an unsubscribe, by hand); $trigger is {enrollment, sequence, round, owner, email, contact}. Made by gtm.newSequence, which sets its sequence",
 		Input:       json.RawMessage(`{"type":"object","properties":{"sequence":{"type":"string","title":"Sequence","description":"The sequence's id, the workflow's own"}},"required":["sequence"]}`)},
 	{ID: TriggerRevenue, Title: "Subscription revenue moves", App: "trigger", Effect: "none", Outputs: []string{"main"},
-		Description: "Runs when a subscription's monthly revenue moves (Go to market with Billing: new, expansion, contraction, churn, reactivation) or a subscription's payment fails (pastDue); $trigger is {event, id, company: {id, name}, movement} for a movement (its from, to, delta, currency, item), {event, id, company, subscription} for pastDue",
-		Input:       json.RawMessage(`{"type":"object","properties":{"on":{"type":"string","enum":["new","expansion","contraction","churn","reactivation","pastDue","any"],"title":"When","description":"Which movement, a failed payment (pastDue), or any (the default)"}}}`)},
+		Description: "Runs when a subscription's monthly revenue moves (Go to market with Billing: new, expansion, contraction, churn, reactivation) a subscription's payment fails (pastDue), or a free trial starts (trialStarted), is canceled (trialCanceled), has three days left and will go on (trialEnding) or ends unpaid (trialLost); $trigger is {event, id, company: {id, name}, movement} for a movement (its from, to, delta, currency, item), {event, id, company, subscription} for pastDue, and {event, id, company, trial} for a trial (its name, startedAt, endsAt, canceled, monthly, interval, currency)",
+		Input:       json.RawMessage(`{"type":"object","properties":{"on":{"type":"string","enum":["new","expansion","contraction","churn","reactivation","pastDue","trialStarted","trialCanceled","trialEnding","trialLost","any"],"title":"When","description":"Which movement, a failed payment (pastDue), a free trial started, canceled, three days from its end (trialEnding) or ended unpaid (trialLost), or any movement or failed payment (any, the default; a trial is asked for by name)"}}}`)},
 }
 
 // skipped are tool families a workflow step never runs: building apps,

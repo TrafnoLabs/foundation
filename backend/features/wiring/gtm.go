@@ -12,6 +12,7 @@ import (
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmmode "github.com/SgtFlame/foundation/backend/features/gtm/mode"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
+	gtmsignups "github.com/SgtFlame/foundation/backend/features/gtm/signups"
 	gtmtrack "github.com/SgtFlame/foundation/backend/features/gtm/track"
 	"github.com/gin-gonic/gin"
 )
@@ -23,6 +24,7 @@ import (
 // whose pages calendar.go serves. Landing pages
 // at /p/<tenant>/<slug> and the Render landing page node (forge 62f-1);
 // tracking at /gtm.js and /gtm/c and the Tracking snippet node (forge 62f-2).
+// The Count sign-ups node, behind the Subscribers page (forge 88k-7).
 func init() {
 	Register(Feature{
 		Name: "gtm",
@@ -44,6 +46,7 @@ func init() {
 				},
 				Goods: storeGoods(env),
 			})
+			gtmsignups.Contribute(reg)
 			gtmtrack.Contribute(reg, func() gtmtrack.Deps { return trackDeps(env) })
 			gtmprefs.Contribute(reg, func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }, func() gtmprefs.JetStreamFor {
 				if env == nil {

@@ -1,0 +1,580 @@
+{
+  "id": "gtm-onTrial",
+  "name": "A trial started or ended unpaid",
+  "description": "When a subscription's trial starts (forge 88k-8), moves the lifecycle stage of the company's contacts to trial as the app (gtm.profile.stage: forward, so a customer stays one, and by force only for who had churned). When it ends unpaid, brings those still at trial back to qualified, never to churned, which is a customer lost, unless another trial of the company runs; and writes why on each one's timeline, once per trial (the note tr-\u003csubscription\u003e-\u003ccontact\u003e). A trial that is paid for makes them customers by its movement (gtm-onRevenueMovement).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmMrr",
+        "ownChanges": true,
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What happened to the trial",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let started = string(vals?.status ?? \"\") == \"trialing\";\nlet lost = string(vals?.trialOutcome ?? \"\") == \"lost\";\n{go: record != nil \u0026\u0026 string(record?.company ?? \"\") != \"\" \u0026\u0026 (started || lost), lost: lost, company: string(record?.company ?? \"\"),\n note: \"The free trial of \" + string(record?.name ?? \"a subscription\") + \" ended without a payment: \" + (string(record?.canceledAt ?? \"\") != \"\" ? \"it was canceled.\" : \"the card could not be charged.\")}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.go"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {company: plan.company}, limit: 500}"
+      }
+    },
+    {
+      "id": "mrrs",
+      "type": "records.query",
+      "title": "The company's subscriptions",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmMrr"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "title": "The company's contacts",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each contact",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item._id)"
+      }
+    },
+    {
+      "id": "profile",
+      "type": "records.get",
+      "title": "Its marketing profile",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmProfile"
+      }
+    },
+    {
+      "id": "move",
+      "type": "data.expression",
+      "title": "Whether its stage moves",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let st = string(p?.stage ?? \"\");\nlet other = any(mrrs ?? [], string(.status ?? \"\") == \"trialing\");\n{go: plan.lost ? st == \"trial\" \u0026\u0026 !other : !(st in [\"trial\", \"customer\"]) \u0026\u0026 other,\n args: plan.lost ? {stage: \"qualified\", force: true} : {stage: \"trial\", force: st == \"churned\"}}"
+      }
+    },
+    {
+      "id": "moves",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "move.go"
+      }
+    },
+    {
+      "id": "moveIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "move.args"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "command": "gtm.profile.stage"
+      }
+    },
+    {
+      "id": "notes",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.lost == true"
+      }
+    },
+    {
+      "id": "noteIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "noteId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tr-\" + string(sub) + \"-\" + cid"
+      }
+    },
+    {
+      "id": "noteArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmActivity\", values: {type: \"note\", subject: \"Left in the free trial\", body: plan.note, at: string(clock), contact: cid, company: plan.company}}"
+      }
+    },
+    {
+      "id": "note",
+      "type": "live.sendCommand",
+      "title": "Write why on the timeline",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "vals"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mrrs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profile",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "profile",
+        "pin": "record"
+      },
+      "to": {
+        "node": "move",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "mrrs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "move",
+        "pin": "mrrs"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moves",
+        "pin": "move"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "moveIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "moves",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moveIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "move"
+      }
+    },
+    {
+      "from": {
+        "node": "moveIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "noteIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "notes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "noteId",
+        "pin": "sub"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteId",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteArgs",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "noteArgs",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "noteIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "note",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noteId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noteArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "args"
+      }
+    }
+  ]
+}

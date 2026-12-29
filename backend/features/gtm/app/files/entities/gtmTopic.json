@@ -84,6 +84,12 @@
       "name": "Offered in the shop",
       "type": "bool",
       "description": "Whether the box a buyer may tick in the shop's cart subscribes them to this topic (forge 74b-2)"
+    },
+    {
+      "id": "signUp",
+      "name": "Offered at sign-up",
+      "type": "bool",
+      "description": "Whether the box for news on the page where people sign up for a subscription subscribes them to this topic (forge 88k-8)"
     }
   ],
   "indexes": []
