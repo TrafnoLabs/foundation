@@ -599,6 +599,7 @@ func steps() []step {
 		s("game.putPart", "the-mill_lore_mill", m{"game": "the-mill", "kind": "lore", "id": "mill", "value": m{"title": "The mill", "kind": "place", "text": "By a pond.", "areas": []any{"mill"}}}),
 		s("game.putPart", "the-mill_map_world", m{"game": "the-mill", "kind": "map", "id": "world", "value": m{"title": "The shore", "width": 40, "style": "ink", "speeds": m{"foot": 25, "horse": 45}, "land": shore(), "pins": m{"mill": m{"at": []any{0.42, 0.3}}}}}),
 		s("game.beginLand", "the-mill_mill", m{}),
+		s("game.beginLand", "the-mill_mill", m{"ways": true, "seed": 3}),
 		// Several parts at once, an area laid out anew with them (forge 393c-3)
 		s("game.layArea", "the-mill_mill", m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}, "npcs": []m{{"id": "tam", "name": "Tamsin", "x": 5, "z": 5}}}),
 		s("game.putFiles", "the-mill", m{"files": m{
