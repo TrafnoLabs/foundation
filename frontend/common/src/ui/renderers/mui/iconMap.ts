@@ -190,6 +190,7 @@ import StickyNote2Icon from '@mui/icons-material/StickyNote2'
 // The CRM timeline's activity types (forge 40h: a call, a Nexus message, a meeting)
 import CampaignIcon from '@mui/icons-material/Campaign'
 import CallIcon from '@mui/icons-material/Call'
+import LinkedInIcon from '@mui/icons-material/LinkedIn'
 import ChatIcon from '@mui/icons-material/Chat'
 import GroupsIcon from '@mui/icons-material/Groups'
 import ViewKanbanIcon from '@mui/icons-material/ViewKanban'
@@ -428,6 +429,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   handshake: HandshakeIcon,
   sticky_note_2: StickyNote2Icon,
   call: CallIcon,
+  linkedin: LinkedInIcon,
   campaign: CampaignIcon,
   chat: ChatIcon,
   groups: GroupsIcon,

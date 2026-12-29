@@ -8,6 +8,7 @@
 
 import { Alert, Box, Button, Chip, CircularProgress, Snackbar, Stack, Typography } from '@mui/material'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { safeHref } from '../components/markdown/links.ts'
 import { live } from '../live/LiveConnection.ts'
 import { PresenceAvatars } from '../live/PresenceAvatars.tsx'
 import { usePresence, type PresentUser } from '../live/usePresence.ts'
@@ -117,6 +118,8 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
             // A web link in a new browser tab (forge 26j-3e; http: too since
             // forge 63l-3), or a path of this site (forge 66g-4), else a workbench: link, through the subject openers (forge 15b)
             if (a.url && (/^https?:\/\//.test(a.url) || /^\/(?![/\\])/.test(a.url))) window.open(a.url, '_blank', 'noopener,noreferrer')
+            // A number or an address goes to the person's phone or mail program and leaves this page as it is (forge 099-124)
+            else if (a.url && /^(tel|mailto):/i.test(a.url) && safeHref(a.url)) window.location.assign(a.url)
             else if (a.url)
               void openWorkbenchLink(registry, a.url).then((opened) => {
                 if (!opened) setToast({ message: `Nothing here opens ${a.url}`, severity: 'warning', key: Date.now() })

@@ -1,7 +1,7 @@
 {
   "id": "qry-crm-myDay",
   "name": "myDay",
-  "description": "The caller's own follow-ups due by the end of tomorrow and still to do, the earliest first, live, as a section of My day: {items: [{id, title, detail, due, link}]}, each opening its contact, else its company, else its deal.",
+  "description": "The caller's own follow-ups due by the end of tomorrow and still to do, the earliest first, live, as a section of My day: {items: [{id, title, detail, due, link}]}, each opening its contact, else its company, else its deal. One with something to do first is named by that until it is done; while that is a task in Tasks it is left out here, since it is in the day as a task.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:crm",
@@ -90,7 +90,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{items: map(acts ?? [], {\n  let names = filter([string(#._expanded?.contact?.name ?? \"\"), string(#._expanded?.company?.name ?? \"\"), string(#._expanded?.deal?.name ?? \"\")], # != \"\");\n  {id: #._id, due: string(#.due), title: trim(string(#.subject ?? \"\")) != \"\" ? #.subject : len(names) > 0 ? \"Follow up with \" + names[0] : \"Follow up\", detail: join(names, \" · \"),\n   link: (#.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + #.contact : (#.company ?? \"\") != \"\" ? \"workbench:crmCompany/\" + #.company : (#.deal ?? \"\") != \"\" ? \"workbench:crmDeal/\" + #.deal : \"\"}})}"
+        "expr": "{items: map(filter(acts ?? [], !(string(#.task ?? \"\") != \"\" \u0026\u0026 #.todoAt == nil)), {\n  let ahead = trim(string(#.todo ?? \"\")) != \"\" \u0026\u0026 #.todoAt == nil;\n  let names = filter([string(#._expanded?.contact?.name ?? \"\"), string(#._expanded?.company?.name ?? \"\"), string(#._expanded?.deal?.name ?? \"\")], # != \"\");\n  {id: #._id, due: string(#.due), title: ahead ? #.todo : trim(string(#.subject ?? \"\")) != \"\" ? #.subject : len(names) \u003e 0 ? \"Follow up with \" + names[0] : \"Follow up\", detail: join(ahead ? concat([\"Then: \" + string(#.subject ?? \"\")], names) : names, \" · \"),\n   link: (#.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + #.contact : (#.company ?? \"\") != \"\" ? \"workbench:crmCompany/\" + #.company : (#.deal ?? \"\") != \"\" ? \"workbench:crmDeal/\" + #.deal : \"\"}})}"
       }
     },
     {
