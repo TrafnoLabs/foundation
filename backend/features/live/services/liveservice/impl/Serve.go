@@ -445,7 +445,7 @@ func (c *conn) subscribe(f liveservice.SubscribeFrame) {
 	c.subs[f.Sub] = cancel
 	c.mu.Unlock()
 	args := withTrace(base, ctx, f.Trace)
-	if resp := c.svc.subs.Open(subscribe.OpenArgs{ServiceArgs: args, Query: f.Query, Params: f.Params, After: f.After, Sink: subSink{c, f.Sub}}); resp != nil {
+	if resp := c.svc.subs.Open(subscribe.OpenArgs{ServiceArgs: args, Query: f.Query, Params: f.Params, After: f.After, Sink: subSink{c, f.Sub}, Direct: true}); resp != nil {
 		c.unsubscribe(f.Sub)
 		fail(resp.Code, resp.Message, resp.ErrorCode)
 	}
