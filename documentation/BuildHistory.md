@@ -3113,3 +3113,7 @@ A connected program's connection says whether it may search the person's Volumes
 ### Forge 099-111
 
 Handwriting as a heading font: room between its words, for headings alone, and the fonts a theme's `tweak` uses are loaded (2026-12-29; `Themes.md` › *A theme is tokens*).
+
+### Forge 099-113
+
+A UI session knows whether its page can be seen: *Page seen* and *On seen* for a prefab's logic (2026-12-29; `ServerUI.md` › *Changed in forge 099-113*).
