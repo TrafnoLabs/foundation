@@ -843,7 +843,7 @@ func Contract() connectors.Contract {
 				Errors: errs(connectors.CodeNotFound),
 			},
 			{
-				ID: "portal.create", Title: "Open the customer portal", Description: "Makes a customer portal session and gives its url: Stripe's page where the customer changes their card or plan, sees their invoices, or cancels.",
+				ID: "portal.create", Title: "Open the customer portal", Description: "Makes a customer portal session and gives its url: Stripe's page where the customer changes their card or plan, sees their invoices, or cancels. The card they give there is then charged for each of their subscriptions that has no other card of its own.",
 				Effect: connectors.EffectWrite,
 				Args: obj(`"customer":{"type":"string","description":"The customer's id"},
   "returnUrl":{"type":"string","description":"Where the customer goes when they leave the portal"}`, "customer", "returnUrl"),

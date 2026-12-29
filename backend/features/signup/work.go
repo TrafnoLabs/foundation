@@ -37,6 +37,16 @@ type Shop struct {
 	Unmake func(args invitationservice.CancelArgs) invitationservice.CancelResponse
 	// Credits gives a trial its AI, once for a key.
 	Credits func(ctx context.Context, tenant uint64, dollars float64, key string) error
+	// TakeBack takes back what is left of the AI given under key, and
+	// GiveBack gives that again, each once (forge 88k-4a).
+	TakeBack func(ctx context.Context, tenant uint64, key string) error
+	GiveBack func(ctx context.Context, tenant uint64, key string) error
+	// Trial is how a workspace's trial stands, nil when it has none, and
+	// Cancel cancels it or, with Keep, takes that back.
+	Trial  func(ctx context.Context, tenant uint64) (*appcatalogservice.Trial, error)
+	Cancel func(args appcatalogservice.CancelTrialArgs) appcatalogservice.CancelTrialResponse
+	// Owners are the users who may pay for a workspace.
+	Owners func(ctx context.Context, tenant uint64) ([]uint64, error)
 	// Alarm tells the administrators of something only they can see to.
 	Alarm func(ctx context.Context, key, title, body string)
 }

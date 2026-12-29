@@ -85,6 +85,17 @@ func (h *AppCatalogHandler) PayLink(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), appcatalogdto.PayLinkResponse{Status: rest.StatusFrom(resp.Common), URL: resp.URL})
 }
 
+// CancelTrial handles POST /api/v1/apps/catalog/cancel-trial.
+func (h *AppCatalogHandler) CancelTrial(c *gin.Context) {
+	var req appcatalogdto.CancelTrialRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.CancelTrial(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), appcatalogdto.CancelTrialResponse{Status: rest.StatusFrom(resp.Common)})
+}
+
 // StartNow handles POST /api/v1/apps/catalog/start-now.
 func (h *AppCatalogHandler) StartNow(c *gin.Context) {
 	var req appcatalogdto.StartNowRequest

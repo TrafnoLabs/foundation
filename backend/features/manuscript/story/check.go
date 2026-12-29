@@ -454,7 +454,7 @@ func (s *Story) before(i int, dead []CheckDead) []CheckNote {
 		if c := o.Check; c != nil && (c.Happens != "" || len(c.Facts) > 0) {
 			note.Happens = c.Happens
 			for _, f := range c.Facts {
-				if f.State == Struck || s.settledFor(i, j) {
+				if f.State == Struck || s.settledFor(i, j) || s.speaksOfOff(f) {
 					continue // not so, or told with what that book says
 				}
 				note.Facts = append(note.Facts, NoteFact{ID: f.ID, Fact: said(f), Quote: f.Quote})

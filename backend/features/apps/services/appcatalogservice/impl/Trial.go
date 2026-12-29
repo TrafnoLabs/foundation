@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
@@ -32,12 +33,23 @@ func (s *service) trying(ctx context.Context, tenant uint64) (uint64, []catalog.
 	return seller, subs, nil
 }
 
+// going are those of a trial that are charged at its end: the ones not
+// canceled, or all of them once all are, which is what starting them now or
+// keeping them brings back. On Stripe's own page each is canceled by itself.
+func going(subs []catalog.Entitlement) []catalog.Entitlement {
+	on := slices.DeleteFunc(slices.Clone(subs), func(e catalog.Entitlement) bool { return e.Ends })
+	if len(on) == 0 {
+		return subs
+	}
+	return on
+}
+
 func (s *service) trial(ctx context.Context, tenant uint64, prices bool) (*appcatalogservice.Trial, error) {
 	seller, subs, err := s.trying(ctx, tenant)
 	if err != nil || len(subs) == 0 {
 		return nil, err
 	}
-	out := &appcatalogservice.Trial{Ends: true, Charges: []appcatalogservice.Charge{}}
+	out := &appcatalogservice.Trial{Subscription: subs[0].Subscription, Ends: true, Charges: []appcatalogservice.Charge{}}
 	for _, e := range subs {
 		if e.PaidUntil != nil && (out.Until.IsZero() || e.PaidUntil.Before(out.Until)) {
 			out.Until = *e.PaidUntil
@@ -58,7 +70,21 @@ func (s *service) trial(ctx context.Context, tenant uint64, prices bool) (*appca
 	}
 	total := new(big.Rat)
 	charges := []appcatalogservice.Charge{}
-	for _, e := range subs {
+	named := func(item string) string {
+		if i := slices.IndexFunc(shop.Items, func(x appcatalogservice.SaleItem) bool { return x.Item == item }); i >= 0 {
+			return shop.Items[i].Name
+		}
+		return item
+	}
+	on := going(subs)
+	if len(on) < len(subs) {
+		for _, e := range subs {
+			if e.Ends {
+				out.Stops = append(out.Stops, named(e.Item))
+			}
+		}
+	}
+	for _, e := range on {
 		b := shop.Bills[e.Subscription]
 		rate, err := decimal.Parse(b.Rate)
 		if err != nil || b.Rate == "" {
@@ -69,15 +95,78 @@ func (s *service) trial(ctx context.Context, tenant uint64, prices bool) (*appca
 			off = b.DiscountOff
 		}
 		rate = decimal.Round(rate.Mul(rate, big.NewRat(int64(max(e.Quantity, 1))*int64(100-off), 100)), 2, decimal.HalfUp)
-		name := e.Item
-		if i := slices.IndexFunc(shop.Items, func(x appcatalogservice.SaleItem) bool { return x.Item == e.Item }); i >= 0 {
-			name = shop.Items[i].Name
-		}
 		total.Add(total, rate)
-		charges = append(charges, appcatalogservice.Charge{Name: name, Amount: decimal.String(rate, 2), Interval: b.Interval})
+		charges = append(charges, appcatalogservice.Charge{Name: named(e.Item), Amount: decimal.String(rate, 2), Interval: b.Interval})
 	}
 	out.Charges, out.Total, out.Currency = charges, decimal.String(total, 2), cmp.Or(shop.Currency, "usd")
 	return out, nil
+}
+
+// CancelTrial has a tenant's trial end without a charge, or go on after all.
+// It runs to its end either way. The server does it too, for whoever opened
+// the link it mailed them.
+func (s *service) CancelTrial(args appcatalogservice.CancelTrialArgs) appcatalogservice.CancelTrialResponse {
+	refuse := func(f *features.ServiceResponse) appcatalogservice.CancelTrialResponse {
+		return appcatalogservice.CancelTrialResponse{Common: *f}
+	}
+	if f := check(args.ServiceArgs, "app.install", tenantResource(args.TenantID)); f != nil {
+		return refuse(f)
+	}
+	if args.Principal.Kind != features.PrincipalUser && args.Principal.Kind != features.PrincipalService {
+		return refuse(fail(args.ServiceArgs, http.StatusForbidden, "person_only", "only a person cancels a subscription"))
+	}
+	_, subs, err := s.trying(args.Context(), args.TenantID)
+	if err != nil {
+		return refuse(internal(args.ServiceArgs, err))
+	}
+	if len(subs) == 0 {
+		return refuse(fail(args.ServiceArgs, http.StatusConflict, "no_trial", "the free trial is over"))
+	}
+	ends, what := "yes", "canceled: "
+	if args.Keep {
+		ends, what = "no", "kept: "
+	}
+	var changed []string
+	for _, e := range subs {
+		out, _, f := s.billing(args.ServiceArgs, "fn-billing-changeSubscription", map[string]any{"subscription": e.Subscription, "ends": ends})
+		if f != nil {
+			return refuse(f)
+		}
+		if is, _ := out["changed"].(bool); is {
+			changed = append(changed, e.Subscription)
+		}
+	}
+	if len(changed) > 0 {
+		s.audit(args.ServiceArgs, "subscription", args.TenantID, "sales", what+strings.Join(changed, ", "))
+		s.settle(args.Context(), args.TenantID, !args.Keep)
+	}
+	if left := s.deps().Left; left != nil && !args.Keep && args.Reason+args.Text != "" {
+		if err := left(args.Context(), args.TenantID, args.Reason, args.Text); err != nil { // it is canceled all the same
+			log.With("tenant", args.TenantID).Warn(args.Context(), "why a trial was canceled is not kept: %v", err)
+		}
+	}
+	return appcatalogservice.CancelTrialResponse{Common: features.OK()}
+}
+
+// SettleFor is how long a change is waited for to come back from Stripe.
+var SettleFor = 8 * time.Second
+
+// settle waits until the tenant's trial is known here to end, or to go on,
+// so that whoever changes their mind at once is not told that nothing is to
+// be changed.
+func (s *service) settle(ctx context.Context, tenant uint64, ends bool) {
+	until := time.Now().Add(SettleFor)
+	for time.Now().Before(until) {
+		_, subs, err := s.trying(ctx, tenant)
+		if err != nil || !slices.ContainsFunc(subs, func(e catalog.Entitlement) bool { return e.Ends != ends }) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
 }
 
 // StartNow ends a tenant's trial and has its card charged. Each subscription
@@ -98,7 +187,7 @@ func (s *service) StartNow(args appcatalogservice.StartNowArgs) appcatalogservic
 		return refuse(internal(args.ServiceArgs, err))
 	}
 	var started []string
-	for _, e := range subs {
+	for _, e := range going(subs) {
 		out, _, f := s.billing(args.ServiceArgs, "fn-billing-changeSubscription", map[string]any{"subscription": e.Subscription, "start": true, "ends": "no"})
 		if f != nil {
 			return refuse(f)

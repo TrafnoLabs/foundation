@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	docstools "github.com/SgtFlame/foundation/backend/features/docs/tools"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -57,7 +58,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			again, _ := cognition.Get[bool](in, "again")
 			out := cognition.Values{"found": false, "scene": "", "at": 0, "of": 0, "passed": 0, "input": nil}
 			d := deps()
-			s, err := withMaps(x.ServiceArgs, d, page)
+			s, err := withMaps(x.ServiceArgs, d, page, ForAI)
 			if s == nil || err != nil {
 				return out, "", err
 			}
@@ -114,7 +115,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 				}
 			}
 			d := deps()
-			s, err := withMaps(x.ServiceArgs, d, scene)
+			s, err := withMaps(x.ServiceArgs, d, scene, ForAI)
 			if err != nil {
 				return nil, "", err
 			}
@@ -167,16 +168,25 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			var p struct{ Project, Page string }
 			_ = json.Unmarshal(f.Params(), &p)
 			return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
-				s, err := withMaps(args, d, cmp.Or(p.Page, p.Project))
+				s, err := withMaps(args, d, cmp.Or(p.Page, p.Project), Load)
 				if s == nil || err != nil {
 					return nil, err
+				}
+				// What a check would take is what it reads in this workspace
+				given := s
+				if off, err := chronicle.SwitchedOff(args); err != nil {
+					return nil, err
+				} else if len(off) > 0 {
+					if given, err = withMaps(args, d, cmp.Or(p.Page, p.Project), ForAI); given == nil || err != nil {
+						return nil, err
+					}
 				}
 				together, alone, _ := checksOf(args, d, s.Project)
 				var price func(in, out int) float64
 				if d.Price != nil {
 					price = func(in, out int) float64 { return d.Price(args, in, out) }
 				}
-				return s.FindingsView(p.Page, together, alone, price), nil
+				return s.FindingsView(given, p.Page, together, alone, price), nil
 			})
 		},
 	})

@@ -3,8 +3,10 @@ package impl
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
+	"slices"
 	"testing"
 	"time"
 
@@ -214,6 +216,21 @@ func TestStartNow(t *testing.T) {
 	if len(asked) != 2 || asked[0] != "sub-1" || asked[1] != "sub-2" {
 		t.Errorf("started %v", asked)
 	}
+	// On Stripe's own page the bundle alone is canceled: the plan goes on, is
+	// charged, and is all that starting now charges
+	h.send("sub-1", map[string]any{"cancelAtPeriodEnd": true})
+	if v := stand(2); v.Ends || !slices.Equal(v.Stops, []string{"Write"}) || v.Total != "5.00" || len(v.Charges) != 1 || v.Charges[0].Name != "Personal" {
+		t.Errorf("half canceled: %+v", v)
+	}
+	asked = nil
+	h.ok(h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(2, 10), TenantID: 10}).Common)
+	if !slices.Equal(asked, []string{"sub-2"}) {
+		t.Errorf("started %v, the canceled one too", asked)
+	}
+	h.send("sub-2", map[string]any{"cancelAtPeriodEnd": true})
+	if v := stand(2); !v.Ends || len(v.Stops) != 0 || v.Total != "24.50" {
+		t.Errorf("all canceled: %+v", v)
+	}
 	changed = false
 	if r := h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(2, 10), TenantID: 10}); r.Common.ErrorCode != "no_trial" {
 		t.Errorf("once begun: %+v", r.Common)
@@ -222,5 +239,71 @@ func TestStartNow(t *testing.T) {
 	h.send("sub-2", active("acme", "i-me", until))
 	if v := stand(2); v != nil {
 		t.Errorf("still a trial: %+v", v)
+	}
+}
+
+// A trial is canceled by who may pay or by the server for them, kept again,
+// and, canceled, is over on its last day without days of grace (forge
+// 88k-4a).
+func TestCancelTrial(t *testing.T) {
+	h := newShop(t)
+	s := h.s.(*service)
+	d := s.deps()
+	var asked, left []string
+	d.Billing = func(_ context.Context, _ uint64, graph string, in map[string]any) (map[string]any, error) {
+		sub, ends := in["subscription"].(string), in["ends"].(string)
+		if graph != "fn-billing-changeSubscription" || in["start"] != nil {
+			t.Errorf("asked %s %v", graph, in)
+		}
+		asked = append(asked, sub+" "+ends)
+		h.send(sub, map[string]any{"cancelAtPeriodEnd": ends == "yes"})
+		return map[string]any{"changed": true}, nil
+	}
+	d.Left = func(_ context.Context, tenant uint64, reason, text string) error {
+		left = append(left, fmt.Sprint(tenant, " ", reason, " ", text))
+		return nil
+	}
+	s.deps = func() Deps { return d }
+	h.sells()
+	v := active("acme", "i-write", h.now.AddDate(0, 0, 20))
+	v["status"] = "trialing"
+	h.send("sub-1", v)
+	h.join("sub-1", 10)
+	cancel := func(as features.ServiceArgs, tenant uint64, keep bool, reason string) features.ServiceResponse {
+		return h.s.CancelTrial(appcatalogservice.CancelTrialArgs{ServiceArgs: as, TenantID: tenant, Keep: keep, Reason: reason}).Common
+	}
+	server := features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(10)}
+	app := features.ServiceArgs{Ctx: context.Background(), Principal: features.AppPrincipal(10, "write")}
+	if a, b, c := cancel(h.as(3, 10), 10, false, ""), cancel(h.as(2, 10), 11, false, ""), cancel(app, 10, false, ""); a.Code != 403 || b.Code != 403 || c.Code != 403 || len(asked) != 0 {
+		t.Fatalf("by who may not: %d %d %d, asked %v", a.Code, b.Code, c.Code, asked)
+	}
+	h.ok(cancel(server, 10, false, "price"))
+	h.ok(cancel(h.as(2, 10), 10, true, "price"))
+	h.ok(cancel(h.as(2, 10), 10, false, ""))
+	if !slices.Equal(asked, []string{"sub-1 yes", "sub-1 no", "sub-1 yes"}) || !slices.Equal(left, []string{"10 price "}) {
+		t.Errorf("asked %v, left %v", asked, left)
+	}
+	if held, tell := h.holds(); held != nil || tell != nil {
+		t.Errorf("held %v, told %v while it runs", held, tell)
+	}
+	h.now = h.now.AddDate(0, 0, 20)
+	h.send("sub-1", map[string]any{"status": "canceled"})
+	if held, tell := h.holds(); !slices.Equal(held, []string{"docs", "words", "write"}) || !slices.Equal(tell, []string{"sub-1:" + catalog.TellEnded}) {
+		t.Errorf("held %v, told %v on its last day", held, tell)
+	}
+	st := h.s.Standing(appcatalogservice.StandingArgs{ServiceArgs: h.as(2, 10), TenantID: 10})
+	if len(st.Stopped) != 1 || !st.Stopped[0].Paid.Trial || st.Stopped[0].Paid.Standing != catalog.StandingStopped {
+		t.Errorf("standing %+v", st)
+	}
+	if r := cancel(h.as(2, 10), 10, false, ""); r.ErrorCode != "no_trial" {
+		t.Errorf("once over: %+v", r)
+	}
+	h.send("sub-1", map[string]any{"status": "active"})
+	if held, _ := h.holds(); held != nil {
+		t.Errorf("paid after all: %v", held)
+	}
+	h.send("sub-1", map[string]any{"status": "canceled"}) // now it was paid for, so there are days of grace
+	if held, _ := h.holds(); held != nil {
+		t.Errorf("held at once after paying: %v", held)
 	}
 }

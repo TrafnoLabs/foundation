@@ -47,7 +47,7 @@ Events arrive two ways, and a trigger may listen to either:
 
 `stripe/stripesim` is Stripe's API in memory, written from Stripe's reference for the requests `stripe.api` makes: one account per secret key, `Idempotency-Key` replayed (and refused with other parameters), events listed newest first with `ending_before`/`starting_after`, pushes signed with the scheme `Receive` checks (`Pushes`, or `Deliver` to send them). `Pay`, `FailPayment` and `Expire` do what a customer does on a Checkout page (subscription mode makes the subscription and its first invoice, paid, or trialing), `Renew` and `FailRenewal` move a subscription to its next period (past due when unpaid; one cancelling at period end ends), `Fault`/`FaultFor` fail the next requests. `Transport()` answers in process.
 
-`payments/stripetest` is the **Stripe test server**, type `stripe.test`: `stripe.api`'s own code over the simulator's `Transport`, an account per tenant and `account` setting (`stripetest.Key`). Its contract `stripetest.control@1` has `pay`, `failPayment`, `expire`, `renew`, `failRenewal`, `payout {amount?}`, `adjust {category, amount, description?}`, `fail {operation, times, kind}` and `state`; the live call `stripetest.call` and query `stripetest.state` drive it (Forge's `forge stripetest`). Its state lives in the process serving the type.
+`payments/stripetest` is the **Stripe test server**, type `stripe.test`: `stripe.api`'s own code over the simulator's `Transport`, an account per tenant and `account` setting (`stripetest.Key`). Its contract `stripetest.control@1` has `pay`, `failPayment`, `expire`, `renew`, `failRenewal`, `trialLeft`, `portalCancel`, `payout {amount?}`, `adjust {category, amount, description?}`, `fail {operation, times, kind}` and `state`; the live call `stripetest.call` and query `stripetest.state` drive it (Forge's `forge stripetest`). Its state lives in the process serving the type.
 
 `payments/contracttest.Run` is the suite every type passes: `stripe.api` against the simulator through pushed and through watched events, and `stripe.test`.
 
@@ -91,3 +91,10 @@ Since forge 88m-3 `coupon.create` without `months` makes one that never runs out
 - `invoice.payment {id}` gives the payment that paid an invoice, for `refund.create`, or an empty `payment` when nothing was paid.
 
 Every payments type passes the contract test's part on them. The Stripe test server takes `card` when a buyer pays: any words, the same words being the same card, and words ending in *refuses* a card that pays now and refuses later.
+
+## Changed in forge 88k-4a: what a customer does in the portal
+
+- **Canceling there** may come back as `cancel_at`, a time, rather than `cancel_at_period_end` ([Stripe's flexible billing mode](https://docs.stripe.com/billing/subscriptions/billing-mode/compare)). `cancelAtPeriodEnd` is true for both, and `subscription.update` with it false clears both.
+- **A card given there** is the customer's own default, while a subscription made by Checkout keeps its own and is charged on that. So `portal.create` first gives the customer the card of their newest subscription, when they have none, and has every subscription on that same card follow the customer's. One paid with another card keeps it. If that fails, the portal is not opened.
+- A subscription without a card of its own gives the customer's as its `card`.
+- The Stripe test server has `trialLeft {subscription, days}`, which brings a trial's end near, and `portalCancel {subscription}`.

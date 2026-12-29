@@ -546,7 +546,7 @@ func (r *Runner) followOutbox(t *tenant, area live.Area) error {
 // sent the command; a job refused is logged and dropped.
 func (r *Runner) enqueueOutbox(tenant uint64, e live.Event) error {
 	for _, j := range e.Jobs {
-		req := Request{ID: j.ID, Graph: j.Graph, Inputs: j.Inputs, Queue: j.Queue, Key: j.Key, RunAt: j.RunAt, App: j.App, As: j.As, Request: e.RequestID, WallSeconds: j.WallSeconds}
+		req := Request{ID: j.ID, Graph: j.Graph, Inputs: j.Inputs, Queue: j.Queue, Key: j.Key, RunAt: j.RunAt, App: j.App, As: j.As, Request: e.RequestID, WallSeconds: j.WallSeconds, Workspace: j.Workspace}
 		res := r.sendIn(metrics.From(r.ctx, e.Trace, e.Step), tenant, "job.enqueue", j.ID, "enqueue-"+j.ID, e.RequestID, req)
 		switch {
 		case res.Common.Code >= 500:
@@ -567,6 +567,9 @@ func (r *Runner) Enqueue(args features.ServiceArgs, req Request) (Job, error) {
 	}
 	if req.As.Kind == "" {
 		req.As = args.Principal.Ref()
+	}
+	if req.Workspace.ID == "" {
+		req.Workspace = args.Meta.Workspace
 	}
 	if _, _, err := r.graphFor(features.ServiceArgs{Ctx: args.Context(), Principal: args.Principal}, Job{Request: req}); err != nil {
 		return Job{}, err
