@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/nats-io/nats.go"
+	"gorm.io/gorm"
 )
 
 // appCatalogEnv is what the application catalog was contributed with.
@@ -57,6 +58,11 @@ func init() {
 					return selling.Owners(authz.Installed())(ctx, tenant)
 				},
 				Working: func() bool { return !env.Work.Held() }})
+			// How many members a tenant's subscriptions are for (79b-1)
+			identity.SetSeats(func(tx *gorm.DB, tenant uint64) (identity.Seats, error) {
+				s, err := appcatalogimpl.SeatsOf(tx, tenant, time.Now())
+				return identity.Seats{Limited: s.Limited, Total: s.Total, Paid: s.Paid}, err
+			})
 			// Who may do what only an application's named users may (88j-5)
 			reg := appCatalogEnv.reg
 			authz.SetSeats(func(tenant, user uint64, app string) string {

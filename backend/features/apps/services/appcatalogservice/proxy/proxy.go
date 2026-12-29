@@ -107,6 +107,14 @@ func (p *Proxy) SignUpOffers(args appcatalogservice.SignUpOffersArgs) appcatalog
 	return services.Call[appcatalogservice.SignUpOffersResponse](p.C, Service, "SignUpOffers", args)
 }
 
+func (p *Proxy) SeatPrice(args appcatalogservice.SeatPriceArgs) appcatalogservice.SeatPriceResponse {
+	return services.Call[appcatalogservice.SeatPriceResponse](p.C, Service, "SeatPrice", args)
+}
+
+func (p *Proxy) AddSeat(args appcatalogservice.AddSeatArgs) appcatalogservice.AddSeatResponse {
+	return services.Call[appcatalogservice.AddSeatResponse](p.C, Service, "AddSeat", args)
+}
+
 func (p *Proxy) SetSeat(args appcatalogservice.SetSeatArgs) appcatalogservice.SetSeatResponse {
 	return services.Call[appcatalogservice.SetSeatResponse](p.C, Service, "SetSeat", args)
 }

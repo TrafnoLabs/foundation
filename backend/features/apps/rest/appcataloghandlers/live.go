@@ -69,7 +69,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "apps.sales", Source: "apps"}, Title: "Applications sold by subscription",
-		Description: "The tenant whose Billing sells the deployment's applications, what each of its subscription items pays for, and its subscriptions with the tenants they are for, for a Super Administrator: {seller (a tenant's id, or empty), problem, items: [{item, name, price, app, seats (the people it includes, 0 for as many as there are), extra (it only adds people to another subscription), interval, rate, ended (no longer sold), plan (each person's own plan, charged beside a bundle), signUp (on the public sign-up page), trial (can be tried there first), preset (the kind of tenant its workspace is made as)}], subscriptions: [{subscription, customer, customerId, item, itemId, app, tenantId (empty until joined), status, paid: {with, standing, until, ends}, quantity, extra (its quantity is that many people more), people (it includes, 0 for as many as there are), rate, interval, monthly (cents it brings a month now), discount, discountName, discountOff (percent), discountUntil (empty with a discount: kept while subscribed), nextDiscount (one that has not begun)}], discounts: [{id, name, percent, lasts (months, untilEnd: over for everyone at until, or forever: kept by whoever has it), months, items (none for every monthly one), offered (to new subscribers), from, until, active}], named: [{tenantId, app, name, named (people), limit}], currency, manages (its Billing can change subscriptions and give discounts)}.",
+		Description: "The tenant whose Billing sells the deployment's applications, what each of its subscription items pays for, and its subscriptions with the tenants they are for, for a Super Administrator: {seller (a tenant's id, or empty), problem, items: [{item, name, price, app, seats (the people it includes, 0 for as many as there are), extra (it only adds people to another subscription), members (its people are the tenant's members, each taking a seat), interval, rate, ended (no longer sold), plan (each person's own plan, charged beside a bundle), signUp (on the public sign-up page), trial (can be tried there first), preset (the kind of tenant its workspace is made as)}], subscriptions: [{subscription, customer, customerId, item, itemId, app, tenantId (empty until joined), status, paid: {with, standing, until, ends}, quantity, extra (its quantity is that many people more), people (it includes, 0 for as many as there are), rate, interval, monthly (cents it brings a month now), discount, discountName, discountOff (percent), discountUntil (empty with a discount: kept while subscribed), nextDiscount (one that has not begun)}], discounts: [{id, name, percent, lasts (months, untilEnd: over for everyone at until, or forever: kept by whoever has it), months, items (none for every monthly one), offered (to new subscribers), from, until, active}], named: [{tenantId, app, name, named (people), limit}], currency, manages (its Billing can change subscriptions and give discounts)}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
@@ -77,6 +77,23 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 			return again(f, changes, nil, func() (any, features.ServiceResponse) {
 				resp := service().Sales(appcatalogservice.SalesArgs{ServiceArgs: f.Args()})
 				return appcatalogdto.SalesFrom(resp), resp.Common
+			})
+		},
+	})
+	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "apps.seats", Source: "apps"}, Title: "A tenant's seats",
+		Description: "The seats a tenant's subscriptions hold for its members and what one more costs, for a tenant you administer: {limited (false: it takes as many people as it likes), seats, can (one more can be added), why (it cannot), unpaid (the subscription to pay first), item, link (one more is a subscription of its own), rate, interval (month or year), currency, discountOff (percent), discountUntil, trial (nothing is paid until it ends)}.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"tenant":{"type":"string","description":"The tenant's id; your own when left out"}}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"tenant":"1"}`)},
+		Action:      "app.install",
+		Resource: func(p features.Principal, params json.RawMessage) string {
+			return authz.Resource("tenant", tenantOf(p, params))
+		},
+		Run: func(f live.Feed) error {
+			tenant := tenantOf(f.Args().Principal, f.Params())
+			return again(f, changes, nil, func() (any, features.ServiceResponse) {
+				resp := service().SeatPrice(appcatalogservice.SeatPriceArgs{ServiceArgs: f.Args(), TenantID: tenant})
+				return appcatalogdto.SeatPriceResponseFrom(resp), resp.Common
 			})
 		},
 	})

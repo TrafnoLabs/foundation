@@ -276,6 +276,12 @@ type MembersResponse struct {
 	Roles  map[uint64][]string  // the role names each member holds on the tenant
 	Guests map[uint64]bool      // the users who are guests there (forge 26j-4a)
 	Until  map[uint64]time.Time // the users who help there, and until when (forge 77b-4)
+	// Seats are what the tenant's subscriptions hold for its members, Taken
+	// how many members there are, and Unseated those past the last seat, who
+	// stay (forge 79b-1).
+	Seats    identity.Seats
+	Taken    int
+	Unseated map[uint64]bool
 }
 
 type SecondFactorArgs struct {

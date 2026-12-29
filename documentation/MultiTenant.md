@@ -613,3 +613,26 @@ Going back to 0.5.x keeps the addresses, but that release does not ask for the c
 In the browser it is `editors/myday/` (kind `myday`, AgentOS › *My day*, offered to whoever has more than one tenant). A press opens the thing's `workbench:` link: here when this tab is in that tenant, else through `workspaces.switchTenant({tenant, open: {link, read}})`, which asks about unsaved work, leaves the link in the tab's session storage (`workbench/arrival.ts`, once, and only for that tenant) and opens it on arrival. A notification opened that way is read there. `markRead` (`notifications/markRead.ts`) is the one way to mark one read.
 
 Tests: `go test ./features/myday ./features/identity -run 'Day'`, `yarn test` (`day.test.ts`, `arrival.test.ts`); over the real applications, with words looked for in everything the other tenant keeps, Forge's `go test ./features/starter/calendar -run TestMyDay`.
+
+## Built in forge 79b-1: seats for a tenant's members
+
+**A tenant's seats** are what its subscriptions hold for its members:
+
+- **A sold item says so**: `catalog.Sale.Members` (*Its people are the tenant's members: each takes a seat*, off at first), set in *Application catalog › Subscriptions* beside `Seats`. A subscription to it holds `Sale.Holds(quantity)`: its `Seats` (one when left blank) for each bought, or one for each bought of an item that only adds people. Such an item may open no application at all, being only a seat. It cannot be each person's own plan (`Plan`, 400 `bad_sale`).
+- **Limited or not**: `SeatsOf` (`appcatalogservice/impl`) adds up the tenant's subscriptions that are paid, or late and still in their days of grace. A tenant that never had one is not limited: those made by hand, those from before, and all of them until somebody marks an item. One whose subscription stopped is limited to what is left, which may be none. A free trial's seats count, but not as paid.
+- **Who has one is worked out, never kept**: the members, in the order they came in, up to the number of seats (`identity.Seated`). Someone past the last seat stays, with everything they could do; the tenant only takes in nobody new until it fits.
+- **Taking one**: every way into a tenant passes `identity.Admit`, which locks the tenant's row, so two people added at once cannot both take the last seat: the second is refused with 409 `no_seat_left`. A guest made a member comes in anew, and takes one.
+- **Guests take none**: a limited tenant has up to five for each seat (`identity.GuestsPerSeat`) in place of the 20 of the others; guests of a space keep the space's own allowance.
+- **`identity.HasPaidSeat(tx, tenant, user)`** is the one answer to whether a business pays for somebody. A trial's seat does not count.
+
+**One more seat** (`appcatalogservice.SeatPrice`, `AddSeat`; `POST /apps/catalog/seat-price|add-seat`, for whoever holds `app.install` on the tenant):
+
+- It goes on a subscription each of whose number is one seat, the one that costs least a month, through the seller's Billing (`fn-billing-changeSubscription`), which charges the rest of the month with the next bill. The seat is there at once, without waiting for Stripe's event.
+- With no such subscription yet, it is one of its own: `AddSeat` gives the address of Stripe's page, and the seat is there once it is paid.
+- `AddSeat` is sent the number of seats its price was read with, and is refused (409 `seats_changed`) when that is another by now, so two presses do not buy two.
+- With an unpaid subscription and none to add to, it says so and names it, for the *Pay* button.
+- `apps.seats {tenant}` is the same as a live query, by which an open list of members follows a seat bought elsewhere.
+
+In the browser, *Members* of Administration › Tenants says how many seats are taken and offers *Add a seat…*. Adding somebody who finds none opens the same dialog, with the price first; one press then adds the seat and the person (`SeatDialog.tsx`, its words in `seatText.ts`).
+
+Tests: `go test ./features/identity/services/tenantservice/impl -run TestSeats`, `./features/apps/services/appcatalogservice/impl -run TestTenantSeats`, `yarn test` (`seatText.test.ts`).
