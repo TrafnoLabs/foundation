@@ -48,8 +48,9 @@ type Stores struct {
 }
 
 // kept are the tables a removed tenant stays in: what was paid for it is
-// the seller's accounting.
-var kept = []string{"app_entitlements"}
+// the seller's accounting, and a person's yes to being charged is kept as proof
+// for some years (signup.Purge, forge 88k-3).
+var kept = []string{"app_entitlements", "sign_ups"}
 
 func named(tenant uint64) any {
 	on := authz.Resource("tenant", tenant)

@@ -793,6 +793,31 @@ func (p *Projections) Settle(ctx context.Context, tenant uint64, projector strin
 	}
 }
 
+// hasFolded asks once, without waiting, whether a projector has folded its
+// stream up to seq. As in Settle, one with nothing pending must say so
+// twice: idle is what the last asking said.
+func (p *Projections) hasFolded(ctx context.Context, tenant uint64, projector string, seq uint64, idle bool) (there, nowIdle bool) {
+	pr, err := p.resolve(ctx, tenant, projector)
+	if err != nil {
+		return false, false
+	}
+	stream, err := p.Stream(ctx, tenant, pr.Area)
+	if err != nil {
+		return false, false
+	}
+	cons, err := stream.Consumer(ctx, consumerName(pr.ID))
+	if err != nil {
+		return false, false
+	}
+	ci := cons.CachedInfo() // read a moment ago, by asking for the consumer
+	nowIdle = ci.NumPending == 0 && ci.NumAckPending == 0
+	if ci.AckFloor.Stream < seq && !(nowIdle && idle) {
+		return false, nowIdle
+	}
+	p.foldedTo(tenant, pr.ID, seq)
+	return true, nowIdle
+}
+
 // foldedTo notes that a projector has folded its stream up to seq, and
 // gives the furthest noted.
 func (p *Projections) foldedTo(tenant uint64, projector string, seq uint64) uint64 {
@@ -963,26 +988,29 @@ func (p *Projections) WaitFor(ctx context.Context, tenant uint64, projector, key
 	if v, _, err = p.get(ctx, tenant, projector, key); err != nil || v.Seq >= seq {
 		return v, err
 	}
-	settled := false
 	waiting := time.Now()
 	defer func() { metrics.Note(ctx, metrics.KindWait, "projection "+projector, waiting, "ok") }()
+	pause, idle := erasedAfter, false
 	for {
 		until, stop := ctx, func() {}
-		if v.Seq == 0 && !settled {
-			until, stop = context.WithTimeout(ctx, erasedAfter)
+		if v.Seq == 0 {
+			until, stop = context.WithTimeout(ctx, pause)
 		}
 		c, ok := l.next(until)
 		stop()
-		if !ok && until != ctx && ctx.Err() == nil {
+		if !ok && until != ctx && ctx.Err() == nil && !l.over() {
 			// A target erased since (EraseDeleted) never reaches seq: with
 			// nothing there although its events were folded, there is
-			// nothing to wait for
-			settled = true
-			if p.Settle(ctx, tenant, projector) == nil {
+			// nothing to wait for. It only asks how far the folding is, and
+			// never waits for it here: what is behind seq in the stream is
+			// not this read's to wait for (Settle would, forge 099-107)
+			var there bool
+			if there, idle = p.hasFolded(ctx, tenant, projector, seq, idle); there {
 				if now, _, err := p.get(ctx, tenant, projector, key); err != nil || now.Seq == 0 || now.Seq >= seq {
 					return now, err
 				}
 			}
+			pause = min(2*pause, time.Second)
 			continue
 		}
 		if !ok {

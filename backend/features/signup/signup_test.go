@@ -42,10 +42,17 @@ type server struct {
 	gdb     *gorm.DB
 	deps    signup.Deps
 	procs   []*gin.Engine
+	shop    *shop
 }
 
 func item(id, name, rate, every string, trial bool) appcatalogservice.SaleItem {
 	return appcatalogservice.SaleItem{Item: id, Name: name, Rate: rate, Interval: every, Trial: trial, SignUp: true}
+}
+
+func planItem() appcatalogservice.SaleItem {
+	it := item("p1", "Personal", "5.00", "month", false)
+	it.Plan = true
+	return it
 }
 
 func newServer(t *testing.T) *server {
@@ -58,13 +65,13 @@ func newServer(t *testing.T) *server {
 		t.Fatal(err)
 	}
 	s := &server{T: t, gdb: gdb, at: time.Date(2027, 2, 1, 12, 0, 0, 0, time.UTC),
-		st: signup.Settings{Trials: "open", Places: 1, OfferDays: 7, TrialDays: 30, Subscribe: true, List: "/f/f1_list"},
+		st: signup.Settings{Trials: "open", Places: 1, OfferDays: 7, TrialDays: 30, AIDollars: 10, TenantsPerDay: 20, Subscribe: true, List: "/f/f1_list"},
 		sale: appcatalogservice.SignUpOffersResponse{Seller: 5, Currency: "usd",
 			Offers: []appcatalogservice.SignUpOffer{
 				{App: "ideas", Name: "Ideas", Description: "Catch them.", Holds: []string{"Ideas", "Docs"}, Items: []appcatalogservice.SaleItem{item("i1", "Ideas, monthly", "12.00", "month", true), item("i2", "Ideas, yearly", "120.00", "year", true)}},
 				{App: "shop", Name: "Shop", Items: []appcatalogservice.SaleItem{item("s1", "Shop, monthly", "39.00", "month", true)}},
 			},
-			Plans: []appcatalogservice.SaleItem{item("p1", "Personal", "5.00", "month", false)}}}
+			Plans: []appcatalogservice.SaleItem{planItem()}}}
 	reg := extensions.NewRegistry()
 	authz.Contribute(reg)
 	signup.Contribute(reg, func() signup.Deps { return s.deps })
@@ -89,7 +96,9 @@ func newServer(t *testing.T) *server {
 		Waiting:  func(context.Context) (int, error) { return s.waiting, nil },
 		Listed:   func(_ context.Context, email, status string) { s.listed = append(s.listed, email+" "+status) },
 		MX:       enrichment.StaticMX{"example.test": {"mx.example.test"}, "gmail.com": {"mx.google.test"}},
-		Base:     func() string { return "https://axiom.test" }}
+		Base:     func() string { return "https://axiom.test" }, PlanAlone: true}
+	s.shop = newShop(s)
+	s.deps.Shop = s.shop.deps()
 	for range 2 {
 		r := gin.New()
 		signup.Register(r, func() signup.Deps { return s.deps })
@@ -173,10 +182,18 @@ func (s *server) code(to string, n int) string {
 // signUp takes somebody to the last page.
 func (b *browser) signUp(path, email string) (int, string) {
 	b.Helper()
+	nth := 1
+	b.mu.Lock()
+	for _, m := range b.mails {
+		if m.To == email && strings.Contains(m.Subject, "code") {
+			nth++
+		}
+	}
+	b.mu.Unlock()
 	if status, body := b.send(http.MethodPost, path, who(email)); status != 200 || !strings.Contains(body, "Check your email") {
 		b.Fatalf("%s: %d %s", email, status, body)
 	}
-	return b.send(http.MethodPost, "/start/code", url.Values{"code": {b.code(email, 1)}})
+	return b.send(http.MethodPost, "/start/code", url.Values{"code": {b.code(email, nth)}})
 }
 
 func want(t *testing.T, body string, parts ...string) {
@@ -210,11 +227,11 @@ func TestTrial(t *testing.T) {
 	want(t, body, "Every trial place is taken", "/f/f1_list?bundle=ideas")
 	_, body = other.signUp("/start/ideas?plan=trial", "bo@example.test")
 	want(t, body, "Every trial place is taken", "email=bo%40example.test")
-	// Her own place stays hers when she looks again, and is free half an hour later
+	// Her own place stays hers when she looks again, and is free a little after half an hour
 	s.pass(20 * time.Minute)
 	_, body = b.get("/start/pay")
 	want(t, body, "You pay nothing today")
-	s.pass(31 * time.Minute)
+	s.pass(46 * time.Minute)
 	_, body = other.get("/start/pay")
 	want(t, body, "You pay nothing today")
 }
@@ -505,6 +522,31 @@ func TestPurge(t *testing.T) {
 	}
 	var left []identity.SignUp
 	if s.gdb.Find(&left); len(left) != 1 || left[0].ID != kept.ID {
+		t.Errorf("left %+v", left)
+	}
+}
+
+// The yes to being charged outlives the workspace, for three years.
+func TestPurgeAfterTheWorkspace(t *testing.T) {
+	s := newServer(t)
+	old := identity.SignUp{Email: "bo@example.test", State: "done", TenantID: 9, Workspace: "Bo's shop", Agreed: "Charge me"}
+	late := identity.SignUp{Email: "cy@example.test", State: "done", TenantID: 10, Workspace: "Cy's shop", Agreed: "Charge me"}
+	here := identity.SignUp{Email: "di@example.test", State: "done", TenantID: 11, Workspace: "Di's shop"}
+	for _, x := range []*identity.SignUp{&old, &late, &here} {
+		if err := s.gdb.Create(x).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for tenant, at := range map[uint64]time.Time{9: s.at.Add(-signup.KeepYes - time.Hour), 10: s.at.Add(-time.Hour)} {
+		if err := s.gdb.Create(&identity.Removal{Kind: identity.RemovalTenant, Subject: tenant, State: identity.RemovalDone, StateAt: at}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := signup.Purge(context.Background(), s.deps); err != nil {
+		t.Fatal(err)
+	}
+	var left []identity.SignUp
+	if s.gdb.Order("tenant_id").Find(&left); len(left) != 2 || left[0].ID != late.ID || left[0].Workspace != "" || left[0].Agreed == "" || left[1].Workspace != "Di's shop" {
 		t.Errorf("left %+v", left)
 	}
 }

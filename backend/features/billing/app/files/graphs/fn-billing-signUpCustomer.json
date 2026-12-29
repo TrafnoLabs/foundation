@@ -1,0 +1,1190 @@
+{
+  "id": "fn-billing-signUpCustomer",
+  "name": "Prepare a sign-up's payment",
+  "description": "What taking a card on the public sign-up page needs of the business (forge 88k-3), as the caller: whether the items given can be paid for now, through which Stripe connection and at which Stripe prices, and, when an email address is given, the customer: the CRM company of the contact with that address (the caller has checked that it is theirs), else a company and a contact made under the id given, so that asking again makes none. Without an address it only answers whether everything is set up. Error says what is missing, for the business to read and never for a visitor.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "optional": true,
+            "description": "The id a new company is made under, the contact's is it with c after it"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "optional": true,
+            "description": "What a new company is called"
+          },
+          {
+            "id": "person",
+            "type": "string",
+            "optional": true,
+            "description": "The person's name"
+          },
+          {
+            "id": "email",
+            "type": "string",
+            "optional": true,
+            "description": "Their email address, checked to be theirs; none asks only whether everything is set up"
+          },
+          {
+            "id": "items",
+            "type": "json",
+            "description": "The ids of the recurring items to be paid for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "itemsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, limit: 500}"
+      }
+    },
+    {
+      "id": "sold",
+      "type": "records.query",
+      "title": "What is sold",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let want = map(items ?? [], string(#));\nlet lines = filter(sold ?? [], string(#._id) in want);\nlet conn = string(s?.stripeConnection ?? \"\");\nlet missing = filter(want, let w = #; !any(lines, string(#._id) == w));\nlet once = filter(lines, !(string(#?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]));\nlet waiting = filter(lines, string(#?.stripePrice ?? \"\") == \"\" || decCmp(string(#?.stripeRate ?? \"0\"), string(#?.rate ?? \"0\")) != 0 || string(#?.stripeInterval ?? \"\") != string(#?.interval ?? \"\"));\nlet mail = lower(trim(string(email ?? \"\")));\n{error: conn == \"\" ? \"set the Stripe connection in Billing's settings\"\n    : len(want) == 0 ? \"nothing was chosen\"\n    : len(missing) \u003e 0 ? \"an item on the sign-up page is no longer sold in Billing: \" + string(missing[0])\n    : len(once) \u003e 0 ? \"the item \" + string(once[0].name) + \" is sold once, not billed every month or year\"\n    : len(waiting) \u003e 0 ? \"the Stripe price of \" + string(waiting[0].name) + \" is still being made; look at it in Billing if this stays\"\n    : mail != \"\" \u0026\u0026 (string(id ?? \"\") == \"\" || trim(string(name ?? \"\")) == \"\") ? \"give an id and a name\" : \"\",\n only: mail == \"\", mail: mail, id: string(id ?? \"\"), name: trim(string(name ?? \"\")), person: trim(string(person ?? \"\")) == \"\" ? mail : trim(string(person)),\n shop: {connection: conn, currency: lower(string(s?.currency ?? \"usd\")), prices: map(lines, ({item: string(#._id), price: string(#?.stripePrice ?? \"\"), rate: string(#?.rate ?? \"0\"), interval: string(#?.interval ?? \"\")}))}}\n"
+      }
+    },
+    {
+      "id": "onlyE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\" || plan.only"
+      }
+    },
+    {
+      "id": "only",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "shop",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.shop"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "onlyOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "string",
+            "description": "The CRM company's id, empty without an address"
+          },
+          {
+            "id": "shop",
+            "type": "json",
+            "description": "{connection, currency, prices: [{item, price, rate, interval}]}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it cannot be paid for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {email: plan.mail == \"\" ? \"none\" : plan.mail}, limit: 20}"
+      }
+    },
+    {
+      "id": "ct",
+      "type": "records.query",
+      "title": "A contact with the address",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "coId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id == \"\" ? \"none\" : plan.id"
+      }
+    },
+    {
+      "id": "co",
+      "type": "records.get",
+      "title": "The company made before",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "ctId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id == \"\" ? \"none\" : plan.id + \"c\""
+      }
+    },
+    {
+      "id": "madeCt",
+      "type": "records.get",
+      "title": "The contact made before",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let with = filter(found ?? [], string(#?.company ?? \"\") != \"\");\nlet alone = filter(found ?? [], string(#?.company ?? \"\") == \"\");\n{company: len(with) \u003e 0 ? string(with[0].company) : plan.id, has: len(with) \u003e 0, make: len(with) == 0 \u0026\u0026 co == nil,\n contact: len(alone) \u003e 0 ? string(alone[0]._id) : plan.id + \"c\", join: len(alone) \u003e 0}\n"
+      }
+    },
+    {
+      "id": "company",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "who.company"
+      }
+    },
+    {
+      "id": "hasE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "who.has"
+      }
+    },
+    {
+      "id": "has",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "makeE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "who.make"
+      }
+    },
+    {
+      "id": "makeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "coArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\", values: {name: plan.name}}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Make the company",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "joinE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "who.join"
+      }
+    },
+    {
+      "id": "joinIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "contact",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "who.contact"
+      }
+    },
+    {
+      "id": "setArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmContact\", set: {company: who.company}}"
+      }
+    },
+    {
+      "id": "set",
+      "type": "live.sendCommand",
+      "title": "Put the contact in the company",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "newE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "made == nil"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "ctArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmContact\", values: {name: plan.person, email: plan.mail, company: who.company}}"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Make the contact",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "string",
+            "description": "The CRM company's id, empty without an address"
+          },
+          {
+            "id": "shop",
+            "type": "json",
+            "description": "{connection, currency, prices: [{item, price, rate, interval}]}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it cannot be paid for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "string",
+            "description": "The CRM company's id, empty without an address"
+          },
+          {
+            "id": "shop",
+            "type": "json",
+            "description": "{connection, currency, prices: [{item, price, rate, interval}]}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it cannot be paid for"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "itemsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sold",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "items"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "email"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "email"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "sold",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sold"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onlyE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "only",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "onlyE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "only",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "only",
+        "pin": "true"
+      },
+      "to": {
+        "node": "onlyOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onlyOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onlyOut",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onlyOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctQ",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ct",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "coId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "co",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ctId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "madeCt",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ct",
+        "pin": "records"
+      },
+      "to": {
+        "node": "who",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "co"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "company",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasE",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "only",
+        "pin": "false"
+      },
+      "to": {
+        "node": "has",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeE",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "false"
+      },
+      "to": {
+        "node": "makeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "makeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "coArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinE",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "joinIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "joinIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "joinE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contact",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "joinIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "setArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "madeCt",
+        "pin": "record"
+      },
+      "to": {
+        "node": "newE",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "joinIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctArgs",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ctArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "true"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

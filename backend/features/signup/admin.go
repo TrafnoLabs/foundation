@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/enrichment"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -32,6 +33,18 @@ type View struct {
 	Mail      bool    `json:"mail"` // the server can send the links
 	Held      []Place `json:"held"`
 	Bundles   []Named `json:"bundles"` // those with a trial
+	// Problem is why cards cannot be taken now, which closes the page.
+	Problem string `json:"problem,omitempty"`
+	// Stuck are the sign-ups whose workspace is not made yet and was tried.
+	Stuck []Stuck `json:"stuck"`
+}
+
+// Stuck is a sign-up that gave a card and waits.
+type Stuck struct {
+	Email   string    `json:"email"`
+	Since   time.Time `json:"since"`
+	Problem string    `json:"problem"`
+	Back    bool      `json:"back"` // it is being taken back
 }
 
 // Named is something by name.
@@ -40,7 +53,8 @@ type Named struct {
 	Name string `json:"name"`
 }
 
-func (d Deps) look(ctx context.Context) (View, error) {
+// Look reads the places with what whoever gives them must know.
+func (d Deps) Look(ctx context.Context) (View, error) {
 	st := d.Settings(ctx)
 	v := View{Trials: st.Trials, Places: st.Places, Subscribe: st.Subscribe, OfferDays: st.OfferDays, Bundles: []Named{}, Mail: d.Guest.Configured != nil && d.Guest.Configured(ctx)}
 	var err error
@@ -50,6 +64,18 @@ func (d Deps) look(ctx context.Context) (View, error) {
 	if v.Held == nil {
 		v.Held = []Place{}
 	}
+	v.Stuck = []Stuck{}
+	var rows []identity.SignUp
+	if err := d.DB.WithContext(ctx).Where("state IN ? AND attempts > 0", []string{identity.SignUpPaid, identity.SignUpUndo}).Order("id").Limit(50).Find(&rows).Error; err != nil {
+		return v, err
+	}
+	for _, s := range rows {
+		x := Stuck{Email: s.Email, Problem: s.Problem, Back: s.State == identity.SignUpUndo}
+		if s.PaidAt != nil {
+			x.Since = *s.PaidAt
+		}
+		v.Stuck = append(v.Stuck, x)
+	}
 	sale, err := d.Offers(ctx)
 	if err != nil { // the places are worth seeing without
 		log.Warn(ctx, "what is on sale cannot be read: %v", err)
@@ -58,6 +84,11 @@ func (d Deps) look(ctx context.Context) (View, error) {
 	for _, o := range sale.Offers {
 		if slices.ContainsFunc(o.Items, func(it appcatalogservice.SaleItem) bool { return it.Trial }) {
 			v.Bundles = append(v.Bundles, Named{ID: o.App, Name: o.Name})
+		}
+	}
+	if len(sale.Offers)+len(sale.Plans) > 0 {
+		if why := d.Shop.Ready(ctx, sold(sale)); why != nil {
+			v.Problem = sentence(why.Error())
 		}
 	}
 	return v, nil
@@ -81,7 +112,7 @@ func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place,
 	if why, ok := enrichment.Syntax(email); !ok {
 		return Place{}, refuse("bad_email", "%q is no email address: %s", email, why)
 	}
-	v, err := d.look(ctx)
+	v, err := d.Look(ctx)
 	switch {
 	case err != nil:
 		return Place{}, log.Wrap(err)
@@ -131,13 +162,13 @@ func Give(args features.ServiceArgs, d Deps, email, name, bundle string) (Place,
 func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: PlacesQuery, Source: source}, Title: "Places in the free trial",
-		Description: "For who may give places in Axiom's free trial: {trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial}. Empty for anybody else.",
+		Description: "For who may give places in Axiom's free trial: {trials (closed or open), places (how many trials may run at once), subscribe, offerDays, mail (the server can send the links), held: [{id, kind (offered, card: a card is being given, running), email, name, bundle, until, at, by, mailed}], bundles: [{id, name}] those with a trial, problem: why cards cannot be taken now, which closes the page, stuck: [{email, since, problem, back}] those who gave a card and wait for their workspace}. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Run: func(f live.Feed) error {
 			ctx := f.Context()
 			if May(f.Args()) != nil {
-				f.Snapshot(View{Held: []Place{}, Bundles: []Named{}}, nil)
+				f.Snapshot(View{Held: []Place{}, Bundles: []Named{}, Stuck: []Stuck{}}, nil)
 				<-ctx.Done()
 				return nil
 			}
@@ -146,11 +177,11 @@ func contributeAdmin(reg *extensions.Registry, deps func() Deps) {
 			if err != nil {
 				return err
 			}
-			tick := time.NewTicker(time.Minute) // places run out, and settings change
+			tick := time.NewTicker(10 * time.Second) // places run out, settings change, and a sign-up gets stuck
 			defer tick.Stop()
 			last := ""
 			for {
-				v, err := d.look(ctx)
+				v, err := d.Look(ctx)
 				if err != nil {
 					return err
 				}
@@ -182,7 +213,7 @@ func adminTools(deps func() Deps) []tools.Tool {
 				if err := May(c.ServiceArgs); err != nil {
 					return tools.Result{}, err
 				}
-				v, err := deps().look(c.Context())
+				v, err := deps().Look(c.Context())
 				return tools.Result{Content: map[string]any{"result": v}, Summary: fmt.Sprintf("Looked at the trial's places: %d held", len(v.Held))}, err
 			}},
 		{Descriptor: extensions.Descriptor{ID: "signup.give"}, Title: "Give a place in the free trial", Effect: tools.EffectExternal,

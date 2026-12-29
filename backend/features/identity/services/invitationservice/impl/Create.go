@@ -127,31 +127,7 @@ func (s *service) Create(args invitationservice.CreateArgs) invitationservice.Cr
 	inv := identity.Invitation{Email: email, Name: name, TenantName: tenantName, Preset: args.Preset, Note: strings.TrimSpace(args.Note),
 		InvitedBy: args.Principal.UserID, Plan: string(raw), Base: args.Base, Nonce: nonce, Mail: args.Mail,
 		ExpiresAt: now.Add(identity.InviteLifetime), Setup: identity.InviteSetupPending, NextAt: now}
-	err = s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
-		var users int64
-		if err := tx.Model(&identity.User{}).Count(&users).Error; err != nil {
-			return err
-		}
-		if users == 0 {
-			return errNoAccounts // the first user made ends single-user mode, and this one is no administrator
-		}
-		u, err := s.person(tx, &inv)
-		if err != nil {
-			return err
-		}
-		t := identity.Tenant{Name: tenantName}
-		if err := tx.Create(&t).Error; err != nil {
-			return err
-		}
-		inv.TenantID, inv.UserID = t.ID, u.ID
-		if err := tx.Create(&identity.Membership{TenantID: t.ID, UserID: u.ID}).Error; err != nil {
-			return err
-		}
-		if err := identity.Grant(args.Context(), tx, authz.GrantArgs{UserID: u.ID, RoleID: identity.CreatorRole, Resource: authz.Resource("tenant", t.ID), By: args.Principal.UserID}); err != nil {
-			return err
-		}
-		return tx.Create(&inv).Error
-	})
+	err = s.make(args.ServiceArgs, &inv)
 	switch {
 	case errors.Is(err, errNoAccounts):
 		return fail(refuse(args.ServiceArgs, http.StatusConflict, "no_accounts", "set up accounts first: until then nobody signs in"))
@@ -166,6 +142,35 @@ func (s *service) Create(args invitationservice.CreateArgs) invitationservice.Cr
 		go s.setUp(taken)
 	}
 	return invitationservice.CreateResponse{Common: features.OK(), Invitation: inv}
+}
+
+// make makes the tenant, the account and the invitation in one transaction.
+func (s *service) make(args features.ServiceArgs, inv *identity.Invitation) error {
+	return s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
+		var users int64
+		if err := tx.Model(&identity.User{}).Count(&users).Error; err != nil {
+			return err
+		}
+		if users == 0 {
+			return errNoAccounts // the first user made ends single-user mode, and this one is no administrator
+		}
+		u, err := s.person(tx, inv)
+		if err != nil {
+			return err
+		}
+		t := identity.Tenant{Name: inv.TenantName}
+		if err := tx.Create(&t).Error; err != nil {
+			return err
+		}
+		inv.TenantID, inv.UserID = t.ID, u.ID
+		if err := tx.Create(&identity.Membership{TenantID: t.ID, UserID: u.ID}).Error; err != nil {
+			return err
+		}
+		if err := identity.Grant(args.Context(), tx, authz.GrantArgs{UserID: u.ID, RoleID: identity.CreatorRole, Resource: authz.Resource("tenant", t.ID), By: args.Principal.UserID}); err != nil {
+			return err
+		}
+		return tx.Create(inv).Error
+	})
 }
 
 // person is the account with the invitation's email, made when there is

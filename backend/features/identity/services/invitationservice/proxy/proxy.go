@@ -63,6 +63,10 @@ func (p *Proxy) Cancel(args invitationservice.CancelArgs) invitationservice.Canc
 	return services.Call[invitationservice.CancelResponse](p.C, Service, "Cancel", args)
 }
 
+func (p *Proxy) SignUp(args invitationservice.SignUpArgs) invitationservice.SignUpResponse {
+	return services.Call[invitationservice.SignUpResponse](p.C, Service, "SignUp", args, services.Idempotent())
+}
+
 func (p *Proxy) Look(args invitationservice.LookArgs) invitationservice.LookResponse {
 	return services.Call[invitationservice.LookResponse](p.C, Service, "Look", args)
 }

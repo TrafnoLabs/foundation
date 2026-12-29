@@ -82,3 +82,12 @@ go test ./features/payments/...
 `coupon.create {key, name, percentOff, months}` makes a percentage off for a number of months (Stripe's `duration=repeating`); `checkout.create` takes a `coupon` in subscription mode, and `subscription.update` a `coupon`, which replaces the discount there is from the next bill on, `removeDiscount` and `metadata`. A restricted key needs write access to *Coupons*. Every payments type passes the contract test's part on them.
 
 Since forge 88m-3 `coupon.create` without `months` makes one that never runs out by itself (`duration=forever`); `removeDiscount` takes it away.
+
+## Changed in forge 88k-3: a second subscription on one card
+
+- `checkout.create {cardOnly: true}` takes only a card, or a wallet holding one, so that what is started has a card that can be told from another.
+- `subscription.create {key, customer, paymentMethod, price, quantity?, trialEnd?, metadata?}` starts another subscription for a customer who gave a card before, without asking them again. Take `customer` and `paymentMethod` from a subscription of theirs. Signing up uses it for the plan beside the bundle, with one end of the trial for both ([SignUp.md](SignUp.md)).
+- A subscription has `paymentMethod` and `invoice` (its latest), and, only where it was read or created, never in an event, `card {fingerprint, funding, brand, last4}`. The fingerprint is the same each time one card number is given in a Stripe account; `funding` tells a prepaid card.
+- `invoice.payment {id}` gives the payment that paid an invoice, for `refund.create`, or an empty `payment` when nothing was paid.
+
+Every payments type passes the contract test's part on them. The Stripe test server takes `card` when a buyer pays: any words, the same words being the same card, and words ending in *refuses* a card that pays now and refuses later.
