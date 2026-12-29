@@ -1009,3 +1009,6 @@ A page's handler has 3 seconds, so work on a few thousand rows could not be done
 - On a design canvas or in a preview nothing goes on. `forge.test` does one step and gives the next in `goesOn`.
 
 Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
+
+## Changed in forge 099-130: a button under a field of a form
+`record.form` takes **`fieldActions [{field, label, saveLabel?, icon?}]`**, a button under a field for something to do with what was written there. It sends **`fieldAction {field, text}`**, `text` being what is selected in the field, else the lines just added, else its last paragraph (`renderers/record/fieldWords.ts`). While the field has unsaved words the button reads `saveLabel` and sends `save` for that field first, alone. Forge's CRM uses it under a contact's Notes.

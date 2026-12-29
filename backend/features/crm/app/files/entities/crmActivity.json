@@ -2,7 +2,7 @@
   "id": "crmActivity",
   "name": "Activity",
   "owner": "app:crm",
-  "description": "Something done or to do with a contact, company or deal: a call, email, meeting, note, message or LinkedIn message, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
+  "description": "Something done or to do with a contact, company or deal: a call, email, meeting, note, message or LinkedIn message, or something to do for them, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
   "titleField": "subject",
   "storage": {
     "projection": "sql"
@@ -37,6 +37,10 @@
         {
           "id": "linkedin",
           "name": "LinkedIn message"
+        },
+        {
+          "id": "todo",
+          "name": "To do"
         }
       ],
       "default": "note"
@@ -84,13 +88,31 @@
       "id": "task",
       "name": "Task",
       "type": "text",
-      "description": "The id of the task in the Tasks app that is what has to be done first; empty when it is only here"
+      "description": "The id of the task in the Tasks app that is what has to be done first, or, for a to-do, the to-do itself; empty when it is only here"
     },
     {
       "id": "taskProject",
       "name": "Task's project",
       "type": "text",
       "description": "The project in the Tasks app that task was put in"
+    },
+    {
+      "id": "about",
+      "name": "About",
+      "type": "longText",
+      "description": "What a planned activity is about: the words of the note it came from, kept as they were"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "text",
+      "description": "The id of the activity, such as a note, it was planned from; empty when it came from none"
+    },
+    {
+      "id": "list",
+      "name": "List",
+      "type": "text",
+      "description": "What the to-dos planned together share, so that they are reminded of once: the id of the first; empty for anything else"
     },
     {
       "id": "contact",
@@ -164,6 +186,12 @@
       "id": "by_task",
       "fields": [
         "task"
+      ]
+    },
+    {
+      "id": "by_list",
+      "fields": [
+        "list"
       ]
     }
   ],
