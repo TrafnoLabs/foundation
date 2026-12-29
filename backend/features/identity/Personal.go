@@ -137,13 +137,21 @@ func LockTenant(tx *gorm.DB, id uint64) (Tenant, error) {
 }
 
 // Admit refuses, inside tx, to put the user in a personal side as kind unless
-// they agreed (Agreed) and there is room. Somebody who is there as that kind
-// already is no news, and any other tenant takes whom it is given.
+// they agreed (Agreed) and there is room, and a new member in a tenant whose
+// seats are taken (Seats.go). Somebody who is there as that kind already is
+// no news, and any other tenant takes whom it is given. Bringing back what
+// was there (Agreed) takes no new seat.
 func Admit(tx *gorm.DB, tenant, user uint64, kind string) error {
 	yes, _ := tx.Get(agreedSetting)
 	t, err := LockTenant(tx, tenant)
-	if err != nil || !t.Personal() {
+	if err != nil {
 		return err
+	}
+	if !t.Personal() {
+		if kind != KindMember || yes == true {
+			return nil
+		}
+		return seatFor(tx, tenant, user)
 	}
 	q := func() *gorm.DB {
 		return tx.Session(&gorm.Session{NewDB: true}).Model(&Membership{}).Where("tenant_id = ?", tenant)

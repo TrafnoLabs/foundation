@@ -63,8 +63,8 @@ func (s *service) paidFor(e catalog.Entitlement, app string, now time.Time) appc
 }
 
 // sold are the subscriptions that say something of a tenant: joined to
-// one, for an application, and paid at least once; those that only add
-// people are apart.
+// one, for an application or its members' seats, and paid at least once;
+// those that only add people are apart.
 func (s *service) sold(ctx context.Context) (main, extra []sold, err error) {
 	_, sales, subs, err := s.ofSeller(ctx)
 	if err != nil {
@@ -74,10 +74,10 @@ func (s *service) sold(ctx context.Context) (main, extra []sold, err error) {
 	for _, e := range subs {
 		sale := sales[e.Item]
 		app := sale.AppID
-		if e.TenantID == 0 || app == "" || e.OpenedAt == nil {
+		if e.TenantID == 0 || app == "" && !sale.Members || e.OpenedAt == nil {
 			continue
 		}
-		x := sold{Entitlement: e, app: app, paid: s.paidFor(e, app, now), people: sale.Seats * max(e.Quantity, 1)}
+		x := sold{Entitlement: e, app: app, members: sale.Members, paid: s.paidFor(e, app, now), people: sale.Seats * max(e.Quantity, 1)}
 		if sale.Extra {
 			x.people = max(e.Quantity, 1)
 			extra = append(extra, x)
@@ -172,7 +172,7 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 
 // said puts what was said of an item on it.
 func said(it *appcatalogservice.SaleItem, sale catalog.Sale) {
-	it.App, it.Seats, it.Extra = sale.AppID, sale.Seats, sale.Extra
+	it.App, it.Seats, it.Extra, it.Members = sale.AppID, sale.Seats, sale.Extra, sale.Members
 	it.Plan, it.SignUp, it.Trial, it.Preset = sale.Plan, sale.SignUp, sale.Trial, sale.Preset
 }
 
@@ -348,6 +348,17 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 	if args.Extra {
 		args.Seats = 0
 	}
+	if args.Members && args.Plan {
+		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_sale", "a person's own plan holds no seat of a tenant: it is one or the other"))
+	}
+	if args.Members {
+		if args.App == "" { // there is nothing for it to add to
+			args.Extra, args.SignUp = false, false
+		}
+		if !args.Extra {
+			args.Seats = max(args.Seats, 1)
+		}
+	}
 	if args.Extra && (args.Plan || args.SignUp) {
 		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_sale", "an item that only adds people to another subscription cannot be signed up for by itself"))
 	}
@@ -356,7 +367,7 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 	}
 	gdb := s.db.WithContext(args.Context())
 	var err error
-	if args.App == "" && !args.Plan {
+	if args.App == "" && !args.Plan && !args.Members {
 		err = gdb.Where("seller_id = ? AND item = ?", seller, args.Item).Delete(&catalog.Sale{}).Error
 	} else {
 		if args.App != "" {
@@ -365,8 +376,8 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 			}
 		}
 		row := catalog.Sale{SellerID: seller, Item: args.Item, AppID: args.App, Seats: args.Seats, Extra: args.Extra, SetBy: args.Principal.UserID,
-			Plan: args.Plan, SignUp: args.SignUp, Trial: args.Trial, Preset: args.Preset}
-		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "seats", "extra", "plan", "sign_up", "trial", "preset", "set_by", "updated_at"})}).Create(&row).Error
+			Members: args.Members, Plan: args.Plan, SignUp: args.SignUp, Trial: args.Trial, Preset: args.Preset}
+		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "seats", "extra", "members", "plan", "sign_up", "trial", "preset", "set_by", "updated_at"})}).Create(&row).Error
 	}
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))

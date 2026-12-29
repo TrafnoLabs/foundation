@@ -65,6 +65,12 @@ func (s *service) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.Hold
 		if sub.StoppedAt == nil {
 			continue
 		}
+		if sub.app == "" {
+			if step := sub.Step(now); step != sub.Told {
+				out.Tell = append(out.Tell, appcatalogservice.Tell{TenantID: sub.TenantID, Subscription: sub.Subscription, Step: step, Members: true, Stopped: *sub.StoppedAt, Until: sub.paid.Until})
+			}
+			continue
+		}
 		apps := s.alone(o, sub)
 		if len(apps) == 0 {
 			continue
