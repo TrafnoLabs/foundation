@@ -218,6 +218,32 @@ func TestUndoConflict(t *testing.T) {
 	}
 }
 
+// TestUndoLand: two people shape the land under one area, and each takes back
+// their own, unless it is the same ground.
+func TestUndoLand(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.createArea", "hill", m{"name": "Hill", "pieceSet": "farmland", "width": 12, "depth": 12})
+	f.send(ada, "west", "", "game.shapeLand", "hill", m{"tool": "raise", "at": []any{[]any{2, 2}}, "reach": 2, "by": 3})
+	f.send(bob, "east", "", "game.shapeLand", "hill", m{"tool": "raise", "at": []any{[]any{9, 9}}, "reach": 2, "by": 3})
+	f.send(bob, "sea", "", "game.setLand", "hill", m{"water": -5})
+	r := f.undo(ada, ops.UndoArgs{Request: "west"}, false)
+	if r.Status != "done" || len(r.Ops) != 1 {
+		t.Fatalf("her own hill: %s", mustJSON(r))
+	}
+	f.send(ada, "over", "", "game.shapeLand", "hill", m{"tool": "raise", "at": []any{[]any{8, 9}}, "reach": 2, "by": 3})
+	r = f.undo(bob, ops.UndoArgs{Request: "east"}, false)
+	if r.Status != "conflicts" || len(r.Conflicts) != 1 || r.Conflicts[0].Item.Kind != "land" {
+		t.Fatalf("ground she shaped since: %s", mustJSON(r))
+	}
+	if r = f.undo(bob, ops.UndoArgs{Request: "sea"}, false); r.Status != "done" {
+		t.Fatalf("the water, which nobody touched: %s", mustJSON(r))
+	}
+	f.send(ada, "flat", "", "game.setLand", "hill", m{"flat": true})
+	if r = f.undo(ada, ops.UndoArgs{Request: "over"}, false); r.Status == "failed" {
+		t.Fatalf("after it was made flat: %s", mustJSON(r))
+	}
+}
+
 // TestUndoAfterPublishing: a request that edited and published a prefab is
 // undone in its draft, the publish named as not undone, and the published
 // version stays.

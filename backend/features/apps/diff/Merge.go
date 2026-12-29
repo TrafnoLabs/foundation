@@ -208,8 +208,43 @@ func (m *merger) merge(path string, b, o, t any) any {
 		if key := m.keys(path); key != nil && keyed(bl, key) && keyed(ol, key) && keyed(tl, key) {
 			return m.list(path, bl, ol, tl, key)
 		}
+		if strings.HasPrefix(path, "gameArea:") && strings.HasSuffix(path, ".land.heights") {
+			if v, ok := corners(bl, ol, tl); ok {
+				return v
+			}
+		}
 	}
 	return m.conflict(path, b, o, t)
+}
+
+// corners merges the heights under an area corner by corner, so that a hill
+// made on one side and a harbour on the other are both there; not ok where
+// both changed one corner two ways, or its size.
+func corners(b, o, t []any) (any, bool) {
+	if len(b) != len(o) || len(b) != len(t) {
+		return nil, false
+	}
+	out := make([]any, len(o))
+	for z := range o {
+		br, bok := b[z].([]any)
+		or, ook := o[z].([]any)
+		tr, tok := t[z].([]any)
+		if !bok || !ook || !tok || len(br) != len(or) || len(br) != len(tr) {
+			return nil, false
+		}
+		row := slices.Clone(or)
+		for x := range row {
+			switch {
+			case or[x] == tr[x], tr[x] == br[x]:
+			case or[x] == br[x]:
+				row[x] = tr[x]
+			default:
+				return nil, false
+			}
+		}
+		out[z] = row
+	}
+	return out, true
 }
 
 // list merges a keyed list: ours' order, theirs' new items after them.

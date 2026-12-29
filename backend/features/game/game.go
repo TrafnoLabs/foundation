@@ -113,7 +113,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeWrecks(reg)
 	contributeSurges(reg)
 	contributeDialogues(reg)
-	contributeAreas(reg)
+	contributeAreas(reg, deps)
 	contributeGameAreas(reg, deps)
 	contributeGameFiles(reg, deps)
 	contributeBringBack(reg, deps)

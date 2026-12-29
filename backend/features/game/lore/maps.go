@@ -110,7 +110,7 @@ func taken(s StoryMap, was *story.Map, lore []story.Lore) (story.Map, error) {
 		}
 	}
 	if was != nil {
-		m.ID, m.Title, m.Style, m.Picture, m.Journeys, m.Horse = was.ID, was.Title, was.Style, was.Picture, was.Journeys, was.Horse
+		m.ID, m.Title, m.Style, m.Picture, m.Journeys, m.Horse, m.Stretch = was.ID, was.Title, was.Style, was.Picture, was.Journeys, was.Horse, was.Stretch
 		for id, pin := range was.Pins {
 			i := slices.IndexFunc(lore, func(l story.Lore) bool { return l.ID == id })
 			if i < 0 {
