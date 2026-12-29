@@ -150,3 +150,7 @@ Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMaker
 **What a failed clean-up left behind** is cleaned up by retrying its job (Administration › Jobs, the CRM's dead *A contact was deleted*, *A company was deleted* or *A deal was deleted*) once the CRM is updated: a dead job is kept, and a retry runs the installed version's graph.
 
 Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
+
+## Changed in forge 099-123: notes on a contact
+
+`crmContact` has `notes` (`longText`): what somebody keeps about a person that no other field holds. The Import page puts a lead list's comments there (Forge's `CRMApp.md`). What was said or done on a day is still an activity.
