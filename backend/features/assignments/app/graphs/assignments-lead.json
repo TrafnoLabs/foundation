@@ -147,7 +147,8 @@
       },
       "config": {
         "level": "deep",
-        "rag": {}
+        "rag": {},
+        "why": "Works out how to split an assignment described in words, and judges what comes back"
       }
     },
     {

@@ -78,6 +78,7 @@
         "y": 0
       },
       "config": {
+        "why": "Sees which ideas, each in its writer's own words, are about the same thing",
         "feature": "ideas-threads"
       }
     },

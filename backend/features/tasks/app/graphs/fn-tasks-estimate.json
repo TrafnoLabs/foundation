@@ -141,6 +141,7 @@
         "y": 0
       },
       "config": {
+        "why": "Judges how much work a task described in words is; the checks and the rounding after it are logic",
         "feature": "tasks-estimate"
       }
     },

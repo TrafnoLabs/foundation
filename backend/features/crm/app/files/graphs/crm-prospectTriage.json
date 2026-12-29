@@ -87,6 +87,7 @@
         "y": 0
       },
       "config": {
+        "why": "Judges whether a stranger's post describes a need the business meets",
         "feature": "crm-discover",
         "level": "fast"
       }
