@@ -219,6 +219,14 @@ func followGame(f live.Feed, p gameParams, areas bool, show func(w *WholeGame, p
 	return nil
 }
 
+// Follow runs show on a game as a branch of it has it, now and after each
+// change once it is still for a moment (forge 394b-1); its Game.ID is ""
+// while there is none. What show is given changes afterwards: it keeps
+// nothing of it.
+func Follow(f live.Feed, id, branch string, show func(w *WholeGame, pos live.Position)) error {
+	return followGame(f, gameParams{Game: id, Branch: branch}, false, func(w *WholeGame, pos live.Position, _ bool) { show(w, pos) })
+}
+
 // takeArea takes one entry of the areas' projection into those of the game
 // id; it says whether it was the game's.
 func takeArea(id string, e *live.Entry, stand map[string]GameArea) bool {
@@ -409,6 +417,6 @@ func followPackage(f live.Feed, p gameParams) error {
 		if err != nil {
 			return nil
 		}
-		return p
+		return p.Played()
 	})
 }

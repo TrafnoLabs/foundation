@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
 	"github.com/SgtFlame/foundation/backend/features/apps/ops"
+	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -29,6 +30,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
+	gamelore "github.com/SgtFlame/foundation/backend/features/game/lore"
 	"github.com/SgtFlame/foundation/backend/features/guides"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -88,7 +90,12 @@ func setup(t *testing.T) *fixture {
 	ui.ContributeOverlays(reg)
 	made.Contribute(reg, func() made.Deps { return madeDeps }) // chat.mode.* (forge 15h)
 	var gameDeps game.Deps
-	game.Contribute(reg, func() game.Deps { return gameDeps })                                     // game.* worlds (forge 360 V1)
+	game.Contribute(reg, func() game.Deps { return gameDeps }) // game.* worlds (forge 360 V1)
+	gamelore.Contribute(reg, func() gamelore.Deps {            // game.lore.* (forge 394b-1)
+		return gamelore.Deps{Bible: func(features.ServiceArgs, string) chronicleservice.BibleResponse {
+			return chronicleservice.BibleResponse{Common: features.OK()}
+		}}
+	})
 	guides.Contribute(reg, func() guides.Deps { return guides.Deps{} })                            // guide.* (forge 170k-2)
 	themes.Contribute(reg, func() live.Store { return nil }, func() *engine.Engine { return nil }) // theme.* (forge 82g-1)
 	ui.Pages.Register(reg, ui.Page{Descriptor: extensions.Descriptor{ID: "demo/main", Source: "test"}, App: "demo", Title: "Demo"})
@@ -221,7 +228,9 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = themes.Projector, themes.TargetType+"."+target
 	case "game":
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
-		if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
+		if strings.HasPrefix(command, "game.lore.") {
+			projector, key = gamelore.Projector, gamelore.Type+"."+target
+		} else if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
 			projector, key = game.AreasProjector, game.AreaType+"."+target
 		} else if strings.HasSuffix(command, "Part") {
 			projector, key = game.PartsProjector, game.PartType+"."+target
@@ -305,6 +314,13 @@ func (f *fixture) state(command, target string, seq uint64) string {
 			return "null"
 		}
 		out = []any{g.ID, g.Title, g.Description, g.Format}
+	case gamelore.Projector:
+		var l gamelore.Link
+		_ = json.Unmarshal(v.Value, &l)
+		if l.Project == "" {
+			return "null" // linked to none, as before it ever was
+		}
+		out = l.Project
 	case game.PartsProjector:
 		var p game.Part
 		_ = json.Unmarshal(v.Value, &p)
@@ -571,6 +587,10 @@ func steps() []step {
 		}}),
 		// The commit made before it is run, then changed (forge 393h-2)
 		s("game.bringBack", "the-mill", m{"commit": ""}),
+		// The story bible its world is from (forge 394b-1)
+		s("game.lore.link", "the-mill", m{"project": "harbour"}),
+		s("game.lore.link", "the-mill", m{"project": "island"}),
+		s("game.lore.unlink", "the-mill", m{}),
 		s("game.delete", "the-mill", m{}),
 		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)

@@ -37,6 +37,17 @@ export interface StoryPackage {
   props: Readonly<Record<string, PropDef>>
   models: Readonly<Record<string, ModelDef>>
   assets: Readonly<Record<string, AssetDef>>
+  lore: Readonly<Record<string, LoreDef>>
+}
+
+// Somebody, something or a truth of the game's world, as the player may read
+// of it (Lore.go): once known holds, or from the start
+export interface LoreDef {
+  id: string
+  title: string
+  kind: 'person' | 'creature' | 'place' | 'society' | 'object' | 'rule' | 'event' | 'other'
+  text: string
+  known?: string
 }
 
 export interface LineDef {
