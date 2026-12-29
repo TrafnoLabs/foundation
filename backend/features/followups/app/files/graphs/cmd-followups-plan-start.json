@@ -1,0 +1,1013 @@
+{
+  "id": "cmd-followups-plan-start",
+  "name": "followups.plan.start",
+  "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "command": "plan.start",
+    "title": "Begin a follow-up plan",
+    "description": "Begins a plan at the target id for a contact, or a company or deal: args {contact?, company?, deal?, template?, steps?, name?, about?, channel?, owner?, zone?}. It copies the template's steps, or takes those given, and its first step becomes a follow-up in the CRM. Refused with already_on_plan while a plan of that template is going on for the same person and thing.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "contact": {
+          "type": "string",
+          "description": "The CRM contact's id"
+        },
+        "company": {
+          "type": "string",
+          "description": "The CRM company's id; the contact's when left out"
+        },
+        "deal": {
+          "type": "string",
+          "description": "The CRM deal's id"
+        },
+        "template": {
+          "type": "string",
+          "description": "The template's id; empty for a plan of its own"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Steps in place of the template's: [{kind (do: something to do, then a message or none; tell: a message to them; wait; ask: how it went), title, message (of a do: the message that follows it), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before)}]"
+        },
+        "name": {
+          "type": "string",
+          "description": "What it is called; the template's name when left out"
+        },
+        "about": {
+          "type": "object",
+          "description": "What it is about besides the person: {entity, id, title, link}, such as their ticket",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "Its entity type"
+            },
+            "id": {
+              "type": "string",
+              "description": "Its id"
+            },
+            "title": {
+              "type": "string",
+              "description": "What its texts call {{about}}"
+            },
+            "link": {
+              "type": "string",
+              "description": "A workbench: link to it"
+            }
+          }
+        },
+        "channel": {
+          "type": "string",
+          "description": "How this person is reached: email, call, linkedin, message or meeting; empty for email"
+        },
+        "owner": {
+          "type": "string",
+          "description": "The user id of who does its steps; the sender when left out"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The sender's time zone, such as America/Chicago, for an owner whose profile names none"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "fuPlan",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "templateId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(args.template ?? \"\")) == \"\" ? \"none\" : trim(string(args.template))"
+      }
+    },
+    {
+      "id": "template",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuTemplate"
+      }
+    },
+    {
+      "id": "contactId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(args.contact ?? \"\")) == \"\" ? \"none\" : trim(string(args.contact))"
+      }
+    },
+    {
+      "id": "contact",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "dealId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(args.deal ?? \"\")) == \"\" ? \"none\" : trim(string(args.deal))"
+      }
+    },
+    {
+      "id": "deal",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "companyId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let id = trim(string(args.company ?? c?.company ?? d?.company ?? \"\")); id == \"\" ? \"none\" : id"
+      }
+    },
+    {
+      "id": "company",
+      "type": "records.get",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "sameQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let about = trim(string(args.about?.id ?? \"\"));\nlet who = cid != \"none\" ? {field: \"contact\", op: \"eq\", value: cid} : did != \"none\" ? {field: \"deal\", op: \"eq\", value: did} : {field: \"company\", op: \"eq\", value: oid};\n{filter: {(\"and\"): [{field: \"template\", op: \"eq\", value: tid}, who, {field: \"aboutId\", op: \"eq\", value: about == \"\" ? nil : about}, {field: \"status\", op: \"in\", value: [\"active\", \"paused\"]}]}, limit: 1}"
+      }
+    },
+    {
+      "id": "same",
+      "type": "records.query",
+      "title": "On that plan already?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "change",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{op: \"copy\", id: id, steps: args.steps ?? t?.steps ?? []}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "followups.steps",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "of": "plan"
+      }
+    },
+    {
+      "id": "dup",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r == nil \u0026\u0026 tid != \"none\" \u0026\u0026 len(same ?? []) \u003e 0 \u0026\u0026 (cid == \"none\" || c != nil)"
+      }
+    },
+    {
+      "id": "dupWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.name ?? d?.name ?? o?.name ?? \"This person\") + \" is on the plan “\" + string(first(same ?? [])?.name ?? \"\") + \"” already\""
+      }
+    },
+    {
+      "id": "dupIf",
+      "type": "flow.branch",
+      "title": "On it already?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "dupNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "code": "already_on_plan",
+        "fix": "Open that plan, or stop it first"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let name = trim(string(args.name ?? t?.name ?? \"\"));\nr != nil ? \"there is already a plan with this id\"\n  : cid == \"none\" \u0026\u0026 oid == \"none\" \u0026\u0026 did == \"none\" ? \"say who the plan is for: a contact, a company or a deal\"\n  : cid != \"none\" \u0026\u0026 c == nil ? \"there is no contact \" + cid + \" you may see\"\n  : did != \"none\" \u0026\u0026 d == nil ? \"there is no deal \" + did + \" you may see\"\n  : trim(string(args.company ?? \"\")) != \"\" \u0026\u0026 o == nil ? \"there is no company \" + oid + \" you may see\"\n  : tid != \"none\" \u0026\u0026 t == nil ? \"there is no template \" + tid + \" you may use\"\n  : t?.archived == true ? \"this template is archived: bring it back to use it\"\n  : name == \"\" ? \"give the plan a name, or choose a template\"\n  : len(name) \u003e 200 ? \"a name holds at most 200 characters\"\n  : len(string(args.about?.title ?? \"\")) \u003e 500 ? \"what it is about holds at most 500 characters\"\n  : !(trim(string(args.owner ?? \"\")) matches \"^[0-9]*$\") ? \"its owner is a user id\" : problem"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let own = trim(string(args.owner ?? \"\"));\nfromPairs(filter(toPairs({name: trim(string(args.name ?? \"\")) != \"\" ? trim(string(args.name)) : trim(string(t?.name ?? \"\")), template: t == nil ? \"\" : tid, templateName: t?.name,\n  contact: c == nil ? \"\" : cid, company: o == nil ? \"\" : oid, deal: d == nil ? \"\" : did, aboutEntity: args.about?.entity, aboutId: args.about?.id, aboutTitle: args.about?.title, aboutLink: args.about?.link,\n  channel: trim(string(args.channel ?? \"\")) == \"\" ? \"email\" : trim(string(args.channel)), owner: own != \"\" ? own : string(me ?? \"\"), zone: args.zone, status: \"active\", startedAt: at, round: 0, steps: done.steps}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "The plan",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "templateId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "template",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "contactId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contact",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "dealId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "dealId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deal",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "companyId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "record"
+      },
+      "to": {
+        "node": "companyId",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "record"
+      },
+      "to": {
+        "node": "companyId",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "companyId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "company",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sameQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameQ",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameQ",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "dealId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameQ",
+        "pin": "did"
+      }
+    },
+    {
+      "from": {
+        "node": "companyId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameQ",
+        "pin": "oid"
+      }
+    },
+    {
+      "from": {
+        "node": "sameQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "change",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "change",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "records"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "same"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "record"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "record"
+      },
+      "to": {
+        "node": "dupWhy",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "record"
+      },
+      "to": {
+        "node": "dupWhy",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "record"
+      },
+      "to": {
+        "node": "dupWhy",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "records"
+      },
+      "to": {
+        "node": "dupWhy",
+        "pin": "same"
+      }
+    },
+    {
+      "from": {
+        "node": "dup",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dupIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "dupWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dupNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "dealId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "did"
+      }
+    },
+    {
+      "from": {
+        "node": "companyId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "oid"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "why",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "values",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "record"
+      },
+      "to": {
+        "node": "values",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "templateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "dealId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "did"
+      }
+    },
+    {
+      "from": {
+        "node": "companyId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "oid"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "values",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "values",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "set"
+      },
+      "to": {
+        "node": "values",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "dupIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "dupIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "dupNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "dupIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

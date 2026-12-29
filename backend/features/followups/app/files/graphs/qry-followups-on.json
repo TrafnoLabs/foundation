@@ -1,0 +1,247 @@
+{
+  "id": "qry-followups-on",
+  "name": "on",
+  "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "query": "on",
+    "title": "Follow-up plans on a record",
+    "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "description": "crmContact, crmCompany, crmDeal, or the entity type of what it is about"
+        },
+        "id": {
+          "type": "string",
+          "description": "The record's id"
+        }
+      },
+      "required": [
+        "entity",
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "entity",
+            "type": "string"
+          },
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "fuLead"
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: entity == \"crmContact\" ? \"contact\" : entity == \"crmCompany\" ? \"company\" : entity == \"crmDeal\" ? \"deal\" : \"aboutId\", op: \"eq\", value: string(id)}, sort: [{field: \"startedAt\", desc: true}], limit: 100, expand: [\"contact\", \"company\", \"deal\", \"owner\"]}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = filter(rows ?? [], entity startsWith \"crm\" || string(#.aboutEntity ?? \"\") == entity);\n{plans: map(concat(filter(ps, #.status in [\"active\", \"paused\"]), filter(ps, !(#.status in [\"active\", \"paused\"]))), fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}), [[\"steps\", #.steps ?? []]])))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "q",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "out",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "lead",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "lead"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "out",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
