@@ -1,0 +1,1 @@
+**Seats** (forge 79b-1, `documentation/MultiTenant.md` › *Built in forge 79b-1*): how many members a tenant may have is asked only by `identity.Admit`, and whether a business pays for somebody only of `identity.HasPaidSeat`; who has a seat is worked out from who came in first, so never keep a list of it, and never take anything from a member who has none.

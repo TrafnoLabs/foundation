@@ -81,9 +81,10 @@ type offers struct {
 // sold is a subscription joined to a tenant and an application.
 type sold struct {
 	catalog.Entitlement
-	app    string
-	paid   appcatalogservice.Paid
-	people int // how many it includes, 0 for as many as there are
+	app     string // "" for one that holds only seats
+	members bool
+	paid    appcatalogservice.Paid
+	people  int // how many it includes, 0 for as many as there are
 }
 
 // live tells whether the subscription gives its application: paid, or

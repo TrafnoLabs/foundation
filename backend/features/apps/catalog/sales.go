@@ -44,6 +44,12 @@ type Sale struct {
 	// Extra is an item that only adds people to another subscription to the
 	// same application, one for each it is taken for; it opens nothing.
 	Extra bool `gorm:"not null;default:false"`
+	// Members is an item whose people are the tenant's own members: each
+	// takes one of its Seats (at least 1), or, for one that only adds
+	// people, one for each it is taken for (forge 79b-1). Without it Seats
+	// says only who may use the applications that have named users. It may
+	// open no application.
+	Members bool `gorm:"not null;default:false"`
 	// Plan is an item that pays for a person's own plan, charged for each
 	// person beside what the company buys; it may open no application
 	// (forge 88k-2).

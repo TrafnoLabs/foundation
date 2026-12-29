@@ -58,17 +58,30 @@ type MemberUser struct {
 	// HelpingUntil is set for an account that helps the tenant for a while
 	// rather than being a member (forge 77b-4).
 	HelpingUntil *time.Time `json:"helpingUntil,omitempty"`
+	// Unseated is a member past the tenant's last seat, who stays (forge
+	// 79b-1).
+	Unseated bool `json:"unseated,omitempty"`
+}
+
+// Seats are what a tenant's subscriptions hold for its members.
+type Seats struct {
+	Total int `json:"total"`
+	Taken int `json:"taken"`
 }
 
 type MembersResponse struct {
 	rest.Status
 	Users []MemberUser `json:"users"`
+	Seats *Seats       `json:"seats,omitempty"` // none: as many as there are
 }
 
 func MembersResponseFrom(resp tenantservice.MembersResponse) MembersResponse {
 	out := MembersResponse{Status: rest.StatusFrom(resp.Common), Users: make([]MemberUser, len(resp.Users))}
+	if resp.Seats.Limited {
+		out.Seats = &Seats{Total: resp.Seats.Total, Taken: resp.Taken}
+	}
 	for i, u := range resp.Users {
-		out.Users[i] = MemberUser{User: identitydto.UserFrom(u), Roles: resp.Roles[u.ID], Guest: resp.Guests[u.ID]}
+		out.Users[i] = MemberUser{User: identitydto.UserFrom(u), Roles: resp.Roles[u.ID], Guest: resp.Guests[u.ID], Unseated: resp.Unseated[u.ID]}
 		if until, ok := resp.Until[u.ID]; ok {
 			out.Users[i].HelpingUntil = &until
 		}

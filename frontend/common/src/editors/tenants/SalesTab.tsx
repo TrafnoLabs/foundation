@@ -33,7 +33,7 @@ function TenantField({ label, tenants, value, onChange }: { label: string; tenan
 
 // How many people an item includes of what only named people may use, or
 // that it adds people, one for each it is taken for (forge 88j-5)
-function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seats?: number; extra?: boolean }) => void }) {
+function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: Partial<SaleTerms>) => void }) {
   const [typed, setTyped] = useState<string>()
   const save = () => {
     const n = Math.max(0, Math.floor(Number(typed)))
@@ -45,7 +45,7 @@ function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seat
       <TextField
         size="small"
         label="People included"
-        placeholder="No limit"
+        placeholder={item.members ? '1' : 'No limit'}
         disabled={item.extra}
         value={typed ?? (item.seats || '')}
         onChange={(e) => setTyped(e.target.value)}
@@ -54,7 +54,7 @@ function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seat
         slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `People ${item.name} includes` }, inputLabel: { shrink: true } }}
         sx={{ width: 130 }}
       />
-      <FormControlLabel control={<Checkbox size="small" checked={item.extra} onChange={(e) => onChange({ extra: e.target.checked })} />} label="Only adds people, one each" />
+      {item.app && <FormControlLabel control={<Checkbox size="small" checked={item.extra} onChange={(e) => onChange({ extra: e.target.checked })} />} label="Only adds people, one each" />}
     </Stack>
   )
 }
@@ -86,7 +86,7 @@ function SignUpFields({ item, presets, onChange }: { item: SaleItem; presets: In
   )
   return (
     <Stack direction="row" sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', columnGap: 1, rowGap: 1 }}>
-      {(!item.app || item.plan) && box("Each person's own plan", item.plan, (plan) => ({ plan, signUp: plan && item.signUp }))}
+      {(!item.app || item.plan) && !item.members && box("Each person's own plan", item.plan, (plan) => ({ plan, signUp: plan && item.signUp }))}
       {(item.app || item.plan) && box('On the sign-up page', item.signUp, (signUp) => ({ signUp, trial: signUp && item.trial }))}
       {item.signUp && !item.plan && box('With a free trial', item.trial, (trial) => ({ trial }))}
       {item.signUp && presets.length > 0 && (
@@ -180,7 +180,13 @@ function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
                         onChange={(_, a) => change(it, { app: a?.app ?? '' })}
                         renderInput={(params) => <TextField {...params} label={`What ${it.name} pays for`} placeholder="Nothing" />}
                       />
-                      {apps.find((a) => a.app === it.app)?.named && <PeopleField item={it} onChange={(to) => change(it, to)} />}
+                      {(it.members || apps.find((a) => a.app === it.app)?.named) && <PeopleField item={it} onChange={(to) => change(it, to)} />}
+                      {!it.plan && (
+                        <FormControlLabel
+                          control={<Checkbox size="small" checked={it.members} onChange={(e) => change(it, { members: e.target.checked })} slotProps={{ input: { 'aria-label': `${it.name} pays for seats` } }} />}
+                          label="Its people are the tenant’s members: each takes a seat"
+                        />
+                      )}
                       {!it.ended && <SignUpFields item={it} presets={presets} onChange={(to) => change(it, to)} />}
                     </TableCell>
                   </TableRow>
@@ -210,7 +216,7 @@ function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
                 {shown.map((x) => (
                   <TableRow key={x.subscription}>
                     <TableCell title={x.subscription}>{x.customer || x.subscription}</TableCell>
-                    <TableCell>{nameOf(x.app)}</TableCell>
+                    <TableCell>{x.app ? nameOf(x.app) : x.item}</TableCell>
                     <TableCell>
                       <Standing paid={x.paid} status={x.status} zone={zone} />
                     </TableCell>

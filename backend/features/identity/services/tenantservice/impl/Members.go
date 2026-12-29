@@ -52,5 +52,13 @@ func (s *service) Members(args tenantservice.MembersArgs) tenantservice.MembersR
 	for _, h := range helps {
 		until[h.UserID] = h.Until
 	}
-	return tenantservice.MembersResponse{Common: features.OK(), Users: users, Roles: roles, Guests: guests, Until: until}
+	people, seated, seats, err := identity.Seated(tx, args.TenantID)
+	if err != nil {
+		return tenantservice.MembersResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	unseated := map[uint64]bool{}
+	for _, id := range people[seated:] {
+		unseated[id] = true
+	}
+	return tenantservice.MembersResponse{Common: features.OK(), Users: users, Roles: roles, Guests: guests, Until: until, Seats: seats, Taken: len(people), Unseated: unseated}
 }
