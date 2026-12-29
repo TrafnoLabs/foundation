@@ -119,7 +119,7 @@ func TestManageSubscriptions(t *testing.T) {
 		t.Errorf("changed: %+v %v", r, inputs)
 	}
 	from := time.Date(2027, 1, 2, 0, 0, 0, 0, time.FixedZone("", -6*3600))
-	if r := h.s.SaveDiscount(appcatalogservice.SaveDiscountArgs{ServiceArgs: h.as(1, 5), Name: "Launch", Percent: 100, Months: 1, Offered: true, From: from}); r.Common.Code >= 300 || r.ID == "" || inputs["id"] != r.ID || inputs["from"] != "2027-01-02T06:00:00Z" || inputs["until"] != "" {
+	if r := h.s.SaveDiscount(appcatalogservice.SaveDiscountArgs{ServiceArgs: h.as(1, 5), Name: "Launch", Percent: 100, Lasts: appcatalogservice.LastsForever, Offered: true, From: from}); r.Common.Code >= 300 || inputs["lasts"] != "forever" || r.ID == "" || inputs["id"] != r.ID || inputs["from"] != "2027-01-02T06:00:00Z" || inputs["until"] != "" {
 		t.Errorf("saved: %+v %v", r, inputs)
 	}
 	wrong = &Refused{Why: "the subscription has ended or never began"}

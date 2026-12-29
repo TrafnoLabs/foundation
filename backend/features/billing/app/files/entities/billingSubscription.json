@@ -156,13 +156,20 @@
       "id": "discountUntil",
       "name": "Discount ends",
       "type": "dateTime",
-      "description": "When the discount ends; later bills are whole again"
+      "description": "When the discount ends; later bills are whole again. Empty with a discount: it is kept for as long as the subscription lasts"
+    },
+    {
+      "id": "nextDiscount",
+      "name": "Discount planned",
+      "type": "text",
+      "description": "The id of a discount that has not begun, given to it when it does (forge 88m-3)"
     }
   ],
   "access": {
     "delete": "false",
     "commands": [
-      "billing.subscription.apply"
+      "billing.subscription.apply",
+      "billing.subscription.plan"
     ]
   }
 }

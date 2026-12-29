@@ -146,9 +146,10 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 		}
 		b := shop.Bills[e.Subscription]
 		x.Rate, x.Interval = b.Rate, b.Interval
-		if b.Discount != "" && now.Before(b.DiscountUntil) {
+		if b.Discount != "" && (b.DiscountUntil.IsZero() || now.Before(b.DiscountUntil)) {
 			x.Discount, x.DiscountName, x.DiscountOff, x.DiscountUntil = b.Discount, b.DiscountName, b.DiscountOff, b.DiscountUntil
 		}
+		x.NextDiscount = b.NextDiscount
 		x.Monthly = monthly(x)
 		out.Subscriptions = append(out.Subscriptions, x)
 	}
