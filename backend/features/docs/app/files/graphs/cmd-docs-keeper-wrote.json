@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-keeper-wrote",
   "name": "docs.keeper.wrote",
-  "description": "Records what a page keeper wrote (forge 62m-2a): the hash of each section's text as it wrote it, when, and its report. Sent by docs.keeper.write and the keeper's run as the keeper itself; refused from anyone else.",
+  "description": "Records what a page keeper wrote: the hash of each section's text as it wrote it, when, and its report. Sent by docs.keeper.write and the keeper's run as the keeper itself; refused from anyone else.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

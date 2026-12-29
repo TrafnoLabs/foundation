@@ -1,7 +1,7 @@
 {
   "id": "assignments-onEnded",
   "name": "An assignment ended",
-  "description": "When an assignment ends (forge 49c-1), as the app: a sub-assignment's end is reported to its parent with child.report (once, by its entry id), and a cancelled assignment's running sub-assignments are cancelled in turn, so cancelling cascades down the tree. It follows the app's own changes too (forge 49c-2), so a person's step the app ended reports, and the cascade reaches every level.",
+  "description": "When an assignment ends, as the app: a sub-assignment's end is reported to its parent with child.report (once, by its entry id), and a cancelled assignment's running sub-assignments are cancelled in turn, so cancelling cascades down the tree. It follows the app's own changes too, so a person's step the app ended reports, and the cascade reaches every level.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

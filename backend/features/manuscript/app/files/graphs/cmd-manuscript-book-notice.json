@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-notice",
   "name": "manuscript.book.notice",
-  "description": "Says that something seen in a story without a model (two names much alike, a life in a scene before it begins) is meant, so it is not brought up again, or takes that back (forge 81b-2). Refused unless the sender may change the book.",
+  "description": "Says that something seen in a story without a model (two names much alike, a life in a scene before it begins) is meant, so it is not brought up again, or takes that back. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

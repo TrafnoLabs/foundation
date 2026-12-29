@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lesson-publish",
   "name": "nexus.lesson.publish",
-  "description": "Publishes the target lesson (args.publish true, the default), so everyone who reads the channel reads it, or takes it back to a draft (false) (forge 170j-2); publishing takes the lesson's unpublished working copy along as its article (forge 170j-7). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Publishes the target lesson (args.publish true, the default), so everyone who reads the channel reads it, or takes it back to a draft (false); publishing takes the lesson's unpublished working copy along as its article. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lesson.publish",
     "title": "Publish a lesson",
-    "description": "Publishes the target lesson (args.publish true, the default), so everyone who reads the channel reads it, or takes it back to a draft (false) (forge 170j-2); publishing takes the lesson's unpublished working copy along as its article (forge 170j-7). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Publishes the target lesson (args.publish true, the default), so everyone who reads the channel reads it, or takes it back to a draft (false); publishing takes the lesson's unpublished working copy along as its article. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {

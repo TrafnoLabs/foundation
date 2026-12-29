@@ -172,7 +172,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "chronicle.proposeEntry", Order: 230, Source: source},
 		Title:      "Propose a Chronicle",
-		Description: "Proposes a new Chronicle entry, such as a story bible entry for a character, place or rule a chapter introduces (forge 35f-3): it waits in the person's Proposed list, used nowhere until they accept it. " +
+		Description: "Proposes a new Chronicle entry, such as a story bible entry for a character, place or rule a chapter introduces: it waits in the person's Proposed list, used nowhere until they accept it. " +
 			"type is an entry type id (chronicle.search shows the types in use: character, place, faction, object, magicRule, storyEvent in a story bible), scope project:<page> puts it in a writing project's bible, and fields are the type's fields by id. Search first, and propose only what the bible lacks.",
 		Input: json.RawMessage(`{"type":"object","properties":{
   "type":{"type":"string","minLength":1,"description":"The entry type's id"},

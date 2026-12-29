@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-pipeline",
   "name": "Add the Client work pipeline",
-  "description": "Makes the CRM's Client work pipeline at the id client-work (forge 66a), as the caller, once: Lead, Discovery call, Proposal sent, Won and Lost (crm.pipeline.create, Sales managers only). A deal won on it proposes its company as a client (the onDealWon trigger). Gives the pipeline's id, and whether it was made now.",
+  "description": "Makes the CRM's Client work pipeline at the id client-work, as the caller, once: Lead, Discovery call, Proposal sent, Won and Lost (crm.pipeline.create, Sales managers only). A deal won on it proposes its company as a client (the onDealWon trigger). Gives the pipeline's id, and whether it was made now.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

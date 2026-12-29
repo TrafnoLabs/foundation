@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-feedback-setStatus",
   "name": "nexus.feedback.setStatus",
-  "description": "Keeps the target message's link to a piece of work in step with it (forge 68n-1): its title, reference, kind and status, and with a new status what the message's readers see. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
+  "description": "Keeps the target message's link to a piece of work in step with it: its title, reference, kind and status, and with a new status what the message's readers see. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "feedback.setStatus",
     "title": "Keep feedback in step with its work",
-    "description": "Keeps the target message's link to a piece of work in step with it (forge 68n-1): its title, reference, kind and status, and with a new status what the message's readers see. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
+    "description": "Keeps the target message's link to a piece of work in step with it: its title, reference, kind and status, and with a new status what the message's readers see. A reading older than the one kept changes nothing. Sent only by the Nexus app.",
     "args": {
       "type": "object",
       "properties": {

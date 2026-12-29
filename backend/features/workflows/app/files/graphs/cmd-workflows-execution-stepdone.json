@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-execution-stepdone",
   "name": "workflows.execution.stepDone",
-  "description": "Settles one step on the target run in one commit (forge 50a-2), as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated, forge 50a-4), enqueues each step that follows (workflows-runStep at its own id, after the step's delay when a Delay step asked for one; enqueued if and only if this commits) and keeps the run's count of open steps: one fewer, plus those it enqueued. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
+  "description": "Settles one step on the target run in one commit, as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated), enqueues each step that follows (workflows-runStep at its own id, after the step's delay when a Delay step asked for one; enqueued if and only if this commits) and keeps the run's count of open steps: one fewer, plus those it enqueued. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

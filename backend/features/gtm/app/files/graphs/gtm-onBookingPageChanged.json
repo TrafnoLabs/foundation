@@ -1,7 +1,7 @@
 {
   "id": "gtm-onBookingPageChanged",
   "name": "Preview a booking page's free times",
-  "description": "When a person makes or changes a booking page, or presses Refresh on its tab (forge 62g-3), reads its next eight free times as the app, which may read the reps' calendars (a Marketer may not), and writes them on the page as its preview with when it was read and why there are none, so the page's tab shows what the public page offers. The app's own write does not start it again.",
+  "description": "When a person makes or changes a booking page, or presses Refresh on its tab, reads its next eight free times as the app, which may read the reps' calendars (a Marketer may not), and writes them on the page as its preview with when it was read and why there are none, so the page's tab shows what the public page offers. The app's own write does not start it again.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

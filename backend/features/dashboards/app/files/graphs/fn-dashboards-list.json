@@ -1,7 +1,7 @@
 {
   "id": "fn-dashboards-list",
   "name": "List dashboards",
-  "description": "The dashboards the caller may read (forge 48a-1), by title: id, title, description, owner, range and zone.",
+  "description": "The dashboards the caller may read, by title: id, title, description, owner, range and zone.",
   "kind": "function",
   "version": 1,
   "owner": "app:dashboards",

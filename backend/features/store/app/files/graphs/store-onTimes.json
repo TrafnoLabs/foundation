@@ -1,7 +1,7 @@
 {
   "id": "store-onTimes",
   "name": "A time of a booking link was bought",
-  "description": "Keeps the times bought from a person's booking link as the shop's orders are (forge 28n-5), so that a shop needs no Go to market app to sell its time: one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs. The times of Go to market's booking pages are that app's to keep.",
+  "description": "Keeps the times bought from a person's booking link as the shop's orders are, so that a shop needs no Go to market app to sell its time: one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs. The times of Go to market's booking pages are that app's to keep.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

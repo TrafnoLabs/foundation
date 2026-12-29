@@ -2,7 +2,7 @@
   "id": "dashReport",
   "name": "Scheduled report",
   "owner": "app:dashboards",
-  "description": "A dashboard sent on a schedule (forge 48b-1b): each widget drawn as a chart (Render chart) and mailed through its owner's mail connection and posted to a Nexus channel, as its owner, so it shows what they may read. Made and changed only by dashboards.report.save, sent by the dashboards-sendReport job.",
+  "description": "A dashboard sent on a schedule: each widget drawn as a chart (Render chart) and mailed through its owner's mail connection and posted to a Nexus channel, as its owner, so it shows what they may read. Made and changed only by dashboards.report.save, sent by the dashboards-sendReport job.",
   "titleField": "title",
   "fields": [
     {
@@ -138,7 +138,7 @@
       "id": "summary",
       "name": "Summary",
       "type": "bool",
-      "description": "Write a short summary of what changed since the last send (forge 48b-2b)",
+      "description": "Write a short summary of what changed since the last send",
       "default": false
     },
     {

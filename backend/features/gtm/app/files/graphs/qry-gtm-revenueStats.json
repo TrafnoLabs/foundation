@@ -1,7 +1,7 @@
 {
   "id": "qry-gtm-revenueStats",
   "name": "revenueStats",
-  "description": "Subscription revenue for the Revenue tab (forge 62i-3), live, as the viewer: this month's summary per currency (as gtm.revenue gives it), each of the last months months' movements per currency, and chart rows of the first currency's movements by month and kind. params {months?} (12 when left out, at most 36).",
+  "description": "Subscription revenue for the Revenue tab, live, as the viewer: this month's summary per currency (as gtm.revenue gives it), each of the last months months' movements per currency, and chart rows of the first currency's movements by month and kind. params {months?} (12 when left out, at most 36).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:gtm",

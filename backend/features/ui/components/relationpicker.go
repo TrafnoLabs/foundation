@@ -5,7 +5,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "mui.relationPicker", title: "Relation picker", category: "Input",
 		tags: []string{"relation", "picker", "lookup", "search", "autocomplete", "record", "select", "form"},
-		description: "Picks one or several records of an entity type by searching as you type over its title (forge 40b): records.search when the type has searchable fields (and searchable is not false), else a prefix scan of the title field through records.find, debounced, the first records by title before anything is typed. " +
+		description: "Picks one or several records of an entity type by searching as you type over its title: records.search when the type has searchable fields (and searchable is not false), else a prefix scan of the title field through records.find, debounced, the first records by title before anything is typed. " +
 			"value is a record id, or a list of ids when multiple; the chosen records are shown by title and kept live. where narrows the choices (contacts of one company). With create, a Create \"…\" row sends create {text} for text no shown record is titled, for the blueprint to make the record and set it. " +
 			"record.fieldEditor and record.form use it for relation fields.",
 		props: `"entity":{"type":"string","description":"The entity type whose records are picked"},` +

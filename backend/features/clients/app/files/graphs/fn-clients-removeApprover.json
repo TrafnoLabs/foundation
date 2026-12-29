@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-removeApprover",
   "name": "Remove a client approver",
-  "description": "Takes one of a client's people off its approvers (forge 66g-1), as the caller: drops them from the client's approvers and reviewers, revokes their invites to the client's space, takes them out of the space when they joined, revokes the review links the caller sent them, and takes away the Client approver role when they approve for no other client. What was asked of them before stays as it was. Gives the guest's user id, when they had one.",
+  "description": "Takes one of a client's people off its approvers, as the caller: drops them from the client's approvers and reviewers, revokes their invites to the client's space, takes them out of the space when they joined, revokes the review links the caller sent them, and takes away the Client approver role when they approve for no other client. What was asked of them before stays as it was. Gives the guest's user id, when they had one.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

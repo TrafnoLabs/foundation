@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-plan-restore",
   "name": "budget.plan.restore",
-  "description": "Brings back a budget its owner deleted (forge 83a-1), shared as it was.",
+  "description": "Brings back a budget its owner deleted, shared as it was.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

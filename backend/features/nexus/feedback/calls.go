@@ -33,7 +33,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	add := func(id, title, about string, run func(c live.CallRun, d Deps, p post) *features.ServiceResponse) {
 		live.Calls.Register(reg, live.Call{
 			Descriptor: extensions.Descriptor{ID: id, Source: "nexus"}, Title: title,
-			Description: about + " The caller names a message and its tenant (their own when left out, or the global one), and needs space.manageFeedback in its space (forge 68n-1).",
+			Description: about + " The caller names a message and its tenant (their own when left out, or the global one), and needs space.manageFeedback in its space.",
 			Run: func(c live.CallRun) *features.ServiceResponse {
 				var p post
 				if err := json.Unmarshal(c.Args, &p); err != nil || p.Message == "" {
@@ -100,7 +100,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return fail
 		})
 	add(CallCRMLook, "Look for a post's author in the CRM",
-		"The post's author, the contacts of the caller's CRM with their email, each with its company and open deals, and the note the post became there: {tenant?, message}. The caller must also be able to add contacts and activities (forge 68n-2). Ends with one crm event.",
+		"The post's author, the contacts of the caller's CRM with their email, each with its company and open deals, and the note the post became there: {tenant?, message}. The caller must also be able to add contacts and activities. Ends with one crm event.",
 		func(c live.CallRun, d Deps, p post) *features.ServiceResponse {
 			v, fail := d.CRMLook(c.ServiceArgs, p.Tenant, p.Message)
 			if fail == nil {
@@ -118,7 +118,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return fail
 		})
 	add(CallCheck, "Check a post for duplicates",
-		"Has the space's triage agent read a post again, one older than the agent too, against the feedback board and the space's earlier posts: {tenant?, message} (forge 68n-3). Ends with one proposal event once the agent answered; when the caller stops waiting, the proposal still comes to the post.",
+		"Has the space's triage agent read a post again, one older than the agent too, against the feedback board and the space's earlier posts: {tenant?, message}. Ends with one proposal event once the agent answered; when the caller stops waiting, the proposal still comes to the post.",
 		func(c live.CallRun, d Deps, p post) *features.ServiceResponse {
 			v, fail := d.Check(c.ServiceArgs, p.Tenant, p.Message)
 			if fail == nil {
@@ -127,7 +127,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return fail
 		})
 	add(CallDismiss, "Dismiss a triage proposal",
-		"Takes the triage agent's proposal off a post, which stays as it is: {tenant?, message} (forge 68n-3). Ends with one dismissed event.",
+		"Takes the triage agent's proposal off a post, which stays as it is: {tenant?, message}. Ends with one dismissed event.",
 		func(c live.CallRun, d Deps, p post) *features.ServiceResponse {
 			fail := d.Dismiss(c.ServiceArgs, p.Tenant, p.Message)
 			if fail == nil {
@@ -136,7 +136,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return fail
 		})
 	add(CallTriage, "Set a space's triage agent",
-		"Turns the agent that proposes tasks for a post's space on or off: {tenant?, message, on, tags?, instructions?}, the tags of the topics it reads and what else it should know (forge 68n-3). Needs space.manageRoles there too, since it costs model calls. Ends with one triage event.",
+		"Turns the agent that proposes tasks for a post's space on or off: {tenant?, message, on, tags?, instructions?}, the tags of the topics it reads and what else it should know. Needs space.manageRoles there too, since it costs model calls. Ends with one triage event.",
 		func(c live.CallRun, d Deps, p post) *features.ServiceResponse {
 			t, fail := d.SetTriage(c.ServiceArgs, p.Tenant, p.Message, decode[Triage](c.Args))
 			if fail == nil {

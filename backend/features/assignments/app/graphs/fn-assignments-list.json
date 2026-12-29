@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-list",
   "name": "Lists assignments",
-  "description": "Lists the lasting assignments the caller may read (forge 49g-2), newest change first: those they asked for or follow, or all they may read, optionally only open ones or one status; each with its id, title, agent, status, turn, spending against budget, open question and a workbench link.",
+  "description": "Lists the lasting assignments the caller may read, newest change first: those they asked for or follow, or all they may read, optionally only open ones or one status; each with its id, title, agent, status, turn, spending against budget, open question and a workbench link.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

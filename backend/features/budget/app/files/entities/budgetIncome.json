@@ -2,7 +2,7 @@
   "id": "budgetIncome",
   "owner": "app:budget",
   "name": "Income",
-  "description": "One source of money coming in (forge 83a-1): a rate for the hours worked, the same amount every period, or one amount on one day. Its paychecks are worked out and never kept, but for those typed over.",
+  "description": "One source of money coming in: a rate for the hours worked, the same amount every period, or one amount on one day. Its paychecks are worked out and never kept, but for those typed over.",
   "fields": [
     {
       "id": "plan",

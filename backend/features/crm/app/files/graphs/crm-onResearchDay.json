@@ -1,7 +1,7 @@
 {
   "id": "crm-onResearchDay",
   "name": "Companies with open deals are researched again",
-  "description": "Every day at 06:00 UTC, when the app's researchMonthly setting is on (forge 63l-2), researches again (crm.company.research, as the app) the companies with an active deal in an open stage whose research is more than 30 days old, at most 50 a day; a new press release found then notifies the company's owner.",
+  "description": "Every day at 06:00 UTC, when the app's researchMonthly setting is on, researches again (crm.company.research, as the app) the companies with an active deal in an open stage whose research is more than 30 days old, at most 50 a day; a new press release found then notifies the company's owner.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

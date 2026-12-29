@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-link-apart",
   "name": "ideas.link.apart",
-  "description": "Says that two ideas the sender can read do not go together (forge 73b-2), so that they are not shown as near one another again, or takes that back. Only the sender sees it.",
+  "description": "Says that two ideas the sender can read do not go together, so that they are not shown as near one another again, or takes that back. Only the sender sees it.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

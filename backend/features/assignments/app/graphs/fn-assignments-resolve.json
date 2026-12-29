@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-resolve",
   "name": "Resolve a discussion",
-  "description": "Resolves a discussion of a board the assignment the agent's run is confined to is on (forge 49e-2), with assignments.board.resolve: discussion.",
+  "description": "Resolves a discussion of a board the assignment the agent's run is confined to is on, with assignments.board.resolve: discussion.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

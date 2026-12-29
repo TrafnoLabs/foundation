@@ -2,7 +2,7 @@
   "id": "billingBalance",
   "name": "Balance",
   "owner": "app:billing",
-  "description": "An account's totals in one month (forge 55a), id <account>-<period>: its debits and credits so far, kept exact by billing.entry.post in the same batch as the lines. A period's balances sum to zero debit minus credit (the trial balance).",
+  "description": "An account's totals in one month, id <account>-<period>: its debits and credits so far, kept exact by billing.entry.post in the same batch as the lines. A period's balances sum to zero debit minus credit (the trial balance).",
   "titleField": "account",
   "fields": [
     {

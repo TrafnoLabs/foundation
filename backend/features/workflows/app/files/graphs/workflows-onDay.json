@@ -1,7 +1,7 @@
 {
   "id": "workflows-onDay",
   "name": "Prune workflow runs daily",
-  "description": "Once a day (forge 50a-4), as the app: prunes the runs by the app's keepDays (30) and keepRuns (1000) settings (fn-workflows-prune).",
+  "description": "Once a day, as the app: prunes the runs by the app's keepDays (30) and keepRuns (1000) settings (fn-workflows-prune).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

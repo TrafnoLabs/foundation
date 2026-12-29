@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lessonSection-update",
   "name": "nexus.lessonSection.update",
-  "description": "Renames the target lesson section (forge 170j-2): args.title. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Renames the target lesson section: args.title. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lessonSection.update",
     "title": "Rename a lesson section",
-    "description": "Renames the target lesson section (forge 170j-2): args.title. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Renames the target lesson section: args.title. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {

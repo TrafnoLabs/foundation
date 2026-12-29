@@ -1,7 +1,7 @@
 {
   "id": "billing-subscriptionApply",
   "name": "Apply a Stripe subscription event",
-  "description": "The job keeping a subscription from one of Stripe's subscription events (forge 55d), as the app, enqueued by the subscription triggers once per event and keyed by the subscription. Only events on the connection the business settings name count. The CRM company and the item come from the subscription's metadata (company, item: what billing's subscribe link sets), else the item whose Stripe price it bills; so does the discount it has (forge 88m-2), and metadata without one means it has none. Sends billing.subscription.apply, which refuses an event older than the last applied (answered stale).",
+  "description": "The job keeping a subscription from one of Stripe's subscription events, as the app, enqueued by the subscription triggers once per event and keyed by the subscription. Only events on the connection the business settings name count. The CRM company and the item come from the subscription's metadata (company, item: what billing's subscribe link sets), else the item whose Stripe price it bills; so does the discount it has, and metadata without one means it has none. Sends billing.subscription.apply, which refuses an event older than the last applied (answered stale).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

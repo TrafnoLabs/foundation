@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-recurring-advance",
   "name": "billing.recurring.advance",
-  "description": "Moves a recurring invoice schedule on (forge 55d-2), sent only by the billing app's run billing-recurringRun: next becomes the date it bills next and, when an invoice was made, made counts it and lastInvoice and lastDate name it. Refused when the schedule's next is no longer the date the run started from, so two runs never bill one date twice.",
+  "description": "Moves a recurring invoice schedule on, sent only by the billing app's run billing-recurringRun: next becomes the date it bills next and, when an invoice was made, made counts it and lastInvoice and lastDate name it. Refused when the schedule's next is no longer the date the run started from, so two runs never bill one date twice.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "store-carry",
   "name": "Carry one product to the live shop",
-  "description": "Copies the pictures and files of one product of the sandbox that the live shop does not have yet (forge 74g-2), then has it made there, or made as it is now, in one commit.",
+  "description": "Copies the pictures and files of one product of the sandbox that the live shop does not have yet, then has it made there, or made as it is now, in one commit.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

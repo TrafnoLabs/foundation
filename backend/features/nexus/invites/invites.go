@@ -85,7 +85,7 @@ func kv(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, error)
 	}
 	b, err := js.KeyValue(ctx, codesBucket)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		b, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: codesBucket, History: 1, Description: "Nexus open invites' codes (forge 68c-1)"}))
+		b, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: codesBucket, History: 1, Description: "Nexus open invites' codes"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			b, err = js.KeyValue(ctx, codesBucket)
 		}
@@ -187,7 +187,7 @@ func nexusOnly(p features.Principal) bool {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CodeID, Source: "nexus", Order: 990}, Title: "Invite code", Category: "Messaging",
-		Description: "The short code of an open Nexus invite (forge 68c-1): eight letters and digits without look-alikes, unique in the whole deployment so the guest host finds the invite by it alone, and the same each time for one invite (a command decided again gets the same code). Only the Nexus app's graphs use it.",
+		Description: "The short code of an open Nexus invite: eight letters and digits without look-alikes, unique in the whole deployment so the guest host finds the invite by it alone, and the same each time for one invite (a command decided again gets the same code). Only the Nexus app's graphs use it.",
 		Example:     "Invite code of the new invite's id, stored as its code",
 		Tags:        []string{"invite", "code", "nexus", "guest"},
 		Kinds:       []string{livenodes.KindCommand},
@@ -214,7 +214,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MailID, Source: "nexus", Order: 991}, Title: "Mail an invite", Category: "Messaging",
-		Description: "Sends a personal Nexus invite (forge 68c-1), as the Nexus app only: when the address is a member's of the tenant it sends nothing and gives the member, whom the app adds at once; otherwise it mails the join link on the guest host, naming the space, the tenant and who invited, through the tenant's invite connection when one is set, else the deployment's sender. Its text is fixed, so no graph sends other mail through it.",
+		Description: "Sends a personal Nexus invite, as the Nexus app only: when the address is a member's of the tenant it sends nothing and gives the member, whom the app adds at once; otherwise it mails the join link on the guest host, naming the space, the tenant and who invited, through the tenant's invite connection when one is set, else the deployment's sender. Its text is fixed, so no graph sends other mail through it.",
 		Example:     "Mail an invite for a new personal invite, then add the member it names",
 		Tags:        []string{"invite", "mail", "nexus", "guest"},
 		Kinds:       []string{livenodes.KindTrigger},
@@ -288,7 +288,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: LeaveID, Source: "nexus", Order: 992}, Title: "Leave tenant", Category: "Messaging",
-		Description: "Takes away a space guest's membership of the run's tenant (forge 68c-2), as the Nexus app only, once they are in none of its spaces: a guest who only joined spaces leaves the tenant, losing its grants and sessions; a member of the tenant, or a guest the tenant added for other work, is left as they are.",
+		Description: "Takes away a space guest's membership of the run's tenant, as the Nexus app only, once they are in none of its spaces: a guest who only joined spaces leaves the tenant, losing its grants and sessions; a member of the tenant, or a guest the tenant added for other work, is left as they are.",
 		Example:     "Leave tenant for a person whose last space membership went",
 		Tags:        []string{"guest", "space", "nexus", "leave"},
 		Kinds:       []string{livenodes.KindTrigger},
@@ -323,7 +323,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: JoinURLID, Source: "nexus", Order: 995}, Title: "Join link address", Category: "Messaging",
-		Description: "The address a personal invite's link opens (forge 66g-1): the first guest host followed by /join/<token>, for an inviter who mails a quiet invite's link from their own mailbox. Gives problem, and an empty url, when the token is empty or no guest host is set.",
+		Description: "The address a personal invite's link opens: the first guest host followed by /join/<token>, for an inviter who mails a quiet invite's link from their own mailbox. Gives problem, and an empty url, when the token is empty or no guest host is set.",
 		Example:     "Join link address of the quiet invite's token, then put url in the email",
 		Tags:        []string{"invite", "join", "link", "url", "guest"},
 		Pins: cognition.Pins{

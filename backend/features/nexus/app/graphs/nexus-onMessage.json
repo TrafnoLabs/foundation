@@ -1,7 +1,7 @@
 {
   "id": "nexus-onMessage",
   "name": "A message was posted",
-  "description": "Notifies the people a new message mentions, as the app, once per message and person (key nexus:\u003cmessage\u003e:mention): in a private channel only its members, and never its author; agents it mentions are run by nexus-onMention instead (forge 28m). The notification links to the message. The app's own messages count too (forge 26f-2: a bridged message mentioning a person whose outside account is linked). Since forge 68k-1 a person who blocked the author (nexusUserBlock) is not notified. Forge 68l-1: every message is also pushed to the channel's other people's browsers (kind message, or dm in a direct conversation), which their level for the space decides; notifications carry the space as their push scope.",
+  "description": "Notifies the people a new message mentions, as the app, once per message and person (key nexus:\u003cmessage\u003e:mention): in a private channel only its members, and never its author; agents it mentions are run by nexus-onMention instead. The notification links to the message. The app's own messages count too (a bridged message mentioning a person whose outside account is linked). A person who blocked the author (nexusUserBlock) is not notified. Every message is also pushed to the channel's other people's browsers (kind message, or dm in a direct conversation), which their level for the space decides; notifications carry the space as their push scope.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
@@ -82,7 +82,7 @@
     {
       "id": "blocks",
       "type": "records.query",
-      "title": "Who blocked the author (forge 68k-1)",
+      "title": "Who blocked the author",
       "config": {
         "entity": "nexusUserBlock"
       },
@@ -213,7 +213,7 @@
         "x": 1500,
         "y": 500
       },
-      "title": "The space a person sets a push level for (forge 68l-1)",
+      "title": "The space a person sets a push level for",
       "config": {
         "type": "string",
         "expr": "let c = chan; c == nil ? \"\" : string(c.space ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.space) : string(c.dmSpace ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.dmSpace) : \"nexusChannel:\" + cid"
@@ -226,7 +226,7 @@
         "x": 1500,
         "y": 700
       },
-      "title": "Who gets this message pushed (forge 68l-1): the channel's people but the author, those it mentions (they get the mention) and those who blocked the author; their level decides",
+      "title": "Who gets this message pushed: the channel's people but the author, those it mentions (they get the mention) and those who blocked the author; their level decides",
       "config": {
         "type": "json",
         "expr": "let author = string(record?.author ?? \"\");\nlet note = record?.notice;\nlet grp = chan?.group ?? false;\nlet skip = (record?.copied ?? false) || string(note?.kind ?? \"\") == \"rename\" || (record?.proposed ?? false) || (record?.deleted ?? false);\nlet direct = chan != nil \u0026\u0026 (chan?.kind ?? \"\") == \"direct\";\nlet blockedBy = map(blocks ?? [], string(#.by ?? \"\"));\nlet people = map(filter(members ?? [], string(#.agent ?? \"\") == \"\"), string(#.user ?? \"\"));\nlet to = filter(uniq(people), # != \"\" \u0026\u0026 # != \"0\" \u0026\u0026 # != author \u0026\u0026 # != string(note?.by ?? \"\") \u0026\u0026 !(# in blockedBy) \u0026\u0026 !(# in plan.to));\nlet mine = first(filter(members ?? [], string(#.user ?? \"\") == author \u0026\u0026 author != \"\"));\nlet who = string(record?.authorName ?? \"\") != \"\" ? string(record.authorName) : string(mine?._expanded?.user?._title ?? \"Someone\");\nlet text = string(record?.text ?? \"\");\n{to: skip || chan == nil ? [] : to, kind: direct ? \"dm\" : \"message\",\n title: note != nil ? \"New conversation\" : direct \u0026\u0026 grp ? who + (string(chan?.name ?? \"\") != \"\" ? \" in \" + string(chan.name) : \" to you and others\") : direct ? who : who + \" in #\" + string(chan?.name ?? \"\"),\n body: text, link: plan.link, key: \"nexus:\" + id + \":push\"}"

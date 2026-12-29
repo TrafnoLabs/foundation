@@ -1,7 +1,7 @@
 {
   "id": "fn-timetrack-submitWeek",
   "name": "Submit my timesheet",
-  "description": "Submits the caller's timesheet for a week (timetrack.submit, forge 47c-2): week, its Monday (YYYY-MM-DD; this week by default).",
+  "description": "Submits the caller's timesheet for a week (timetrack.submit): week, its Monday (YYYY-MM-DD; this week by default).",
   "kind": "function",
   "version": 1,
   "owner": "app:timetrack",

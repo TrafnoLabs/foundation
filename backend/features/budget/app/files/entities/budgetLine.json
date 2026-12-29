@@ -2,7 +2,7 @@
   "id": "budgetLine",
   "owner": "app:budget",
   "name": "Line",
-  "description": "Money that goes out, or is put aside (forge 83a-1): a bill on its day, spending spread over the days, or saving.",
+  "description": "Money that goes out, or is put aside: a bill on its day, spending spread over the days, or saving.",
   "fields": [
     {
       "id": "plan",

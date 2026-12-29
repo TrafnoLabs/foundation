@@ -1,7 +1,7 @@
 {
   "id": "timetrack-onEntryChanged",
   "name": "Keep tasks' time spent",
-  "description": "Keeps a task's spentMinutes (Tasks' taskItem, which the planner takes off the estimate) the sum of its time entries' minutes (forge 47c-3), when an entry on it is made, changed, moved to another task or deleted (old holds only the values a change replaced, so a moved entry's earlier task is old.subjectId). Runs only while Tasks is installed.",
+  "description": "Keeps a task's spentMinutes (Tasks' taskItem, which the planner takes off the estimate) the sum of its time entries' minutes, when an entry on it is made, changed, moved to another task or deleted (old holds only the values a change replaced, so a moved entry's earlier task is old.subjectId). Runs only while Tasks is installed.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:timetrack",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-period-reopen",
   "name": "billing.period.reopen",
-  "description": "Opens a closed month again (forge 55l-2), its target YYYY-MM, for something forgotten. Only the billing Owner, or the tenant's Owner, may.",
+  "description": "Opens a closed month again, its target YYYY-MM, for something forgotten. Only the billing Owner, or the tenant's Owner, may.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

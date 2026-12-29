@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-rule-remove",
   "name": "budget.rule.remove",
-  "description": "Removes a rule for bank lines (forge 83b-2); what it sorted goes by the bank's own word again.",
+  "description": "Removes a rule for bank lines; what it sorted goes by the bank's own word again.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-emailDraft",
   "name": "Draft an email campaign",
-  "description": "Makes a draft email send from a design, or changes a draft one's (forge 62d-2), as the caller: name, topic (an id from gtm.topics), the blocks and theme Render email HTML draws, preheader, subject and an optional subject B with its share; campaign and segment when given. Only a send still in draft changes; nothing is sent until a marketer schedules it. Gives the send's id, whether it was made, and what Render email HTML left out of the design (path and message), to fix before it can be scheduled.",
+  "description": "Makes a draft email send from a design, or changes a draft one's, as the caller: name, topic (an id from gtm.topics), the blocks and theme Render email HTML draws, preheader, subject and an optional subject B with its share; campaign and segment when given. Only a send still in draft changes; nothing is sent until a marketer schedules it. Gives the send's id, whether it was made, and what Render email HTML left out of the design (path and message), to fix before it can be scheduled.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

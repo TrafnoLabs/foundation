@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-month-set",
   "name": "budget.month.set",
-  "description": "Types over what a line of a budget is in one month, or several at once (forge 83a-1), or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked.",
+  "description": "Types over what a line of a budget is in one month, or several at once, or puts the usual amount back. Refused as a whole when somebody else changed one of them since the sender looked.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

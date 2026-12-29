@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-commit",
   "name": "assignments.board.commit",
-  "description": "Commits the target board's draft as its next version (forge 49e-1), \u003cboard\u003e-v\u003cn\u003e: summary, what it settles; assignment, for an agent, the assignment on the board whose running turn commits it. A person on the board commits as themselves. Refused when the draft did not change since the last version. The app then describes the version's changes (the onBoardVersion trigger).",
+  "description": "Commits the target board's draft as its next version, \u003cboard\u003e-v\u003cn\u003e: summary, what it settles; assignment, for an agent, the assignment on the board whose running turn commits it. A person on the board commits as themselves. Refused when the draft did not change since the last version. The app then describes the version's changes (the onBoardVersion trigger).",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.commit",
     "title": "Commit a board",
-    "description": "Commits the target board's draft as its next version (forge 49e-1), \u003cboard\u003e-v\u003cn\u003e: summary, what it settles; assignment, for an agent, the assignment on the board whose running turn commits it. A person on the board commits as themselves. Refused when the draft did not change since the last version. The app then describes the version's changes (the onBoardVersion trigger).",
+    "description": "Commits the target board's draft as its next version, \u003cboard\u003e-v\u003cn\u003e: summary, what it settles; assignment, for an agent, the assignment on the board whose running turn commits it. A person on the board commits as themselves. Refused when the draft did not change since the last version. The app then describes the version's changes (the onBoardVersion trigger).",
     "args": {
       "type": "object",
       "properties": {

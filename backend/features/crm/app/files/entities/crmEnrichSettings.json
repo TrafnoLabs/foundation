@@ -2,7 +2,7 @@
   "id": "crmEnrichSettings",
   "name": "Enrichment settings",
   "owner": "app:crm",
-  "description": "The CRM's enrichment settings and this month's use (forge 62k-3), one record with id enrichment: the data provider connection (crm.enrichment@1) enrichment looks people and companies up through, the monthly lookup budget, and the lookups and credits spent this month, counted by crm.contact.saveEnrichment and crm.company.saveEnrichment. Without it, or with the budget spent, enrichment fails with why.",
+  "description": "The CRM's enrichment settings and this month's use, one record with id enrichment: the data provider connection (crm.enrichment@1) enrichment looks people and companies up through, the monthly lookup budget, and the lookups and credits spent this month, counted by crm.contact.saveEnrichment and crm.company.saveEnrichment. Without it, or with the budget spent, enrichment fails with why.",
   "titleField": "name",
   "fields": [
     {

@@ -2,7 +2,7 @@
   "id": "monContact",
   "owner": "app:infrastructure",
   "name": "Alert contact",
-  "description": "A person who is told by email when Axiom is down (forge 72d-2) and of urgent alerts (forge 72d-1). The host's axiomd gets them with its desired state and keeps the last ones on its disk, so it can mail them while everything else is down",
+  "description": "A person who is told by email when Axiom is down and of urgent alerts. The host's axiomd gets them with its desired state and keeps the last ones on its disk, so it can mail them while everything else is down",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "Who it is, such as Tony", "required": true},

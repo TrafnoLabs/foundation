@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-me",
   "name": "me",
-  "description": "What the caller may do in Billing and whether it is set up (forge 55g-1), live: ready once the first-run questions are answered, own for the Billing owner (settings, closing months), change for who writes invoices and expenses. A page offers only that; the commands check it again.",
+  "description": "What the caller may do in Billing and whether it is set up, live: ready once the first-run questions are answered, own for the Billing owner (settings, closing months), change for who writes invoices and expenses. A page offers only that; the commands check it again.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

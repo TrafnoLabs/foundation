@@ -454,7 +454,7 @@ func contributeNarration(reg *extensions.Registry, deps func() Deps, register fu
 
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: ClipCall, Source: source}, Title: "A narration clip",
-		Description: "Gives a guide step's narration clip for one segment: {id, global?, published?, step, segment} ends with one result event {found, contentType, durationMs, recorded, data (base64)}; found is false when the segment has no current clip (the player then shows captions alone). With lesson (a guided lesson's id) in place of id, the published version of the guide that lesson names, for whoever may read the lesson, guests too (forge 170k-7).",
+		Description: "Gives a guide step's narration clip for one segment: {id, global?, published?, step, segment} ends with one result event {found, contentType, durationMs, recorded, data (base64)}; found is false when the segment has no current clip (the player then shows captions alone). With lesson (a guided lesson's id) in place of id, the published version of the guide that lesson names, for whoever may read the lesson, guests too.",
 		Guests:      true,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a struct {
@@ -519,7 +519,7 @@ func contributeNarration(reg *extensions.Registry, deps func() Deps, register fu
 
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: VoicesCall, Source: source}, Title: "Narration voices", Model: live.ModelMay,
-		Description: "The voices a guide may be narrated in, from the tenant's text to speech connection (forge 170k-6): {language?} ends with one result event {voices: [{id, name, language, gender, styles}], provider}, or {voices: [], off: true, message} when text to speech is off.",
+		Description: "The voices a guide may be narrated in, from the tenant's text to speech connection: {language?} ends with one result event {voices: [{id, name, language, gender, styles}], provider}, or {voices: [], off: true, message} when text to speech is off.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a struct{ Language string }
 			_ = json.Unmarshal(c.Args, &a)

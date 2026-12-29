@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-createDeal",
   "name": "Create a deal",
-  "description": "Makes a deal as the caller, who owns it, in a pipeline (the default one when left out) at a stage (its first open one when left out), at the end of that stage's column, its probability the stage's. It is a proposal (state proposed, waiting for a person's deal.accept) when propose is set or the calling agent's autonomy is suggest. An agent confined to some records (its run's reach) may make one only for a company or contact among them, or from one of them named as its source (forge 40f, a Mail agent on its thread). Gives the deal's id and whether it is a proposal.",
+  "description": "Makes a deal as the caller, who owns it, in a pipeline (the default one when left out) at a stage (its first open one when left out), at the end of that stage's column, its probability the stage's. It is a proposal (state proposed, waiting for a person's deal.accept) when propose is set or the calling agent's autonomy is suggest. An agent confined to some records (its run's reach) may make one only for a company or contact among them, or from one of them named as its source (a Mail agent on its thread). Gives the deal's id and whether it is a proposal.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

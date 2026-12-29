@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-remove",
   "name": "nexus.message.remove",
-  "description": "Removes the target post of a forum (a topic or a reply) with a reason (args.reason), forge 26k-3c: like a deletion it keeps its place with no text, and it shows who removed it and why; the topic's moderator notes record it and its author is told. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.removePosts) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+  "description": "Removes the target post of a forum (a topic or a reply) with a reason (args.reason): like a deletion it keeps its place with no text, and it shows who removed it and why; the topic's moderator notes record it and its author is told. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.removePosts) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.remove",
     "title": "Remove a post",
-    "description": "Removes the target post of a forum (a topic or a reply) with a reason (args.reason), forge 26k-3c: like a deletion it keeps its place with no text, and it shows who removed it and why; the topic's moderator notes record it and its author is told. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.removePosts) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+    "description": "Removes the target post of a forum (a topic or a reply) with a reason (args.reason): like a deletion it keeps its place with no text, and it shows who removed it and why; the topic's moderator notes record it and its author is told. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.removePosts) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
     "args": {
       "type": "object",
       "properties": {

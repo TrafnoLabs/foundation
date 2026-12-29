@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-fire",
   "name": "Fire workflow triggers",
-  "description": "Starts the runs of the active, published workflows a trigger source is listened to by (forge 50a-3), as the app: finds them by their trigger's kind and key (the by_trigger index), keeps those whose trigger's parameters match the event (a CRM trigger's on, a task trigger's on and project, a message trigger's channel), and starts each one's run with the id \u003cworkflow\u003e-\u003csource\u003e, so a source event fired again starts one run. workflows.execution.start refuses a workflow that is off or past its maxRunsPerHour.",
+  "description": "Starts the runs of the active, published workflows a trigger source is listened to by, as the app: finds them by their trigger's kind and key (the by_trigger index), keeps those whose trigger's parameters match the event (a CRM trigger's on, a task trigger's on and project, a message trigger's channel), and starts each one's run with the id \u003cworkflow\u003e-\u003csource\u003e, so a source event fired again starts one run. workflows.execution.start refuses a workflow that is off or past its maxRunsPerHour.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

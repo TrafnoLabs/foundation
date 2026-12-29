@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-reach-apply",
   "name": "budget.reach.apply",
-  "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time.",
+  "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI, or removes it when the budget is gone for good. The app does this itself, some at a time.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -2,7 +2,7 @@
   "id": "asgDiscussion",
   "name": "Discussion",
   "owner": "app:assignments",
-  "description": "A discussion on a board (forge 49e-2), <board>-d<id>: anchored to a quote of the draft or general, its posts in order, the assignments it mentions woken to answer, and optionally a suggestion (find, replace) that, once someone on the board applies it, the app edits into the draft in a job.",
+  "description": "A discussion on a board, <board>-d<id>: anchored to a quote of the draft or general, its posts in order, the assignments it mentions woken to answer, and optionally a suggestion (find, replace) that, once someone on the board applies it, the app edits into the draft in a job.",
   "titleField": "title",
   "fields": [
     {

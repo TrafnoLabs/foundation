@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-topic-merge",
   "name": "nexus.topic.merge",
-  "description": "Merges the target forum topic into another topic of its forum (args.into), forge 26k-3c: the target and its replies become replies of the other, every reply numbered again in the order it was written, and the target's watchers watch the other. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+  "description": "Merges the target forum topic into another topic of its forum (args.into): the target and its replies become replies of the other, every reply numbered again in the order it was written, and the target's watchers watch the other. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "topic.merge",
     "title": "Merge topics",
-    "description": "Merges the target forum topic into another topic of its forum (args.into), forge 26k-3c: the target and its replies become replies of the other, every reply numbered again in the order it was written, and the target's watchers watch the other. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+    "description": "Merges the target forum topic into another topic of its forum (args.into): the target and its replies become replies of the other, every reply numbered again in the order it was written, and the target's watchers watch the other. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
     "args": {
       "type": "object",
       "properties": {

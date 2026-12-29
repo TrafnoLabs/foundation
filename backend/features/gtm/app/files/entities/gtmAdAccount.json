@@ -2,7 +2,7 @@
   "id": "gtmAdAccount",
   "name": "Ad account",
   "owner": "app:gtm",
-  "description": "An ad network account whose spend counts toward marketing's cost (forge 62j-6): an ads.reporting@1 connection this record holds, the account's id at the network, and the plan channel its spend belongs to. Its daily spend is kept in gtmAdSpend by the app's keyed job, read once when it is added and every day after.",
+  "description": "An ad network account whose spend counts toward marketing's cost: an ads.reporting@1 connection this record holds, the account's id at the network, and the plan channel its spend belongs to. Its daily spend is kept in gtmAdSpend by the app's keyed job, read once when it is added and every day after.",
   "titleField": "name",
   "fields": [
     {

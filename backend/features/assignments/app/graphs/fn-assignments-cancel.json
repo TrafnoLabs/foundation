@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-cancel",
   "name": "Cancels an assignment",
-  "description": "Cancels an assignment the caller asked for or may manage, and its open sub-assignments (forge 49g-2: assignments.cancel), with the reason its journal keeps.",
+  "description": "Cancels an assignment the caller asked for or may manage, and its open sub-assignments (assignments.cancel), with the reason its journal keeps.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

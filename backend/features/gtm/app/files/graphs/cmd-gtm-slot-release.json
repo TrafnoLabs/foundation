@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-slot-release",
   "name": "gtm.slot.release",
-  "description": "Frees the time that was held for a buyer of the shop who did not pay (forge 74c-3). One that was booked stays booked.",
+  "description": "Frees the time that was held for a buyer of the shop who did not pay. One that was booked stays booked.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

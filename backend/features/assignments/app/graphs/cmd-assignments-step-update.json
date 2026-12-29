@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-step-update",
   "name": "assignments.step.update",
-  "description": "Changes the target step of a plan (forge 49a-1): text, status (todo, doing, done, skipped), note. Its assignment's askers, managers and agent change steps; refused once it has ended.",
+  "description": "Changes the target step of a plan: text, status (todo, doing, done, skipped), note. Its assignment's askers, managers and agent change steps; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "step.update",
     "title": "Change a step",
-    "description": "Changes the target step of a plan (forge 49a-1): text, status (todo, doing, done, skipped), note. Its assignment's askers, managers and agent change steps; refused once it has ended.",
+    "description": "Changes the target step of a plan: text, status (todo, doing, done, skipped), note. Its assignment's askers, managers and agent change steps; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

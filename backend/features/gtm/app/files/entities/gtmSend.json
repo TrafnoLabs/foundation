@@ -2,7 +2,7 @@
   "id": "gtmSend",
   "name": "Email send",
   "owner": "app:gtm",
-  "description": "One bulk email to a segment's contacts who consented to its topic (forge 62c-1c), through a mail.bulk connection: scheduled by gtm.send.schedule, sent in batches of up to 50 by the keyed gtm-sendBatch job, each batch checking every contact's consent and suppression at that moment, with a one-click unsubscribe header and a footer with the postal address and the preferences link. Paused on its own when bounces or complaints pass its limits. A campaign (forge 62d-2) is a send with a design: its blocks and theme are drawn into its html and text when it is scheduled, and an optional subject B goes to a stable share of its recipients.",
+  "description": "One bulk email to a segment's contacts who consented to its topic, through a mail.bulk connection: scheduled by gtm.send.schedule, sent in batches of up to 50 by the keyed gtm-sendBatch job, each batch checking every contact's consent and suppression at that moment, with a one-click unsubscribe header and a footer with the postal address and the preferences link. Paused on its own when bounces or complaints pass its limits. A campaign is a send with a design: its blocks and theme are drawn into its html and text when it is scheduled, and an optional subject B goes to a stable share of its recipients.",
   "titleField": "name",
   "fields": [
     {
@@ -76,7 +76,7 @@
       "id": "preheader",
       "name": "Preheader",
       "type": "text",
-      "description": "The line inboxes show after the subject (forge 62d-2)"
+      "description": "The line inboxes show after the subject"
     },
     {
       "id": "subjectB",

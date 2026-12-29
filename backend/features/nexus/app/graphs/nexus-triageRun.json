@@ -1,7 +1,7 @@
 {
   "id": "nexus-triageRun",
   "name": "Triage a message",
-  "description": "Reads one message as its space's triage agent (forge 68n-3), a job as the app: gathers the space's feedback board (nexusFeedbackItem, done tasks too) and the earlier posts that look like it, in the channels everyone of the space is in, or in its own, runs nexus-feedbackTriage as the agent, which holds no role and is offered no tools, keeps only what it was given and of what it may say, and writes the proposal (triage.propose). A new topic that is a task or has a proposal already is left alone; a check asked for (run) is made again. A model that fails is tried again later.",
+  "description": "Reads one message as its space's triage agent, a job as the app: gathers the space's feedback board (nexusFeedbackItem, done tasks too) and the earlier posts that look like it, in the channels everyone of the space is in, or in its own, runs nexus-feedbackTriage as the agent, which holds no role and is offered no tools, keeps only what it was given and of what it may say, and writes the proposal (triage.propose). A new topic that is a task or has a proposal already is left alone; a check asked for (run) is made again. A model that fails is tried again later.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

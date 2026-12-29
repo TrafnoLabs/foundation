@@ -1,7 +1,7 @@
 {
   "id": "gtm-sendEvent",
   "name": "Take a bulk email event",
-  "description": "The job taking one mail.bulk event (forge 62c-1c), as the app, keyed by the message: the send's recipient with that message id becomes delivered (unless it already bounced or complained), bounced with the reason or complained, or keeps when it was first opened and clicked and the last link. A permanent bounce or a complaint suppresses the address at once (bounced or complained), whatever send it came from. After a bounce or complaint, once 100 of the send's emails went, the send pauses itself when the share of bounces or complaints passes its limits.",
+  "description": "The job taking one mail.bulk event, as the app, keyed by the message: the send's recipient with that message id becomes delivered (unless it already bounced or complained), bounced with the reason or complained, or keeps when it was first opened and clicked and the last link. A permanent bounce or a complaint suppresses the address at once (bounced or complained), whatever send it came from. After a bounce or complaint, once 100 of the send's emails went, the send pauses itself when the share of bounces or complaints passes its limits.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "billing-makeExport",
   "name": "Make the accountant's files",
-  "description": "Makes the files an accountant asks for (forge 55l-2), as the app, in the keyed job of a billingExport: the books of its days as CSV files (the trial balance, the general ledger, income and expenses and sales tax by payment and by invoice date, invoices, payments, credit notes, expenses, other income and transfers) and the receipts named by their expense, zipped; then tells who asked. Too many lines for one file is said, never a file cut short.",
+  "description": "Makes the files an accountant asks for, as the app, in the keyed job of a billingExport: the books of its days as CSV files (the trial balance, the general ledger, income and expenses and sales tax by payment and by invoice date, invoices, payments, credit notes, expenses, other income and transfers) and the receipts named by their expense, zipped; then tells who asked. Too many lines for one file is said, never a file cut short.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",

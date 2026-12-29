@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-rule-save",
   "name": "billing.rule.save",
-  "description": "Keeps what bank lines with some words in them count as (forge 55l-1). One rule per words: the same words again change it. Removed with record.delete.",
+  "description": "Keeps what bank lines with some words in them count as. One rule per words: the same words again change it. Removed with record.delete.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

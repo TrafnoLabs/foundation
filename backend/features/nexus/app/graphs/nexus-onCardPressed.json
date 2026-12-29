@@ -1,7 +1,7 @@
 {
   "id": "nexus-onCardPressed",
   "name": "A card's press was acted on",
-  "description": "When the app a record card's button names has acted on a press (its nexusCardPress has a reply, forge 66c-4), posts the reply as the bot in the card's outside thread, once per press.",
+  "description": "When the app a record card's button names has acted on a press (its nexusCardPress has a reply), posts the reply as the bot in the card's outside thread, once per press.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

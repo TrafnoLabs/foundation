@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-edition-set",
   "name": "manuscript.edition.set",
-  "description": "Changes how a book is published (forge 81d-2): its cover, look, contents, what a shop is told of it. The manuscript is not changed. Refused unless the sender may change the book.",
+  "description": "Changes how a book is published: its cover, look, contents, what a shop is told of it. The manuscript is not changed. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

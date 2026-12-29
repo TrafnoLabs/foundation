@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-contact-enrich",
   "name": "crm.contact.enrich",
-  "description": "Asks to enrich the target contact (forge 62k-3): marks it running; the crm-onContactEnrichAsked trigger then enqueues the enrichment job as the app (so it may save with crm.contact.saveEnrichment), keyed by the contact and this change, so pressing twice while it runs starts one job. Refused when the contact has no email, LinkedIn profile or company to look them up by.",
+  "description": "Asks to enrich the target contact: marks it running; the crm-onContactEnrichAsked trigger then enqueues the enrichment job as the app (so it may save with crm.contact.saveEnrichment), keyed by the contact and this change, so pressing twice while it runs starts one job. Refused when the contact has no email, LinkedIn profile or company to look them up by.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

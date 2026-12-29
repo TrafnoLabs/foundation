@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sequences",
   "name": "Sales sequences",
-  "description": "Lists the sales sequences (forge 62e-1), of one campaign or all, each with its workflow and how many enrollments are active, paused, finished and exited.",
+  "description": "Lists the sales sequences, of one campaign or all, each with its workflow and how many enrollments are active, paused, finished and exited.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

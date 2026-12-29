@@ -73,7 +73,7 @@ func (m GenreMode) Graph(template cognition.Graph) (cognition.Graph, error) {
 	if strings.Contains(string(text), "{{") {
 		return g, fmt.Errorf("modes/%s holds {{, which the template would run", m.file)
 	}
-	g.ID, g.Name, g.Description, g.Version = m.ID, m.Label, m.Purpose+" ("+m.Icon+" "+m.Label+", a writer mode made from "+TemplateID+")", 0
+	g.ID, g.Name, g.Description, g.Version = m.ID, m.Label, m.Purpose, 0
 	set := func(node string, fn func(c map[string]any) error) error {
 		i := slices.IndexFunc(g.Nodes, func(n cognition.Node) bool { return n.ID == node })
 		if i < 0 {

@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importMake",
   "name": "Make an import's books",
-  "description": "Makes an import's books as jobs of its person's (forge 81a-3), 40 pages at a time, one job after the other: says how far it is, tries again what may work later, and tells its person when it is done or why it failed.",
+  "description": "Makes an import's books as jobs of its person's, 40 pages at a time, one job after the other: says how far it is, tries again what may work later, and tells its person when it is done or why it failed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,6 +1,6 @@
 {
   "name": "Board",
-  "description": "A board of a forum channel (forge 26k-3a): its topics are the channel's top-level messages naming it; a sub-board names its parent. Made by nexus.board.create; its topic count and last activity are kept by the app.",
+  "description": "A board of a forum channel: its topics are the channel's top-level messages naming it; a sub-board names its parent. Made by nexus.board.create; its topic count and last activity are kept by the app.",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -10,7 +10,7 @@
     {"id": "parent", "name": "Parent board", "type": "text", "description": "The board it is a sub-board of; empty at the top of the forum"},
     {"id": "position", "name": "Position", "type": "number", "description": "Its place among its siblings, lowest first"},
     {"id": "locked", "name": "Locked", "type": "bool", "default": false, "description": "Only moderators start topics on a locked board"},
-    {"id": "moderators", "name": "Moderators", "type": "tags", "description": "The user ids of the board's own moderators (forge 26k-3c), who moderate its topics as the channel's and space's moderators do"},
+    {"id": "moderators", "name": "Moderators", "type": "tags", "description": "The user ids of the board's own moderators, who moderate its topics as the channel's and space's moderators do"},
     {"id": "private", "name": "Private", "type": "bool", "default": false, "description": "Its channel's, copied so the row rule needs no lookup"},
     {"id": "topics", "name": "Topics", "type": "number", "description": "How many topics it has, kept by the app"},
     {"id": "posts", "name": "Posts", "type": "number", "description": "How many posts its topics have, replies included, kept by the app"},

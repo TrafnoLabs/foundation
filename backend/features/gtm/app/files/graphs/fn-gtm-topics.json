@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-topics",
   "name": "The topics",
-  "description": "The topics people subscribe to (forge 62b-4), with each one's id, name, status, whether it asks for double opt-in and its consent text, for the chat to name a topic to gtm.mayEmail and gtm.addConsent.",
+  "description": "The topics people subscribe to, with each one's id, name, status, whether it asks for double opt-in and its consent text, for the chat to name a topic to gtm.mayEmail and gtm.addConsent.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

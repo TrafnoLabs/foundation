@@ -223,7 +223,7 @@ func contributeFlow(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: Wait},
 		Title:      "Wait",
 		Category:   "Flow",
-		Description: "Pauses the run for a number of seconds, then continues by Then; it may wait as long as the run may last (its wall, the cognition section's maxWallSeconds or its caller's; forge 49a-3 lifted the five-minute ceiling). " +
+		Description: "Pauses the run for a number of seconds, then continues by Then; it may wait as long as the run may last (its wall, the cognition section's maxWallSeconds or its caller's). " +
 			"Ending the run (a call's deadline, a cancelled job) ends the wait and the run with it, so nothing after it runs. " +
 			"For a test stub's latency or spacing out calls; a job's retry delay is the job runner's, not a Wait.",
 		Example:  "Wait the test mailbox's latency in seconds before answering a fetch",
@@ -322,7 +322,7 @@ func contributeFlow(reg *extensions.Registry) {
 		Description: "Runs another graph from its On call event with these inputs, and gives its outputs. Its pins follow the called graph's signature as it was when the node was set. Graph override runs another graph in its place, which must take at least those inputs and give at least those outputs (else it fails with graph_signature). As agent runs it as an agent, held to the agent's own roles. With Catch failures, a failed call leaves by Failed with the error instead of failing the run.",
 		Example:     "Call graph Format greeting with Name, then Set state greeting to its Text",
 		Config: json.RawMessage(`{"type":"object","properties":{"graph":{"type":"string","title":"Graph","description":"The id of the graph to call"},
-			"catch":{"type":"boolean","title":"Catch failures","description":"Leave by Failed, with the error, when the called graph fails (forge 7m), instead of failing this run"},
+			"catch":{"type":"boolean","title":"Catch failures","description":"Leave by Failed, with the error, when the called graph fails, instead of failing this run"},
 			"inputs":{"type":"array","title":"Inputs","readOnly":true},"outputs":{"type":"array","title":"Outputs","readOnly":true}}}`),
 		Effects: true,
 		PinsFor: func(config json.RawMessage) (cognition.Pins, error) {
@@ -337,13 +337,13 @@ func contributeFlow(reg *extensions.Registry) {
 				in[i].Exec = false
 			}
 			in = append(in, cognition.Pin{ID: GraphOverridePin, Name: "Graph override", Type: "string", Optional: true,
-				Description: "A graph id to run in place of the configured graph (forge 15b: an agent's own blueprint); it must take at least the configured graph's inputs and give at least its outputs, else the call fails with graph_signature. Empty runs the configured graph"},
+				Description: "A graph id to run in place of the configured graph (an agent's own blueprint); it must take at least the configured graph's inputs and give at least its outputs, else the call fails with graph_signature. Empty runs the configured graph"},
 				cognition.Pin{ID: AsAgentPin, Name: "As agent", Type: "string", Optional: true,
-					Description: "An agent's id to run the graph as (forge 07j); the run's principal must have made the agent or hold agent.use on it"},
+					Description: "An agent's id to run the graph as; the run's principal must have made the agent or hold agent.use on it"},
 				cognition.Pin{ID: ReachPin, Name: "Reach", Type: "json", Optional: true,
-					Description: "With As agent: what the agent's run is about, the subjects {entity, id} (one, or a list) its host's tools confine its writes to (forge 7p-3); Current user gives it as reach. An agent's own reach is kept, never widened"},
+					Description: "With As agent: what the agent's run is about, the subjects {entity, id} (one, or a list) its host's tools confine its writes to; Current user gives it as reach. An agent's own reach is kept, never widened"},
 				cognition.Pin{ID: MemoryOfPin, Name: "Memory of", Type: "string", Optional: true,
-					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search (forge 15a); empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"})
+					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search; empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"})
 			out := append([]cognition.Pin{cognition.ExecPin(cognition.Then, "")}, c.Outputs...)
 			for i := 1; i < len(out); i++ {
 				out[i].Exec, out[i].Optional = false, false

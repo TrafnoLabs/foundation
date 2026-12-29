@@ -39,7 +39,7 @@ func Contribute(reg *extensions.Registry, tenants func() tenantservice.Service) 
 				cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("email", "Email", "string", "The guest's email address"),
 				{ID: "name", Name: "Name", Type: "string", Optional: true, Description: "The guest's name as people here see it; the email when empty"},
-				{ID: "share", Name: "To share with", Type: "bool", Optional: true, Description: "True when something is being shared with them (forge 83d-1): they are a guest for as long as anything is, and a member of the tenant is no error but given by member"},
+				{ID: "share", Name: "To share with", Type: "bool", Optional: true, Description: "True when something is being shared with them: they are a guest for as long as anything is, and a member of the tenant is no error but given by member"},
 			},
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""), cognition.ExecPin("failed", "Failed"),

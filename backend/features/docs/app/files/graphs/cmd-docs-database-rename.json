@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-database-rename",
   "name": "docs.database.rename",
-  "description": "Renames a database (forge 35c-3). Refused unless the sender may change its page.",
+  "description": "Renames a database. Refused unless the sender may change its page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

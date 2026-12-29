@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-agents",
   "name": "Agents to give work to",
-  "description": "Lists the agents the calling agent may give sub-assignments to (forge 49e-3), as Agents to use decides it: each with its id, name, entity type, app and what its record says it does, so a lead spawns each part to the agent whose description fits it.",
+  "description": "Lists the agents the calling agent may give sub-assignments to, as Agents to use decides it: each with its id, name, entity type, app and what its record says it does, so a lead spawns each part to the agent whose description fits it.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

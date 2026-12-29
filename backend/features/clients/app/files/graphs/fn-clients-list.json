@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-list",
   "name": "List clients",
-  "description": "The clients (forge 66a), as the caller may read them, with their status and, for a month (YYYY-MM, this month when left out), each retainer line's done and planned counts from the client's content items (gtmContentItem by company and date): a post or thread is done once published, other kinds once approved. Proposed clients first, then by name; ended clients only when asked.",
+  "description": "The clients, as the caller may read them, with their status and, for a month (YYYY-MM, this month when left out), each retainer line's done and planned counts from the client's content items (gtmContentItem by company and date): a post or thread is done once published, other kinds once approved. Proposed clients first, then by name; ended clients only when asked.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

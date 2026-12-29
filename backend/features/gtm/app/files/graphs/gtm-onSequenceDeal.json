@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceDeal",
   "name": "A deal reached a sequence's stage: leave it",
-  "description": "When a deal is made in, or moved to, a stage some sequences exit on (exitStage, forge 62e-3), takes the deal's contacts out of those sequences, as the app, with why deal stage.",
+  "description": "When a deal is made in, or moved to, a stage some sequences exit on (exitStage), takes the deal's contacts out of those sequences, as the app, with why deal stage.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

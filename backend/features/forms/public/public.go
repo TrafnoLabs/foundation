@@ -687,13 +687,13 @@ func kvOf(ctx context.Context, d Deps, tenant uint64, bucket, about string, ttl 
 }
 
 func rates(ctx context.Context, d Deps, tenant uint64) (jetstream.KeyValue, error) {
-	return kvOf(ctx, d, tenant, ratesBucket(tenant), "Public forms' rate limits (forge 45b)", 10*time.Minute)
+	return kvOf(ctx, d, tenant, ratesBucket(tenant), "Public forms' rate limits", 10*time.Minute)
 }
 
 // key is the tenant's key for signing public pages: made once, shared by
 // every process.
 func key(ctx context.Context, d Deps, tenant uint64) ([]byte, error) {
-	kv, err := kvOf(ctx, d, tenant, keysBucket(tenant), "Public forms' signing key (forge 45b)", 0)
+	kv, err := kvOf(ctx, d, tenant, keysBucket(tenant), "Public forms' signing key", 0)
 	if err != nil {
 		return nil, err
 	}
@@ -772,7 +772,7 @@ func (st stampOf) fresh(now time.Time, l Limits) bool {
 
 // use uses a stamp's nonce up: false when it was used before.
 func useStamp(ctx context.Context, d Deps, p published, st stampOf, l Limits) bool {
-	kv, err := kvOf(ctx, d, p.tenant, noncesBucket(p.tenant), "Public forms' used page nonces (forge 45b)", l.MaxAge+time.Minute)
+	kv, err := kvOf(ctx, d, p.tenant, noncesBucket(p.tenant), "Public forms' used page nonces", l.MaxAge+time.Minute)
 	if err != nil {
 		return false
 	}

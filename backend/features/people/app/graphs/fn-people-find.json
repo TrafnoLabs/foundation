@@ -1,7 +1,7 @@
 {
   "id": "fn-people-find",
   "name": "Find people",
-  "description": "The tenant's people a name may mean (people.findPeople tool, forge 26l-3d): each with their user id, display name and username, best match first, for asking about someone by name (\"Is Mei around?\") before reading their availability.",
+  "description": "The tenant's people a name may mean (people.findPeople tool): each with their user id, display name and username, best match first, for asking about someone by name (\"Is Mei around?\") before reading their availability.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

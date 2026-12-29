@@ -2,7 +2,7 @@
   "name": "Feedback link",
   "owner": "app:nexus",
   "titleField": "title",
-  "description": "Forge 68n-1: a message (a tester's post) and the piece of work it became, in the tenant of whoever made it: a task, later a ticket. Its id is <message>-<item tenant>-<item id>. Written only by the app (feedback.link, feedback.setStatus, feedback.unlink) and read only by those whose role in the space holds space.manageFeedback; everyone else sees only the message's feedback status",
+  "description": "A message (a tester's post) and the piece of work it became, in the tenant of whoever made it: a task, later a ticket. Its id is <message>-<item tenant>-<item id>. Written only by the app (feedback.link, feedback.setStatus, feedback.unlink) and read only by those whose role in the space holds space.manageFeedback; everyone else sees only the message's feedback status",
   "fields": [
     {
       "id": "message",

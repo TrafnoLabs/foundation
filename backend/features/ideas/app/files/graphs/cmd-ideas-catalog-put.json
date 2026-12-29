@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-catalog-put",
   "name": "ideas.catalog.put",
-  "description": "Puts one of the sender's ideas on a catalog of theirs, or on one shared with them to add to (forge 73a-1), at the end or beside another idea on it; an idea already there is moved. With from, it leaves that catalog in the same step. An idea may be on many. On a shared catalog, those who read it can read the idea.",
+  "description": "Puts one of the sender's ideas on a catalog of theirs, or on one shared with them to add to, at the end or beside another idea on it; an idea already there is moved. With from, it leaves that catalog in the same step. An idea may be on many. On a shared catalog, those who read it can read the idea.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

@@ -1,7 +1,7 @@
 {
   "id": "nexus-onPostReply",
   "name": "Tell a post's followers of a reply",
-  "description": "Tells the people following a post of each reply to it (forge 26k-2), as the app: its author and everyone who has replied follow it, but for the replier and those the reply mentions (they are told of the mention); keyed nexus:\u003cpost\u003e:reply:\u003cn\u003e, so a retry tells nobody twice.",
+  "description": "Tells the people following a post of each reply to it, as the app: its author and everyone who has replied follow it, but for the replier and those the reply mentions (they are told of the mention); keyed nexus:\u003cpost\u003e:reply:\u003cn\u003e, so a retry tells nobody twice.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
@@ -214,7 +214,7 @@
         "x": 1400,
         "y": 500
       },
-      "title": "The space a person sets a push level for (forge 68l-1)",
+      "title": "The space a person sets a push level for",
       "config": {
         "type": "string",
         "expr": "let c = chan; c == nil ? \"\" : string(c.space ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.space) : string(c.dmSpace ?? \"\") != \"\" ? \"nexusSpace:\" + string(c.dmSpace) : \"nexusChannel:\" + cid"

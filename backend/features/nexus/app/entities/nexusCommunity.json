@@ -1,6 +1,6 @@
 {
   "name": "Community",
-  "description": "A named group of spaces of one tenant, or of the global tenant for every Axiom member (forge 68j-1), drawn as one block in Messaging and the guest client; its spaces are its cohorts. Made by community.create, changed by community.update and community.setSpaces",
+  "description": "A named group of spaces of one tenant, or of the global tenant for every Axiom member, drawn as one block in Messaging and the guest client; its spaces are its cohorts. Made by community.create, changed by community.update and community.setSpaces",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -57,7 +57,7 @@
           "name": "Off"
         }
       ],
-      "description": "Forge 68k-1: narrows its spaces' direct messages: members (guests start none) or off; empty leaves each space's own setting"
+      "description": "Narrows its spaces' direct messages: members (guests start none) or off; empty leaves each space's own setting"
     }
   ],
   "indexes": [],

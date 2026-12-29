@@ -1,6 +1,6 @@
 {
   "name": "Lesson done",
-  "description": "One reader's mark that they finished a lesson (forge 170j-2), made and taken back only by nexus.lesson.done: its id is <lesson>-<user>; each person sees only their own, and the app counts them into the lesson's doneCount.",
+  "description": "One reader's mark that they finished a lesson, made and taken back only by nexus.lesson.done: its id is <lesson>-<user>; each person sees only their own, and the app counts them into the lesson's doneCount.",
   "owner": "app:nexus",
   "titleField": "lesson",
   "fields": [

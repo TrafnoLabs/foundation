@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-away-add",
   "name": "people.away.add",
-  "description": "Plans a time the caller is away (forge 26l-2a), its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned.",
+  "description": "Plans a time the caller is away, its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "away.add",
     "title": "Plan time away",
-    "description": "Plans a time the caller is away (forge 26l-2a), its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned.",
+    "description": "Plans a time the caller is away, its target the new period's id: start and end (instants, RFC 3339; for whole days, the first day's midnight and the midnight after the last in their zone, with allDay), the message shown to whoever looks at them or writes to them, and cover (the user id of whoever to contact instead). Any number may be planned.",
     "args": {
       "type": "object",
       "properties": {

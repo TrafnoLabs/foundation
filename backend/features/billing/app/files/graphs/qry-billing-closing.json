@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-closing",
   "name": "closing",
-  "description": "What waits before a month is closed (forge 55l-2), live, read as the viewer: receipts not checked, expenses, income and invoices still drafts, Stripe changes to look at, bank lines to match, whether the month has ended and its books balance; and every month with whether it is closed.",
+  "description": "What waits before a month is closed, live, read as the viewer: receipts not checked, expenses, income and invoices still drafts, Stripe changes to look at, bank lines to match, whether the month has ended and its books balance; and every month with whether it is closed.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

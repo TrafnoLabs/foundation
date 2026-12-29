@@ -2,7 +2,7 @@
   "id": "cwAccount",
   "name": "Client account",
   "owner": "app:clients",
-  "description": "One of a client's social accounts (forge 66d-3): a social.publishing@1 connection the client record holds, so only that client's posts and reports use it. clients.addAccount adds one after reading the account from the network; one connection is one client's. Its daily counts are kept in cwAccountDay by a daily job.",
+  "description": "One of a client's social accounts: a social.publishing@1 connection the client record holds, so only that client's posts and reports use it. clients.addAccount adds one after reading the account from the network; one connection is one client's. Its daily counts are kept in cwAccountDay by a daily job.",
   "titleField": "handle",
   "fields": [
     {
@@ -52,7 +52,7 @@
       "id": "status",
       "name": "Status",
       "type": "enum",
-      "description": "waiting while the client is asked to sign it in (forge 66d-4b); active while its counts are read; error when the network refused the last read (problem says why)",
+      "description": "waiting while the client is asked to sign it in; active while its counts are read; error when the network refused the last read (problem says why)",
       "options": [
         {
           "id": "waiting",

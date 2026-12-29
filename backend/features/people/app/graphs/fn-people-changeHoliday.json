@@ -1,7 +1,7 @@
 {
   "id": "fn-people-changeHoliday",
   "name": "Change a holiday",
-  "description": "Changes one of the tenant's holidays (people.holiday.update, forge 26l-5): any of its name, first day, last day, how it comes back and which day is off when it falls on a weekend.",
+  "description": "Changes one of the tenant's holidays (people.holiday.update): any of its name, first day, last day, how it comes back and which day is off when it falls on a weekend.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

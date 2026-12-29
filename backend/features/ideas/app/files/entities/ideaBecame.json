@@ -2,7 +2,7 @@
   "id": "ideaBecame",
   "owner": "app:ideas",
   "name": "What an idea became",
-  "description": "Something an idea became in another app (forge 73d-1): a project, a page, a post, a landing page. Its id is the idea's and what it became, <idea>_<target>. It holds where that is, never what it says. Only the idea's owner reads it.",
+  "description": "Something an idea became in another app: a project, a page, a post, a landing page. Its id is the idea's and what it became, <idea>_<target>. It holds where that is, never what it says. Only the idea's owner reads it.",
   "fields": [
     {
       "id": "idea",

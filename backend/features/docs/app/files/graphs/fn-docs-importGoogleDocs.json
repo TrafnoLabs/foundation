@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-importGoogleDocs",
   "name": "Import Google Docs",
-  "description": "The importGoogleDocs tool (forge 35d-2): runs docs-importGoogle, which queues one import job per document (keyed by its version, so a document is imported once per change), each notifying the caller when its page is in. Gives how many were queued.",
+  "description": "The importGoogleDocs tool: runs docs-importGoogle, which queues one import job per document (keyed by its version, so a document is imported once per change), each notifying the caller when its page is in. Gives how many were queued.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

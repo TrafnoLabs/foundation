@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-discoverProspects",
   "name": "Discover prospects",
-  "description": "Finds companies that fit in public posts (forge 63m-2), as the caller: with a watch (its id or name), runs it now (crm.prospect.watch.run), its prospects landing within a minute or two; without, searches Hacker News for the words given (of the kinds given, launch and show when left out, since the date given, the last 30 days when left out, at most 30 posts) and has the triage agent judge each against the brief given, returning the candidates with the quote behind each and saving nothing.",
+  "description": "Finds companies that fit in public posts, as the caller: with a watch (its id or name), runs it now (crm.prospect.watch.run), its prospects landing within a minute or two; without, searches Hacker News for the words given (of the kinds given, launch and show when left out, since the date given, the last 30 days when left out, at most 30 posts) and has the triage agent judge each against the brief given, returning the candidates with the quote behind each and saving nothing.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

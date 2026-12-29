@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-sheet-make",
   "name": "budget.sheet.make",
-  "description": "Gives a budget its own spreadsheet (forge 83c-1), with its tables Plan and Paydays to start from. It is read by those the budget is shared with and nobody else. A budget has one.",
+  "description": "Gives a budget its own spreadsheet, with its tables Plan and Paydays to start from. It is read by those the budget is shared with and nobody else. A budget has one.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

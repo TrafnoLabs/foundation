@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-describe",
   "name": "Describe a workflow",
-  "description": "One workflow (forge 50a-1), by its id or a part of its name, as the caller may read it: its status, version, whether active, the roles it may use and holds, its trigger and its steps by name (each with its id, name, action, parameters and what follows each output), and steps no connection reaches.",
+  "description": "One workflow, by its id or a part of its name, as the caller may read it: its status, version, whether active, the roles it may use and holds, its trigger and its steps by name (each with its id, name, action, parameters and what follows each output), and steps no connection reaches.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

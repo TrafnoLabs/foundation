@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-view-update",
   "name": "docs.view.update",
-  "description": "Changes a database view (forge 35c-3): its name, type, filter, sort, grouping or visible properties, only those given. Refused unless the sender may change the database's page.",
+  "description": "Changes a database view: its name, type, filter, sort, grouping or visible properties, only those given. Refused unless the sender may change the database's page.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

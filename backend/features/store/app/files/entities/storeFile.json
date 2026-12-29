@@ -2,7 +2,7 @@
   "id": "storeFile",
   "owner": "app:store",
   "name": "File to download",
-  "description": "A file people buy (forge 74a-1), of a digital product. Only the shop's own people open it here; a buyer gets it only by the link made for what they bought, and no public page names it.",
+  "description": "A file people buy, of a digital product. Only the shop's own people open it here; a buyer gets it only by the link made for what they bought, and no public page names it.",
   "fields": [
     {
       "id": "product",

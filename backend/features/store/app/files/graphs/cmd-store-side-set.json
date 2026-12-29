@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-side-set",
   "name": "store.side.set",
-  "description": "Keeps which of the two shops somebody looks at in the Store (forge 74g-2), for themselves alone. Nothing in either shop changes.",
+  "description": "Keeps which of the two shops somebody looks at in the Store, for themselves alone. Nothing in either shop changes.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

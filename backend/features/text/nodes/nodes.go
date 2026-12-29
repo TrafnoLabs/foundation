@@ -80,7 +80,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: AnchorID, Source: source, Order: 471}, Title: "Anchor resolve", Category: "Text",
-		Description: "Finds a short quote in a text that may have changed since it was taken: exactly under its markdown heading path, then exactly anywhere, then with spaces, case and typographic quotes ignored, then by its words with a few changed. Where it occurs more than once, the context (words around it when it was taken) picks one. Gives where it is as character offsets (end exclusive), the headings it now falls under, and whether it was found exactly. For checking a model's quotes, keeping highlights and suggestions on their text, and merges. Quotes (forge 18c) finds many at once in the same text: [{id, quote, headingPath, context}] gives Anchors, [{id, found, start, end, headingPath, exact, score}] in the same order, for a query placing every thread of a board.",
+		Description: "Finds a short quote in a text that may have changed since it was taken: exactly under its markdown heading path, then exactly anywhere, then with spaces, case and typographic quotes ignored, then by its words with a few changed. Where it occurs more than once, the context (words around it when it was taken) picks one. Gives where it is as character offsets (end exclusive), the headings it now falls under, and whether it was found exactly. For checking a model's quotes, keeping highlights and suggestions on their text, and merges. Quotes finds many at once in the same text: [{id, quote, headingPath, context}] gives Anchors, [{id, found, start, end, headingPath, exact, score}] in the same order, for a query placing every thread of a board.",
 		Example:     "Anchor resolve each change's before quote in the parent text, dropping the quotes it does not find",
 		Tags:        []string{"anchor", "quote", "find", "markdown", "highlight", "text"},
 		Sample:      cognition.Values{"found": false, "start": 0, "end": 0, "headingPath": []any{}, "exact": false, "score": 0, "anchors": []any{}},
@@ -90,7 +90,7 @@ func Contribute(reg *extensions.Registry) {
 				{ID: "quote", Name: "Quote", Type: "string", Optional: true, Description: "The words to find; never found when empty"},
 				{ID: "headingPath", Name: "Heading path", Type: "json", Optional: true, Description: "The headings it was under, outermost first, e.g. [\"Booking\", \"Payments\"]; looked under first"},
 				{ID: "context", Name: "Context", Type: "string", Optional: true, Description: "Words that were around it, to pick one of several occurrences"},
-				{ID: "quotes", Name: "Quotes", Type: "json", Optional: true, Description: "Many quotes to find in the same text: [{id, quote, headingPath, context}] (forge 18c)"},
+				{ID: "quotes", Name: "Quotes", Type: "json", Optional: true, Description: "Many quotes to find in the same text: [{id, quote, headingPath, context}]"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("found", "Found", "bool", "Whether it was found"),
@@ -130,7 +130,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PartsID, Source: source, Order: 473}, Title: "Split sections", Category: "Text",
-		Description: "Splits a markdown text into its sections for search (forge 18f): each heading's own part, from its heading line to the next heading of any level, with its heading path (outermost first), its own heading and its 1-based lines; the text before the first heading is a section with an empty path. A section longer than Max characters is cut at blank lines into pieces with the same path. Sections holding only spaces are left out.",
+		Description: "Splits a markdown text into its sections for search: each heading's own part, from its heading line to the next heading of any level, with its heading path (outermost first), its own heading and its 1-based lines; the text before the first heading is a section with an empty path. A section longer than Max characters is cut at blank lines into pieces with the same path. Sections holding only spaces are left out.",
 		Example:     "Split sections of a board version's text, for the sections a Blackboards search finds",
 		Tags:        []string{"sections", "split", "chunk", "headings", "markdown", "search", "text"},
 		Config:      json.RawMessage(`{"type":"object","properties":{"maxChars":{"type":"integer","title":"Max characters","min":0,"description":"Cut longer sections at blank lines; 0 never cuts. The Max pin wins"}}}`),

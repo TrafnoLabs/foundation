@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-receipt-dismiss",
   "name": "billing.receipt.dismiss",
-  "description": "Sets a receipt aside (forge 55f-2), deleting its draft expense in the same commit: it was private, or already counted. The file is kept and it can be read again later. Refused once its expense is posted: reverse that first.",
+  "description": "Sets a receipt aside, deleting its draft expense in the same commit: it was private, or already counted. The file is kept and it can be read again later. Refused once its expense is posted: reverse that first.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-accounts",
   "name": "A client's accounts",
-  "description": "A client's social accounts (forge 66d-3), as the caller may read them, with their network, handle, profile, followers, status and problem, and each account's daily counts (cwAccountDay: followers, reach, impressions, engagements, profile views) for the last days (30 when left out, at most 93), oldest first.",
+  "description": "A client's social accounts, as the caller may read them, with their network, handle, profile, followers, status and problem, and each account's daily counts (cwAccountDay: followers, reach, impressions, engagements, profile views) for the last days (30 when left out, at most 93), oldest first.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

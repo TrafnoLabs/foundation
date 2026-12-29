@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSubscriptionMrr",
   "name": "A subscription changed",
-  "description": "When billing makes or changes a subscription (forge 62i-1), enqueues gtm-mrrApply as the app, once per change (id gtm-mrr-\u003csubscription\u003e-\u003cseq\u003e), keyed by the subscription so its changes apply in order. Runs only while billing is installed.",
+  "description": "When billing makes or changes a subscription, enqueues gtm-mrrApply as the app, once per change (id gtm-mrr-\u003csubscription\u003e-\u003cseq\u003e), keyed by the subscription so its changes apply in order. Runs only while billing is installed.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

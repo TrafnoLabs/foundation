@@ -2,7 +2,7 @@
   "id": "timetrack",
   "name": "Time tracking",
   "icon": "timer",
-  "description": "The time people spend on tasks and other work (forge 47c): a timer per person (one running entry, however many devices start one), time logged by hand or from a planned block, each entry counted in its week for timesheets, billable or not. Each person sees and changes only their own time; a Time manager sees everyone's. A library app Tasks, the planner and Invoicing read.",
+  "description": "The time people spend on tasks and other work: a timer per person (one running entry, however many devices start one), time logged by hand or from a planned block, each entry counted in its week for timesheets, billable or not. Each person sees and changes only their own time; a Time manager sees everyone's. A library app Tasks, the planner and Invoicing read.",
   "entities": [
     "timeEntry",
     "timeTimer",
@@ -15,49 +15,49 @@
       "graph": "cmd-timetrack-approve",
       "action": "entity:timeWeek.read",
       "title": "Approve a timesheet",
-      "description": "Approves a submitted timesheet (forge 47c-2), its target <user id>_<Monday>: only a Time manager, and not their own. The week and its entries (through the onWeekChanged trigger) become approved, read-only to their person."
+      "description": "Approves a submitted timesheet, its target <user id>_<Monday>: only a Time manager, and not their own. The week and its entries (through the onWeekChanged trigger) become approved, read-only to their person."
     },
     {
       "type": "expire",
       "graph": "cmd-timetrack-expire",
       "action": "entity:timeTimer.update",
       "title": "Stop a forgotten timer",
-      "description": "Stops a timer left running longer than the app's maxHours setting (forge 47c-2), its target the person's user id: the entry ends maxHours after it started, is flagged for its person to check, and the timer is cleared. Sent every hour by the onLongTimers trigger; refused while the timer has run less than that."
+      "description": "Stops a timer left running longer than the app's maxHours setting, its target the person's user id: the entry ends maxHours after it started, is flagged for its person to check, and the timer is cleared. Sent every hour by the onLongTimers trigger; refused while the timer has run less than that."
     },
     {
       "type": "log",
       "graph": "cmd-timetrack-log",
       "action": "entity:timeEntry.create",
       "title": "Log time",
-      "description": "Logs time the caller spent (forge 47c-1), its target the new entry's id: title, start (RFC 3339) and either end or minutes (1 to 1440), optionally a subject (entity and id), project, note, billable, and source manual (the default) or block with the planned block's event id. The entry counts in the week of its start."
+      "description": "Logs time the caller spent, its target the new entry's id: title, start (RFC 3339) and either end or minutes (1 to 1440), optionally a subject (entity and id), project, note, billable, and source manual (the default) or block with the planned block's event id. The entry counts in the week of its start."
     },
     {
       "type": "reject",
       "graph": "cmd-timetrack-reject",
       "action": "entity:timeWeek.read",
       "title": "Send a timesheet back",
-      "description": "Sends a timesheet back to its person (forge 47c-2), its target <user id>_<Monday>: only a Time manager; a submitted or approved week becomes open again with the note saying why, and its entries (through the onWeekChanged trigger) can be changed and submitted again."
+      "description": "Sends a timesheet back to its person, its target <user id>_<Monday>: only a Time manager; a submitted or approved week becomes open again with the note saying why, and its entries (through the onWeekChanged trigger) can be changed and submitted again."
     },
     {
       "type": "start",
       "graph": "cmd-timetrack-start",
       "action": "entity:timeEntry.create",
       "title": "Start a timer",
-      "description": "Starts the caller's timer (forge 47c-1), its target their user id: stops the entry running, if any (its end and minutes set), and starts a new one on title, optionally a subject (entity and id, such as a taskItem), a project, a note and billable, in one commit. Starting the subject already running does nothing. A person has one running entry however many devices start one."
+      "description": "Starts the caller's timer, its target their user id: stops the entry running, if any (its end and minutes set), and starts a new one on title, optionally a subject (entity and id, such as a taskItem), a project, a note and billable, in one commit. Starting the subject already running does nothing. A person has one running entry however many devices start one."
     },
     {
       "type": "stop",
       "graph": "cmd-timetrack-stop",
       "action": "entity:timeEntry.create",
       "title": "Stop the timer",
-      "description": "Stops the caller's timer (forge 47c-1), its target their user id: the running entry gets its end and minutes (and note, when given), and the timer is cleared, in one commit. Refused with no_timer when none runs."
+      "description": "Stops the caller's timer, its target their user id: the running entry gets its end and minutes (and note, when given), and the timer is cleared, in one commit. Refused with no_timer when none runs."
     },
     {
       "type": "submit",
       "graph": "cmd-timetrack-submit",
       "action": "entity:timeWeek.create",
       "title": "Submit a timesheet",
-      "description": "Submits the caller's timesheet for a week (forge 47c-2), its target <their user id>_<the week's Monday>: the week's total is kept and its state becomes submitted; its entries follow (the onWeekChanged trigger), so their person can no longer change them. When the app's approval setting is off the week is approved at once; when on, it waits for a Time manager. Refused while a timer runs in the week or when it is already submitted."
+      "description": "Submits the caller's timesheet for a week, its target <their user id>_<the week's Monday>: the week's total is kept and its state becomes submitted; its entries follow (the onWeekChanged trigger), so their person can no longer change them. When the app's approval setting is off the week is approved at once; when on, it waits for a Time manager. Refused while a timer runs in the week or when it is already submitted."
     }
   ],
   "queries": [

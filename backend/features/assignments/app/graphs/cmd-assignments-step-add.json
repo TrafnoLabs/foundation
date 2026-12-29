@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-step-add",
   "name": "assignments.step.add",
-  "description": "Adds a step to an assignment's plan (forge 49a-1), its target the new step's id: assignment, text, after (a step's id; last when left out), ownerKind (agent, child, person) and owner. Its askers, managers and its agent (in a turn, 49a-2) add steps; refused once it has ended.",
+  "description": "Adds a step to an assignment's plan, its target the new step's id: assignment, text, after (a step's id; last when left out), ownerKind (agent, child, person) and owner. Its askers, managers and its agent (in a turn) add steps; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "step.add",
     "title": "Add a step",
-    "description": "Adds a step to an assignment's plan (forge 49a-1), its target the new step's id: assignment, text, after (a step's id; last when left out), ownerKind (agent, child, person) and owner. Its askers, managers and its agent (in a turn, 49a-2) add steps; refused once it has ended.",
+    "description": "Adds a step to an assignment's plan, its target the new step's id: assignment, text, after (a step's id; last when left out), ownerKind (agent, child, person) and owner. Its askers, managers and its agent (in a turn) add steps; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

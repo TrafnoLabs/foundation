@@ -1,7 +1,7 @@
 {
   "id": "nexus-onFeedbackTopic",
   "name": "A topic to triage",
-  "description": "Has a space's triage agent read each new forum topic once (forge 68n-3), as the app: when a topic is made with one of the tags the agent reads, or given one later, it enqueues nexus-triageRun, keyed by the topic. Topics agents write, and those in channels of a few, are left alone.",
+  "description": "Has a space's triage agent read each new forum topic once, as the app: when a topic is made with one of the tags the agent reads, or given one later, it enqueues nexus-triageRun, keyed by the topic. Topics agents write, and those in channels of a few, are left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

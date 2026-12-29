@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-enrichContact",
   "name": "Enrich a contact",
-  "description": "Starts enriching a contact (forge 62k-3), as the caller: the contact named, else the contact with that email. Enrichment runs as a background job (crm.contact.enrich); what the data provider knows (title, seniority, department, LinkedIn, location, phone, whether the email takes mail) lands on the contact within a minute, never over what a person typed. Each lookup spends one of the month's budget.",
+  "description": "Starts enriching a contact, as the caller: the contact named, else the contact with that email. Enrichment runs as a background job (crm.contact.enrich); what the data provider knows (title, seniority, department, LinkedIn, location, phone, whether the email takes mail) lands on the contact within a minute, never over what a person typed. Each lookup spends one of the month's budget.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

@@ -2,7 +2,7 @@
   "id": "gtmOffer",
   "name": "Offer",
   "owner": "app:gtm",
-  "description": "Something the plan sells (forge 62a): its price and the value it promises.",
+  "description": "Something the plan sells: its price and the value it promises.",
   "titleField": "name",
   "fields": [
     {

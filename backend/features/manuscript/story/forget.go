@@ -192,7 +192,7 @@ func contributeForget(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: WithItQuery, Source: manuscript.AppID},
 		Title:       "What goes with a book",
-		Description: "What goes with a book or a series when it is deleted (forge 81e-3), live: {title, series (whether it is one), books (in the series), chapters, words, entries (in its own story bible), maps, shares (of the caller's, that channels have), timed (of those, how many send chapters by themselves), links (of the caller's, that can be read), write (whether the caller may delete it), days (it stays in the trash before it is deleted for good)}, or null when there is no such book or series they may read; params {page}.",
+		Description: "What goes with a book or a series when it is deleted, live: {title, series (whether it is one), books (in the series), chapters, words, entries (in its own story bible), maps, shares (of the caller's, that channels have), timed (of those, how many send chapters by themselves), links (of the caller's, that can be read), write (whether the caller may delete it), days (it stays in the trash before it is deleted for good)}, or null when there is no such book or series they may read; params {page}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"The book or the series, by its page id"}},"required":["page"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},
 		Model:       live.ModelMay,
@@ -204,7 +204,7 @@ func contributeForget(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ForgetID, Source: manuscript.AppID, Order: 1436}, Title: "Forget a book", Category: "Writing",
-		Description: "Lets go of what is kept about a book or a series whose page was deleted for good (forge 81e-3): takes back what was shared of it in channels, ends the links it is read by, and deletes its story bible, its maps, its editions and what was replaced in it. Only the writing app's own trigger may, and it may be run again.",
+		Description: "Lets go of what is kept about a book or a series whose page was deleted for good: takes back what was shared of it in channels, ends the links it is read by, and deletes its story bible, its maps, its editions and what was replaced in it. Only the writing app's own trigger may, and it may be run again.",
 		Example:     "Forget a book, before the trigger that follows Docs' pages deletes the book's own records",
 		Tags:        []string{"book", "novel", "series", "delete", "purge", "trash", "bible", "share"},
 		Kinds:       []string{livenodes.KindTrigger}, Effects: true, External: true,

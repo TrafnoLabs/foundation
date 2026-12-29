@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoTry",
   "name": "Try an idea small",
-  "description": "Makes a draft landing page for an idea that asks would you want this? (forge 73d-1), as the idea's owner: a form with yes, maybe or no and room for a few words, published so that the page can show it, and the page itself, which nobody sees until it is published. It asks for no name, address or money. Each answer is an ideaAnswer of the idea.",
+  "description": "Makes a draft landing page for an idea that asks would you want this?, as the idea's owner: a form with yes, maybe or no and room for a few words, published so that the page can show it, and the page itself, which nobody sees until it is published. It asks for no name, address or money. Each answer is an ideaAnswer of the idea.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

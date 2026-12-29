@@ -1,7 +1,7 @@
 {
   "id": "store-bringEtsy",
   "name": "Bring listings from Etsy",
-  "description": "Makes drafts of twenty listings of an Etsy file (forge 74e-1), or brings untouched ones up to date, as the person who started it, then tells the import how far it is. Run again, it does the same twenty and nothing twice.",
+  "description": "Makes drafts of twenty listings of an Etsy file, or brings untouched ones up to date, as the person who started it, then tells the import how far it is. Run again, it does the same twenty and nothing twice.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

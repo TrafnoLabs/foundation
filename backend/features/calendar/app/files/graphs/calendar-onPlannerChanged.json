@@ -1,7 +1,7 @@
 {
   "id": "calendar-onPlannerChanged",
   "name": "A planner profile changed",
-  "description": "Plans a person's time again (forge 46c) when their planner profile is made or changed, turning auto-plan on or off included, through Plan again soon.",
+  "description": "Plans a person's time again when their planner profile is made or changed, turning auto-plan on or off included, through Plan again soon.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-threads",
   "name": "Find threads through ideas",
-  "description": "Asks an AI what recurs across a list of ideas (forge 73b-2), and gives the threads it found, each with the ids of the ideas it rests on; a thread that names an idea not in the list, or fewer than three, is dropped. Change the instructions here. Private: no trace keeps a word of an idea. Args {ideas: [{id, title, words, kind}]}.",
+  "description": "Asks an AI what recurs across a list of ideas, and gives the threads it found, each with the ids of the ideas it rests on; a thread that names an idea not in the list, or fewer than three, is dropped. Change the instructions here. Private: no trace keeps a word of an idea. Args {ideas: [{id, title, words, kind}]}.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-statementCheck",
   "name": "statementCheck",
-  "description": "A month's check of a bank account or a card (forge 55l-1), live, read as the viewer: what the bank says it held against the ledger, the difference, and what every cent of it is (Check bank statement).",
+  "description": "A month's check of a bank account or a card, live, read as the viewer: what the bank says it held against the ledger, the difference, and what every cent of it is (Check bank statement).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

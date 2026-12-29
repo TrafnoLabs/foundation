@@ -1,7 +1,7 @@
 {
   "id": "fn-people-availability",
   "name": "Availability",
-  "description": "Whether people are around now (people.availability, forge 26l-2b): for each user id, their state (away, dnd, off, busy or available), a label, until when, their local time and zone, as the caller may know it.",
+  "description": "Whether people are around now (people.availability): for each user id, their state (away, dnd, off, busy or available), a label, until when, their local time and zone, as the caller may know it.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

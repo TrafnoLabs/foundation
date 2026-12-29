@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-topic-setFlags",
   "name": "nexus.topic.setFlags",
-  "description": "Marks the target forum topic (forge 26k-3a): sticky (listed first on its board) and locked (only moderators reply) by a moderator, the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators (forge 26k-3c); solved, with the reply accepted as its answer, by the topic's author or a moderator. An answer given marks it solved; solved false clears the answer. The change is kept as a nexusTopicMark, which the onTopicMark trigger applies to the topic.",
+  "description": "Marks the target forum topic: sticky (listed first on its board) and locked (only moderators reply) by a moderator, the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators; solved, with the reply accepted as its answer, by the topic's author or a moderator. An answer given marks it solved; solved false clears the answer. The change is kept as a nexusTopicMark, which the onTopicMark trigger applies to the topic.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "topic.setFlags",
     "title": "Mark a topic",
-    "description": "Marks the target forum topic (forge 26k-3a): sticky (listed first on its board) and locked (only moderators reply) by a moderator, the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators (forge 26k-3c); solved, with the reply accepted as its answer, by the topic's author or a moderator. An answer given marks it solved; solved false clears the answer. The change is kept as a nexusTopicMark, which the onTopicMark trigger applies to the topic.",
+    "description": "Marks the target forum topic: sticky (listed first on its board) and locked (only moderators reply) by a moderator, the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators; solved, with the reply accepted as its answer, by the topic's author or a moderator. An answer given marks it solved; solved false clears the answer. The change is kept as a nexusTopicMark, which the onTopicMark trigger applies to the topic.",
     "args": {
       "type": "object",
       "properties": {

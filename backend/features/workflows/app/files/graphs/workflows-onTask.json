@@ -1,7 +1,7 @@
 {
   "id": "workflows-onTask",
   "name": "A task was created or completed (workflows)",
-  "description": "When a task is created, or completed (completedAt newly set), starts the workflows whose task trigger listens to that, as the app (forge 50a-3), with {event, id, record} as their trigger data.",
+  "description": "When a task is created, or completed (completedAt newly set), starts the workflows whose task trigger listens to that, as the app, with {event, id, record} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-idea",
   "name": "idea",
-  "description": "One idea whole (forge 73a-1): its text, links, pictures, the catalogs the caller sees it on, and the ideas the caller joined it to; nothing when they may not read it.",
+  "description": "One idea whole: its text, links, pictures, the catalogs the caller sees it on, and the ideas the caller joined it to; nothing when they may not read it.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

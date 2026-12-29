@@ -1,7 +1,7 @@
 {
   "id": "manuscript-nameMaker",
   "name": "Name finder",
-  "description": "Gives a dozen names for one entry of a story bible that mean something in its world (forge 81b-4): an editable graph of one model call. The author chooses; what each name is checked for is worked out without a model.",
+  "description": "Gives a dozen names for one entry of a story bible that mean something in its world: an editable graph of one model call. The author chooses; what each name is checked for is worked out without a model.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

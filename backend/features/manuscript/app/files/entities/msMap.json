@@ -2,7 +2,7 @@
   "id": "msMap",
   "owner": "app:manuscript",
   "name": "Map",
-  "description": "A map of a story's world (forge 81b-5), its id <project> for the whole world or <project>_<place> for one place of it. What is on it is not here: it is the changes made to it (msMapChange), in the order they were made.",
+  "description": "A map of a story's world, its id <project> for the whole world or <project>_<place> for one place of it. What is on it is not here: it is the changes made to it (msMapChange), in the order they were made.",
   "fields": [
     {
       "id": "project",

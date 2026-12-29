@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-gate",
   "name": "Approval gate",
-  "description": "Whether a subject passes the approval gate now (forge 66b): approved only when its latest request is approved and the subject's text is still what was approved, so an edit after approval holds it; gives the latest request's status and id and why not. A publish checks it at the moment it publishes. A social post nobody asked about on its own passes or fails by its content item (forge 66f), since a client approves the item; since forge 66c-4 a request also covers the posts it showed (each network's text and images), so a post changed, or added to its item, after asking is held.",
+  "description": "Whether a subject passes the approval gate now: approved only when its latest request is approved and the subject's text is still what was approved, so an edit after approval holds it; gives the latest request's status and id and why not. A publish checks it at the moment it publishes. A social post nobody asked about on its own passes or fails by its content item, since a client approves the item; a request also covers the posts it showed (each network's text and images), so a post changed, or added to its item, after asking is held.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

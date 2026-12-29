@@ -144,7 +144,7 @@ func (c *Control) Ensure(ctx context.Context) error {
 	if err := c.ensureKV(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: HealthBucket, Description: "Each daemon's heartbeat", History: 1, TTL: HealthTTL, Storage: jetstream.MemoryStorage})); err != nil {
 		return err
 	}
-	if err := c.ensureKV(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: RolloutBucket, Description: "Each NATS cluster's rollout lease: the one node changing now (forge 20e)", History: 1, TTL: RolloutTTL, Storage: jetstream.FileStorage})); err != nil {
+	if err := c.ensureKV(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: RolloutBucket, Description: "Each NATS cluster's rollout lease: the one node changing now", History: 1, TTL: RolloutTTL, Storage: jetstream.FileStorage})); err != nil {
 		return err
 	}
 	_, err := c.JS.CreateOrUpdateStream(ctx, natsd.Stream(jetstream.StreamConfig{

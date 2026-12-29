@@ -154,7 +154,7 @@ func contributeReview(reg *extensions.Registry) {
 	}
 	commitCommand(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.approve", Source: "apps"}, Title: "Approve an app commit",
-		Description: "Approves a commit of an app (forge 19d) for the part kinds the sender approves (app.approve: all; app.approveEntities, approvePages, approveAccess, approveGraphs: one each) among those the commit touches: entities, pages (prefabs, pages, nav, editor kinds), access (roles, settings, entity access rules) and graphs (blueprints, commands, queries, triggers, tools). The commit is approved once every kind it touches is; read the commit's semantic and structured diffs first (app.history, forge.approvals).",
+		Description: "Approves a commit of an app for the part kinds the sender approves (app.approve: all; app.approveEntities, approvePages, approveAccess, approveGraphs: one each) among those the commit touches: entities, pages (prefabs, pages, nav, editor kinds), access (roles, settings, entity access rules) and graphs (blueprints, commands, queries, triggers, tools). The commit is approved once every kind it touches is; read the commit's semantic and structured diffs first (app.history, forge.approvals).",
 		Args:        json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id, <app>-c<n>"},"comment":{"type":"string","description":"What the approver says about it"}},"required":["commit"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"commit":"tasks-c123","comment":"The refund limit reads well"}`)},
 		Events:      []string{EventApproved}, Action: "app.read",
@@ -187,7 +187,7 @@ func contributeReview(reg *extensions.Registry) {
 	})
 	commitCommand(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.explain", Source: "apps"}, Title: "Set a commit's semantic diff",
-		Description: "Sets a commit's semantic diff once (forge 19d): what its changes mean, {summary, changes: [{kind, part, path, summary}]}, or the error that kept it from being described, {error}, which a later explain may replace. Sent by the app-semanticDiff graph a commit's job runs.",
+		Description: "Sets a commit's semantic diff once: what its changes mean, {summary, changes: [{kind, part, path, summary}]}, or the error that kept it from being described, {error}, which a later explain may replace. Sent by the app-semanticDiff graph a commit's job runs.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id"},"semantic":{"type":"object","description":"{summary, changes: [{kind (added, changed, removed, moved), part (type:id), path, summary}]}, or {error}"}},"required":["commit","semantic"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"commit":"tasks-c123","semantic":{"summary":"Orders get a refund limit.","changes":[{"kind":"added","part":"entity:order","path":"entity:order.fields.limit","summary":"Orders hold a refund limit."}]}}`)},
 		Events:      []string{EventExplained}, Action: "app.write",

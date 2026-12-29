@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-issueInvoice",
   "name": "Issue an invoice",
-  "description": "Issues a draft invoice (forge 55c), as the caller: one journal entry debits Accounts receivable (1100) by its total and credits each line's income account by its lines' amounts and each tax rate's account by its tax, and the same commit opens the invoice with its balance (billing.entry.post with effects.issue, entry inv-<invoice>). Answers {invoice, number, entry, total} or {error}.",
+  "description": "Issues a draft invoice, as the caller: one journal entry debits Accounts receivable (1100) by its total and credits each line's income account by its lines' amounts and each tax rate's account by its tax, and the same commit opens the invoice with its balance (billing.entry.post with effects.issue, entry inv-<invoice>). Answers {invoice, number, entry, total} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-databases",
   "name": "databases",
-  "description": "A page's databases with their views (forge 35c-3), for whoever may read the page: nothing when the caller may not.",
+  "description": "A page's databases with their views, for whoever may read the page: nothing when the caller may not.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

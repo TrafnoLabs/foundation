@@ -1,7 +1,7 @@
 {
   "id": "fn-store-getProduct",
   "name": "Read a product",
-  "description": "Reads one product whole, with its prices, stock and what it still needs before it can be sold (forge 74a-1).",
+  "description": "Reads one product whole, with its prices, stock and what it still needs before it can be sold.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

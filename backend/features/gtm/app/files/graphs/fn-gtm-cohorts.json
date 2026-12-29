@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-cohorts",
   "name": "Revenue cohorts",
-  "description": "Subscription cohorts (forge 62i-1), as the caller: subscriptions grouped by the month they first counted towards MRR, for the last months months (12 when left out, at most 36). For each cohort: how many subscriptions and how much MRR it started with (each one's first MRR), and for each month since, how many still count and the MRR they bring at that month's end, from their movements. Answers {cohorts: [{cohort, subscriptions, mrr, months: [{month, subscriptions, mrr}]}]}.",
+  "description": "Subscription cohorts, as the caller: subscriptions grouped by the month they first counted towards MRR, for the last months months (12 when left out, at most 36). For each cohort: how many subscriptions and how much MRR it started with (each one's first MRR), and for each month since, how many still count and the MRR they bring at that month's end, from their movements. Answers {cohorts: [{cohort, subscriptions, mrr, months: [{month, subscriptions, mrr}]}]}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

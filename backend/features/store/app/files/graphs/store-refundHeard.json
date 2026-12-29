@@ -1,7 +1,7 @@
 {
   "id": "store-refundHeard",
   "name": "A refund at Stripe",
-  "description": "Looks at a refund Stripe told of (forge 74b-2): one started here is finished if it was not; one made on Stripe's own pages is kept on its order and posted; one that came back is taken back everywhere. One at a time for an order, and nothing twice.",
+  "description": "Looks at a refund Stripe told of: one started here is finished if it was not; one made on Stripe's own pages is kept on its order and posted; one that came back is taken back everywhere. One at a time for an order, and nothing twice.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

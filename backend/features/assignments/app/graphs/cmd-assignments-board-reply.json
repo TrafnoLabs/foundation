@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-reply",
   "name": "assignments.board.reply",
-  "description": "Posts in the target discussion (49e-2): text, mentions, assignment (an agent's), as board.discuss allows.",
+  "description": "Posts in the target discussion: text, mentions, assignment (an agent's), as board.discuss allows.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.reply",
     "title": "Reply in a discussion",
-    "description": "Posts in the target discussion (49e-2): text, mentions, assignment (an agent's), as board.discuss allows.",
+    "description": "Posts in the target discussion: text, mentions, assignment (an agent's), as board.discuss allows.",
     "args": {
       "type": "object",
       "properties": {

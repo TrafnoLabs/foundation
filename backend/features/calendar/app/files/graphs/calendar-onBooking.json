@@ -1,7 +1,7 @@
 {
   "id": "calendar-onBooking",
   "name": "Follow a booking on a booking link",
-  "description": "When a booking on somebody's booking link is made, moved or cancelled (forge 28n-2), by the app too (the public page books as the app), enqueues telling people (calendar-bookingFollow), keyed by the booking and what happened, so each is told once.",
+  "description": "When a booking on somebody's booking link is made, moved or cancelled, by the app too (the public page books as the app), enqueues telling people (calendar-bookingFollow), keyed by the booking and what happened, so each is told once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

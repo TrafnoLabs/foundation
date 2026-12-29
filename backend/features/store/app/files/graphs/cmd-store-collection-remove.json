@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-collection-remove",
   "name": "store.collection.remove",
-  "description": "Removes a collection (forge 74a-1). Its products stay in the shop.",
+  "description": "Removes a collection. Its products stay in the shop.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

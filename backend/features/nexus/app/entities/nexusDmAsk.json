@@ -1,6 +1,6 @@
 {
   "name": "Direct message asked",
-  "description": "A direct conversation asked for in a space by nexus.dm.start (forge 68k-1), which the app's onDmAsk trigger makes; its id is the conversation's, dm-<lower id>-<higher id>",
+  "description": "A direct conversation asked for in a space by nexus.dm.start, which the app's onDmAsk trigger makes; its id is the conversation's, dm-<lower id>-<higher id>",
   "owner": "app:nexus",
   "titleField": "channel",
   "fields": [

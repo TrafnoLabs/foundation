@@ -1,7 +1,7 @@
 {
   "id": "nexus-onApproval",
   "name": "A proposed reply was answered",
-  "description": "Applies a member's answer to an agent's proposed reply, as the app (forge 26j-2): approved, the message stops being proposed and names who approved it; dismissed, it is deleted. A message no longer proposed changes nothing, so a redelivered answer settles it once. Approving a reply that holds writes an outsider prompted (forge 26j-3c: planned) enqueues nexus-agentRun with agreed, once per reply, which makes them as the agent. An approved reply that holds no plan is sent through the channel's bridge (nexus-bridgePush, which skips a channel with none; forge 26f-2), since the bridge never takes the app's own changes.",
+  "description": "Applies a member's answer to an agent's proposed reply, as the app: approved, the message stops being proposed and names who approved it; dismissed, it is deleted. A message no longer proposed changes nothing, so a redelivered answer settles it once. Approving a reply that holds writes an outsider prompted (planned) enqueues nexus-agentRun with agreed, once per reply, which makes them as the agent. An approved reply that holds no plan is sent through the channel's bridge (nexus-bridgePush, which skips a channel with none), since the bridge never takes the app's own changes.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

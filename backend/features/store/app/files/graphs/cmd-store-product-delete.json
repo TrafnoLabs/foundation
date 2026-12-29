@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-product-delete",
   "name": "store.product.delete",
-  "description": "Deletes a product that was never on sale (forge 74a-1), with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices.",
+  "description": "Deletes a product that was never on sale, with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

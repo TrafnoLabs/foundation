@@ -183,7 +183,7 @@ type BuiltinOAuthProvider struct {
 
 // OAuthProviders is the connector.oauthProvider point.
 var OAuthProviders = extensions.NewPoint[BuiltinOAuthProvider]("connector.oauthProvider",
-	"OAuth authorization servers connector types sign in with: authorize, token and revoke URLs, PKCE, scopes and how the account is read (forge 26a-1)")
+	"OAuth authorization servers connector types sign in with: authorize, token and revoke URLs, PKCE, scopes and how the account is read")
 
 // SignInGuide is one page of the documentation, as Markdown (forge 099-102).
 type SignInGuide struct {
@@ -201,7 +201,7 @@ type SignInGuides struct {
 // GuideReaders is the connector.guideReader point: connectors know which
 // page says how to register with a provider, not where the pages are kept.
 var GuideReaders = extensions.NewPoint[SignInGuides]("connector.guideReader",
-	"Reads the documentation's page on registering with an OAuth provider, for the connection form (forge 099-102)")
+	"Reads the documentation's page on registering with an OAuth provider, for the connection form")
 
 // SignInGuideOf is the provider's guide, when it names one this server has.
 func SignInGuideOf(args features.ServiceArgs, reg *extensions.Registry, provider string) (SignInGuide, bool) {

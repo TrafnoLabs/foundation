@@ -2,7 +2,7 @@
   "id": "billingPeriod",
   "name": "Period",
   "owner": "app:billing",
-  "description": "An accounting month (forge 55a), id YYYY-MM: open until billing.period.close closes it, after which nothing posts in it. Every posting's batch also changes its period, so a posting and the close are strictly ordered: a posting either commits before the close or is refused after it.",
+  "description": "An accounting month, id YYYY-MM: open until billing.period.close closes it, after which nothing posts in it. Every posting's batch also changes its period, so a posting and the close are strictly ordered: a posting either commits before the close or is refused after it.",
   "titleField": "name",
   "fields": [
     {

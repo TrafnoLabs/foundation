@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-ask",
   "name": "Ask for approval",
-  "description": "Asks people to approve subjects as they are now, as one group (forge 66b), as the caller: sends approvals.request.ask once per subject with a shared group id. Gives the requests made and those refused with why.",
+  "description": "Asks people to approve subjects as they are now, as one group, as the caller: sends approvals.request.ask once per subject with a shared group id. Gives the requests made and those refused with why.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

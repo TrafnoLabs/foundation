@@ -2,7 +2,7 @@
   "id": "docsKeeper",
   "name": "Page keeper",
   "owner": "app:docs",
-  "description": "A page keeper (forge 62m-2a): an agent that keeps a Docs page current, owning some of its sections by heading and rewriting them from its sources, as a suggestion or, in edit mode, directly while nobody changed the section since it last wrote it. Its id is its page's, one keeper a page; the record is the agent principal, granted Page member on its page by the onKeeper trigger. scope (the page and its ancestors) is what page roles reach it by. Change keepers only through docs.keep, docs.keeper.remove, docs.keeper.run and docs.keeper.wrote.",
+  "description": "A page keeper: an agent that keeps a Docs page current, owning some of its sections by heading and rewriting them from its sources, as a suggestion or, in edit mode, directly while nobody changed the section since it last wrote it. Its id is its page's, one keeper a page; the record is the agent principal, granted Page member on its page by the onKeeper trigger. scope (the page and its ancestors) is what page roles reach it by. Change keepers only through docs.keep, docs.keeper.remove, docs.keeper.run and docs.keeper.wrote.",
   "titleField": "name",
   "fields": [
     {
@@ -57,7 +57,7 @@
       "id": "sources",
       "name": "Sources",
       "type": "json",
-      "description": "What it reads, a list of {kind, ...}: entity (entity, where?, filter?), page (page), tasks (project), git (connection, repository), channel (channel), chronicle (entries); 62m-2b reads them"
+      "description": "What it reads, a list of {kind, ...}: entity (entity, where?, filter?), page (page), tasks (project), git (connection, repository), channel (channel), chronicle (entries)"
     },
     {
       "id": "mode",
@@ -170,7 +170,7 @@
       "id": "runAsked",
       "name": "Run asked",
       "type": "text",
-      "description": "When docs.keeper.run last asked it to run now (forge 62m-2b); docs-onKeeperAsked turns each new stamp into one job"
+      "description": "When docs.keeper.run last asked it to run now; docs-onKeeperAsked turns each new stamp into one job"
     }
   ],
   "indexes": [

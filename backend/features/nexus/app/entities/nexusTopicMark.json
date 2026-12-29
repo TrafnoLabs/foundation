@@ -1,6 +1,6 @@
 {
   "name": "Topic mark",
-  "description": "A change to a forum topic's flags (forge 26k-3a), made by nexus.topic.setFlags once it has checked who may make it and applied to the topic by the onTopicMark trigger; kept as the topic's record of who marked it and when.",
+  "description": "A change to a forum topic's flags, made by nexus.topic.setFlags once it has checked who may make it and applied to the topic by the onTopicMark trigger; kept as the topic's record of who marked it and when.",
   "owner": "app:nexus",
   "titleField": "topic",
   "fields": [

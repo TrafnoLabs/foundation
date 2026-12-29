@@ -65,12 +65,12 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeCan(reg, deps)        // May on record (forge 099-017)
 	node(reg, 690, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.rankBetween"}, Title: "Rank between",
-		Description: "A position (rank) between two others, for a record made in place: a new card at the top of a column has after empty and before the top card's rank. Leave after empty for the start and before empty for the end; both empty give a first rank. Moving an existing record is record.move, which computes its rank itself (forge 30a).",
+		Description: "A position (rank) between two others, for a record made in place: a new card at the top of a column has after empty and before the top card's rank. Leave after empty for the start and before empty for the end; both empty give a first rank. Moving an existing record is record.move, which computes its rank itself.",
 		Example:     "Rank between nothing and the first card's position, set on Create record for a card added at the top of its column",
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.DataPin("after", "After", "string", "The rank it goes after; empty for the start"),
 				cognition.DataPin("before", "Before", "string", "The rank it goes before; empty for the end"),
-				{ID: "count", Name: "Count", Type: "number", Optional: true, Description: "How many are placed there, one after another, for ranks (forge 73c-1); one when unconnected, at most 500"}},
+				{ID: "count", Name: "Count", Type: "number", Optional: true, Description: "How many are placed there, one after another, for ranks; one when unconnected, at most 500"}},
 			Out: []cognition.Pin{cognition.DataPin("rank", "Rank", "string", "A rank between the two, the first of them"),
 				cognition.DataPin("ranks", "Ranks", "json", "As many ranks as count says, in order")},
 		},
@@ -101,18 +101,18 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	})
 	node(reg, 700, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OnChanged}, Title: "On record changed", Category: "Events", Event: true, Kinds: []string{livenodes.KindTrigger},
-		Description: "Starts a trigger, in the background as the app's own principal, once for each record of an entity type created, changed or deleted, on a type the app may read (forge 07a)",
+		Description: "Starts a trigger, in the background as the app's own principal, once for each record of an entity type created, changed or deleted, on a type the app may read",
 		Example:     "On record changed for task, when done turns true, to email the task's creator",
 		Examples:    cognition.ConfigExample(OnChanged, `{"entity":"task","events":["updated"]}`),
 		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"events":{"type":"array","title":"Events","items":{"type":"string","enum":["created","updated","deleted"]},"description":"The changes it starts on; every one when empty"},"ownChanges":{"type":"boolean","title":"Own changes too","description":"Also start on changes the app itself made (its triggers, jobs and connector operations); off by default, so a trigger that changes what it watches does not run forever"}},"required":["entity"]}`),
 		Pins: cognition.Pins{Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 			cognition.DataPin("record", "Record", "json", "The record as it is when the run starts; nothing once deleted or hidden from the app"),
 			cognition.DataPin("old", "Old", "json", "The values the change replaced"),
-			cognition.DataPin("values", "Values", "json", "The values the change itself set, by field id (all of a new record's): Record may hold a later change's by the time the run starts, so what a change says of itself, such as who was assigned, is read here (forge 72f-2)"),
+			cognition.DataPin("values", "Values", "json", "The values the change itself set, by field id (all of a new record's): Record may hold a later change's by the time the run starts, so what a change says of itself, such as who was assigned, is read here"),
 			cognition.DataPin("by", "By", "string", "The id of the user who made the change; empty for an app's or an agent's"),
 			cognition.DataPin("event", "Event", "string", "created, updated or deleted"),
 			cognition.DataPin("id", "ID", "string", "The record's id"),
-			cognition.DataPin("seq", "Change", "string", "The change's place in the records' stream (forge 62e-5): one per change, whatever the record holds when the run starts, so a key made from it does a piece of work once for each change; Record's _seq is its latest change, which two changes close together share")}},
+			cognition.DataPin("seq", "Change", "string", "The change's place in the records' stream: one per change, whatever the record holds when the run starts, so a key made from it does a piece of work once for each change; Record's _seq is its latest change, which two changes close together share")}},
 	})
 	contributeTrigger(reg, deps)
 }
@@ -176,7 +176,7 @@ func contributeWrites(reg *extensions.Registry, deps func() data.Deps) {
 				return withExpect(map[string]any{"field": c["field"], "items": in["items"]}, in)
 			}},
 		{id: "records.move", command: "record.move", title: "Move record",
-			description: "Moves a record to a new place in an order (forge 30c, 35a-2): sets its rank field between the record it goes after and the one it goes before, with other values in set changed in the same event (a page's new parent, a board column's status). Its event commits with the command's.",
+			description: "Moves a record to a new place in an order: sets its rank field between the record it goes after and the one it goes before, with other values in set changed in the same event (a page's new parent, a board column's status). Its event commits with the command's.",
 			example:     "Move record docsPage at the target after the page it was dropped below, with set {parent}",
 			config:      `,"field":{"type":"string","title":"Field","description":"The rank field's id"}`,
 			in: []cognition.Pin{idPin("The record's id"),
@@ -373,10 +373,10 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 		Description: "Reads one record by id, as records.get gives it (nothing when there is none or a row rule hides it); a query graph runs again when it changes",
 		Example:     "Get record task at the event's id, to check it is not done",
 		Examples:    cognition.ConfigExample("records.get", `{"entity":"task"}`),
-		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"quiet":{"type":"boolean","title":"Quiet","description":"A reader who may not read the type, or a type that is not there (an optional app not installed), gets no record in place of a failure, as Query's Quiet does (forge 97b-1)"}}}`),
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"quiet":{"type":"boolean","title":"Quiet","description":"A reader who may not read the type, or a type that is not there (an optional app not installed), gets no record in place of a failure, as Query's Quiet does"}}}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.DataPin("id", "ID", "string", "The record's id"),
-				{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "The entity type's id, in place of the config's (forge 7m: a library app's graph reading its host app's records)"}},
+				{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "The entity type's id, in place of the config's (a library app's graph reading its host app's records)"}},
 			Out: []cognition.Pin{cognition.DataPin("record", "Record", "json", "Its values by field id, and _id, _seq and its other own data"),
 				cognition.DataPin("exists", "Exists", "bool", "Whether there is such a record")},
 		},
@@ -435,7 +435,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 	})
 	node(reg, 655, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.getMany"}, Title: "Get records", Volatile: true,
-		Description: "Reads several records of one entity type by their ids, leaving out those that do not exist or that a row rule hides (forge 83c-1). In a command that writes records each is read as Get record reads it, waiting for what was just committed, and the command is decided again when one of them, or one that was not there, is changed before it commits: so a command that compares what its sender saw reads what it compares with this, not with Query.",
+		Description: "Reads several records of one entity type by their ids, leaving out those that do not exist or that a row rule hides. In a command that writes records each is read as Get record reads it, waiting for what was just committed, and the command is decided again when one of them, or one that was not there, is changed before it commits: so a command that compares what its sender saw reads what it compares with this, not with Query.",
 		Example:     "Get records budgetMonth by the ids of the months somebody typed over, to refuse one another person changed meanwhile",
 		Examples:    cognition.ConfigExample("records.getMany", `{"entity":"task"}`),
 		Tags:        []string{"bulk", "batch", "many", "read"},
@@ -506,7 +506,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
   "sort":{"type":"array","title":"Sort","items":{"type":"object","properties":{"field":{"type":"string"},"desc":{"type":"boolean"}},"required":["field"]}},
   "limit":{"type":"integer","title":"Limit","description":"The page's size; every match when left out"},
   "expand":{"type":"array","title":"Expand","items":{"type":"string"},"description":"Relation fields to follow one level, under _expanded.<field>"},
-  "quiet":{"type":"boolean","title":"Quiet","description":"A reader who may not read the type, or a type that is not there (an optional app not installed), gets no records and readable false in place of a failure (forge 26l-2b)"}}}`),
+  "quiet":{"type":"boolean","title":"Quiet","description":"A reader who may not read the type, or a type that is not there (an optional app not installed), gets no records and readable false in place of a failure"}}}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{{ID: "query", Name: "Query", Type: cognition.Any, Optional: true, Description: "{entity, where, filter, sort, limit, cursor, expand}, over the config"}},
 			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "The page's records, in order"),

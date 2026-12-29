@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-node-remove",
   "name": "workflows.node.remove",
-  "description": "Removes the target step and its connections in one commit (forge 50a-1), joining each step that led into it to each step that followed its main output (output 0), so a chain stays a chain. Steps that followed its other outputs (IF's false) are left unjoined. The trigger cannot be removed.",
+  "description": "Removes the target step and its connections in one commit, joining each step that led into it to each step that followed its main output (output 0), so a chain stays a chain. Steps that followed its other outputs (IF's false) are left unjoined. The trigger cannot be removed.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

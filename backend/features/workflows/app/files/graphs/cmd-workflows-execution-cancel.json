@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-execution-cancel",
   "name": "workflows.execution.cancel",
-  "description": "Cancels the target run (forge 50a-2): it ends as cancelled, and every step still enqueued does nothing when its job runs, since runStep reads the run first and stepDone refuses an ended run.",
+  "description": "Cancels the target run: it ends as cancelled, and every step still enqueued does nothing when its job runs, since runStep reads the run first and stepDone refuses an ended run.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

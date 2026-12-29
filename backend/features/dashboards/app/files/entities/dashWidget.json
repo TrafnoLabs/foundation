@@ -2,7 +2,7 @@
   "id": "dashWidget",
   "name": "Widget",
   "owner": "app:dashboards",
-  "description": "One widget of a dashboard (forge 48a-1): a live aggregate of an entity type's records (spec, 48's query spec) drawn as a stat, a bar, line, area or pie chart, a funnel or a table, in its place (position) and size. Changed only by dashboards.widget.* and as its dashboard's editors may.",
+  "description": "One widget of a dashboard: a live aggregate of an entity type's records (spec, 48's query spec) drawn as a stat, a bar, line, area or pie chart, a funnel or a table, in its place (position) and size. Changed only by dashboards.widget.* and as its dashboard's editors may.",
   "titleField": "title",
   "fields": [
     {

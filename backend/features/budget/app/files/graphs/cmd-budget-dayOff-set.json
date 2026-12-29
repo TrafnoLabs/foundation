@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-dayOff-set",
   "name": "budget.dayOff.set",
-  "description": "Takes one or more days off in a budget (forge 83a-1), whole or in part, paid or not; a day taken already is replaced. The paychecks they fall in follow, unless somebody typed them over.",
+  "description": "Takes one or more days off in a budget, whole or in part, paid or not; a day taken already is replaced. The paychecks they fall in follow, unless somebody typed them over.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

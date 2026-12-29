@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-askConnect",
   "name": "Ask a guest to connect an account",
-  "description": "Asks a guest (a client's reviewer) to sign one of the tenant's connections in from their review page (forge 66d-4a), as the caller: an apprConnect asked of the guest, which their review page shows with a Connect button starting the network's sign-in on their behalf. The caller's earlier requests for the same connection still asked are withdrawn first. Gives the request's id.",
+  "description": "Asks a guest (a client's reviewer) to sign one of the tenant's connections in from their review page, as the caller: an apprConnect asked of the guest, which their review page shows with a Connect button starting the network's sign-in on their behalf. The caller's earlier requests for the same connection still asked are withdrawn first. Gives the request's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

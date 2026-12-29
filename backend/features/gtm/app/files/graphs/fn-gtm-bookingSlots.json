@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-bookingSlots",
   "name": "Free times on a booking page",
-  "description": "The times a booking page offers (forge 62g-1), as the caller (the app on the public page): Calendar's free times (fn-calendar-bookingTimes, forge 28n-1) for the page's reps, with its length, buffers, notice, days ahead and daily limit, each given to the free rep with the fewest bookings in the next 14 days. Gives the page (name, duration, intro, questions) and the slots in time order; a paused page or one without reps gives none and says why. A time held for a buyer of the shop counts as taken (forge 74c-3), and with rep only that rep's times are given.",
+  "description": "The times a booking page offers, as the caller (the app on the public page): Calendar's free times (fn-calendar-bookingTimes) for the page's reps, with its length, buffers, notice, days ahead and daily limit, each given to the free rep with the fewest bookings in the next 14 days. Gives the page (name, duration, intro, questions) and the slots in time order; a paused page or one without reps gives none and says why. A time held for a buyer of the shop counts as taken, and with rep only that rep's times are given.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

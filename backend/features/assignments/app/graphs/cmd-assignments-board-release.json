@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-release",
   "name": "assignments.board.release",
-  "description": "Releases the target claim (49e-2): by its holder's agent in a turn (assignment), or by the app when the holder ends.",
+  "description": "Releases the target claim: by its holder's agent in a turn (assignment), or by the app when the holder ends.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.release",
     "title": "Release a claim",
-    "description": "Releases the target claim (49e-2): by its holder's agent in a turn (assignment), or by the app when the holder ends.",
+    "description": "Releases the target claim: by its holder's agent in a turn (assignment), or by the app when the holder ends.",
     "args": {
       "type": "object",
       "properties": {

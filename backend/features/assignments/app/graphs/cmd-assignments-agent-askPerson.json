@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-askPerson",
   "name": "assignments.agent.askPerson",
-  "description": "Asks a person to do a step of the target assignment during its running turn (forge 49c-2), from its agent: person (a user id: its asker, a follower, or someone whose reply in its thread steered it; never a guest, who steers nothing), goal (what to do), title, due (YYYY-MM-DD or RFC 3339; the assignment's deadline when left out), step (the plan step it does, which becomes the person's), mode (sync or async), task (the Tasks task the askPerson tool made for it, as the agent) and taskError (why none was made). It is the sub-assignment \u003cid\u003e-k\u003cn\u003e, with the person and no agent, waiting until the person is done; the person follows it. Its end wakes the target as any child's does. Refused past the app's maxChildren.",
+  "description": "Asks a person to do a step of the target assignment during its running turn, from its agent: person (a user id: its asker, a follower, or someone whose reply in its thread steered it; never a guest, who steers nothing), goal (what to do), title, due (YYYY-MM-DD or RFC 3339; the assignment's deadline when left out), step (the plan step it does, which becomes the person's), mode (sync or async), task (the Tasks task the askPerson tool made for it, as the agent) and taskError (why none was made). It is the sub-assignment \u003cid\u003e-k\u003cn\u003e, with the person and no agent, waiting until the person is done; the person follows it. Its end wakes the target as any child's does. Refused past the app's maxChildren.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.askPerson",
     "title": "Ask a person",
-    "description": "Asks a person to do a step of the target assignment during its running turn (forge 49c-2), from its agent: person (a user id: its asker, a follower, or someone whose reply in its thread steered it; never a guest, who steers nothing), goal (what to do), title, due (YYYY-MM-DD or RFC 3339; the assignment's deadline when left out), step (the plan step it does, which becomes the person's), mode (sync or async), task (the Tasks task the askPerson tool made for it, as the agent) and taskError (why none was made). It is the sub-assignment \u003cid\u003e-k\u003cn\u003e, with the person and no agent, waiting until the person is done; the person follows it. Its end wakes the target as any child's does. Refused past the app's maxChildren.",
+    "description": "Asks a person to do a step of the target assignment during its running turn, from its agent: person (a user id: its asker, a follower, or someone whose reply in its thread steered it; never a guest, who steers nothing), goal (what to do), title, due (YYYY-MM-DD or RFC 3339; the assignment's deadline when left out), step (the plan step it does, which becomes the person's), mode (sync or async), task (the Tasks task the askPerson tool made for it, as the agent) and taskError (why none was made). It is the sub-assignment \u003cid\u003e-k\u003cn\u003e, with the person and no agent, waiting until the person is done; the person follows it. Its end wakes the target as any child's does. Refused past the app's maxChildren.",
     "args": {
       "type": "object",
       "properties": {

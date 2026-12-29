@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-file-remove",
   "name": "budget.file.remove",
-  "description": "Takes one file the sender brought in out of the budget (forge 83b-4): the lines only that file gave are erased for good, also from the history, and those another file or the connected bank gave too stay.",
+  "description": "Takes one file the sender brought in out of the budget: the lines only that file gave are erased for good, also from the history, and those another file or the connected bank gave too stay.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

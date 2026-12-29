@@ -250,7 +250,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 	})
 	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.partAt", Source: "apps"}, Title: "A part at a commit",
-		Description: "One part of an app as a commit froze it (forge 19c), read-only: {commit, type, id, seq, value}, value its draft's state then (a prefab's, graph's, entity type's or the manifest's view, as prefab.describe, cognition.graph, entity.describe or app.describe give a draft), or null when the commit does not hold it. A commit never changes, so the snapshot is all.",
+		Description: "One part of an app as a commit froze it, read-only: {commit, type, id, seq, value}, value its draft's state then (a prefab's, graph's, entity type's or the manifest's view, as prefab.describe, cognition.graph, entity.describe or app.describe give a draft), or null when the commit does not hold it. A commit never changes, so the snapshot is all.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id (app.history)"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"}},"required":["commit","type","id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"commit":"tasks-c01M8D1GHEX9QY","type":"prefab","id":"myTasks"}`)},
 		Action:      "app.read",
@@ -334,7 +334,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 	})
 	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.merges", Source: "apps"}, Title: "An app's merges",
-		Description: "An app's merges of one branch into another (forge 19e), newest first: {app, merges: [{id, source, target, base, sourceHead, targetHead, status (conflicts, ready, landed, merged), open, kinds, approved, waiting, approvals, commit, parts: [{type, id, both, removed, conflicts: [{path, base, ours, theirs, absent}], resolutions, changes}]}]}. A merge whose branches were committed since it was prepared is stale: request it again.",
+		Description: "An app's merges of one branch into another, newest first: {app, merges: [{id, source, target, base, sourceHead, targetHead, status (conflicts, ready, landed, merged), open, kinds, approved, waiting, approvals, commit, parts: [{type, id, both, removed, conflicts: [{path, base, ours, theirs, absent}], resolutions, changes}]}]}. A merge whose branches were committed since it was prepared is stale: request it again.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,

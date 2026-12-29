@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-account-use",
   "name": "budget.account.use",
-  "description": "Says whether an account of a connected bank is what the budget lives on, or put aside such as savings (forge 83b-2). The budget is played forward from what is in the first kind.",
+  "description": "Says whether an account of a connected bank is what the budget lives on, or put aside such as savings. The budget is played forward from what is in the first kind.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

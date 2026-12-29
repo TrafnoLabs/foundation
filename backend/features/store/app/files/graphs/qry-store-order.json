@@ -1,7 +1,7 @@
 {
   "id": "qry-store-order",
   "name": "order",
-  "description": "An order with everything its page shows (forge 74d-1): what was bought, who for, its refunds and what to do next.",
+  "description": "An order with everything its page shows: what was bought, who for, its refunds and what to do next.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-brief",
   "name": "store.order.brief",
-  "description": "Keeps what a buyer says they need (forge 74c-3), answered on their order's page once they have paid. They may send it again to change it.",
+  "description": "Keeps what a buyer says they need, answered on their order's page once they have paid. They may send it again to change it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

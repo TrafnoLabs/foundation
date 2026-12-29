@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-slot-release",
   "name": "calendar.slot.release",
-  "description": "Frees the time that was held for a buyer of the shop who did not pay (forge 28n-5). One that was booked stays booked.",
+  "description": "Frees the time that was held for a buyer of the shop who did not pay. One that was booked stays booked.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",

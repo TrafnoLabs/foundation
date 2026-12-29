@@ -1,7 +1,7 @@
 {
   "id": "cmd-calendar-booking-make",
   "name": "calendar.booking.make",
-  "description": "Books a time on a person's booking link (forge 28n-2) at the target id: checks the link takes bookings, the time (Check booking time: on the half hour, after the notice, inside the days ahead; the owner needs no notice), a name, an address, a number when they meet by phone, and the answers required. Refuses with slot_taken when the time is claimed or held in Booking slots, or busy on one of the owner's calendars, with the link's gaps. Makes the booking and the claims in one commit, so of two visitors only one gets a time. Whether it is inside the hours is checked by whoever offers the times.",
+  "description": "Books a time on a person's booking link at the target id: checks the link takes bookings, the time (Check booking time: on the half hour, after the notice, inside the days ahead; the owner needs no notice), a name, an address, a number when they meet by phone, and the answers required. Refuses with slot_taken when the time is claimed or held in Booking slots, or busy on one of the owner's calendars, with the link's gaps. Makes the booking and the claims in one commit, so of two visitors only one gets a time. Whether it is inside the hours is checked by whoever offers the times.",
   "kind": "command",
   "version": 1,
   "owner": "app:calendar",

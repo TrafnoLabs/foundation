@@ -14,7 +14,7 @@ const SnippetID = "gtm.trackingSnippet"
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SnippetID, Source: "gtm", Order: 972}, Title: "Tracking snippet", Category: "Go to market",
-		Description: "The tenant's first-party tracking snippet (forge 62f-2): the script tag a website pastes into its pages so page views (with UTM and referrer) become touches on the Go to market app, and a form sign-up names the contact they belong to. Landing pages carry it themselves. Gives problem, and empty url and snippet, while tracking is off (the gtm app's Track visitors setting) or no public address is set.",
+		Description: "The tenant's first-party tracking snippet: the script tag a website pastes into its pages so page views (with UTM and referrer) become touches on the Go to market app, and a form sign-up names the contact they belong to. Landing pages carry it themselves. Gives problem, and empty url and snippet, while tracking is off (the gtm app's Track visitors setting) or no public address is set.",
 		Example:     "Tracking snippet, then show snippet with a Copy button on the Pages tab",
 		Tags:        []string{"gtm", "tracking", "analytics", "utm", "snippet", "attribution"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},

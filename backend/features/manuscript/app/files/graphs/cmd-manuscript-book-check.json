@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-check",
   "name": "manuscript.book.check",
-  "description": "Has an AI check a book, or one part, chapter or scene of it, for what contradicts its story bible or an earlier scene (forge 81b-2), in the background and as the sender, a scene at a time in the order things happen. A scene that is as it was when last checked, with all it was checked with, is not read again unless again is set. With stop, it stops after the scene it is reading; what it found stays. Refused unless the sender may change the book.",
+  "description": "Has an AI check a book, or one part, chapter or scene of it, for what contradicts its story bible or an earlier scene, in the background and as the sender, a scene at a time in the order things happen. A scene that is as it was when last checked, with all it was checked with, is not read again unless again is set. With stop, it stops after the scene it is reading; what it found stays. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-lessonSection-move",
   "name": "nexus.lessonSection.move",
-  "description": "Moves the target lesson section after or before another section of its channel (forge 170j-2). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+  "description": "Moves the target lesson section after or before another section of its channel. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "lessonSection.move",
     "title": "Move a lesson section",
-    "description": "Moves the target lesson section after or before another section of its channel (forge 170j-2). Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
+    "description": "Moves the target lesson section after or before another section of its channel. Only the channel's owner, its space's moderators (whose role holds space.manageLessons) or a tenant administrator.",
     "args": {
       "type": "object",
       "properties": {

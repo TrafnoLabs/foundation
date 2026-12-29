@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-setOpen",
   "name": "store.shop.setOpen",
-  "description": "Lets anybody into the shop at its address, or closes it (forge 74a-2). It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks.",
+  "description": "Lets anybody into the shop at its address, or closes it. It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

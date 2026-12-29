@@ -1,6 +1,6 @@
 {
   "name": "Changelog entry",
-  "description": "A pull request merged into a repository a changelog channel follows by tag (forge 68p-1), kept by the app until the next tag's draft names it; its id is chg-<channel>-<number>",
+  "description": "A pull request merged into a repository a changelog channel follows by tag, kept by the app until the next tag's draft names it; its id is chg-<channel>-<number>",
   "owner": "app:nexus",
   "titleField": "title",
   "fields": [

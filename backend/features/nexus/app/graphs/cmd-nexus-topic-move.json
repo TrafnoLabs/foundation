@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-topic-move",
   "name": "nexus.topic.move",
-  "description": "Moves the target forum topic, with its replies, to another board of its forum (args.board), forge 26k-3c; its read marks and watches stay with it and the boards' counts follow. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+  "description": "Moves the target forum topic, with its replies, to another board of its forum (args.board); its read marks and watches stay with it and the boards' counts follow. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "topic.move",
     "title": "Move a topic",
-    "description": "Moves the target forum topic, with its replies, to another board of its forum (args.board), forge 26k-3c; its read marks and watches stay with it and the boards' counts follow. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
+    "description": "Moves the target forum topic, with its replies, to another board of its forum (args.board); its read marks and watches stay with it and the boards' counts follow. Only the channel's owner and admins, its space's owner and moderators (whose role holds space.manageTopics) and the board's own moderators. The action is kept as a nexusModAction, which the app applies in one batch (nexus.mod.apply).",
     "args": {
       "type": "object",
       "properties": {

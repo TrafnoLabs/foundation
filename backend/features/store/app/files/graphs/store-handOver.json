@@ -1,7 +1,7 @@
 {
   "id": "store-handOver",
   "name": "Give the keys that were owed",
-  "description": "When keys are added, gives them to the buyers who wait for one (forge 74c-1), who paid first, first.",
+  "description": "When keys are added, gives them to the buyers who wait for one, who paid first, first.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

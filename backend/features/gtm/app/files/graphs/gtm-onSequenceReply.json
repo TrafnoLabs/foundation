@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceReply",
   "name": "A message arrived in a rep's mailbox",
-  "description": "When a message arrives in the inbox of a mailbox connection a rep's gtmMailbox holds (forge 62e-3), enqueues reading it (gtm-sequenceReply) as the app, one job per message (connection, UIDVALIDITY and UID), so a reply to a sequence email is classified and acted on once. Messages of other connections and folders are left alone.",
+  "description": "When a message arrives in the inbox of a mailbox connection a rep's gtmMailbox holds, enqueues reading it (gtm-sequenceReply) as the app, one job per message (connection, UIDVALIDITY and UID), so a reply to a sequence email is classified and acted on once. Messages of other connections and folders are left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

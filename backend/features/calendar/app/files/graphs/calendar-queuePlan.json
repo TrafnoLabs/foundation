@@ -1,7 +1,7 @@
 {
   "id": "calendar-queuePlan",
   "name": "Plan again soon",
-  "description": "Enqueues the planning job (calendar-plan) for each of the people given, debounced (forge 46c): one job per person per 20-second slot, run at the slot's end and keyed by the person (planner_\u003cuser\u003e), so a burst of changes gives one plan and one person's plans run one at a time. Called by the app's triggers, as the app. Args {users}.",
+  "description": "Enqueues the planning job (calendar-plan) for each of the people given, debounced: one job per person per 20-second slot, run at the slot's end and keyed by the person (planner_\u003cuser\u003e), so a burst of changes gives one plan and one person's plans run one at a time. Called by the app's triggers, as the app. Args {users}.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:calendar",

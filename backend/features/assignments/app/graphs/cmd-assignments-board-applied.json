@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-applied",
   "name": "assignments.board.applied",
-  "description": "Records the outcome of applying the target discussion's suggestion (49e-2), from the app's job only.",
+  "description": "Records the outcome of applying the target discussion's suggestion, from the app's job only.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.applied",
     "title": "A suggestion applied",
-    "description": "Records the outcome of applying the target discussion's suggestion (49e-2), from the app's job only.",
+    "description": "Records the outcome of applying the target discussion's suggestion, from the app's job only.",
     "args": {
       "type": "object",
       "properties": {

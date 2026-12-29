@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-organize-keep",
   "name": "ideas.organize.keep",
-  "description": "Keeps the shelves as the last sorting left them (forge 73c-1): it is no longer offered to take it back.",
+  "description": "Keeps the shelves as the last sorting left them: it is no longer offered to take it back.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

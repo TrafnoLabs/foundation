@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-import-start",
   "name": "manuscript.import.start",
-  "description": "Starts an import (forge 81a-3) of files the sender uploaded, of pages of Docs, or of a folder of their online drive (forge 81a-4), and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go.",
+  "description": "Starts an import of files the sender uploaded, of pages of Docs, or of a folder of their online drive, and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

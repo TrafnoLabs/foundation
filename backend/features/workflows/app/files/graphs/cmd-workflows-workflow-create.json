@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-workflow-create",
   "name": "workflows.workflow.create",
-  "description": "Makes the target workflow as a draft with its trigger step, in one commit (forge 50a-1): the wfWorkflow at the target id (inactive, version 0) and a wfNode \u003ctarget\u003e-t of kind trigger named Trigger, running the trigger kind given (trigger.manual when left out). Refused when the workflow exists, its id is not a number (a new record id: each workflow is an agent) or it has no name.",
+  "description": "Makes the target workflow as a draft with its trigger step, in one commit: the wfWorkflow at the target id (inactive, version 0) and a wfNode \u003ctarget\u003e-t of kind trigger named Trigger, running the trigger kind given (trigger.manual when left out). Refused when the workflow exists, its id is not a number (a new record id: each workflow is an agent) or it has no name.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

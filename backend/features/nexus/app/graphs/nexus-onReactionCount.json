@@ -1,7 +1,7 @@
 {
   "id": "nexus-onReactionCount",
   "name": "Count a message's reactions",
-  "description": "Keeps a message's reactions, each emoji with its count and who reacted with it, for the message list's chips (forge 26d-4), as the app, whenever someone's reactions to it change; reactions made outside through a bridge (outsideReactions, forge 26f-2) are counted with them; and its helpful count, its 👍 reactions (forge 26k-3b).",
+  "description": "Keeps a message's reactions, each emoji with its count and who reacted with it, for the message list's chips, as the app, whenever someone's reactions to it change; reactions made outside through a bridge (outsideReactions) are counted with them; and its helpful count, its 👍 reactions.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
