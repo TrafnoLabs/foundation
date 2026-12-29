@@ -3358,3 +3358,9 @@ Built 2026-12-29: `rest.Middleware` gives a changing request made by another ori
 
 ### forge 099-132: logic before model calls
 Built 2026-12-29 (forge `plans/archive/099-132-builders-prefer-logic.md`): *Why a model* on *Agent* and *Ask model* and the check's warning without it, `workflows.make` (a whole workflow checked and made in one commit), `workflows.delete`, and the roles in `workflows.steps` (`Workflows.md`, `Tools.md`, `Apps.md`). **Later parts**: a node type that asks a model for an app's graph takes `toolsnodes.WhyProp`; a shipped graph with a model node fills in `why`.
+
+### Forge 61c: follow-up plans that follow work
+Built 2026-12-29: the step kind `until`, reminders, overtaken messages, `followups.step.pass`, and plans that follow a task or a ticket ([FollowUps.md](FollowUps.md)). **Later parts**: how far work has got is only in `Watched.Work()`, so a new mark on a task (such as out) or another kind of work is read there; what a query tells of the work is read as whoever asks.
+
+### Forge 099-133: a panel opened twice as it is drawn
+Built 2026-12-29: a waiting `ui.close` is dropped when its session is opened again (`uihandlers/Live.go`), so the first press in a panel is no longer lost. **Later slices**: a frame that waits for a session says whether it closes it.
