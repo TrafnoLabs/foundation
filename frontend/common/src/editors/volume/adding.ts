@@ -57,7 +57,7 @@ export function refusal(file: { name: string; size: number }, maxFile: number | 
   const { refused } = kindOf(file.name)
   if (refused) return refused
   if (file.size === 0) return 'The file is empty.'
-  if (maxFile && file.size > maxFile) return `The file is larger than the ${Math.floor(maxFile / (1 << 20))} MB a Volume takes.`
+  if (maxFile && file.size > maxFile) return `The file is larger than the ${Math.floor(maxFile / (1 << 20))} MB a Library takes.`
   if (!cleanName(file.name)) return 'This cannot be a file’s name here: rename it and add it again.'
   return undefined
 }

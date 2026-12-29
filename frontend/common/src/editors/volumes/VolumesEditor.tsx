@@ -150,14 +150,14 @@ function VolumesEditor({ registry, tabId }: EditorProps<VolumesObject>) {
           <DeleteIcon fontSize="small" />
         </ToolbarAction>
         <ToolbarAction
-          title="Convert to volume"
+          title="Convert to Library"
           disabled={!selectedEntry || selectedEntry.isVolume}
           onClick={createVolume}
         >
           <LibraryAddIcon fontSize="small" />
         </ToolbarAction>
         <ToolbarAction
-          title="Share volume"
+          title="Share Library"
           disabled={!selectedEntry?.isVolume || !can('grant.read', `${tenantOf(session)}/kb`)}
           onClick={() =>
             void listing.run(async () => {
@@ -195,7 +195,7 @@ function VolumesEditor({ registry, tabId }: EditorProps<VolumesObject>) {
                 <ListItemIcon>
                   <PublicIcon color="primary" />
                 </ListItemIcon>
-                <ListItemText primary={everyone.name} secondary="Volume for everyone, read only" />
+                <ListItemText primary={everyone.name} secondary="Library for everyone, read only" />
                 {activeIn(everyone.id)}
               </ListItemButton>
             ) : entry && (
@@ -214,7 +214,7 @@ function VolumesEditor({ registry, tabId }: EditorProps<VolumesObject>) {
                 </ListItemIcon>
                 <ListItemText
                   primary={entry.name}
-                  secondary={entry.isVolume ? (entry.closed ? 'Volume, closed to AI' : 'Volume') : undefined}
+                  secondary={entry.isVolume ? (entry.closed ? 'Library, closed to AI' : 'Library') : undefined}
                 />
                 {entry.isVolume && (
                   <Select

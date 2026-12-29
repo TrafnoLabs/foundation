@@ -432,8 +432,8 @@
       "type": "space.setVolumes",
       "graph": "cmd-nexus-space-setVolumes",
       "action": "entity:nexusSpace.read",
-      "title": "Attach Volumes to a space",
-      "description": "Sets the Volumes the target space attaches, read only: args.volumes, [{id, title?}], at most 20, replacing the list. Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator sets them, with Volumes of the space's tenant they read themselves; whoever reads the space then reads those Volumes' saved files, guests included."
+      "title": "Attach Libraries to a space",
+      "description": "Sets the Libraries the target space attaches, read only: args.volumes, [{id, title?}], at most 20, replacing the list. Only the space's owner (whose role holds space.manageLibrary) or a tenant administrator sets them, with Libraries of the space's tenant they read themselves; whoever reads the space then reads those Libraries' saved files, guests included."
     },
     {
       "type": "channel.setDoc",

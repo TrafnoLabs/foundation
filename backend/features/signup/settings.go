@@ -70,7 +70,7 @@ const schema = `{
     "members": {"type": "integer", "title": "Members in a trial", "description": "Until the first payment, as the limits below. 0: no limit", "min": 0, "max": 1000},
     "guests": {"type": "integer", "title": "Guests in a trial", "description": "0: no limit", "min": 0, "max": 10000},
     "invites": {"type": "integer", "title": "Invitations a day in a trial", "description": "Those mailed from Axiom's own servers. 0: no limit", "min": 0, "max": 10000},
-    "storageGB": {"type": "integer", "title": "Files and Volumes in a trial, in GB", "description": "0: no limit", "min": 0, "max": 1000},
+    "storageGB": {"type": "integer", "title": "Files and Libraries in a trial, in GB", "description": "0: no limit", "min": 0, "max": 1000},
     "assignments": {"type": "integer", "title": "Agent assignments at work at once in a trial", "description": "The next wait their turn. 0: no limit", "min": 0, "max": 100},
     "jobs": {"type": "integer", "title": "Background jobs at once in a trial", "description": "The next wait their turn. 0: no limit", "min": 0, "max": 100}
   }

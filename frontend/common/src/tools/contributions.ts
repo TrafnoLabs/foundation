@@ -44,12 +44,12 @@ extensions.contribute(chatClientTools, {
   order: 110,
   title: 'Open in the workbench',
   description:
-    'Shows something to the user in their workbench: focuses an open editor tab, opens a Volume file (optionally selecting lines, or at a page of a PDF), opens a Chronicle entry, or opens a part at a workbench: link (an app, prefab, blueprint or entity type, e.g. workbench:prefab/contactCard?node=root/save). Give exactly one of tab, path, chronicleId or link.',
+    'Shows something to the user in their workbench: focuses an open editor tab, opens a Library file (optionally selecting lines, or at a page of a PDF), opens a Chronicle entry, or opens a part at a workbench: link (an app, prefab, blueprint or entity type, e.g. workbench:prefab/contactCard?node=root/save). Give exactly one of tab, path, chronicleId or link.',
   input: {
     type: 'object',
     properties: {
       tab: { type: 'string', description: 'An open editor tab to focus, from the workspace or workbench.getState' },
-      path: { type: 'string', description: 'A Volume file, e.g. veritas/notes.md' },
+      path: { type: 'string', description: 'A Library file, e.g. veritas/notes.md' },
       startLine: { type: 'integer', minimum: 1 },
       endLine: { type: 'integer', minimum: 1 },
       page: { type: 'integer', minimum: 1, description: 'A page of a PDF, in place of lines' },

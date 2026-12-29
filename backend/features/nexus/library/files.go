@@ -55,7 +55,7 @@ func fileIn(args features.ServiceArgs, d Deps, space, volume, rel string) (kbser
 	}
 	dir := o.dirs[volume]
 	if dir == "" {
-		return kbservice.VolumePath{}, "", "the space does not hold this Volume"
+		return kbservice.VolumePath{}, "", "the space does not hold this Library"
 	}
 	at, ok := inside(dir, rel)
 	base, typ, known := kbservice.SplitFile(path.Base(filepath.ToSlash(at)))

@@ -1,20 +1,20 @@
 {
   "id": "qry-docs-pages",
   "name": "pages",
-  "description": "The pages of a page's Volume, outside the trash, by title, kept to those the caller may read: what a page's @ menu offers as page chips.",
+  "description": "The pages of a page's Library, outside the trash, by title, kept to those the caller may read: what a page's @ menu offers as page chips.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "query": "pages",
     "title": "Pages beside a page",
-    "description": "The pages in the same Volume as page, outside the trash, by title, that the caller may read: [{_id, title, icon, volume, parent, access}], at most 500. params {page}",
+    "description": "The pages in the same Library as page, outside the trash, by title, that the caller may read: [{_id, title, icon, volume, parent, access}], at most 500. params {page}",
     "params": {
       "type": "object",
       "properties": {
         "page": {
           "type": "string",
-          "description": "A page of the Volume whose pages to list"
+          "description": "A page of the Library whose pages to list"
         }
       },
       "required": [

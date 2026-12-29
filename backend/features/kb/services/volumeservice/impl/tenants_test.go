@@ -28,7 +28,7 @@ func TestVolumesPerTenant(t *testing.T) {
 			t.Fatalf("tenant %d's folder: %+v", tenant, r.Common)
 		}
 		if r := s.CreateVolume(volumeservice.CreateVolumeArgs{ServiceArgs: as(tenant), Path: path("handbook")}); r.Common.Code != 200 {
-			t.Fatalf("tenant %d's Volume: %+v", tenant, r.Common)
+			t.Fatalf("tenant %d's Library: %+v", tenant, r.Common)
 		}
 	}
 	if r := s.CreateFile(volumeservice.CreateFileArgs{ServiceArgs: as(5), Path: path("handbook", "secret"), Type: "markdown", Content: "five"}); r.Common.Code != 200 {
@@ -47,7 +47,7 @@ func TestVolumesPerTenant(t *testing.T) {
 	a, _ := volumeservice.ReadMarker(filepath.Join(kbservice.TenantRoot(base, 5), "handbook"))
 	b, _ := volumeservice.ReadMarker(filepath.Join(kbservice.TenantRoot(base, 9), "handbook"))
 	if a.ID == 0 || a.ID == b.ID {
-		t.Fatalf("Volume ids %d %d", a.ID, b.ID)
+		t.Fatalf("Library ids %d %d", a.ID, b.ID)
 	}
 	// A tenant with no Volumes lists nothing
 	if r := s.ListFolder(volumeservice.ListFolderArgs{ServiceArgs: as(12)}); r.Common.Code != 200 || len(r.Folders) != 0 {

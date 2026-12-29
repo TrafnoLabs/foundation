@@ -1,20 +1,20 @@
 {
   "id": "qry-docs-trash",
   "name": "trash",
-  "description": "A Volume's trash: the pages put in the trash themselves (not those that went with a parent), newest first, each with how many went with it. Nothing without volume.read on the Volume.",
+  "description": "A Library's trash: the pages put in the trash themselves (not those that went with a parent), newest first, each with how many went with it. Nothing without volume.read on the Library.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "query": "trash",
-    "title": "A Volume's trash",
-    "description": "The pages trashed in a Volume, newest first: [{_id, title, icon, trashedAt, parent, with}] where with counts the subpages that went with it; empty without volume.read. params {volume}",
+    "title": "A Library's trash",
+    "description": "The pages trashed in a Library, newest first: [{_id, title, icon, trashedAt, parent, with}] where with counts the subpages that went with it; empty without volume.read. params {volume}",
     "params": {
       "type": "object",
       "properties": {
         "volume": {
           "type": "string",
-          "description": "The Volume's id"
+          "description": "The Library's id"
         }
       },
       "required": [

@@ -97,7 +97,7 @@ func VolumeDir(base string, p features.Principal, volumeID string) (string, erro
 	}
 	id, err := strconv.ParseUint(volumeID, 10, 64)
 	if err != nil || root == "" {
-		return "", fmt.Errorf("there is no Volume %q", volumeID)
+		return "", fmt.Errorf("there is no Library %q", volumeID)
 	}
 	found := ""
 	_ = filepath.WalkDir(root, func(dir string, d fs.DirEntry, err error) error {
@@ -121,7 +121,7 @@ func VolumeDir(base string, p features.Principal, volumeID string) (string, erro
 		return nil
 	})
 	if found == "" {
-		return "", fmt.Errorf("there is no Volume %q", volumeID)
+		return "", fmt.Errorf("there is no Library %q", volumeID)
 	}
 	return found, nil
 }
@@ -144,7 +144,7 @@ func (d Deps) CreatePageFile(args features.ServiceArgs, volumeID, pageID string,
 		return File{}, fmt.Errorf("%q is not a page id", pageID)
 	}
 	if d.Volumes == nil {
-		return File{}, errors.New("there are no Volumes here")
+		return File{}, errors.New("there are no Libraries here")
 	}
 	dir, err := VolumeDir(d.Root, args.Principal, volumeID)
 	if err != nil {
@@ -180,7 +180,7 @@ func (d Deps) ReadPageFile(args features.ServiceArgs, f File) ([]byte, error) {
 		return nil, err
 	}
 	if !MayUse(args.Context(), args.Principal, f.VolumeID, "read") {
-		return nil, fmt.Errorf("you may not read Volume %s", f.VolumeID)
+		return nil, fmt.Errorf("you may not read Library %s", f.VolumeID)
 	}
 	raw, err := os.ReadFile(file)
 	if err != nil {
@@ -199,7 +199,7 @@ func (d Deps) RemovePageFile(args features.ServiceArgs, f File) error {
 		return err
 	}
 	if !MayUse(args.Context(), args.Principal, f.VolumeID, "write") {
-		return fmt.Errorf("you may not change Volume %s", f.VolumeID)
+		return fmt.Errorf("you may not change Library %s", f.VolumeID)
 	}
 	if err := os.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return log.Wrap(err)

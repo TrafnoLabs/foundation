@@ -131,7 +131,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = string(state?.state ?? \"\");\n{problem: state == nil ? \"there is no import \" + target : s == \"done\" ? \"its books are made already\" : s == \"reading\" || state.layout == nil || len(state.layout.books ?? []) == 0 ? \"there is nothing to make yet\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Volume of their own, or in one it is off for already\" : \"\",\n run: string(state?._seq ?? 0), from: int(state?.made ?? 0)}"
+        "expr": "let s = string(state?.state ?? \"\");\n{problem: state == nil ? \"there is no import \" + target : s == \"done\" ? \"its books are made already\" : s == \"reading\" || state.layout == nil || len(state.layout.books ?? []) == 0 ? \"there is nothing to make yet\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Library of their own, or in one it is off for already\" : \"\",\n run: string(state?._seq ?? 0), from: int(state?.made ?? 0)}"
       }
     },
     {

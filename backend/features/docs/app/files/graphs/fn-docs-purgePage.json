@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-purgePage",
   "name": "Delete a page forever",
-  "description": "Deletes a page in the trash for good, as the caller, with the subpages that went to the trash with it: their document files, then their records, the page itself last, so that a run cut short can be run again. The caller needs volume.write on the Volume. Refused for a page not in the trash.",
+  "description": "Deletes a page in the trash for good, as the caller, with the subpages that went to the trash with it: their document files, then their records, the page itself last, so that a run cut short can be run again. The caller needs volume.write on the Library. Refused for a page not in the trash.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

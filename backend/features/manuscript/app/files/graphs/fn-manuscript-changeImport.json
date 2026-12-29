@@ -29,7 +29,7 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume the books go in; empty for one of their own",
+            "description": "The Library the books go in; empty for one of their own",
             "optional": true
           },
           {

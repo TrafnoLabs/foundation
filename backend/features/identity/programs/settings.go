@@ -38,7 +38,7 @@ func Contribute(reg *extensions.Registry) {
 		Description: "What a program such as Claude, which somebody here connected to work as them, may find. Each person also chooses it for their own connection. What is closed to AI is never found.",
 		Category:    []string{"AI"},
 		Scopes:      []string{"tenant"},
-		Schema:      json.RawMessage(`{"type":"object","properties":{"enabled":{"type":"boolean","title":"Let people connect Claude to search Volumes and Chronicles","description":"It finds only what the person who connected it may read. What it finds is sent to Anthropic and handled under that person's Claude plan. Turned off, searching stops at once"}}}`),
+		Schema:      json.RawMessage(`{"type":"object","properties":{"enabled":{"type":"boolean","title":"Let people connect Claude to search Libraries and Chronicles","description":"It finds only what the person who connected it may read. What it finds is sent to Anthropic and handled under that person's Claude plan. Turned off, searching stops at once"}}}`),
 		Defaults:    json.RawMessage(`{"enabled":false}`),
 		Version:     1,
 	})

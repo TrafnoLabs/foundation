@@ -1,7 +1,7 @@
 {
   "id": "kb-readScan",
   "name": "Read a scanned page",
-  "description": "What each scanned page of a PDF in a Volume is read by, in a job of its own, as the person who said yes to what it may cost: the page is drawn, one model that sees pictures copies out its words, and they are kept as the page's text. The model has no tools. Edit it to change the model or the instructions; the estimate people are shown follows the Read it node's settings.",
+  "description": "What each scanned page of a PDF in a Library is read by, in a job of its own, as the person who said yes to what it may cost: the page is drawn, one model that sees pictures copies out its words, and they are kept as the page's text. The model has no tools. Edit it to change the model or the instructions; the estimate people are shown follows the Read it node's settings.",
   "kind": "server.action",
   "private": true,
   "version": 1,
@@ -18,7 +18,7 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume's id"
+            "description": "The Library's id"
           },
           {
             "id": "ask",

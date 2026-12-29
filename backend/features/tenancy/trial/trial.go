@@ -138,7 +138,7 @@ func Room(ctx context.Context, tenant uint64, more int64) error {
 	storage.Lock()
 	defer storage.Unlock()
 	if m.bytes+more > int64(l.StorageMB)<<20 {
-		return Refuse(StorageCode, "A free trial keeps up to %s of files and Volumes, and this does not fit.", size(l.StorageMB))
+		return Refuse(StorageCode, "A free trial keeps up to %s of files and Libraries, and this does not fit.", size(l.StorageMB))
 	}
 	kept := *m
 	kept.bytes += more

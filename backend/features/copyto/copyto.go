@@ -118,11 +118,11 @@ type kind struct {
 }
 
 var kinds = map[string]kind{
-	"page":  {app: "docs", name: "Docs", where: "Volume", none: "There is no Volume there that you may add a page to. Make one first.", read: readPage, places: volumes, write: writePage},
+	"page":  {app: "docs", name: "Docs", where: "Library", none: "There is no Library there that you may add a page to. Make one first.", read: readPage, places: volumes, write: writePage},
 	"task":  {app: "tasks", name: "Tasks", where: "Project", none: "There is no project there that you may add a task to. Make one first.", read: readTask, places: projects, write: writeTask},
 	"idea":  {app: "ideas", name: "Ideas", read: readIdea, places: ideas, write: writeIdea},
 	"event": {app: "calendar", name: "Calendar", where: "Calendar", none: "There is no calendar there that you may add an event to. Make one first.", read: readEvent, places: calendars, write: writeEvent},
-	"file":  {where: "Folder", none: "There is no Volume there that you may add a file to. Make one first.", read: readFile, places: folders, write: writeFile},
+	"file":  {where: "Folder", none: "There is no Library there that you may add a file to. Make one first.", read: readFile, places: folders, write: writeFile},
 }
 
 func refuse(code, words string) error { return log.Code(code).Public(words).Errorf("%s", words) }

@@ -27,6 +27,6 @@ extensions.contribute(commands, {
   order: 110,
   title: 'Dashboard',
   icon: DashboardIcon,
-  section: 'AgentOS',
+  section: 'AI Assistant',
   run: ({ registry }) => registry.edit(new DashboardObject()),
 })

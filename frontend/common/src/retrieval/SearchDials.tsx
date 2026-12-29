@@ -108,7 +108,7 @@ export function SearchDials<V extends SearchDialsValue>({
         <Chip size="small" label="Custom" disabled={disabled} variant={preset ? 'outlined' : 'filled'} color={preset ? 'default' : 'primary'} />
       </Stack>
       <Dial label="Lexical ↔ Semantic" left="Exact keywords" right="Meaning" value={lexical} disabled={disabled} onChange={(v) => set({ lexicalSemantic: v })} />
-      <Dial label="Chronicles ↔ Library" left="Memory" right="Volumes" value={balance} disabled={disabled} onChange={(v) => set({ chronicleLibrary: v })} />
+      <Dial label="Chronicles ↔ Library" left="Memory" right="Libraries" value={balance} disabled={disabled} onChange={(v) => set({ chronicleLibrary: v })} />
       <Stack>
         <Typography variant="caption">
           Segments: {topK}
@@ -126,7 +126,7 @@ export function SearchDials<V extends SearchDialsValue>({
       <Stack direction="row" sx={{ flexWrap: 'wrap' }}>
         {(
           [
-            ['library', 'Volumes', true],
+            ['library', 'Libraries', true],
             ['chronicle', 'Chronicles', true],
             ['records', 'Records', false],
             ...(web ? [['web', 'Web', false] as const] : []),

@@ -434,7 +434,7 @@
       "graph": "fn-ideas-makeInto",
       "title": "Make something of an idea",
       "effect": "write",
-      "description": "Makes something of one of the person's own ideas, when they ask for it: idea, its id, and what: project (in Tasks), page (in Docs), post (a draft on the content calendar), landing (a draft landing page), try (try it small: a draft page asking would you want this?, whose answers are counted on the idea) or product (a draft in the shop, without a price). place, the id of the Volume for a page or of the plan for a post, only when there are several: leave it out and the reply names them. It carries the title, words, links and picture. The idea stays. Nothing is published or posted, and nobody is charged. People who may open that app can read what is made. Give the link in the reply."
+      "description": "Makes something of one of the person's own ideas, when they ask for it: idea, its id, and what: project (in Tasks), page (in Docs), post (a draft on the content calendar), landing (a draft landing page), try (try it small: a draft page asking would you want this?, whose answers are counted on the idea) or product (a draft in the shop, without a price). place, the id of the Library for a page or of the plan for a post, only when there are several: leave it out and the reply names them. It carries the title, words, links and picture. The idea stays. Nothing is published or posted, and nobody is charged. People who may open that app can read what is made. Give the link in the reply."
     }
   ],
   "triggers": [

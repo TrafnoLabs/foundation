@@ -8,7 +8,7 @@
   "spec": {
     "command": "project.set",
     "title": "Set a page's writing project",
-    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Volume's mark), factual? (true for what is true rather than invented, such as a memoir), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style), checks? [continuity check graph ids], hardness? (soft, medium or hard, a sci-fi project's)}",
+    "description": "Makes the target project on page, or changes only the fields given: args {page (when made), name?, kind? (technical, fiction, fantasy, scifi, poetry or general), mode? (a chat mode id; the kind's when empty), draft? (the writer may draft new text), ai? (off, advise or draft: what an AI may do, set by the app that made the project, beside its Library's mark), factual? (true for what is true rather than invented, such as a memoir), audience?, voice?, tense?, pointOfView?, spelling? (us or uk), avoid? [words], prefer? [words], styleNote?, examples? [passages], glossary? [{term, avoid?}], reference? (a subpage whose pages every round reads first), styleGuide? (a page holding the house style), checks? [continuity check graph ids], hardness? (soft, medium or hard, a sci-fi project's)}",
     "args": {
       "type": "object",
       "properties": {
@@ -47,7 +47,7 @@
             "advise",
             "draft"
           ],
-          "description": "What an AI may do with the project, as the app that made it says beside its Volume's mark, which is what holds; it sets draft too"
+          "description": "What an AI may do with the project, as the app that made it says beside its Library's mark, which is what holds; it sets draft too"
         },
         "factual": {
           "type": "boolean",

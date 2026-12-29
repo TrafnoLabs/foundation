@@ -53,7 +53,7 @@ The frontend points, with where each was built:
 | `dashboard.widget` | a Dashboard card ([Usage.md](Usage.md)) | `editors/dashboard` | slice 5 |
 | `workbench.sideView` | a view that opens in the main menu's place (Context, Cognition) | workbench | slice 6 |
 | `workbench.command` | a command with a title, icon and section, listed in the main menu | workbench | slice 6 |
-| `workbench.menuSection` | a section of the main menu (Apps, Knowledge) | workbench | forge 89 |
+| `workbench.menuSection` | a section of the main menu (Apps, Files and Notes) | workbench | forge 89 |
 | `workbench.favoriteSource` | a list of things that can be favorites (channels, mail folders) | workbench | forge 89 |
 | `chat.clientTool` | a tool that runs in the browser ([WorkbenchContext.md](WorkbenchContext.md)) | `editors/chat` | slice 8 |
 
@@ -134,7 +134,7 @@ The backend points are `config.section`, `chat.contextProvider`, `chat.roundFoll
   - `conversationnodes.Contribute`: the chat events and Chat's types;
   - `chroniclenodes.Contribute`: Chronicle's six nodes, its types and the Personal graph, taking a function that returns the step functions (the late binding again);
   - `cognitionsettings.Contribute`: the `cognition` section.
-- **Frontend** (in Forge since slice 44): the Cognition editor contributes `workbench.editor` `cognition`, the `workbench.sideView` **Cognition** (the Explorer) and the `workbench.command` `open-cognition` (AgentOS › Cognition). Every node body is drawn from its type and pins.
+- **Frontend** (in Forge since slice 44): the Cognition editor contributes `workbench.editor` `cognition`, the `workbench.sideView` **Cognition** (the Explorer) and the `workbench.command` `open-cognition` (AI Assistant › Cognition). Every node body is drawn from its type and pins.
 
 ## Built in slice 8
 - **Backend**: `tools.tool` (`tools.Tools`, [Tools.md › Built in slice 8](Tools.md#built-in-slice-8)), declared in `serve.go`. A tool is a struct with function fields, like a node type.
@@ -153,9 +153,22 @@ The backend points are `config.section`, `chat.contextProvider`, `chat.roundFoll
 ## Built in forge 89
 One main menu (`pages/workbench/MainMenu.tsx`) replaced slice 6's `SideBar.tsx` and Editors view.
 
-- **`workbench.menuSection`**: `{ icon, closed? }`. Its id is the name a command or side view gives as its `section`, its `order` its place, and `closed` starts it closed. Foundation contributes Apps, Knowledge, AgentOS and Administration.
+- **`workbench.menuSection`**: `{ icon }`. Its id is the name a command or side view gives as its `section`, and its `order` its place. Since forge 89k every section starts closed, and all but Apps are nested in *Advanced*. Foundation contributes Apps, Files and Notes, AI Assistant and Administration. A command whose `section` is *Top of the menu* (`topId`; only My day) stands above Favorites, in no section.
 - **`workbench.sideView`** is now `{ title, icon, section, component }`: an entry of its section that opens in the menu's place with a back arrow. `width` and `collapsible` are gone. The component also gets `at`, a place inside it, from `openSideView(id, at?)` or a favorite.
 - **`workbench.overlay`** (forge 26m-4) components get `registry` and are mounted once over the workbench, on a phone too, drawing nothing until asked: Messaging's dialogs for a channel's menu are the first.
 - **`workbench.textAction`** (forge 73b-1): `{ title, icon, run({registry}, {text, title?}) }`, something to do with words a person reads: a button beside a chat reply's *Copy* (the reply as Markdown, or what is selected of it) and in a document's toolbar (the selected words, or the block the cursor is in). `workbench/TextActionButtons.tsx` draws them; put it wherever else words can be picked. The Ideas app's *Save as an idea* is the first. An app's own command or action beside its menu entry asks `mayOpenApp(id, ctx)` in its `when`.
 - **`workbench.sideBarItem`** components get `collapsed`; `workbench/MenuButton.tsx` fits both widths.
 - **`workbench.favoriteSource`**: `{ title, component }`, a group in the *Edit favorites* dialog. The component reads its list with its own hooks and hands `Favorite`s to its `children`.
+
+## Changed in forge 89l
+Plainer names (2026-12-29), after the first tester of the CRM did not know what three of the menu's words meant.
+
+| Was | Is, where people read it | In code and ids |
+|---|---|---|
+| Volume | Library | `volume`, `volumeId`, `kb.volumes`, `volumeservice`, `command:open-volumes` |
+| AgentOS (section) | AI Assistant | the section's id is its name, so `section:AI Assistant` in a guide |
+| Knowledge (section, settings category, node category) | Files and Notes | `section:Files and Notes` |
+
+- **No id, permission, tool name or stored value changed**, so nothing is migrated and favorites, grants and graphs keep working. Tool and command descriptions say Library too, since the model answers in the words it reads.
+- **An application's own text changes in a tenant when it is updated there** (*Update* in the tenant's applications).
+- The developer documents keep *Volume* as the code's word.

@@ -31,7 +31,7 @@ type CollabDeps struct {
 func ContributeCollab(reg *extensions.Registry, deps func() CollabDeps) {
 	collabservice.DocumentKinds.Register(reg, collabservice.DocumentKind{
 		Descriptor:  extensions.Descriptor{ID: DocumentKind, Source: "docs"},
-		Description: "A docs page's document: {page}; the same room as its Volume file, open to whom the page is shared with",
+		Description: "A docs page's document: {page}; the same room as its Library file, open to whom the page is shared with",
 		Open: func(args features.ServiceArgs, ref json.RawMessage) (collabservice.Document, *features.ServiceResponse) {
 			return openPage(args, deps(), ref)
 		},

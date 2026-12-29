@@ -54,8 +54,8 @@ func register(reg *extensions.Registry, t tools.Tool) {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.search", Order: 100, Source: source},
-		Title:       "Search Volumes",
-		Description: "Searches the user's Volumes (their knowledge base of notes, documents, spreadsheets, and PDF and Word files such as contracts, reports, papers and manuals) by meaning and keywords, and, where this conversation or agent allows, Chronicle memory. Returns the best passages, each with its source, path or memory entry, lines (and in a PDF the page) and a [n] to cite it by. Use it when the context you were given does not answer the question.",
+		Title:       "Search Libraries",
+		Description: "Searches the user's Libraries (their knowledge base of notes, documents, spreadsheets, and PDF and Word files such as contracts, reports, papers and manuals) by meaning and keywords, and, where this conversation or agent allows, Chronicle memory. Returns the best passages, each with its source, path or memory entry, lines (and in a PDF the page) and a [n] to cite it by. Use it when the context you were given does not answer the question.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the text"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"},"book":{"type":"string","description":"To look inside one book, series or other writing project the person names: its title or its page's id. Only it is searched then. Fiction is left out of every search that does not name it"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -88,7 +88,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.read", Order: 110, Source: source},
 		Title:       "Read a file",
-		Description: fmt.Sprintf("Reads a markdown file, a document (.doc.json, read as its Markdown), a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters; sheets.read reads its formulas too), a PDF or a Word file (.docx) in the user's Volumes, or a range of its lines (at most %d at once) or of a PDF's pages. Read a long file in parts, as far as the question needs. A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
+		Description: fmt.Sprintf("Reads a markdown file, a document (.doc.json, read as its Markdown), a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters; sheets.read reads its formulas too), a PDF or a Word file (.docx) in the user's Libraries, or a range of its lines (at most %d at once) or of a PDF's pages. Read a long file in parts, as far as the question needs. A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
 		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, as a search result or citation names it, e.g. veritas/notes.md"},"startLine":{"type":"integer","minimum":1,"description":"The first line, from 1"},"endLine":{"type":"integer","minimum":1,"description":"The last line, inclusive"},"pages":{"type":"string","pattern":"^ *[0-9]+ *(- *[0-9]+ *)?$","description":"In place of lines, the pages of a PDF to read: \"14\" or \"14-16\""}},"required":["path"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -205,8 +205,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.createNote", Order: 120, Source: source},
 		Title:       "Create a note",
-		Description: "Creates a new markdown file in one of the user's Volumes, with the given content. The folder must exist inside a Volume, and the file must not. The user approves it first.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The new file's path: an existing folder inside a Volume, then the name, e.g. veritas/meeting-notes.md. Names cannot contain dots."},"content":{"type":"string","description":"The file's markdown"}},"required":["path","content"]}`),
+		Description: "Creates a new markdown file in one of the user's Libraries, with the given content. The folder must exist inside a Library, and the file must not. The user approves it first.",
+		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The new file's path: an existing folder inside a Library, then the name, e.g. veritas/meeting-notes.md. Names cannot contain dots."},"content":{"type":"string","description":"The file's markdown"}},"required":["path","content"]}`),
 		Effect:      tools.EffectWrite,
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct{ Path, Content string }](call)
@@ -233,7 +233,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.edit", Order: 130, Source: source},
 		Title:       "Edit a file",
-		Description: "Edits a markdown file in the user's Volumes by replacing text. Each edit's find text must appear exactly once in the file, so copy it exactly from kb.read, with enough around it to be unique. Edits apply in order, each to the result of the ones before. If the user has the file open, they see the edit at once. The user approves it first.",
+		Description: "Edits a markdown file in the user's Libraries by replacing text. Each edit's find text must appear exactly once in the file, so copy it exactly from kb.read, with enough around it to be unique. Edits apply in order, each to the result of the ones before. If the user has the file open, they see the edit at once. The user approves it first.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, e.g. veritas/notes.md"},"edits":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","properties":{"find":{"type":"string","minLength":1,"description":"The exact text to replace, unique in the file"},"replace":{"type":"string","description":"What replaces it; empty deletes it"}},"required":["find","replace"]}}},"required":["path","edits"]}`),
 		Effect:      tools.EffectWrite,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -313,7 +313,7 @@ func resolve(root, p string, types ...string) (kbservice.VolumePath, string, str
 		base, typ, ok = kbservice.SplitFile(segments[len(segments)-1])
 	}
 	if !ok || len(segments) < 2 {
-		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is not a markdown file's path inside a Volume, such as veritas/notes.md (names cannot contain dots)", p)
+		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is not a markdown file's path inside a Library, such as veritas/notes.md (names cannot contain dots)", p)
 	}
 	if !slices.Contains(types, typ) {
 		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is a %s file; this tool takes only %s files", p, typ, strings.Join(types, " and "))
@@ -324,7 +324,7 @@ func resolve(root, p string, types ...string) (kbservice.VolumePath, string, str
 		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is not a valid path", p)
 	}
 	if !volumeservice.InsideVolume(root, filepath.Dir(file)) {
-		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is not inside a Volume", p)
+		return kbservice.VolumePath{}, "", "", fmt.Errorf("%q is not inside a Library", p)
 	}
 	// The volume path without its type: the services set it
 	bare := kbservice.NewVolumePath().Folder(append(segments[:len(segments)-1:len(segments)-1], base)...)

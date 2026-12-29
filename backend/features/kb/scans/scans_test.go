@@ -361,7 +361,7 @@ func TestRefused(t *testing.T) {
 		}
 	}
 	d.mark(volumeservice.Marker{ID: 7, Class: dataclass.Closed})
-	refused("a Volume closed to AI", "closed_to_ai")
+	refused("a Library closed to AI", "closed_to_ai")
 	d.mark(volumeservice.Marker{ID: 7, Class: dataclass.Confidential})
 	d.cfg[aisettings.PolicyID] = `{"rules": [{"class": "confidential", "runsIn": "firmNetwork"}]}`
 	refused("a model kept from the class", "model_not_allowed")
@@ -383,7 +383,7 @@ func TestRefused(t *testing.T) {
 	d.mark(volumeservice.Marker{ID: 7, Class: dataclass.Closed})
 	d.work(9)
 	if d.eyes.seen() != 0 {
-		t.Fatal("read after its Volume was closed to AI")
+		t.Fatal("read after its Library was closed to AI")
 	}
 }
 

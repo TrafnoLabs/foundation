@@ -24,12 +24,14 @@ export interface MenuEntry {
 export interface MenuSection {
   id: string
   icon: MenuIcon
-  closed: boolean
   entries: MenuEntry[]
 }
 
 // The section listed by name, its last used entries first (forge 89h)
 export const appsId = 'Apps'
+
+// Its entries stand above Favorites, in no fold (forge 89k: My day)
+export const topId = 'Top of the menu'
 
 const order = (c: Contribution) => c.order ?? 1000
 
@@ -55,7 +57,7 @@ export function useMenuSections(): MenuSection[] {
   const declared = new Map<string, MenuSectionContribution>(known.map((k) => [k.id, k]))
   return [...by]
     .filter(([, entries]) => entries.length > 0)
-    .map(([id, entries]) => ({ id, entries, icon: declared.get(id)?.icon ?? iconOf(undefined), closed: declared.get(id)?.closed ?? false }))
+    .map(([id, entries]) => ({ id, entries, icon: declared.get(id)?.icon ?? iconOf(undefined) }))
 }
 
 // One component per icon name, so drawing an entry again does not remount it

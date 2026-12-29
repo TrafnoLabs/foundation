@@ -43,7 +43,7 @@ func ReadImage(ctx context.Context, root string, p features.Principal, f docs.Fi
 		return ImageFile{}, fmt.Errorf(" cannot be found")
 	}
 	if !docs.MayUse(ctx, p, f.VolumeID, "read") {
-		return ImageFile{}, fmt.Errorf(" is in a Volume you may not read")
+		return ImageFile{}, fmt.Errorf(" is in a Library you may not read")
 	}
 	dir, err := docs.VolumeDir(root, p, f.VolumeID)
 	if err != nil {
