@@ -57,6 +57,7 @@ const (
 	onMount        = "ui.onMount"
 	onPropsChanged = "ui.onPropsChanged"
 	onQueryChanged = "ui.onQueryChanged"
+	onSeen         = "ui.onSeen" // the page is looked at again (forge 099-113)
 	onUnmount      = "ui.onUnmount"
 )
 

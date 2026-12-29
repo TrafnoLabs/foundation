@@ -984,3 +984,11 @@ The app menu (`app.menu`) gains *Your changes*, which opens the inspector with n
 ## Changed in forge 84c-3
 
 - **`doc.file`** `{file: {space, volume, path}, highlight: {text, line}, height}` shows a PDF or Word file of a space's Library as the file viewer does, with contents, find and zoom, opened at `highlight` and marking it. It asks the Library's own routes, which check the reader's access each time. Event `select {text, context}` when words are selected, for a quote ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).
+
+## Changed in forge 099-113: whether a page is seen
+A session goes on while its tab is behind another, so logic that marks something read did so with nobody there. The browser now says so: `client.away` (`ui.open` and `ui.client`) is true while the page is out of sight or its window hidden or minimized (`useSeen(session, element)`, called by `AppHost`; a client that draws a session itself calls it too). A window covered by another program's still counts as seen.
+
+- ***Page seen*** (`ui.seen`, output `seen`) reads it in a `prefab.logic` graph. It is no view state, so hiding a tab draws nothing again. A browser that says nothing is seen.
+- ***On seen*** (`ui.onSeen`) runs in every mounted instance's logic when the page is looked at again.
+
+`TestPageSeen` in `ui/prefabs`.
