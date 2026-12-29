@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 )
 
 // NATS configuration as desired state (forge 20e): infraNatsCluster
@@ -144,6 +145,9 @@ func ApplyNatsAccounts(ctx context.Context, d Deps) error {
 		if err != nil || tenant == 0 || tenant == features.RootTenantID {
 			log.With("record", id).Warn(ctx, "controlplane: NATS account %s names no tenant account: skipped", id)
 			continue
+		}
+		if tenancy.Gone(tenant) {
+			continue // its data is being removed, and this record with it
 		}
 		var l AccountLimits
 		_ = json.Unmarshal(r["limits"], &l)

@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *Deleting a tenant* | Deleting a tenant: closed at once, brought back within 60 days, then removed from every store; how a feature that keeps something of a tenant elsewhere takes part |

@@ -191,6 +191,9 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
 		}
 	case strings.HasPrefix(path, "foundation/metadata/"):
+		if r.Method == http.MethodDelete {
+			delete(f.kv, strings.TrimPrefix(path, "foundation/metadata/"))
+		}
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.WriteHeader(http.StatusNotFound)

@@ -26,6 +26,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -79,6 +80,8 @@ type Runner struct {
 // tenant is one tenant a runner serves.
 type tenant struct {
 	id       uint64
+	ctx      context.Context // ends when the runner closes, or stops serving the tenant (drop)
+	stop     context.CancelFunc
 	stream   jetstream.Stream
 	mu       sync.Mutex
 	queues   map[string]bool                     // queues with a worker here
@@ -155,6 +158,7 @@ func (r *Runner) Start(tenants func() ([]uint64, error)) {
 			log.Error(r.ctx, err, "jobs: cannot list the tenants to serve")
 			return
 		}
+		r.dropGone()
 		for _, id := range ids {
 			if err := r.Serve(id); err != nil {
 				log.Error(r.ctx, err, "jobs: cannot serve tenant %d", id)
@@ -162,17 +166,36 @@ func (r *Runner) Start(tenants func() ([]uint64, error)) {
 		}
 	}
 	serveAll()
-	r.loop(r.o.Discover, serveAll)
+	r.loop(r.ctx, r.o.Discover, serveAll)
 }
 
-// loop runs fn every period until the runner closes.
-func (r *Runner) loop(period time.Duration, fn func()) {
+// dropGone stops serving the tenants whose data is being removed (forge
+// 88k-10).
+func (r *Runner) dropGone() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, t := range r.tenants {
+		if !tenancy.Gone(id) {
+			continue
+		}
+		t.stop()
+		t.mu.Lock()
+		for _, c := range t.triggers {
+			c.Stop()
+		}
+		t.mu.Unlock()
+		delete(r.tenants, id)
+	}
+}
+
+// loop runs fn every period until ctx ends.
+func (r *Runner) loop(ctx context.Context, period time.Duration, fn func()) {
 	r.wg.Go(func() {
 		t := time.NewTicker(period)
 		defer t.Stop()
 		for {
 			select {
-			case <-r.ctx.Done():
+			case <-ctx.Done():
 				return
 			case <-t.C:
 				fn()
@@ -185,7 +208,7 @@ func (r *Runner) loop(period time.Duration, fn func()) {
 // the outboxes of its areas and its installed apps' triggers. Serving a
 // tenant served already does nothing.
 func (r *Runner) Serve(id uint64) error {
-	if r.closing.Load() {
+	if r.closing.Load() || tenancy.Gone(id) {
 		return nil
 	}
 	r.mu.Lock()
@@ -195,9 +218,11 @@ func (r *Runner) Serve(id uint64) error {
 	}
 	t := &tenant{id: id, queues: map[string]bool{}, triggers: map[string]jetstream.ConsumeContext{}, outboxes: map[live.Area]bool{}, wake: make(chan struct{}, 1),
 		pending: map[string]bool{}, warned: map[string]string{}, schedules: map[string]*scheduled{}}
+	t.ctx, t.stop = context.WithCancel(r.ctx)
 	r.tenants[id] = t
 	r.mu.Unlock()
 	fail := func(err error) error {
+		t.stop()
 		r.mu.Lock()
 		delete(r.tenants, id)
 		r.mu.Unlock()
@@ -221,9 +246,9 @@ func (r *Runner) Serve(id uint64) error {
 		return fail(err)
 	}
 	r.discover(t)
-	r.loop(r.o.Discover, func() { r.discover(t) })
+	r.loop(t.ctx, r.o.Discover, func() { r.discover(t) })
 	r.wg.Go(func() { r.watchInstalls(t) })
-	r.loop(r.o.Overdue/2, func() { r.checkSchedules(t) })
+	r.loop(t.ctx, r.o.Overdue/2, func() { r.checkSchedules(t) })
 	r.wg.Go(func() {
 		if err := r.mend(t); err != nil && r.ctx.Err() == nil {
 			log.Error(r.ctx, err, "jobs: cannot check the delayed jobs of tenant %d", t.id)
@@ -492,16 +517,16 @@ func (r *Runner) work(t *tenant, queue string, cons jetstream.Consumer) {
 	var running atomic.Int32
 	var runs sync.WaitGroup
 	defer runs.Wait()
-	for r.ctx.Err() == nil {
+	for t.ctx.Err() == nil {
 		if int(running.Load()) >= r.settings(t.id).concurrency(queue) {
 			select {
 			case <-t.wake:
 			case <-time.After(250 * time.Millisecond):
-			case <-r.ctx.Done():
+			case <-t.ctx.Done():
 			}
 			continue
 		}
-		ctx, cancel := context.WithTimeout(r.ctx, 2*time.Second)
+		ctx, cancel := context.WithTimeout(t.ctx, 2*time.Second)
 		msg, err := cons.Next(jetstream.FetchContext(ctx))
 		cancel()
 		if err != nil {
@@ -550,6 +575,20 @@ func (r *Runner) handle(t *tenant, msg jetstream.Msg) {
 			_ = msg.Ack()
 			return
 		}
+	}
+	// In a deleted tenant nothing runs: its jobs wait in case it is
+	// brought back, and a time that passed meanwhile is not made up for
+	// (forge 88k-10)
+	if tenancy.Closed(t.id) || (w.Tick != nil && md.Timestamp.Before(tenancy.OpenSince(t.id))) {
+		if w.Tick == nil {
+			_ = msg.NakWithDelay(r.o.HeldWait)
+			return
+		}
+		if err := r.tickSeen(t, *w.Tick, md.Timestamp.UTC()); err != nil && r.ctx.Err() == nil {
+			log.With("appId", w.Tick.App, "trigger", w.Tick.Trigger).Error(r.ctx, err, "jobs: cannot note a tick of the trigger %s of %s", w.Tick.Trigger, w.Tick.App)
+		}
+		_ = msg.Ack()
+		return
 	}
 	// A held app's jobs wait until it is not: what they would write is
 	// refused meanwhile, and nothing is lost (forge 88j-3)

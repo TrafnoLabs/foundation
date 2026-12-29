@@ -99,10 +99,7 @@ func (p *Projections) SetAccounts(a natsd.Accounts) { p.acc = a }
 
 // JetStreamFor is the JetStream holding the tenant's streams and buckets.
 func (p *Projections) JetStreamFor(ctx context.Context, tenant uint64) (jetstream.JetStream, error) {
-	if p.acc == nil {
-		return p.js, nil
-	}
-	return p.acc.For(ctx, tenant)
+	return natsd.For(ctx, p.acc, p.js, tenant)
 }
 
 // ConnFor is the NATS connection of tenant's account, for core NATS
