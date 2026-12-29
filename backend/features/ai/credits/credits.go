@@ -110,6 +110,9 @@ type Deps struct {
 	Given func(tenant uint64)
 	// Sold tells whether an owner can buy credits by card (forge 250b-4).
 	Sold func(ctx context.Context) bool
+	// Monthly is how many credits the user has each month in the tenant, in a
+	// personal one where they are paid for (forge 79b-5).
+	Monthly func(ctx context.Context, tenant, user uint64) (int64, error)
 	// Counts tells this process's queries what was used, one watch for all.
 	Counts *keywatch.Watch
 	Now    func() time.Time

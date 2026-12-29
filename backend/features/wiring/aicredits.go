@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/gin-gonic/gin"
@@ -32,6 +33,17 @@ func init() {
 	Register(Feature{
 		Name: "aicredits",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
+			removal.People.Register(reg, removal.PersonPart{Descriptor: extensions.Descriptor{ID: "aicredits", Order: 245, Source: "ai"}, Title: "What they used of their month's AI",
+				Remove: func(ctx context.Context, p removal.Person) error {
+					if env.JetStreamFor == nil {
+						return nil
+					}
+					js, err := env.JetStreamFor(ctx, foundation.RootTenantID)
+					if err != nil {
+						return err
+					}
+					return credits.Forget(ctx, js, p.ID)
+				}})
 			credits.Contribute(reg, env.AICredits)
 			buying.Contribute(reg, env.creditSales)
 			return nil
@@ -136,6 +148,7 @@ func (e *Env) AICredits() credits.Deps {
 	}
 	if e.Identity != nil {
 		gdb := e.Identity.DB
+		d.Monthly = e.monthlyCredits
 		d.Person = func(ctx context.Context, u uint64) string { return identity.UserName(ctx, gdb, u) }
 		d.Tenants = func(ctx context.Context) ([]credits.Named, error) {
 			l, err := identity.StaffTenants(ctx, gdb)

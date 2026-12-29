@@ -160,6 +160,7 @@ var Services = []services.Spec{
 			{Name: "JoinPurchase", Idempotent: true},
 			{Name: "Subscribed", Idempotent: true},
 			{Name: "Holds", Idempotent: true},
+			{Name: "Covers", Idempotent: true},
 			{Name: "Told", Idempotent: true},
 			{Name: "Standing"},
 			{Name: "PayLink"},
