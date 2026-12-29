@@ -2,6 +2,7 @@ package gamefiles
 
 import (
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -36,6 +37,8 @@ func Register(router gin.IRouter, store func() Store) {
 		switch {
 		case errors.As(err, &wrong):
 			fail(c, args, http.StatusUnprocessableEntity, log.Code("game_file_wrong").Public(wrong.Message).New(wrong.Message))
+		case trial.Refused(err):
+			fail(c, args, http.StatusConflict, err)
 		case err != nil:
 			fail(c, args, http.StatusInternalServerError, err)
 		default:

@@ -7,6 +7,7 @@ package appcatalogservice
 
 import (
 	"encoding/json"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -152,6 +153,10 @@ type Service interface {
 	// the customer portal, or a new subscription where it ended. It needs
 	// app.install on the tenant.
 	PayLink(args PayLinkArgs) PayLinkResponse
+	// StartNow ends a tenant's free trial before its day: the card is
+	// charged for what was tried, the first period begins, and what limits a
+	// trial goes with it (forge 88k-5b). It needs app.install on the tenant.
+	StartNow(args StartNowArgs) StartNowResponse
 }
 
 // The states of an application in a tenant.
@@ -767,7 +772,35 @@ type Stopped struct {
 type StandingResponse struct {
 	Common  features.ServiceResponse
 	Stopped []Stopped
-	MayPay  bool // whether the caller may make a PayLink
+	MayPay  bool   // whether the caller may make a PayLink
+	Trial   *Trial // its free trial, nil when it is in none
+}
+
+// Trial is a tenant's free trial, whatever it subscribes to as one.
+type Trial struct {
+	Until time.Time // when it ends and the card is charged
+	Ends  bool      // it was canceled: nothing is charged then
+	// Charges are what is paid first, for who may pay; Total is their sum in
+	// Currency, such as usd. Both are empty when they cannot be read.
+	Charges         []Charge
+	Total, Currency string
+	Limits          *trial.Limits // what it may do until then, nil for no limits
+}
+
+// Charge is one subscription's first charge.
+type Charge struct {
+	Name     string
+	Amount   string // with its quantity, and its discount taken off
+	Interval string // month or year
+}
+
+type StartNowArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type StartNowResponse struct {
+	Common features.ServiceResponse
 }
 
 type PayLinkArgs struct {

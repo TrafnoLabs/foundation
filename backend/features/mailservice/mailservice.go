@@ -38,6 +38,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/mailstore"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/tenancy"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/samber/oops"
 )
@@ -774,6 +775,8 @@ func Sender(args features.ServiceArgs, d Deps, tenant uint64, id, from string) (
 		return s, m, refuse("mailbox_not_found", "this mailbox is no longer there: ask your mail administrator")
 	case tenancy.Closed(tenant):
 		return s, m, refuse("sending_off", "sending from %s has stopped: its tenant is closed", s.Domain)
+	case trial.In(tenant):
+		return s, m, trial.Mail(tenant)
 	case !m.On:
 		return s, m, refuse("mailbox_off", "%s is turned off: ask your mail administrator", m.Address)
 	case !s.Sending:
@@ -790,7 +793,7 @@ func Sender(args features.ServiceArgs, d Deps, tenant uint64, id, from string) (
 // does not change, rather than a lookup that failed.
 func Refused(err error) bool {
 	o, ok := oops.AsOops(err)
-	return ok && slices.Contains([]string{"mailbox_not_found", "mailbox_off", "sending_off", "not_its_address", "too_many_recipients"}, fmt.Sprint(o.Code()))
+	return ok && slices.Contains([]string{"mailbox_not_found", "mailbox_off", "sending_off", "not_its_address", "too_many_recipients", "trial_mail"}, fmt.Sprint(o.Code()))
 }
 
 // Hosted are the domains mail on Axiom's servers is on for in the caller's

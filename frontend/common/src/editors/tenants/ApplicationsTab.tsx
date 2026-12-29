@@ -31,6 +31,7 @@ import type { TenantSummary } from '../../services/Tenants.ts'
 import { useSession } from '../../session/session.ts'
 import UpdateDialog from './UpdateDialog.tsx'
 import { PayButton } from './PayButton.tsx'
+import { TrialNotice } from './TrialNotice.tsx'
 import PeopleDialog from './PeopleDialog.tsx'
 import { paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
@@ -157,6 +158,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           {failed ?? error?.message}
         </Alert>
       )}
+      {standing?.trial && <TrialNotice trial={standing.trial} tenant={tenant.id} mayPay={standing.mayPay} />}
       {standing?.stopped.map((x) => (
         <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <PayButton tenant={tenant.id} subscription={x.subscription} onError={setFailed} />}>
           {stoppedLine(x.paid, zone)}

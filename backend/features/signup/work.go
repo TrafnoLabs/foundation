@@ -327,6 +327,9 @@ func (w *work) make() error {
 	}
 	tenant := strconv.FormatUint(inv.TenantID, 10)
 	if w.s.Trial {
+		if err := Limit(w.ctx, w.d); err != nil { // before anybody can open it
+			return err
+		}
 		if usd := w.d.Settings(w.ctx).AIDollars; usd > 0 {
 			if err := w.d.Shop.Credits(w.ctx, inv.TenantID, usd, "trial:"+tenant); err != nil {
 				return err

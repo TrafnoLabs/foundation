@@ -1189,6 +1189,7 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 		Quantity          int64             `json:"quantity"`
 		Price             string            `json:"price"`
 		CancelAtPeriodEnd *bool             `json:"cancelAtPeriodEnd"`
+		EndTrial          bool              `json:"endTrial"`
 		Prorate           *bool             `json:"prorate"`
 		Coupon            string            `json:"coupon"`
 		RemoveDiscount    bool              `json:"removeDiscount"`
@@ -1204,8 +1205,8 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	if in.Quantity < 0 || (in.Quantity == 0 && in.Price == "" && in.CancelAtPeriodEnd == nil && in.Coupon == "" && !in.RemoveDiscount && len(in.Metadata) == 0) {
-		return nil, connectors.Errorf(connectors.CodeInvalid, "give a quantity of 1 or more, a price, cancelAtPeriodEnd, a coupon, removeDiscount or metadata")
+	if in.Quantity < 0 || (in.Quantity == 0 && in.Price == "" && in.CancelAtPeriodEnd == nil && !in.EndTrial && in.Coupon == "" && !in.RemoveDiscount && len(in.Metadata) == 0) {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "give a quantity of 1 or more, a price, cancelAtPeriodEnd, endTrial, a coupon, removeDiscount or metadata")
 	}
 	if in.Coupon != "" && in.RemoveDiscount {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "give a coupon or removeDiscount, not both")
@@ -1230,6 +1231,9 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 	}
 	if in.CancelAtPeriodEnd != nil {
 		f.set("cancel_at_period_end", strconv.FormatBool(*in.CancelAtPeriodEnd))
+	}
+	if in.EndTrial {
+		f.set("trial_end", "now")
 	}
 	f.set("discounts[0][coupon]", in.Coupon)
 	if in.RemoveDiscount { // Stripe clears a list, or a key, given empty

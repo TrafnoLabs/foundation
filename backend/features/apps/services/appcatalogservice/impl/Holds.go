@@ -125,6 +125,9 @@ func (s *service) Standing(args appcatalogservice.StandingArgs) appcatalogservic
 			out.Stopped = append(out.Stopped, appcatalogservice.Stopped{Subscription: sub.Subscription, Paid: sub.paid, Apps: slices.Sorted(maps.Keys(apps))})
 		}
 	}
+	if out.Trial, err = s.trial(args.Context(), args.TenantID, out.MayPay); err != nil {
+		return appcatalogservice.StandingResponse{Common: *internal(args.ServiceArgs, err)}
+	}
 	return out
 }
 

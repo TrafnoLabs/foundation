@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"strconv"
 	"sync"
@@ -108,6 +109,9 @@ func (s *Store) FormOf(ctx context.Context, tenant uint64, id string) (string, b
 }
 
 func (s *Store) put(ctx context.Context, tenant, user uint64, form, name, contentType string, r io.Reader, max int64) (records.FileRef, error) {
+	if err := trial.Room(ctx, tenant, 0); err != nil {
+		return records.FileRef{}, err
+	}
 	b, err := s.bucket(ctx, tenant)
 	if err != nil {
 		return records.FileRef{}, err
@@ -128,6 +132,7 @@ func (s *Store) put(ctx context.Context, tenant, user uint64, form, name, conten
 	if err != nil {
 		return records.FileRef{}, log.Wrap(err)
 	}
+	trial.Kept(tenant, int64(info.Size))
 	return records.FileRef{ID: id, Name: name, Size: int64(info.Size), ContentType: contentType}, nil
 }
 
