@@ -46,6 +46,9 @@ func Limit(ctx context.Context, d Deps) error {
 			return err
 		}
 		if len(paid) > 0 {
+			if err := d.Places.Paid(ctx, paid); err != nil { // before it is kept, so that a failure is tried again
+				return err
+			}
 			if err := d.DB.WithContext(ctx).Model(&identity.SignUp{}).Where("trial = ? AND tenant_id IN ? AND lifted_at IS NULL", true, paid).Update("lifted_at", d.now()).Error; err != nil {
 				return err
 			}
@@ -94,7 +97,16 @@ func Invite(ctx context.Context, js jetstream.JetStream, tenant uint64, now time
 	if err != nil {
 		return err
 	}
-	key := strconv.FormatUint(tenant, 10) + "." + now.UTC().Format("20060102")
+	ok, err = count(ctx, kv, strconv.FormatUint(tenant, 10)+"."+now.UTC().Format("20060102"), l.Invites)
+	if err == nil && !ok {
+		return trial.Refuse("trial_invites", "A free trial sends up to %d invitations a day, and today's are sent.", l.Invites)
+	}
+	return err
+}
+
+// count adds one to key, unless it is at most already, in any number of
+// processes.
+func count(ctx context.Context, kv jetstream.KeyValue, key string, most int) (bool, error) {
 	for range tries {
 		n, rev := 0, uint64(0)
 		switch e, err := kv.Get(ctx, key); {
@@ -102,11 +114,12 @@ func Invite(ctx context.Context, js jetstream.JetStream, tenant uint64, now time
 			n, _ = strconv.Atoi(string(e.Value()))
 			rev = e.Revision()
 		case !errors.Is(err, jetstream.ErrKeyNotFound):
-			return err
+			return false, err
 		}
-		if n >= l.Invites {
-			return trial.Refuse("trial_invites", "A free trial sends up to %d invitations a day, and today's are sent.", l.Invites)
+		if n >= most {
+			return false, nil
 		}
+		var err error
 		v := []byte(strconv.Itoa(n + 1))
 		if rev == 0 {
 			_, err = kv.Create(ctx, key, v)
@@ -114,11 +127,11 @@ func Invite(ctx context.Context, js jetstream.JetStream, tenant uint64, now time
 			_, err = kv.Update(ctx, key, v, rev)
 		}
 		if err == nil {
-			return nil
+			return true, nil
 		}
 		if !errors.Is(err, jetstream.ErrKeyExists) {
-			return err
+			return false, err
 		}
 	}
-	return errors.New("too many invitations at once; try again")
+	return false, errBusy
 }

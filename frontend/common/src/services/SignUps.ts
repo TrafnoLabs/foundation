@@ -28,6 +28,29 @@ export interface TrialPlaces {
   bundles: { id: string; name: string }[] // those with a trial
   problem?: string // why no card can be taken, so the page says it is closed
   stuck?: StuckSignUp[]
+  reports?: ReportedPage[]
+  figures?: SignUpFigures
+}
+
+// A public page a visitor reported, which nobody looked at yet (forge 88k-5c).
+export interface ReportedPage {
+  id: string
+  tenantId: string
+  tenant: string
+  page: string // its path
+  kind: string // the reason they chose, in words
+  why: string // a stranger's own words
+  at: string
+}
+
+// How signing up goes (forge 88k-5c).
+export interface SignUpFigures {
+  days: { day: string; trials: number; subscribed: number }[] // of the last 30, those with any, newest first; UTC
+  running: number
+  waiting: number // on the trial's waiting list
+  today: number // new workspaces of the last 24 hours
+  dayCap: number
+  atCard: { email: string; name: string; bundle: string; at: string }[] // stopped where the card is asked for
 }
 
 // Somebody who gave a card (forge 88k-3) and still waits for a workspace.
@@ -55,5 +78,7 @@ export const SignUps = {
     const got = await Config.set({ section: 'signup', scope: 'app', patch: { stopped }, revision: at.revision })
     if (got.errors?.length) throw new Error(got.errors[0].message)
   },
+  // Takes a reported page off the list; it does nothing to the page
+  reportSeen: (id: string) => ask('reportSeen', { id }),
   takeBack: (id: string) => ask('takeBack', { id }),
 }

@@ -271,6 +271,18 @@ func (p Places) Run(ctx context.Context, signUp, email, name, bundle, tenant str
 	})
 }
 
+// Paid frees the places of the tenants whose trial became a subscription
+// before its end (forge 88k-5c).
+func (p Places) Paid(ctx context.Context, tenants []uint64) error {
+	return p.change(ctx, func(b *book) error {
+		b.Places = slices.DeleteFunc(b.Places, func(x Place) bool {
+			id, _ := strconv.ParseUint(x.Tenant, 10, 64)
+			return x.Kind == PlaceRunning && id != 0 && slices.Contains(tenants, id)
+		})
+		return nil
+	})
+}
+
 // Forget takes whoever has this address out of the places, when they deleted
 // their account (forge 88k-9): what has not begun goes, and a trial that runs
 // keeps its place without a name.

@@ -11,6 +11,7 @@ import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { useCan } from '../../session/permissions.ts'
+import { AtTheCard, HowItGoes, ReportedPages } from './SignUpFigures.tsx'
 import { giveAsk, type GiveAsk } from './askToGive.ts'
 
 const standing: Record<TrialPlace['kind'], { label: string; color: 'default' | 'info' | 'success' }> = {
@@ -122,6 +123,7 @@ export default function SignUpsEditor() {
         </Alert>
       )}
       {!data.mail && <Alert severity="warning">This server has no mail sender, so no place can be given: set one in Settings › Deployment mail.</Alert>}
+      {!!data.reports?.length && <ReportedPages reports={data.reports} busy={!!busy} onDone={(id) => void act(id, () => SignUps.reportSeen(id))} />}
       {data.problem && <Alert severity="warning">The sign-up page says it is closed, because no card can be taken: {data.problem}</Alert>}
       {!!data.stuck?.length && (
         <Alert severity="error">
@@ -137,6 +139,7 @@ export default function SignUpsEditor() {
       )}
       {data.bundles.length === 0 && <Alert severity="info">Nothing on sale has a trial yet. Choose what has one in Administration › Application catalog › Subscriptions.</Alert>}
       {notice && <Alert severity={notice.severity} onClose={() => setNotice(undefined)}>{notice.text}</Alert>}
+      {data.figures && <HowItGoes figures={data.figures} />}
       {data.held.length === 0 ? (
         <Typography variant="body2" color="text.secondary">Nobody has a place yet.</Typography>
       ) : (
@@ -180,6 +183,7 @@ export default function SignUpsEditor() {
           </Table>
         </>
       )}
+      {!!data.figures?.atCard.length && <AtTheCard people={data.figures.atCard} nameOf={(id) => (id ? nameOf(id) : '')} />}
       {(giving || ask) && (
         <GiveDialog
           key={ask?.email ?? ''}
