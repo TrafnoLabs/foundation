@@ -238,6 +238,9 @@ type Job struct {
 	// WallSeconds, when set, is how long its run may last, in place of the
 	// cognition section's maxWallSeconds (forge 49a-3: an agent's turn).
 	WallSeconds int `json:"wallSeconds,omitempty"`
+	// Workspace is the workspace the command was sent in, when a person
+	// sent it in one (forge 16e-3): set by Enqueue.
+	Workspace features.WorkspaceRef `json:"workspace,omitzero"`
 }
 
 // Outbox holds the jobs a decision enqueues, shared by the decision's
@@ -302,6 +305,9 @@ type Decision struct {
 func (d Decision) Enqueue(j Job) bool {
 	if d.Outbox == nil {
 		return false
+	}
+	if j.Workspace.ID == "" {
+		j.Workspace = d.Meta.Workspace
 	}
 	d.Outbox.Jobs = append(d.Outbox.Jobs, j)
 	return true

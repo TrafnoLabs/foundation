@@ -521,3 +521,13 @@ Built 2026-12-28. A book or a series is renamed and deleted as the Docs page it 
 - **What stays**: the words written each day, which are the writer's; what was brought in; and the book's Volume, empty, since nothing deletes a Volume.
 
 `TestDeleteASeries` holds it; `docs/app`'s `TestALongTree` holds that a series of hundreds of scenes can be moved, trashed, restored and deleted.
+
+## Changed in forge 16e-3
+The AI of Story Desk leaves out what is switched off in the workspace it is used in (2026-12-29, [Workspaces.md](Workspaces.md#changed-in-forge-16e-3)).
+
+- **`story.Load` is a story for a person, `story.ForAI` one for a model**: without the entries that are off, their ties and what a check kept about them. *Scene to check*, *Settle check*, *Name brief*, the passages read for new names and the companion use `ForAI`; the pages show all of it.
+- **`Story.Off`** are the names of what was left out, for code alone: looking for new names does not propose them, and a name that one of them has is dropped from what a model suggests. Never give them to a model.
+- *Name brief* gives a `message` when the entry itself is off, which the page shows in place of names.
+- The Check page's estimate is of the check as this workspace would make it. What was found stays on its scene in every workspace.
+- An entry that is gone ends a request for names with its reason; before, the job died and the page waited for ever.
+- Tested by `TestPagesKeepToTheWorkspace` and forge's walk `walks/16e-3.cjs`.

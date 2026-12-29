@@ -40,8 +40,8 @@ type Meta struct {
 
 // WorkspaceRef names one person's workspace; the zero one is none.
 type WorkspaceRef struct {
-	UserID uint64
-	ID     string
+	UserID uint64 `json:"userId,string,omitempty"`
+	ID     string `json:"id,omitempty"`
 }
 
 // WithFeature is m with Feature set, unless it already has one.

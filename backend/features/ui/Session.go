@@ -243,6 +243,7 @@ func Open(args features.ServiceArgs, id string, page Page, params json.RawMessag
 func open(args features.ServiceArgs, id string, page Page, params json.RawMessage, rec *Record, o Options) (*Session, *features.ServiceResponse) {
 	ctx, cancel := context.WithCancel(args.Context())
 	args.Ctx = ctx
+	args.Meta.Workspace = workspaceOf(args.Principal, o.Client)
 	s := &Session{id: id, principal: args.Principal, page: page, params: params, state: map[string]any{}, regions: map[*Node]*region{},
 		queries: map[string]*heldQuery{}, instances: map[string]*instance{}, seen: map[string]bool{}, ctx: ctx, cancel: cancel, args: args, o: o, inspect: o.Inspect && o.MayInspect}
 	if page.Dry && page.Branch.IsMain() {
@@ -506,6 +507,7 @@ func (s *Session) Event(args features.ServiceArgs, handler string, path []string
 		s.sendTree(true)
 		return
 	}
+	args.Meta.Workspace = s.args.Meta.Workspace
 	if args.Ctx = s.ctx; trace != "" { // the event's, not the page's
 		args.Ctx = logging.WithContext(s.ctx, logging.FromContext(s.ctx).Trace(trace))
 	}
