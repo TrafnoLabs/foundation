@@ -1,7 +1,7 @@
 {
   "id": "calendar-onCalendarShared",
   "name": "A calendar's sharing changed",
-  "description": "Keeps a calendar's grants in step with it, as the app: whoever made it (a Planner calendar's owner, forge 46c) holds Calendar writer on it, and each person in sharedWith holds Calendar writer, Calendar reader or Free/busy by their level; a level changed or a person removed loses the role they had.",
+  "description": "Keeps a calendar's grants in step with it, as the app: whoever made it (a Planner calendar's owner, forge 46c; nobody for busy times, forge 79c-2) holds Calendar writer on it, and each person in sharedWith holds Calendar writer, Calendar reader or Free/busy by their level; a level changed or a person removed loses the role they had.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",
@@ -29,7 +29,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet creator = (r.kind ?? \"calendar\") == \"planner\" ? string(r.owner ?? \"\") : string(r._createdBy ?? \"\");\nlet mine = creator == \"\" ? [] : [creator + \"/calWriter\"];\nlet hadShared = \"sharedWith\" in o ? o.sharedWith : r.sharedWith;\nlet want = uniq(concat(mine, filter(map(r.sharedWith ?? [], string(#.user ?? \"\") + \"/\" + ((#.level ?? \"\") == \"write\" ? \"calWriter\" : (#.level ?? \"\") == \"read\" ? \"calReader\" : (#.level ?? \"\") == \"freeBusy\" ? \"calFreeBusy\" : \"\")), !hasPrefix(#, \"/\") \u0026\u0026 !hasSuffix(#, \"/\"))));\nlet had = event == \"created\" ? [] : uniq(concat(mine, filter(map(hadShared ?? [], string(#.user ?? \"\") + \"/\" + ((#.level ?? \"\") == \"write\" ? \"calWriter\" : (#.level ?? \"\") == \"read\" ? \"calReader\" : (#.level ?? \"\") == \"freeBusy\" ? \"calFreeBusy\" : \"\")), !hasPrefix(#, \"/\") \u0026\u0026 !hasSuffix(#, \"/\"))));\n{add: map(filter(want, !(# in had)), ({user: split(#, \"/\")[0], role: split(#, \"/\")[1]})), remove: map(filter(had, !(# in want)), ({user: split(#, \"/\")[0], role: split(#, \"/\")[1]}))}",
+        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet creator = (r.kind ?? \"\") == \"busy\" ? \"\" : (r.kind ?? \"calendar\") == \"planner\" ? string(r.owner ?? \"\") : string(r._createdBy ?? \"\");\nlet mine = creator == \"\" ? [] : [creator + \"/calWriter\"];\nlet hadShared = \"sharedWith\" in o ? o.sharedWith : r.sharedWith;\nlet want = uniq(concat(mine, filter(map(r.sharedWith ?? [], string(#.user ?? \"\") + \"/\" + ((#.level ?? \"\") == \"write\" ? \"calWriter\" : (#.level ?? \"\") == \"read\" ? \"calReader\" : (#.level ?? \"\") == \"freeBusy\" ? \"calFreeBusy\" : \"\")), !hasPrefix(#, \"/\") \u0026\u0026 !hasSuffix(#, \"/\"))));\nlet had = event == \"created\" ? [] : uniq(concat(mine, filter(map(hadShared ?? [], string(#.user ?? \"\") + \"/\" + ((#.level ?? \"\") == \"write\" ? \"calWriter\" : (#.level ?? \"\") == \"read\" ? \"calReader\" : (#.level ?? \"\") == \"freeBusy\" ? \"calFreeBusy\" : \"\")), !hasPrefix(#, \"/\") \u0026\u0026 !hasSuffix(#, \"/\"))));\n{add: map(filter(want, !(# in had)), ({user: split(#, \"/\")[0], role: split(#, \"/\")[1]})), remove: map(filter(had, !(# in want)), ({user: split(#, \"/\")[0], role: split(#, \"/\")[1]}))}",
         "type": "json"
       }
     },

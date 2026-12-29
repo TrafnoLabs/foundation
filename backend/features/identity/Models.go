@@ -241,7 +241,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &SignUp{}, &SignUpClaim{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}, &PersonalAsk{}, &PrivateAddress{}, &KnownDevice{}, &Removal{}, &Export{}, &Suspension{}, &PageReport{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &SignUp{}, &SignUpClaim{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}, &PersonalAsk{}, &PrivateAddress{}, &KnownDevice{}, &Removal{}, &Export{}, &Suspension{}, &PageReport{}, &BusyShare{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).
