@@ -551,3 +551,15 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Who may build** (forge 88j-5, `documentation/Apps.md` › *Built in forge 88j-5*): an action that makes or changes a definition (an app, graph, entity type or prefab) sets `Seat: authz.Builder`, which only the people a tenant names for *App Builder* hold beside their role; never check for that app in a command. What a person makes while using an app needs no seat: use an entity type a page defines, or `authz.WithoutSeat(ctx)` where the feature itself decides what is made. A graph shows why not with *May*'s `reason`.
+
+
+**Queries and models** (forge 77g-1, `documentation/Live.md` › *Changed in forge 77g-1*): every new `live.Query` sets `Model` (`live.ModelMay` or `live.ModelNever`; a test fails without), and a call a connected program needs sets it too. Give `ModelMay` only to one that reads records through `records/data`, or notes what is closed to AI itself (`data.NoteRead`, `dataclass.Note`).
+
+
+**Programs as yourself** (forge 77g-2, `documentation/MultiTenant.md` › *Changed in forge 77g-2*): a feature that searches a person's Volumes or Chronicles for a connected program asks `programs.Deps.MaySearch` at every call; keep a principal for later only as `Principal.Ref()`, which holds a program to its tenant (`WithinTenant`), and read a person's grants only through `Policy.userGrants`.
+
+
+**Fact and fiction** (forge 77g-8, `documentation/ContextRetrieval.md` › *Changed in forge 77g-8*): what a model is given of a novel or its bible is marked as fiction, and left out of a search that names no book; so give a model text of a page or an entry only through retrieval or `retrieval.MarkFiction`, and decide what is left out only with `fiction.Rule.LeavesOut`.
+
+
+**Changes a program may make to state a service keeps** (forge 77g-6, `documentation/Live.md` › *Changed in forge 77g-6*): give it commands that decide through the service with a dry run, events that carry what was and what becomes, a follower that writes them through the service, and an entry in `changes.Deps.Areas`, so that it is previewed, applied and taken back like anything else; `features/chronicle/entries` is the model.

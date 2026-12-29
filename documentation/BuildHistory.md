@@ -3080,3 +3080,32 @@ What the first run of forge's iteration 97 with a real model showed (2026-12-28)
 ### Forge part 88m-3: when a discount begins and ends (2026-12-28)
 
 Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.
+
+
+### Forge part 77g-1: programs that read for a model (2026-12-29)
+
+A program connected to Axiom, such as Claude, is held to the AI switch as Axiom's chat is (`Live.md` › *Changed in forge 77g-1*): the serving side marks the context with `dataclass.ForModel`, record reads leave out what is closed, one gate in `live/subscribe` refuses an answer that read any of it, and previews, applied changes and jobs follow. **Later features**: every `live.Query` says `Model: live.ModelMay` or `live.ModelNever`; one that reads things a person may close in a way of its own notes them.
+
+### Forge part 77g-2: connecting a program as yourself (2026-12-29)
+
+A connected program's connection says whether it may search the person's Volumes and Chronicles, beside a switch of the tenant's, and whether it uses their roles on the whole server (`MultiTenant.md` › *Changed in forge 77g-2*). **Later features**: one that searches for a program asks `programs.Deps.MaySearch` at every call; one that reads a person's grants uses `Policy.userGrants`; a principal rebuilt from stored fields keeps `WithinTenant` (`Principal.Ref`, `PrincipalRef.In`).
+
+### Forge part 77g-8: fact and fiction (2026-12-29)
+
+`features/fiction` says which writing is invented and decides, in one place, what a search for a model leaves out (`ContextRetrieval.md` › *Changed in forge 77g-8*). **Later features**: a new search a model may make reads its rule with `retrieval.FictionFrom(ctx)`; a run that is about one book adds its scope to `Scope.Inside`; a passage read directly goes through `retrieval.MarkFiction`.
+
+### Forge part 77g-3: programs that search as a person (2026-12-29)
+
+`features/knowledge`: the live calls `knowledge.search` and `knowledge.read`, by which a connected program searches and reads what its person knows, with the person's own settings (`ContextRetrieval.md` › *Changed in forge 77g-3*). **Later features**: a new retrieval source is searched by them once `in` can name it (`places` in `knowledge/search.go`); a new kind of passage needs a link that opens it, and a way for `knowledge.read` to read it (`parse` in `read.go`).
+
+### Forge part 77g-4: who the person is, and what bears on a message (2026-12-29)
+
+`knowledge.about` and `knowledge.recall` (`ContextRetrieval.md` › *Changed in forge 77g-4*), beside `knowledge.search`. **Later features**: what else a program should know of its person from the start goes into `knowledge.About`; `recall` must stay silent when unsure, since nobody asked for it.
+
+### Forge part 77g-5: a connection's own search settings (2026-12-29)
+
+`knowledge.Settings` on a connected program, the call `knowledge.settings`, and *Search settings* in Account › Security over the shared `SearchDials` (`ContextRetrieval.md` and `MultiTenant.md` › *Changed in forge 77g-5*). **Later features**: show search dials only with `SearchDials`; a new source with a control in chat is a connection's only once `Settings.Check` names it.
+
+### Forge part 77g-6: Chronicles by command (2026-12-29)
+
+`chronicle.entry.create|update` on the new area `mem`, carried out by the follower `chronicle.entries`, and `changes.Deps.Areas` for state kept outside the projections (`Chronicle.md` and `Live.md` › *Changed in forge 77g-6*). **Later features**: change a person's own entries for a program only through these commands; a new field of an entry a program may set goes into the snapshot in `chronicle/entries`, or taking a change back would lose it.
