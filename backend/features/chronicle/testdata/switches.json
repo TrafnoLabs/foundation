@@ -1,0 +1,33 @@
+{
+  "about": "What a workspace's switches put off (forge 16e), checked by chronicle.OffIn in Go and by isOn in frontend/common/src/chronicle/switches.ts. Entries of tenant 9 are another tenant's, which the browser never has; tenant 2 is the global one.",
+  "entries": [
+    { "id": "1" },
+    { "id": "2", "parent": "1" },
+    { "id": "3", "parent": "2" },
+    { "id": "4", "parent": "2" },
+    { "id": "5" },
+    { "id": "10", "scope": "project:novel" },
+    { "id": "11", "parent": "10", "scope": "project:novel" },
+    { "id": "12", "scope": "project:novel" },
+    { "id": "13", "scope": "project:other" },
+    { "id": "20", "tenant": 2 },
+    { "id": "21", "parent": "20", "tenant": 2 },
+    { "id": "30", "tenant": 9 },
+    { "id": "31", "parent": "1", "tenant": 9 },
+    { "id": "40", "parent": "41" },
+    { "id": "41", "parent": "40" }
+  ],
+  "cases": [
+    { "name": "nothing said", "switches": {}, "off": [] },
+    { "name": "only on", "switches": { "1": true, "project:novel": true }, "off": [] },
+    { "name": "an entry and all under it", "switches": { "1": false }, "off": ["1", "2", "3", "4"] },
+    { "name": "but what is on again", "switches": { "1": false, "2": true, "4": false }, "off": ["1", "4"] },
+    { "name": "a story bible", "switches": { "project:novel": false }, "off": ["10", "11", "12"] },
+    { "name": "one branch of it on", "switches": { "project:novel": false, "10": true }, "off": ["12"] },
+    { "name": "one of it off, the bible on", "switches": { "project:novel": true, "11": false }, "off": ["11"] },
+    { "name": "what is shared with every tenant", "switches": { "20": false }, "off": ["20", "21"] },
+    { "name": "another tenant's", "switches": { "30": false }, "off": [] },
+    { "name": "one that is gone", "switches": { "99": false }, "off": [] },
+    { "name": "a circle", "switches": { "40": false }, "off": ["40", "41"] }
+  ]
+}
