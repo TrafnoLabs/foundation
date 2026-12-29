@@ -520,6 +520,22 @@ A game's world has people, places, societies and rules. Where it comes from a st
 - **For a model** a map is its words, places and measures without the grids (`mapForModel`), and nothing at all once its Chronicle is switched off; a place switched off is not on it.
 - **Tests**: `Map_test.go`, `lore/maps_test.go`, `WorldMap.test.ts`, `story/Lore.test.ts` (played in two orders), `story_test.go`, `world_games_test.go`, `lore/tools_test.go`, `manuscript/app/leak_test.go` (a chat about a game made from each book), `story/Lore_test.go`, `features/game/lore` (two people, one of whom may not read the story; changed, gone, a branch, taken apart and joined again), `TestEveryOpUndoes`.
 
+## Models from a look (forge 394f-2)
+`features/game/looks` has a model made of how something in a game's lore looks, and holds it against that look line by line. How it goes is one record beside the game for each of its lore, `gameLook` (`<game>_look_<lore>`, area `game`, so no op); **nothing of the game changes until somebody uses what was made**.
+
+1. **What is asked.** `game/lore`'s `BriefOf` reads the look as whoever asks (the lines, but for a voice, and what nobody says), the game's `style`, what the lore is otherwise in the game, and the models it has. It refuses what is closed to AI or switched off in the workspace, and a lore without a line.
+2. **What it may cost** is `game.look.quote`: each try is a call that makes and a call that reviews, priced at the most they may take (`ai/quote`, which Volume scans use too). `game.look.make {tries 1 to 4}` keeps that sum as the limit, and a pair of calls is only begun when it can be paid to its end.
+3. **Made** by the editable graph `gameLookMake`, one call without tools: a list of shapes, checked by `story.ReadModel` as any model of a game is. A list that is none goes back once with what is wrong with it, as a try. A model of shapes the lore has already is changed rather than made anew.
+4. **Drawn** by the browser of anybody who has the game open and may change it (`engine/story/ModelSheet.ts`): front, left side, back and above on one JPEG of 1024 by 1024, to one scale, with the size in metres. `game.look.drawn` keeps the first one that comes. With nobody there it waits, and costs nothing.
+5. **Reviewed** by `gameLookReview`, a second call that is not told who made it or how: for each line `there`, `not there` or `cannot tell`, with why. While a line is not there and tries are left, it is made again from what is missing and the picture. *Cannot tell* asks for no other try. The round lacking the fewest lines is shown first, the later of two alike.
+6. **A person decides.** `game.look.tick` says over a line, and what a person says counts; `game.look.use` puts any of the rounds in the game on the branch it is asked for, the model and the lore's `models` in one undo, or `game.look.keep` keeps only what was found. `game.look.stop` ends it with what there is. Going on from a round, with a note, is a new start.
+
+`game.look.check {model}` holds a model the game has against the look, one made elsewhere and put in as a file too: one review, and nothing is made. The query `game.looks {game}` gives each lore's making to everybody of the game; the lines and what was found of them only to who may read the story (`hidden`). After use the lore's card compares the lines as they were with the look as it is, so a changed look marks the model and changes nothing.
+
+A shape's `size` needs only its lengths: a round one gets its flat sides by itself (since 394f-2; before, a ball had three and a cone could not be seen).
+
+**Tests**: `game/lore/looks_test.go` (a line missing and then there, the tries used up, a check alone, nothing told of what is closed), `manuscript/app/leak_test.go`, `ModelSheet.test.ts`, `Props.test.ts`.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

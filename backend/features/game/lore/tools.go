@@ -59,6 +59,7 @@ type forModel struct {
 	links   []chronicleservice.LinkView
 	leftOut int
 	off     map[string]bool // the lore parts left out
+	inGame  *game.WholeGame
 }
 
 func readFor(args features.ServiceArgs, d Deps, id, branch string) (forModel, error) {
@@ -136,7 +137,7 @@ func readFor(args features.ServiceArgs, d Deps, id, branch string) (forModel, er
 	if out.View, err = view(args, with, id, link, t); err != nil {
 		return out, failed(err, "the story bible cannot be read")
 	}
-	out.leftOut = len(left)
+	out.leftOut, out.inGame = len(left), w
 	return out, nil
 }
 

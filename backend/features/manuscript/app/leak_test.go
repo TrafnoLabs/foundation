@@ -166,11 +166,12 @@ func (s *stack) pdfIn(volume uint64, name, text string) string {
 // done with a book that is not off, whose words do arrive: what is tested
 // is the switch, not that nothing was asked.
 func TestNoWordOfABookThatIsOff(t *testing.T) {
+	var lore func() gamelore.Deps
 	s := newStack(t, func(s *stack, reg *extensions.Registry) {
 		// Games whose worlds are from the books (forge 394b-3)
 		game.ContributeAccess(reg)
 		game.Contribute(reg, func() game.Deps { return game.Deps{Store: s.data.Projections.(live.Store)} })
-		gamelore.Contribute(reg, func() gamelore.Deps {
+		lore = func() gamelore.Deps {
 			return gamelore.Deps{Store: s.data.Projections.(ops.Store),
 				Bible: func(args features.ServiceArgs, project string) chronicleservice.BibleResponse {
 					return s.entries.Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
@@ -179,7 +180,8 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 				Title: func(_ features.ServiceArgs, project string) string {
 					return str(s.record("docsPage", project)["title"])
 				}}
-		})
+		}
+		gamelore.Contribute(reg, lore)
 	})
 	ear := &listener{}
 	real := chatimpl.New(chatimpl.WithProvider(ear), chatimpl.WithConfig(leakSettings{}))
@@ -377,6 +379,18 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 	for _, w := range []string{"Osterley (place, entry", "In the story bible, for who makes the game", "How it looks: all lampwright and slate"} {
 		if !strings.Contains(arrived["a chat about a game"], w) {
 			t.Errorf("the lore of the open book's game did not arrive, so that tests nothing: %s", w)
+		}
+	}
+
+	// A model is made of how something looks (forge 394f-2): every call of it
+	// is told what this gives, and nothing else of the story
+	for _, b := range []told{open, shut} {
+		s.do("game.putPart", b.game+"_lore_wall", map[string]any{"game": b.game, "kind": "lore", "id": "wall", "value": map[string]any{"id": "wall", "title": "The wall", "kind": "place", "entry": b.entry}})
+		brief, err := gamelore.BriefOf(s.args(), lore(), b.game, "", "wall")
+		if told := strings.Join(brief.Look, " "); b.book == open.book && (err != nil || !strings.Contains(told, "all lampwright and slate")) {
+			t.Errorf("no model can be made of the open book's: %v %q", err, told)
+		} else if b.book == shut.book && (err == nil || told+brief.Summary+brief.Unsaid != "") {
+			t.Errorf("a model is made of what the book that is off says: %v %+v", err, brief)
 		}
 	}
 
