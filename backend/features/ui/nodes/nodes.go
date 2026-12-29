@@ -50,6 +50,7 @@ type PrefabHost interface {
 	Held(query string) any
 	Raise(event string, payload map[string]any) error
 	Subscribe(path, query string, params any) error
+	Seen() bool // somebody can see the page (forge 099-113)
 }
 
 // Deps are what the runner needs, made after the registry.
@@ -160,6 +161,9 @@ func (r Runner) RunLogic(h *ui.Handle, id, event string) (bool, error) {
 }
 
 var log = ui.Log.Tags("blueprint")
+
+// Seen: a test run's page is always looked at.
+func (h *TestHost) Seen() bool { return true }
 
 // TestHost is a handler test run's host: its view state starts from the
 // inputs' state, and it reports what changed, the client actions and the
@@ -336,8 +340,8 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Kinds.Register(reg, cognition.Kind{
 		Descriptor: extensions.Descriptor{ID: KindPrefab, Order: 210, Source: "ui"}, Title: "Prefab logic",
-		Events:      []string{"ui.onMount", "ui.onPropsChanged", "ui.onQueryChanged", "ui.onUnmount"},
-		Description: "A prefab instance's logic: runs after the instance is first drawn, when its props or one of its queries change, and when it goes. It can do what a handler can, raise the prefab's events and keep subscriptions (Subscribe to records), which end with the instance. One instance's runs are one at a time; an unmount run shows nothing.",
+		Events:      []string{"ui.onMount", "ui.onPropsChanged", "ui.onQueryChanged", "ui.onSeen", "ui.onUnmount"},
+		Description: "A prefab instance's logic: runs after the instance is first drawn, when its props or one of its queries change, when its page is looked at again after its tab or window was hidden, and when it goes. It can do what a handler can, raise the prefab's events and keep subscriptions (Subscribe to records), which end with the instance. One instance's runs are one at a time; an unmount run shows nothing.",
 		Returns:     "view-state changes, client actions, raised events, subscriptions and commands",
 		Host:        testHost,
 	})
@@ -357,13 +361,28 @@ func Contribute(reg *extensions.Registry) {
 			return cognition.Pins{Out: append([]cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("payload", "Payload", "json", "The whole payload")}, fields...)}, nil
 		},
 	})
-	for i, e := range []struct{ id, title string }{{"ui.onMount", "On mount"}, {"ui.onPropsChanged", "On props changed"}, {"ui.onQueryChanged", "On query changed"}, {"ui.onUnmount", "On unmount"}} {
+	for i, e := range []struct{ id, title, when string }{{"ui.onMount", "On mount", "mount"}, {"ui.onPropsChanged", "On props changed", "props changed"}, {"ui.onQueryChanged", "On query changed", "query changed"}, {"ui.onUnmount", "On unmount", "unmount"},
+		{"ui.onSeen", "On seen", "when its page is looked at again, after its tab was behind another or its window was hidden"}} {
 		node(reg, 110+i, cognition.NodeType{
 			Descriptor: extensions.Descriptor{ID: e.id}, Title: e.title, Category: "Events", Event: true, Kinds: []string{KindPrefab},
-			Description: "Starts a prefab instance's logic " + e.title[3:] + ", with the instance's props", Example: e.title + " to load the prefab's data",
+			Description: "Starts a prefab instance's logic " + e.when + ", with the instance's props", Example: e.title + " to load the prefab's data",
 			Pins: cognition.Pins{Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("props", "Props", "json", "The instance's props")}},
 		})
 	}
+
+	node(reg, 120, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "ui.seen"}, Title: "Page seen", Volatile: true, Kinds: []string{KindPrefab},
+		Description: "Whether somebody can see the page now: false while its tab is behind another or its window is hidden or minimized. What counts as read or looked at asks this first, and On seen runs once the page is looked at again",
+		Example:     "Page seen into a Branch, to mark a channel read only while its reader can see it",
+		Pins:        cognition.Pins{Out: []cognition.Pin{cognition.DataPin("seen", "Seen", "bool", "Somebody can see the page")}},
+		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
+			h, ok := x.Host.(PrefabHost)
+			if !ok {
+				return nil, "", fmt.Errorf("Page seen runs in a prefab's logic")
+			}
+			return cognition.Values{"seen": h.Seen()}, "", nil
+		},
+	})
 
 	pathSchema := json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","title":"Path","description":"A dotted path into view state, e.g. greeting"}},"required":["path"]}`)
 	node(reg, 200, cognition.NodeType{
