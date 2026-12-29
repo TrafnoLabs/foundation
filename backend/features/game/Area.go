@@ -212,7 +212,7 @@ func contributeAreas(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: AreasProjector, Source: source}, Title: "Game areas",
 		Description: "Each game area definition, keyed gameArea.<id>: " + areaFields,
-		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea, Branchable: true,
+		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea, Branchable: true, Format: 1, // 1: things, land and air (394g)
 	})
 	register := func(c live.Command, decide func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem)) {
 		c.Source = source

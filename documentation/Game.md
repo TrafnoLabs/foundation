@@ -603,6 +603,13 @@ What is laid has the ids `made1`, `made2`, …. Laid from its words anew, only t
 
 **Tests**: `game/area_places_test.go` (a village, a room, and layouts nobody would make), `game/lore/places_test.go` (six lines laid out, one lacking and then there; used, moved, undone), `manuscript/app/leak_test.go`, `Entry.test.ts`.
 
+## From a story to a game, whole (forge 394i-1)
+`TestAStoryBecomesAGame` (`manuscript/app/game_test.go`) goes the whole way on a stand-in for the model: a two-chapter invented story with its map; three people, two places, a society and a rule as lore; a model from a look; the map taken; an area with land, laid out from its words; and the story played to its end, each piece of lore learned at its step. It is beside the writing app since the story, its map and its looks are real there.
+
+**What the book alone says never leaves it**: a word that stands only in the author's notes, the name of a place hidden from readers, and a word of a scene are looked for in every file of the game, in its repository, in what a player's browser gets and in every request to a model; and a story closed to AI makes no request at all. A new road from a story to a game is added there.
+
+An area keeps its things, land and light when an older release has changed it: the projector `game.areas` has a `Format` (`Live.md` › *Changed in forge 394i-1*). Raise it whenever `GameArea` gains a field.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
