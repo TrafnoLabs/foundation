@@ -51,7 +51,8 @@ var validTrace = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
 // Middleware gives every request a trace ID and a principal, puts both in
 // the request context for logging and errors, and logs one record per
 // request in place of gin's logger. It never refuses a request: RequireUser
-// does that for the routes that need a user.
+// does that for the routes that need a user. A request FromElsewhere has no
+// principal.
 func Middleware(opts ...MiddlewareOption) gin.HandlerFunc {
 	m := middleware{authenticate: func(*http.Request) (features.Principal, error) { return features.LocalPrincipal(), nil }}
 	for _, opt := range opts {
@@ -65,7 +66,13 @@ func Middleware(opts ...MiddlewareOption) gin.HandlerFunc {
 		}
 		c.Header(TraceHeader, trace)
 
-		p, authErr := m.authenticate(c.Request)
+		var p features.Principal
+		var authErr error
+		if FromElsewhere(c.Request) {
+			p = features.AnonymousPrincipal()
+		} else {
+			p, authErr = m.authenticate(c.Request)
+		}
 		c.Set(principalKey, p)
 		if authErr != nil {
 			c.Set(authErrKey, authErr)
@@ -103,6 +110,24 @@ func Middleware(opts ...MiddlewareOption) gin.HandlerFunc {
 			"durationMs", time.Since(start).Milliseconds(), "bytes", max(c.Writer.Size(), 0),
 		).Log(ctx, level, nil, "%s %s %d", c.Request.Method, route, status)
 	}
+}
+
+// FromElsewhere tells whether a browser says a request that changes
+// something was made by a page of another origin: such a request is nobody's,
+// whatever cookies came with it, since only the app's own pages speak for
+// the person signed in. A browser says so in Sec-Fetch-Site, which a page
+// cannot set; a request without it (a program, an old browser) and one that
+// only reads are as before. The live connection checks its Origin itself.
+func FromElsewhere(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return false
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return true
+	}
+	return false
 }
 
 // Args is the ServiceArgs of the request: its context and principal.
