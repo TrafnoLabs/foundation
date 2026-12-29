@@ -68,7 +68,7 @@ const StateQuery = "stripetest.state"
 func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: CallID, Source: TypeID}, Title: "Drive the Stripe test server",
-		Description: "Runs one operation on a Stripe test server connection: {connection, control, operation, args}, control choosing stripetest.control@1 (pay, failPayment, expire, renew, failRenewal, payout, adjust, fail, state) over payments.stripe@1. Ends with one result event, the operation's result.",
+		Description: "Runs one operation on a Stripe test server connection: {connection, control, operation, args}, control choosing stripetest.control@1 (pay, failPayment, expire, renew, failRenewal, trialLeft, portalCancel, payout, adjust, fail, state) over payments.stripe@1. Ends with one result event, the operation's result.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a CallArgs
 			if err := json.Unmarshal(c.Args, &a); err != nil || a.Connection == "" || a.Operation == "" {

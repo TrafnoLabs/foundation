@@ -12,9 +12,11 @@ export function paidLine(p: Paid, zone?: string): string {
     case 'grace':
       return `The ${p.with} subscription is not paid: it works until ${day(p, zone)}`
     case 'stopped':
+      if (p.trial) return `The free trial of ${p.with} is over: it can be read and exported, not changed`
       return `The ${p.with} subscription is not paid: it can be read and exported, not changed`
     default:
       if (!p.until) return `Included in the ${p.with} subscription`
+      if (p.trial) return `Included in the free trial of ${p.with}, until ${day(p, zone)}`
       return p.ends ? `Included in the ${p.with} subscription, which ends ${day(p, zone)}` : `Included in the ${p.with} subscription, paid until ${day(p, zone)}`
   }
 }
@@ -31,6 +33,7 @@ export function seatsLine(s: AppSeats): string {
 
 // What a subscription that is not paid means for its applications
 export function stoppedLine(p: Paid, zone?: string): string {
+  if (p.trial) return `The free trial of ${p.with} is over. What was made in it can be read and exported, but not changed, until you subscribe.`
   return p.standing === 'stopped'
     ? `The ${p.with} subscription is not paid. What was made with it can be read and exported, but not changed, until it is. Nothing is deleted.`
     : `The ${p.with} subscription is not paid. Everything works until ${day(p, zone)}; after that it can be read and exported, but not changed.`
@@ -54,7 +57,28 @@ export function trialLine(t: AppTrial, zone?: string): string {
   const until = `Free trial until ${stampText(t.until, 'date', { zone })}.`
   if (t.ends) return `${until} It is canceled, so nothing is charged. After that, what was made here can be read and exported, but not changed.`
   const cost = trialPrice(t)
-  return cost ? `${until} Then the card is charged ${cost}.` : until
+  const stops = t.stops.length ? ` ${t.stops.join(' and ')} is canceled and ends then.` : ''
+  return (cost ? `${until} Then the card is charged ${cost}.` : until) + stops
+}
+
+// Why somebody may cancel their trial, as the emailed page asks it too
+export const reasons: { id: string; label: string }[] = [
+  { id: 'price', label: 'Too expensive' },
+  { id: 'missing', label: 'Something was missing' },
+  { id: 'hard', label: 'Too hard to use' },
+  { id: 'unused', label: 'Did not use it enough' },
+  { id: 'other', label: 'Another reason' },
+]
+
+// What the main menu says in a trial's last week, else nothing
+export function trialSoon(t: AppTrial | undefined, now: number): string {
+  if (!t) return ''
+  const left = Date.parse(t.until) - now
+  const day = 86_400_000
+  if (!(left > 0) || left > 7 * day) return ''
+  if (left < day) return 'Trial ends within a day'
+  const days = Math.round(left / day)
+  return `Trial ends in ${days} day${days === 1 ? '' : 's'}`
 }
 
 const size = (mb: number) => (mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`)

@@ -542,12 +542,13 @@ type sCoupon struct {
 type sSubscription struct {
 	ID       string `json:"id"`
 	Status   string `json:"status"`
-	Customer ref    `json:"customer"`
+	Customer sPayer `json:"customer"`
 	Items    struct {
 		Data []sItem `json:"data"`
 	} `json:"items"`
 	CurrentPeriodEnd  int64             `json:"current_period_end"` // before basil
 	CancelAtPeriodEnd bool              `json:"cancel_at_period_end"`
+	CancelAt          int64             `json:"cancel_at"`
 	TrialEnd          int64             `json:"trial_end"`
 	Metadata          map[string]string `json:"metadata"`
 	Method            sMethod           `json:"default_payment_method"`
@@ -576,10 +577,34 @@ func (m *sMethod) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, (*plain)(m))
 }
 
+// sPayer is a subscription's customer, given as its id unless it was asked
+// for, with the card that whatever names none of its own is charged to.
+type sPayer struct {
+	ID       string `json:"id"`
+	Settings struct {
+		Method sMethod `json:"default_payment_method"`
+	} `json:"invoice_settings"`
+}
+
+func (c *sPayer) UnmarshalJSON(b []byte) error {
+	if len(b) == 0 || b[0] != '{' {
+		var r ref
+		err := r.UnmarshalJSON(b)
+		*c = sPayer{ID: string(r)}
+		return err
+	}
+	type plain sPayer
+	return json.Unmarshal(b, (*plain)(c))
+}
+
 func (s sSubscription) ours() payments.Subscription {
-	out := payments.Subscription{ID: s.ID, Status: Camel(s.Status), Customer: string(s.Customer), Items: []payments.Item{},
-		CancelAtPeriodEnd: s.CancelAtPeriodEnd, TrialEnd: When(s.TrialEnd), Metadata: nonEmpty(s.Metadata), PaymentMethod: s.Method.ID, Invoice: string(s.LatestInvoice)}
-	if c := s.Method.Card; c != nil {
+	method := s.Method
+	if method.ID == "" {
+		method = s.Customer.Settings.Method
+	}
+	out := payments.Subscription{ID: s.ID, Status: Camel(s.Status), Customer: s.Customer.ID, Items: []payments.Item{},
+		CancelAtPeriodEnd: s.CancelAtPeriodEnd, TrialEnd: When(s.TrialEnd), Metadata: nonEmpty(s.Metadata), PaymentMethod: method.ID, Invoice: string(s.LatestInvoice)}
+	if c := method.Card; c != nil {
 		out.Card = &payments.Card{Fingerprint: c.Fingerprint, Funding: c.Funding, Brand: c.Brand, Last4: c.Last4}
 	}
 	end := s.CurrentPeriodEnd
@@ -591,6 +616,8 @@ func (s sSubscription) ours() payments.Subscription {
 	}
 	if s.Status != "canceled" {
 		out.CurrentPeriodEnd = When(end)
+		// canceled in the customer portal it only says when it ends
+		out.CancelAtPeriodEnd = out.CancelAtPeriodEnd || s.CancelAt != 0 && s.CancelAt <= end+3600
 	}
 	return out
 }
@@ -1130,8 +1157,12 @@ func (x *Session) couponCreate(ctx adapter.Context, args json.RawMessage) (any, 
 	return payments.Coupon{ID: c.ID, Name: c.Name, PercentOff: int64(c.PercentOff), Months: c.DurationInMonths}, nil
 }
 
-// withCard asks for the card a subscription is charged to.
-const withCard = "default_payment_method"
+// withCard and withPayer ask for the card a subscription is charged to: its
+// own, or its customer's.
+const (
+	withCard  = "default_payment_method"
+	withPayer = "customer.invoice_settings.default_payment_method"
+)
 
 func (x *Session) subscriptionGet(ctx adapter.Context, args json.RawMessage) (any, error) {
 	in, err := decode[byID](args)
@@ -1143,7 +1174,7 @@ func (x *Session) subscriptionGet(ctx adapter.Context, args json.RawMessage) (an
 		return nil, err
 	}
 	var s sSubscription
-	if err := x.call(ctx, http.MethodGet, "/v1/subscriptions/"+id, url.Values{"expand[]": {withCard}}, "", &s); err != nil {
+	if err := x.call(ctx, http.MethodGet, "/v1/subscriptions/"+id, url.Values{"expand[]": {withCard, withPayer}}, "", &s); err != nil {
 		return nil, err
 	}
 	return s.ours(), nil
@@ -1212,11 +1243,14 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 		return nil, connectors.Errorf(connectors.CodeInvalid, "give a coupon or removeDiscount, not both")
 	}
 	f := form{}
-	if in.Quantity > 0 || in.Price != "" {
-		var cur sSubscription
+	keep := in.CancelAtPeriodEnd != nil && !*in.CancelAtPeriodEnd
+	var cur sSubscription
+	if in.Quantity > 0 || in.Price != "" || keep {
 		if err := x.call(ctx, http.MethodGet, "/v1/subscriptions/"+id, nil, "", &cur); err != nil {
 			return nil, err
 		}
+	}
+	if in.Quantity > 0 || in.Price != "" {
 		if len(cur.Items.Data) != 1 {
 			return nil, connectors.Errorf(connectors.CodeInvalid, "the subscription has %d items; only one item's quantity or price can be changed", len(cur.Items.Data))
 		}
@@ -1229,7 +1263,11 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 			f.set("proration_behavior", "create_prorations")
 		}
 	}
-	if in.CancelAtPeriodEnd != nil {
+	switch {
+	case keep && cur.CancelAt != 0 && !cur.CancelAtPeriodEnd: // canceled in the customer portal
+		url.Values(f).Set("cancel_at", "")
+		in.Key += "-at" // asked again it may be the other way
+	case in.CancelAtPeriodEnd != nil:
 		f.set("cancel_at_period_end", strconv.FormatBool(*in.CancelAtPeriodEnd))
 	}
 	if in.EndTrial {
@@ -1271,6 +1309,46 @@ func (x *Session) subscriptionCancel(ctx adapter.Context, args json.RawMessage) 
 	return s.ours(), nil
 }
 
+// oneCard has a customer's subscriptions charged to the customer's card in
+// place of each its own, where that is the same card. In the portal a person
+// changes the customer's, and a subscription with its own would go on being
+// charged to the old one.
+func (x *Session) oneCard(ctx adapter.Context, customer string) error {
+	id, err := idPath(customer)
+	if err != nil {
+		return err
+	}
+	var c sPayer
+	if err := x.call(ctx, http.MethodGet, "/v1/customers/"+id, nil, "", &c); err != nil {
+		return err
+	}
+	var subs struct {
+		Data []sSubscription `json:"data"`
+	}
+	if err := x.call(ctx, http.MethodGet, "/v1/subscriptions", url.Values{"customer": {customer}, "limit": {"100"}}, "", &subs); err != nil {
+		return err
+	}
+	card := c.Settings.Method.ID
+	for _, s := range subs.Data { // the newest first
+		if s.Method.ID == "" {
+			continue
+		}
+		if card == "" {
+			card = s.Method.ID
+			if err := x.call(ctx, http.MethodPost, "/v1/customers/"+id, url.Values{"invoice_settings[default_payment_method]": {card}}, "", nil); err != nil {
+				return err
+			}
+		}
+		if s.Method.ID != card {
+			continue
+		}
+		if err := x.call(ctx, http.MethodPost, "/v1/subscriptions/"+s.ID, url.Values{"default_payment_method": {""}}, "", nil); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (x *Session) portalCreate(ctx adapter.Context, args json.RawMessage) (any, error) {
 	in, err := decode[struct {
 		Customer  string `json:"customer"`
@@ -1281,6 +1359,9 @@ func (x *Session) portalCreate(ctx adapter.Context, args json.RawMessage) (any, 
 	}
 	if in.Customer == "" || !(strings.HasPrefix(in.ReturnURL, "https://") || strings.HasPrefix(in.ReturnURL, "http://")) {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "a portal session needs a customer and an http(s) returnUrl")
+	}
+	if err := x.oneCard(ctx, in.Customer); err != nil {
+		return nil, err
 	}
 	f := form{}
 	f.set("customer", in.Customer)

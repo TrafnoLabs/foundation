@@ -18,8 +18,8 @@ function StandingNotice({ app }: { app: string }) {
   const stopped = data?.stopped.find((x) => x.apps.includes(app))
   if (!data || !stopped) return null
   return (
-    <Alert severity={stopped.paid.standing === 'stopped' ? 'error' : 'warning'} sx={{ borderRadius: 0 }} action={data.mayPay && <PayButton tenant={tenant} subscription={stopped.subscription} onError={setFailed} />}>
-      {failed ?? `${stoppedLine(stopped.paid, zone)}${data.mayPay ? '' : ' An owner of this workspace can pay it.'}`}
+    <Alert severity={stopped.paid.standing === 'stopped' ? 'error' : 'warning'} sx={{ borderRadius: 0 }} action={data.mayPay && <PayButton tenant={tenant} subscription={stopped.subscription} onError={setFailed} label={stopped.paid.trial ? 'Subscribe' : undefined} />}>
+      {failed ?? `${stoppedLine(stopped.paid, zone)}${data.mayPay ? '' : ' An owner of this workspace can do that.'}`}
     </Alert>
   )
 }

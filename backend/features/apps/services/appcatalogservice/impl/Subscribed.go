@@ -80,7 +80,7 @@ func (s *service) apply(args appcatalogservice.SubscribedArgs) (done bool, err e
 		}
 	} else {
 		res := gdb.Model(&catalog.Entitlement{}).Where("id = ? AND seq = ? AND tenant_id = ?", e.ID, was.Seq, was.TenantID).
-			Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "Told", "Seq", "Quantity").Updates(&e)
+			Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "TrialOver", "Told", "Seq", "Quantity").Updates(&e)
 		if res.Error != nil || res.RowsAffected == 0 {
 			return false, res.Error
 		}
@@ -91,6 +91,7 @@ func (s *service) apply(args appcatalogservice.SubscribedArgs) (done bool, err e
 
 // fold sets on e what the event says.
 func fold(e *catalog.Entitlement, args appcatalogservice.SubscribedArgs) {
+	was := e.Status
 	e.Seq = args.Seq
 	text := func(field string, to *string) {
 		if raw, ok := args.Values[field]; ok {
@@ -139,9 +140,9 @@ func fold(e *catalog.Entitlement, args appcatalogservice.SubscribedArgs) {
 		if e.OpenedAt == nil {
 			e.OpenedAt = &at
 		}
-		e.StoppedAt, e.Told = nil, ""
+		e.StoppedAt, e.Told, e.TrialOver = nil, "", false
 	case e.OpenedAt != nil && e.StoppedAt == nil:
-		e.StoppedAt = &at
+		e.StoppedAt, e.TrialOver = &at, was == "trialing" && e.Status == "canceled"
 	}
 }
 

@@ -65,11 +65,12 @@ type Paid struct {
 	Standing string     `json:"standing,omitempty"` // paid, grace or stopped
 	Until    *time.Time `json:"until,omitempty"`
 	Ends     bool       `json:"ends"`
+	Trial    bool       `json:"trial,omitempty"` // its free trial, or was canceled in it
 }
 
 // PaidFrom is a service's Paid.
 func PaidFrom(p appcatalogservice.Paid) Paid {
-	out := Paid{With: p.With, Standing: p.Standing, Ends: p.Ends}
+	out := Paid{With: p.With, Standing: p.Standing, Ends: p.Ends, Trial: p.Trial}
 	if !p.Until.IsZero() {
 		out.Until = &p.Until
 	}

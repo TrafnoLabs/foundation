@@ -167,12 +167,14 @@ type Standing struct {
 
 // Trial is a tenant's free trial (forge 88k-5b).
 type Trial struct {
-	Until    time.Time `json:"until"`
-	Ends     bool      `json:"ends"`
-	Charges  []Charge  `json:"charges"`
-	Total    string    `json:"total"`
-	Currency string    `json:"currency"`
-	Limits   *Limits   `json:"limits,omitempty"`
+	Subscription string    `json:"subscription"`
+	Until        time.Time `json:"until"`
+	Ends         bool      `json:"ends"`
+	Stops        []string  `json:"stops"` // canceled by themselves
+	Charges      []Charge  `json:"charges"`
+	Total        string    `json:"total"`
+	Currency     string    `json:"currency"`
+	Limits       *Limits   `json:"limits,omitempty"`
 }
 
 type Charge struct {
@@ -195,11 +197,27 @@ func trialFrom(t *appcatalogservice.Trial) *Trial {
 	if t == nil {
 		return nil
 	}
-	out := &Trial{Until: t.Until, Ends: t.Ends, Charges: []Charge{}, Total: t.Total, Currency: t.Currency, Limits: (*Limits)(t.Limits)}
+	out := &Trial{Subscription: t.Subscription, Until: t.Until, Ends: t.Ends, Stops: append([]string{}, t.Stops...), Charges: []Charge{}, Total: t.Total, Currency: t.Currency, Limits: (*Limits)(t.Limits)}
 	for _, c := range t.Charges {
 		out.Charges = append(out.Charges, Charge(c))
 	}
 	return out
+}
+
+type CancelTrialRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+	Keep     bool   `json:"keep"`
+	Reason   string `json:"reason"`
+	Text     string `json:"text"`
+}
+
+// ToArgs is the service's request.
+func (r CancelTrialRequest) ToArgs(args features.ServiceArgs) appcatalogservice.CancelTrialArgs {
+	return appcatalogservice.CancelTrialArgs{ServiceArgs: args, TenantID: r.TenantID, Keep: r.Keep, Reason: r.Reason, Text: r.Text}
+}
+
+type CancelTrialResponse struct {
+	rest.Status
 }
 
 type StartNowRequest struct {

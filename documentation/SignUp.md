@@ -160,3 +160,22 @@ Administration › Sign-ups also shows (`signup.places`' `figures`, `signup/figu
 - **A trial that is paid for early frees its place** at once (`Places.Paid`), so *running* counts trials only.
 
 Tests: `report_test.go`, `limits_test.go`, `wiring`'s `trialpages_test.go`; forge's walk 88k-5c.
+
+## The end of a trial
+Built in forge 88k-4a (`signup/ending.go`). A trial's thirty days end in a charge or, once canceled, in nothing.
+
+**A week before**, `signup.Trials`, which the wiring runs every 20 seconds in every process, writes to whoever pays (`SignUp.RemindedFor` is the end it told of, so a server stopped over that day still sends it, and each mail's id lets it go out once).
+
+- They are a business's Owners and Administrators, at their accounts' addresses. Of a personal tenant, or one with neither, it is whoever signed up, at the address they gave for it; that address is in no log and no error.
+- The mail says what is charged, when, and to which card. If Stripe cannot be asked for the card it waits until five days before, then goes out without it.
+- `TrialLink` is a page of the payer's own, `/start/trial/<token>`, which cancels without signing in and takes that back. It works while they may pay for the workspace; it is only ever mailed to them.
+
+**Canceling** is `appcatalogservice.CancelTrial` (`POST /apps/catalog/cancel-trial`, `app.install` in the tenant, a person only; `keep` takes it back; `reason` and `text` say why). It changes every subscription in its trial, the plan's beside the bundle's, answers once the entitlements say so, and is what the page and *Applications* both call. `apps.standing`'s `trial` has the `subscription`, for *Change card*, and `ends`. On Stripe's page each subscription is canceled by itself: then `stops` names what is canceled, `charges` and `total` are what is still charged, and `StartNow` starts only that. In the last week the main menu says *Trial ends in N days* to who may pay (`TrialChip.tsx`).
+
+**When it is over unpaid**, `Entitlement.TrialOver` makes `Standing` stopped at once: no days of grace, since nobody meant to pay. What is left of the trial's AI credits is taken back (`credits.TakeBack`, `SignUp.EndedAt`), and given back by the first payment after it. The words say *over*, never *unpaid*, and whoever may pay is offered *Subscribe*.
+
+Links to Stripe made in Axiom come back to it (`selling.PayLink`'s return address), whatever Billing's own return page is.
+
+**On Stripe's side**: switch off Stripe's own mail before a trial ends, and let the customer portal change cards and cancel at the end of the period.
+
+Tests: `ending_test.go`, `appcatalogservice/impl`'s `TestCancelTrial`, `credits`' `TestTakeBack`, `payments/stripe`'s `TestPortal`; forge's walk 88k-4a.

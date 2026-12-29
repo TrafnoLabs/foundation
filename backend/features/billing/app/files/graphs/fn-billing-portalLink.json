@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-portalLink",
   "name": "Make a customer portal link",
-  "description": "Makes a link to Stripe's customer portal for a subscription's customer (forge 55d), as the caller, on the business settings' Stripe connection: there the customer changes their card or plan, sees their invoices or cancels, and Stripe's events bring the change back to the subscription. They come back to the business settings' page after paying. Answers {url} or {error}.",
+  "description": "Makes a link to Stripe's customer portal for a subscription's customer (forge 55d), as the caller, on the business settings' Stripe connection: there the customer changes their card or plan, sees their invoices or cancels, and Stripe's events bring the change back to the subscription. They come back to returnTo, or to the business settings' page after paying. Answers {url} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -19,6 +19,12 @@
             "id": "subscription",
             "type": "string",
             "description": "The subscription's id (sub_...)"
+          },
+          {
+            "id": "returnTo",
+            "type": "string",
+            "optional": true,
+            "description": "Where they come back to (the business settings' page after paying)"
           }
         ]
       }
@@ -80,7 +86,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ret = trim(string(s?.payReturnUrl ?? \"\"));\n{error: b == nil ? \"there is no subscription \" + string(id ?? \"\")\n    : string(b?.stripeCustomer ?? \"\") == \"\" ? \"the subscription has no Stripe customer yet\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"), customer: string(b?.stripeCustomer ?? \"\"), ret: ret}"
+        "expr": "let back = trim(string(returnTo ?? \"\"));\nlet ret = back == \"\" ? trim(string(s?.payReturnUrl ?? \"\")) : back;\n{error: b == nil ? \"there is no subscription \" + string(id ?? \"\")\n    : string(b?.stripeCustomer ?? \"\") == \"\" ? \"the subscription has no Stripe customer yet\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"), customer: string(b?.stripeCustomer ?? \"\"), ret: ret}"
       }
     },
     {
@@ -319,6 +325,16 @@
       "to": {
         "node": "biz",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "returnTo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "returnTo"
       }
     },
     {
