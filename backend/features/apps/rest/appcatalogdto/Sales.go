@@ -156,6 +156,7 @@ type Stopped struct {
 	Subscription string   `json:"subscription"`
 	Paid         Paid     `json:"paid"`
 	Apps         []string `json:"apps"`
+	Ended        bool     `json:"ended"` // subscribed to again rather than paid
 }
 
 // Standing is the apps.standing query's result.
@@ -163,6 +164,8 @@ type Standing struct {
 	Stopped []Stopped `json:"stopped"`
 	MayPay  bool      `json:"mayPay"`
 	Trial   *Trial    `json:"trial,omitempty"`
+	// Goes is the day the tenant is deleted, since its trial ended unpaid
+	Goes *time.Time `json:"goes,omitempty"`
 }
 
 // Trial is a tenant's free trial (forge 88k-5b).
@@ -232,7 +235,10 @@ type StartNowResponse struct {
 func StandingFrom(r appcatalogservice.StandingResponse) Standing {
 	out := Standing{Stopped: []Stopped{}, MayPay: r.MayPay, Trial: trialFrom(r.Trial)}
 	for _, x := range r.Stopped {
-		out.Stopped = append(out.Stopped, Stopped{Subscription: x.Subscription, Paid: PaidFrom(x.Paid), Apps: x.Apps})
+		out.Stopped = append(out.Stopped, Stopped{Subscription: x.Subscription, Paid: PaidFrom(x.Paid), Apps: x.Apps, Ended: x.Ended})
+	}
+	if !r.Goes.IsZero() {
+		out.Goes = &r.Goes
 	}
 	return out
 }
@@ -240,6 +246,45 @@ func StandingFrom(r appcatalogservice.StandingResponse) Standing {
 type PayLinkRequest struct {
 	TenantID     uint64 `json:"tenantId,string"`
 	Subscription string `json:"subscription"`
+	Card         bool   `json:"card"`
+}
+
+type AgainRequest struct {
+	TenantID     uint64 `json:"tenantId,string"`
+	Subscription string `json:"subscription"`
+}
+
+// Card is one as its owner knows it.
+type Card struct {
+	Brand string `json:"brand"`
+	Last4 string `json:"last4"`
+}
+
+type AgainResponse struct {
+	rest.Status
+	Charges  []Charge `json:"charges"`
+	Total    string   `json:"total"`
+	Currency string   `json:"currency"`
+	Card     *Card    `json:"card,omitempty"` // none to charge without it
+}
+
+// AgainFrom is an Again response's body.
+func AgainFrom(r appcatalogservice.AgainResponse) AgainResponse {
+	out := AgainResponse{Status: rest.StatusFrom(r.Common), Charges: []Charge{}, Total: r.Again.Total, Currency: r.Again.Currency, Card: (*Card)(r.Again.Card)}
+	for _, c := range r.Again.Charges {
+		out.Charges = append(out.Charges, Charge(c))
+	}
+	return out
+}
+
+type StartAgainRequest struct {
+	TenantID     uint64 `json:"tenantId,string"`
+	Subscription string `json:"subscription"`
+	Total        string `json:"total"` // what the person saw
+}
+
+type StartAgainResponse struct {
+	rest.Status
 }
 
 type PayLinkResponse struct {

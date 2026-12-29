@@ -32,8 +32,9 @@ export function seatsLine(s: AppSeats): string {
 }
 
 // What a subscription that is not paid means for its applications
-export function stoppedLine(p: Paid, zone?: string): string {
+export function stoppedLine(p: Paid, zone?: string, ended = false): string {
   if (p.trial) return `The free trial of ${p.with} is over. What was made in it can be read and exported, but not changed, until you subscribe.`
+  if (ended) return `The ${p.with} subscription has ended. What was made with it can be read and exported, but not changed, until you subscribe again. Nothing is deleted.`
   return p.standing === 'stopped'
     ? `The ${p.with} subscription is not paid. What was made with it can be read and exported, but not changed, until it is. Nothing is deleted.`
     : `The ${p.with} subscription is not paid. Everything works until ${day(p, zone)}; after that it can be read and exported, but not changed.`
@@ -41,16 +42,21 @@ export function stoppedLine(p: Paid, zone?: string): string {
 
 const price = (amount: string, currency: string) => money(Math.round(Number(amount) * 100), currency)
 
+type Priced = Pick<AppTrial, 'charges' | 'total' | 'currency'>
+
+// The day a workspace is deleted for its trial's end, the same all over the world
+export const goesLine = (goes: string | undefined): string => (goes ? ` This workspace is deleted on ${stampText(goes, 'date', { zone: 'UTC' })}, with everything in it, unless you subscribe.` : '')
+
 // What a trial charges when it is over, such as "$17.00 a month"; empty for
 // who may not pay it, and without a period where its parts have different ones
-export function trialPrice(t: AppTrial): string {
+export function trialPrice(t: Priced): string {
   if (!t.charges.length) return ''
   const every = new Set(t.charges.map((c) => c.interval))
   return price(t.total, t.currency) + (every.size === 1 ? ` a ${[...every][0]}` : '')
 }
 
 // What each part of it costs
-export const chargeLines = (t: AppTrial): string[] => t.charges.map((c) => `${c.name}: ${price(c.amount, t.currency)} a ${c.interval}`)
+export const chargeLines = (t: Priced): string[] => t.charges.map((c) => `${c.name}: ${price(c.amount, t.currency)} a ${c.interval}`)
 
 // How a free trial stands (forge 88k-5b)
 export function trialLine(t: AppTrial, zone?: string): string {

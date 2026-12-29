@@ -161,6 +161,12 @@ type Service interface {
 	// charged for what was tried, the first period begins, and what limits a
 	// trial goes with it (forge 88k-5b). It needs app.install on the tenant.
 	StartNow(args StartNowArgs) StartNowResponse
+	// Again tells what subscribing again to what ended costs, and which card
+	// pays. It needs app.install on the tenant (forge 88k-4b).
+	Again(args AgainArgs) AgainResponse
+	// StartAgain subscribes to it again, everything that ended together, on
+	// the card its customer gave. It needs app.install on the tenant.
+	StartAgain(args StartAgainArgs) StartAgainResponse
 }
 
 // The states of an application in a tenant.
@@ -775,6 +781,7 @@ type Stopped struct {
 	Subscription string
 	Paid         Paid
 	Apps         []string // the ids of the applications it alone includes
+	Ended        bool     // it is over: it is subscribed to Again rather than paid
 }
 
 type StandingResponse struct {
@@ -782,6 +789,9 @@ type StandingResponse struct {
 	Stopped []Stopped
 	MayPay  bool   // whether the caller may make a PayLink
 	Trial   *Trial // its free trial, nil when it is in none
+	// Goes is the day it is deleted, as its payers were told, since its
+	// trial ended unpaid; zero otherwise (forge 88k-4b)
+	Goes time.Time
 }
 
 // Trial is a tenant's free trial, whatever it subscribes to as one.
@@ -834,6 +844,42 @@ type PayLinkArgs struct {
 	features.ServiceArgs
 	TenantID     uint64
 	Subscription string
+	Card         bool // it is another card that is wanted, though it ended
+}
+
+// AgainArgs name the subscription that ended.
+type AgainArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+}
+
+// Again is what subscribing again to what ended together costs: Total today,
+// and each charge again when its month or year is over.
+type Again struct {
+	Charges         []Charge
+	Total, Currency string
+	Card            *Card // nil when there is none to charge
+}
+
+// Card is one as its owner knows it.
+type Card struct{ Brand, Last4 string }
+
+type AgainResponse struct {
+	Common features.ServiceResponse
+	Again  Again
+}
+
+// StartAgainArgs subscribe to it again; Total is the one the person saw.
+type StartAgainArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+	Total        string
+}
+
+type StartAgainResponse struct {
+	Common features.ServiceResponse
 }
 
 type PayLinkResponse struct {

@@ -97,6 +97,9 @@ func init() {
 						if err := signup.Purge(ctx, env.SignUp()); err != nil {
 							signUpLog.Warn(ctx, "sign-ups that came to nothing were not deleted: %v", err)
 						}
+						if err := signup.Removals(ctx, env.SignUp()); err != nil {
+							signUpLog.Warn(ctx, "trials that are long over were not looked at: %v", err)
+						}
 					}
 				}
 			}()

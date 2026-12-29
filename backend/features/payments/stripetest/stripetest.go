@@ -13,6 +13,7 @@
 package stripetest
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -83,6 +84,9 @@ func ControlContract() connectors.Contract {
 				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"subscription":"sub_1","days":6}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
 			{ID: "portalCancel", Title: "Cancel in the portal", Description: "The customer cancels the subscription on Stripe's customer portal: it ends at the end of its period.",
 				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
+			{ID: "portalCard", Title: "Give another card in the portal", Description: "The subscription's customer gives another card on Stripe's customer portal, which their next bills are charged to. One whose name ends in refuses is declined.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"subscription":{"type":"string","description":"One of the customer's subscriptions, ended or not"},"card":{"type":"string","description":"The card, by any name: the same name is the same card"},"last4":{"type":"string","description":"Its last four digits; 4444 when left out"}},"required":["subscription","card"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"subscription":"sub_1","card":"another"}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
 			{ID: "payout", Title: "Pay out the balance", Description: "Stripe pays the balance, or an amount of it, to the bank.",
 				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"amount":{"type":"integer","minimum":1,"description":"How much, in the currency's smallest unit; all of it when left out"}}}`),
 				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"amount":10000}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
@@ -226,6 +230,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		State        string `json:"state"`
 		Option       string `json:"option"`
 		Card         string `json:"card"`
+		Last4        string `json:"last4"`
 		Refund       string `json:"refund"`
 		Payment      string `json:"payment"`
 		Reason       string `json:"reason"`
@@ -254,6 +259,9 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		err = x.s.Sim.TrialLeft(x.key, in.Subscription, time.Duration(in.Days)*24*time.Hour)
 	case "portalCancel":
 		err = x.s.Sim.PortalCancel(x.key, in.Subscription)
+	case "portalCard":
+		customer, _ := x.s.Sim.Object(x.key, in.Subscription)["customer"].(string)
+		err = x.s.Sim.PortalCard(x.key, customer, in.Card, cmp.Or(in.Last4, "4444"))
 	case "payout":
 		err = x.s.Sim.Payout(x.key, in.Amount)
 	case "adjust":

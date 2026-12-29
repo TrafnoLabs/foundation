@@ -3,6 +3,7 @@ package stripe_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/hooks/verify"
 	"github.com/SgtFlame/foundation/backend/features/payments"
@@ -380,4 +382,37 @@ func TestPortal(t *testing.T) {
 		t.Errorf("kept again: %+v", kept)
 	}
 	do("subscription.update", map[string]any{"key": "keep", "id": bundle.ID, "cancelAtPeriodEnd": false}, &kept) // asked again
+
+	// Once it ended, another starts on the card given since, and only what
+	// that card pays (forge 88k-4b)
+	do("subscription.cancel", map[string]any{"key": "end", "id": bundle.ID}, nil)
+	if err := sim.PortalCard(key, bundle.Customer, "one that refuses", "0002"); err != nil {
+		t.Fatal(err)
+	}
+	ended := get(bundle.ID)
+	if ended.Status != "canceled" || ended.Card == nil || ended.Card.Last4 != "0002" {
+		t.Fatalf("the ended one's card: %+v", ended)
+	}
+	again := func(n string) (payments.Subscription, error) {
+		raw, err := c("subscription.create", map[string]any{"key": n, "customer": ended.Customer, "paymentMethod": get(bundle.ID).PaymentMethod, "price": price.ID, "orNothing": true})
+		var s payments.Subscription
+		if err == nil {
+			err = json.Unmarshal(raw, &s)
+		}
+		return s, err
+	}
+	_, before := sim.State(key)
+	var no *connectors.Error
+	if _, err := again("a0"); !errors.As(err, &no) || no.Code != connectors.CodeInvalid || no.Retryable() || !strings.Contains(no.Message, "declined") {
+		t.Fatalf("a card that refuses: %v", err)
+	}
+	if _, after := sim.State(key); after["subscription"] != before["subscription"] {
+		t.Errorf("a refused one is left: %v, %v", before, after)
+	}
+	if err := sim.PortalCard(key, bundle.Customer, "a good one", "1111"); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := again("a1"); err != nil || s.Status != "active" {
+		t.Errorf("a card that pays: %+v %v", s, err)
+	}
 }
