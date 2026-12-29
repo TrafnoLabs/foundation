@@ -35,12 +35,29 @@ type fake struct {
 	asked []string
 	seen  []context.Context
 	fails map[string]bool
+	// sectionsOf is what follows the tenants' sections, none when nil
+	sectionsOf func(context.Context, uint64, func([]Section)) error
+	// sections tells a tenant's sections again
+	sections map[uint64]func([]Section)
 }
+
+func (f *fake) follow(ctx context.Context, tenant uint64, changed func([]Section)) error {
+	f.mu.Lock()
+	f.sections[tenant] = changed
+	f.mu.Unlock()
+	if tenant == acme {
+		changed([]Section{{App: "crm", Query: sectionQuery, Title: "Follow-ups", Params: []string{"tomorrow", "zone"}}})
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+const sectionQuery = "crm.myDay"
 
 func rows(v ...map[string]any) map[string]any { return map[string]any{"records": v} }
 
 func newFake(t *testing.T, tenants ...Tenant) *fake {
-	f := &fake{t: t, tenants: tenants, fails: map[string]bool{}}
+	f := &fake{t: t, tenants: tenants, fails: map[string]bool{}, sections: map[uint64]func([]Section){}}
 	reg := extensions.NewRegistry()
 	answer := func(id string, fn func(tenant uint64, params json.RawMessage) any) {
 		live.Queries.Register(reg, live.Query{Descriptor: extensions.Descriptor{ID: id, Source: "test"}, Title: id, Description: id, Run: func(feed live.Feed) error {
@@ -109,9 +126,25 @@ func newFake(t *testing.T, tenants ...Tenant) *fake {
 	answer(noticesQuery, func(tenant uint64, _ json.RawMessage) any {
 		return rows(map[string]any{"_id": "n1", "title": fmt.Sprintf("From %d", tenant), "link": "workbench:x/1", "created": "2026-12-29T10:00:00Z"})
 	})
+	answer(sectionQuery, func(_ uint64, params json.RawMessage) any {
+		if string(params) != `{"tomorrow":"2026-12-30","zone":"America/Chicago"}` {
+			t.Errorf("a section was asked %s", params)
+		}
+		items := []any{
+			map[string]any{"id": "u", "title": "Some time"},
+			map[string]any{"id": "n", "title": "Tomorrow", "due": "2026-12-31T05:59:00Z"}, // 11:59 PM in Chicago
+			map[string]any{"id": "x", "title": "After", "due": "2026-12-31T06:00:00Z"},
+			map[string]any{"id": "l", "title": "Late", "due": "2026-12-29T05:00:00Z", "link": "workbench:crmContact/1", "detail": "Bo"},
+			map[string]any{"id": "d", "title": "Today", "due": "2026-12-29", "link": "https://example.com"},
+			map[string]any{"id": "", "title": "Nothing"}}
+		for i := range maxItems {
+			items = append(items, map[string]any{"id": fmt.Sprint(i), "title": "Many"})
+		}
+		return map[string]any{"items": items}
+	})
 	f.subs = subscribe.New(nil, reg)
 	Contribute(reg, func() Deps {
-		return Deps{Subscriptions: f.subs, Refresh: 100 * time.Millisecond, Settle: 10 * time.Millisecond, Patience: 300 * time.Millisecond,
+		return Deps{Subscriptions: f.subs, Sections: f.sectionsOf, Refresh: 100 * time.Millisecond, Settle: 10 * time.Millisecond, Patience: 300 * time.Millisecond,
 			Tenants: func(context.Context, uint64) ([]Tenant, error) {
 				f.mu.Lock()
 				defer f.mu.Unlock()
@@ -243,6 +276,71 @@ func TestDirectOnly(t *testing.T) {
 	if len(f.asked) != 0 {
 		t.Errorf("a tenant was asked: %v", f.asked)
 	}
+}
+
+// What an application adds is asked as the person, sorted into the two days,
+// and follows the application as it changes or goes.
+func TestSections(t *testing.T) {
+	f := newFake(t, Tenant{ID: acme, Name: "Acme"}, Tenant{ID: home, Name: "Home"})
+	f.sectionsOf = f.follow
+	l := f.open(t.Context())
+	ready := func(r Result) bool {
+		return len(r.Tenants) == 2 && len(r.Tenants[0].Sections) == 1 && r.Tenants[0].Sections[0].State == Ready
+	}
+	r := l.until(t, "a section", ready)
+	s := r.Tenants[0].Sections[0]
+	if s.App != "crm" || s.Title != "Follow-ups" || len(s.Items) != maxItems || s.More != 4 || len(r.Tenants[1].Sections) != 0 {
+		t.Errorf("%d items, %d more: %+v", len(s.Items), s.More, s)
+	}
+	want := []Item{
+		{ID: "l", Title: "Late", Detail: "Bo", Due: "2026-12-29T05:00:00Z", On: "2026-12-29", Late: true, Link: "workbench:crmContact/1"},
+		{ID: "d", Title: "Today", Due: "2026-12-29", On: "2026-12-29"},
+		{ID: "n", Title: "Tomorrow", Due: "2026-12-31T05:59:00Z", On: "2026-12-30"},
+		{ID: "u", Title: "Some time", On: "2026-12-29"}}
+	if got := s.Items[:4]; !slices.Equal(got, want) {
+		t.Errorf("items: %+v", got)
+	}
+
+	tell := func(list ...Section) {
+		f.mu.Lock()
+		fn := f.sections[acme]
+		f.mu.Unlock()
+		fn(list)
+	}
+	asked := func() (n int) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		for _, q := range f.asked {
+			if strings.HasSuffix(q, sectionQuery) {
+				n++
+			}
+		}
+		return n
+	}
+	tell(Section{App: "crm", Query: sectionQuery, Title: "Calls", Params: []string{"tomorrow", "zone"}})
+	l.until(t, "a new title", func(r Result) bool { return ready(r) && r.Tenants[0].Sections[0].Title == "Calls" })
+	if n := asked(); n != 1 {
+		t.Errorf("a new title asked again: %d times", n)
+	}
+	tell()
+	l.until(t, "none once uninstalled", func(r Result) bool { return len(r.Tenants) == 2 && len(r.Tenants[0].Sections) == 0 })
+	// One that is not for the person is left out, not shown as broken
+	tell(Section{App: "x", Query: "x.gone", Title: "Gone"}, Section{App: "crm", Query: sectionQuery, Title: "Follow-ups", Params: []string{"tomorrow", "zone"}})
+	l.until(t, "one of two", func(r Result) bool { return ready(r) && r.Tenants[0].Sections[0].Title == "Follow-ups" })
+}
+
+// A section that does not answer is said to be silent.
+func TestSilentSection(t *testing.T) {
+	f := newFake(t, Tenant{ID: quiet, Name: "Quiet"})
+	f.sectionsOf = func(ctx context.Context, _ uint64, changed func([]Section)) error {
+		changed([]Section{{App: "crm", Query: sectionQuery, Title: "Follow-ups"}})
+		return nil
+	}
+	l := f.open(t.Context())
+	l.until(t, "a section waiting", func(r Result) bool {
+		return len(r.Tenants) == 1 && len(r.Tenants[0].Sections) == 1 && r.Tenants[0].Sections[0].State == Waiting
+	})
+	l.until(t, "a silent section", func(r Result) bool { return r.Tenants[0].Sections[0].State == Silent })
 }
 
 // A tenant that does not answer is said to be silent, and the rest stay.

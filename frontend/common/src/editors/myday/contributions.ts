@@ -19,7 +19,5 @@ extensions.contribute(commands, {
   title: 'My day',
   icon: TodayIcon,
   section: 'AgentOS',
-  // of one tenant alone, its own applications say as much
-  when: (ctx) => Number(ctx.tenants) > 1,
   run: ({ registry }) => registry.edit(new MyDayObject()),
 })
