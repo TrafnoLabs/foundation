@@ -3109,3 +3109,7 @@ A connected program's connection says whether it may search the person's Volumes
 ### Forge part 77g-6: Chronicles by command (2026-12-29)
 
 `chronicle.entry.create|update` on the new area `mem`, carried out by the follower `chronicle.entries`, and `changes.Deps.Areas` for state kept outside the projections (`Chronicle.md` and `Live.md` › *Changed in forge 77g-6*). **Later features**: change a person's own entries for a program only through these commands; a new field of an entry a program may set goes into the snapshot in `chronicle/entries`, or taking a change back would lose it.
+
+### Forge 099-111
+
+Handwriting as a heading font: room between its words, for headings alone, and the fonts a theme's `tweak` uses are loaded (2026-12-29; `Themes.md` › *A theme is tokens*).
