@@ -24,6 +24,12 @@ export function asked(q: Question, most: number): { title: string; text: string;
         text: `It becomes your personal tenant, with everything in it, and you its Owner.${others} ${q.from} stays in it until they leave.`,
         yes: 'Yes, take it over',
       }
+    case 'help':
+      return {
+        title: `${q.from} asks to let ${q.helper === q.from ? 'them' : (q.helper ?? 'somebody')} help in ${q.tenant}`,
+        text: `${q.note ? `They say: “${q.note}” ` : ''}For ${length(q.hours ?? 0)}, ${q.helper ?? 'they'} would see who is in it, its apps and how they are built, its logs and its background jobs, but no records, documents or chats. It ends by itself, and any of you can end it sooner here. Nobody comes in if you say no.`,
+        yes: `Yes, for ${length(q.hours ?? 0)}`,
+      }
     default:
       return {
         title: `${q.from} asks you into their personal tenant ${q.tenant}`,
@@ -31,6 +37,12 @@ export function asked(q: Question, most: number): { title: string; text: string;
         yes: 'Yes, join',
       }
   }
+}
+
+// "3 days", "1 day", "5 hours"
+export function length(hours: number): string {
+  const [n, unit] = hours >= 24 && hours % 24 === 0 ? [hours / 24, 'day'] : [hours, 'hour']
+  return `${n} ${unit}${n === 1 ? '' : 's'}`
 }
 
 // Whether a tenant's Owner is offered to make it their personal one: not when

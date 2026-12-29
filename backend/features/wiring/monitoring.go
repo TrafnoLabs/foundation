@@ -274,6 +274,9 @@ func (e *Env) tenantNames(ctx context.Context) (map[uint64]string, error) {
 	if err := e.Identity.DB.WithContext(ctx).Find(&ts).Error; err != nil {
 		return nil, err
 	}
+	if err := identity.HidePersonal(ctx, e.Identity.DB, ts, 0); err != nil {
+		return nil, err
+	}
 	out := map[uint64]string{}
 	for _, t := range ts {
 		out[t.ID] = t.Name

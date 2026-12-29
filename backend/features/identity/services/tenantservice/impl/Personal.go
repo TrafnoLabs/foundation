@@ -80,10 +80,15 @@ func (s *service) MySides(args tenantservice.MySidesArgs) tenantservice.MySidesR
 	if err != nil {
 		return broke(err)
 	}
-	out := tenantservice.MySidesResponse{Common: features.OK(), Most: identity.MaxPersonalPeople}
+	out := tenantservice.MySidesResponse{Common: features.OK(), Most: identity.MaxPersonalPeople, Off: !identity.PersonalOn(ctx)}
 	own := false
 	for _, t := range tenants {
 		side := tenantservice.MySide{Tenant: t, Owner: ownerOf(t.ID, me)}
+		if t.Personal() {
+			if side.Helps, err = s.personalHelps(args.ServiceArgs, t.ID); err != nil {
+				return broke(err)
+			}
+		}
 		own = own || t.PersonalOf == me
 		if side.CannotLeave, err = s.cannotLeave(ctx, t, me, len(tenants)); err != nil {
 			return broke(err)
@@ -113,7 +118,7 @@ func (s *service) MySides(args tenantservice.MySidesArgs) tenantservice.MySidesR
 		}
 		out.Sides = append(out.Sides, side)
 	}
-	out.MayMake = !own && authz.Check(ctx, args.Principal, "tenant.create", "app").Allowed
+	out.MayMake = !own && !out.Off && authz.Check(ctx, args.Principal, "tenant.create", "app").Allowed
 	if out.Questions, err = s.questions(ctx, me); err != nil {
 		return broke(err)
 	}
@@ -140,6 +145,9 @@ func (s *service) asked(ctx context.Context, tenant uint64) (out []tenantservice
 	seen := map[string]bool{}
 	for _, a := range all {
 		state := stateOf(a)
+		if a.Kind == identity.AskHelp { // asked of the Owner, not by them
+			continue
+		}
 		if state == "" || state == stateYes && a.Kind != identity.AskTurn || seen[a.Kind+a.Username] {
 			continue
 		}
@@ -176,7 +184,10 @@ func (s *service) questions(ctx context.Context, user uint64) (out []tenantservi
 		return nil, err
 	}
 	for _, a := range asks {
-		q := tenantservice.MyQuestion{ID: a.ID, Kind: a.Kind, TenantID: a.TenantID, Tenant: identity.TenantName(ctx, s.db, a.TenantID), From: identity.UserName(ctx, s.db, a.AskedBy), Expires: a.ExpiresAt}
+		q := tenantservice.MyQuestion{ID: a.ID, Kind: a.Kind, TenantID: a.TenantID, Tenant: identity.TenantName(ctx, s.db, a.TenantID), From: identity.UserName(ctx, s.db, a.AskedBy), Expires: a.ExpiresAt, Hours: a.Hours, Note: a.Note}
+		if a.Helper != 0 {
+			q.Helper = identity.UserName(ctx, s.db, a.Helper)
+		}
 		people, err := members(s.db.WithContext(ctx), a.TenantID)
 		if err != nil {
 			return nil, err
@@ -199,6 +210,9 @@ func (s *service) MakePersonal(args tenantservice.MakePersonalArgs) tenantservic
 	}
 	if f := s.person(args.ServiceArgs); f != nil {
 		return fail(f)
+	}
+	if !identity.PersonalOn(args.Context()) {
+		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("personal_off", "Personal tenants are switched off on this server")))
 	}
 	if args.TenantID == 0 {
 		return s.newPersonal(args)
@@ -469,6 +483,11 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 	}
 	// What other features and the grants say is read outside the transaction
 	stands := !args.Yes || ownerOf(a.TenantID, a.AskedBy)
+	gone := "Whoever asked is no longer its Owner"
+	if args.Yes && a.Kind == identity.AskHelp {
+		asker := features.Principal{Kind: features.PrincipalUser, UserID: a.AskedBy, TenantID: features.LocalTenantID}
+		stands, gone = authz.Check(ctx, asker, "tenant.help", "app").Allowed, "Whoever asked no longer looks after this server"
+	}
 	var blocked []identity.PersonalProblem
 	if args.Yes && a.Kind == identity.AskTurn {
 		var err error
@@ -477,7 +496,7 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 		}
 	}
 	if !stands {
-		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("asker_gone", "Whoever asked is no longer its Owner")))
+		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("asker_gone", "%s", gone)))
 	}
 	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
 		t, err := identity.LockTenant(tx, a.TenantID)
@@ -504,6 +523,11 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 				return errNoQuestion
 			}
 			return join(args.ServiceArgs, identity.Agreed(tx), t.ID, me)
+		case identity.AskHelp:
+			if !t.Personal() || t.PersonalOf != me {
+				return errNoQuestion
+			}
+			return startHelp(args.ServiceArgs, tx, a)
 		}
 		return s.takeOver(args.ServiceArgs, tx, t, a, me)
 	})
@@ -536,6 +560,10 @@ func (s *service) takeOver(args features.ServiceArgs, tx *gorm.DB, t identity.Te
 		return err
 	}
 	if err := tx.Model(&identity.Tenant{}).Where("id = ?", t.ID).Update("personal_of", me).Error; err != nil {
+		return err
+	}
+	// What waited for whose it was is asked of nobody else
+	if err := tx.Where("tenant_id = ? AND kind = ? AND answered_at IS NULL", t.ID, identity.AskHelp).Delete(&identity.PersonalAsk{}).Error; err != nil {
 		return err
 	}
 	return identity.Grant(args.Context(), tx, authz.GrantArgs{UserID: me, RoleID: identity.CreatorRole, Resource: authz.Resource("tenant", t.ID), By: a.AskedBy})

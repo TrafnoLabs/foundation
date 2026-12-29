@@ -35,5 +35,9 @@ func (s *service) ReadRoles(args authzservice.ReadRolesArgs) authzservice.ReadRo
 	if err != nil {
 		return authzservice.ReadRolesResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	return authzservice.ReadRolesResponse{Common: features.OK(), Roles: roles}
+	own, err := s.pol.ReadSource().OwnTenants(args.Context())
+	if err != nil {
+		return authzservice.ReadRolesResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	return authzservice.ReadRolesResponse{Common: features.OK(), Roles: roles, OwnTenants: own}
 }

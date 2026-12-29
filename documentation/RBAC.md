@@ -416,3 +416,11 @@ An action may ask for a seat of an application besides a grant (`authz.Action.Se
 `authz.SetTenantGuard` installs a check that runs inside every grant and every revoke of a role on a tenant. Identity's (`identity.PersonalGuard`) refuses a role in a [personal tenant](MultiTenant.md#built-in-forge-79a-1-a-tenant-that-is-a-persons-own) to anybody who is not in it, and taking *Owner* from the person whose it is. The refusal says so in its own words: read them with `authz.Refused(err)` and answer 409.
 
 `account.personal` is a `self` action: having a personal tenant, answering what one is asked, and leaving a tenant.
+
+## Changed in forge 79a-2: a person's own tenant
+
+A grant on `app` reaches every tenant but a [personal one](MultiTenant.md#changed-in-forge-79a-2-a-personal-tenant-is-closed-to-staff). `authz.SetOwnTenants` gives the policy their ids, kept until grants change; `Policy.allowing` skips a grant with an empty path when `Policy.Closed(ctx, tenant)`, and so do `IsOwner` and row rules, which build on it. When the ids cannot be read, every tenant counts as closed to such a grant.
+
+- `GET /authz/me` gives `closed`, the paths a grant on `app` does not reach, to who has one; `useCan` leaves them out too.
+- **An action held on the server itself** (`On: OnApp`) is not under any tenant, so the check cannot stop what it shows. `TestPersonalTenantsStayClosed` (`apps/tools`) lists them all and fails for a new one until somebody has looked: it may show figures of a personal tenant, never its people, its content or its name. Code that reads across tenants with no check of each asks `authz.AllOwnTenants`.
+- The same test tries every action of every resource type under a personal tenant as somebody holding every server-wide role.
