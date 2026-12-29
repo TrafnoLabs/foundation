@@ -401,3 +401,7 @@ A booking page's times can be sold by the `store` app (`Store.md` › *Built in 
 Built 2026-12-28. Free times, claims, the calendar event, the mails and the public page are Calendar's now (`Calendar.md` › *Built in forge 28n-1*). Go to market keeps `gtmBookingPage` and `gtmBooking`, which rep takes a booking, and the contact, deal and tracking. Nothing a person sees changed: links, event ids and tokens are the same. Claims are `calBookingSlot`s; `gtmBookingSlot` stays a type and is no longer written, and holds made in it before the update are still read. After going back a release, a booking made on the newer server and cancelled on the older one leaves its claim, so that one time is not offered again.
 
 `gtm-onShopTimes` leaves alone the times that come from a booking link in Calendar (`calendar:<id>`), which the Store books itself.
+
+## Changed in forge 099-125: *Go to market* in My day
+
+`gtm.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): the person's own content due by the end of tomorrow and still an idea or a draft, their posts held or failed, and sales emails that wait for their yes.

@@ -297,3 +297,7 @@ Built 2026-12-28. A service somebody chooses a time for can take its times from 
 - Everything else is as for the other times: the 65 minutes' hold, the notice, the money back by itself, the deposit, another time when a payment comes too late.
 
 Tested by `go test ./features/store/...` and forge's `starter/crm` `TestStoreOwnTimes`, in a tenant with no Go to market app.
+
+## Changed in forge 099-125: *Orders* in My day
+
+`store.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): for whoever runs the shop, orders of the live shop: a payment the buyer's bank asks about (due when Stripe wants the answer), something to look at, things to send or get ready, services on their day.

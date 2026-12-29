@@ -831,6 +831,14 @@
       "name": "card",
       "graph": "qry-assignments-card",
       "description": "What an assignment's status card shows, live, read as the viewer ({assignment}): {assignment: {id, title, status, ...}, status (the short status text), steps, children (at most 10) and more, held (the writes waiting for approval), board (its latest version), may: {steer, manage}}."
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-assignments-myDay",
+      "description": "What agents at work wait for from the caller: questions about assignments they asked for, steps only a person can do, changes held for their yes, and assignments that ran out of budget or time, a section of My day: params {tomorrow, zone?}",
+      "day": {
+        "title": "Agents waiting for you"
+      }
     }
   ],
   "ephemeral": [
