@@ -44,7 +44,15 @@ type Tokens struct {
 
 // Fonts are the fonts a theme may name (theme/fonts.ts): each is bundled
 // with the app or on every computer, so a theme fetches nothing.
-var Fonts = []string{"standard", "system", "georgia", "inter", "hanken-grotesk", "nunito", "source-serif", "instrument-serif"}
+var Fonts = []string{"standard", "system", "georgia", "inter", "hanken-grotesk", "nunito", "source-serif", "instrument-serif", "great-vibes"}
+
+// HeadingFonts are handwriting, which only headings may be drawn in.
+var HeadingFonts = []string{"great-vibes"}
+
+// TextFonts are the fonts a theme's text may be drawn in.
+func TextFonts() []string {
+	return slices.DeleteFunc(slices.Clone(Fonts), func(id string) bool { return slices.Contains(HeadingFonts, id) })
+}
 
 // Limits of a theme.
 const (
@@ -120,9 +128,12 @@ func Shape(t Tokens) []Problem {
 	if t.Density != "comfortable" && t.Density != "compact" {
 		add("density", "is comfortable or compact")
 	}
-	for _, f := range []struct{ name, id string }{{"bodyFont", t.BodyFont}, {"headingFont", t.HeadingFont}} {
-		if !slices.Contains(Fonts, f.id) {
-			add(f.name, "is one of %s", strings.Join(Fonts, ", "))
+	for _, f := range []struct {
+		name, id string
+		of       []string
+	}{{"bodyFont", t.BodyFont, TextFonts()}, {"headingFont", t.HeadingFont, Fonts}} {
+		if !slices.Contains(f.of, f.id) {
+			add(f.name, "is one of %s", strings.Join(f.of, ", "))
 		}
 	}
 	return out
