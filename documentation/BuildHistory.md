@@ -3310,6 +3310,9 @@ PostgreSQL's average response time in `monitoring.health` (`answer`, and `more` 
 ### Forge 7t: moving or removing a mail account
 Built 2026-12-29 ([MailMove.md](MailMove.md)): `features/mailmove` moves an account of the Mail app between two tenants of one person, or removes it, as a phased entry in JetStream that any process goes on with; `mail.caution` and `mail.moves` are its page. It added `connections.Carry`, `mailstore.CopyTo`, `filesservice.CopyTo`, `EraseDeletedIf`, `EraseTarget`, `Lagging`, `traces.Forget` and `live.ActorMove`. In 0.7 a move is also refused out of a business that forbids copying out (79c-3) and into a tenant that asks for a second step the person has not set up, and its log lines name neither tenant.
 
+### Forge 97h-1
+What the second run of forge's iteration 97 with a real model showed (2026-12-29): merges that would say something twice are conflicts, and `forge.check` lists words that stand twice (`Apps.md`); *Call tool* gives data, never Go values (`Tools.md`); a query's run that takes too long is tried again (`Live.md`); a run out of time is told apart from one nobody waits for (`Cognition.md`); `mui.list` items take a `date`, and a text field keeps what is typed (`ServerUI.md`). After the third run: the tools that read, check and change an app no longer wait for the operation log (`Apps.md`), and a command graph has 10 seconds and a handler 15 (`Blueprints.md`). **Later parts**: a tool that reads definitions settles them with `apptools.Settle`, and settles the operation log only when it reads it.
+
 ### forge 099-119: CRM follow-ups
 Built 2026-12-29 (forge `plans/archive/099-119-crm-follow-ups.md`): a planned `crmActivity` (`due`, not `done`) reminds its owner when it is due. **Later parts**: read what is planned from `crm.followUps`, mark it done with `crm.followUp.done`, and never count a planned activity as something that happened: Go to market scores one when it is done.
 
