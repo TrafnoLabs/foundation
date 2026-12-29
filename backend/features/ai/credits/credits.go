@@ -108,6 +108,8 @@ type Deps struct {
 	// Given tells that a tenant has credits again, so what waited for AI,
 	// such as text to embed, is done.
 	Given func(tenant uint64)
+	// Sold tells whether an owner can buy credits by card (forge 250b-4).
+	Sold func(ctx context.Context) bool
 	// Counts tells this process's queries what was used, one watch for all.
 	Counts *keywatch.Watch
 	Now    func() time.Time

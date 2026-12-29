@@ -290,3 +290,13 @@ Every discount has `from` (when it begins; empty is at once) and `until` (when i
 - A subscription with a `discount` and no `discountUntil` keeps it while it lasts.
 
 **A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.
+
+## Built in forge 250b-4: AI credits sold
+
+The tenant that sells the applications also sells AI credits to the others ([Usage.md](Usage.md#built-in-forge-250b-4-buying-ai-credits-by-card)); Billing keeps its side.
+
+- **`billingCreditSale`**: the tenant, who bought, the credits, the amount, Stripe's session and payment, `status` (`open`, `paid`, `closed`), `givenBack`, `refunds` and a lost `dispute`. Only Billing itself makes or changes one (the type's own rules), because a sale that says it is paid gives credits. `sellCredits` is a tool only so that a version carries its graph: anybody else who calls it is refused.
+- **The session** carries the sale's id as metadata and no `clientReference`, which belongs to invoices.
+- **`billing-creditSettle`** (keyed; asked for by Stripe's events, and a day after the sale began for an event that never came) reads the session and commits the sale, its entry (Stripe balance / the income account, or 4000) and its `billingTaking` at once, on the day it was paid. No sales tax is worked out.
+- **`billing-creditRefund`** does the same for a refund made at Stripe, and takes its entry back when the refund failed.
+- **After an upgrade** the tenant that sells presses *Update* on Billing before it can sell credits.

@@ -3077,6 +3077,10 @@ Built 2026-12-28 (`Apps.md` › *Built in forge 88m*, `Billing.md` › *Built in
 ### Forge 97g-1
 What the first run of forge's iteration 97 with a real model showed (2026-12-28): merges that follow moves, clashes that name every change bound up with them (`Apps.md`), names for the fields a view shows (`titles`, `Records.md`), the default level for *Ask model* and one tool by its name (`Tools.md`). An extension point is now sorted when something is registered.
 
+### Forge part 250b-4: buying AI credits by card
+
+Built 2026-12-29 (`Usage.md` and `Billing.md` › *Built in forge 250b-4*). `ai/credits/buying`, `credits.Deps.Follow`, Billing's `billingCreditSale` with its graphs, *Buy credits* in Account › AI, and the `workbench:account/<tab>` link. Later parts: a trial's credits are given with `credits.Give` under a key of their own; whether credits are sold is `buying.Deps.Open`. The policy of a payment page lets its button lead on to another site, without which Chrome blocks *Pay on Stripe's own page*.
+
 ### Forge part 79a-1: A tenant that is a person's own
 
 Built 2026-12-28 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-1*). `identity/Personal.go`, seven operations of `tenantservice`, `authz.SetTenantGuard`, `wiring/personal.go`, and *Account › Tenants*. Later parts: who may have one and who pays goes where `MakePersonal` and `PersonalRoom` decide; a feature that cannot be in a personal tenant says so with `identity.SetPersonalBlocker`; what puts people back into one does it on `identity.Agreed(tx)`.
