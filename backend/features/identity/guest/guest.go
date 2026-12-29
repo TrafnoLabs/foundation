@@ -145,6 +145,8 @@ func Register(router gin.IRouter, deps func() Deps) *Server {
 	router.POST(Path+"login", s.login)
 	router.POST(Path+"method", s.method)
 	router.POST(Path+"account", s.saveAccount)
+	router.POST(Path+"leave/code", s.leaveCode)
+	router.POST(Path+"leave", s.leave)
 	router.GET("/digest/:token", s.digestPage)
 	router.POST("/digest/:token", s.digestPage)
 	return s
@@ -404,6 +406,9 @@ func (s *Server) code(c *gin.Context) {
 	f := IssueCode(ctx, d, ClientIP(c), req.Email, func(n string) *Message {
 		u, ok := guestUser(ctx, d.DB, req.Email)
 		if !ok {
+			if u, until := closedGuest(ctx, d.DB, req.Email); until != nil {
+				return backMessage(u, *until, n)
+			}
 			return nil
 		}
 		return &Message{To: u.Email, Subject: n + " is your sign-in code",
@@ -481,6 +486,13 @@ func (s *Server) verify(c *gin.Context) {
 	}
 	u, ok := guestUser(ctx, d.DB, req.Email)
 	if !ok {
+		if gone, until := closedGuest(ctx, d.DB, req.Email); until != nil { // its mail said so
+			if err := d.keeper().Undo(rest.Args(c), gone.ID); err == nil {
+				gone.Disabled = false
+				SignedIn(c, d, gone, gin.H{"broughtBack": true})
+				return
+			}
+		}
 		// a code for an address that is no guest's was never sent
 		fail(c, http.StatusBadRequest, "bad_code", "that code is not right; check the latest email")
 		return

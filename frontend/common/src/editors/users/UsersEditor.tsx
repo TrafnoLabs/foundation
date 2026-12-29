@@ -24,12 +24,13 @@ import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import PersonAccess from '../tenants/groups/PersonAccess.tsx'
 import { Logs, type UserLevel } from '../../services/Logs.ts'
 import { Tenants, type TenantSummary } from '../../services/Tenants.ts'
-import { Users, type UserSummary } from '../../services/Users.ts'
+import { Users, type Leaver, type UserSummary } from '../../services/Users.ts'
 import { useCan } from '../../session/permissions.ts'
 import { useSession } from '../../session/session.ts'
 import { inviteAsk } from './askToInvite.ts'
 import InvitationsTab from './InvitationsTab.tsx'
 import InviteDialog from './InviteDialog.tsx'
+import Leavers from './Leavers.tsx'
 import UserDialog from './UserDialog.tsx'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
@@ -43,6 +44,7 @@ function UsersEditor() {
   const [users, setUsers] = useState<UserSummary[]>([])
   const [tenants, setTenants] = useState<TenantSummary[]>([])
   const [levels, setLevels] = useState<UserLevel[]>([])
+  const [leavers, setLeavers] = useState<Leaver[]>([])
   const [error, setError] = useState<string>()
   const [editing, setEditing] = useState<UserSummary | 'new'>()
   const [person, setPerson] = useState<UserSummary>()
@@ -58,6 +60,7 @@ function UsersEditor() {
     Users.list().then((r) => setUsers(r.users), fail)
     Tenants.list().then((r) => setTenants(r.tenants), fail)
     Logs.userLevels().then((r) => setLevels(r.levels), fail)
+    Users.leavers().then((r) => setLeavers(r.leavers), fail)
   }, [fail])
   useEffect(load, [load])
 
@@ -139,7 +142,7 @@ function UsersEditor() {
                     <Stack direction="row" spacing={0.5}>
                       {u.superAdmin && <Chip size="small" color="primary" label="Super Administrator" />}
                       {u.secondStep && <Chip size="small" variant="outlined" label="Two-factor sign-in" />}
-                      {u.disabled && <Chip size="small" color="warning" label="Disabled" />}
+                      {u.disabled && <Chip size="small" color="warning" label={leavers.some((l) => l.userId === u.id && l.state !== 'asked') ? 'Deleted' : 'Disabled'} />}
                     </Stack>
                   </TableCell>
                   <TableCell>
@@ -166,6 +169,7 @@ function UsersEditor() {
           </TableBody>
         </Table>
       </TableContainer>
+      {leavers.length > 0 && !(mayInvite && tab === 'invitations') && <Leavers leavers={leavers} onLook={load} />}
       {mayInvite && (inviting || asked) && (
         <InviteDialog
           key={asked?.email ?? ''}

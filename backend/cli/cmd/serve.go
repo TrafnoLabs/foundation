@@ -1207,7 +1207,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		wiringEnv.Identity = &wiring.Identity{DB: appDB, Signer: signer, JetStream: projections.JetStream} // guests' sign-in (forge 68b-1)
 		projections.SetAccounts(natsAccounts)
 		// Where removing a deleted tenant looks (forge 88k-10)
-		stores := &removal.Stores{App: appDB, Tenant: gdb, JetStream: nats.JS(), Accounts: natsAccounts,
+		stores := &removal.Stores{App: appDB, Tenant: gdb, Entries: entries, JetStream: nats.JS(), Accounts: natsAccounts,
 			Dirs:  func(t uint64) []string { return []string{db.TenantDir(lanceRoot, t), kbservice.TenantRoot(kbRoot, t)} },
 			Roots: func() ([]uint64, error) { return db.TenantDirs(lanceRoot) }}
 		if boot.Vault() {

@@ -9,6 +9,10 @@ import (
 	"unicode/utf8"
 )
 
+// goneUsername is what a removed account is called (Tombstone): nobody may
+// choose it.
+var goneUsername = regexp.MustCompile(`^deleted-[0-9]+$`)
+
 var validUsername = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,62}[a-z0-9]$`)
 
 // Username is name in lower case, if it is 3 to 64 letters, digits, '.',
@@ -17,6 +21,9 @@ func Username(name string) (string, error) {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if !validUsername.MatchString(name) {
 		return "", fmt.Errorf("a username is 3 to 64 letters, digits, '.', '_' or '-', starting and ending with a letter or digit")
+	}
+	if goneUsername.MatchString(name) {
+		return "", fmt.Errorf("that username is kept for deleted accounts")
 	}
 	return name, nil
 }

@@ -67,3 +67,45 @@ func Gone(tenant uint64) bool { return of(tenant).Gone }
 // OpenSince is when the tenant was last brought back, zero if it never was:
 // what was due before then is not made up for.
 func OpenSince(tenant uint64) time.Time { return of(tenant).OpenSince }
+
+// Person is somebody whose account is, or was, deleted (forge 88k-9): while
+// it is closed nothing is done as them, their agents included, though all of
+// it can be brought back; once Gone there is no way back.
+type Person struct {
+	User uint64
+	Gone bool
+}
+
+var people atomic.Pointer[map[uint64]Person]
+
+// SetPeople replaces what is known of people who deleted their account.
+func SetPeople(all []Person) {
+	m := make(map[uint64]Person, len(all))
+	for _, p := range all {
+		m[p.User] = p
+	}
+	people.Store(&m)
+}
+
+// PersonClosed tells whether any of users deleted their account, whether or
+// not what was theirs is still there. 0 is nobody.
+func PersonClosed(users ...uint64) bool {
+	m := people.Load()
+	if m == nil || len(*m) == 0 {
+		return false
+	}
+	for _, u := range users {
+		if _, ok := (*m)[u]; ok && u != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// PersonGone tells whether what was the user's is being removed, or has been.
+func PersonGone(user uint64) bool {
+	if m := people.Load(); m != nil {
+		return (*m)[user].Gone
+	}
+	return false
+}

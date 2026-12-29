@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
 	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/nats-io/nats.go/jetstream"
@@ -268,6 +269,30 @@ func (p Places) Run(ctx context.Context, signUp, email, name, bundle, tenant str
 		x.Kind, x.Tenant, x.Until = PlaceRunning, tenant, until
 		return nil
 	})
+}
+
+// Forget takes whoever has this address out of the places, when they deleted
+// their account (forge 88k-9): what has not begun goes, and a trial that runs
+// keeps its place without a name.
+func (p Places) Forget(ctx context.Context, email string) error {
+	if there, err := p.Knows(ctx, email); err != nil || !there {
+		return err
+	}
+	return p.change(ctx, func(b *book) error {
+		b.Places = slices.DeleteFunc(b.Places, func(x Place) bool { return x.Kind != PlaceRunning && strings.EqualFold(x.Email, email) })
+		for i, x := range b.Places {
+			if strings.EqualFold(x.Email, email) {
+				b.Places[i].Email, b.Places[i].Name = "", identity.DeletedName
+			}
+		}
+		return nil
+	})
+}
+
+// Knows tells whether a place holds the address.
+func (p Places) Knows(ctx context.Context, email string) (bool, error) {
+	all, err := p.All(ctx)
+	return email != "" && slices.ContainsFunc(all, func(x Place) bool { return strings.EqualFold(x.Email, email) }), err
 }
 
 // Offered is the place of an offer, held for a card or not.
