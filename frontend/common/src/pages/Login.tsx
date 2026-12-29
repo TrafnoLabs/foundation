@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { Alert, Box, Button, CircularProgress, Divider, Link, Paper, Stack, TextField, Typography } from '@mui/material'
-import { Identity, type SessionResponse, type StatusResponse, type Step } from '../services/Identity.ts'
+import { Identity, ServiceError, type SessionResponse, type StatusResponse, type Step } from '../services/Identity.ts'
 import { getPasskey, usePasskeys } from '../session/secondStep/passkeys.ts'
 import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
@@ -60,6 +60,7 @@ function Login({ setup = false }: { setup?: boolean }) {
   const passkeys = usePasskeys()
   const [step, setStep] = useState<Step>()
   const [forgot, setForgot] = useState(false)
+  const [deleted, setDeleted] = useState(false) // the account is, and can come back (forge 88k-9)
   const [form, setForm] = useState({ tenantName: '', username: '', displayName: '', email: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -80,11 +81,12 @@ function Login({ setup = false }: { setup?: boolean }) {
     location.assign(next)
   }
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault()
     if (mismatch) return
     setBusy(true)
     setError(undefined)
+    setDeleted(false)
     try {
       const resp = settingUp
         ? await Identity.setup({ tenantName: form.tenantName, username: form.username, displayName: form.displayName, email: form.email, password: form.password })
@@ -93,9 +95,23 @@ function Login({ setup = false }: { setup?: boolean }) {
       setStep(resp.step)
       setBusy(false)
     } catch (err) {
+      setDeleted(err instanceof ServiceError && err.errorCode === 'account_closing')
       setError((err as Error).message)
       setBusy(false)
     }
+  }
+
+  const comeBack = async () => {
+    setBusy(true)
+    try {
+      await Identity.comeBack(form.username, form.password)
+    } catch (err) {
+      setDeleted(false)
+      setError((err as Error).message)
+      setBusy(false)
+      return
+    }
+    await submit()
   }
 
   // The tenant asks for a second step, and the person goes to another
@@ -196,8 +212,9 @@ function Login({ setup = false }: { setup?: boolean }) {
               {...field('confirm')}
             />
           )}
-          {error && <Alert severity="error">{error}</Alert>}
-          <Button type="submit" variant="contained" disabled={busy || mismatch}>
+          {error && <Alert severity={deleted ? 'info' : 'error'}>{error}</Alert>}
+          {deleted && <Button variant="contained" disabled={busy} onClick={() => void comeBack()}>Bring my account back</Button>}
+          <Button type="submit" variant={deleted ? 'outlined' : 'contained'} disabled={busy || mismatch}>
             {settingUp ? 'Set up and sign in' : 'Sign in'}
           </Button>
           {!settingUp && (

@@ -80,6 +80,9 @@ type Remover struct {
 	Automatic func(ctx context.Context) bool
 	// Forget lets go of the tenant's streams and followers in this process.
 	Forget func(tenant uint64)
+	// Tell mails a person that what was theirs goes now, before their
+	// address does (forge 88k-9).
+	Tell func(ctx context.Context, u identity.User) error
 	// Settle is how long after a change every process has surely heard of
 	// it; Lease how long one works on a tenant before another may.
 	Settle, Lease time.Duration
@@ -111,11 +114,11 @@ func (r *Remover) lease() time.Duration {
 }
 
 func (r *Remover) rows(ctx context.Context) *gorm.DB {
-	return r.DB.WithContext(ctx).Model(&identity.Removal{}).Where("kind = ?", identity.RemovalTenant)
+	return r.DB.WithContext(ctx).Model(&identity.Removal{})
 }
 
-// Sweep hears which tenants were deleted and does what is to be done
-// about them now.
+// Sweep hears which tenants and people were deleted and does what is to be
+// done about them now.
 func (r *Remover) Sweep(ctx context.Context) error {
 	if err := identity.HearRemovals(ctx, r.DB); err != nil {
 		return err
@@ -128,6 +131,10 @@ func (r *Remover) Sweep(ctx context.Context) error {
 	for _, row := range all {
 		if ctx.Err() != nil {
 			break
+		}
+		if row.Kind == identity.RemovalPerson {
+			errs = append(errs, r.person(ctx, row))
+			continue
 		}
 		if row.State != identity.RemovalClosed {
 			// Such as after one database alone was restored
@@ -146,8 +153,8 @@ func (r *Remover) Sweep(ctx context.Context) error {
 			errs = append(errs, r.quiet(ctx, row))
 		case row.State == identity.RemovalClosed && (row.OrderedBy != 0 || (row.Snapshot != "" && !now.Before(row.RemoveAt) && r.Automatic != nil && r.Automatic(ctx))):
 			errs = append(errs, r.begin(ctx, row))
-		case row.State == identity.RemovalRunning && !now.Before(row.StateAt.Add(r.settle())) && !now.Before(row.NextAt):
-			errs = append(errs, r.remove(ctx, row))
+		case row.State == identity.RemovalRunning && r.due(row):
+			errs = append(errs, r.remove(ctx, row, r.ofTenant(row.Subject)))
 		}
 	}
 	return errors.Join(errs...)
@@ -218,9 +225,35 @@ func (r *Remover) own(ctx context.Context, row identity.Removal) error {
 // a process that heard late may have written once more in between.
 const looks = 2
 
-// remove runs every part, under a lease, and looks whether anything is
-// left.
-func (r *Remover) remove(ctx context.Context, row identity.Removal) error {
+// due tells whether it is time for the next pass over a row.
+func (r *Remover) due(row identity.Removal) bool {
+	now := r.now()
+	return !now.Before(row.StateAt.Add(r.settle())) && !now.Before(row.NextAt)
+}
+
+// job is a part's work for one tenant or person.
+type job struct {
+	title  string
+	remove func(ctx context.Context) error
+	left   func(ctx context.Context) ([]string, error)
+}
+
+func (r *Remover) ofTenant(tenant uint64) (out []job) {
+	for _, p := range Parts.All(r.Registry) {
+		j := job{title: p.Title}
+		if p.Remove != nil {
+			j.remove = func(ctx context.Context) error { return p.Remove(ctx, tenant) }
+		}
+		if p.Left != nil {
+			j.left = func(ctx context.Context) ([]string, error) { return p.Left(ctx, tenant) }
+		}
+		out = append(out, j)
+	}
+	return out
+}
+
+// remove does every job, under a lease, and looks whether anything is left.
+func (r *Remover) remove(ctx context.Context, row identity.Removal, jobs []job) error {
 	now := r.now()
 	res := r.rows(ctx).Where("id = ? AND state = ? AND lease_until < ? AND next_at <= ?", row.ID, identity.RemovalRunning, now, now).
 		Updates(map[string]any{"lease_until": now.Add(r.lease()), "attempts": gorm.Expr("attempts + 1")})
@@ -230,7 +263,7 @@ func (r *Remover) remove(ctx context.Context, row identity.Removal) error {
 	set := func(v map[string]any) error {
 		return r.rows(ctx).Where("id = ? AND state = ?", row.ID, identity.RemovalRunning).Updates(v).Error
 	}
-	left, err := r.run(ctx, row, set)
+	left, err := r.run(ctx, jobs, set)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil // the server stops: the next start goes on
@@ -252,31 +285,30 @@ func (r *Remover) remove(ctx context.Context, row identity.Removal) error {
 	done := r.now()
 	err = set(map[string]any{"state": identity.RemovalDone, "state_at": done, "done_at": done, "name": "", "error": "", "step": "", "clean": looks, "lease_until": time.Time{}})
 	if err == nil {
-		log.With("tenantId", row.Subject).Info(ctx, "nothing is left of deleted tenant %d", row.Subject)
+		log.With(row.Kind+"Id", row.Subject).Info(ctx, "nothing is left of deleted %s %d", row.Kind, row.Subject)
 	}
 	return err
 }
 
-func (r *Remover) run(ctx context.Context, row identity.Removal, set func(map[string]any) error) (left []string, err error) {
-	parts := Parts.All(r.Registry)
-	for _, p := range parts {
-		if p.Remove == nil {
+func (r *Remover) run(ctx context.Context, jobs []job, set func(map[string]any) error) (left []string, err error) {
+	for _, j := range jobs {
+		if j.remove == nil {
 			continue
 		}
-		if err := set(map[string]any{"step": p.Title, "lease_until": r.now().Add(r.lease())}); err != nil {
+		if err := set(map[string]any{"step": j.title, "lease_until": r.now().Add(r.lease())}); err != nil {
 			return nil, err
 		}
-		if err := p.Remove(ctx, row.Subject); err != nil {
-			return nil, fmt.Errorf("%s: %w", p.Title, err)
+		if err := j.remove(ctx); err != nil {
+			return nil, fmt.Errorf("%s: %w", j.title, err)
 		}
 	}
-	for _, p := range parts {
-		if p.Left == nil {
+	for _, j := range jobs {
+		if j.left == nil {
 			continue
 		}
-		some, err := p.Left(ctx, row.Subject)
+		some, err := j.left(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", p.Title, err)
+			return nil, fmt.Errorf("%s: %w", j.title, err)
 		}
 		left = append(left, some...)
 	}

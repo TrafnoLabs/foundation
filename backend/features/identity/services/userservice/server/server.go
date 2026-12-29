@@ -17,6 +17,8 @@ func Ops(svc userservice.Service) map[string]services.Handler {
 		"Create":       services.Unary(svc.Create),
 		"Update":       services.Unary(svc.Update),
 		"ResetFactors": services.Unary(svc.ResetFactors),
+		"AskToLeave":   services.Unary(svc.AskToLeave),
+		"Leavers":      services.Unary(svc.Leavers),
 		"Names":        services.Unary(svc.Names),
 	}
 }

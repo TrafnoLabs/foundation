@@ -1,13 +1,15 @@
 package userservice
 
 import (
+	"time"
+
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 )
 
 // Service manages users, for administrators (the User editor;
 // documentation/MultiTenant.md › Built in slice 10). Users are
-// disabled, never deleted, so what they own keeps an owner.
+// disabled here; deleting an account is its person's own to do (AskToLeave).
 type Service interface {
 	List(args ListArgs) ListResponse
 	Create(args CreateArgs) CreateResponse
@@ -21,6 +23,13 @@ type Service interface {
 	// one up. Only a Super Administrator may, since an account is its
 	// person's in every tenant.
 	ResetFactors(args ResetFactorsArgs) ResetFactorsResponse
+	// AskToLeave mails a person who wrote in and cannot sign in the link
+	// that deletes their account (forge 88k-9): nothing happens until their
+	// address has answered. 409 no_address.
+	AskToLeave(args AskToLeaveArgs) AskToLeaveResponse
+	// Leavers lists the people whose account was asked to be deleted, or
+	// was, the last one first; those that are gone without a name.
+	Leavers(args LeaversArgs) LeaversResponse
 	// Names gives the names of those of IDs who are members of the
 	// principal's tenant, for a relation to user (records' expansions,
 	// forge 21d-1). Only Go code calls it.
@@ -102,4 +111,35 @@ type UpdateArgs struct {
 type UpdateResponse struct {
 	Common features.ServiceResponse
 	User   Summary
+}
+
+type AskToLeaveArgs struct {
+	features.ServiceArgs
+	UserID uint64
+}
+
+type AskToLeaveResponse struct {
+	Common features.ServiceResponse
+}
+
+type LeaversArgs struct {
+	features.ServiceArgs
+}
+
+type LeaversResponse struct {
+	Common  features.ServiceResponse
+	Leavers []Leaver
+}
+
+// Leaver is somebody whose account goes, or went.
+type Leaver struct {
+	UserID   uint64
+	Name     string // empty once they are gone
+	State    string // asked, closed, undone, running or done (identity.Removal)
+	AskedAt  time.Time
+	RemoveAt time.Time
+	DoneAt   *time.Time
+	Step     string // what is being removed now
+	Error    string // why it did not go on; it is tried again
+	OnAsk    bool   // an administrator began it for them
 }

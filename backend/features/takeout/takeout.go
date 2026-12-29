@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go/jetstream"
@@ -129,7 +130,7 @@ func (m *Maker) lease() time.Duration {
 	return 5 * time.Minute
 }
 
-func bucket(tenant uint64) string { return fmt.Sprintf("EXPORTS_%d", tenant) }
+func bucket(tenant uint64) string { return removal.ExportsBucket(tenant) }
 
 func (m *Maker) store(ctx context.Context, tenant uint64) (jetstream.ObjectStore, error) {
 	js, err := m.JetStream(ctx, tenant)

@@ -42,6 +42,26 @@ export interface StatusResponse extends ResponseStatus {
   passkeyHost?: string // the host whose pages may use passkeys
 }
 
+// A tenant the person alone owns: it is handed to somebody, or goes with
+// their account (forge 88k-9)
+export interface HeldTenant {
+  id: string
+  name: string
+  people: number // the others in it
+  personal?: boolean
+  paid?: boolean // a subscription has to be ended first
+  stays?: boolean // it cannot be deleted, so somebody else has to own it
+}
+
+export interface LeavingResponse extends ResponseStatus {
+  does?: 'confirm' | 'undo' // what a mailed link is for
+  until?: string // when what is theirs is removed, or the link ends
+  name?: string // the username, by a link
+  guest?: boolean // a guest's, who signs in with a code where their spaces are
+  lastAdmin?: boolean // nobody else is Super Administrator
+  tenants: HeldTenant[]
+}
+
 export interface SessionResponse extends ResponseStatus {
   expiresAt?: string // RFC 3339: when the access token expires
   account?: Account // when it changed
@@ -214,6 +234,27 @@ export const Identity = {
 
   async returnLost(token: string, password: string): Promise<SessionResponse> {
     return (await http.post<SessionResponse>('/identity/lost/return', { token, password }, { ...quiet, ...secret })).data
+  },
+
+  // What the person has to settle before they can delete their account
+  async leaving(): Promise<LeavingResponse> {
+    return (await http.get<LeavingResponse>('/identity/leaving')).data
+  },
+
+  // Deletes the person's account, with the tenants of theirs named: closed
+  // at once, and removed after seven days. 403 confirm_needed first
+  async leave(tenants: string[]): Promise<LeavingResponse> {
+    return (await http.post<LeavingResponse>('/identity/leave', { with: tenants })).data
+  },
+
+  // What a mailed link does, and doing it
+  async leavingLink(token: string, what: 'look' | 'confirm' | 'undo', tenants?: string[]): Promise<LeavingResponse> {
+    return (await http.post<LeavingResponse>('/identity/leaving/link', { token, do: what, with: tenants }, { ...quiet, ...secret })).data
+  },
+
+  // Brings a deleted account back, for whom login answered account_closing
+  async comeBack(username: string, password: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/come-back', { username, password }, { ...quiet, ...secret })).data
   },
 
   // Mails the code a step with the method address asks for, and says where to

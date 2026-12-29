@@ -189,6 +189,9 @@ func (s *service) person(tx *gorm.DB, inv *identity.Invitation) (identity.User, 
 	if i := slices.IndexFunc(found, func(u identity.User) bool { return identity.HasPassword(u) && !u.Disabled }); i >= 0 {
 		u = found[i]
 	}
+	if gone, err := identity.Leaving(tx, u.ID); err != nil || gone {
+		return u, errors.Join(err, errDisabled)
+	}
 	if u.PasswordHash == identity.NoPasswordInvited {
 		// an earlier invitation's, whose cancelling disabled the account
 		inv.NewUser = true

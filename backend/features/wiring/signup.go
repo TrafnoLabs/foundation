@@ -17,6 +17,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/forms"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/keywatch"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -39,6 +40,14 @@ func init() {
 		Name: "signup",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			signup.Contribute(reg, env.SignUp)
+			removal.People.Register(reg, removal.PersonPart{Descriptor: extensions.Descriptor{ID: "trials", Order: 250, Source: "signup"}, Title: "Their place in the free trial",
+				Remove: func(ctx context.Context, p removal.Person) error { return env.SignUp().Places.Forget(ctx, p.Email) },
+				Left: func(ctx context.Context, p removal.Person) ([]string, error) {
+					if there, err := env.SignUp().Places.Knows(ctx, p.Email); err != nil || !there {
+						return nil, err
+					}
+					return []string{"places"}, nil
+				}})
 			return nil
 		},
 		Start: func(ctx context.Context, env *Env) error {

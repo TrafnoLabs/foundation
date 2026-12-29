@@ -8,6 +8,7 @@ import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx
 import type { EditorProps } from '../../workbench/points.ts'
 import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
+import DeleteAccount from './DeleteAccount.tsx'
 import MyTenants from './MyTenants.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
 import { onShowAccountTab, type AccountTab } from './showTab.ts'
@@ -113,7 +114,7 @@ function AccountEditor({ registry }: EditorProps<AccountObject>) {
     )
   }
   const tabs: { id: AccountTab; label: string; body: ReactNode; asks?: number }[] = [
-    { id: 'profile', label: 'Profile', body: <Profile /> },
+    { id: 'profile', label: 'Profile', body: <Stack spacing={5}><Profile /><DeleteAccount /></Stack> },
     ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /><NextHolidays /></Stack> }]),
     { id: 'security', label: 'Security', body: <Stack spacing={5}><SecondStep /><Password /><ConnectedPrograms /></Stack> },
     { id: 'tenants', label: 'Tenants', body: <MyTenants />, asks: s.account?.asks },
