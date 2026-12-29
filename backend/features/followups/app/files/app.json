@@ -212,12 +212,12 @@
     {
       "name": "plans",
       "graph": "qry-followups-plans",
-      "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, watch: {entity, id}, owner, ownerName, status, why, outcome, current, step, due, startedAt, endedAt, total, over, mayChange}]}."
+      "description": "The follow-up plans the caller may see, those whose step is due first in front: params {everyone?, over?, template?}. The caller's own, or everybody's with everyone; those going on or paused, or with over those finished or stopped, the latest first; at most 500. {plans: [{id, name, contact, contactName, company, companyName, deal, dealName, about, watch: {entity, id}, owner, ownerName, status, why, outcome, current, step, waits (its step waits for work to get somewhere, and due is when it reminds), due, startedAt, endedAt, total, over, mayChange}]}."
     },
     {
       "name": "plan",
       "graph": "qry-followups-plan",
-      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
+      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, done, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
     },
     {
       "name": "on",
