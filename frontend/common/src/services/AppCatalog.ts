@@ -123,6 +123,35 @@ export interface SaleItem {
 // What is said of an item beside the application it pays for
 export type SaleTerms = Pick<SaleItem, 'seats' | 'extra' | 'members' | 'plan' | 'signUp' | 'trial' | 'preset'>
 
+// Who pays for the Personal plan in one personal tenant of the caller's
+// (forge 79b-3)
+export interface PersonalPlan {
+  tenantId: string
+  covered: boolean // somebody in it is paid for
+  by: '' | 'self' | 'other' | 'waits' | 'elsewhere' // who pays for the caller
+  subscription?: { until?: string; ends: boolean; unneeded: boolean; unpaid: boolean; people: number; rate: string; interval: string }
+  offers: boolean // the caller offers to pay for everybody
+  people: { userId: string; name: string; answer: '' | 'yes' | 'no'; billed: boolean }[] // the others, while they offer
+  payer?: { userId: string; name: string; pays: boolean; until?: string; ends: boolean } // somebody else offers
+  answer: '' | 'yes' | 'no' // the caller's to that
+  pays: number // how many the caller would pay for
+  finishing: boolean // paid for, and not all in place yet
+}
+
+export interface PersonalItem {
+  item: string
+  rate: string
+  interval: string
+}
+
+export interface PersonalPlans {
+  items: PersonalItem[] // empty when it is not sold
+  currency: string
+  tenants: PersonalPlan[]
+  new: boolean // the caller may pay for one still to be made
+  finishing: boolean // one paid for is being made
+}
+
 // What one more seat for a member costs a tenant (forge 79b-1)
 export interface SeatPrice {
   limited: boolean // false: it takes as many people as it likes
@@ -255,6 +284,20 @@ export const AppCatalog = {
   // everything else said of it, since the item is saved whole
   async setSale(item: string, app: string, { seats, extra, members, plan, signUp, trial, preset }: SaleTerms): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra, members, plan, signUp, trial, preset })).data
+  },
+
+  async personalPlans(): Promise<ResponseStatus & PersonalPlans> {
+    return (await http.get<ResponseStatus & PersonalPlans>('/apps/catalog/personal')).data
+  },
+
+  // The page of Stripe's to pay on; tenant 0 is one still to be made
+  async payPersonal(tenantId: string, item: string): Promise<ResponseStatus & { url: string }> {
+    return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-personal', { tenantId, item })).data
+  },
+
+  // Who pays for whom: from is whose offer is answered
+  async setPersonalBill(tenantId: string, what: 'all' | 'mine' | 'yes' | 'no' | 'stop' | 'keep', from = '0'): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/personal-bill', { tenantId, do: what, from })).data
   },
 
   async seatPrice(tenantId: string): Promise<ResponseStatus & SeatPrice> {

@@ -672,3 +672,26 @@ The browser installs the bundle once the tenant is made, and tries again (three 
 **What a business is told**: beside its seats, that each paid one includes a personal tenant (`seats.personal`, a yes or no about the plan). Never who has one, how many do, or that anybody does: a new query, tool, export or page that a business reads must not ask `Sponsored`, `PersonalCovered` or `PersonalTenant` about its members.
 
 Tests: `go test ./features/identity/services/tenantservice/impl -run TestSponsored`, `./features/apps/services/appcatalogservice/impl -run TestPersonalPlan`.
+
+## Built in forge 79b-3: paying for a personal tenant
+
+Whoever no business pays for may pay for the Personal plan themselves, in Account › Tenants (`editors/account/WhoPays.tsx`, its words in `payText.ts`). Each person pays for themselves; or one pays for everybody in the tenant who says yes to it.
+
+**What is sold** are the items of the seller's Billing whose sale (`catalog.Sale`) is marked `Plan` (each person's own plan) with the bundle `personalbundle` as its application: one billed by the month, one by the year if there is one. The price is that item's rate and stands nowhere else. Where nothing is marked so, nothing of this is shown.
+
+**What is kept** is only what people said (`catalog.PersonalBill`, table `app_personal_bills`, a row per tenant and person): that they offer to pay for all (`PaysAll`, unique, so one person at a time does), whose offer they took or did not want, and whether their subscription ends because nobody needed it (`Idle`). Who is on which bill is worked out from it, from the subscriptions (`catalog.Entitlement` with `UserID`) and from `identity.Sponsored` each time it is asked. `identity.PersonalCovered` now also says yes for somebody who pays (`identity.SetPaysPersonal`).
+
+**Paying** (`appcatalogservice.PayPersonal`, `POST /apps/catalog/pay-personal {tenantId, item}`) follows [what sign-up does](SignUp.md#from-a-card-to-a-workspace): a `catalog.Purchase` is written before Stripe is asked, for the tenant, or for none yet; Stripe's page is open for 32 minutes; and once Stripe says it is paid, the purchase is joined to that tenant once (`JoinPurchase`), or the tenant is made (`identity.NewPersonal`) and its applications installed. What may not be used after all (the tenant is gone, they have another by now, somebody else paid) is canceled and paid back, and the person is told. It goes on when the browser is closed: `KeepPersonal`, run by `selling` on every process beside its other work, finishes what was paid.
+
+**Who pays** (`SetPersonalBill`, `POST /apps/catalog/personal-bill {tenantId, do, from}`): `all` offers to pay for everybody, `mine` goes back to oneself, `yes` and `no` answer an offer, `stop` ends the caller's subscription when what is paid is over, `keep` takes that back. `KeepPersonal` keeps each subscription in step:
+
+- the quantity is the people it is for: whoever pays, if no business pays for them, and each who said yes whom nothing else covers. Stripe puts the difference on the next bill;
+- whoever says yes to another's offer keeps their own until the end of what they paid, and is on the other's bill from that day, so no day is paid twice;
+- one that nobody needs ends when its period does, and goes on by itself if somebody needs it before that. One that a person ended is never started again for them;
+- whoever leaves, or whose tenant is gone, stops paying.
+
+**What each is shown** (`PersonalPlans`, `GET /apps/catalog/personal`): their own subscription; who offers to pay for them; and, to whoever offers, each person's answer and whether they are on the bill. Never another's price, date or late bill, and to nobody why a person costs nothing.
+
+**A change right after another.** Billing hears of a change only when Stripe tells it, so the Billing graph `fn-billing-changeSubscription` takes `once`, an id of that change alone: with it, what is asked goes to Stripe even when Billing's record says it is so already. Without that, *Keep it* pressed within a second of *Stop* was dropped. Give it wherever people can press twice.
+
+Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestPersonal`.

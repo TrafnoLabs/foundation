@@ -3,6 +3,7 @@ package wiring
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
@@ -62,6 +63,10 @@ func init() {
 			identity.SetSeats(func(tx *gorm.DB, tenant uint64) (identity.Seats, error) {
 				s, err := appcatalogimpl.SeatsOf(tx, tenant, time.Now())
 				return identity.Seats{Limited: s.Limited, Total: s.Total, Paid: s.Paid}, err
+			})
+			// Who pays for the Personal plan themselves (79b-3)
+			identity.SetPaysPersonal(func(tx *gorm.DB, user uint64) (bool, error) {
+				return appcatalogimpl.PersonalPays(tx, user, time.Now())
 			})
 			// Who may do what only an application's named users may (88j-5)
 			reg := appCatalogEnv.reg
@@ -166,6 +171,8 @@ func appCatalogDeps() appcatalogimpl.Deps {
 		PayLink: func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error) {
 			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, ended)
 		},
+		Stripe: env.sellerStripe,
+		Base:   func() string { return strings.TrimRight(env.Connections().PublicBase, "/") },
 	}
 }
 

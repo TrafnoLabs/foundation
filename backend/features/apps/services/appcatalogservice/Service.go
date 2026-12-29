@@ -87,6 +87,25 @@ type Service interface {
 	// keep it for as long as it lasts.
 	//svc:idempotent
 	StopDiscount(args StopDiscountArgs) StopDiscountResponse
+	// PersonalPlans is who pays for the Personal plan in each of the
+	// caller's personal tenants, as the caller may know it, and what it
+	// costs (forge 79b-3). What was paid for on Stripe's page since is seen
+	// to first. It needs no grant, as the next two do: each speaks only for
+	// the caller.
+	PersonalPlans(args PersonalPlansArgs) PersonalPlansResponse
+	// PayPersonal gives the page where the caller pays for the plan: for
+	// themselves and whoever said yes to their offer, or, with no tenant,
+	// for a personal tenant that is made once it is paid.
+	PayPersonal(args PayPersonalArgs) PayPersonalResponse
+	// SetPersonalBill says who pays for whom: the caller offers to pay for
+	// everybody or takes that back, answers an offer, or ends or keeps
+	// their own subscription.
+	SetPersonalBill(args SetPersonalBillArgs) SetPersonalBillResponse
+	// KeepPersonal finishes what was paid for and keeps every payer's
+	// subscription at the people it is for. Only service principals may
+	// call it.
+	//svc:idempotent
+	KeepPersonal(args KeepPersonalArgs) KeepPersonalResponse
 	// SetSeller names the one tenant whose Billing sells applications, or
 	// nobody. Subscriptions of a former seller count for nothing.
 	SetSeller(args SetSellerArgs) SetSellerResponse

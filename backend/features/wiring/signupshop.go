@@ -44,18 +44,7 @@ func (e *Env) signUpShop() signup.Shop {
 		Customer: func(ctx context.Context, c signup.Customer) (signup.Account, error) {
 			return e.signUpAccount(ctx, map[string]any{"id": c.ID, "name": c.Name, "person": c.Person, "email": c.Email, "items": c.Items})
 		},
-		Stripe: func(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error) {
-			dp := e.Connectors().Dispatcher
-			if dp == nil {
-				return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
-			}
-			raw, err := json.Marshal(args)
-			if err != nil {
-				return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
-			}
-			as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
-			return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
-		},
+		Stripe: e.sellerStripe,
 		Reserve: func(a appcatalogservice.ReserveArgs) appcatalogservice.ReserveResponse {
 			return AppCatalog().Reserve(a)
 		},
@@ -70,6 +59,21 @@ func (e *Env) signUpShop() signup.Shop {
 		},
 		Alarm: e.tellAdministrators,
 	}
+}
+
+// sellerStripe calls an operation of payments.stripe@1 as the seller's
+// Billing.
+func (e *Env) sellerStripe(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error) {
+	dp := e.Connectors().Dispatcher
+	if dp == nil {
+		return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
+	}
+	raw, err := json.Marshal(args)
+	if err != nil {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
+	}
+	as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
+	return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
 }
 
 func (e *Env) signUpAccount(ctx context.Context, inputs map[string]any) (signup.Account, error) {

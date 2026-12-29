@@ -286,21 +286,10 @@ func (s *service) newPersonal(args tenantservice.MakePersonalArgs) tenantservice
 	if err != nil {
 		return fail(invalid(args.ServiceArgs, err))
 	}
-	t := identity.Tenant{Name: name, Kind: identity.TenantPersonal, PersonalOf: me.ID}
-	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
-		if err := hasOne(tx, me.ID, 0); err != nil {
-			return err
-		}
-		if err := tx.Create(&t).Error; err != nil {
-			return err
-		}
-		if err := identity.Agreed(tx).Create(&identity.Membership{TenantID: t.ID, UserID: me.ID}).Error; err != nil {
-			return err
-		}
-		if err := identity.AnsweredPersonal(tx, me.ID); err != nil {
-			return err
-		}
-		return identity.Grant(args.Context(), tx, authz.GrantArgs{UserID: me.ID, RoleID: identity.CreatorRole, Resource: authz.Resource("tenant", t.ID), By: me.ID})
+	var t identity.Tenant
+	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) (err error) {
+		t, err = identity.NewPersonal(args.Context(), tx, me, name)
+		return err
 	})
 	if resp.Code >= 300 {
 		return tenantservice.MakePersonalResponse{Common: *s.oneEach(args.ServiceArgs, &resp, me.ID, 0)}
@@ -344,13 +333,7 @@ func (s *service) Sponsor(args tenantservice.SponsorArgs) tenantservice.SponsorR
 }
 
 // hasOne refuses a second personal side to user, tenant itself aside.
-func hasOne(tx *gorm.DB, user, tenant uint64) error {
-	own, err := identity.PersonalTenant(tx, user)
-	if err != nil || own.ID == 0 || own.ID == tenant {
-		return err
-	}
-	return identity.Refuse("has_one", "You have a personal tenant already: %s", own.Name)
-}
+func hasOne(tx *gorm.DB, user, tenant uint64) error { return identity.OnePersonal(tx, user, tenant) }
 
 // oneEach says it in words when two made at once met the unique index.
 func (s *service) oneEach(args features.ServiceArgs, resp *features.ServiceResponse, user, tenant uint64) *features.ServiceResponse {
