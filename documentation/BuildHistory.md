@@ -3244,3 +3244,7 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *A place laid out from its words*). La
 ### Forge part 79c-2: when somebody is busy elsewhere
 
 Built 2026-12-29 for 0.7.x (`Calendar.md` › *Built in forge 79c-2*). `features/busytimes`, `identity.BusyShare`, the calendar kind `busy`, and in the browser `services/BusyTimes.ts` and `editors/account/BusyTimes.tsx`.
+
+### Forge part 79c-3: copying something into another tenant
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-3*). `features/copyto`, `identity.Tenant.KeepsIn`, `data.CopyFilesTo`, and in the browser `services/CopyTo.ts`, `src/copyto` and `editors/tenants/CopyingOut.tsx`.
