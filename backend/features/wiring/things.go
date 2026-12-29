@@ -69,7 +69,8 @@ func ClosedThings(env *Env, args foundation.ServiceArgs, open []things.Thing) []
 	return out
 }
 
-// closedEntry tells whether a memory entry is of a project closed to AI.
+// closedEntry tells whether a memory entry is of a project closed to AI, or
+// switched off in the workspace the message was sent from (forge 16e).
 func closedEntry(env *Env, args foundation.ServiceArgs, id string) bool {
 	n, err := strconv.ParseUint(id, 10, 64)
 	if err != nil || env.Chronicle == nil {
@@ -79,5 +80,9 @@ func closedEntry(env *Env, args foundation.ServiceArgs, id string) bool {
 	if r.Common.Code >= 400 {
 		return r.Common.Code != 404
 	}
-	return chronicle.IsProject(r.Entry.Scope) && chronicle.ClosedToAI(args.Context(), args.Principal.TenantID, r.Entry.Scope)
+	if chronicle.ClosedToAI(args.Context(), args.Principal.TenantID, r.Entry.Scope) {
+		return true
+	}
+	off, err := chronicle.SwitchedOff(args)
+	return err != nil || off[n]
 }

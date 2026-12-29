@@ -34,6 +34,9 @@ type Owner struct {
 	// Projects are the project scopes whose entries are found too (forge
 	// 35f-6, ReadableProjects).
 	Projects []string
+	// Except are entries left out by id: those switched off in the
+	// workspace the search is made in (forge 16e, SwitchedOff).
+	Except []uint64
 }
 
 // Store keeps the active entries' text for keyword (BM25) search and their

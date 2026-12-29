@@ -21,7 +21,7 @@ func (s *service) gather(args conversationservice.SendArgs, r *round, named []st
 	// The providers' own calls (query embeddings) are attributed to the round
 	call := args.ServiceArgs
 	call.Ctx = context.WithoutCancel(args.Context())
-	call.Meta = features.Meta{ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug}
+	call.Meta = features.Meta{ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug, Workspace: r.workspaceRef(call.Principal)}
 	var wg sync.WaitGroup
 	for i, p := range providers {
 		if p.Gather == nil || (len(named) > 0 && !slices.Contains(named, p.ID)) {

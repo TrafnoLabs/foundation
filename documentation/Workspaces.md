@@ -275,3 +275,13 @@ Each workspace may have a theme of its own (2026-12-28), so that a person sees w
 - **`workspace.theme {app?, layout?, flow?}`** changes what is named; an empty one is left to the default again, and with all three empty `theme` is gone. Anything that cannot be a theme's id is `bad_theme`. As with the menu, it needs no version and raises none, it is not a tool, an op or activity, and *Duplicate* copies it.
 - **In the browser**, `ThemeHost` draws the current workspace's choice over the setting, so a switch changes the look, and two tabs on two workspaces keep their own. A window set to *Don't save this window* still shares its workspace's theme.
 - Tested by `TestTheme`, `resolve.test.ts` and forge's walk `walks/082j.cjs`.
+
+## Changed in forge 16e-1
+A workspace says which Chronicles its AI may use at all (2026-12-29; forge's [016e-ActiveChronicles.md](../../forge/documentation/plans/016e-ActiveChronicles.md)). 16c's checkbox says *always use this*; this is the switch for *never use it here*. The Context view shows it from 16e-2.
+
+- **`chronicleActive`** is a kind of `context` beside `volume` and `chronicle`: `{"<entry id>": false, "project:<page>": false}`. What has no switch is on, unless something above it is off. A switch covers what is under it, so `true` is kept as well as `false`. An older release ignores the kind and keeps it.
+- **The nearest switch wins**: an entry's own, else its closest parent's with one, else its story bible's, else on. Links between entries carry nothing. Off beats *always use*.
+- **`features.Meta.Workspace`** (`{UserID, ID}`) names the workspace work was asked for in. A chat round sets it from the workspace it checked to be the caller's; it travels with every call, over NATS too. Only the server sets it, and work asked for in no workspace has none, and is unchanged.
+- **`workspace.SwitchesOf`** reads them at each use, so a change holds from the next message. A deleted workspace's are Default's, as its chats are.
+- `wiring/activememory.go` joins the two: the workspace says what is switched, Chronicle what that covers ([Chronicle.md](Chronicle.md#changed-in-forge-16e-1)).
+- Tested by `TestSwitches`.

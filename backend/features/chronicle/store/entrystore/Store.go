@@ -278,6 +278,18 @@ func score(row map[string]any) float64 {
 // where keeps the owner's own memory, the tenant's shared ones and those of the
 // projects the owner may read (forge 35f-6); only others', with OthersOnly.
 func where(owner chronicle.Owner) string {
+	if len(owner.Except) == 0 {
+		return reach(owner)
+	}
+	ids := make([]string, len(owner.Except))
+	for i, e := range owner.Except {
+		ids[i] = quote(id(e))
+	}
+	return reach(owner) + " AND entry_id NOT IN (" + strings.Join(ids, ", ") + ")"
+}
+
+// reach is what an owner's searches may find at all.
+func reach(owner chronicle.Owner) string {
 	tenant := "tenant_id = " + quote(id(owner.TenantID))
 	others := "shared = true"
 	if len(owner.Projects) > 0 {
