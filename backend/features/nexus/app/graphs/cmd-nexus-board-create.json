@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-board-create",
   "name": "nexus.board.create",
-  "description": "Makes a board in a forum channel (forge 26k-3a), its target the new board's id: args.channel, its name, a description and, for a sub-board, the board it goes under (parent). Only the channel's owner and admins and its space's owner and moderators (whose role holds space.manageBoards) make boards.",
+  "description": "Makes a board in a forum channel, its target the new board's id: args.channel, its name, a description and, for a sub-board, the board it goes under (parent). Only the channel's owner and admins and its space's owner and moderators (whose role holds space.manageBoards) make boards.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "board.create",
     "title": "Make a board",
-    "description": "Makes a board in a forum channel (forge 26k-3a), its target the new board's id: args.channel, its name, a description and, for a sub-board, the board it goes under (parent). Only the channel's owner and admins and its space's owner and moderators (whose role holds space.manageBoards) make boards.",
+    "description": "Makes a board in a forum channel, its target the new board's id: args.channel, its name, a description and, for a sub-board, the board it goes under (parent). Only the channel's owner and admins and its space's owner and moderators (whose role holds space.manageBoards) make boards.",
     "args": {
       "type": "object",
       "properties": {

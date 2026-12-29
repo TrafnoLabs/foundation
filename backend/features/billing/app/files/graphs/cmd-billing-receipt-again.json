@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-receipt-again",
   "name": "billing.receipt.again",
-  "description": "Has a receipt read again (forge 55f-2): one that could not be read, was set aside, or waits without an expense. Refused while it is being read, while it has an expense, and once it is in the books.",
+  "description": "Has a receipt read again: one that could not be read, was set aside, or waits without an expense. Refused while it is being read, while it has an expense, and once it is in the books.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

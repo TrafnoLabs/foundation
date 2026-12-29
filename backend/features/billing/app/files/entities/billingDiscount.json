@@ -2,7 +2,7 @@
   "id": "billingDiscount",
   "name": "Discount",
   "owner": "app:billing",
-  "description": "A percentage off monthly subscriptions (forge 88m-2), such as half price in the holidays or a free first month: a Stripe coupon given to chosen subscriptions, and, when offered, taken off by itself for new subscribers. It is given between two times, and what happens to those who have it is lasts (forge 88m-3): each has it for its months, everyone's ends with it, or they keep it. Made by billing's own graph with its coupon and never changed afterwards, only stopped.",
+  "description": "A percentage off monthly subscriptions, such as half price in the holidays or a free first month: a Stripe coupon given to chosen subscriptions, and, when offered, taken off by itself for new subscribers. It is given between two times, and what happens to those who have it is lasts: each has it for its months, everyone's ends with it, or they keep it. Made by billing's own graph with its coupon and never changed afterwards, only stopped.",
   "titleField": "name",
   "fields": [
     {

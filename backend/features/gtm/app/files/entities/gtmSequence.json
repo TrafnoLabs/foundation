@@ -2,7 +2,7 @@
   "id": "gtmSequence",
   "name": "Sequence",
   "owner": "app:gtm",
-  "description": "A sales sequence (forge 62e-1): timed, personal emails a rep's mailbox sends to each contact enrolled in it until they reply, book or leave. Its id is its workflow's (Workflows app, trigger trigger.sequence), whose steps are the emails, waits and branches; made by the newSequence tool.",
+  "description": "A sales sequence: timed, personal emails a rep's mailbox sends to each contact enrolled in it until they reply, book or leave. Its id is its workflow's (Workflows app, trigger trigger.sequence), whose steps are the emails, waits and branches; made by the newSequence tool.",
   "titleField": "name",
   "fields": [
     {
@@ -56,21 +56,21 @@
       "id": "exitOnReply",
       "name": "Exit on reply",
       "type": "bool",
-      "description": "Whether a reply takes the contact out (forge 62e-3)",
+      "description": "Whether a reply takes the contact out",
       "default": true
     },
     {
       "id": "exitOnMeeting",
       "name": "Exit on meeting",
       "type": "bool",
-      "description": "Whether a booked meeting takes the contact out (forge 62e-3)",
+      "description": "Whether a booked meeting takes the contact out",
       "default": true
     },
     {
       "id": "exitStage",
       "name": "Exit at deal stage",
       "type": "relation",
-      "description": "A contact leaves when a deal of theirs reaches this stage (forge 62e-3)",
+      "description": "A contact leaves when a deal of theirs reaches this stage",
       "relation": {
         "entity": "crmStage"
       }
@@ -79,7 +79,7 @@
       "id": "sdrAgent",
       "name": "SDR agent",
       "type": "text",
-      "description": "Its SDR agent (a gtmSdrAgent id), set by gtm.sdr.set (forge 62e-4)"
+      "description": "Its SDR agent (a gtmSdrAgent id), set by gtm.sdr.set"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sequenceEmail",
   "name": "Sequence email",
-  "description": "A sales sequence's email step (forge 62e-2), run by the sequence's workflow as its agent: queues one email to the enrolled contact as a gtmSequenceSend (drafting first when the sequence has an SDR agent, forge 62e-4) named by the step's call key (so a step tried again queues it once), for the Go to market app to send from the owner's mailbox in its window and under its daily cap. A contact no longer active in the sequence gets nothing. Leave the subject empty to reply in the thread of the round's first email.",
+  "description": "A sales sequence's email step, run by the sequence's workflow as its agent: queues one email to the enrolled contact as a gtmSequenceSend (drafting first when the sequence has an SDR agent) named by the step's call key (so a step tried again queues it once), for the Go to market app to send from the owner's mailbox in its window and under its daily cap. A contact no longer active in the sequence gets nothing. Leave the subject empty to reply in the thread of the round's first email.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",
@@ -103,7 +103,7 @@
     {
       "id": "agent",
       "type": "records.get",
-      "title": "Its SDR agent (forge 62e-4)",
+      "title": "Its SDR agent",
       "position": {
         "x": 2040,
         "y": 0

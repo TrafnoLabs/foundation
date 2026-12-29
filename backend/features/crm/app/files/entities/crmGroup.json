@@ -2,7 +2,7 @@
   "id": "crmGroup",
   "name": "Group",
   "owner": "app:crm",
-  "description": "A group of contacts to write to or work through together (forge 7r-3): people put in one by one (picked), or whoever a saved view over contacts matches now (rule). Its owner's own, or shared with everyone using the CRM. Changed only by the group.* commands.",
+  "description": "A group of contacts to write to or work through together: people put in one by one (picked), or whoever a saved view over contacts matches now (rule). Its owner's own, or shared with everyone using the CRM. Changed only by the group.* commands.",
   "titleField": "name",
   "fields": [
     {

@@ -1,7 +1,7 @@
 {
   "id": "docs-createDatabase",
   "name": "Create a database",
-  "description": "Makes a database in a page as the caller (forge 35c-3): its rows' user-defined entity type (Create entity type, held by the new database record, with a Name property and the hidden Page link to each row's page), the database record (docs.database.add) and a first Table view (docs.view.add). The caller needs to change the page and to define the docs app's databases (a Docs role's entity:docsDatabase.define). Gives the database's and its entity type's ids.",
+  "description": "Makes a database in a page as the caller: its rows' user-defined entity type (Create entity type, held by the new database record, with a Name property and the hidden Page link to each row's page), the database record (docs.database.add) and a first Table view (docs.view.add). The caller needs to change the page and to define the docs app's databases (a Docs role's entity:docsDatabase.define). Gives the database's and its entity type's ids.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

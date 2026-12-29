@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-matter-add",
   "name": "manuscript.matter.add",
-  "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition (forge 81d-2). Refused unless the sender may change the book.",
+  "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

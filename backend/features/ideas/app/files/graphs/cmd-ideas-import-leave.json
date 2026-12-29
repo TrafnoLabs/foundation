@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-leave",
   "name": "ideas.import.leave",
-  "description": "Says which ideas of a list are not to be brought in (forge 73b-3); the others are.",
+  "description": "Says which ideas of a list are not to be brought in; the others are.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

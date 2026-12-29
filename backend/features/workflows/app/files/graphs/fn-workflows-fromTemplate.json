@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-fromTemplate",
   "name": "Make a workflow from a template",
-  "description": "Makes a draft workflow from a built-in template (forge 50b-3), as the caller: workflows.workflow.create with the template's trigger, the trigger's settings and sample (so the steps' settings offer its fields at once), then each step in order with workflows.step.insert after the one before it. Gives the new workflow's id, or why it could not; the settings the template leaves empty (fill) are for the person to fill in before publishing.",
+  "description": "Makes a draft workflow from a built-in template, as the caller: workflows.workflow.create with the template's trigger, the trigger's settings and sample (so the steps' settings offer its fields at once), then each step in order with workflows.step.insert after the one before it. Gives the new workflow's id, or why it could not; the settings the template leaves empty (fill) are for the person to fill in before publishing.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

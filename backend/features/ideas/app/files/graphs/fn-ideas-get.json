@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-get",
   "name": "Read an idea",
-  "description": "Reads one idea whole, with the catalogs it is on and what it is joined to, as the caller may read it (forge 73a-1).",
+  "description": "Reads one idea whole, with the catalogs it is on and what it is joined to, as the caller may read it.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

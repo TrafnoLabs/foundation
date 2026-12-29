@@ -125,7 +125,7 @@ func (d Deps) pictures(ctx context.Context, tenant uint64) jetstream.ObjectStore
 	name := fmt.Sprintf("store_pictures_%d", tenant)
 	o, err := js.ObjectStore(ctx, name)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		o, err = js.CreateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{Bucket: name, TTL: keepPictures, Description: "A shop's pictures made small for its public pages, made again when gone (forge 74a-2)"}))
+		o, err = js.CreateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{Bucket: name, TTL: keepPictures, Description: "A shop's pictures made small for its public pages, made again when gone"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			o, err = js.ObjectStore(ctx, name)
 		}

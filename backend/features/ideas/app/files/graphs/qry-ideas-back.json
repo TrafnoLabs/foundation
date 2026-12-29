@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-back",
   "name": "back",
-  "description": "The few ideas that came back to the caller this week (forge 73b-2), with when each was caught and the shelves it is on, and whether they asked for that.",
+  "description": "The few ideas that came back to the caller this week, with when each was caught and the shelves it is on, and whether they asked for that.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

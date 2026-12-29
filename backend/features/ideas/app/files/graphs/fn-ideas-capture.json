@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-capture",
   "name": "Save an idea",
-  "description": "Keeps something the person said as an idea of theirs (forge 73b-1), loose and read by nobody else.",
+  "description": "Keeps something the person said as an idea of theirs, loose and read by nobody else.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

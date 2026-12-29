@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-list",
   "name": "list",
-  "description": "The caller's own ideas (forge 73a-1), those last alive first, a page at a time.",
+  "description": "The caller's own ideas, those last alive first, a page at a time.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

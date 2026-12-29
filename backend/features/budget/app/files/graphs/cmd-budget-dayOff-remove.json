@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-dayOff-remove",
   "name": "budget.dayOff.remove",
-  "description": "Takes back days off in a budget (forge 83a-1): they are worked as usual.",
+  "description": "Takes back days off in a budget: they are worked as usual.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

@@ -1,7 +1,7 @@
 {
   "id": "budget-fileClear",
   "name": "Erase what a file gave",
-  "description": "For a bank's file that was taken away (forge 83b-4): removes what only it gave, some at a time, and then erases it from the history for good. It is given the file's id only.",
+  "description": "For a bank's file that was taken away: removes what only it gave, some at a time, and then erases it from the history for good. It is given the file's id only.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",

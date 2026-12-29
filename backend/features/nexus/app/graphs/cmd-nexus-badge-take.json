@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-badge-take",
   "name": "nexus.badge.take",
-  "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Takes the target badge from args.user. Those who manage the badge take it away.",
+  "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Takes the target badge from args.user. Those who manage the badge take it away.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "badge.take",
     "title": "Take a badge away",
-    "description": "A badge (forge 68j-2) is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Takes the target badge from args.user. Those who manage the badge take it away.",
+    "description": "A badge is a label such as Beta tester or Staff, of one space or of one community, drawn beside its holders' names in that space or the community's spaces; it carries no access. Takes the target badge from args.user. Those who manage the badge take it away.",
     "args": {
       "type": "object",
       "properties": {

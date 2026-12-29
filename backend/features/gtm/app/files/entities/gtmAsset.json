@@ -2,7 +2,7 @@
   "id": "gtmAsset",
   "name": "Marketing image",
   "owner": "app:gtm",
-  "description": "An image uploaded for the tenant's marketing (forge 62f-5): a landing page section names it as asset:<id> in place of an https address, and the published page serves it at /p/<tenant>/<slug>/i/<id>. PNG, JPEG, WebP or GIF, at most 5 MB; never SVG.",
+  "description": "An image uploaded for the tenant's marketing: a landing page section names it as asset:<id> in place of an https address, and the published page serves it at /p/<tenant>/<slug>/i/<id>. PNG, JPEG, WebP or GIF, at most 5 MB; never SVG.",
   "titleField": "name",
   "fields": [
     {

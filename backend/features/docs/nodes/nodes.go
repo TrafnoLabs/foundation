@@ -56,7 +56,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	contributeSplit(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CreatePageFileID, Source: source, Order: 1200}, Title: "Create page file", Category: "Docs",
-		Description: "Makes a page's document file, pages/<page>.doc.json in a Volume, as the run's principal (who needs volume.write on it): empty, or a copy of a template page's document. Run it before the page's record is made, so a page never names a file that does not exist (forge 35a-2).",
+		Description: "Makes a page's document file, pages/<page>.doc.json in a Volume, as the run's principal (who needs volume.write on it): empty, or a copy of a template page's document. Run it before the page's record is made, so a page never names a file that does not exist.",
 		Example:     "Create page file in the args' volume for a New id, copying the template's file, then send docs.page.add",
 		Tags:        []string{"docs", "page", "volume", "file", "document"},
 		Kinds:       effectKinds, Effects: true, External: true,
@@ -67,16 +67,16 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 				cognition.DataPin("page", "Page", "string", "The new page's id"),
 				filePin("from", "From", "A template page's file {volumeId, path} to copy, read as the run's principal", true),
 				{ID: "template", Name: "Built-in template", Type: "string", Optional: true, Description: "A built-in template's id (builtin:sop, builtin:meeting-notes, builtin:project-brief, builtin:policy) when from is unconnected"},
-				{ID: "document", Name: "Document", Type: "json", Optional: true, Description: "A document file {format: 1, doc} or a bare ProseMirror doc (Read Word document's document) used when neither from nor template gives one (forge 35d-1)"},
+				{ID: "document", Name: "Document", Type: "json", Optional: true, Description: "A document file {format: 1, doc} or a bare ProseMirror doc (Read Word document's document) used when neither from nor template gives one"},
 				{ID: "markdown", Name: "Markdown", Type: "string", Optional: true, Description: "Markdown read into the document when neither from, template nor document gives one; an empty document when nothing does"},
-				filePin("parent", "Parent", "The parent page's record: who holds Member on it or an ancestor may make its subpages' files without volume.write (forge 35a-3)", true),
-				{ID: "written", Name: "Write bound values", Type: "bool", Optional: true, Description: "Run each bound table's and figure's binding once as the run's principal and keep its values in the file (forge 66e-1), so the page holds its numbers before anyone opens it"},
-				{ID: "suggest", Name: "Suggestions", Type: "json", Optional: true, Description: "Text the page starts with as the run's suggestions, which its people accept or reject (forge 66e-2): [{section, markdown}] fills the body of the section whose top-level heading reads section, [{after, markdown}] adds blocks after the block holding that text (at the end when empty); an item that cannot be placed is left out and named in problems"},
+				filePin("parent", "Parent", "The parent page's record: who holds Member on it or an ancestor may make its subpages' files without volume.write", true),
+				{ID: "written", Name: "Write bound values", Type: "bool", Optional: true, Description: "Run each bound table's and figure's binding once as the run's principal and keep its values in the file, so the page holds its numbers before anyone opens it"},
+				{ID: "suggest", Name: "Suggestions", Type: "json", Optional: true, Description: "Text the page starts with as the run's suggestions, which its people accept or reject: [{section, markdown}] fills the body of the section whose top-level heading reads section, [{after, markdown}] adds blocks after the block holding that text (at the end when empty); an item that cannot be placed is left out and named in problems"},
 				{ID: "suggestedBy", Name: "Suggested by", Type: "string", Optional: true, Description: "The name the suggestions show, such as Report writer; the run's person's when empty"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				filePin("file", "File", "The new file {volumeId, path}, for the page's file field", false),
 				{ID: "problems", Name: "Problems", Type: "json", Description: "With Write bound values, the bound blocks whose binding failed and why; empty otherwise"},
-				{ID: "words", Name: "Words", Type: "number", Description: "How many words the document starts with, for docs.page.add (forge 81a-1)"}},
+				{ID: "words", Name: "Words", Type: "number", Description: "How many words the document starts with, for docs.page.add"}},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			volume, _ := cognition.Get[string](in, "volume")
@@ -157,7 +157,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RemovePageFileID, Source: source, Order: 1210}, Title: "Remove page file", Category: "Docs",
-		Description: "Deletes a page's document file (pages/<page>.doc.json; no other file) for good, as the run's principal, who needs volume.write, or the docs app's own trigger (the purge of old trash); or many pages' files at once (forge 81e-3). A file already gone is no error (forge 35a-2).",
+		Description: "Deletes a page's document file (pages/<page>.doc.json; no other file) for good, as the run's principal, who needs volume.write, or the docs app's own trigger (the purge of old trash); or many pages' files at once. A file already gone is no error.",
 		Example:     "Remove page file of the pages trashed more than trashDays ago, given as files, then send docs.page.purge",
 		Tags:        []string{"docs", "page", "volume", "file", "purge", "delete"},
 		Kinds:       effectKinds, Effects: true, External: true,
@@ -188,7 +188,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MayUseVolumeID, Source: source, Order: 1220}, Title: "May use Volume", Category: "Docs",
-		Description: "Whether the run's principal may read, comment on or change a Volume's pages: through volume.read or volume.write on the Volume, the floor of its pages' access (forge 35a-2), or, given a page, through a page role (Member changes, Commenter comments, Guest reads) held on the page or one of its ancestors (forge 35a-3). A page command refuses without write.",
+		Description: "Whether the run's principal may read, comment on or change a Volume's pages: through volume.read or volume.write on the Volume, the floor of its pages' access, or, given a page, through a page role (Member changes, Commenter comments, Guest reads) held on the page or one of its ancestors. A page command refuses without write.",
 		Example:     "May use Volume write on the page's volume with the page's record, then Reject when it is false",
 		Tags:        []string{"docs", "volume", "access", "rbac", "permission"},
 		Volatile:    true,
@@ -197,7 +197,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 				{ID: "access", Name: "Access", Type: "string", Optional: true, Description: "read, comment or write; read when empty"},
 				{ID: "page", Name: "Page", Type: "json", Optional: true, Description: "A page's record ({_id, volume, ancestors}): a page role on it or an ancestor counts too; the Volume's grants alone when unconnected or empty"}},
 			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it"),
-				cognition.DataPin("closed", "Closed to AI", "bool", "Whether the Volume is closed to AI (forge 81c-1); false when no Volume is given")},
+				cognition.DataPin("closed", "Closed to AI", "bool", "Whether the Volume is closed to AI; false when no Volume is given")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			volume, _ := cognition.Get[string](in, "volume")
@@ -210,7 +210,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: VisiblePagesID, Source: source, Order: 1230}, Title: "Visible pages", Category: "Docs",
-		Description: "Keeps the pages the run's principal may read (forge 35a-3): all of them with volume.read on the Volume, else those with a page role (Member, Commenter or Guest) held on the page or one of its ancestors. With own, only the pages whose role is held on the page itself, the tops of what is shared with them (the Shared list).",
+		Description: "Keeps the pages the run's principal may read: all of them with volume.read on the Volume, else those with a page role (Member, Commenter or Guest) held on the page or one of its ancestors. With own, only the pages whose role is held on the page itself, the tops of what is shared with them (the Shared list).",
 		Example:     "Visible pages of a level's records before Return, so a guest sees only the subpages shared with them",
 		Tags:        []string{"docs", "page", "access", "sharing", "filter"},
 		Volatile:    true,
@@ -259,11 +259,11 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TemplatesID, Source: source, Order: 1240}, Title: "Built-in templates", Category: "Docs",
-		Description: "The built-in page templates (forge 35a-3): SOP, Meeting notes, Project brief and Policy, each {id: builtin:<name>, title, icon, description}; createPage takes the id as its template.",
+		Description: "The built-in page templates: SOP, Meeting notes, Project brief and Policy, each {id: builtin:<name>, title, icon, description}; createPage takes the id as its template.",
 		Example:     "Built-in templates joined with a Volume's template pages for the template gallery",
 		Tags:        []string{"docs", "template", "page"},
 		Pins: cognition.Pins{
-			Out: []cognition.Pin{{ID: "templates", Name: "Templates", Type: "json", Description: "[{id, title, icon, description, kind}], kind a technical template's page kind (forge 35f-2)"}},
+			Out: []cognition.Pin{{ID: "templates", Name: "Templates", Type: "json", Description: "[{id, title, icon, description, kind}], kind a technical template's page kind"}},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			out := make([]any, 0, len(docs.Templates))
@@ -279,7 +279,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SnapshotPageID, Source: source, Order: 1250}, Title: "Snapshot page", Category: "Docs",
-		Description: "Keeps a copy of a page's document as it is saved now in the tenant's file bucket, as the run's principal, who must be able to change the page (or the docs app's own trigger), and gives the copy's id and the document's hash, for a docsVersion record (docs.version.add) to name (forge 35b-4).",
+		Description: "Keeps a copy of a page's document as it is saved now in the tenant's file bucket, as the run's principal, who must be able to change the page (or the docs app's own trigger), and gives the copy's id and the document's hash, for a docsVersion record (docs.version.add) to name.",
 		Example:     "Snapshot page when a page's hash changed and its last version is older than versionMinutes, then send docs.version.add",
 		Tags:        []string{"docs", "page", "version", "history", "snapshot"},
 		Kinds:       versionKinds, Effects: true, External: true,
@@ -301,7 +301,7 @@ func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RemoveSnapshotID, Source: source, Order: 1260}, Title: "Remove snapshot", Category: "Docs",
-		Description: "Deletes a version's kept copy of a page's document from the file bucket (a version thinned away), as the run's principal, who must be able to change the page, or the docs app's own trigger; one already gone is no error (forge 35b-4).",
+		Description: "Deletes a version's kept copy of a page's document from the file bucket (a version thinned away), as the run's principal, who must be able to change the page, or the docs app's own trigger; one already gone is no error.",
 		Example:     "Remove snapshot for each version Thin versions drops, then Delete record",
 		Tags:        []string{"docs", "version", "history", "snapshot", "delete"},
 		Kinds:       versionKinds, Effects: true, External: true,
@@ -321,7 +321,7 @@ func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RestoreVersionID, Source: source, Order: 1270}, Title: "Restore version", Category: "Docs",
-		Description: "Puts a page's version back as its document, as the run's principal, who must be able to change the page: through the page's room while someone has it open, as one change everyone sees at once (later edits stay theirs), else in its file (forge 35b-4). Keep the page as it is first (Snapshot page and docs.version.add) so the restore can be undone by restoring that.",
+		Description: "Puts a page's version back as its document, as the run's principal, who must be able to change the page: through the page's room while someone has it open, as one change everyone sees at once (later edits stay theirs), else in its file. Keep the page as it is first (Snapshot page and docs.version.add) so the restore can be undone by restoring that.",
 		Example:     "On a version's Restore button: Snapshot page, send docs.version.add named Before restoring, then Restore version",
 		Tags:        []string{"docs", "version", "history", "restore", "collaboration"},
 		Kinds:       versionKinds, Effects: true, External: true,
@@ -342,7 +342,7 @@ func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: VersionDiffID, Source: source, Order: 1280}, Title: "Version diff", Category: "Docs",
-		Description: "Compares a page's version with the page as it is saved now, as Text diff does by lines over both documents' derived Markdown (suggestions rejected), for whoever may read the page (forge 35b-4).",
+		Description: "Compares a page's version with the page as it is saved now, as Text diff does by lines over both documents' derived Markdown (suggestions rejected), for whoever may read the page.",
 		Example:     "On a version's Compare button, Version diff into the page's state, shown as removed and added lines",
 		Tags:        []string{"docs", "version", "history", "diff", "compare"},
 		Kinds:       versionKinds, External: true, Volatile: true,
@@ -367,7 +367,7 @@ func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ThinVersionsID, Source: source, Order: 1290}, Title: "Thin versions", Category: "Docs",
-		Description: "The unnamed versions of a page to drop as they age (forge 35b-4): every version of the last day stays, then the newest of each hour for a week, of each day for ninety days and of each week after; named versions and the newest always stay. Pure.",
+		Description: "The unnamed versions of a page to drop as they age: every version of the last day stays, then the newest of each hour for a week, of each day for ninety days and of each week after; named versions and the newest always stay. Pure.",
 		Example:     "Thin versions over a page's versions after keeping a new one, then Remove snapshot and Delete record for each id",
 		Tags:        []string{"docs", "version", "history", "retention"},
 		Pins: cognition.Pins{
@@ -507,7 +507,7 @@ func suggestedBy(x *cognition.Exec, d docs.Deps, name, page string) prosemirror.
 func contributeRead(reg *extensions.Registry, deps func() docs.Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ReadPageID, Source: source, Order: 1205}, Title: "Read page document", Category: "Docs",
-		Description: "Reads a page's document as it is now, as the run's principal (who must be able to read the page): the ProseMirror doc, its Markdown, and whether it holds suggestions nobody has accepted or rejected yet. For a graph that freezes a page to send it (forge 66e-3).",
+		Description: "Reads a page's document as it is now, as the run's principal (who must be able to read the page): the ProseMirror doc, its Markdown, and whether it holds suggestions nobody has accepted or rejected yet. For a graph that freezes a page to send it.",
 		Example:     "Read page document of the report's page, refuse when it has suggestions, then share its doc",
 		Tags:        []string{"docs", "page", "document", "read", "markdown"},
 		Kinds:       versionKinds, Effects: true, External: true,

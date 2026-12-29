@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-print-keep",
   "name": "store.print.keep",
-  "description": "Keeps the PDF of packing slips or labels somebody made (forge 74c-2), in place of their last one, so that only they can open it.",
+  "description": "Keeps the PDF of packing slips or labels somebody made, in place of their last one, so that only they can open it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

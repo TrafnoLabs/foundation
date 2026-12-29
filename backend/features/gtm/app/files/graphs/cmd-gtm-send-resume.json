@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-send-resume",
   "name": "gtm.send.resume",
-  "description": "Resumes the target paused email send (forge 62c-1c): raises its generation, makes it sending (scheduled when its recipients were never listed) and enqueues its next batch (gtm-sendBatch) at once, keyed by the send, in the same commit; consents are checked again as each batch goes.",
+  "description": "Resumes the target paused email send: raises its generation, makes it sending (scheduled when its recipients were never listed) and enqueues its next batch (gtm-sendBatch) at once, keyed by the send, in the same commit; consents are checked again as each batch goes.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

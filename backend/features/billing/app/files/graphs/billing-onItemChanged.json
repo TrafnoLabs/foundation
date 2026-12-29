@@ -1,7 +1,7 @@
 {
   "id": "billing-onItemChanged",
   "name": "A recurring item's rate or period changed",
-  "description": "When an item billed every day, week, month or year is made, or its rate or period changes (forge 55d), enqueues billing-itemPrice as the app, once per item, rate and period (id billing-price-\u003citem\u003e-\u003ccents\u003e-\u003cinterval\u003e), so its Stripe price always asks for its rate. Items sold once, and the app's own writes (the price itself), do not start it.",
+  "description": "When an item billed every day, week, month or year is made, or its rate or period changes, enqueues billing-itemPrice as the app, once per item, rate and period (id billing-price-\u003citem\u003e-\u003ccents\u003e-\u003cinterval\u003e), so its Stripe price always asks for its rate. Items sold once, and the app's own writes (the price itself), do not start it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

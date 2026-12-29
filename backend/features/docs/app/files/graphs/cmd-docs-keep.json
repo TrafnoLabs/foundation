@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-keep",
   "name": "docs.keep",
-  "description": "Sets a page keeper on the target page, or changes only the fields given (forge 62m-2a): its name, the sections it owns by heading, its sources, its mode, schedule and instructions. Refused unless the sender may change the page, or when the page is in the trash.",
+  "description": "Sets a page keeper on the target page, or changes only the fields given: its name, the sections it owns by heading, its sources, its mode, schedule and instructions. Refused unless the sender may change the page, or when the page is in the trash.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

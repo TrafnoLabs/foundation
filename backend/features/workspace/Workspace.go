@@ -289,7 +289,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	presence.Owned("ws")
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: Projector, Source: source}, Title: "Workspaces",
-		Description: "Each person's workspaces (forge 16a), keyed ws_<userId>.<id>: " + describeFields,
+		Description: "Each person's workspaces, keyed ws_<userId>.<id>: " + describeFields,
 		Area:        Area, Fold: fold,
 	})
 	others := func(d live.Decision) ([]Workspace, []live.Problem) {
@@ -477,7 +477,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.delete"}, Title: "Delete a workspace",
-		Description: "Deletes a workspace of yours. Its chats move to Default (forge 16d), and those only shown there stay where they belong. Default cannot be deleted.",
+		Description: "Deletes a workspace of yours. Its chats move to Default, and those only shown there stay where they belong. Default cannot be deleted.",
 		Args:        json.RawMessage(`{"type":"object","properties":{}}`), Examples: []json.RawMessage{json.RawMessage(`{}`)},
 		Events: []string{EventDeleted},
 	}, func(d live.Decision, w Workspace, exists bool) ([]live.NewEvent, []live.Problem) {
@@ -492,7 +492,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.update"}, Title: "Save a workspace's layout or context", NoTool: true,
-		Description: "Saves a workspace's open editors and layout (layout, forge 16b) or its active Volumes and Chronicle entries (context, 16c), as of the version the client read: a stale version is refused with stale_workspace, and the client merges and retries.",
+		Description: "Saves a workspace's open editors and layout (layout) or its active Volumes and Chronicle entries (context), as of the version the client read: a stale version is refused with stale_workspace, and the client merges and retries.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "version":{"type":"integer","description":"The workspace's version as the client read it"},
   "layout":{"type":"object","description":"The open editors and their layout"},
@@ -534,7 +534,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "workspace.list", Source: source}, Title: "Your workspaces",
-		Description: "Your workspaces in this tenant, in the Workspaces menu's order (forge 16a): {workspaces: [" + describeFields + "]}. Default is made the first time they are read.",
+		Description: "Your workspaces in this tenant, in the Workspaces menu's order: {workspaces: [" + describeFields + "]}. Default is made the first time they are read.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "workspace.read",

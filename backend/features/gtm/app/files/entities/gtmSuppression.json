@@ -2,7 +2,7 @@
   "id": "gtmSuppression",
   "name": "Suppression",
   "owner": "app:gtm",
-  "description": "An address or a whole domain no marketing email may go to (forge 62b-1): unsubscribed from everything, bounced, complained or added by hand. Checked at the moment of sending, whatever the consents say.",
+  "description": "An address or a whole domain no marketing email may go to: unsubscribed from everything, bounced, complained or added by hand. Checked at the moment of sending, whatever the consents say.",
   "titleField": "value",
   "fields": [
     {

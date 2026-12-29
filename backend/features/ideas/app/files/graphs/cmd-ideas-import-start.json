@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-start",
   "name": "ideas.import.start",
-  "description": "Reads a list the sender already keeps (forge 73b-3), a pasted text or a file they uploaded, so that they can look over the ideas it would make. Nothing is made until they say so. A list they gave before and did not bring in is forgotten.",
+  "description": "Reads a list the sender already keeps, a pasted text or a file they uploaded, so that they can look over the ideas it would make. Nothing is made until they say so. A list they gave before and did not bring in is forgotten.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

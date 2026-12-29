@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-start",
   "name": "timetrack.start",
-  "description": "Starts the caller's timer (forge 47c-1), its target their user id: stops the entry running, if any (its end and minutes set), and starts a new one on title, optionally a subject (entity and id, such as a taskItem), a project, a note and billable, in one commit. Starting the subject already running does nothing. A person has one running entry however many devices start one.",
+  "description": "Starts the caller's timer, its target their user id: stops the entry running, if any (its end and minutes set), and starts a new one on title, optionally a subject (entity and id, such as a taskItem), a project, a note and billable, in one commit. Starting the subject already running does nothing. A person has one running entry however many devices start one.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

@@ -1,7 +1,7 @@
 {
   "id": "qry-store-golive",
   "name": "golive",
-  "description": "The list a shop goes through before it opens (forge 74d-1), each step done or not.",
+  "description": "The list a shop goes through before it opens, each step done or not.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

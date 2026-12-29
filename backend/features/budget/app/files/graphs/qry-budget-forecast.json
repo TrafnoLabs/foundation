@@ -1,7 +1,7 @@
 {
   "id": "qry-budget-forecast",
   "name": "forecast",
-  "description": "A budget played forward (forge 83a-1).",
+  "description": "A budget played forward.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:budget",

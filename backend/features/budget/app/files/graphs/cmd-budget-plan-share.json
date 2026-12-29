@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-plan-share",
   "name": "budget.plan.share",
-  "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it (forge 83a-1). Only its owner may.",
+  "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it. Only its owner may.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

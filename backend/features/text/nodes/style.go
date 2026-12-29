@@ -111,7 +111,7 @@ func contributeStyle(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TechnicalID, Source: source, Order: 479}, Title: "Technical style", Category: "Text",
-		Description: "Checks a technical page's Markdown against a plain house style without a model (forge 35f-2): headings in sentence case, the reader spoken to as you (not the user, not we), the present tense, and one idea per numbered step. Fenced code is skipped. For the technical writer's checks, turned into comments on their quotes.",
+		Description: "Checks a technical page's Markdown against a plain house style without a model: headings in sentence case, the reader spoken to as you (not the user, not we), the present tense, and one idea per numbered step. Fenced code is skipped. For the technical writer's checks, turned into comments on their quotes.",
 		Example:     "Technical style of the page's Markdown, then a comment on each finding",
 		Tags:        []string{"writing", "style", "check", "technical", "documentation", "house style"},
 		Sample:      cognition.Values{"findings": []any{}},
@@ -130,7 +130,7 @@ func contributeStyle(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: KindCheckID, Source: source, Order: 480}, Title: "Page kind check", Category: "Text",
-		Description: "Checks a page's Markdown against its kind without a model (forge 35f-2): the sections the kind expects (a tutorial's Before you begin and Next steps, a how-to's and an SOP's numbered Steps, an SOP's Purpose and Scope, release notes' New and Fixed, a decision record's Status, Context, Decision and Consequences) and no long background before a how-to's steps. Kinds: tutorial, howto, reference, explanation, sop, releaseNotes, adr; any other checks nothing.",
+		Description: "Checks a page's Markdown against its kind without a model: the sections the kind expects (a tutorial's Before you begin and Next steps, a how-to's and an SOP's numbered Steps, an SOP's Purpose and Scope, release notes' New and Fixed, a decision record's Status, Context, Decision and Consequences) and no long background before a how-to's steps. Kinds: tutorial, howto, reference, explanation, sop, releaseNotes, adr; any other checks nothing.",
 		Example:     "Page kind check of the page's Markdown with Kind howto, then a comment on each finding",
 		Tags:        []string{"writing", "check", "technical", "documentation", "diataxis", "structure"},
 		Config:      json.RawMessage(`{"type":"object","properties":{"kind":{"type":"string","enum":["tutorial","howto","reference","explanation","sop","releaseNotes","adr"],"description":"The page's kind when the kind input is unconnected"}}}`),

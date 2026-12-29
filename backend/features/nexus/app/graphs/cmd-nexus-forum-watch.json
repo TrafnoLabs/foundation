@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-forum-watch",
   "name": "nexus.forum.watch",
-  "description": "Starts or stops (args.on) the caller watching the target forum channel (forge 26k-3b): a topic (args.topic) tells them of each reply, a board (args.board) of each new topic and reply on it, and the forum itself (neither) of every new topic and reply. Watching what one already watches, or stopping what one does not, does nothing.",
+  "description": "Starts or stops (args.on) the caller watching the target forum channel: a topic (args.topic) tells them of each reply, a board (args.board) of each new topic and reply on it, and the forum itself (neither) of every new topic and reply. Watching what one already watches, or stopping what one does not, does nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "forum.watch",
     "title": "Watch a forum, a board or a topic",
-    "description": "Starts or stops (args.on) the caller watching the target forum channel (forge 26k-3b): a topic (args.topic) tells them of each reply, a board (args.board) of each new topic and reply on it, and the forum itself (neither) of every new topic and reply. Watching what one already watches, or stopping what one does not, does nothing.",
+    "description": "Starts or stops (args.on) the caller watching the target forum channel: a topic (args.topic) tells them of each reply, a board (args.board) of each new topic and reply on it, and the forum itself (neither) of every new topic and reply. Watching what one already watches, or stopping what one does not, does nothing.",
     "args": {
       "type": "object",
       "properties": {

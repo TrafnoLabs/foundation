@@ -2,7 +2,7 @@
   "id": "docsFavourite",
   "name": "Favourite",
   "owner": "app:docs",
-  "description": "A page a person keeps in their Favourites (forge 35a-2), in the order they put them; each person sees and changes only their own.",
+  "description": "A page a person keeps in their Favourites, in the order they put them; each person sees and changes only their own.",
   "titleField": "user",
   "fields": [
     {"id": "user", "name": "User", "type": "user", "description": "Whose favourite it is", "required": true},

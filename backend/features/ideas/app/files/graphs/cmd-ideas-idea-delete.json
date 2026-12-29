@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-idea-delete",
   "name": "ideas.idea.delete",
-  "description": "Deletes one of the sender's ideas (forge 73a-1): it leaves every list and shelf at once, is kept 30 days with its places and links, and can be brought back until then.",
+  "description": "Deletes one of the sender's ideas: it leaves every list and shelf at once, is kept 30 days with its places and links, and can be brought back until then.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

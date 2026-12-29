@@ -1,7 +1,7 @@
 {
   "id": "fn-nexus-similarTopics",
   "name": "Find similar topics",
-  "description": "Forum topics and posts of one channel like a text (nexus.similarTopics, forge 26k-4b), best first, as the caller may read them: each {id, subject, board, tags, replies, solved, link}, at most limit (5 when left out), leaving out the topic named in exclude. For an agent flagging a likely duplicate of a new topic; each is also a passage to cite by its [n], which opens the topic.",
+  "description": "Forum topics and posts of one channel like a text (nexus.similarTopics), best first, as the caller may read them: each {id, subject, board, tags, replies, solved, link}, at most limit (5 when left out), leaving out the topic named in exclude. For an agent flagging a likely duplicate of a new topic; each is also a passage to cite by its [n], which opens the topic.",
   "kind": "function",
   "version": 1,
   "owner": "app:nexus",

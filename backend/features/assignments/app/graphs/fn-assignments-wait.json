@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-wait",
   "name": "Wait before the next turn",
-  "description": "Ends the agent's turn on its assignment in a wait (forge 49a-2): for (time, message, answer or children), minutes or until (RFC 3339) for how long at most, question and choices when it waits for an answer from its askers; of and need when it waits for its sub-assignments (forge 49c-1).",
+  "description": "Ends the agent's turn on its assignment in a wait: for (time, message, answer or children), minutes or until (RFC 3339) for how long at most, question and choices when it waits for an answer from its askers; of and need when it waits for its sub-assignments.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

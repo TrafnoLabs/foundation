@@ -2,7 +2,7 @@
   "id": "msMapChange",
   "owner": "app:manuscript",
   "name": "Change to a map",
-  "description": "One change somebody made to a map of a story's world (forge 81b-5), as they made it: the places set, the land and lines drawn. A map is read with the story.atlas query, by whoever may read its story bible; the changes themselves are the app's and their maker's.",
+  "description": "One change somebody made to a map of a story's world, as they made it: the places set, the land and lines drawn. A map is read with the story.atlas query, by whoever may read its story bible; the changes themselves are the app's and their maker's.",
   "fields": [
     {
       "id": "map",

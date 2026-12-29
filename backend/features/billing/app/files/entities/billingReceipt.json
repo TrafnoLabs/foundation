@@ -2,7 +2,7 @@
   "id": "billingReceipt",
   "name": "Receipt",
   "owner": "app:billing",
-  "description": "A receipt in the inbox (forge 55f-2): a photo or PDF somebody uploaded or that came by email, what was read from it with the words it was read from, and the draft expense it became. Its id is made from the file's bytes, so the same file is one receipt however often it is sent. Changed only by the billing.receipt.* commands.",
+  "description": "A receipt in the inbox: a photo or PDF somebody uploaded or that came by email, what was read from it with the words it was read from, and the draft expense it became. Its id is made from the file's bytes, so the same file is one receipt however often it is sent. Changed only by the billing.receipt.* commands.",
   "titleField": "name",
   "fields": [
     {

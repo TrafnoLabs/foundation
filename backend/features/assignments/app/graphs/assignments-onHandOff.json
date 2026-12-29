@@ -1,7 +1,7 @@
 {
   "id": "assignments-onHandOff",
   "name": "An assignment was handed off",
-  "description": "When an assignment's agent changes by a hand-off (forge 49e-2): grants the new agent the Assignee role on it and puts it on the boards the assignment is on, as the app.",
+  "description": "When an assignment's agent changes by a hand-off: grants the new agent the Assignee role on it and puts it on the boards the assignment is on, as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

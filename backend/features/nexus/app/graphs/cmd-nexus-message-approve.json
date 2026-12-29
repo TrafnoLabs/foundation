@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-approve",
   "name": "nexus.message.approve",
-  "description": "Approves (args.approve true) or dismisses (false) the target message, an agent's reply proposed in a thread (forge 26j-2). Only a person who is a member of its channel, and no guest (forge 68i-1), answers, and only once; the app then posts the reply, or deletes it.",
+  "description": "Approves (args.approve true) or dismisses (false) the target message, an agent's reply proposed in a thread. Only a person who is a member of its channel, and no guest, answers, and only once; the app then posts the reply, or deletes it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.approve",
     "title": "Approve a proposed reply",
-    "description": "Approves (args.approve true) or dismisses (false) the target message, an agent's reply proposed in a thread (forge 26j-2). Only a person who is a member of its channel, and no guest (forge 68i-1), answers, and only once; the app then posts the reply, or deletes it.",
+    "description": "Approves (args.approve true) or dismisses (false) the target message, an agent's reply proposed in a thread. Only a person who is a member of its channel, and no guest, answers, and only once; the app then posts the reply, or deletes it.",
     "args": {
       "type": "object",
       "properties": {

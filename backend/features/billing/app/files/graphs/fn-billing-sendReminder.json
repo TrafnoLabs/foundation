@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-sendReminder",
   "name": "Draft a payment reminder",
-  "description": "Drafts a payment reminder for an open invoice (forge 55c-2), as the caller, for a person to review and send: to the invoice's contact (else nobody), a subject naming the invoice, and a polite body with what is owed, when it was due, how many days late it is and its Pay now link when it has one. With sent true it also counts the reminder on the invoice (billing.invoice.remind), once the person has sent it. Answers {draft {to, subject, body}, invoice, number, balance, daysLate, reminders} or {error}. How late it is counts in the business's time zone (forge 55g-1).",
+  "description": "Drafts a payment reminder for an open invoice, as the caller, for a person to review and send: to the invoice's contact (else nobody), a subject naming the invoice, and a polite body with what is owed, when it was due, how many days late it is and its Pay now link when it has one. With sent true it also counts the reminder on the invoice (billing.invoice.remind), once the person has sent it. Answers {draft {to, subject, body}, invoice, number, balance, daysLate, reminders} or {error}. How late it is counts in the business's time zone.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

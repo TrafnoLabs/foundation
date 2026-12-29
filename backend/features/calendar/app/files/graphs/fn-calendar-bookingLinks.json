@@ -1,7 +1,7 @@
 {
   "id": "fn-calendar-bookingLinks",
   "name": "My booking links",
-  "description": "The caller's own booking links (forge 28n-2), each with its public address, whether it takes bookings, and who has booked: the meetings ahead first. Nobody reads another person's.",
+  "description": "The caller's own booking links, each with its public address, whether it takes bookings, and who has booked: the meetings ahead first. Nobody reads another person's.",
   "kind": "function",
   "version": 1,
   "owner": "app:calendar",

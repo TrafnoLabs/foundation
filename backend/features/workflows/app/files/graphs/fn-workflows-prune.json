@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-prune",
   "name": "Prune workflow runs",
-  "description": "Deletes, as the caller (the daily trigger workflows-onDay calls it as the app; forge 50a-4), the finished runs that started more than the app's keepDays ago (30), from the oldest 500, and then each workflow's finished runs past its newest keepRuns (1000), at most 500 a workflow, each with its steps (fn-workflows-deleteRun), so a backlog drains over days. A running run is never deleted.",
+  "description": "Deletes, as the caller (the daily trigger workflows-onDay calls it as the app), the finished runs that started more than the app's keepDays ago (30), from the oldest 500, and then each workflow's finished runs past its newest keepRuns (1000), at most 500 a workflow, each with its steps (fn-workflows-deleteRun), so a backlog drains over days. A running run is never deleted.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",

@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-mayEmail",
   "name": "May we email them?",
-  "description": "Whether marketing email for a topic may go to a contact now (forge 62b-1), read at the moment it is asked: the contact has an email address, its latest consent for the topic is granted with basis consent (legitimate interest never counts), and neither its address nor its domain is suppressed. Gives ok, the reason, the address and the deciding consent's id.",
+  "description": "Whether marketing email for a topic may go to a contact now, read at the moment it is asked: the contact has an email address, its latest consent for the topic is granted with basis consent (legitimate interest never counts), and neither its address nor its domain is suppressed. Gives ok, the reason, the address and the deciding consent's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

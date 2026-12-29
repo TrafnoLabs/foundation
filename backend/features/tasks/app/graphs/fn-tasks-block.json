@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-block",
   "name": "Block a task by another",
-  "description": "Marks a task as blocked by another, as the caller (tasks.task.block, forge 46a), so the planner places it after that one; with unblock true, takes that one off instead (tasks.task.unblock). Refused, naming each task, when it would make a cycle. An agent's run confined to some records changes only a task among them or of a project among them.",
+  "description": "Marks a task as blocked by another, as the caller (tasks.task.block), so the planner places it after that one; with unblock true, takes that one off instead (tasks.task.unblock). Refused, naming each task, when it would make a cycle. An agent's run confined to some records changes only a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",

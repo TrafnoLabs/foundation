@@ -2,7 +2,7 @@
   "id": "gtmTopic",
   "name": "Topic",
   "owner": "app:gtm",
-  "description": "Something people subscribe to (forge 62b-1), such as the newsletter or product news. Marketing email to a topic goes only to contacts whose latest consent for it is granted (basis consent) and whose address is not suppressed. A sign-up on one of its forms (forge 62b-2) records consent: pending with a confirmation email through its mail connection when it asks for double opt-in, else granted.",
+  "description": "Something people subscribe to, such as the newsletter or product news. Marketing email to a topic goes only to contacts whose latest consent for it is granted (basis consent) and whose address is not suppressed. A sign-up on one of its forms records consent: pending with a confirmation email through its mail connection when it asks for double opt-in, else granted.",
   "titleField": "name",
   "fields": [
     {

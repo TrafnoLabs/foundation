@@ -1,7 +1,7 @@
 {
   "id": "workflows-onMinute",
   "name": "Workflow schedules",
-  "description": "Every minute (forge 50a-3), as the app: finds the active schedule workflows whose next run (nextRunAt) is due, starts each one's run with the id \u003cworkflow\u003e-s-\u003cthat time\u003e, so a minute ticked twice starts it once, with {scheduledAt} as its trigger data, and moves nextRunAt on to the schedule's next time after now (Next run time).",
+  "description": "Every minute, as the app: finds the active schedule workflows whose next run (nextRunAt) is due, starts each one's run with the id \u003cworkflow\u003e-s-\u003cthat time\u003e, so a minute ticked twice starts it once, with {scheduledAt} as its trigger data, and moves nextRunAt on to the schedule's next time after now (Next run time).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

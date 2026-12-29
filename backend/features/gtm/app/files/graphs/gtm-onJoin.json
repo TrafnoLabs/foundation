@@ -1,7 +1,7 @@
 {
   "id": "gtm-onJoin",
   "name": "Follow up a join from a landing page",
-  "description": "When a join to a Nexus space from a landing page or with ticked consent topics is recorded (forge 68u-1), enqueues its follow-up (gtm-joinFollow) as the app, once per join: the CRM contact made or matched by the person's email, the join touch, the visitor's earlier touches given that contact, and the ticked consents.",
+  "description": "When a join to a Nexus space from a landing page or with ticked consent topics is recorded, enqueues its follow-up (gtm-joinFollow) as the app, once per join: the CRM contact made or matched by the person's email, the join touch, the visitor's earlier touches given that contact, and the ticked consents.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

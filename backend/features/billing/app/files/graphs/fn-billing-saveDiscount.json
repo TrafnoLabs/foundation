@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-saveDiscount",
   "name": "Make a discount",
-  "description": "Makes a discount on monthly subscriptions (forge 88m-2), as the caller: a Stripe coupon taking the percentage off, keyed by the discount's id so asking again makes one, then the discount itself. It is given only between from and until, and what happens after that is lasts (forge 88m-3): each subscription has it for its months, or everyone's ends at until, or whoever has it keeps it. Offered ones are taken off by the subscribe link for new subscribers by themselves. Answers {error}, empty when it is made.",
+  "description": "Makes a discount on monthly subscriptions, as the caller: a Stripe coupon taking the percentage off, keyed by the discount's id so asking again makes one, then the discount itself. It is given only between from and until, and what happens after that is lasts: each subscription has it for its months, or everyone's ends at until, or whoever has it keeps it. Offered ones are taken off by the subscribe link for new subscribers by themselves. Answers {error}, empty when it is made.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

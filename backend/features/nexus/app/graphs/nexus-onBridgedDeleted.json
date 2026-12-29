@@ -1,7 +1,7 @@
 {
   "id": "nexus-onBridgedDeleted",
   "name": "A bridged message was deleted",
-  "description": "Takes a message deleted on an outside chat service (forge 26f-2): each messageDeleted event of a connection a bridged channel holds enqueues nexus-bridgePull, one at a time per outside message, once per event.",
+  "description": "Takes a message deleted on an outside chat service: each messageDeleted event of a connection a bridged channel holds enqueues nexus-bridgePull, one at a time per outside message, once per event.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

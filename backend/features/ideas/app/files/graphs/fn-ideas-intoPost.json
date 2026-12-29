@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoPost",
   "name": "A post from an idea",
-  "description": "Makes a draft post on the content calendar from an idea as its owner (forge 73d-1), on the go-to-market plan named: its words and links. Nothing is posted.",
+  "description": "Makes a draft post on the content calendar from an idea as its owner, on the go-to-market plan named: its words and links. Nothing is posted.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

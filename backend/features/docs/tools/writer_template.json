@@ -1,7 +1,7 @@
 {
   "id": "writerModeTemplate",
   "name": "Writer mode template",
-  "description": "The writer mode template (forge 35f-1): the graph the genre writer modes (technical, fantasy, sci-fi, poetry) and the writer modes people make start from. It reads the writing project of the page the chat is about (the docsProject context: the style profile, the glossary and the reference pages, read first), drafts and edits only through docs.suggest, critiques only through docs.comment, and checks with docs.check. A copy changes the nodes instructions (its role, steps and checks) and toolList (its tools).",
+  "description": "The writer mode template: the graph the genre writer modes (technical, fantasy, sci-fi, poetry) and the writer modes people make start from. It reads the writing project of the page the chat is about (the docsProject context: the style profile, the glossary and the reference pages, read first), drafts and edits only through docs.suggest, critiques only through docs.comment, and checks with docs.check. A copy changes the nodes instructions (its role, steps and checks) and toolList (its tools).",
   "kind": "mode",
   "version": 1,
   "spec": {

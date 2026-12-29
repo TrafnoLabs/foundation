@@ -2,7 +2,7 @@
   "id": "storeShop",
   "owner": "app:store",
   "name": "Shop",
-  "description": "The shop (forge 74a-1), its id main: what it is called, where it is found, how to write to it and what it promises. Records allow more than one; the first release shows one. Money goes through Billing's own Stripe connection and currency, never a second one.",
+  "description": "The shop, its id main: what it is called, where it is found, how to write to it and what it promises. Records allow more than one; the first release shows one. Money goes through Billing's own Stripe connection and currency, never a second one.",
   "fields": [
     {
       "id": "name",
@@ -206,7 +206,7 @@
       "id": "postage",
       "name": "Postage",
       "type": "json",
-      "description": "What posting costs a buyer (forge 74c-2): {zones: [{name, to: [countries such as GB, states such as US-TX, or * for everywhere else it sells to], ways: [{id, name, price or steps: [{upTo: grams, price}], free: goods posted from which it costs nothing}]}], pickup: {on, words, state}}"
+      "description": "What posting costs a buyer: {zones: [{name, to: [countries such as GB, states such as US-TX, or * for everywhere else it sells to], ways: [{id, name, price or steps: [{upTo: grams, price}], free: goods posted from which it costs nothing}]}], pickup: {on, words, state}}"
     },
     {
       "id": "sandboxConnection",

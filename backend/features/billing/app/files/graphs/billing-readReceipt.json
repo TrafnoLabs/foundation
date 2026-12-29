@@ -1,7 +1,7 @@
 {
   "id": "billing-readReceipt",
   "name": "Read a receipt",
-  "description": "The receipt reader (forge 55f-2), an editable agent graph: opens a photo or PDF in a limited child process, asks the model for the vendor, date, total, tax and currency with the exact words each was read from, and holds the answer against those words (Check receipt), so a guess, a sum of the model's own or an instruction printed on the receipt never becomes an amount. The model has no tools. It proposes; a person posts.",
+  "description": "The receipt reader, an editable agent graph: opens a photo or PDF in a limited child process, asks the model for the vendor, date, total, tax and currency with the exact words each was read from, and holds the answer against those words (Check receipt), so a guess, a sum of the model's own or an instruction printed on the receipt never becomes an amount. The model has no tools. It proposes; a person posts.",
   "kind": "agent",
   "version": 1,
   "owner": "app:billing",

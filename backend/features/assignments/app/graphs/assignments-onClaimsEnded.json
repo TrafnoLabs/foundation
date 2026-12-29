@@ -1,7 +1,7 @@
 {
   "id": "assignments-onClaimsEnded",
   "name": "Claims of an ended assignment",
-  "description": "When an assignment ends (forge 49e-2), releases the claims it holds, as the app, so others of its tree may take the items.",
+  "description": "When an assignment ends, releases the claims it holds, as the app, so others of its tree may take the items.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

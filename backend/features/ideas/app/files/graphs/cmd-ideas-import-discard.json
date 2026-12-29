@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-discard",
   "name": "ideas.import.discard",
-  "description": "Forgets a list the sender gave (forge 73b-3). Ideas it made already stay.",
+  "description": "Forgets a list the sender gave. Ideas it made already stay.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

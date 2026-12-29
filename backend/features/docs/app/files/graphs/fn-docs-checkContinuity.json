@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-checkContinuity",
   "name": "Check continuity",
-  "description": "Checks a chapter against its story bible (forge 35f-3): runs the writing project's continuity checks (Physical traits, Who knows what, Timeline, Magic rules, Dead and absent characters, Names and spellings, or the project's own) over the page, as the caller reads it, and adds a comment on each finding's quote. Returns how many comments it added and the findings.",
+  "description": "Checks a chapter against its story bible: runs the writing project's continuity checks (Physical traits, Who knows what, Timeline, Magic rules, Dead and absent characters, Names and spellings, or the project's own) over the page, as the caller reads it, and adds a comment on each finding's quote. Returns how many comments it added and the findings.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",

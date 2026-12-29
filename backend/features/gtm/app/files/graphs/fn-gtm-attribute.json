@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-attribute",
   "name": "Keep a contact's first and last touch",
-  "description": "Sets a CRM contact's marketing profile from its tracking touches (forge 62f-2), as the caller (the app): the first touch (label and time) when the profile has none or the earliest touch is earlier, the last touch when the latest is later, and the lead source from the earliest touch when it has none. Gives done false when the contact has no profile yet (made shortly after the contact), so a trigger may try again.",
+  "description": "Sets a CRM contact's marketing profile from its tracking touches, as the caller (the app): the first touch (label and time) when the profile has none or the earliest touch is earlier, the last touch when the latest is later, and the lead source from the earliest touch when it has none. Gives done false when the contact has no profile yet (made shortly after the contact), so a trigger may try again.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

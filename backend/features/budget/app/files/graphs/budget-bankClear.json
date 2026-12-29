@@ -1,7 +1,7 @@
 {
   "id": "budget-bankClear",
   "name": "Erase what a bank gave",
-  "description": "For a bank that was taken away, or an account of one left out (forge 83b-1): removes what it gave, some at a time, and then erases it from the history for good. It is given ids only.",
+  "description": "For a bank that was taken away, or an account of one left out: removes what it gave, some at a time, and then erases it from the history for good. It is given ids only.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:budget",

@@ -2,7 +2,7 @@
   "id": "crmDeal",
   "name": "Deal",
   "owner": "app:crm",
-  "description": "A deal of the CRM library app (forge 40d): an amount moving through a pipeline's stages, in order by position within its stage (the board's columns). Move it with deal.moveStage, which logs the move as an activity; a proposed deal (from an agent) waits for a person's deal.accept or deal.dismiss. Sales reps change the deals they own.",
+  "description": "A deal of the CRM library app: an amount moving through a pipeline's stages, in order by position within its stage (the board's columns). Move it with deal.moveStage, which logs the move as an activity; a proposed deal (from an agent) waits for a person's deal.accept or deal.dismiss. Sales reps change the deals they own.",
   "titleField": "name",
   "storage": {
     "projection": "sql"
@@ -91,7 +91,7 @@
       "id": "state",
       "name": "State",
       "type": "enum",
-      "description": "proposed when an agent suggested it and no one has accepted it yet; archived when it was put out of the lists, the board and its totals without being deleted (forge 099-085); active otherwise",
+      "description": "proposed when an agent suggested it and no one has accepted it yet; archived when it was put out of the lists, the board and its totals without being deleted; active otherwise",
       "options": [
         {
           "id": "active",

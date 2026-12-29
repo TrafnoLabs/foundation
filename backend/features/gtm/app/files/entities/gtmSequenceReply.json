@@ -2,7 +2,7 @@
   "id": "gtmSequenceReply",
   "name": "Sequence reply",
   "owner": "app:gtm",
-  "description": "A reply to a sequence email (forge 62e-3), id rp-<connection>-<UIDVALIDITY>-<UID>: matched by its In-Reply-To or References, classified by the reply classifier, kept with what it was and why; written by the Go to market app.",
+  "description": "A reply to a sequence email, id rp-<connection>-<UIDVALIDITY>-<UID>: matched by its In-Reply-To or References, classified by the reply classifier, kept with what it was and why; written by the Go to market app.",
   "titleField": "subject",
   "storage": {
     "projection": "sql"

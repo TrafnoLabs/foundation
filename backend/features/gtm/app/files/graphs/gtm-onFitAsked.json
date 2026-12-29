@@ -1,7 +1,7 @@
 {
   "id": "gtm-onFitAsked",
   "name": "Score a contact's fit when it changes",
-  "description": "When a CRM contact is added, or its name, title, email or company changes (forge 62b-4), and the app's fitScoring setting is on, enqueues the fit job (gtm-fitContact) as the app, keyed by the contact and its change, so each change is scored once in the background.",
+  "description": "When a CRM contact is added, or its name, title, email or company changes, and the app's fitScoring setting is on, enqueues the fit job (gtm-fitContact) as the app, keyed by the contact and its change, so each change is scored once in the background.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-paycheck-set",
   "name": "budget.paycheck.set",
-  "description": "Types over one paycheck of a budget (forge 83a-1): its hours, or what arrives; with neither, what is worked out counts again. The others are not touched.",
+  "description": "Types over one paycheck of a budget: its hours, or what arrives; with neither, what is worked out counts again. The others are not touched.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

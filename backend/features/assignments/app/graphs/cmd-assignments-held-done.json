@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-held-done",
   "name": "assignments.held.done",
-  "description": "Reports the target asgCall, an approved held write, made by the app's heldMake job (forge 49b-2), from its assignment's agent: outcome made or failed, result (what the tool gave), error. It becomes a steer note its next turn reads first, and the app's onHeld trigger wakes the agent.",
+  "description": "Reports the target asgCall, an approved held write, made by the app's heldMake job, from its assignment's agent: outcome made or failed, result (what the tool gave), error. It becomes a steer note its next turn reads first, and the app's onHeld trigger wakes the agent.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "held.done",
     "title": "Report a held change made",
-    "description": "Reports the target asgCall, an approved held write, made by the app's heldMake job (forge 49b-2), from its assignment's agent: outcome made or failed, result (what the tool gave), error. It becomes a steer note its next turn reads first, and the app's onHeld trigger wakes the agent.",
+    "description": "Reports the target asgCall, an approved held write, made by the app's heldMake job, from its assignment's agent: outcome made or failed, result (what the tool gave), error. It becomes a steer note its next turn reads first, and the app's onHeld trigger wakes the agent.",
     "args": {
       "type": "object",
       "properties": {

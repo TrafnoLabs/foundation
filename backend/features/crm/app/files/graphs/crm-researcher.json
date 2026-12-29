@@ -1,7 +1,7 @@
 {
   "id": "crm-researcher",
   "name": "Company researcher",
-  "description": "The company researcher (forge 63l-2), an editable agent graph: given the pages read from a company's website and its dated news items, asks the model what the company does (for whom, how it sells), its offerings, headquarters and founding year, and for each news item a one-sentence summary and why it matters to a salesperson, citing for each fact the page it came from. A fact whose page was not among those read, and an item that was not given, are dropped (named in dropped), so nothing reaches the CRM without a page behind it.",
+  "description": "The company researcher, an editable agent graph: given the pages read from a company's website and its dated news items, asks the model what the company does (for whom, how it sells), its offerings, headquarters and founding year, and for each news item a one-sentence summary and why it matters to a salesperson, citing for each fact the page it came from. A fact whose page was not among those read, and an item that was not given, are dropped (named in dropped), so nothing reaches the CRM without a page behind it.",
   "kind": "agent",
   "version": 1,
   "owner": "app:crm",

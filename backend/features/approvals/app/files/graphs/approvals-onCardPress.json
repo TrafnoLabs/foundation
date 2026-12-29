@@ -1,7 +1,7 @@
 {
   "id": "approvals-onCardPress",
   "name": "A chat button was pressed",
-  "description": "Decides for the person whose linked chat account pressed a button of a request's card in an outside chat channel (forge 66c-4), as the app, as approvals.request.decide would for them: card:approvals:approve:\u003crequest\u003e, card:approvals:changes:\u003crequest\u003e or card:approvals:all:\u003cgroup\u003e. Only an approver of the request decides it, and only while it waits: each decision is an apprDecision by them on the request's version, at the id their own press in Axiom would have, which onDecision folds in. The reply says what happened, for the bot to post in the thread, where a request for changes asks what should change.",
+  "description": "Decides for the person whose linked chat account pressed a button of a request's card in an outside chat channel, as the app, as approvals.request.decide would for them: card:approvals:approve:\u003crequest\u003e, card:approvals:changes:\u003crequest\u003e or card:approvals:all:\u003cgroup\u003e. Only an approver of the request decides it, and only while it waits: each decision is an apprDecision by them on the request's version, at the id their own press in Axiom would have, which onDecision folds in. The reply says what happened, for the bot to post in the thread, where a request for changes asks what should change.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:approvals",

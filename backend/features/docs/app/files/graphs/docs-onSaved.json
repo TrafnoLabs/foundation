@@ -1,7 +1,7 @@
 {
   "id": "docs-onSaved",
   "name": "A page was saved",
-  "description": "Keeps a version of a page as it is saved (forge 35b-4), as the app: when its hash changed and its newest version is older than the app's versionMinutes (10 by default), Snapshot page and docs.version.add (a copy whose version another run already kept is dropped) with the people who edited since (the page's editors, then cleared), then thins its unnamed versions as they age (Thin versions), removing each dropped version's copy and record.",
+  "description": "Keeps a version of a page as it is saved, as the app: when its hash changed and its newest version is older than the app's versionMinutes (10 by default), Snapshot page and docs.version.add (a copy whose version another run already kept is dropped) with the people who edited since (the page's editors, then cleared), then thins its unnamed versions as they age (Thin versions), removing each dropped version's copy and record.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:docs",

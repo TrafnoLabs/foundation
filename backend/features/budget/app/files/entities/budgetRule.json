@@ -2,7 +2,7 @@
   "id": "budgetRule",
   "owner": "app:budget",
   "name": "Rule",
-  "description": "What bank lines that say something belong to (forge 83b-2), such as a shop's name and a category. It holds words from a bank, so only those who sign in with a second step read it. It stays when the bank is taken away.",
+  "description": "What bank lines that say something belong to, such as a shop's name and a category. It holds words from a bank, so only those who sign in with a second step read it. It stays when the bank is taken away.",
   "fields": [
     {
       "id": "plan",

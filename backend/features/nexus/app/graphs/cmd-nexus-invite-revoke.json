@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-invite-revoke",
   "name": "nexus.invite.revoke",
-  "description": "Revokes the target invite (forge 68c-1), so its link and code work no more; people who already joined stay. The space's owner and moderators (whose role holds space.invite) revoke any of its invites, and anyone their own.",
+  "description": "Revokes the target invite, so its link and code work no more; people who already joined stay. The space's owner and moderators (whose role holds space.invite) revoke any of its invites, and anyone their own.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "invite.revoke",
     "title": "Revoke an invite",
-    "description": "Revokes the target invite (forge 68c-1), so its link and code work no more; people who already joined stay. The space's owner and moderators (whose role holds space.invite) revoke any of its invites, and anyone their own.",
+    "description": "Revokes the target invite, so its link and code work no more; people who already joined stay. The space's owner and moderators (whose role holds space.invite) revoke any of its invites, and anyone their own.",
     "args": {
       "type": "object",
       "properties": {}

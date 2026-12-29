@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-workflow-publish",
   "name": "workflows.workflow.publish",
-  "description": "Checks the target workflow and snapshots its trigger, steps and connections as its next version in `published` (forge 50a-1), which runs read from then on, so editing the draft never changes a run in flight. Keeps the trigger's kind and key on the workflow for the trigger sources' index. Keeps a schedule's next run (nextRunAt, 50a-3) and makes a webhook's secret (hookSecret) the first time. Refused, naming every problem, when there is no trigger or more than one, a step runs nothing, two steps share a name, a connection names a step that is gone, or the trigger's parameters do not make sense (a schedule, a form, a CRM record kind, a sequence that is not its own).",
+  "description": "Checks the target workflow and snapshots its trigger, steps and connections as its next version in `published`, which runs read from then on, so editing the draft never changes a run in flight. Keeps the trigger's kind and key on the workflow for the trigger sources' index. Keeps a schedule's next run (nextRunAt) and makes a webhook's secret (hookSecret) the first time. Refused, naming every problem, when there is no trigger or more than one, a step runs nothing, two steps share a name, a connection names a step that is gone, or the trigger's parameters do not make sense (a schedule, a form, a CRM record kind, a sequence that is not its own).",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",

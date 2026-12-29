@@ -2,7 +2,7 @@
   "id": "calBookingPage",
   "name": "Booking link",
   "owner": "app:calendar",
-  "description": "A person's own page where anyone with its link books a time with them (forge 28n-2), without an account: what it is called, how long, where they meet, and when. The times are the owner's Working time, or the link's own hours, less what is on their calendars. Only its owner reads it, whatever role anyone holds; it is made and changed by calendar.bookingPage.save alone.",
+  "description": "A person's own page where anyone with its link books a time with them, without an account: what it is called, how long, where they meet, and when. The times are the owner's Working time, or the link's own hours, less what is on their calendars. Only its owner reads it, whatever role anyone holds; it is made and changed by calendar.bookingPage.save alone.",
   "titleField": "name",
   "fields": [
     {
@@ -136,7 +136,7 @@
       "id": "forShop",
       "name": "Sold in the shop",
       "type": "bool",
-      "description": "Its times are sold on a product of the shop (forge 28n-5): nobody books one on its own page without paying",
+      "description": "Its times are sold on a product of the shop: nobody books one on its own page without paying",
       "default": false
     },
     {

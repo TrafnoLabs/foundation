@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-analyst",
   "name": "Set up the campaign analyst",
-  "description": "Sets up the campaign analyst as the caller (forge 62j-2): the Go to market dashboard (the caller's latest one made from the gtm template, else a new one) sent every week with a short written summary of what changed, posted to a Nexus channel the caller may read, named by its id or its name. Answers {dashboard, report, channel, nextAt, problem}.",
+  "description": "Sets up the campaign analyst as the caller: the Go to market dashboard (the caller's latest one made from the gtm template, else a new one) sent every week with a short written summary of what changed, posted to a Nexus channel the caller may read, named by its id or its name. Answers {dashboard, report, channel, nextAt, problem}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

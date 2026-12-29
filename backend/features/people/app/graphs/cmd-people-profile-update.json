@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-profile-update",
   "name": "people.profile.update",
-  "description": "Changes the caller's own profile (forge 26l-2a), its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile.",
+  "description": "Changes the caller's own profile, its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "profile.update",
     "title": "Update your profile",
-    "description": "Changes the caller's own profile (forge 26l-2a), its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile.",
+    "description": "Changes the caller's own profile, its target their user id: any of zone (an IANA time zone), workingHours ({mon: [{start: \"09:00\", end: \"17:00\"}], …} in their zone; a day left out is off), pronouns, title, phone and avatar (an uploaded file) in set; null clears one. Makes the profile on its first change. Nobody changes another's profile.",
     "args": {
       "type": "object",
       "properties": {

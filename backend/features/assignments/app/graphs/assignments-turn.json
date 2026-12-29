@@ -1,7 +1,7 @@
 {
   "id": "assignments-turn",
   "name": "Take an assignment's turn",
-  "description": "The job an assignment's turns run in (forge 49a-2), as its agent, keyed asg-\u003cid\u003e so its turns run one at a time, its id naming the turn so each runs once: reads the assignment (failing retryably while its agent cannot read it yet, before the app's trigger gives it its role), does nothing unless the turn is its next one (a refused start is tried again, so a turn whose agent's role has not reached it yet runs once it has) and it is ready (planning, working, or waiting and woken by a steer note, an answer, its timeout or its children: forge 49c-1; turn 0 is its next turn, for a child's wake), pauses it when its budget is spent or its deadline passed, else starts the turn, gathers its plan, the notes and answers since its last turn and its last turns, runs assignments-turnAgent (assignments-lead for a lead, 49e-3) as the agent confined to the assignment and ends the turn with what it cost. turn.end enqueues the next. A placed assignment's turn (49i-1) is handed to its own queue by turn.place, which only its worker takes.",
+  "description": "The job an assignment's turns run in, as its agent, keyed asg-\u003cid\u003e so its turns run one at a time, its id naming the turn so each runs once: reads the assignment (failing retryably while its agent cannot read it yet, before the app's trigger gives it its role), does nothing unless the turn is its next one (a refused start is tried again, so a turn whose agent's role has not reached it yet runs once it has) and it is ready (planning, working, or waiting and woken by a steer note, an answer, its timeout or its children; turn 0 is its next turn, for a child's wake), pauses it when its budget is spent or its deadline passed, else starts the turn, gathers its plan, the notes and answers since its last turn and its last turns, runs assignments-turnAgent (assignments-lead for a lead) as the agent confined to the assignment and ends the turn with what it cost. turn.end enqueues the next. A placed assignment's turn is handed to its own queue by turn.place, which only its worker takes.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",
@@ -23,12 +23,12 @@
           {
             "id": "turn",
             "type": "number",
-            "description": "The turn to take; 0 is its next turn (a child's wake, 49c-1)"
+            "description": "The turn to take; 0 is its next turn (a child's wake)"
           },
           {
             "id": "ended",
             "type": "string",
-            "description": "The child whose end woke it, if any (49c-1)"
+            "description": "The child whose end woke it, if any"
           }
         ]
       }
@@ -430,7 +430,7 @@
     {
       "id": "boards",
       "type": "records.query",
-      "title": "Its tree's boards (49e-1)",
+      "title": "Its tree's boards",
       "position": {
         "x": 1020,
         "y": 200
@@ -454,7 +454,7 @@
     {
       "id": "discussions",
       "type": "records.query",
-      "title": "Its tree's discussions (49e-2)",
+      "title": "Its tree's discussions",
       "position": {
         "x": 1020,
         "y": 400
@@ -466,7 +466,7 @@
     {
       "id": "claims",
       "type": "records.query",
-      "title": "Its tree's claims (49e-2)",
+      "title": "Its tree's claims",
       "position": {
         "x": 1020,
         "y": 600
@@ -564,7 +564,7 @@
             "id": "facts",
             "name": "facts",
             "type": "json",
-            "description": "What the turn works from: {title, goal, turn, summary, budget: {usd, spentUsd, turns, spentTurns, until}, woke: {kind, question, timedOut} when it woke from a wait, steers: [{kind: steer|answer|message, text, by}], heard: [unverified replies in its thread], plan: [{id, text, status, owner}], recent: [{turn, decision, text}], notes: [last turn's notes], children: [{id, title, status, mode, result, error, spentUsd, agent, lead, reworkOf, person, due, task}], people: {asker, followers} (49c-2), autonomy (49b-2), boards: [{id, title, role, version, changed, text, discussions: [{id, quote, status, suggestion, posts: [{by, text}]}], claims: [{item, by}]}] (49e-1, 49e-2), standing: {wakes, scheduled, period: {usd, spentUsd, turns, spentTurns}} for a standing assignment, wakes: {count, more, items: [{source, text}]}, what woke it since its last turn (49f-1)}"
+            "description": "What the turn works from: {title, goal, turn, summary, budget: {usd, spentUsd, turns, spentTurns, until}, woke: {kind, question, timedOut} when it woke from a wait, steers: [{kind: steer|answer|message, text, by}], heard: [unverified replies in its thread], plan: [{id, text, status, owner}], recent: [{turn, decision, text}], notes: [last turn's notes], children: [{id, title, status, mode, result, error, spentUsd, agent, lead, reworkOf, person, due, task}], people: {asker, followers}, autonomy, boards: [{id, title, role, version, changed, text, discussions: [{id, quote, status, suggestion, posts: [{by, text}]}], claims: [{item, by}]}], standing: {wakes, scheduled, period: {usd, spentUsd, turns, spentTurns}} for a standing assignment, wakes: {count, more, items: [{source, text}]}, what woke it since its last turn}"
           }
         ],
         "outputs": [
@@ -665,7 +665,7 @@
     {
       "id": "compact",
       "type": "flow.callGraph",
-      "title": "Compact its journal into its summary when due (49f-1)",
+      "title": "Compact its journal into its summary when due",
       "position": {
         "x": 5100,
         "y": 0
@@ -735,7 +735,7 @@
     {
       "id": "override",
       "type": "data.expression",
-      "title": "The Lead's graph for a lead (49e-3)",
+      "title": "The Lead's graph for a lead",
       "position": {
         "x": 680,
         "y": 1600
@@ -757,7 +757,7 @@
     {
       "id": "placed?",
       "type": "data.expression",
-      "title": "Placed elsewhere? (49i-1)",
+      "title": "Placed elsewhere?",
       "position": {
         "x": 680,
         "y": 1800

@@ -1,7 +1,7 @@
 {
   "id": "qry-assignments-card",
   "name": "card",
-  "description": "What an assignment's status card shows (forge 49b-2), live, read as the viewer (params {assignment}): the assignment, its short status, its plan, its sub-assignments (the first 10 and how many more), the writes its agent held for approval, its tree's board's latest version, and may {steer, manage} for the card's actions.",
+  "description": "What an assignment's status card shows, live, read as the viewer (params {assignment}): the assignment, its short status, its plan, its sub-assignments (the first 10 and how many more), the writes its agent held for approval, its tree's board's latest version, and may {steer, manage} for the card's actions.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:assignments",

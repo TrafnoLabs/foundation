@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-quote-save",
   "name": "billing.quote.save",
-  "description": "Makes or changes a quote (forge 55c), worked out as an invoice is: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the quote's subtotal, tax and total are their sums; it is valid for the business's quote days unless expires is given. Refused when the quote was accepted or has expired, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines. Since forge 55g-2 it counts its saves and keeps who saved it, and with expect (the quote's saves as the caller saw it) refuses to save over somebody else's change; a line keeps the id it is given. Today is the business's own (its time zone).",
+  "description": "Makes or changes a quote, worked out as an invoice is: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the quote's subtotal, tax and total are their sums; it is valid for the business's quote days unless expires is given. Refused when the quote was accepted or has expired, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines. It counts its saves and keeps who saved it, and with expect (the quote's saves as the caller saw it) refuses to save over somebody else's change; a line keeps the id it is given. Today is the business's own (its time zone).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

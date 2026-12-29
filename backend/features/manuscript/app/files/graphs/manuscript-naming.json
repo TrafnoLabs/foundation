@@ -1,7 +1,7 @@
 {
   "id": "manuscript-naming",
   "name": "Find names",
-  "description": "Asks the Name finder for names for one entry of a story bible, or looks a name up on the web, as a job of the person who asked (forge 81b-4), and keeps the answer for them to choose from.",
+  "description": "Asks the Name finder for names for one entry of a story bible, or looks a name up on the web, as a job of the person who asked, and keeps the answer for them to choose from.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

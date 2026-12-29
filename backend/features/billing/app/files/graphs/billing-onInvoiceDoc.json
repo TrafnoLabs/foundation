@@ -1,7 +1,7 @@
 {
   "id": "billing-onInvoiceDoc",
   "name": "An invoice changed",
-  "description": "When an invoice is made or changes (forge 55e), the app's own changes too, enqueues billing-renderPdf as the app unless its PDF already shows it as it is now (pdfOf), once per change (id billing-pdf-\u003cid\u003e-\u003cseq\u003e), keyed by the invoice so its PDFs are drawn in order. The PDF's own keeping changes nothing it shows, so it never starts another.",
+  "description": "When an invoice is made or changes, the app's own changes too, enqueues billing-renderPdf as the app unless its PDF already shows it as it is now (pdfOf), once per change (id billing-pdf-\u003cid\u003e-\u003cseq\u003e), keyed by the invoice so its PDFs are drawn in order. The PDF's own keeping changes nothing it shows, so it never starts another.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

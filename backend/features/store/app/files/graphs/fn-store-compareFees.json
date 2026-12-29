@@ -1,7 +1,7 @@
 {
   "id": "fn-store-compareFees",
   "name": "Compare fees with Etsy",
-  "description": "What is left of a sale on Etsy and in the seller's own shop (forge 74e-2), fee by fee, with where each was read and when.",
+  "description": "What is left of a sale on Etsy and in the seller's own shop, fee by fee, with where each was read and when.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

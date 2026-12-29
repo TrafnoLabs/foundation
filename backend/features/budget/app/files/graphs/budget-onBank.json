@@ -1,7 +1,7 @@
 {
   "id": "budget-onBank",
   "name": "A bank was connected, asked for or taken away",
-  "description": "Reads a bank when somebody asked for it, and erases what one gave when it was taken away (forge 83b-1): as the app, which alone keeps and removes bank lines.",
+  "description": "Reads a bank when somebody asked for it, and erases what one gave when it was taken away: as the app, which alone keeps and removes bank lines.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:budget",

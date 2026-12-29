@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-link-set",
   "name": "manuscript.link.set",
-  "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone (forge 81n-4). Only its owner.",
+  "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone. Only its owner.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

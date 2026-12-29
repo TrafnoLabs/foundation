@@ -1,7 +1,7 @@
 {
   "id": "gtm-onAdSpendDay",
   "name": "Ad spend every day",
-  "description": "Every day at 06:30 UTC, as the app (forge 62j-6), enqueues the ad spend job (gtm-adSpendSync) for each ad account to read its last 7 days, with an id naming the account and the day, so each account is read once a day however often the trigger runs; the days read again replace their numbers, since networks settle a day's spend late.",
+  "description": "Every day at 06:30 UTC, as the app, enqueues the ad spend job (gtm-adSpendSync) for each ad account to read its last 7 days, with an id naming the account and the day, so each account is read once a day however often the trigger runs; the days read again replace their numbers, since networks settle a day's spend late.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

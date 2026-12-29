@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-agent-finish",
   "name": "assignments.agent.finish",
-  "description": "Ends the target assignment as done once the running turn ends (forge 49a-2), from its agent, with its result for its askers.",
+  "description": "Ends the target assignment as done once the running turn ends, from its agent, with its result for its askers.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "agent.finish",
     "title": "Finish",
-    "description": "Ends the target assignment as done once the running turn ends (forge 49a-2), from its agent, with its result for its askers.",
+    "description": "Ends the target assignment as done once the running turn ends, from its agent, with its result for its askers.",
     "args": {
       "type": "object",
       "properties": {

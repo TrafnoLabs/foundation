@@ -1,6 +1,6 @@
 {
   "name": "Approvals",
-  "description": "A member's answer to an agent's proposed reply (forge 26j-2), set by message.approve: approve posts the reply, dismiss deletes it. The app applies it (onApproval). Its id is the message's, so one answer settles a proposal",
+  "description": "A member's answer to an agent's proposed reply, set by message.approve: approve posts the reply, dismiss deletes it. The app applies it (onApproval). Its id is the message's, so one answer settles a proposal",
   "owner": "app:nexus",
   "titleField": "message",
   "fields": [

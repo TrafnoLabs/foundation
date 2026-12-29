@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-approve",
   "name": "timetrack.approve",
-  "description": "Approves a submitted timesheet (forge 47c-2), its target \u003cuser id\u003e_\u003cMonday\u003e: only a Time manager, and not their own. The week and its entries (through the onWeekChanged trigger) become approved, read-only to their person.",
+  "description": "Approves a submitted timesheet, its target \u003cuser id\u003e_\u003cMonday\u003e: only a Time manager, and not their own. The week and its entries (through the onWeekChanged trigger) become approved, read-only to their person.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

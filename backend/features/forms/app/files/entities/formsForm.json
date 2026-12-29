@@ -2,7 +2,7 @@
   "id": "formsForm",
   "name": "Form",
   "owner": "app:forms",
-  "description": "A form (forge 45a): its fields (formsField) and extra targets (formsTarget) are records of their own; form.publish checks it and freezes the definition the form serves, and form.submit maps answers onto its targets as the publisher.",
+  "description": "A form: its fields (formsField) and extra targets (formsTarget) are records of their own; form.publish checks it and freezes the definition the form serves, and form.submit maps answers onto its targets as the publisher.",
   "titleField": "title",
   "fields": [
     {

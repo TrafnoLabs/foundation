@@ -19,7 +19,7 @@ const LinkID = "gtm.bookingLink"
 func Contribute(reg *extensions.Registry, base func(ctx context.Context, tenant uint64) string, js func() gtmprefs.JetStreamFor) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: LinkID, Source: "gtm", Order: 969}, Title: "Booking link", Category: "Go to market",
-		Description: "A booking page's public link (forge 62g-2): /book/<token> at this deployment's public address, where a visitor without an account picks one of the page's free times and books a meeting. The token is signed for that page alone and never expires; pausing or deleting the page closes it. Also gives embed, an iframe snippet for a website (the link with ?embed=1). Gives problem, and an empty url, when the page id is invalid or no public address is set.",
+		Description: "A booking page's public link: /book/<token> at this deployment's public address, where a visitor without an account picks one of the page's free times and books a meeting. The token is signed for that page alone and never expires; pausing or deleting the page closes it. Also gives embed, an iframe snippet for a website (the link with ?embed=1). Gives problem, and an empty url, when the page id is invalid or no public address is set.",
 		Example:     "Booking link for the booking page, then show url and embed on the page's Share panel",
 		Tags:        []string{"gtm", "booking", "demo", "link", "public", "embed"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},

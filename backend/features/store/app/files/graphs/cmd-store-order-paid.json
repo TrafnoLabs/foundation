@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-paid",
   "name": "store.order.paid",
-  "description": "Marks an order paid because Stripe said so (forge 74b-1), once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it.",
+  "description": "Marks an order paid because Stripe said so, once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-company-saveEnrichment",
   "name": "crm.company.saveEnrichment",
-  "description": "Writes what enrichment found for the target company in one commit (forge 62k-3), sent by the enrichment job as the app: each field (industry, size, employees, location, description, founded, and the profile links linkedinUrl, xUrl, githubUrl, hackerNewsUrl, blueskyUrl, mastodonUrl, facebookUrl, instagramUrl, youtubeUrl, tiktokUrl) is written when it is empty or still holds what enrichment wrote last (kept in enrichSources); a value a person typed is kept and the new one put in enrichSuggestions. A company never researched, with a domain, is marked for research too (researchState running), so the CRM reads its website next. With lookup, the month's lookups and credits on the enrichment settings are counted in the same commit. With failed, it only marks the enrichment failed with the note.",
+  "description": "Writes what enrichment found for the target company in one commit, sent by the enrichment job as the app: each field (industry, size, employees, location, description, founded, and the profile links linkedinUrl, xUrl, githubUrl, hackerNewsUrl, blueskyUrl, mastodonUrl, facebookUrl, instagramUrl, youtubeUrl, tiktokUrl) is written when it is empty or still holds what enrichment wrote last (kept in enrichSources); a value a person typed is kept and the new one put in enrichSuggestions. A company never researched, with a domain, is marked for research too (researchState running), so the CRM reads its website next. With lookup, the month's lookups and credits on the enrichment settings are counted in the same commit. With failed, it only marks the enrichment failed with the note.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",

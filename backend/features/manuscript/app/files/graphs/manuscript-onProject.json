@@ -1,7 +1,7 @@
 {
   "id": "manuscript-onProject",
   "name": "What an AI may do changed",
-  "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it (forge 81c-1): off, what a model made of them is dropped; on, it is made again.",
+  "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it: off, what a model made of them is dropped; on, it is made again.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:manuscript",

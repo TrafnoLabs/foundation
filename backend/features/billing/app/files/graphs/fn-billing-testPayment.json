@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-testPayment",
   "name": "Try card payments",
-  "description": "Checks the Stripe account invoices are paid through (forge 55g-1), as the caller: whether it answers, and whether it moves real money. In Stripe's test mode it also makes a payment page for 1.00 to try with Stripe's test card; with a live account none is made, since it would charge a real card. A test payment is no invoice's: it reaches the books only as a Stripe balance change to check, to be ignored.",
+  "description": "Checks the Stripe account invoices are paid through, as the caller: whether it answers, and whether it moves real money. In Stripe's test mode it also makes a payment page for 1.00 to try with Stripe's test card; with a live account none is made, since it would charge a real card. A test payment is no invoice's: it reaches the books only as a Stripe balance change to check, to be ignored.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

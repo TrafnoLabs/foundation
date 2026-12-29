@@ -1,7 +1,7 @@
 {
   "id": "cmd-timetrack-expire",
   "name": "timetrack.expire",
-  "description": "Stops a timer left running longer than the app's maxHours setting (forge 47c-2), its target the person's user id: the entry ends maxHours after it started, is flagged for its person to check, and the timer is cleared. Sent every hour by the onLongTimers trigger; refused while the timer has run less than that.",
+  "description": "Stops a timer left running longer than the app's maxHours setting, its target the person's user id: the entry ends maxHours after it started, is flagged for its person to check, and the timer is cleared. Sent every hour by the onLongTimers trigger; refused while the timer has run less than that.",
   "kind": "command",
   "version": 1,
   "owner": "app:timetrack",

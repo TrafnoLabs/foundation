@@ -1,7 +1,7 @@
 {
   "id": "tasks-onAssigneeProposed",
   "name": "Someone is asked to take a task",
-  "description": "Notifies, as the app, the person a task's proposedAssignee asks to take it (forge 46f), once per proposal (key tasks:\u003ctask\u003e:\u003cperson\u003e:asked:\u003cat\u003e), with the reason given; never the person who asked.",
+  "description": "Notifies, as the app, the person a task's proposedAssignee asks to take it, once per proposal (key tasks:\u003ctask\u003e:\u003cperson\u003e:asked:\u003cat\u003e), with the reason given; never the person who asked.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:tasks",

@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-project",
   "name": "project",
-  "description": "The writing project a page is in (forge 35f-1): the nearest project whose page is the page or one of its ancestors, for whoever may read the page.",
+  "description": "The writing project a page is in: the nearest project whose page is the page or one of its ancestors, for whoever may read the page.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

@@ -1,7 +1,7 @@
 {
   "id": "ideas-onBack",
   "name": "Ideas come back",
-  "description": "Every hour brings back a few ideas to those who asked for it and are due (forge 73b-2). It reads who asked and when, never an idea.",
+  "description": "Every hour brings back a few ideas to those who asked for it and are due. It reads who asked and when, never an idea.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:ideas",

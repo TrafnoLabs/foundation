@@ -147,7 +147,7 @@ stdin's first line, never from the command line), switch to the root
 tenant, and make the infraHost record of the --index'th host of pool
 --pool at --site and an infraInstance record on it for each of
 --instances, under the ids an apply of the same configuration would use,
-changing only what differs (forge 23e-3b: the first deployment's VM, whose
+changing only what differs (the first deployment's VM, whose
 containers the host scripts made). Prints the daemon targets to enroll as
 JSON: {"host": "host.<id>", "instances": {"<name>": "inst.<id>"}}. Run
 again it changes nothing.`,

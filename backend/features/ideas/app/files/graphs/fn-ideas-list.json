@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-list",
   "name": "List ideas",
-  "description": "Lists the caller's own ideas in few words, with their shelves (forge 73c-1): what a pile is sorted from.",
+  "description": "Lists the caller's own ideas in few words, with their shelves: what a pile is sorted from.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

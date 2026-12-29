@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-scheduleReports",
   "name": "Turn a client's monthly reports on or off",
-  "description": "Turns a client's monthly reports on or off (forge 66e-1), as the caller, by clients.reports.schedule: when on, the monthly job (clients-monthlyReport) makes last month's report on the next 1st of the month at 06:00 in the zone (the client's, else UTC, when left out), as the caller, and enqueues the next. Each change raises the client's reportsVersion, so a job of an earlier schedule does nothing. Gives when the next report is made.",
+  "description": "Turns a client's monthly reports on or off, as the caller, by clients.reports.schedule: when on, the monthly job (clients-monthlyReport) makes last month's report on the next 1st of the month at 06:00 in the zone (the client's, else UTC, when left out), as the caller, and enqueues the next. Each change raises the client's reportsVersion, so a job of an earlier schedule does nothing. Gives when the next report is made.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",

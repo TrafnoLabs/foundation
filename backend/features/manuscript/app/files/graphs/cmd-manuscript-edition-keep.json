@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-edition-keep",
   "name": "manuscript.edition.keep",
-  "description": "Keeps an EPUB made of a book (forge 81d-2), from the file Make EPUB of edition gave. Refused unless the sender may change the book.",
+  "description": "Keeps an EPUB made of a book, from the file Make EPUB of edition gave. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

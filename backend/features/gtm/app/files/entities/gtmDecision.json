@@ -2,7 +2,7 @@
   "id": "gtmDecision",
   "name": "Decision",
   "owner": "app:gtm",
-  "description": "A question a plan settled (forge 62a): what was chosen, by whom and when; the living plan page lists them.",
+  "description": "A question a plan settled: what was chosen, by whom and when; the living plan page lists them.",
   "titleField": "question",
   "fields": [
     {

@@ -1,7 +1,7 @@
 {
   "id": "fn-store-stripeMode",
   "name": "Check Stripe",
-  "description": "Asks Stripe whether the shop's connection works, and whether it takes real money (forge 74d-1).",
+  "description": "Asks Stripe whether the shop's connection works, and whether it takes real money.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

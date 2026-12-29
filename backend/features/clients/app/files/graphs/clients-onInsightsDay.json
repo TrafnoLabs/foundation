@@ -1,7 +1,7 @@
 {
   "id": "clients-onInsightsDay",
   "name": "Client accounts' daily counts",
-  "description": "Every day at 07:00 UTC, as the app (forge 66d-3), enqueues the insights job (clients-accountInsights) for each client account to read its last 7 days, with an id naming the account and the day, so each account is read once a day however often the trigger runs; the days read again replace their counts, since networks settle a day's counts late.",
+  "description": "Every day at 07:00 UTC, as the app, enqueues the insights job (clients-accountInsights) for each client account to read its last 7 days, with an id naming the account and the day, so each account is read once a day however often the trigger runs; the days read again replace their counts, since networks settle a day's counts late.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:clients",

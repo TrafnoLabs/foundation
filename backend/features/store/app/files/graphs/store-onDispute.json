@@ -1,7 +1,7 @@
 {
   "id": "store-onDispute",
   "name": "A payment is disputed",
-  "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+  "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

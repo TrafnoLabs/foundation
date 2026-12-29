@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-cancel",
   "name": "assignments.cancel",
-  "description": "Cancels the target assignment for good (forge 49a-1), with an optional reason: no turn starts again and its waits are dropped, its running sub-assignments are cancelled by the app's onEnded trigger, and a cancelled sub-assignment wakes its parent (49c-1). Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of stop in its thread, forge 49b-2) cancel, and the app for a cancelled parent; refused once it has ended.",
+  "description": "Cancels the target assignment for good, with an optional reason: no turn starts again and its waits are dropped, its running sub-assignments are cancelled by the app's onEnded trigger, and a cancelled sub-assignment wakes its parent. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of stop in its thread) cancel, and the app for a cancelled parent; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "cancel",
     "title": "Cancel an assignment",
-    "description": "Cancels the target assignment for good (forge 49a-1), with an optional reason: no turn starts again and its waits are dropped, its running sub-assignments are cancelled by the app's onEnded trigger, and a cancelled sub-assignment wakes its parent (49c-1). Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of stop in its thread, forge 49b-2) cancel, and the app for a cancelled parent; refused once it has ended.",
+    "description": "Cancels the target assignment for good, with an optional reason: no turn starts again and its waits are dropped, its running sub-assignments are cancelled by the app's onEnded trigger, and a cancelled sub-assignment wakes its parent. Its askers and managers (or its agent, given heard: the journal entry of its asker's reply of stop in its thread) cancel, and the app for a cancelled parent; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

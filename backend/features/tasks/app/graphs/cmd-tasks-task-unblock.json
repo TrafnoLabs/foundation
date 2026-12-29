@@ -1,7 +1,7 @@
 {
   "id": "cmd-tasks-task-unblock",
   "name": "tasks.task.unblock",
-  "description": "Takes a task (by) off the tasks that block a task (the target) (forge 46a); a task that was not blocking it changes nothing.",
+  "description": "Takes a task (by) off the tasks that block a task (the target); a task that was not blocking it changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",

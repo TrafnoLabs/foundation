@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-deliver",
   "name": "store.order.deliver",
-  "description": "Gives a buyer what they paid for that is not posted (forge 74c-1): a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are.",
+  "description": "Gives a buyer what they paid for that is not posted: a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

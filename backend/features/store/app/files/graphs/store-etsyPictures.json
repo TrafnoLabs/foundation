@@ -1,7 +1,7 @@
 {
   "id": "store-etsyPictures",
   "name": "Fetch a listing's pictures",
-  "description": "Fetches the pictures of one listing brought from Etsy (forge 74e-1), from the public addresses in the seller's own file, and puts them on its draft. One that cannot be fetched is listed on the product with why; a site that is busy is asked again later.",
+  "description": "Fetches the pictures of one listing brought from Etsy, from the public addresses in the seller's own file, and puts them on its draft. One that cannot be fetched is listed on the product with why; a site that is busy is asked again later.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

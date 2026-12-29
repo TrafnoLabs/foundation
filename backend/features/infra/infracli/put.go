@@ -59,7 +59,7 @@ lay --set field=value (a JSON value, or text) and --unset field over the
 draft's --kind item --id, keeping its other fields (making it when it is
 missing). It commits the draft when it changed, plans the head version and
 prints the plan; with --apply it applies the plan and follows it until it
-ends. Run again it changes nothing and plans nothing (forge 23e-3d: a host
+ends. Run again it changes nothing and plans nothing (a host
 pool's inboundPorts).`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

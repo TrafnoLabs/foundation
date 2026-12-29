@@ -66,7 +66,7 @@ type Text struct {
 }
 
 // Owners is the apps.branchOwner point.
-var Owners = extensions.NewPoint[Owner]("apps.branchOwner", "What has branches beside apps: which definitions are its own, and how a merge puts them together (forge 393c-4)")
+var Owners = extensions.NewPoint[Owner]("apps.branchOwner", "What has branches beside apps: which definitions are its own, and how a merge puts them together")
 
 // appOwner is an app: it owns the branchable types nobody else does.
 var appOwner = Owner{

@@ -1,7 +1,7 @@
 {
   "id": "crm-onResearchAsked",
   "name": "Research asked for a company",
-  "description": "When a company's researchState becomes running (crm.company.research, forge 63l-2), enqueues the research job (crm-researchCompany) as the app, keyed by the company, the day and its run count, so it runs once per request and may save research with crm.company.saveResearch, which only the app may send.",
+  "description": "When a company's researchState becomes running (crm.company.research), enqueues the research job (crm-researchCompany) as the app, keyed by the company, the day and its run count, so it runs once per request and may save research with crm.company.saveResearch, which only the app may send.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

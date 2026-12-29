@@ -1,14 +1,14 @@
 {
   "id": "qry-approvals-overview",
   "name": "overview",
-  "description": "A client space's overview (forge 66g-3), params {space, month?}, read as the reader, kept current: {member (the reader reads the client), client, name, month, deliverables [{kind, perMonth, done, planned}] (the retainer's lines and this month's content items, for those who read them), waiting (how many approval requests wait, those the reader may read: a guest's own), waitingTitles (the first five), lastReport {id, title, sharedAt} (the latest report shared, as the reader may read it), nextReport (the first day of next month while monthly reports are on)}. Drawn under the space's document in the Clients app, Messaging and the guest client; a guest, who never reads a client's drafts, sees what waits for them and the reports. It is the approvals app's, whose Client approver role guests hold, and reads the clients and gtm types by name (either may be missing).",
+  "description": "A client space's overview, params {space, month?}, read as the reader, kept current: {member (the reader reads the client), client, name, month, deliverables [{kind, perMonth, done, planned}] (the retainer's lines and this month's content items, for those who read them), waiting (how many approval requests wait, those the reader may read: a guest's own), waitingTitles (the first five), lastReport {id, title, sharedAt} (the latest report shared, as the reader may read it), nextReport (the first day of next month while monthly reports are on)}. Drawn under the space's document in the Clients app, Messaging and the guest client; a guest, who never reads a client's drafts, sees what waits for them and the reports. It is the approvals app's, whose Client approver role guests hold, and reads the clients and gtm types by name (either may be missing).",
   "kind": "data.query",
   "version": 1,
   "owner": "app:approvals",
   "spec": {
     "query": "overview",
     "title": "A client space's overview",
-    "description": "A client space's overview (forge 66g-3), params {space, month?}: deliverables this month (for those who read the client), approvals waiting (the reader's own for a guest), the last report shared and the next report's date, read as the reader",
+    "description": "A client space's overview, params {space, month?}: deliverables this month (for those who read the client), approvals waiting (the reader's own for a guest), the last report shared and the next report's date, read as the reader",
     "params": {
       "type": "object",
       "properties": {

@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-reach-guests",
   "name": "budget.reach.guests",
-  "description": "Keeps which of the people a budget is shared with are guests, once they were let in (forge 83d-1). The app does this itself.",
+  "description": "Keeps which of the people a budget is shared with are guests, once they were let in. The app does this itself.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

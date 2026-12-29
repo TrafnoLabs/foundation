@@ -1,7 +1,7 @@
 {
   "id": "nexus-changelogRelease",
   "name": "Draft a release's changelog",
-  "description": "The job nexus-onChangelogPush enqueues (forge 68p-1), as the app: for each channel following the connection by tag (not archived), drafts the release's post from the pull requests merged since its last tag (its nexusChange records without a release) through nexus-changelogDraft, then marks them as named by this tag. The draft's id names the channel and the tag, so a retried job drafts once.",
+  "description": "The job nexus-onChangelogPush enqueues, as the app: for each channel following the connection by tag (not archived), drafts the release's post from the pull requests merged since its last tag (its nexusChange records without a release) through nexus-changelogDraft, then marks them as named by this tag. The draft's id names the channel and the tag, so a retried job drafts once.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

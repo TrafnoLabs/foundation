@@ -1,7 +1,7 @@
 {
   "id": "manuscript-storyFinder",
   "name": "Story reader",
-  "description": "Names who and what is in a passage of a story that its story bible does not have yet (forge 81b-1): an editable graph of one model call. It only names them; the job that asks checks each name against the passage and proposes it.",
+  "description": "Names who and what is in a passage of a story that its story bible does not have yet: an editable graph of one model call. It only names them; the job that asks checks each name against the passage and proposes it.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

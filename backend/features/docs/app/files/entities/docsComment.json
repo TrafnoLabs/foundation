@@ -2,7 +2,7 @@
   "id": "docsComment",
   "name": "Comment",
   "owner": "app:docs",
-  "description": "A comment on a page (forge 35b-3): a thread's first comment, anchored to a range of the page's document or to the page as a whole, or a reply in a thread. Its anchor (two encoded Yjs relative positions) is kept here, not in the document, so commenting never writes the page; scope (the page and its ancestors) is what page roles reach it by, kept current when the page moves. Change comments only through docs.comment.*.",
+  "description": "A comment on a page: a thread's first comment, anchored to a range of the page's document or to the page as a whole, or a reply in a thread. Its anchor (two encoded Yjs relative positions) is kept here, not in the document, so commenting never writes the page; scope (the page and its ancestors) is what page roles reach it by, kept current when the page moves. Change comments only through docs.comment.*.",
   "titleField": "body",
   "fields": [
     {

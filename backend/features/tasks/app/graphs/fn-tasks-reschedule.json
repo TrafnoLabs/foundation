@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-reschedule",
   "name": "Reschedule a task",
-  "description": "Moves a task to a new start and due date, as the caller (tasks.task.reschedule, forge 47e), and shifts the tasks waiting on it later by the same working days in one batch, unless alone is true. Refused, naming the task, when a task with a hard deadline would get a new due date (deadline_conflict). An agent's run confined to some records changes only a task among them or of a project among them.",
+  "description": "Moves a task to a new start and due date, as the caller (tasks.task.reschedule), and shifts the tasks waiting on it later by the same working days in one batch, unless alone is true. Refused, naming the task, when a task with a hard deadline would get a new due date (deadline_conflict). An agent's run confined to some records changes only a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",

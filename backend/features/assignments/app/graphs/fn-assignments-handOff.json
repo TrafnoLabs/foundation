@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-handOff",
   "name": "Hand off to another agent",
-  "description": "Hands the assignment the agent's run is confined to to another agent (forge 49e-2), with assignments.agent.handOff: agent, agentEntity, note. The next turn is the new agent's.",
+  "description": "Hands the assignment the agent's run is confined to to another agent, with assignments.agent.handOff: agent, agentEntity, note. The next turn is the new agent's.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

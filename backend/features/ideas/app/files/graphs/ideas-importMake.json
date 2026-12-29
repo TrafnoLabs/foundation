@@ -1,7 +1,7 @@
 {
   "id": "ideas-importMake",
   "name": "Make the ideas of a list",
-  "description": "Makes the ideas of a list its person said yes to (forge 73b-3), as them, a few at a time. Their ids come from their titles, so run again it goes on where it stopped and makes none twice. Private: no trace holds a word of them.",
+  "description": "Makes the ideas of a list its person said yes to, as them, a few at a time. Their ids come from their titles, so run again it goes on where it stopped and makes none twice. Private: no trace holds a word of them.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:ideas",

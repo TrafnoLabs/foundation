@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreActivity",
   "name": "Score an activity",
-  "description": "When an activity is logged with a contact (forge 62b-4), gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, note), as the app, once per rule and activity.",
+  "description": "When an activity is logged with a contact, gives the contact the points of each active scoring rule on activity whose Only is empty or the activity's type (call, email, meeting, message, note), as the app, once per rule and activity.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

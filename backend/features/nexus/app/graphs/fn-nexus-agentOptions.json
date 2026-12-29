@@ -1,7 +1,7 @@
 {
   "id": "fn-nexus-agentOptions",
   "name": "Channel agent options",
-  "description": "What a channel agent can be (forge 28m), for making one from the chat: its entity type (nexusAgent) and fields, the tools it may be given (any server tool by name; its reply is posted for it), its levels, how it starts (mentioned in a channel it is a member of), how it is added (nexus.channel.addAgent by its creator, to a channel they are a member of) and what access that gives it (the Channel agent role on that channel alone).",
+  "description": "What a channel agent can be, for making one from the chat: its entity type (nexusAgent) and fields, the tools it may be given (any server tool by name; its reply is posted for it), its levels, how it starts (mentioned in a channel it is a member of), how it is added (nexus.channel.addAgent by its creator, to a channel they are a member of) and what access that gives it (the Channel agent role on that channel alone).",
   "kind": "function",
   "version": 1,
   "owner": "app:nexus",

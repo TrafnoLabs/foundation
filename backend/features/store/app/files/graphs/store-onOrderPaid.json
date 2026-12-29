@@ -1,7 +1,7 @@
 {
   "id": "store-onOrderPaid",
   "name": "An order was paid",
-  "description": "When an order is paid its buyer is kept in the CRM and sent a receipt, and the shop is told (forge 74b-2).",
+  "description": "When an order is paid its buyer is kept in the CRM and sent a receipt, and the shop is told.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

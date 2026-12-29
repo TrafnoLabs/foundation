@@ -2,7 +2,7 @@
   "name": "Feedback item",
   "owner": "app:nexus",
   "titleField": "title",
-  "description": "Forge 68n-1: one task on a space's feedback board as the space's moderators may see it, its id <space>-<tenant>-<task>: every task there, those added by hand too, kept in step by the app (feedback.keepItem), so duplicates are looked for without reading Tasks",
+  "description": "One task on a space's feedback board as the space's moderators may see it, its id <space>-<tenant>-<task>: every task there, those added by hand too, kept in step by the app (feedback.keepItem), so duplicates are looked for without reading Tasks",
   "fields": [
     {
       "id": "space",

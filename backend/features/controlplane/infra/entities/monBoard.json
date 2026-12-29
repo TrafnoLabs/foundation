@@ -2,7 +2,7 @@
   "id": "monBoard",
   "owner": "app:infrastructure",
   "name": "Monitoring board",
-  "description": "Charts of the deployment's figures kept together (forge 72c-2), seen by everyone who may see infrastructure and changed by those who run it.",
+  "description": "Charts of the deployment's figures kept together, seen by everyone who may see infrastructure and changed by those who run it.",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "Such as Before a release", "required": true}

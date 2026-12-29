@@ -1,7 +1,7 @@
 {
   "id": "qry-clients-progress",
   "name": "progress",
-  "description": "Every client (forge 66a) with its month's progress, live, for the Clients app's pages: as clients.list gives it (proposed first, then by name; ended ones left out), each with its retainer lines' done and planned counts and the month's content items, read as the viewer. params {month: YYYY-MM (this month in UTC when left out), client?: one client's id}.",
+  "description": "Every client with its month's progress, live, for the Clients app's pages: as clients.list gives it (proposed first, then by name; ended ones left out), each with its retainer lines' done and planned counts and the month's content items, read as the viewer. params {month: YYYY-MM (this month in UTC when left out), client?: one client's id}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:clients",

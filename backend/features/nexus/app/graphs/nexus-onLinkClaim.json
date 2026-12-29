@@ -1,7 +1,7 @@
 {
   "id": "nexus-onLinkClaim",
   "name": "A chat link was claimed",
-  "description": "Links an outside chat account to the person who claimed its one-time link, as the app (forge 26j-3a): the link must be one the bot sent, unused and less than a day old; the account's identity (id \u003cconnection\u003e-\u003coutside id\u003e) then names the person, the link is used up, and the claim says linked. Otherwise the claim says refused and why. A claim no longer pending changes nothing, so a redelivered claim settles once.",
+  "description": "Links an outside chat account to the person who claimed its one-time link, as the app: the link must be one the bot sent, unused and less than a day old; the account's identity (id \u003cconnection\u003e-\u003coutside id\u003e) then names the person, the link is used up, and the claim says linked. Otherwise the claim says refused and why. A claim no longer pending changes nothing, so a redelivered claim settles once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

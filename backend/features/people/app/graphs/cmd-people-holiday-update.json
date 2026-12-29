@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-holiday-update",
   "name": "people.holiday.update",
-  "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
+  "description": "Changes one of the tenant's holidays, the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "holiday.update",
     "title": "Change a holiday",
-    "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
+    "description": "Changes one of the tenant's holidays, the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
     "args": {
       "type": "object",
       "properties": {

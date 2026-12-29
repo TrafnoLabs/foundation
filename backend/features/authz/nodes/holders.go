@@ -22,7 +22,7 @@ const RoleHoldersID = "authz.roleHolders"
 func contributeRoleHolders(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RoleHoldersID, Source: source, Order: 964}, Title: "Role holders", Category: "Access",
-		Description: "The people holding any of some roles on the tenant itself, by a grant or through a group, expired grants left out (forge 23e-5c): for a trigger or job that tells them something, such as Notify to the Infrastructure administrators. A role is a role's id as text (5 is Owner), an app role as <app>:<role>, or the running app's own role by its id in the manifest. An app's own principal or the service may list them; a person needs grant.read on the tenant. Agents are left out.",
+		Description: "The people holding any of some roles on the tenant itself, by a grant or through a group, expired grants left out: for a trigger or job that tells them something, such as Notify to the Infrastructure administrators. A role is a role's id as text (5 is Owner), an app role as <app>:<role>, or the running app's own role by its id in the manifest. An app's own principal or the service may list them; a person needs grant.read on the tenant. Agents are left out.",
 		Example:     "Role holders of 5 and infrastructure:administrator, into Notify's recipients",
 		Examples:    cognition.ConfigExample(RoleHoldersID, `{}`),
 		Tags:        []string{"rbac", "role", "people", "notify", "audience"},

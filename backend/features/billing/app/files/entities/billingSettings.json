@@ -2,7 +2,7 @@
   "id": "billingSettings",
   "name": "Business settings",
   "owner": "app:billing",
-  "description": "The business's billing settings (forge 55c), one record with id business, made by billing.setup: its name and address on documents, home currency, payment terms, the Stripe connection invoices are paid through, and the default income and tax accounts.",
+  "description": "The business's billing settings, one record with id business, made by billing.setup: its name and address on documents, home currency, payment terms, the Stripe connection invoices are paid through, and the default income and tax accounts.",
   "titleField": "name",
   "fields": [
     {
@@ -115,7 +115,7 @@
       "id": "basis",
       "name": "Reports count an invoice",
       "type": "enum",
-      "description": "Which day an invoice counts on in reports (forge 55l-2): cash, the day it is paid, as most people working for themselves report; or accrual, the day it was sent. The books hold both",
+      "description": "Which day an invoice counts on in reports: cash, the day it is paid, as most people working for themselves report; or accrual, the day it was sent. The books hold both",
       "options": [
         {
           "id": "cash",

@@ -81,10 +81,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return h, func() any { return h }
 			}},
 		{Descriptor: extensions.Descriptor{ID: KindProjector}, Title: "Projector", Events: []string{OnFold}, Pure: true,
-			Description: "Folds one event of an app's records into a projection's value: from the key's current state and the event, its new state, with no side effects. Named by the app's manifest as a projector, the live core keeps the projection current while the app is installed (forge 26d-1), and the app's queries read it with Read projection as app.<appId>.<name>.",
+			Description: "Folds one event of an app's records into a projection's value: from the key's current state and the event, its new state, with no side effects. Named by the app's manifest as a projector, the live core keeps the projection current while the app is installed, and the app's queries read it with Read projection as app.<appId>.<name>.",
 			Returns:     "the key's new state (Return's output value); nothing deletes the key"},
 		{Descriptor: extensions.Descriptor{ID: KindTrigger}, Title: "Trigger", Events: []string{OnEvent, OnSchedule, OnWebhook, "records.onChanged", "connector.on", "apps.onBranchMerged"},
-			Description: "Runs in the background, as its app's own principal, when an event is committed or on a schedule (webhooks come with forge 050-Workflows). Named by the app's manifest as a trigger, it runs only while the app is installed, each event or tick once, as a durable job (forge 07a).", Returns: "nothing"},
+			Description: "Runs in the background, as its app's own principal, when an event is committed or on a schedule. Named by the app's manifest as a trigger, it runs only while the app is installed, each event or tick once, as a durable job.", Returns: "nothing"},
 	} {
 		k.Order, k.Source = 100+i*10, source
 		cognition.Kinds.Register(reg, k)
@@ -149,9 +149,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: "live.reject"}, Title: "Reject", Kinds: []string{KindCommand},
 		Description: "Refuses the command with a problem, in words a model can act on, and ends the run; nothing is committed",
 		Example:     "Reject \"a node cannot be joined to itself\" when source == target",
-		Config:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","title":"Path","description":"What is wrong, e.g. args.target"},"fix":{"type":"string","title":"Fix","description":"How to fix it"},"code":{"type":"string","title":"Code","description":"An error code a caller can test, such as head_moved; command_rejected when left out (forge 18a)"}}}`),
+		Config:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","title":"Path","description":"What is wrong, e.g. args.target"},"fix":{"type":"string","title":"Fix","description":"How to fix it"},"code":{"type":"string","title":"Code","description":"An error code a caller can test, such as head_moved; command_rejected when left out"}}}`),
 		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("message", "Message", "string", "Why the command is refused"),
-			{ID: "problems", Name: "Problems", Type: "json", Optional: true, Description: "Several problems instead, each at what it is about: [{path, message, fix, code}]; with none, Message is the problem (forge 83c-1)"}}},
+			{ID: "problems", Name: "Problems", Type: "json", Optional: true, Description: "Several problems instead, each at what it is about: [{path, message, fix, code}]; with none, Message is the problem"}}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			var c struct{ Path, Fix, Code string }
 			if err := x.Config(&c); err != nil {
@@ -320,7 +320,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	node(reg, 545, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.rerunAt"}, Title: "Rerun at", Category: "Data", Kinds: []string{KindQuery},
-		Description: "Passes a query's answer through and runs the query again at a moment, for an answer that changes with the clock though nothing it read changes (forge 26l-2b): available turning busy when a meeting starts, a status ending, a task falling due. Given several moments, the earliest counts; a moment already past runs it again within a second. Wire the answer through it to the Return node.",
+		Description: "Passes a query's answer through and runs the query again at a moment, for an answer that changes with the clock though nothing it read changes: available turning busy when a meeting starts, a status ending, a task falling due. Given several moments, the earliest counts; a moment already past runs it again within a second. Wire the answer through it to the Return node.",
 		Example:     "Rerun at the earliest until of the people's states, so Available turns In a meeting at 3 PM",
 		Tags:        []string{"time", "clock", "query", "live", "rerun"},
 		Pins: cognition.Pins{
@@ -361,7 +361,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	node(reg, 550, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.runQuery"}, Title: "Run query", Category: "Data", Volatile: true,
-		Description: "Reads a query's result once, now (live.listQueries). For data a page displays, bind the query instead: bindings stay live. Quiet (forge 26l-2c) gives no data and ok false, rather than failing, when the query does not exist or refuses the run's principal: for another app's query used only when it is installed.",
+		Description: "Reads a query's result once, now (live.listQueries). For data a page displays, bind the query instead: bindings stay live. Quiet gives no data and ok false, rather than failing, when the query does not exist or refuses the run's principal: for another app's query used only when it is installed.",
 		Example:     "Run query board.graph with {id: main} to check a node exists before connecting",
 		Examples:    cognition.ConfigExample("live.runQuery", `{"query":"board.graph"}`),
 		Config:      json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","title":"Query"},"quiet":{"type":"boolean","title":"Quiet","description":"Give no data and ok false when the query is missing or refused, instead of failing"}},"required":["query"]}`),
@@ -399,7 +399,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	node(reg, 555, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.currentUser"}, Title: "Current user", Category: "Data",
-		Description: "Who the run is for: the user who sent the event, command or query (ids as text, as a relation to user holds them); no user for background work. Also what kind of principal it is, the agent's id when an agent runs it, that agent's own record (an agent may always read its own definition, such as its autonomy, forge 7p-4), and that agent run's reach: the subjects it was started on, which a host's tools confine its writes to (forge 7p-3); whose memory an agent's run may search, and whether the user is the tenant's Owner (forge 15a)",
+		Description: "Who the run is for: the user who sent the event, command or query (ids as text, as a relation to user holds them); no user for background work. Also what kind of principal it is, the agent's id when an agent runs it, that agent's own record (an agent may always read its own definition, such as its autonomy), and that agent run's reach: the subjects it was started on, which a host's tools confine its writes to; whose memory an agent's run may search, and whether the user is the tenant's Owner",
 		Example:     "Current user's id as a new task's assignee",
 		Pins: cognition.Pins{Out: []cognition.Pin{
 			cognition.DataPin("user", "User", "string", "The user's id; empty for background work"),
@@ -408,7 +408,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("agent", "Agent", "string", "The agent's id (its record's) when an agent runs it; else empty"),
 			cognition.DataPin("agentRecord", "Agent record", "json", "The record defining the agent when an agent runs it (its fields by id, with _id and _entity), read whatever the agent's own grants; else null"),
 			cognition.DataPin("reach", "Reach", "json", "An agent run's subjects, [{entity, id}], when its run is confined to them; else an empty list (not confined)"),
-			cognition.DataPin("memoryOf", "Memory of", "string", "The user id whose Chronicle memory an agent's run may search (forge 15a); empty when none, and for every other principal"),
+			cognition.DataPin("memoryOf", "Memory of", "string", "The user id whose Chronicle memory an agent's run may search; empty when none, and for every other principal"),
 			cognition.DataPin("owner", "Owner", "bool", "Whether the user holds the tenant's Owner role (or is the Super Administrator), as row rules' principal.owner says"),
 			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)"),
 			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take"),
@@ -494,7 +494,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	node(reg, 602, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OnWebhook}, Title: "On webhook", Category: "Events", Event: true, Kinds: []string{KindTrigger},
-		Description: "Starts a trigger when its webhook is called (runs come with forge 050-Workflows)", Example: "On webhook from the payment provider",
+		Description: "Starts a trigger when its webhook is called", Example: "On webhook from the payment provider",
 		Pins: cognition.Pins{Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("event", "Event", "json", "What started it")}},
 	})
 	contributeTriggers(reg)

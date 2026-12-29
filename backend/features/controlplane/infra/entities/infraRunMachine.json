@@ -2,7 +2,7 @@
   "id": "infraRunMachine",
   "owner": "app:infrastructure",
   "name": "Run machine",
-  "description": "One machine's part of a run (forge 23e-5a): the host or a container, as the script reports it in ::axiom lines. Kept only by the control plane; its id is <run id>_<machine>.",
+  "description": "One machine's part of a run: the host or a container, as the script reports it in ::axiom lines. Kept only by the control plane; its id is <run id>_<machine>.",
   "titleField": "machine",
   "fields": [
     {"id": "run", "name": "Run", "type": "relation", "description": "The run", "required": true, "relation": {"entity": "infraRun"}},

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-claim",
   "name": "assignments.board.claim",
-  "description": "Claims an item of a board for an assignment (49e-2), target \u003cboard\u003e-c-\u003cslug\u003e: board, item, assignment; from its agent in its turn. Refused while another assignment holds it.",
+  "description": "Claims an item of a board for an assignment, target \u003cboard\u003e-c-\u003cslug\u003e: board, item, assignment; from its agent in its turn. Refused while another assignment holds it.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.claim",
     "title": "Claim an item",
-    "description": "Claims an item of a board for an assignment (49e-2), target \u003cboard\u003e-c-\u003cslug\u003e: board, item, assignment; from its agent in its turn. Refused while another assignment holds it.",
+    "description": "Claims an item of a board for an assignment, target \u003cboard\u003e-c-\u003cslug\u003e: board, item, assignment; from its agent in its turn. Refused while another assignment holds it.",
     "args": {
       "type": "object",
       "properties": {

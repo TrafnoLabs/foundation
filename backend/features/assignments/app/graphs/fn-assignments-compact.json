@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-compact",
   "name": "Compact an assignment's journal",
-  "description": "Compacts an assignment's journal into its summary when due (forge 49f-1), called by its turn job as its agent after each turn: due every compactTurns turns since the last summary, or sooner once compactKB of journal text has gathered. Asks the model through this graph's templates for a new summary from the old one and the journal since (turn reports, notes, steers, messages, wakes, children; the last 60000 characters), and writes it with assignments.turn.summary. A model failure or an empty answer leaves the summary as it was. Edit its templates to change what a summary keeps.",
+  "description": "Compacts an assignment's journal into its summary when due, called by its turn job as its agent after each turn: due every compactTurns turns since the last summary, or sooner once compactKB of journal text has gathered. Asks the model through this graph's templates for a new summary from the old one and the journal since (turn reports, notes, steers, messages, wakes, children; the last 60000 characters), and writes it with assignments.turn.summary. A model failure or an empty answer leaves the summary as it was. Edit its templates to change what a summary keeps.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

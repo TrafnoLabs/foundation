@@ -2,7 +2,7 @@
   "id": "gtmChannel",
   "name": "Channel",
   "owner": "app:gtm",
-  "description": "A way the plan reaches buyers (forge 62a), such as outbound email or social.",
+  "description": "A way the plan reaches buyers, such as outbound email or social.",
   "titleField": "name",
   "fields": [
     {

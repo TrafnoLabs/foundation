@@ -1,7 +1,7 @@
 {
   "id": "fn-store-makeProject",
   "name": "Make a project of a service",
-  "description": "Makes a Tasks project of a service somebody ordered (forge 74c-3), as the person who asks: its name, the buyer's, and what they said they need. Once for each thing in an order.",
+  "description": "Makes a Tasks project of a service somebody ordered, as the person who asks: its name, the buyer's, and what they said they need. Once for each thing in an order.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

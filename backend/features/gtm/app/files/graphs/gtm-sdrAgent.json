@@ -1,7 +1,7 @@
 {
   "id": "gtm-sdrAgent",
   "name": "The SDR agent drafts a sequence email",
-  "description": "The agent graph a sequence's SDR agent runs as (forge 62e-4), as its own principal and confined to one sequence email: turns the step's text into an email for this contact from the contact, the company's research (crm.callPrep's facts and news, gathered by the app) and the emails already sent this round, and writes it with gtm.sdrDraft, its only tool. Edit its templates to change how every SDR agent writes.",
+  "description": "The agent graph a sequence's SDR agent runs as, as its own principal and confined to one sequence email: turns the step's text into an email for this contact from the contact, the company's research (crm.callPrep's facts and news, gathered by the app) and the emails already sent this round, and writes it with gtm.sdrDraft, its only tool. Edit its templates to change how every SDR agent writes.",
   "kind": "agent",
   "version": 1,
   "owner": "app:gtm",

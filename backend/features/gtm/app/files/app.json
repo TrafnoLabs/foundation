@@ -2,7 +2,7 @@
   "id": "gtm",
   "name": "Go to market",
   "icon": "flag",
-  "description": "The go-to-market library app (forge 62a): plans with their segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions, with the Marketer and GTM viewer roles and the tools chat and agents use. Forge's Go to market app requires it for its pages; later go-to-market parts hang their work on its campaigns.",
+  "description": "The go-to-market library app: plans with their segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions, with the Marketer and GTM viewer roles and the tools chat and agents use. Forge's Go to market app requires it for its pages; later go-to-market parts hang their work on its campaigns.",
   "entities": [
     "gtmPlan",
     "gtmSegment",
@@ -104,14 +104,14 @@
       "graph": "cmd-gtm-content-propose",
       "action": "entity:gtmContentItem.create",
       "title": "Propose content",
-      "description": "Makes a batch of proposed content items with their social posts in one commit (forge 62h-1); the target is the batch's id and its first item's"
+      "description": "Makes a batch of proposed content items with their social posts in one commit; the target is the batch's id and its first item's"
     },
     {
       "type": "content.approve",
       "graph": "cmd-gtm-content-approve",
       "action": "entity:gtmContentItem.update",
       "title": "Approve content",
-      "description": "Approves the target content item and its social posts: scheduled when it has a date, else approved; a scheduled post with a connection publishes at its time (forge 62h-2c)"
+      "description": "Approves the target content item and its social posts: scheduled when it has a date, else approved; a scheduled post with a connection publishes at its time"
     },
     {
       "type": "content.discard",
@@ -125,14 +125,14 @@
       "graph": "cmd-gtm-post-schedule",
       "action": "entity:gtmSocialPost.update",
       "title": "Schedule a social post",
-      "description": "Schedules the target social post to publish at its time through its connection, enqueuing the publish job in the same commit (forge 62h-2c): args {at?, connection?, needsApproval?}; Marketers only"
+      "description": "Schedules the target social post to publish at its time through its connection, enqueuing the publish job in the same commit: args {at?, connection?, needsApproval?}; Marketers only"
     },
     {
       "type": "post.unschedule",
       "graph": "cmd-gtm-post-unschedule",
       "action": "entity:gtmSocialPost.update",
       "title": "Unschedule a social post",
-      "description": "Takes the target social post off the schedule: it becomes approved and its publish job does nothing (forge 62h-2c)"
+      "description": "Takes the target social post off the schedule: it becomes approved and its publish job does nothing"
     },
     {
       "type": "consent.record",
@@ -188,7 +188,7 @@
       "graph": "cmd-gtm-booking-make",
       "action": "entity:gtmBooking.create",
       "title": "Book a meeting",
-      "description": "Books a time on a booking page (args page, rep, start, name, email, company?, zone?, answers?, cancelToken, cancelUrl?): checks the page is active, the rep is one of its reps, the time is on the page's grid, its length, after the notice and inside the days ahead, the answers to required questions, and that the rep has no booking or calendar event then (with buffers); claims the time with a booked-slot record of its own id in the same commit, so a second visitor's claim is refused with slot_taken; the app then follows it up. With heldFor, the time held for a buyer of the shop is booked (forge 74c-3)."
+      "description": "Books a time on a booking page (args page, rep, start, name, email, company?, zone?, answers?, cancelToken, cancelUrl?): checks the page is active, the rep is one of its reps, the time is on the page's grid, its length, after the notice and inside the days ahead, the answers to required questions, and that the rep has no booking or calendar event then (with buffers); claims the time with a booked-slot record of its own id in the same commit, so a second visitor's claim is refused with slot_taken; the app then follows it up. With heldFor, the time held for a buyer of the shop is booked."
     },
     {
       "type": "booking.cancel",
@@ -202,21 +202,21 @@
       "graph": "cmd-gtm-slot-hold",
       "action": "entity:gtmBookingSlot.create",
       "title": "Hold a time while a buyer pays",
-      "description": "Keeps a time of a booking page for a buyer of the shop while they pay (forge 74c-3), so that nobody is charged for a time that is gone: every half hour it lasts is claimed at once, and of two buyers wanting it one is told it was taken. Held again for the same buyer, it is kept longer. Nobody has to free it: it counts as free once its time is over."
+      "description": "Keeps a time of a booking page for a buyer of the shop while they pay, so that nobody is charged for a time that is gone: every half hour it lasts is claimed at once, and of two buyers wanting it one is told it was taken. Held again for the same buyer, it is kept longer. Nobody has to free it: it counts as free once its time is over."
     },
     {
       "type": "slot.release",
       "graph": "cmd-gtm-slot-release",
       "action": "entity:gtmBookingSlot.delete",
       "title": "Let a held time go",
-      "description": "Frees the time that was held for a buyer of the shop who did not pay (forge 74c-3). One that was booked stays booked."
+      "description": "Frees the time that was held for a buyer of the shop who did not pay. One that was booked stays booked."
     },
     {
       "type": "booking.move",
       "graph": "cmd-gtm-booking-move",
       "action": "entity:gtmBooking.update",
       "title": "Move a booking to another time",
-      "description": "Moves a booking to another time with the same person (forge 74c-3), in one commit: the new time is claimed and the old one is free. The app then changes the calendar event and writes to the visitor with the invitation again."
+      "description": "Moves a booking to another time with the same person, in one commit: the new time is claimed and the old one is free. The app then changes the calendar event and writes to the visitor with the invitation again."
     },
     {
       "type": "landing.publish",
@@ -300,7 +300,7 @@
       "graph": "cmd-gtm-join-record",
       "action": "entity:gtmJoin.create",
       "title": "Record a join from a landing page",
-      "description": "Records a join to a Nexus space at the target id, the space membership's (<space>-<user>): args {email, name?, user?, space, spaceName?, invite?, visitor?, page?, status?, member?, topics?, consents?}; sent only by the app, once the join page made the join (forge 68u-1)"
+      "description": "Records a join to a Nexus space at the target id, the space membership's (<space>-<user>): args {email, name?, user?, space, spaceName?, invite?, visitor?, page?, status?, member?, topics?, consents?}; sent only by the app, once the join page made the join"
     }
   ],
   "roles": [
@@ -397,7 +397,7 @@
       "id": "planReader",
       "title": "Plan reader",
       "byApp": true,
-      "description": "Granted on one plan (forge 62m-2c): reads that plan and its segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions, and changes none of them. The plan's page keeper holds it.",
+      "description": "Granted on one plan: reads that plan and its segments, personas, offers, channels, competitors, goals, budget lines, campaigns and decisions, and changes none of them. The plan's page keeper holds it.",
       "actions": [
         "entity:gtmPlan.read",
         "entity:gtmSegment.read",
@@ -432,7 +432,7 @@
       "id": "lifecycleKeeper",
       "title": "Lifecycle keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 62b-1, 62b-4) so its triggers can read new contacts, companies, deals, activities and form submissions, keep marketing profiles, sign-ups' consents and lead scores, and score fit against the segments; grant it to no one",
+      "description": "Held by the Go to market app itself so its triggers can read new contacts, companies, deals, activities and form submissions, keep marketing profiles, sign-ups' consents and lead scores, and score fit against the segments; grant it to no one",
       "actions": [
         "entity:crmContact.read",
         "entity:crmDeal.read",
@@ -456,7 +456,7 @@
       "id": "bookingKeeper",
       "title": "Booking keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 62g-1) so booking pages can read the reps' calendars, occurrences and working hours (Calendar's availability and, when People is installed, their People profiles and time away), put a booked meeting on the rep's calendar and make the visitor's contact and deal; grant it to no one",
+      "description": "Held by the Go to market app itself so booking pages can read the reps' calendars, occurrences and working hours (Calendar's availability and, when People is installed, their People profiles and time away), put a booked meeting on the rep's calendar and make the visitor's contact and deal; grant it to no one",
       "actions": [
         "entity:calCalendar.read",
         "entity:calOccurrence.read",
@@ -484,7 +484,7 @@
       "id": "sequenceSender",
       "title": "Sequence sender",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 62e-2, 62e-3) so it can send sequence emails from the reps' mailboxes, check consent and suppressions again before each, keep each enrollment's thread, read replies, take contacts out, record their opt-outs and enroll them again after a not-now; grant it to no one",
+      "description": "Held by the Go to market app itself so it can send sequence emails from the reps' mailboxes, check consent and suppressions again before each, keep each enrollment's thread, read replies, take contacts out, record their opt-outs and enroll them again after a not-now; grant it to no one",
       "actions": [
         "entity:gtmSequenceSend.*",
         "entity:gtmEnrollment.read",
@@ -513,7 +513,7 @@
       "id": "sdr",
       "title": "SDR agent",
       "byApp": true,
-      "description": "Granted by the Go to market app to a sequence's SDR agent on that sequence (forge 62e-4): reads the sequence, its enrollments and emails and writes drafts of its emails; grant it to no one",
+      "description": "Granted by the Go to market app to a sequence's SDR agent on that sequence: reads the sequence, its enrollments and emails and writes drafts of its emails; grant it to no one",
       "actions": [
         "entity:gtmSequence.read",
         "entity:gtmSdrAgent.read",
@@ -533,7 +533,7 @@
       "id": "sequenceRunner",
       "title": "Sequence runner",
       "byApp": true,
-      "description": "Granted by the Go to market app to a sequence's own workflow agent on that sequence (forge 62l-3): reads the sequence, its enrollments and SDR agent and queues its emails, whoever published it; grant it to no one",
+      "description": "Granted by the Go to market app to a sequence's own workflow agent on that sequence: reads the sequence, its enrollments and SDR agent and queues its emails, whoever published it; grant it to no one",
       "actions": [
         "entity:gtmSequence.read",
         "entity:gtmEnrollment.read",
@@ -553,7 +553,7 @@
       "id": "revenueKeeper",
       "title": "Revenue keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 62i-1) so it can read billing's subscriptions and settings and keep each one's MRR and movements; grant it to no one",
+      "description": "Held by the Go to market app itself so it can read billing's subscriptions and settings and keep each one's MRR and movements; grant it to no one",
       "agentWarning": "A Revenue keeper reads every billing subscription",
       "actions": [
         "entity:billingSubscription.read",
@@ -591,7 +591,7 @@
       "id": "adSpendKeeper",
       "title": "Ad spend keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 62j-6) so it can read its ad accounts' spend through their connections and keep it as gtmAdSpend days; grant it to no one",
+      "description": "Held by the Go to market app itself so it can read its ad accounts' spend through their connections and keep it as gtmAdSpend days; grant it to no one",
       "agentWarning": "An Ad spend keeper reads every ad account's spend",
       "actions": [
         "entity:gtmAdAccount.*",
@@ -604,7 +604,7 @@
       "id": "joinKeeper",
       "title": "Join keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 68u-1) so it can record joins to Nexus spaces from landing pages, make or match their CRM contacts, keep their join touches and record the consent topics they ticked; grant it to no one",
+      "description": "Held by the Go to market app itself so it can record joins to Nexus spaces from landing pages, make or match their CRM contacts, keep their join touches and record the consent topics they ticked; grant it to no one",
       "actions": [
         "entity:gtmJoin.*",
         "entity:crmContact.read",
@@ -879,103 +879,103 @@
       "id": "onPlanPage",
       "graph": "gtm-onPlanPage",
       "title": "A plan's living page was linked",
-      "description": "Gives the keeper of a plan's living page the Plan reader role on the plan, as the app, once (forge 62m-2c)"
+      "description": "Gives the keeper of a plan's living page the Plan reader role on the plan, as the app, once"
     },
     {
       "id": "onMetricsHour",
       "graph": "gtm-onMetricsHour",
       "title": "Social posts' metrics",
-      "description": "Every hour, as the app, reads back the likes, reposts, replies, impressions and clicks of the posts published in the last 30 days through their connections (forge 62h-2c)"
+      "description": "Every hour, as the app, reads back the likes, reposts, replies, impressions and clicks of the posts published in the last 30 days through their connections"
     },
     {
       "id": "onContact",
       "graph": "gtm-onContact",
       "title": "A contact was added",
-      "description": "Makes a new CRM contact's marketing profile, as the app: a lead, or a subscriber when its source is newsletter (forge 62b-1)"
+      "description": "Makes a new CRM contact's marketing profile, as the app: a lead, or a subscriber when its source is newsletter"
     },
     {
       "id": "onDealStage",
       "graph": "gtm-onDealStage",
       "title": "A deal moved",
-      "description": "Moves the lifecycle stage of a deal's contacts forward, as the app: an open deal makes them opportunities, a won one customers (forge 62b-1)"
+      "description": "Moves the lifecycle stage of a deal's contacts forward, as the app: an open deal makes them opportunities, a won one customers"
     },
     {
       "id": "onFormSubmission",
       "graph": "gtm-onFormSubmission",
       "title": "Someone signed up on a form",
-      "description": "When a form that subscribes to a topic is submitted, records the contact's consent as the app: pending with a confirmation email when the topic asks for double opt-in, else granted (forge 62b-2)"
+      "description": "When a form that subscribes to a topic is submitted, records the contact's consent as the app: pending with a confirmation email when the topic asks for double opt-in, else granted"
     },
     {
       "id": "onShopBuyer",
       "graph": "gtm-onShopBuyer",
       "title": "A buyer wants to hear from the shop",
-      "description": "When a buyer ticked the box in the shop, records their consent as the app and asks them to confirm by email when the topic asks for that (forge 74b-2)"
+      "description": "When a buyer ticked the box in the shop, records their consent as the app and asks them to confirm by email when the topic asks for that"
     },
     {
       "id": "onScoreForm",
       "graph": "gtm-onScoreForm",
       "title": "A form was submitted",
-      "description": "Scores the contact a form submission made by the active form rules (forge 62b-4)"
+      "description": "Scores the contact a form submission made by the active form rules"
     },
     {
       "id": "onScoreActivity",
       "graph": "gtm-onScoreActivity",
       "title": "An activity was logged",
-      "description": "Scores an activity's contact by the active activity rules (forge 62b-4)"
+      "description": "Scores an activity's contact by the active activity rules"
     },
     {
       "id": "onScoreStage",
       "graph": "gtm-onScoreStage",
       "title": "A stage was reached",
-      "description": "Scores a contact reaching a lifecycle stage by the active stage rules (forge 62b-4)"
+      "description": "Scores a contact reaching a lifecycle stage by the active stage rules"
     },
     {
       "id": "onScoreConsent",
       "graph": "gtm-onScoreConsent",
       "title": "A topic was granted",
-      "description": "Scores a contact granting a topic by the active consent rules (forge 62b-4)"
+      "description": "Scores a contact granting a topic by the active consent rules"
     },
     {
       "id": "onScoreEvent",
       "graph": "gtm-onScoreEvent",
       "title": "Points were given",
-      "description": "Keeps a contact's score the sum of its score events, and its first and last touch (forge 62b-4)"
+      "description": "Keeps a contact's score the sum of its score events, and its first and last touch"
     },
     {
       "id": "onFitAsked",
       "graph": "gtm-onFitAsked",
       "title": "A contact changed",
-      "description": "When fitScoring is on, scores a new or changed contact's fit against the segments in the background (forge 62b-4)"
+      "description": "When fitScoring is on, scores a new or changed contact's fit against the segments in the background"
     },
     {
       "id": "onBulkDelivered",
       "graph": "gtm-onBulkDelivered",
       "title": "An email was delivered",
-      "description": "Marks the send's recipient delivered (forge 62c-1c)"
+      "description": "Marks the send's recipient delivered"
     },
     {
       "id": "onBulkBounced",
       "graph": "gtm-onBulkBounced",
       "title": "An email bounced",
-      "description": "Marks the send's recipient bounced, suppresses the address on a permanent bounce and pauses the send past its bounce limit (forge 62c-1c)"
+      "description": "Marks the send's recipient bounced, suppresses the address on a permanent bounce and pauses the send past its bounce limit"
     },
     {
       "id": "onBulkComplained",
       "graph": "gtm-onBulkComplained",
       "title": "An email was marked as spam",
-      "description": "Marks the send's recipient complained, suppresses the address and pauses the send past its complaint limit (forge 62c-1c)"
+      "description": "Marks the send's recipient complained, suppresses the address and pauses the send past its complaint limit"
     },
     {
       "id": "onBulkOpened",
       "graph": "gtm-onBulkOpened",
       "title": "An email was opened",
-      "description": "Keeps when the send's recipient first opened it (forge 62c-1c)"
+      "description": "Keeps when the send's recipient first opened it"
     },
     {
       "id": "onBulkClicked",
       "graph": "gtm-onBulkClicked",
       "title": "A link in an email was followed",
-      "description": "Keeps when the send's recipient first followed a link, and which (forge 62c-1c)"
+      "description": "Keeps when the send's recipient first followed a link, and which"
     },
     {
       "id": "onBooking",
@@ -986,44 +986,44 @@
     {
       "id": "onShopTimes",
       "title": "A time bought in the shop",
-      "description": "Keeps the times bought in the shop as its orders are (forge 74c-3): one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs.",
+      "description": "Keeps the times bought in the shop as its orders are: one that is paid is booked on the time held for it, one whose payment takes days is held longer, one that is not paid is free again, and one called off or given back is cancelled. Each once, however often it runs.",
       "graph": "gtm-onShopTimes"
     },
     {
       "id": "onShopBooking",
       "title": "A booking of the shop",
-      "description": "Tells the shop what became of a time it sold (forge 74c-3): booked, moved or cancelled, whoever did it.",
+      "description": "Tells the shop what became of a time it sold: booked, moved or cancelled, whoever did it.",
       "graph": "gtm-onShopBooking"
     },
     {
       "id": "onBookingPageChanged",
       "graph": "gtm-onBookingPageChanged",
       "title": "A booking page was made or changed",
-      "description": "Writes the page's preview of its next free times, read as the app (which may read the reps' calendars), whenever a person makes or changes the page or asks for it again (forge 62g-3)"
+      "description": "Writes the page's preview of its next free times, read as the app (which may read the reps' calendars), whenever a person makes or changes the page or asks for it again"
     },
     {
       "id": "onBookingTaken",
       "graph": "gtm-onBookingTaken",
       "title": "A booking was made or cancelled: preview again",
-      "description": "Writes the booking's page's preview of its next free times again, read as the app, when a booking is made or its status changes, so a time just taken is never shown as free (forge 62g-4)"
+      "description": "Writes the booking's page's preview of its next free times again, read as the app, when a booking is made or its status changes, so a time just taken is never shown as free"
     },
     {
       "id": "onTouch",
       "graph": "gtm-onTouch",
       "title": "A visitor came back",
-      "description": "When a page view arrives from a visitor already known to be a contact, gives it that contact and keeps the contact's last touch (forge 62f-2)"
+      "description": "When a page view arrives from a visitor already known to be a contact, gives it that contact and keeps the contact's last touch"
     },
     {
       "id": "onVisitorSignedUp",
       "graph": "gtm-onVisitorSignedUp",
       "title": "A visitor signed up",
-      "description": "When a form submission carries a tracking visitor id and made or updated a contact, keeps a form touch, gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (forge 62f-2)"
+      "description": "When a form submission carries a tracking visitor id and made or updated a contact, keeps a form touch, gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source"
     },
     {
       "id": "onVisitorBooked",
       "graph": "gtm-onVisitorBooked",
       "title": "A tracked visitor booked a demo",
-      "description": "When a booking made from a tracked visit is given its contact, keeps a booking touch, gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source (forge 62l-2)"
+      "description": "When a booking made from a tracked visit is given its contact, keeps a booking touch, gives the visitor's earlier touches that contact, and keeps the contact's first and last touch and lead source"
     },
     {
       "id": "onSequenceSend",
@@ -1059,7 +1059,7 @@
       "id": "onSequenceRunner",
       "graph": "gtm-onSequenceRunner",
       "title": "A sequence was made",
-      "description": "Gives the sequence's own workflow agent the Sequence runner role on it, as the app, so its email steps run whoever published it (forge 62l-3)"
+      "description": "Gives the sequence's own workflow agent the Sequence runner role on it, as the app, so its email steps run whoever published it"
     },
     {
       "id": "onSequenceDraft",
@@ -1071,7 +1071,7 @@
       "id": "onSubscriptionMrr",
       "graph": "gtm-onSubscriptionMrr",
       "title": "A subscription changed",
-      "description": "Keeps its MRR and writes the movement when what it brings in changed (forge 62i-1), once per change and in order"
+      "description": "Keeps its MRR and writes the movement when what it brings in changed, once per change and in order"
     },
     {
       "id": "onSubscriptionInvoice",
@@ -1089,19 +1089,19 @@
       "id": "onRevenueMovement",
       "graph": "gtm-onRevenueMovement",
       "title": "Revenue moved a customer",
-      "description": "Makes a company's contacts customers on a new or reactivated subscription, and churned once none of its subscriptions counts (forge 62i-2)"
+      "description": "Makes a company's contacts customers on a new or reactivated subscription, and churned once none of its subscriptions counts"
     },
     {
       "id": "onAdAccount",
       "graph": "gtm-onAdAccount",
       "title": "An ad account was added",
-      "description": "Reads a new ad account's last 30 days of spend at once, as the app, by the ad spend job (forge 62j-6)"
+      "description": "Reads a new ad account's last 30 days of spend at once, as the app, by the ad spend job"
     },
     {
       "id": "onAdSpendDay",
       "graph": "gtm-onAdSpendDay",
       "title": "Ad spend every day",
-      "description": "Every day at 06:30 UTC, as the app, enqueues the ad spend job for each ad account to read its last 7 days, once per account and day (forge 62j-6)"
+      "description": "Every day at 06:30 UTC, as the app, enqueues the ad spend job for each ad account to read its last 7 days, once per account and day"
     },
     {
       "id": "onJoin",
@@ -1245,7 +1245,7 @@
         "trackingOn": {
           "type": "boolean",
           "title": "Track visitors",
-          "description": "Keep page views of your landing pages and of the sites below as touches, with UTM codes and referrer, and join a visitor's touches to the contact when they sign up on a form (forge 62f-2)"
+          "description": "Keep page views of your landing pages and of the sites below as touches, with UTM codes and referrer, and join a visitor's touches to the contact when they sign up on a form"
         },
         "trackingDomains": {
           "type": "string",
@@ -1260,7 +1260,7 @@
         "trackingBanner": {
           "type": "boolean",
           "title": "Show Axiom's consent banner",
-          "description": "While Wait for consent is on, the snippet shows its own banner with Accept and Decline to visitors who have not chosen yet, on your landing pages and the sites above; leave off when your site has its own banner (forge 62f-6)"
+          "description": "While Wait for consent is on, the snippet shows its own banner with Accept and Decline to visitors who have not chosen yet, on your landing pages and the sites above; leave off when your site has its own banner"
         },
         "bannerText": {
           "type": "string",
@@ -1275,7 +1275,7 @@
         "approvalsChannel": {
           "type": "string",
           "title": "Approvals channel",
-          "description": "The Messaging channel (its id) where approvals of your own marketing are posted as cards, for a post, item or page of no client (forge 66g-2); empty: none. A client's approvals go to its own space."
+          "description": "The Messaging channel (its id) where approvals of your own marketing are posted as cards, for a post, item or page of no client; empty: none. A client's approvals go to its own space."
         }
       }
     },

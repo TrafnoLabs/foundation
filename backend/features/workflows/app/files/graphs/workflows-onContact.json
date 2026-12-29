@@ -1,7 +1,7 @@
 {
   "id": "workflows-onContact",
   "name": "A CRM contact changed (workflows)",
-  "description": "When a CRM contact is created or changed (forge 50a-3), starts the workflows whose CRM trigger listens to contacts, as the app, with {event, id, record, old} as their trigger data.",
+  "description": "When a CRM contact is created or changed, starts the workflows whose CRM trigger listens to contacts, as the app, with {event, id, record, old} as their trigger data.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",

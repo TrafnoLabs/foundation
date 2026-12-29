@@ -40,7 +40,7 @@ type link struct {
 
 func linksKV(ctx context.Context, js jetstream.JetStream, tenant uint64) (jetstream.KeyValue, error) {
 	return connectors.KV(ctx, js, natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("cx_link_%d", tenant), History: 1, TTL: LinkTTL,
-		Description: "Sign-ins on a page of a service on their way: <connection> → the person, the state and what the service is asked with, single use (forge 83b-1)"}))
+		Description: "Sign-ins on a page of a service on their way: <connection> → the person, the state and what the service is asked with, single use"}))
 }
 
 // linkOf is a connection that signs in with a link, which args' principal

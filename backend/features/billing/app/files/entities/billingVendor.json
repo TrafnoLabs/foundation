@@ -2,7 +2,7 @@
   "id": "billingVendor",
   "name": "Vendor",
   "owner": "app:billing",
-  "description": "Someone the business pays (forge 55f-1): a shop, a service, a contractor. Made by typing a new name on an expense (billing.expense.save), or by hand; key keeps one vendor per name.",
+  "description": "Someone the business pays: a shop, a service, a contractor. Made by typing a new name on an expense (billing.expense.save), or by hand; key keeps one vendor per name.",
   "titleField": "name",
   "fields": [
     {

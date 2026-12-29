@@ -1,7 +1,7 @@
 {
   "id": "fn-approvals-recheck",
   "name": "Recheck a subject's approvals",
-  "description": "Marks a subject's waiting and approved requests stale when its text, or a post they showed (forge 66c-4), is no longer what they were asked for (forge 66b), as the caller (the change triggers run it as the app), with a note. Gives the ids marked stale.",
+  "description": "Marks a subject's waiting and approved requests stale when its text, or a post they showed, is no longer what they were asked for, as the caller (the change triggers run it as the app), with a note. Gives the ids marked stale.",
   "kind": "function",
   "version": 1,
   "owner": "app:approvals",

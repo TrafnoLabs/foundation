@@ -2,7 +2,7 @@
   "id": "asgBoardVersion",
   "name": "Board version",
   "owner": "app:assignments",
-  "description": "A committed version of a board (forge 49e-1), <board>-v<n>: its text then, who committed it and why, and its semantic diff against the version before, which the app's assignments-boardDiff job writes from Text diff and the model.",
+  "description": "A committed version of a board, <board>-v<n>: its text then, who committed it and why, and its semantic diff against the version before, which the app's assignments-boardDiff job writes from Text diff and the model.",
   "titleField": "summary",
   "fields": [
     {

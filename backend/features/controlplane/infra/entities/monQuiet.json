@@ -2,7 +2,7 @@
   "id": "monQuiet",
   "owner": "app:infrastructure",
   "name": "Quiet time",
-  "description": "A time in which nobody is told of an alert (forge 72d-1): of one rule, about one machine, or of anything. Alerts still open and are shown; one that is still open when the time ends is told then.",
+  "description": "A time in which nobody is told of an alert: of one rule, about one machine, or of anything. Alerts still open and are shown; one that is still open when the time ends is told then.",
   "titleField": "reason",
   "fields": [
     {"id": "reason", "name": "Why", "type": "text", "description": "Such as Moving the disk", "required": true},

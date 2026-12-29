@@ -1,7 +1,7 @@
 {
   "id": "manuscript-shareSend",
   "name": "Share a book",
-  "description": "Brings a channel in step with what an author shares of a book there (forge 81n-2), as the author. Enqueued by the manuscript.share.* commands.",
+  "description": "Brings a channel in step with what an author shares of a book there, as the author. Enqueued by the manuscript.share.* commands.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

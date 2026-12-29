@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-planPage",
   "name": "Make a plan's living page",
-  "description": "Makes a go-to-market plan's living plan page in a Docs Volume, as the caller, once (forge 62m-2c): a page with Where it stands (the plan's summary, as the GTM strategist wrote it), Launch order, Decisions and Start now (live tables of the plan's campaigns and decisions), Links and Still open; then a daily Plan keeper on it owning Where it stands, Links and Still open, reading the plan's campaigns, goals and decisions; then links the page from the plan (planPage), which gives the keeper the Plan reader role on the plan. A plan that has its page already gives that page. Gives the page's id.",
+  "description": "Makes a go-to-market plan's living plan page in a Docs Volume, as the caller, once: a page with Where it stands (the plan's summary, as the GTM strategist wrote it), Launch order, Decisions and Start now (live tables of the plan's campaigns and decisions), Links and Still open; then a daily Plan keeper on it owning Where it stands, Links and Still open, reading the plan's campaigns, goals and decisions; then links the page from the plan (planPage), which gives the keeper the Plan reader role on the plan. A plan that has its page already gives that page. Gives the page's id.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

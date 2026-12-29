@@ -1,7 +1,7 @@
 {
   "id": "clients-onDealWon",
   "name": "A deal on the Client work pipeline was won",
-  "description": "When a deal on the Client work pipeline (crmPipeline client-work) moves to a won stage (forge 66a), proposes the deal's company as a client, as the app (clients.client.propose: a cwClient with status proposed, at the company's id, so once per company), and notifies the deal's owner, keyed clients:\u003ccompany\u003e:proposed. Nothing else is made until someone makes the client space (clients.makeSpace) or dismisses it.",
+  "description": "When a deal on the Client work pipeline (crmPipeline client-work) moves to a won stage, proposes the deal's company as a client, as the app (clients.client.propose: a cwClient with status proposed, at the company's id, so once per company), and notifies the deal's owner, keyed clients:\u003ccompany\u003e:proposed. Nothing else is made until someone makes the client space (clients.makeSpace) or dismisses it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:clients",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-suppress",
   "name": "gtm.suppress",
-  "description": "Suppresses an email address or a whole domain at the target id (forge 62b-1): the value is lowercased and trimmed, a value with @ is an address, else a domain. Refused when it is empty, malformed or already suppressed.",
+  "description": "Suppresses an email address or a whole domain at the target id: the value is lowercased and trimmed, a value with @ is an address, else a domain. Refused when it is empty, malformed or already suppressed.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

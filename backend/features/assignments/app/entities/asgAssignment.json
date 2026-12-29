@@ -2,7 +2,7 @@
   "id": "asgAssignment",
   "name": "Assignment",
   "owner": "app:assignments",
-  "description": "A lasting piece of work given to an agent (forge 49a): the asker's goal, where it reports (its home: a Nexus thread, a chat conversation or a record), its plan (asgStep), the turns it has taken and their journal (asgEntry) with every model and tool call (asgCall), what it waits on (asgWait), its budget and what it has spent, and its result. People change it only through the app's commands (create, steer, pause, resume, cancel, setBudget, answer); its turns, waits, status and spending are written by the app alone.",
+  "description": "A lasting piece of work given to an agent: the asker's goal, where it reports (its home: a Nexus thread, a chat conversation or a record), its plan (asgStep), the turns it has taken and their journal (asgEntry) with every model and tool call (asgCall), what it waits on (asgWait), its budget and what it has spent, and its result. People change it only through the app's commands (create, steer, pause, resume, cancel, setBudget, answer); its turns, waits, status and spending are written by the app alone.",
   "titleField": "title",
   "fields": [
     {
@@ -43,31 +43,31 @@
       "id": "person",
       "name": "Person",
       "type": "user",
-      "description": "The person it is given to, for a person's step (49c)"
+      "description": "The person it is given to, for a person's step"
     },
     {
       "id": "due",
       "name": "Due",
       "type": "dateTime",
-      "description": "A person's step (49c-2): when it is due; reminders go out from then, once a day for three more days, and it times out a day after the last"
+      "description": "A person's step: when it is due; reminders go out from then, once a day for three more days, and it times out a day after the last"
     },
     {
       "id": "step",
       "name": "Step",
       "type": "text",
-      "description": "A person's step (49c-2): the parent's plan step it does, if one was named"
+      "description": "A person's step: the parent's plan step it does, if one was named"
     },
     {
       "id": "task",
       "name": "Task",
       "type": "text",
-      "description": "A person's step (49c-2): the Tasks task it became, when the agent named a project; else the person was notified with Done"
+      "description": "A person's step: the Tasks task it became, when the agent named a project; else the person was notified with Done"
     },
     {
       "id": "reminders",
       "name": "Reminders",
       "type": "number",
-      "description": "A person's step (49c-2): how many reminders were sent"
+      "description": "A person's step: how many reminders were sent"
     },
     {
       "id": "askedBy",
@@ -104,69 +104,69 @@
       "id": "homeThread",
       "name": "Home thread",
       "type": "text",
-      "description": "The Nexus message whose thread is its home (49b-1): people's replies there steer it and its turns report there"
+      "description": "The Nexus message whose thread is its home: people's replies there steer it and its turns report there"
     },
     {
       "id": "takenFrom",
       "name": "Taken from",
       "type": "text",
-      "description": "The Nexus message it was taken on from (49b-1), for one an agent took on in a thread"
+      "description": "The Nexus message it was taken on from, for one an agent took on in a thread"
     },
     {
       "id": "boards",
       "name": "Boards opened",
       "type": "number",
-      "description": "How many boards it opened (49e-1)",
+      "description": "How many boards it opened",
       "default": 0
     },
     {
       "id": "handOff",
       "name": "Hand-off",
       "type": "json",
-      "description": "A hand-off its agent asked for in a turn (49e-2): {agent, agentEntity, note}; done when its turn ends"
+      "description": "A hand-off its agent asked for in a turn: {agent, agentEntity, note}; done when its turn ends"
     },
     {
       "id": "lead",
       "name": "Leads",
       "type": "bool",
-      "description": "Whether its turns run the Lead's graph (49e-3), assignments-lead: it plans, gives parts to other agents by their descriptions, reviews their results and asks for rework",
+      "description": "Whether its turns run the Lead's graph, assignments-lead: it plans, gives parts to other agents by their descriptions, reviews their results and asks for rework",
       "default": false
     },
     {
       "id": "reworkOf",
       "name": "Rework of",
       "type": "text",
-      "description": "The sub-assignment of the same parent it redoes (49e-3), with what to change in its goal"
+      "description": "The sub-assignment of the same parent it redoes, with what to change in its goal"
     },
     {
       "id": "placement",
       "name": "Placement",
       "type": "text",
-      "description": "Where its turns run (49i-1): here, on the tenant's runners (when empty), or container, on a worker of its own"
+      "description": "Where its turns run: here, on the tenant's runners (when empty), or container, on a worker of its own"
     },
     {
       "id": "queue",
       "name": "Queue",
       "type": "text",
-      "description": "The placed job queue its turns run on (49i-1), placed-<id>, which only its own worker takes; empty for the tenant's runners"
+      "description": "The placed job queue its turns run on, placed-<id>, which only its own worker takes; empty for the tenant's runners"
     },
     {
       "id": "placedJob",
       "name": "Handed on",
       "type": "text",
-      "description": "The last turn job handed to its own queue (49i-1)"
+      "description": "The last turn job handed to its own queue"
     },
     {
       "id": "worker",
       "name": "Worker",
       "type": "json",
-      "description": "Its worker as the control plane reports it (49i-2): {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem, at}"
+      "description": "Its worker as the control plane reports it: {state (waiting, starting, up, down, removed, refused), pool, host, instance, problem, at}"
     },
     {
       "id": "parent",
       "name": "Parent",
       "type": "relation",
-      "description": "The assignment that spawned it (49c)",
+      "description": "The assignment that spawned it",
       "relation": {
         "entity": "asgAssignment"
       }
@@ -188,20 +188,20 @@
       "id": "parentAgent",
       "name": "Parent's agent",
       "type": "text",
-      "description": "A child's: its parent's agent, woken when the child ends (49c-1)"
+      "description": "A child's: its parent's agent, woken when the child ends"
     },
     {
       "id": "children",
       "name": "Children",
       "type": "number",
-      "description": "How many sub-assignments it has spawned (49c-1)",
+      "description": "How many sub-assignments it has spawned",
       "default": 0
     },
     {
       "id": "carvedUsd",
       "name": "Set aside, USD",
       "type": "number",
-      "description": "What its running children may still spend, set aside from its budget until they end (49c-1)",
+      "description": "What its running children may still spend, set aside from its budget until they end",
       "default": 0
     },
     {
@@ -224,47 +224,47 @@
       "id": "standing",
       "name": "Standing",
       "type": "bool",
-      "description": "Has no end: woken by schedules and events until stopped (49f)",
+      "description": "Has no end: woken by schedules and events until stopped",
       "default": false
     },
     {
       "id": "wakes",
       "name": "Wakes",
       "type": "json",
-      "description": "A standing assignment's wakes (49f-1): [{kind: schedule, minutes, at}, {kind: record, entity, events, where}, {kind: connector, connection, contract, event}]"
+      "description": "A standing assignment's wakes: [{kind: schedule, minutes, at}, {kind: record, entity, events, where}, {kind: connector, connection, contract, event}]"
     },
     {
       "id": "periodStart",
       "name": "Day",
       "type": "dateTime",
-      "description": "A standing assignment's: the UTC day its day's spending counts from (49f-1)"
+      "description": "A standing assignment's: the UTC day its day's spending counts from"
     },
     {
       "id": "periodSpentUsd",
       "name": "Spent today, USD",
       "type": "number",
-      "description": "A standing assignment's: what it spent that day, against budgetUsd (49f-1)",
+      "description": "A standing assignment's: what it spent that day, against budgetUsd",
       "default": 0
     },
     {
       "id": "periodSpentTurns",
       "name": "Turns today",
       "type": "number",
-      "description": "A standing assignment's: turns it took that day, against budgetTurns (49f-1)",
+      "description": "A standing assignment's: turns it took that day, against budgetTurns",
       "default": 0
     },
     {
       "id": "openChildren",
       "name": "Children open",
       "type": "number",
-      "description": "A standing assignment's: its sub-assignments still going, at most maxChildren (49f-1)",
+      "description": "A standing assignment's: its sub-assignments still going, at most maxChildren",
       "default": 0
     },
     {
       "id": "compactedTurn",
       "name": "Compacted to",
       "type": "number",
-      "description": "The last turn its summary covers, compacted from its journal (49f-1)",
+      "description": "The last turn its summary covers, compacted from its journal",
       "default": 0
     },
     {
@@ -327,13 +327,13 @@
       "id": "budgetUsd",
       "name": "Budget, USD",
       "type": "number",
-      "description": "The most its turns may cost; a standing assignment's, a day (49f-1)"
+      "description": "The most its turns may cost; a standing assignment's, a day"
     },
     {
       "id": "budgetTurns",
       "name": "Budget, turns",
       "type": "number",
-      "description": "The most turns it may take; a standing assignment's, a day (49f-1)"
+      "description": "The most turns it may take; a standing assignment's, a day"
     },
     {
       "id": "until",
@@ -375,7 +375,7 @@
       "id": "turnOpen",
       "name": "Turn running",
       "type": "bool",
-      "description": "Whether a turn has started and not ended (49a-2)",
+      "description": "Whether a turn has started and not ended",
       "default": false
     },
     {
@@ -388,7 +388,7 @@
       "id": "waitKind",
       "name": "Waiting on",
       "type": "text",
-      "description": "time, message, approval or children while it waits; a standing assignment's wakes or period (49f-1)"
+      "description": "time, message, approval or children while it waits; a standing assignment's wakes or period"
     },
     {
       "id": "waitUntil",

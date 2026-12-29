@@ -2,7 +2,7 @@
   "id": "apprConnect",
   "name": "Connect request",
   "owner": "app:approvals",
-  "description": "A request that a guest (a client's reviewer) sign one of the tenant's connections in, such as the client's Facebook Page (forge 66d-4a): made by fn-approvals-askConnect as the person asking; the guest's review page shows a Connect button that starts the network's sign-in on their behalf, and marks it connected once the connection holds the sign-in. Only a tenant connection can be signed in this way; the guest never sees its tokens.",
+  "description": "A request that a guest (a client's reviewer) sign one of the tenant's connections in, such as the client's Facebook Page: made by fn-approvals-askConnect as the person asking; the guest's review page shows a Connect button that starts the network's sign-in on their behalf, and marks it connected once the connection holds the sign-in. Only a tenant connection can be signed in this way; the guest never sees its tokens.",
   "titleField": "title",
   "fields": [
     {

@@ -69,7 +69,7 @@ var Allow = []Row{
 	{Package: "features/live/presence", Owner: "live", Storage: "presence buckets (the live core's, set through svc.live elsewhere later)", Imports: []string{jsImp}},
 	{Package: "features/live/nodes", Owner: "live", Storage: "trigger events' streams, read by the runners' trigger consumers", Imports: []string{jsImp}},
 	{Package: "features/activity", Owner: "live", Storage: "activity streams, written by the live core's followers", Imports: []string{jsImp}},
-	{Package: "features/ui", Owner: "ui (web)", Storage: "UI session buckets, held by the process holding the browser's socket (21d-4 question 2)", Imports: []string{jsImp}},
+	{Package: "features/ui", Owner: "ui (web)", Storage: "UI session buckets, held by the process holding the browser's socket", Imports: []string{jsImp}},
 	{Package: "features/records/files", Owner: "files", Storage: "record files' object stores (filesservice's store)", Imports: []string{jsImp}},
 	{Package: "features/apps/branches", Owner: "live", Storage: "branch histories read from the def streams", Imports: []string{jsImp}},
 	{Package: "features/jobs", Owner: "jobs", Storage: "job work queues and schedules", Imports: []string{jsImp}},
@@ -81,14 +81,14 @@ var Allow = []Row{
 	{Package: "features/connectors/connections", Owner: "connectors", Storage: "connector KV", Imports: []string{jsImp}},
 	{Package: "features/connectors/hooks", Owner: "connectors", Storage: "connector KV (cx_hooks, cx_hook_rates)", Imports: []string{jsImp}},
 	{Package: "features/connectors/oauth", Owner: "connectors", Storage: "connector KV (cx_oauth_<tenant>)", Imports: []string{jsImp}},
-	{Package: "features/mailstore", Owner: "mailstore", Storage: "mailboxes Axiom keeps (KV and object store mailstore_<tenant>, forge 26c-2)", Imports: []string{jsImp}},
-	{Package: "features/web", Owner: "web", Storage: "fetched pages, robots.txt and per-site turns (KV web_<tenant>, forge 63l-1)", Imports: []string{jsImp}},
+	{Package: "features/mailstore", Owner: "mailstore", Storage: "mailboxes Axiom keeps (KV and object store mailstore_<tenant>)", Imports: []string{jsImp}},
+	{Package: "features/web", Owner: "web", Storage: "fetched pages, robots.txt and per-site turns (KV web_<tenant>)", Imports: []string{jsImp}},
 
 	// Buses and routing across processes (21f-2): a durable bus's stream,
 	// and the routes of tenants' calls to dedicated servers.
 	{Package: "features/events/durable", Owner: "events", Storage: "durable buses' streams (BUS_*)", Imports: []string{jsImp}},
 	{Package: "features/services/routes", Owner: "services", Storage: "service routes (KV svc_routes)", Imports: []string{jsImp}},
-	{Package: "features/services/servers", Owner: "services", Storage: "processes' announcements (KV svc_servers, 21g-1)", Imports: []string{jsImp}},
+	{Package: "features/services/servers", Owner: "services", Storage: "processes' announcements (KV svc_servers)", Imports: []string{jsImp}},
 
 	// The Control Plane's own account and its database rows (iteration 20):
 	// not tenant storage.

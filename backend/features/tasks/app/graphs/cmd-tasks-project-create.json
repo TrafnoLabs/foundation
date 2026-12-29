@@ -40,7 +40,7 @@
         },
         "purpose": {
           "type": "string",
-          "description": "work (the default), or feedback for a board of what a Nexus space's people reported (forge 68n-1)",
+          "description": "work (the default), or feedback for a board of what a Nexus space's people reported",
           "enum": [
             "work",
             "feedback"

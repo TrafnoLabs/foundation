@@ -1,7 +1,7 @@
 {
   "id": "nexus-onAudienceSweep",
   "name": "Audience memberships are kept current",
-  "description": "Every hour, as the app (forge 68a-2), checks each space membership an audience gave (via audience) against the person's tenant roles now and the space's audiences now: one no audience reaches any more is removed (the onSpaceMember trigger takes them out of its channels and revokes the space's roles), and one whose audience role changed is given that role. A role someone set by hand (space.setRole) is not via an audience and is left alone. At most 500 an hour; the next run takes the rest. Since forge 68x-2 it also keeps what a custom role lets its holders do in step with the role (reach).",
+  "description": "Every hour, as the app, checks each space membership an audience gave (via audience) against the person's tenant roles now and the space's audiences now: one no audience reaches any more is removed (the onSpaceMember trigger takes them out of its channels and revokes the space's roles), and one whose audience role changed is given that role. A role someone set by hand (space.setRole) is not via an audience and is left alone. At most 500 an hour; the next run takes the rest. It also keeps what a custom role lets its holders do in step with the role (reach).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

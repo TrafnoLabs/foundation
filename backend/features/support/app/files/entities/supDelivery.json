@@ -2,7 +2,7 @@
   "id": "supDelivery",
   "name": "Ticket delivery",
   "owner": "app:support",
-  "description": "One message of a ticket that travelled outside Axiom, by email for instance (forge 60c): taken in from there (its id msg-<the message's key>, so the same message is never taken in twice) or a reply on its way there (its id out-<the entry>), with whether it went. Written only by the app's commands, which the app carrying the messages sends.",
+  "description": "One message of a ticket that travelled outside Axiom, by email for instance: taken in from there (its id msg-<the message's key>, so the same message is never taken in twice) or a reply on its way there (its id out-<the entry>), with whether it went. Written only by the app's commands, which the app carrying the messages sends.",
   "titleField": "address",
   "storage": {
     "projection": "sql"

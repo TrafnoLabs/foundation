@@ -2,7 +2,7 @@
   "id": "storeProposal",
   "owner": "app:store",
   "name": "Words proposed",
-  "description": "Words the shop helper wrote for a product (forge 74e-2), beside what the product says now until somebody uses them, part by part, or drops them. Its id is the product's, so there is one for each. It never holds a price, and nothing of it is seen by a buyer.",
+  "description": "Words the shop helper wrote for a product, beside what the product says now until somebody uses them, part by part, or drops them. Its id is the product's, so there is one for each. It never holds a price, and nothing of it is seen by a buyer.",
   "fields": [
     {
       "id": "product",

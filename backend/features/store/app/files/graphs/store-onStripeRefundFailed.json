@@ -1,7 +1,7 @@
 {
   "id": "store-onStripeRefundFailed",
   "name": "A refund came back",
-  "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+  "description": "When Stripe tells of a refund, the order it is of and the books follow.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

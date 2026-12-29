@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-agentOptions",
   "name": "Agent options",
-  "description": "What the CRM gives agents (forge 40d), for the Agent Builder chat mode: the CRM tools an agent of another app (such as Mail's) may be given and what each does, the records they read and write, how proposals work, and how an agent gets access. Read as the caller.",
+  "description": "What the CRM gives agents, for the Agent Builder chat mode: the CRM tools an agent of another app (such as Mail's) may be given and what each does, the records they read and write, how proposals work, and how an agent gets access. Read as the caller.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",

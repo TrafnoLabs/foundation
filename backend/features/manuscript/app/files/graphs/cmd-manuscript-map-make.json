@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-map-make",
   "name": "manuscript.map.make",
-  "description": "Makes a map of a story's world, or of one place of it (forge 81b-5), with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already.",
+  "description": "Makes a map of a story's world, or of one place of it, with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-refund-start",
   "name": "store.refund.start",
-  "description": "Asks Stripe to give a buyer their money back (forge 74b-2): all that is left of the order, some of the things in it, or an amount. Tax goes back in proportion, and the last of several refunds takes the last cent. The refund is on its way until Stripe has made it.",
+  "description": "Asks Stripe to give a buyer their money back: all that is left of the order, some of the things in it, or an amount. Tax goes back in proportion, and the last of several refunds takes the last cent. The refund is on its way until Stripe has made it.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

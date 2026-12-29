@@ -506,7 +506,7 @@ func askCode(c *gin.Context, d Deps) {
 	// a blocked address is answered as any other, and mailed nothing
 	quiet := blocked(ctx, d, inv.Tenant, email)
 	st := d.settings(ctx, inv.Tenant)
-	rates, err := guest.KV(ctx, d.Guest.JetStream, ratesBucket, "Joins to Nexus spaces an hour (forge 68c-2)", 2*time.Hour)
+	rates, err := guest.KV(ctx, d.Guest.JetStream, ratesBucket, "Joins to Nexus spaces an hour", 2*time.Hour)
 	if err != nil {
 		fail(c, http.StatusServiceUnavailable, "unavailable", "try again in a minute")
 		return
@@ -752,7 +752,7 @@ func (d Deps) solved(ctx context.Context, req codeRequest, inv Invite, diff int)
 	if !formspublic.Solves(req.Stamp, given, req.Solution) {
 		return false
 	}
-	used, err := guest.KV(ctx, d.Guest.JetStream, stampsBucket, "Join challenges already solved (forge 68c-2)", 15*time.Minute)
+	used, err := guest.KV(ctx, d.Guest.JetStream, stampsBucket, "Join challenges already solved", 15*time.Minute)
 	if err != nil {
 		return false
 	}

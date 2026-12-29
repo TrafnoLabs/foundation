@@ -94,7 +94,7 @@ func Contribute(reg *extensions.Registry, r *Recorder) {
 			}
 			return map[string]bool{"ok": true}, nil
 		})
-	call("activity.ask", "Ask for a value each run", "Marks one value of the caller's gesture {gesture, entry, field} (a command entry's changed field) to be asked for each run when what they did is automated, with question and default (this time's value when left out); remove clears the mark (forge 15g).",
+	call("activity.ask", "Ask for a value each run", "Marks one value of the caller's gesture {gesture, entry, field} (a command entry's changed field) to be asked for each run when what they did is automated, with question and default (this time's value when left out); remove clears the mark.",
 		func(c live.CallRun, user uint64) (any, *features.ServiceResponse) {
 			var m Mark
 			if err := strict(c.Args, &m); err != nil || m.Gesture == "" || m.Entry == "" || m.Field == "" || len(m.Question) > 300 {

@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-import-make",
   "name": "ideas.import.make",
-  "description": "Makes the ideas of a list its person looked over (forge 73b-3), but those they left out, on a shelf if they like. An idea of the same title is never made twice, so it can be done again.",
+  "description": "Makes the ideas of a list its person looked over, but those they left out, on a shelf if they like. An idea of the same title is never made twice, so it can be done again.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

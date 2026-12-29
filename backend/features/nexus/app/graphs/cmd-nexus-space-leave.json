@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-leave",
   "name": "nexus.space.leave",
-  "description": "Leaves the target space (forge 26k-1): the caller's membership ends, and the app takes them out of its channels. One of several owners leaves like anyone; its only owner makes someone else an owner first (forge 68x-3).",
+  "description": "Leaves the target space: the caller's membership ends, and the app takes them out of its channels. One of several owners leaves like anyone; its only owner makes someone else an owner first.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.leave",
     "title": "Leave a space",
-    "description": "Leaves the target space (forge 26k-1): the caller's membership ends, and the app takes them out of its channels. One of several owners leaves like anyone; its only owner makes someone else an owner first (forge 68x-3).",
+    "description": "Leaves the target space: the caller's membership ends, and the app takes them out of its channels. One of several owners leaves like anyone; its only owner makes someone else an owner first.",
     "args": {
       "type": "object",
       "properties": {}

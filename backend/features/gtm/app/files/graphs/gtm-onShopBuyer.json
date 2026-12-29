@@ -1,7 +1,7 @@
 {
   "id": "gtm-onShopBuyer",
   "name": "A buyer wants to hear from the shop",
-  "description": "When the buyer of a paid order in the shop is in the CRM and had ticked the box to hear from the shop (forge 74b-2), records their consent for each active topic that is offered in the shop, once, as the app: the words they were shown, pending when the topic asks for double opt-in, else granted. A pending one gets the topic's confirmation email. Somebody whose consent already counts is left as they are.",
+  "description": "When the buyer of a paid order in the shop is in the CRM and had ticked the box to hear from the shop, records their consent for each active topic that is offered in the shop, once, as the app: the words they were shown, pending when the topic asks for double opt-in, else granted. A pending one gets the topic's confirmation email. Somebody whose consent already counts is left as they are.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

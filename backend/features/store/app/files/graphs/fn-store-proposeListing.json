@@ -1,7 +1,7 @@
 {
   "id": "fn-store-proposeListing",
   "name": "Propose words for a product",
-  "description": "Proposes a better name, description, tags or picture words for a product, on sale or not (forge 74e-2), shown beside what it says now until a person uses or drops them. Refuses a claim, a size, a material or a price the person never gave in the conversation, and text taken from somebody else's listing.",
+  "description": "Proposes a better name, description, tags or picture words for a product, on sale or not, shown beside what it says now until a person uses or drops them. Refuses a claim, a size, a material or a price the person never gave in the conversation, and text taken from somebody else's listing.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

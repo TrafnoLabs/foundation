@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-backlinks",
   "name": "backlinks",
-  "description": "The pages that link to a page (a page link block or a workbench:docsPage link in their document), outside the trash, by title, kept to those the caller may read: each save keeps its page's links (forge 35a-3), so this is one query that follows every save.",
+  "description": "The pages that link to a page (a page link block or a workbench:docsPage link in their document), outside the trash, by title, kept to those the caller may read: each save keeps its page's links, so this is one query that follows every save.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-order-looked",
   "name": "store.order.looked",
-  "description": "Takes away what a person was asked to look at on an order (forge 74d-1), once they have, and keeps what it said.",
+  "description": "Takes away what a person was asked to look at on an order, once they have, and keeps what it said.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

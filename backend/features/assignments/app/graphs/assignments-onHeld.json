@@ -1,7 +1,7 @@
 {
   "id": "assignments-onHeld",
   "name": "A held change was planned or decided",
-  "description": "When its agent's write is held for approval, or one is decided (forge 49b-2), as the app: keeps the status message current (cardText); an approved one is made as the agent by the keyed job heldMake (asg-\u003ccall\u003e-make); a dismissed, made or failed one wakes the agent, if it waits, with its next turn as the agent (asg-\u003cid\u003e-held-t\u003cturn\u003e, a few seconds on, so several decisions wake it once). Only the app wakes it here, so the person deciding need not be able to run the agent.",
+  "description": "When its agent's write is held for approval, or one is decided, as the app: keeps the status message current (cardText); an approved one is made as the agent by the keyed job heldMake (asg-\u003ccall\u003e-make); a dismissed, made or failed one wakes the agent, if it waits, with its next turn as the agent (asg-\u003cid\u003e-held-t\u003cturn\u003e, a few seconds on, so several decisions wake it once). Only the app wakes it here, so the person deciding need not be able to run the agent.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

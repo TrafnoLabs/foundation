@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-suggestNames",
   "name": "Ask for names",
-  "description": "Asks an AI for names for an entry of a story bible, or looks one up on the web (forge 81b-4), as the caller and in the background. It names nothing.",
+  "description": "Asks an AI for names for an entry of a story bible, or looks one up on the web, as the caller and in the background. It names nothing.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

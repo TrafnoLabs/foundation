@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-discount-save",
   "name": "billing.discount.save",
-  "description": "Keeps a new discount once its Stripe coupon is made (forge 88m-2), sent only by billing's own graph fn-billing-saveDiscount. What it takes off never changes afterwards, since subscriptions already have it: stop it and make another.",
+  "description": "Keeps a new discount once its Stripe coupon is made, sent only by billing's own graph fn-billing-saveDiscount. What it takes off never changes afterwards, since subscriptions already have it: stop it and make another.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

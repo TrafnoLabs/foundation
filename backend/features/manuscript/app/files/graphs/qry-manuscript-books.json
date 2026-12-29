@@ -1,7 +1,7 @@
 {
   "id": "qry-manuscript-books",
   "name": "books",
-  "description": "The series and books the caller may read (forge 81a-1), outside the trash, by title, each book with its word counts and the series it is in.",
+  "description": "The series and books the caller may read, outside the trash, by title, each book with its word counts and the series it is in.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:manuscript",
