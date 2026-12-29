@@ -1,0 +1,381 @@
+{
+  "id": "cmd-billing-creditSale-open",
+  "name": "billing.creditSale.open",
+  "description": "Begins a sale of AI credits (forge 250b-4), and has Stripe asked about it in a day, so that one whose event never came is not lost.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "creditSale.open",
+    "title": "Begin a sale of AI credits",
+    "description": "Begins the target sale; args {tenant, tenantName, buyer?, credits, amount, currency, connection}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "description": "The id of the tenant that buys"
+        },
+        "tenantName": {
+          "type": "string",
+          "description": "Its name"
+        },
+        "buyer": {
+          "type": "string",
+          "description": "Who buys, by name"
+        },
+        "credits": {
+          "type": "integer",
+          "description": "How many credits",
+          "minimum": 1
+        },
+        "amount": {
+          "type": "string",
+          "description": "What they cost, such as 10.00"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Lowercase ISO currency"
+        },
+        "connection": {
+          "type": "string",
+          "description": "The Stripe connection it is paid on"
+        }
+      },
+      "required": [
+        "tenant",
+        "tenantName",
+        "credits",
+        "amount",
+        "currency",
+        "connection"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingCreditSale",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state != nil || !(target matches \"^[A-Za-z0-9_-]+$\")"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"there is such a sale already\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{tenant: string(args.tenant), tenantName: string(args.tenantName), buyer: string(args?.buyer ?? \"\"), credits: int(args.credits), amount: dec(string(args.amount), 2), currency: string(args.currency), connection: string(args.connection), status: \"open\", givenBack: \"0.00\", refunds: []}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "Keep the sale",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingCreditSale"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-credit-\" + target + \"-late\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-credit-\" + target"
+      }
+    },
+    {
+      "id": "in",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sale: target}"
+      }
+    },
+    {
+      "id": "later",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"25h\""
+      }
+    },
+    {
+      "id": "ask",
+      "type": "jobs.enqueue",
+      "title": "Ask Stripe in a day",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-creditSettle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "key",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "in",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "in",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "later",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "delay"
+      }
+    }
+  ]
+}

@@ -198,7 +198,13 @@ func refusal(code, format string, a ...any) error {
 	return &providers.Error{Code: http.StatusPaymentRequired, Reason: code, Message: fmt.Sprintf(format, a...)}
 }
 
-const instead = "Ask whoever runs this Axiom for more, or use an AI key of your own (Account, AI)."
+// Instead is what to do without credits.
+func (d Deps) Instead(ctx context.Context) string {
+	if d.Sold != nil && d.Sold(ctx) {
+		return "An owner of your tenant can buy more, or use an AI key of your own (Account, AI)."
+	}
+	return "Ask whoever runs this Axiom for more, or use an AI key of your own (Account, AI)."
+}
 
 // Meter is the usage.Meter of a deployment.
 type Meter struct{ Deps func() Deps }
@@ -245,7 +251,7 @@ func (m Meter) Reserve(ctx context.Context, c usage.Call) (usage.Hold, error) {
 		return as, refusal("model_not_priced", "%s has no price in the model catalog, so it cannot be paid with AI credits. Choose another model, or use an AI key of your own (Account, AI).", c.Model)
 	}
 	if a.Credits <= 0 {
-		return as, refusal("ai_credits_needed", "Your tenant has no AI credits. %s", instead)
+		return as, refusal("ai_credits_needed", "Your tenant has no AI credits. %s", d.Instead(ctx))
 	}
 	id := strconv.FormatUint(features.NewTSID(), 10)
 	err = d.count(ctx, p.TenantID, func(u *used) error {
@@ -256,7 +262,7 @@ func (m Meter) Reserve(ctx context.Context, c usage.Call) (usage.Hold, error) {
 			if most(c.Least) <= left+u.held() {
 				return &providers.Error{Code: http.StatusTooManyRequests, Busy: true, Message: "Other AI calls under way may use the rest of your tenant's AI credits: try again when they are done."}
 			}
-			return refusal("ai_credits_used_up", "Your tenant's AI credits are used up, or too few are left for this. %s", instead)
+			return refusal("ai_credits_used_up", "Your tenant's AI credits are used up, or too few are left for this. %s", d.Instead(ctx))
 		}
 		if half := max(fits(left/2), min(ample, as.Output)); half < as.Output {
 			as.Output = half
