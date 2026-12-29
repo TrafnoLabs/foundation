@@ -17,12 +17,12 @@ A step is `{id, kind, title, message, text, channel, who, after, unit}`. `after`
 
 | `kind` | What it is | Its follow-up | It is over when |
 |---|---|---|---|
-| `do` | Something to do, then a message or none | `todo` the title and the message as `subject`, or a note with the title when there is no message | the follow-up is done |
+| `do` | Something to do, then a message or none | `todo` the title and the message as `subject`, or the type `todo` with the title when there is no message | the follow-up is done |
 | `tell` | A message to them | `subject` the title, `body` the text, `type` the channel | the follow-up is done |
 | `wait` | Wait | none | the time has passed |
 | `ask` | Ask how it went | as `tell` | the follow-up is done, or an outcome is chosen |
 
-In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `followUp`, `began`, `due`, `at`, `by` and `outcome`, and `from` (the template's step) and `own` (changed for this plan), by which a page marks what is different for this person.
+In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `followUp`, `began`, `due`, `at`, `by` and `outcome`, and `from` (the template's step) and `own` (changed for this plan), by which a page marks what is different for this person. `followups.plan` and `followups.on` give each step `says` and `thenSays` too, its title and message with their fields filled in, and the plan's own `step` is kept filled in. `step.add` takes `from`, and `own: false`, to put a removed step back as it was.
 
 ### Commands (installed as `followups.<type>`)
 - `template.create {name, description?, for?, shared?, steps?, template?, plan?}` takes the steps given, or copies another template's or a plan's without what happened to that person; `template.update|archive|restore|delete`; `templateStep.add|update|move|remove`. A change to a template changes no plan already begun.

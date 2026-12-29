@@ -1,14 +1,14 @@
 {
   "id": "qry-followups-on",
   "name": "on",
-  "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps}.",
+  "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "query": "on",
     "title": "Follow-up plans on a record",
-    "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps}.",
+    "description": "The follow-up plans on a contact, company or deal, or about a ticket, task or other record: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}.",
     "params": {
       "type": "object",
       "properties": {
@@ -112,7 +112,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ps = filter(rows ?? [], entity startsWith \"crm\" || string(#.aboutEntity ?? \"\") == entity);\n{plans: map(concat(filter(ps, #.status in [\"active\", \"paused\"]), filter(ps, !(#.status in [\"active\", \"paused\"]))), fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}), [[\"steps\", #.steps ?? []]])))}"
+        "expr": "let ps = filter(rows ?? [], entity startsWith \"crm\" || string(#.aboutEntity ?? \"\") == entity);\n{plans: map(concat(filter(ps, #.status in [\"active\", \"paused\"]), filter(ps, !(#.status in [\"active\", \"paused\"]))), fromPairs(concat(toPairs({id: string(#._id), name: string(#.name), template: string(#.template ?? \"\"), templateName: string(#.templateName ?? \"\"), contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"), deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), about: {entity: string(#.aboutEntity ?? \"\"), id: string(#.aboutId ?? \"\"), title: string(#.aboutTitle ?? \"\"), link: string(#.aboutLink ?? \"\")}, channel: string(#.channel ?? \"\"), owner: string(#.owner), ownerName: string(#._expanded?.owner?._title ?? \"\"), status: #.status, why: string(#.why ?? \"\"), outcome: string(#.outcome ?? \"\"), current: string(#.current ?? \"\"), step: string(#.step ?? \"\"), due: string(#.due ?? \"\"), startedAt: #.startedAt, endedAt: string(#.endedAt ?? \"\"), total: len(#.steps ?? []), over: len(filter(#.steps ?? [], #.state in [\"done\", \"skipped\"])), mayChange: (lead || owner || string(#.owner ?? \"\") == string(me ?? \"0\"))}), [[\"steps\", (let r = #; let names = [string(r._expanded?.contact?.name ?? \"\"), string(r._expanded?.company?.name ?? \"\"), \"there\"]; let full = string(find(names, # != \"\")); let known = string(names[0]); let firstName = known == \"\" ? \"there\" : string(split(known, \" \")[0]); let firm = string(r._expanded?.company?.name ?? \"\") == \"\" ? \"your company\" : string(r._expanded.company.name); let of = string(r.aboutTitle ?? r._expanded?.deal?.name ?? \"\") == \"\" ? \"this\" : string(r.aboutTitle ?? r._expanded?.deal?.name); let mine = string(r._expanded?.owner?._title ?? \"\"); map(r.steps ?? [], fromPairs(concat(toPairs(#), [[\"says\", replace(replace(replace(replace(replace(string(#.title ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)], [\"thenSays\", replace(replace(replace(replace(replace(string(#.message ?? \"\"), \"{{firstName}}\", firstName), \"{{name}}\", full), \"{{company}}\", firm), \"{{about}}\", of), \"{{me}}\", mine)]]))))]])))}"
       }
     },
     {
