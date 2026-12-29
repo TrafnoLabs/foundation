@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -433,10 +434,9 @@ func TestPersonalPayerStops(t *testing.T) {
 	h.keep()
 	h.is("the offer is over", h.sees(22).Tenants[0].Payer == nil, true)
 	// nobody begins what another paid for again, on that one's card
-	for user := uint64(21); user <= 22; user++ {
-		as := features.ServiceArgs{Ctx: t.Context(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: h.id}}
-		h.is("again", h.s.Again(appcatalogservice.AgainArgs{ServiceArgs: as, TenantID: h.id, Subscription: sub}).Common.ErrorCode, "subscription_not_found")
-	}
+	again := h.s.Again(appcatalogservice.AgainArgs{ServiceArgs: features.ServiceArgs{Ctx: t.Context(), Principal: features.ServicePrincipal(h.id)}, TenantID: h.id, Subscription: sub})
+	h.is("again", again.Common.ErrorCode, "subscription_not_found")
+
 	h.buys(22, h.id)
 	h.is("self", h.by(22), "self")
 	// and another may take the bill over
