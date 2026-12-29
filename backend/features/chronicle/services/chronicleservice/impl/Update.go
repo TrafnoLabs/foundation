@@ -71,7 +71,11 @@ func (s *service) save(args features.ServiceArgs, c change, input func(chronicle
 			return chronicleservice.EntryResponse{Common: *failed}
 		}
 		before = entry
-		if failed := s.apply(args, input(entry), &entry); failed != nil {
+		in := input(entry)
+		if failed := keptByApp(args, before.Type, in.Type); failed != nil {
+			return chronicleservice.EntryResponse{Common: *failed}
+		}
+		if failed := s.apply(args, in, &entry); failed != nil {
 			return chronicleservice.EntryResponse{Common: *failed}
 		}
 		if c.accept {

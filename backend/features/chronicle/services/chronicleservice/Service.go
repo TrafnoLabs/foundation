@@ -46,6 +46,12 @@ type Service interface {
 	// a service principal may, so only Go code calls it.
 	//svc:idempotent
 	ForgetProject(args ForgetProjectArgs) ForgetProjectResponse
+	// Keep writes the entry an app keeps of something of its own (forge
+	// 394g-1: Story Desk's maps), known by Key, or with Gone deletes it.
+	// Only a service principal may, so only Go code calls it; nobody
+	// changes such an entry by hand (chronicle.Kept).
+	//svc:idempotent
+	Keep(args KeepArgs) EntryResponse
 	// Share shares one of the principal's entries with Target: "tenant" at
 	// once, "global" as a request for moderators, "" to stop sharing (which
 	// withdraws a request and removes an approved global copy).
@@ -374,6 +380,17 @@ type ReindexResponse struct {
 	Common  features.ServiceResponse
 	Indexed int    // entries written to the table
 	Problem string // why some of them could not be embedded, when trying again may help
+}
+
+// KeepArgs is an entry an app keeps in a project (EntryInput.Scope), of a
+// type chronicle.Kept names.
+type KeepArgs struct {
+	features.ServiceArgs
+	EntryInput
+	Key string // what it is of, for the app: the same key is the same entry
+	// ParentKey is the entry kept above it, by its key.
+	ParentKey string
+	Gone      bool
 }
 
 // ForgetProjectArgs names a project, project:<page>, of the principal's

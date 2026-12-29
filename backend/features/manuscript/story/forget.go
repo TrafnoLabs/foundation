@@ -90,7 +90,11 @@ func withIt(args features.ServiceArgs, d Deps, id string) (*WithItView, error) {
 		v.Words += b.outline.Words
 	}
 	if bible := d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + id}); bible.Common.Code < 300 {
-		v.Entries = len(bible.Entries)
+		for _, e := range bible.Entries {
+			if !chronicle.Kept(e.Type) { // its maps are counted as such
+				v.Entries++
+			}
+		}
 	}
 	maps, err := find(args, rec, data.Query{Entity: manuscript.EntityMap, Where: map[string]json.RawMessage{"project": under}, Fields: []string{"project"}})
 	if err != nil {

@@ -16,6 +16,9 @@ func (s *service) Create(args chronicleservice.CreateArgs) chronicleservice.Entr
 	if failed := check(args.ServiceArgs, "chronicle.write", 0); failed != nil {
 		return chronicleservice.EntryResponse{Common: *failed}
 	}
+	if failed := keptByApp(args.ServiceArgs, args.Type); failed != nil {
+		return chronicleservice.EntryResponse{Common: *failed}
+	}
 	entry := chronicle.Entry{Tenanted: db.TenantOf(args.Principal), Owned: db.OwnedBy(args.Principal), Status: chronicle.StatusActive}
 	if args.Proposed {
 		entry.Status = chronicle.StatusProposed

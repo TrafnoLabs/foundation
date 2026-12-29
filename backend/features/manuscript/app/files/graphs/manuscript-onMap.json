@@ -1,0 +1,55 @@
+{
+  "id": "manuscript-onMap",
+  "name": "A map changed",
+  "description": "Keeps a story bible's entry of a map, in words, as the map is (forge 394g-1), as the app: when a map is made, named or put away.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "msMap",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "keep",
+      "type": "manuscript.keepMapEntry",
+      "position": {
+        "x": 340,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "map"
+      }
+    }
+  ]
+}

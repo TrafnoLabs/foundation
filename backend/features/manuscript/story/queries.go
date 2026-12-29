@@ -43,6 +43,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeUses(reg, deps)
 	contributeNaming(reg, deps)
 	contributeMap(reg, deps)
+	contributeMapEntry(reg, deps)
 	contributeAI(reg, deps)
 	contributeBookOut(reg, deps)
 	type params struct {

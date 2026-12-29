@@ -27,6 +27,7 @@ func Ops(svc chronicleservice.Service) map[string]services.Handler {
 		"CopyStarter":   services.Unary(svc.CopyStarter),
 		"Reindex":       services.Unary(svc.Reindex),
 		"ForgetProject": services.Unary(svc.ForgetProject),
+		"Keep":          services.Unary(svc.Keep),
 		"Share":         services.Unary(svc.Share),
 		"Shares":        services.Unary(svc.Shares),
 		"Moderate":      services.Unary(svc.Moderate),

@@ -91,6 +91,10 @@ func (p *Proxy) ForgetProject(args chronicleservice.ForgetProjectArgs) chronicle
 	return services.Call[chronicleservice.ForgetProjectResponse](p.C, Service, "ForgetProject", args, services.Idempotent())
 }
 
+func (p *Proxy) Keep(args chronicleservice.KeepArgs) chronicleservice.EntryResponse {
+	return services.Call[chronicleservice.EntryResponse](p.C, Service, "Keep", args, services.Idempotent())
+}
+
 func (p *Proxy) Share(args chronicleservice.ShareArgs) chronicleservice.ShareResponse {
 	return services.Call[chronicleservice.ShareResponse](p.C, Service, "Share", args)
 }

@@ -39,6 +39,23 @@ func init() {
 			})
 			return nil
 		},
+		// A story bible's entries of its maps follow the bible (forge 394g-1)
+		Start: func(ctx context.Context, env *Env) error {
+			go func() {
+				if env.Work != nil && !env.Work.Wait(ctx) {
+					return
+				}
+				story.WatchMaps(ctx, storyDepsOf(env), func() ([]uint64, error) {
+					l, err := heldTenants(ctx, env)
+					out := make([]uint64, len(l))
+					for i, t := range l {
+						out[i] = t.ID
+					}
+					return out, err
+				})
+			}()
+			return nil
+		},
 		// A book sent to one person by a link (forge 81n-4), and one as it
 		// is about to be published (forge 81d-2)
 		Routes: func(router gin.IRouter, env *Env) {
