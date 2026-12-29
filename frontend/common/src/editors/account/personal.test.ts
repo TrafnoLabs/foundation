@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { asked, length, listed, mayTurn, room, whyStay } from './personal.ts'
+import { asked, length, listed, mayTurn, room, whom, whyStay } from './personal.ts'
 import type { PersonalQuestion, Question, Side } from '../../services/Tenants.ts'
 
 const side = (more: Partial<Side> = {}): Side => ({ id: '10', name: 'Books', owner: true, people: [], questions: [], helps: [], problems: [], ...more })
@@ -34,6 +34,11 @@ test('those asked in take a place while they wait', () => {
   assert.equal(room(side({ people }), 3), 1)
   assert.equal(room(side({ people, questions: [waits('join', 'waiting')] }), 3), 0)
   assert.equal(room(side({ people, questions: [waits('join', 'no'), waits('own', 'waiting')] }), 3), 1)
+})
+
+test('an address is mailed, a username is asked', () => {
+  assert.deepEqual(whom('ana.b'), { username: 'ana.b' })
+  assert.deepEqual(whom('ana@home.example'), { email: 'ana@home.example' })
 })
 
 test('nobody leaves the tenant they stand in', () => {

@@ -28,6 +28,25 @@ func (s *service) GiveStep(args identityservice.GiveStepArgs) identityservice.Lo
 	if err != nil {
 		return fail(s.stepFail(args.ServiceArgs, err))
 	}
+	if row.Address {
+		if args.Method != identity.StepAddress {
+			err = factors.ErrWrong
+		} else {
+			err = s.factors.ProveAddress(ctx, u, args.Code)
+		}
+		if err != nil {
+			return fail(s.addressFail(args.ServiceArgs, err))
+		}
+		if err := s.sessions.EndStep(ctx, row); err != nil {
+			return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+		}
+		u.ProveAddress = false
+		out := s.begin(args.ServiceArgs, u, row.TenantID, args.Browser) // a second step may be left to set up
+		if out.Session.Access != "" {
+			s.limits().Seen(ctx, u.Username, args.Visitor)
+		}
+		return out
+	}
 	var codes []string
 	var added identity.Factor
 	var first func(tx *gorm.DB) error
@@ -46,6 +65,10 @@ func (s *service) GiveStep(args identityservice.GiveStepArgs) identityservice.Lo
 	}
 	if !row.SetUp {
 		s.found(args.ServiceArgs, u)
+		// The person's own second step says who they are as well
+		first = func(tx *gorm.DB) error {
+			return tx.Model(&identity.User{}).Where("id = ?", u.ID).UpdateColumn("prove_address", false).Error
+		}
 	}
 	session, err := s.sessions.Passed(ctx, row, u, first)
 	if err != nil {
@@ -55,7 +78,7 @@ func (s *service) GiveStep(args identityservice.GiveStepArgs) identityservice.Lo
 		s.factors.ToldAdded(ctx, u, added.Name)
 	}
 	s.limits().Seen(ctx, u.Username, args.Visitor)
-	resp := s.begun(args.ServiceArgs, u, row.TenantID, session)
+	resp := s.begun(args.ServiceArgs, u, row.TenantID, session, args.Browser)
 	resp.Codes = codes
 	return resp
 }

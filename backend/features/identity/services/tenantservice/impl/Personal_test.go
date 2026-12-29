@@ -42,7 +42,8 @@ func personalFixture(t *testing.T) side {
 	}
 	rows := []any{&identity.Tenant{Model: db.Model{ID: server}, Name: "Axiom"}, &identity.Tenant{Model: db.Model{ID: books}, Name: "Books"}, &identity.Tenant{Model: db.Model{ID: shop}, Name: "Shop"}}
 	for id, name := range map[uint64]string{tony: "tony", ana: "ana", ben: "ben", cal: "cal", dee: "dee"} {
-		rows = append(rows, &identity.User{Model: db.Model{ID: id}, Username: name, DisplayName: strings.ToUpper(name[:1]) + name[1:]}, &identity.Membership{TenantID: server, UserID: id})
+		rows = append(rows, &identity.User{Model: db.Model{ID: id}, Username: name, DisplayName: strings.ToUpper(name[:1]) + name[1:]}, &identity.Membership{TenantID: server, UserID: id},
+			&identity.PrivateAddress{UserID: id, Address: name + "@home.example"})
 	}
 	rows = append(rows, &identity.Membership{TenantID: books, UserID: ana}, &identity.Membership{TenantID: shop, UserID: dee})
 	for _, r := range rows {
@@ -395,15 +396,15 @@ func TestOnlyWaysIn(t *testing.T) {
 				t.Errorf("%s has %q, which goes round identity.Admit", path, bad)
 			}
 		}
-		if strings.Contains(src, "identity.KindMember)") && strings.Contains(src, `Update("kind"`) || strings.Contains(src, "identity.Agreed(") {
-			into[filepath.Base(path)] = true
+		if strings.Contains(src, "KindMember)") && strings.Contains(src, `Update("kind"`) || strings.Contains(src, "identity.Agreed(") {
+			into[filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path)] = true
 		}
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(into) != fmt.Sprint(map[string]bool{"AddMember.go": true, "Help.go": true, "Personal.go": true}) {
+	if fmt.Sprint(into) != "map[identity/Join.go:true impl/Help.go:true impl/Personal.go:true]" {
 		t.Errorf("people are put in a tenant in %v", into)
 	}
 }

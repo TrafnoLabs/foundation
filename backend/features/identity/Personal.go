@@ -39,6 +39,10 @@ const (
 	// PersonalNoStands how long a no is not asked again.
 	PersonalAskLifetime = 14 * 24 * time.Hour
 	PersonalNoStands    = 30 * 24 * time.Hour
+	// PersonalMailsPerDay is how many a person may ask in by email in a day.
+	PersonalMailsPerDay = 10
+	// PersonalLink begins the token of a link AskJoin was mailed with.
+	PersonalLink = "p."
 )
 
 // What a person is asked.
@@ -68,6 +72,10 @@ type PersonalAsk struct {
 	Hours  int        `gorm:"not null;default:0"`
 	Note   string     `gorm:"not null;default:''"`
 	ToldAt *time.Time // when the person's bell said so, for AskHelp
+	// Email is whom AskJoin was mailed to in place of a Username, and
+	// LinkHash the hash of the letter's link (forge 79a-3).
+	Email    string `gorm:"not null;default:''"`
+	LinkHash string `gorm:"index;not null;default:''"`
 }
 
 // Personal tells whether the tenant is a person's own.

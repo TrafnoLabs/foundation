@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
+import { Identity, type PrivateAddressResponse } from '../../services/Identity.ts'
 import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
+import { usePrivateAddress } from '../../session/PrivateAddress.tsx'
 import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import MyCopies from './MyCopies.tsx'
 import TakeThingsDialog from './TakeThingsDialog.tsx'
-import { asked, listed, mayTurn, room, whyStay } from './personal.ts'
+import { asked, listed, mayTurn, room, whom, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
 
@@ -23,9 +25,9 @@ interface Confirm {
   run?: () => Promise<unknown> // none: there is nothing to confirm yet
 }
 
-// Asking somebody into the caller's personal tenant, by username only: that
-// nobody has the name is never said.
-function AskIn({ left, onAsk }: { left: number; onAsk: (username: string) => Promise<boolean> }) {
+// Asking somebody into the caller's personal tenant, by username or by a
+// link mailed to them: that nobody has the name is never said.
+function AskIn({ left, onAsk }: { left: number; onAsk: (who: string) => Promise<boolean> }) {
   const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
   const ask = async (e: FormEvent) => {
@@ -37,8 +39,8 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (username: string) => Pro
   return (
     <Stack component="form" direction="row" spacing={1} onSubmit={ask} sx={{ alignItems: 'flex-start' }}>
       <TextField
-        size="small" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} sx={{ flex: 1 }}
-        helperText={`Ask ${left === 1 ? 'one more person' : `up to ${left} more people`} in. They see the question in their own account and come in once they say yes.`}
+        size="small" label="Username or email" value={username} onChange={(e) => setUsername(e.target.value)} sx={{ flex: 1 }}
+        helperText={`Ask ${left === 1 ? 'one more person' : `up to ${left} more people`} in. By username they see the question in their own account; by email they get a link, and need no account yet. They come in once they say yes.`}
         slotProps={{ htmlInput: { autoCapitalize: 'none', autoComplete: 'off' } }}
       />
       <Button type="submit" disabled={busy || !username.trim()} sx={{ mt: 0.25 }}>Ask</Button>
@@ -162,7 +164,7 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
           </List>
         </Box>
       )}
-      {side.mine && room(side, most) > 0 && <Box sx={{ mt: 1 }}><AskIn left={room(side, most)} onAsk={(name) => act(`${name} is asked, if somebody has that username.`, () => Tenants.ask(side.id, name))} /></Box>}
+      {side.mine && room(side, most) > 0 && <Box sx={{ mt: 1 }}><AskIn left={room(side, most)} onAsk={(name) => act(name.includes('@') ? `A link is on its way to ${name}.` : `${name} is asked, if somebody has that username.`, () => Tenants.ask(side.id, whom(name)))} /></Box>}
       {!off && mayTurn(side) && (
         waiting.length ? (
           <Typography variant="body2" color="text.secondary">It becomes your personal tenant once {listed(waiting)} {waiting.length > 1 ? 'have' : 'has'} said yes.</Typography>
@@ -180,7 +182,9 @@ function SideCard({ side, most, off, current, act, confirm, take }: {
 function MyTenants() {
   const { account } = useSession()
   const [mine, setMine] = useState<MySidesResponse>()
+  const [address, setAddress] = useState<PrivateAddressResponse>()
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
+  const { run: withAddress, open: giveAddress, dialog } = usePrivateAddress()
   const [copies, setCopies] = useState<TenantExport[]>([])
   const [taking, setTaking] = useState<Side>()
   const [error, setError] = useState<string>()
@@ -189,8 +193,9 @@ function MyTenants() {
   const loadCopies = useCallback(() => void Tenants.exports().then((r) => setCopies(r.exports), (err: Error) => setError(err.message)), [])
   const load = useCallback(async () => {
     try {
-      const [sides, deleted] = await Promise.all([Tenants.mine(), Tenants.removals()])
+      const [sides, deleted, own] = await Promise.all([Tenants.mine(), Tenants.removals(), Identity.privateAddress()])
       setMine(sides)
+      setAddress(own)
       setRemovals(deleted.removals.filter((r) => r.own))
     } catch (err) {
       setError((err as Error).message)
@@ -207,8 +212,11 @@ function MyTenants() {
     setDone(undefined)
     let ok = true
     try {
-      await op()
-      setDone(said)
+      ok = !!(await withAddress(async () => {
+        await op()
+        return true
+      }))
+      if (ok) setDone(said)
     } catch (err) {
       ok = false
       setError(err instanceof ServiceError || err instanceof Error ? err.message : String(err))
@@ -253,6 +261,18 @@ function MyTenants() {
           </Button>
         </Box>
       )}
+      {address && (address.address || mine?.sides.some((s) => s.personal)) && (
+        <Paper variant="outlined" sx={{ p: 1.5 }} role="group" aria-label="Private address">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography>Private address</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{address.address ?? 'None yet'}</Typography>
+            </Box>
+            <Button size="small" onClick={() => void giveAddress(address.address).then((yes) => (yes ? load() : undefined))}>{address.address ? 'Change…' : 'Give one…'}</Button>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>We write there about your personal tenant: who came in or left, who was let in to help, and a new browser. By it you also get a new password. No business you work with is shown it.</Typography>
+        </Paper>
+      )}
       {copies.length > 0 && <MyCopies copies={copies} onChange={loadCopies} />}
       {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => void Promise.all([load(), session.look()])} />}
       <Dialog open={!!confirming} onClose={() => setConfirming(undefined)} maxWidth="xs" fullWidth>
@@ -275,6 +295,7 @@ function MyTenants() {
           </Button>
         </DialogActions>
       </Dialog>
+      {dialog}
       {taking && <TakeThingsDialog tenant={taking} owner={!!taking.owner} onClose={() => setTaking(undefined)} onAsked={loadCopies} />}
     </Stack>
   )

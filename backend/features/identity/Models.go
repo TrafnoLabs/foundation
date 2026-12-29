@@ -80,6 +80,9 @@ type User struct {
 	// EmailSince is when Email became the account's (forge 88l-6); nil when
 	// it is as old as the account.
 	EmailSince *time.Time
+	// ProveAddress makes signing in ask for a code mailed to the private
+	// address, unless a second step is given (forge 79a-3, ProveAddress).
+	ProveAddress bool `gorm:"not null;default:false"`
 }
 
 // The guest sign-in methods (forge 68b-2).
@@ -187,6 +190,8 @@ type SignInStep struct {
 	SetUp     bool `gorm:"not null;default:false"`
 	Wrong     int  `gorm:"not null;default:0"`
 	ExpiresAt time.Time
+	// Address: a code from the private address is what it asks for.
+	Address bool `gorm:"not null;default:false"`
 }
 
 // SpentQuestion is a question to a passkey that was answered (forge
@@ -227,7 +232,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &SignUp{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}, &PersonalAsk{}, &Removal{}, &Export{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &SignUp{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}, &SpentQuestion{}, &LostFactor{}, &ConnectedProgram{}, &ConnectedProgramToken{}, &PersonalAsk{}, &PrivateAddress{}, &KnownDevice{}, &Removal{}, &Export{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

@@ -452,10 +452,13 @@ type MakePersonalResponse struct {
 	Waiting []string
 }
 
+// AskPersonalArgs asks an account by its Username, or whoever reads Email,
+// who gets a link that lets them in once (forge 79a-3).
 type AskPersonalArgs struct {
 	features.ServiceArgs
 	TenantID uint64
 	Username string
+	Email    string
 }
 
 type AskPersonalResponse struct {

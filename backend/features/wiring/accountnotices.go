@@ -73,6 +73,9 @@ func init() {
 // mailLetter mails a letter with its link, which needs the server's public
 // address: never one a request named.
 func mailLetter(ctx context.Context, env *Env, l factors.Letter) error {
+	if l.Path == "" {
+		return sendDeploymentMail(ctx, env, guest.Message{To: l.To, Subject: l.Subject, Body: l.Body})
+	}
 	base := strings.TrimRight(env.Connections().PublicBase, "/")
 	if base == "" {
 		return errors.New("the server has no public address for a link")
@@ -86,6 +89,9 @@ func tellAccount(ctx context.Context, env *Env, u identity.User, n factors.Notic
 		if err := sendDeploymentMail(ctx, env, guest.Message{To: u.Email, Subject: subject, Body: body}); err != nil {
 			accountLog.With("userId", u.ID, "notice", n.Kind).Warn(ctx, "a notice about an account was not mailed: %v", err)
 		}
+	}
+	if !n.InApp && env.Identity != nil {
+		factors.Keeper{DB: env.Identity.DB}.TellPrivately(ctx, []uint64{u.ID}, subject, body)
 	}
 	if u.LastTenantID == 0 || env.Records == nil {
 		return

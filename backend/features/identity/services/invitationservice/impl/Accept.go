@@ -3,6 +3,7 @@ package impl
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -49,6 +50,9 @@ func (s *service) byToken(args features.ServiceArgs, token string) (identity.Inv
 
 // Look is what the accept page shows.
 func (s *service) Look(args invitationservice.LookArgs) invitationservice.LookResponse {
+	if strings.HasPrefix(args.Token, identity.PersonalLink) {
+		return s.lookPersonal(args)
+	}
 	inv, u, f := s.byToken(args.ServiceArgs, args.Token)
 	if f != nil {
 		return invitationservice.LookResponse{Common: *f}
@@ -66,10 +70,70 @@ var (
 	errRaced = errors.New("the invitation was accepted or cancelled meanwhile")
 )
 
+// choose puts the username, name and password somebody chose in u.
+func choose(args invitationservice.AcceptArgs, u *identity.User) *features.ServiceResponse {
+	username, err := identity.Username(args.Username)
+	if err != nil {
+		return invalid(args.ServiceArgs, err)
+	}
+	display := args.DisplayName
+	if display == "" {
+		display = u.DisplayName
+	}
+	if display, err = identity.Name("name", display); err != nil {
+		return invalid(args.ServiceArgs, err)
+	}
+	if err := identity.CheckPassword(args.Password); err != nil {
+		return invalid(args.ServiceArgs, err)
+	}
+	hash, err := identity.HashPassword(args.Password)
+	if err != nil {
+		return internal(args.ServiceArgs, err)
+	}
+	u.Username, u.DisplayName, u.PasswordHash = username, display, hash
+	return nil
+}
+
+// free refuses u's username when it is somebody else's.
+func free(tx *gorm.DB, u identity.User) error {
+	var taken int64
+	err := tx.Model(&identity.User{}).Where("username = ? AND id <> ?", u.Username, u.ID).Count(&taken).Error
+	if err == nil && taken > 0 {
+		err = errTaken
+	}
+	return err
+}
+
+// signIn begins u's session in tenant, or gives the step that is left.
+func (s *service) signIn(args invitationservice.AcceptArgs, tx *gorm.DB, u identity.User, tenant uint64, out *invitationservice.AcceptResponse) error {
+	session, step, err := identity.Sessions{DB: tx, Signer: s.signer, Now: s.now}.Begin(args.Context(), u, tenant)
+	if err != nil {
+		return err
+	}
+	if step != nil {
+		out.Step = step // the account has a second step: GiveStep signs in
+		return nil
+	}
+	tenants, err := identity.TenantsOf(tx, u.ID)
+	if err != nil {
+		return err
+	}
+	users := []identity.User{u}
+	if err := identity.MarkSuperAdmins(tx, users); err != nil {
+		return err
+	}
+	out.Session = session
+	out.Account = identityservice.Account{User: users[0], TenantID: tenant, Tenants: tenants}
+	return nil
+}
+
 // Accept takes the invitation once, and signs its person in.
 func (s *service) Accept(args invitationservice.AcceptArgs) invitationservice.AcceptResponse {
 	fail := func(f *features.ServiceResponse) invitationservice.AcceptResponse {
 		return invitationservice.AcceptResponse{Common: *f}
+	}
+	if strings.HasPrefix(args.Token, identity.PersonalLink) {
+		return s.acceptPersonal(args)
 	}
 	inv, u, f := s.byToken(args.ServiceArgs, args.Token)
 	if f != nil {
@@ -86,26 +150,10 @@ func (s *service) Accept(args invitationservice.AcceptArgs) invitationservice.Ac
 		}
 		try.Right(args.Context())
 	} else {
-		username, err := identity.Username(args.Username)
-		if err != nil {
-			return fail(invalid(args.ServiceArgs, err))
+		if f := choose(args, &u); f != nil {
+			return fail(f)
 		}
-		display := args.DisplayName
-		if display == "" {
-			display = u.DisplayName
-		}
-		if display, err = identity.Name("name", display); err != nil {
-			return fail(invalid(args.ServiceArgs, err))
-		}
-		if err := identity.CheckPassword(args.Password); err != nil {
-			return fail(invalid(args.ServiceArgs, err))
-		}
-		hash, err := identity.HashPassword(args.Password)
-		if err != nil {
-			return fail(internal(args.ServiceArgs, err))
-		}
-		u.Username, u.DisplayName, u.PasswordHash = username, display, hash
-		set["username"], set["display_name"], set["password_hash"] = username, display, hash
+		set["username"], set["display_name"], set["password_hash"] = u.Username, u.DisplayName, u.PasswordHash
 	}
 	u.LastTenantID = inv.TenantID
 
@@ -118,35 +166,13 @@ func (s *service) Accept(args invitationservice.AcceptArgs) invitationservice.Ac
 		if r.RowsAffected != 1 {
 			return errRaced
 		}
-		var taken int64
-		if err := tx.Model(&identity.User{}).Where("username = ? AND id <> ?", u.Username, u.ID).Count(&taken).Error; err != nil {
+		if err := free(tx, u); err != nil {
 			return err
-		}
-		if taken > 0 {
-			return errTaken
 		}
 		if err := tx.Model(&identity.User{}).Where("id = ?", u.ID).Updates(set).Error; err != nil {
 			return err
 		}
-		session, step, err := identity.Sessions{DB: tx, Signer: s.signer, Now: s.now}.Begin(args.Context(), u, inv.TenantID)
-		if err != nil {
-			return err
-		}
-		if step != nil {
-			out.Step = step // the account has a second step: GiveStep signs in
-			return nil
-		}
-		tenants, err := identity.TenantsOf(tx, u.ID)
-		if err != nil {
-			return err
-		}
-		users := []identity.User{u}
-		if err := identity.MarkSuperAdmins(tx, users); err != nil {
-			return err
-		}
-		out.Session = session
-		out.Account = identityservice.Account{User: users[0], TenantID: inv.TenantID, Tenants: tenants}
-		return nil
+		return s.signIn(args, tx, u, inv.TenantID, &out)
 	})
 	switch {
 	case errors.Is(err, errTaken):
