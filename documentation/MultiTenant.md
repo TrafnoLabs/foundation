@@ -507,7 +507,7 @@ Built in forge 88k-9. A person deletes their own account, a member or a guest. N
 
 A **sign-up** that came to nothing goes. One a workspace came of holds their yes to being charged, with who gave it, and stays as proof as long as `signup.Purge` keeps it. Whose a subscription or purchase was stays too, by number.
 
-Not removed: names inside texts others wrote, a file uploaded and never put on a record, a mailbox on Axiom's own servers (the tenant's), old versions in LanceDB until it is compacted, and log lines until they run out.
+Not removed: names inside texts others wrote, a file uploaded and never put on a record, a mailbox on Axiom's own servers (the tenant's), old versions in LanceDB until it is compacted, the bytes of erased messages in NATS's own files until it rewrites them (no request reads them), and log lines until they run out.
 
 ### After a restore
 A backup from before would bring back whoever was deleted since. The restore script leaves the list of deletions the replaced server and the newest backup had, without names, in the table `removals_since`. `removal.ApplySince` reads it at the start, before anybody is let in and while work is still held: it closes again what was closed, brings back what was brought back, and what had been removed is removed once work is released. A line it cannot apply stays for the next start and is logged.
