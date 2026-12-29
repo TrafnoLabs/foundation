@@ -24,6 +24,10 @@ type clause struct {
 	exact bool
 }
 
+// maxInSQL is the most values an in condition gives the database, which
+// bounds a statement's arguments; more are checked in Go.
+const maxInSQL = 5000
+
 func all(exact bool) clause { return clause{exact: exact} }
 
 func and(cs ...clause) clause {
@@ -85,6 +89,9 @@ func (s *tableSchema) condSQL(c *cond) clause {
 		}
 		return clause{sql: v + " IS NULL OR " + v + " <> ?", args: []any{valueArg(k, c.value)}, exact: true}
 	case "in":
+		if len(c.values) > maxInSQL {
+			return all(false)
+		}
 		var args []any
 		null := false
 		for _, x := range c.values {
@@ -135,6 +142,15 @@ func (s *tableSchema) nodeSQL(n node) clause {
 	switch {
 	case n.c != nil:
 		return s.condSQL(n.c)
+	case n.not != nil:
+		m := s.nodeSQL(*n.not)
+		switch {
+		case !m.exact:
+			return all(false) // it keeps rows that do not match: checked in Go
+		case m.sql == "":
+			return clause{sql: "1 = 0", exact: true}
+		}
+		return clause{sql: "NOT (" + m.sql + ")", args: m.args, exact: true}
 	case n.or != nil:
 		var cs []clause
 		for _, m := range n.or {
