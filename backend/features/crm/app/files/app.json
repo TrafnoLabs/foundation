@@ -257,6 +257,13 @@
       "action": "entity:crmActivity.update",
       "title": "Tick off what comes first",
       "description": "Marks what had to be done first for the target follow-up as done, now, so that the message, call or email itself is what is left; args {ready?: false opens it again}"
+    },
+    {
+      "type": "todo.add",
+      "graph": "cmd-crm-todo-add",
+      "action": "entity:crmActivity.create",
+      "title": "Plan a to-do list",
+      "description": "Plans things to do for a contact, company or deal in one go, each to be ticked off by itself and all due at one time; args {items: [{title, task?}], due, contact?, company?, deal?, about?, from?, taskProject?}"
     }
   ],
   "queries": [
@@ -357,7 +364,7 @@
       "graph": "fn-crm-logActivity",
       "title": "Log an activity",
       "effect": "write",
-      "description": "Logs a call, email, meeting, note, message or LinkedIn message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due. With todo too, something has to be done first: \"send Mandy the price list, then message her on LinkedIn on Friday\" is one follow-up of type linkedin, todo \"Send Mandy the price list\""
+      "description": "Logs a call, email, meeting, note, message or LinkedIn message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due. With todo too, something has to be done first: \"send Mandy the price list, then message her on LinkedIn on Friday\" is one follow-up of type linkedin, todo \"Send Mandy the price list\". Something to do for them that is no message, such as \"send Mandy the contract by Friday\" from what a note says, is of type todo"
     },
     {
       "name": "createDeal",
