@@ -56,14 +56,14 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	contributeSplit(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CreatePageFileID, Source: source, Order: 1200}, Title: "Create page file", Category: "Docs",
-		Description: "Makes a page's document file, pages/<page>.doc.json in a Volume, as the run's principal (who needs volume.write on it): empty, or a copy of a template page's document. Run it before the page's record is made, so a page never names a file that does not exist.",
+		Description: "Makes a page's document file, pages/<page>.doc.json in a Library, as the run's principal (who needs volume.write on it): empty, or a copy of a template page's document. Run it before the page's record is made, so a page never names a file that does not exist.",
 		Example:     "Create page file in the args' volume for a New id, copying the template's file, then send docs.page.add",
 		Tags:        []string{"docs", "page", "volume", "file", "document"},
 		Kinds:       effectKinds, Effects: true, External: true,
 		Sample: cognition.Values{"file": map[string]any{"volumeId": "7340032000", "path": "pages/7340032001.doc.json"}, "problems": []any{}, "words": 0},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
-				cognition.DataPin("volume", "Volume", "string", "The Volume's id"),
+				cognition.DataPin("volume", "Library", "string", "The Library's id"),
 				cognition.DataPin("page", "Page", "string", "The new page's id"),
 				filePin("from", "From", "A template page's file {volumeId, path} to copy, read as the run's principal", true),
 				{ID: "template", Name: "Built-in template", Type: "string", Optional: true, Description: "A built-in template's id (builtin:sop, builtin:meeting-notes, builtin:project-brief, builtin:policy) when from is unconnected"},
@@ -187,17 +187,17 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: MayUseVolumeID, Source: source, Order: 1220}, Title: "May use Volume", Category: "Docs",
-		Description: "Whether the run's principal may read, comment on or change a Volume's pages: through volume.read or volume.write on the Volume, the floor of its pages' access, or, given a page, through a page role (Member changes, Commenter comments, Guest reads) held on the page or one of its ancestors. A page command refuses without write.",
-		Example:     "May use Volume write on the page's volume with the page's record, then Reject when it is false",
+		Descriptor: extensions.Descriptor{ID: MayUseVolumeID, Source: source, Order: 1220}, Title: "May use Library", Category: "Docs",
+		Description: "Whether the run's principal may read, comment on or change a Library's pages: through volume.read or volume.write on the Library, the floor of its pages' access, or, given a page, through a page role (Member changes, Commenter comments, Guest reads) held on the page or one of its ancestors. A page command refuses without write.",
+		Example:     "May use Library write on the page's Library with the page's record, then Reject when it is false",
 		Tags:        []string{"docs", "volume", "access", "rbac", "permission"},
 		Volatile:    true,
 		Pins: cognition.Pins{
-			In: []cognition.Pin{cognition.DataPin("volume", "Volume", "string", "The Volume's id"),
+			In: []cognition.Pin{cognition.DataPin("volume", "Library", "string", "The Library's id"),
 				{ID: "access", Name: "Access", Type: "string", Optional: true, Description: "read, comment or write; read when empty"},
-				{ID: "page", Name: "Page", Type: "json", Optional: true, Description: "A page's record ({_id, volume, ancestors}): a page role on it or an ancestor counts too; the Volume's grants alone when unconnected or empty"}},
+				{ID: "page", Name: "Page", Type: "json", Optional: true, Description: "A page's record ({_id, volume, ancestors}): a page role on it or an ancestor counts too; the Library's grants alone when unconnected or empty"}},
 			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it"),
-				cognition.DataPin("closed", "Closed to AI", "bool", "Whether the Volume is closed to AI; false when no Volume is given")},
+				cognition.DataPin("closed", "Closed to AI", "bool", "Whether the Library is closed to AI; false when no Library is given")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			volume, _ := cognition.Get[string](in, "volume")
@@ -210,14 +210,14 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: VisiblePagesID, Source: source, Order: 1230}, Title: "Visible pages", Category: "Docs",
-		Description: "Keeps the pages the run's principal may read: all of them with volume.read on the Volume, else those with a page role (Member, Commenter or Guest) held on the page or one of its ancestors. With own, only the pages whose role is held on the page itself, the tops of what is shared with them (the Shared list).",
+		Description: "Keeps the pages the run's principal may read: all of them with volume.read on the Library, else those with a page role (Member, Commenter or Guest) held on the page or one of its ancestors. With own, only the pages whose role is held on the page itself, the tops of what is shared with them (the Shared list).",
 		Example:     "Visible pages of a level's records before Return, so a guest sees only the subpages shared with them",
 		Tags:        []string{"docs", "page", "access", "sharing", "filter"},
 		Volatile:    true,
 		Pins: cognition.Pins{
 			In: []cognition.Pin{{ID: "records", Name: "Pages", Type: "json", Description: "Page records, each with _id, volume and ancestors"},
-				{ID: "volume", Name: "Volume", Type: "string", Optional: true, Description: "Their Volume, whose grants let every page through; each page's own when empty"},
-				{ID: "own", Name: "Own", Type: "bool", Optional: true, Description: "Only pages shared with the principal themselves, not through an ancestor, and not through the Volume"}},
+				{ID: "volume", Name: "Library", Type: "string", Optional: true, Description: "Their Library, whose grants let every page through; each page's own when empty"},
+				{ID: "own", Name: "Own", Type: "bool", Optional: true, Description: "Only pages shared with the principal themselves, not through an ancestor, and not through the Library"}},
 			Out: []cognition.Pin{{ID: "records", Name: "Pages", Type: "json", Description: "The pages kept, in their order, each with access (write, comment or read)"}},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -260,7 +260,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: TemplatesID, Source: source, Order: 1240}, Title: "Built-in templates", Category: "Docs",
 		Description: "The built-in page templates: SOP, Meeting notes, Project brief and Policy, each {id: builtin:<name>, title, icon, description}; createPage takes the id as its template.",
-		Example:     "Built-in templates joined with a Volume's template pages for the template gallery",
+		Example:     "Built-in templates joined with a Library's template pages for the template gallery",
 		Tags:        []string{"docs", "template", "page"},
 		Pins: cognition.Pins{
 			Out: []cognition.Pin{{ID: "templates", Name: "Templates", Type: "json", Description: "[{id, title, icon, description, kind}], kind a technical template's page kind"}},

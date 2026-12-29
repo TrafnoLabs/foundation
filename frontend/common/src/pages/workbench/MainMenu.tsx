@@ -1,4 +1,4 @@
-// The workbench's main menu (forge 89a): the workspace's favorites, the apps
+// The workbench's main menu (forge 89a): My day, the workspace's favorites, the apps
 // that are new or updated, Apps, then Advanced with the other sections of
 // commands and side views nested in it, all folded until opened (forge 89k), and at the foot what is running, the
 // notifications, the workspace and the account. A side view opens in the
@@ -37,7 +37,7 @@ import { recordUse } from '../../workspace/recentAppsStore.ts'
 import { useWhatsNew } from '../../workspace/whatsNew.ts'
 import WorkspaceMenu from '../../workspace/WorkspaceMenu.tsx'
 import type { EditorRegistry } from './EditorRegistry.ts'
-import { appsId, showFavorite, useMenuSections, type MenuEntry, type MenuIcon, type ShownFavorite } from './menuEntries.ts'
+import { appsId, iconOf, showFavorite, topId, useMenuSections, type MenuEntry, type MenuIcon, type ShownFavorite } from './menuEntries.ts'
 
 // How many new or updated apps show before Show all
 const shownNews = 5
@@ -114,7 +114,7 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
       const s = sections.find((s) => `section:${s.id}` === anchor || s.entries.some((e) => guideOf(e) === anchor))
       if (!s) return
       setView(undefined)
-      change({ collapsed: false, open: { ...(s.id === appsId ? {} : { [advancedId]: true }), ...(anchor.startsWith('section:') ? {} : { [s.id]: true }) } })
+      change(s.id === topId ? { collapsed: false } : { collapsed: false, open: { ...(s.id === appsId ? {} : { [advancedId]: true }), ...(anchor.startsWith('section:') ? {} : { [s.id]: true }) } })
     }
   })
   useEffect(() => {
@@ -210,8 +210,9 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
   )
   const tools: Record<string, ReactNode> = { [favoritesId]: pen, [newsId]: done }
 
-  // Favorites, What's New and Apps, then Advanced, whose sections show once it is open
-  const advanced = sections.filter((s) => s.id !== appsId)
+  // What is always in sight, then Favorites, What's New and Apps, then Advanced, whose sections show once it is open
+  const top = sections.find((s) => s.id === topId)?.entries ?? []
+  const advanced = sections.filter((s) => s.id !== appsId && s.id !== topId)
   const all: { id: string; icon: MenuIcon; under?: boolean }[] = [
     { id: favoritesId, icon: StarIcon },
     ...(news.list.length > 0 ? [{ id: newsId, icon: NewReleasesIcon }] : []),
@@ -255,7 +256,23 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
         {openView
           ? body(openView.component, shownView?.at, registry)
-          : all.map(({ id, icon: Icon, under }) => {
+          : (
+            <>
+              {top.map((e) => {
+                const Icon = e.icon ?? iconOf(undefined)
+                const more = { 'data-guide': guideOf(e), onClick: () => run(e), onContextMenu: (ev: MouseEvent) => context.open(ev, { link: e.link, title: e.title }) }
+                return collapsed ? (
+                  <Tooltip key={e.link} title={e.title} placement="right">
+                    <ListItemButton aria-label={e.title} {...more} sx={{ justifyContent: 'center', px: 0, minHeight: 44, color: 'text.secondary' }}><Icon /></ListItemButton>
+                  </Tooltip>
+                ) : (
+                  <ListItemButton key={e.link} dense {...more} sx={{ px: 1.5, minHeight: wide ? 44 : 36, py: 0 }}>
+                    <ListItemIcon sx={{ minWidth: 32 }}><Icon fontSize="small" /></ListItemIcon>
+                    <ListItemText primary={e.title} slotProps={{ primary: { variant: 'body2' } }} />
+                  </ListItemButton>
+                )
+              })}
+              {all.map(({ id, icon: Icon, under }) => {
               const open = isOpen(id)
               if (collapsed) {
                 const line = id === advancedId
@@ -280,7 +297,9 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
                   {id !== advancedId && <Collapse in={open} unmountOnExit sx={under ? { '& .MuiListItemButton-root': { pl: 4 } } : undefined}>{entriesOf(id)}</Collapse>}
                 </Box>
               )
-            })}
+              })}
+            </>
+          )}
       </Box>
 
       <Divider />

@@ -358,7 +358,7 @@ func contributeLinks(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("file", "File", "json", "The copy, {id, name, size, contentType}"),
 			cognition.DataPin("title", "Title", "string", "The book's title"),
 			cognition.DataPin("author", "Author", "string", "Its author as printed, or empty"),
-			cognition.DataPin("volume", "Volume", "string", "The Volume the book is kept in, or empty for a file"),
+			cognition.DataPin("volume", "Library", "string", "The Library the book is kept in, or empty for a file"),
 			cognition.DataPin("words", "Words", "number", "How many words are in it"),
 			cognition.DataPin("ok", "OK", "bool", "Whether it was made"),
 			cognition.DataPin("error", "Error", "string", "Why not, in plain words"),

@@ -1,20 +1,20 @@
 {
   "id": "cmd-docs-page-move",
   "name": "docs.page.move",
-  "description": "Moves a page, with its subpages, under another page of its Volume (or to the top) between two of its new siblings: its parent, ancestors and rank change, every subpage's ancestors follow, and both parents' counts change, in one batch. Refused when the new parent is the page itself or one of its subpages, so the tree never has a cycle; two moves at once that would make one conflict on the parent they both touch, and the later is refused when decided again.",
+  "description": "Moves a page, with its subpages, under another page of its Library (or to the top) between two of its new siblings: its parent, ancestors and rank change, every subpage's ancestors follow, and both parents' counts change, in one batch. Refused when the new parent is the page itself or one of its subpages, so the tree never has a cycle; two moves at once that would make one conflict on the parent they both touch, and the later is refused when decided again.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "command": "page.move",
     "title": "Move a page",
-    "description": "Moves the target page under parent (left out: the Volume's top level), after the sibling after and before the sibling before (page ids; left out, first or last). Its subpages come with it; never into its own subtree.",
+    "description": "Moves the target page under parent (left out: the Library's top level), after the sibling after and before the sibling before (page ids; left out, first or last). Its subpages come with it; never into its own subtree.",
     "args": {
       "type": "object",
       "properties": {
         "parent": {
           "type": "string",
-          "description": "The page it goes under; left out, the Volume's top level"
+          "description": "The page it goes under; left out, the Library's top level"
         },
         "after": {
           "type": "string",
@@ -168,7 +168,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let p = string(args.parent ?? \"\");\nlet old = string(state?.parent ?? \"\");\nlet anc = p == \"\" ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]);\nlet moved = old != p;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\")\n  : moved && !mayTo && (p == \"\" || parent != nil) ? (p == \"\" ? \"you may not move pages to the top of Volume \" + string(state.volume ?? \"\") : \"you may not add pages under page \" + p)\n  : p == target ? \"a page cannot go under itself\"\n  : p != \"\" && parent == nil ? \"there is no page \" + p\n  : p != \"\" && string(parent.volume ?? \"\") != string(state.volume ?? \"\") ? \"the new parent is in another Volume\"\n  : p != \"\" && parent.trashedAt != nil ? \"the new parent is in the trash\"\n  : p != \"\" && target in map(parent.ancestors ?? [], string(#)) ? \"a page cannot go under one of its own subpages\" : moved && len(desc ?? []) > 990 ? \"it has \" + string(len(desc)) + \" pages under it, and at most 990 go at a time: move the pages in it first\" : \"\",\n set: {parent: p == \"\" ? nil : p, ancestors: anc},\n after: string(args.after ?? \"\"), before: string(args.before ?? \"\"),\n updates: !moved ? [] : concat(\n   map(desc ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#)); ({id: string(d._id), set: {ancestors: concat(anc, [target], a[findIndex(a, # == target) + 1:])}}) }),\n   old != \"\" && oldParent != nil ? [{id: old, set: {childCount: max(int(oldParent.childCount ?? 0) - 1, 0)}, expect: oldParent._seq}] : [],\n   p != \"\" ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
+        "expr": "let p = string(args.parent ?? \"\");\nlet old = string(state?.parent ?? \"\");\nlet anc = p == \"\" ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]);\nlet moved = old != p;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !may ? \"you may not change the pages of Library \" + string(state.volume ?? \"\")\n  : moved && !mayTo && (p == \"\" || parent != nil) ? (p == \"\" ? \"you may not move pages to the top of Library \" + string(state.volume ?? \"\") : \"you may not add pages under page \" + p)\n  : p == target ? \"a page cannot go under itself\"\n  : p != \"\" && parent == nil ? \"there is no page \" + p\n  : p != \"\" && string(parent.volume ?? \"\") != string(state.volume ?? \"\") ? \"the new parent is in another Library\"\n  : p != \"\" && parent.trashedAt != nil ? \"the new parent is in the trash\"\n  : p != \"\" && target in map(parent.ancestors ?? [], string(#)) ? \"a page cannot go under one of its own subpages\" : moved && len(desc ?? []) > 990 ? \"it has \" + string(len(desc)) + \" pages under it, and at most 990 go at a time: move the pages in it first\" : \"\",\n set: {parent: p == \"\" ? nil : p, ancestors: anc},\n after: string(args.after ?? \"\"), before: string(args.before ?? \"\"),\n updates: !moved ? [] : concat(\n   map(desc ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#)); ({id: string(d._id), set: {ancestors: concat(anc, [target], a[findIndex(a, # == target) + 1:])}}) }),\n   old != \"\" && oldParent != nil ? [{id: old, set: {childCount: max(int(oldParent.childCount ?? 0) - 1, 0)}, expect: oldParent._seq}] : [],\n   p != \"\" ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
         "type": "json"
       }
     },

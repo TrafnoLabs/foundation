@@ -131,7 +131,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: ID, Order: 130, Source: "conversation"},
 		Title:       "Chat",
-		Description: "How AgentOS › Chat talks to the model: its instructions, how much of the conversation it sends, and the level that names conversations.",
+		Description: "How AI Assistant › Chat talks to the model: its instructions, how much of the conversation it sends, and the level that names conversations.",
 		Category:    []string{"AI", "Chat"},
 		Scopes:      []string{"app", "tenant", "user"},
 		Schema:      json.RawMessage(chatSchema),

@@ -54,7 +54,7 @@
         },
         "volume": {
           "type": "string",
-          "description": "The Volume the book is kept in"
+          "description": "The Library the book is kept in"
         },
         "download": {
           "type": "boolean",

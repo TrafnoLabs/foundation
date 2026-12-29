@@ -72,7 +72,7 @@ export interface MenuSectionContribution extends Contribution {
 
 export const menuSections = defineExtensionPoint<MenuSectionContribution>(
   'workbench.menuSection',
-  'Sections of the main menu, such as Apps and Knowledge',
+  'Sections of the main menu, such as Apps and Files and Notes',
 )
 
 // A view that opens in the main menu's place with a back arrow, such as the
@@ -123,7 +123,7 @@ export const overlays = defineExtensionPoint<OverlayContribution>(
 export interface CommandContribution extends Contribution {
   title: string
   icon?: ComponentType<{ fontSize?: 'small' | 'medium' }>
-  section?: string // the id of a workbench.menuSection, e.g. 'AgentOS'
+  section?: string // the id of a workbench.menuSection, e.g. 'AI Assistant', or 'Top of the menu' for one always in sight
   run: (ctx: WorkbenchContext) => void
 }
 

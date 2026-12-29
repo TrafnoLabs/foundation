@@ -39,7 +39,7 @@ Built: recording and DevTools' Usage tab (slice 2), the opt-in debug capture (sl
 REST lives under `/api/v1/usage`, with a `vite.config.ts` proxy entry and a `src/services/Usage.ts` client.
 
 ## Dashboard
-**Opening it**: a `DashboardObject` editor, opened from the AgentOS sidebar section.
+**Opening it**: a `DashboardObject` editor, opened from the AI Assistant sidebar section.
 
 **Widgets**
 - The Dashboard is a responsive grid of `dashboard.widget` contributions ([Contributors.md](Contributors.md)).
@@ -99,7 +99,7 @@ The debug capture decided in Usage 2 (see [Decisions](#decisions)).
   - **Grouping** is one dimension at a time (the plan allowed several). `GroupBy` and `Bucket` are allow-listed, never interpolated from the request.
 - **Cost is summed in micro-units whatever the currency.** Every catalog model is priced in USD, so this holds until the currency question is decided ([plans/Usage.md](plans/Usage.md)).
 - **The Dashboard** (`src/editors/dashboard/`)
-  - **The editor**: `DashboardObject` (`dashboard:main`) has an icon in the AgentOS sidebar section, beside Chat.
+  - **The editor**: `DashboardObject` (`dashboard:main`) has an icon in the AI Assistant sidebar section, beside Chat.
   - **The grid**: a responsive grid of **`dashboard.widget`** contributions (`points.ts`: `{ title, size: 'full' | 'half', component }`, with props `{ refresh, registry }`).
   - **Refreshing**: on window focus and every minute.
 - **Usage & cost** (`dashboard/usage/`)

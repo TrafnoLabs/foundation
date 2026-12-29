@@ -40,7 +40,7 @@ func ContributeGuides(reg *extensions.Registry, root func() string, guides *volu
 		Descriptor:  extensions.Descriptor{ID: DocumentationID, Order: 160, Source: "kb"},
 		Title:       "Documentation",
 		Description: "Which guides of the Axiom Documentation are shown, and searched by the chat and agents.",
-		Category:    []string{"Knowledge", "Documentation"},
+		Category:    []string{"Files and Notes", "Documentation"},
 		Scopes:      []string{"app", "tenant", "user"},
 		Schema: json.RawMessage(`{"type":"object","properties":{
   "everyApp": {"type":"boolean","title":"Guides of every application","description":"Also show and search the guides of applications that are not installed. Off, only the guides of installed applications, and those about Axiom in general."}

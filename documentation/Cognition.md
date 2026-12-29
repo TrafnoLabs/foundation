@@ -68,7 +68,7 @@ The Cognition Engine (backend, `backend/features/cognition`) runs graphs; the Co
 - **Behaves identically**: `chronicle/nodes/Personal_test.go` runs Personal against the same fakes and checks that its items equal what calling the steps directly gives. It also checks that the On reply event updates memory only when the settings allow, and that stage 1's usage names the run and the `match` node. The step tests are unchanged.
 
 **The Cognition Editor** (then `frontend/common/src/editors/cognition/`, in Forge since slice 44)
-- **Opening it**: from **AgentOS › Cognition** in the main menu (the Explorer: graphs by kind, Personal among them). `CognitionObject` has id `graph-<id>`.
+- **Opening it**: from **AI Assistant › Cognition** in the main menu (the Explorer: graphs by kind, Personal among them). `CognitionObject` has id `graph-<id>`.
 - **Layout**: a nested flexlayout with the **Logic Editor** and **Log Viewer** tabs and a **Details** tab on the right. They share state through `CognitionContext` (`cognitionState.ts`).
 - **Logic Editor** (`GraphCanvas.tsx`): React Flow, **read-only** (no dragging or connecting).
   - Each node is drawn from its type and resolved pins: a header in its category's colour, exec pins as arrows, and data pins as circles in their type's colour.

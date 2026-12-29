@@ -1,6 +1,6 @@
-# Chat: the AgentOS Chat editor
+# Chat: the AI Assistant's Chat editor
 
-AgentOS › Chat is a chat editor for general conversations with long-term memory through Chronicle ([Chronicle.md](Chronicle.md)), built on the provider-neutral `chatservice` and the hybrid search index ([AIChatEmbed.md](AIChatEmbed.md)). It is extensible through extension points ([Contributors.md](Contributors.md)):
+AI Assistant › Chat is a chat editor for general conversations with long-term memory through Chronicle ([Chronicle.md](Chronicle.md)), built on the provider-neutral `chatservice` and the hybrid search index ([AIChatEmbed.md](AIChatEmbed.md)). It is extensible through extension points ([Contributors.md](Contributors.md)):
 - the composer's ⚙ settings come from `chat.contextSettings` contributions, each paired with a server `chat.contextProvider`;
 - levels and defaults come from configuration ([Configuration.md](Configuration.md));
 - every call's tokens and cost are recorded for the Dashboard ([Usage.md](Usage.md)).
@@ -70,7 +70,7 @@ What is built, slice by slice: slice 4 built Chat, thin (conversations and round
   - **`useContextSettings`**: hides a contribution whose server provider is missing and reads the defaults sections.
 - **Reply rendering**: `src/components/markdown/MarkdownText.tsx` renders replies with Live Preview's renderer, read-only. The renderer takes `livePreview({ revealSelection: false })`, so no line shows raw markdown.
 - **Opening Chat**: it opens on the **latest conversation and continues it**. ✕ or `/new` starts a new one.
-- **Sidebar**: an **AgentOS** section with Chat.
+- **Sidebar**: an **AI Assistant** section with Chat.
 
 ### Decisions to review after seeing it
 Each is described above. They were made while building, not asked beforehand.

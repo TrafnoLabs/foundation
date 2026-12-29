@@ -20,5 +20,5 @@ export interface DashboardWidgetContribution extends Contribution {
 
 export const dashboardWidgets = defineExtensionPoint<DashboardWidgetContribution>(
   'dashboard.widget',
-  'Widgets on the AgentOS Dashboard, such as Usage & cost',
+  'Widgets on the AI Assistant Dashboard, such as Usage & cost',
 )

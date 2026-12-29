@@ -1,7 +1,7 @@
 {
   "id": "fn-docs-importFile",
   "name": "Import a Word document",
-  "description": "Makes a page from a Word document (.docx) the caller uploaded: the file is read in a limited child process into the page's document (headings, lists, tables, links, footnotes, pictures, page setup, headers and footers, tracked changes as suggestions), the page is made as createPage makes it (under parent, or at the Volume's top), and each Word comment becomes a comment on the page naming its Word author and quoting what it was on. Gives the new page's id and what the page could not keep.",
+  "description": "Makes a page from a Word document (.docx) the caller uploaded: the file is read in a limited child process into the page's document (headings, lists, tables, links, footnotes, pictures, page setup, headers and footers, tracked changes as suggestions), the page is made as createPage makes it (under parent, or at the Library's top), and each Word comment becomes a comment on the page naming its Word author and quoting what it was on. Gives the new page's id and what the page could not keep.",
   "kind": "function",
   "version": 1,
   "owner": "app:docs",
@@ -18,7 +18,7 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume's id (kb.volumes)"
+            "description": "The Library's id (kb.volumes)"
           },
           {
             "id": "file",
@@ -29,7 +29,7 @@
             "id": "parent",
             "type": "string",
             "optional": true,
-            "description": "The page it goes under; the Volume's top level when left out"
+            "description": "The page it goes under; the Library's top level when left out"
           },
           {
             "id": "title",
@@ -85,14 +85,14 @@
             "id": "volume",
             "name": "volume",
             "type": "string",
-            "description": "The Volume's id (kb.volumes)"
+            "description": "The Library's id (kb.volumes)"
           },
           {
             "id": "parent",
             "name": "parent",
             "type": "string",
             "optional": true,
-            "description": "The page it goes under; the Volume's top level when left out"
+            "description": "The page it goes under; the Library's top level when left out"
           },
           {
             "id": "template",

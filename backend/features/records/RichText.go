@@ -210,16 +210,16 @@ type VolumeFileRef struct {
 func checkVolumeFile(v any) (any, error) {
 	m, ok := v.(map[string]any)
 	if !ok {
-		return nil, want(`a Volume file {"volumeId", "path"}`, v)
+		return nil, want(`a Library file {"volumeId", "path"}`, v)
 	}
 	id, _ := m["volumeId"].(string)
 	if _, err := strconv.ParseUint(id, 10, 64); err != nil {
-		return nil, want("a volume id (digits, as a string)", m["volumeId"])
+		return nil, want("a Library id (digits, as a string)", m["volumeId"])
 	}
 	p, _ := m["path"].(string)
 	clean := path.Clean(strings.TrimSpace(p))
 	if p == "" || path.IsAbs(clean) || clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.Contains(p, "\\") {
-		return nil, want("a path inside the volume, such as notes/plan.md", m["path"])
+		return nil, want("a path inside the Library, such as notes/plan.md", m["path"])
 	}
 	return map[string]any{"volumeId": id, "path": clean}, nil
 }

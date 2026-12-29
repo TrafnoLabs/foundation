@@ -5,6 +5,6 @@ import { editors } from '../../workbench/points.ts'
 extensions.contribute(editors, {
   id: 'volume',
   source: 'kb',
-  name: 'Volume',
+  name: 'Library',
   component: lazy(() => import('./VolumeEditor.tsx')),
 })

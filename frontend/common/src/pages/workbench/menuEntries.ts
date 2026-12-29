@@ -30,6 +30,9 @@ export interface MenuSection {
 // The section listed by name, its last used entries first (forge 89h)
 export const appsId = 'Apps'
 
+// Its entries stand above Favorites, in no fold (forge 89k: My day)
+export const topId = 'Top of the menu'
+
 const order = (c: Contribution) => c.order ?? 1000
 
 // The menu's sections in order, those with nothing in them left out. A

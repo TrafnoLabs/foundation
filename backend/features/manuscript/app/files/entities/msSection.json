@@ -163,9 +163,9 @@
     },
     {
       "id": "volume",
-      "name": "Volume",
+      "name": "Library",
       "type": "text",
-      "description": "The page's Volume, kept in step with the page",
+      "description": "The page's Library, kept in step with the page",
       "required": true
     },
     {

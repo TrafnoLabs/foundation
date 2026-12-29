@@ -83,7 +83,7 @@ extensions.contribute(sideViews, {
   order: 105,
   title: 'Chat history',
   icon: HistoryIcon,
-  section: 'AgentOS',
+  section: 'AI Assistant',
   component: lazy(() => import('./HistoryView.tsx')),
 })
 
@@ -153,6 +153,6 @@ extensions.contribute(commands, {
   order: 100,
   title: 'Chat',
   icon: ChatIcon,
-  section: 'AgentOS',
+  section: 'AI Assistant',
   run: ({ registry }) => registry.edit(new ChatObject()),
 })

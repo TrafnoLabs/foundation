@@ -354,7 +354,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.create"}, Title: "Make a workspace",
-		Description: "Makes a workspace of yours, after the others in the Workspaces menu. With from, it duplicates that workspace's open editors, active Volumes and Chronicle entries, favorites, menu, last used apps and theme. It does not switch to it: in the chat, switch with workspace.switch.",
+		Description: "Makes a workspace of yours, after the others in the Workspaces menu. With from, it duplicates that workspace's open editors, active Libraries and Chronicle entries, favorites, menu, last used apps and theme. It does not switch to it: in the chat, switch with workspace.switch.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"What the Workspaces menu calls it, unique among yours, at most 60 characters, e.g. Support"},
   "from":{"type":"string","description":"The id of a workspace of yours to duplicate"}},"required":["name"]}`),
@@ -500,11 +500,11 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.update"}, Title: "Save a workspace's layout or context", NoTool: true,
-		Description: "Saves a workspace's open editors and layout (layout) or its active Volumes and Chronicle entries (context), as of the version the client read: a stale version is refused with stale_workspace, and the client merges and retries.",
+		Description: "Saves a workspace's open editors and layout (layout) or its active Libraries and Chronicle entries (context), as of the version the client read: a stale version is refused with stale_workspace, and the client merges and retries.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "version":{"type":"integer","description":"The workspace's version as the client read it"},
   "layout":{"type":"object","description":"The open editors and their layout"},
-  "context":{"type":"object","description":"The active Volumes and Chronicle entries"}},"required":["version"]}`),
+  "context":{"type":"object","description":"The active Libraries and Chronicle entries"}},"required":["version"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"version":3,"layout":{"tabs":[]}}`)},
 		Events:   []string{EventUpdated},
 	}, func(d live.Decision, w Workspace, exists bool) ([]live.NewEvent, []live.Problem) {

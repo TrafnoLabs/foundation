@@ -86,7 +86,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: SearchID, Order: 1200, Source: source},
 		Title:       "Search Docs pages",
-		Description: "Searches Docs pages (the documents of the docs app's page trees) by meaning and keywords, in the Volumes this conversation or agent may search. Returns the best passages, each with its page id, Volume and lines and a [n] to cite it by; read a whole page with docs.read.",
+		Description: "Searches Docs pages (the documents of the docs app's page trees) by meaning and keywords, in the Libraries this conversation or agent may search. Returns the best passages, each with its page id, Library and lines and a [n] to cite it by; read a whole page with docs.read.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the pages"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"},"book":{"type":"string","description":"To look inside one book, series or other writing project the person names: its title or its page's id. Only it is searched then. Fiction is left out of every search that does not name it"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -128,7 +128,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: ReadID, Order: 1210, Source: source},
 		Title:       "Read a Docs page",
-		Description: "Reads a Docs page by its id: its title and its document as Markdown, with each top-level block's id, type and lines (a citation's lines name blocks); the page is a passage to cite by its [n]. The caller must be able to read the page: through its Volume, or a page role on it or an ancestor.",
+		Description: "Reads a Docs page by its id: its title and its document as Markdown, with each top-level block's id, type and lines (a citation's lines name blocks); the page is a passage to cite by its [n]. The caller must be able to read the page: through its Library, or a page role on it or an ancestor.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","minLength":1,"description":"The page's id, as docs.search or the docs app's queries give it"}},"required":["page"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -382,7 +382,7 @@ func readPage(args features.ServiceArgs, d Deps, id string) (map[string]any, []b
 	}
 	dir, err := docs.VolumeDir(d.Root, args.Principal, volume)
 	if err != nil {
-		return nil, nil, fmt.Errorf("the page's Volume cannot be read")
+		return nil, nil, fmt.Errorf("the page's Library cannot be read")
 	}
 	if volumeservice.ClosedToAI(dir, dir) {
 		return nil, nil, volumeservice.ErrClosed

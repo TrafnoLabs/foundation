@@ -53,7 +53,7 @@ func (s *service) Deploy(args volumeservice.DeployArgs) volumeservice.DeployResp
 			return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 		}
 		log.With("volumeId", out.VolumeID, "version", out.Version, "written", len(out.Written), "removed", len(out.Removed)).
-			Info(sa.Context(), "deployed the managed Volume %q", args.Name)
+			Info(sa.Context(), "deployed the managed Library %q", args.Name)
 	}
 	return volumeservice.DeployResponse{Common: features.OK(), VolumeID: out.VolumeID, Version: out.Version,
 		Written: out.Written, Removed: out.Removed, Unchanged: out.Unchanged}

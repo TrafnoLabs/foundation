@@ -21,16 +21,16 @@ const ReadableID = "kb.readableVolumes"
 // root(), each tenant's own root under it (forge 68s-1).
 func ContributeVolumes(reg *extensions.Registry, root func() string) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: ReadableID, Source: source, Order: 476}, Title: "Readable Volumes", Category: "Knowledge",
-		Description: "The Volumes of the run's tenant that its principal may read by their own grants, never by what a space vouches for: for a command to let a person attach only Volumes they read themselves. Given Ids, only those, with the ids that are not such a Volume in Missing; without, every one.",
-		Example:     "Readable Volumes with the Volumes a space's owner asks to attach, refusing the command when Missing is not empty",
+		Descriptor: extensions.Descriptor{ID: ReadableID, Source: source, Order: 476}, Title: "Readable Libraries", Category: "Files and Notes",
+		Description: "The Libraries of the run's tenant that its principal may read by their own grants, never by what a space vouches for: for a command to let a person attach only Libraries they read themselves. Given Ids, only those, with the ids that are not such a Library in Missing; without, every one.",
+		Example:     "Readable Libraries with the Libraries a space's owner asks to attach, refusing the command when Missing is not empty",
 		Tags:        []string{"knowledge", "volume", "access", "kb"},
 		Kinds:       []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent, cognition.KindMode},
 		Pins: cognition.Pins{
-			In: []cognition.Pin{{ID: "ids", Name: "Ids", Type: "json", Optional: true, Description: "Volume ids (text) to look for; every readable Volume when empty"}},
+			In: []cognition.Pin{{ID: "ids", Name: "Ids", Type: "json", Optional: true, Description: "Library ids (text) to look for; every readable Library when empty"}},
 			Out: []cognition.Pin{
-				cognition.DataPin("volumes", "Volumes", "json", "[{id, name, path}] of the Volumes found, by name"),
-				cognition.DataPin("missing", "Missing", "json", "The ids asked for that are no Volume the principal reads"),
+				cognition.DataPin("volumes", "Libraries", "json", "[{id, name, path}] of the Libraries found, by name"),
+				cognition.DataPin("missing", "Missing", "json", "The ids asked for that are no Library the principal reads"),
 			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {

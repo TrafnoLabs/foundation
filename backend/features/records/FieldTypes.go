@@ -67,7 +67,7 @@ var FieldTypes = []FieldType{
 		Tags: []string{"person", "assignee", "owner"}, Examples: example(`{"name":"Assignee","type":"user"}`)},
 	{ID: "file", Title: "File", Group: GroupReferences, Description: "An uploaded file {id, name, size, contentType}: upload it with POST /records/files/upload (or the Upload file node), then set the reference it gives. maxMB lets it take larger files than others do",
 		Tags: []string{"upload", "attachment"}, Examples: example(`{"name":"Attachment","type":"file"}`)},
-	{ID: "volumeFile", Title: "Volume file", Group: GroupReferences, Description: "A file in one of the tenant's Volumes {volumeId, path}, path relative to the volume",
+	{ID: "volumeFile", Title: "Library file", Group: GroupReferences, Description: "A file in one of the tenant's Libraries {volumeId, path}, path relative to the Library",
 		Tags: []string{"file", "volume", "path"}, Examples: example(`{"name":"Document","type":"volumeFile"}`)},
 	{ID: "connection", Title: "Connection", Group: GroupReferences, Description: "A connection's id (a mailbox, an API account: connections.list), optionally only of connector types implementing contract (id@version). Reading the record never reads the connection's secrets",
 		Tags: []string{"connector", "account", "integration"}, Examples: example(`{"name":"Inbound","type":"connection","contract":"mail.mailbox@1"}`)},

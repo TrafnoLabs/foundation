@@ -1,7 +1,7 @@
 {
   "id": "fn-clients-makeSpace",
   "name": "Make a client space",
-  "description": "Makes a CRM company a client with its client space, as the caller, each part once: the client and its retainer (clients.client.make, or its proposal taken), a Tasks project cw-\u003ccompany\u003e with the onboarding tasks, a Docs page named after the client with Brand voice, Strategy and Reports under it in the Volume named, and a private Nexus space cw-\u003ccompany\u003e made from the client template, open to the client's people (general, approvals, reports and the team's own channel); each is linked from the client as it is made, so a retried request skips what is linked. What is not installed, refused or not asked for is skipped. Gives the client's id, its parts and what was skipped.",
+  "description": "Makes a CRM company a client with its client space, as the caller, each part once: the client and its retainer (clients.client.make, or its proposal taken), a Tasks project cw-\u003ccompany\u003e with the onboarding tasks, a Docs page named after the client with Brand voice, Strategy and Reports under it in the Library named, and a private Nexus space cw-\u003ccompany\u003e made from the client template, open to the client's people (general, approvals, reports and the team's own channel); each is linked from the client as it is made, so a retried request skips what is linked. What is not installed, refused or not asked for is skipped. Gives the client's id, its parts and what was skipped.",
   "kind": "function",
   "version": 1,
   "owner": "app:clients",
@@ -69,7 +69,7 @@
             "id": "volume",
             "type": "string",
             "optional": true,
-            "description": "The Docs Volume the client's pages go in (kb.volumes); no pages without one"
+            "description": "The Docs Library the client's pages go in (kb.volumes); no pages without one"
           },
           {
             "id": "skipSpace",
@@ -1034,7 +1034,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let p = string(lp ?? \"\") != \"\" ? lp : plan.project; let h = string(lh ?? \"\") != \"\" ? lh : plan.home; let s = string(ls ?? \"\") != \"\" ? ls : plan.space;\n{project: p, home: h, space: s,\n made: filter([plan.make ? \"client\" : \"\", p != \"\" \u0026\u0026 plan.project == \"\" ? \"project\" : \"\", h != \"\" \u0026\u0026 plan.home == \"\" ? \"pages\" : \"\", s != \"\" \u0026\u0026 plan.space == \"\" ? \"space\" : \"\"], # != \"\"),\n skipped: filter([\n   p == \"\" ? \"project: Tasks is not installed, or refused it\" : \"\",\n   h == \"\" ? (trim(string(volume ?? \"\")) == \"\" ? \"pages: no Docs Volume was named\" : \"pages: Docs is not installed, or refused them\") : \"\",\n   s == \"\" ? ((skipSpace ?? false) ? \"space: not asked for\" : \"space: the Nexus is not installed, or refused it\") : \"\"], # != \"\")}"
+        "expr": "let p = string(lp ?? \"\") != \"\" ? lp : plan.project; let h = string(lh ?? \"\") != \"\" ? lh : plan.home; let s = string(ls ?? \"\") != \"\" ? ls : plan.space;\n{project: p, home: h, space: s,\n made: filter([plan.make ? \"client\" : \"\", p != \"\" \u0026\u0026 plan.project == \"\" ? \"project\" : \"\", h != \"\" \u0026\u0026 plan.home == \"\" ? \"pages\" : \"\", s != \"\" \u0026\u0026 plan.space == \"\" ? \"space\" : \"\"], # != \"\"),\n skipped: filter([\n   p == \"\" ? \"project: Tasks is not installed, or refused it\" : \"\",\n   h == \"\" ? (trim(string(volume ?? \"\")) == \"\" ? \"pages: no Docs Library was named\" : \"pages: Docs is not installed, or refused them\") : \"\",\n   s == \"\" ? ((skipSpace ?? false) ? \"space: not asked for\" : \"space: the Nexus is not installed, or refused it\") : \"\"], # != \"\")}"
       }
     },
     {

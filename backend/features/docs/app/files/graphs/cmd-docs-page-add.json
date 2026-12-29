@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-page-add",
   "name": "docs.page.add",
-  "description": "Adds a page record for a document file createPage has just made, at the end of its parent's subpages (or of its Volume's top level), with its ancestors, and counts it on its parent, in one batch. Refused without volume.write on the Volume, when the parent is missing, in another Volume or in the trash, or when the file is not the page's own.",
+  "description": "Adds a page record for a document file createPage has just made, at the end of its parent's subpages (or of its Library's top level), with its ancestors, and counts it on its parent, in one batch. Refused without volume.write on the Library, when the parent is missing, in another Library or in the trash, or when the file is not the page's own.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",
@@ -14,7 +14,7 @@
       "properties": {
         "volume": {
           "type": "string",
-          "description": "The Volume's id"
+          "description": "The Library's id"
         },
         "file": {
           "type": "object",
@@ -22,7 +22,7 @@
         },
         "parent": {
           "type": "string",
-          "description": "The page it goes under; left out, the Volume's top level"
+          "description": "The page it goes under; left out, the Library's top level"
         },
         "title": {
           "type": "string",
@@ -108,7 +108,7 @@
     {
       "id": "may",
       "type": "docs.mayUseVolume",
-      "title": "May change the Volume's pages",
+      "title": "May change the Library's pages",
       "position": {
         "x": 1020,
         "y": 0
@@ -226,7 +226,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let v = string(args.volume ?? \"\");\nlet p = (args.parent ?? \"\") == \"\" ? nil : string(args.parent);\nlet f = args.file ?? {};\nlet d = (args.database ?? \"\") == \"\" ? nil : string(args.database);\n{problem: state != nil ? \"there is already a page \" + target\n  : !may ? (p == nil ? \"you may not add pages to Volume \" + v : \"you may not add pages under page \" + p)\n  : string(f.volumeId ?? \"\") != v || string(f.path ?? \"\") != \"pages/\" + target + \".doc.json\" ? \"the page's file is pages/\" + target + \".doc.json in its Volume: make pages with createPage\"\n  : p != nil && parent == nil ? \"there is no page \" + p\n  : p != nil && string(parent.volume ?? \"\") != v ? \"the parent page is in another Volume\"\n  : p != nil && parent.trashedAt != nil ? \"the parent page is in the trash\"\n  : d != nil && (db == nil || string(db.page ?? \"\") != (p ?? \"\")) ? \"a database's row page goes under the database's page\" : \"\",\n values: {title: string(args.title ?? \"\"), volume: v, file: {volumeId: v, path: \"pages/\" + target + \".doc.json\"}, parent: p,\n   ancestors: p == nil ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]), childCount: 0, words: args.words, rank: rank, template: args.template ?? false, database: d, docKind: string(args.docKind ?? \"\") == \"\" ? nil : string(args.docKind)},\n parentUpdate: p == nil || d != nil ? [] : [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}]}",
+        "expr": "let v = string(args.volume ?? \"\");\nlet p = (args.parent ?? \"\") == \"\" ? nil : string(args.parent);\nlet f = args.file ?? {};\nlet d = (args.database ?? \"\") == \"\" ? nil : string(args.database);\n{problem: state != nil ? \"there is already a page \" + target\n  : !may ? (p == nil ? \"you may not add pages to Library \" + v : \"you may not add pages under page \" + p)\n  : string(f.volumeId ?? \"\") != v || string(f.path ?? \"\") != \"pages/\" + target + \".doc.json\" ? \"the page's file is pages/\" + target + \".doc.json in its Library: make pages with createPage\"\n  : p != nil && parent == nil ? \"there is no page \" + p\n  : p != nil && string(parent.volume ?? \"\") != v ? \"the parent page is in another Library\"\n  : p != nil && parent.trashedAt != nil ? \"the parent page is in the trash\"\n  : d != nil && (db == nil || string(db.page ?? \"\") != (p ?? \"\")) ? \"a database's row page goes under the database's page\" : \"\",\n values: {title: string(args.title ?? \"\"), volume: v, file: {volumeId: v, path: \"pages/\" + target + \".doc.json\"}, parent: p,\n   ancestors: p == nil ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]), childCount: 0, words: args.words, rank: rank, template: args.template ?? false, database: d, docKind: string(args.docKind ?? \"\") == \"\" ? nil : string(args.docKind)},\n parentUpdate: p == nil || d != nil ? [] : [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}]}",
         "type": "json"
       }
     },

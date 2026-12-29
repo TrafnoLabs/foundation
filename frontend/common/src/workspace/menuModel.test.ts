@@ -5,7 +5,7 @@ import { changed, isOpen, newsOf, readSeen, releaseOf } from './menuModel.ts'
 test('the menu starts with only Favorites and What\'s New open', () => {
   assert.equal(isOpen({}, '0.5.3', 'Favorites'), true)
   assert.equal(isOpen({}, '0.5.3', "What's New"), true)
-  for (const id of ['Advanced', 'Apps', 'Knowledge', 'Administration']) assert.equal(isOpen({}, '0.5.3', id), false)
+  for (const id of ['Advanced', 'Apps', 'Files and Notes', 'Administration']) assert.equal(isOpen({}, '0.5.3', id), false)
 })
 
 test('what was opened stays for the release and is folded after an upgrade', () => {

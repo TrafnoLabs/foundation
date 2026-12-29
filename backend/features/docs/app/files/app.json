@@ -2,7 +2,7 @@
   "id": "docs",
   "name": "Docs",
   "icon": "description",
-  "description": "The docs library app: pages, each a document file in a Volume, in a tree per Volume held in the page records, with icons, covers, templates, favourites and a trash purged after trashDays. A Volume's grants are the floor of who may read and change its pages. A page may also be shared with someone by a page role (Member, Commenter, Guest) that reaches its subpages, links between pages are kept as backlinks, and pages take comments with threads, mentions and assignment, and a page's versions are kept as it is saved, named and restored. A page may hold databases whose rows are pages, with their views. Forge's Docs app requires it for its pages; writing projects: a page subtree with its kind, style profile, glossary and reference pages, which the writer modes read.",
+  "description": "The docs library app: pages, each a document file in a Library, in a tree per Library held in the page records, with icons, covers, templates, favourites and a trash purged after trashDays. A Library's grants are the floor of who may read and change its pages. A page may also be shared with someone by a page role (Member, Commenter, Guest) that reaches its subpages, links between pages are kept as backlinks, and pages take comments with threads, mentions and assignment, and a page's versions are kept as it is saved, named and restored. A page may hold databases whose rows are pages, with their views. Forge's Docs app requires it for its pages; writing projects: a page subtree with its kind, style profile, glossary and reference pages, which the writer modes read.",
   "entities": [
     "docsPage",
     "docsFavourite",
@@ -40,7 +40,7 @@
       "graph": "cmd-docs-page-restore",
       "action": "entity:docsPage.update",
       "title": "Restore a page",
-      "description": "Brings the target page back from the trash with the subpages trashed with it; to the top of its Volume when its parent is gone"
+      "description": "Brings the target page back from the trash with the subpages trashed with it; to the top of its Library when its parent is gone"
     },
     {
       "type": "page.purge",
@@ -166,7 +166,7 @@
     {
       "name": "tree",
       "graph": "qry-docs-tree",
-      "description": "The subpages of one page, or a Volume's top level, in order, outside the trash: params {volume, parent?}"
+      "description": "The subpages of one page, or a Library's top level, in order, outside the trash: params {volume, parent?}"
     },
     {
       "name": "favourites",
@@ -176,7 +176,7 @@
     {
       "name": "trash",
       "graph": "qry-docs-trash",
-      "description": "A Volume's trash, newest first: params {volume}"
+      "description": "A Library's trash, newest first: params {volume}"
     },
     {
       "name": "shared",
@@ -191,7 +191,7 @@
     {
       "name": "templates",
       "graph": "qry-docs-templates",
-      "description": "The built-in templates, then a Volume's template pages the caller may read: params {volume}"
+      "description": "The built-in templates, then a Library's template pages the caller may read: params {volume}"
     },
     {
       "name": "comments",
@@ -211,7 +211,7 @@
     {
       "name": "pages",
       "graph": "qry-docs-pages",
-      "description": "The pages of a page's Volume that the caller may read, by title, which a page's @ menu offers as chips: params {page}"
+      "description": "The pages of a page's Library that the caller may read, by title, which a page's @ menu offers as chips: params {page}"
     },
     {
       "name": "databases",
@@ -230,14 +230,14 @@
       "graph": "fn-docs-createPage",
       "title": "Create a page",
       "effect": "write",
-      "description": "Makes a page in a Volume, under parent or at the top: empty, from a template (a template page's id, or builtin:sop, builtin:meeting-notes, builtin:project-brief, builtin:policy) from Markdown or from a document file; its document file and its record, in one request; gives the page's id"
+      "description": "Makes a page in a Library, under parent or at the top: empty, from a template (a template page's id, or builtin:sop, builtin:meeting-notes, builtin:project-brief, builtin:policy) from Markdown or from a document file; its document file and its record, in one request; gives the page's id"
     },
     {
       "name": "importFile",
       "graph": "fn-docs-importFile",
       "title": "Import a Word document",
       "effect": "write",
-      "description": "Makes a page from a Word document (.docx) the caller uploaded, under parent or at the Volume's top: its content, pictures, tables, footnotes and tracked changes (as suggestions), and its comments as the page's comments; gives the page's id and what could not be kept"
+      "description": "Makes a page from a Word document (.docx) the caller uploaded, under parent or at the Library's top: its content, pictures, tables, footnotes and tracked changes (as suggestions), and its comments as the page's comments; gives the page's id and what could not be kept"
     },
     {
       "name": "listGoogleDocs",
@@ -251,7 +251,7 @@
       "graph": "fn-docs-importGoogleDocs",
       "title": "Import Google Docs",
       "effect": "write",
-      "description": "Imports Google Docs as pages in a Volume, under parent or at its top, in the background: one job per document (each version once), exporting it as Word and importing it as importFile does, then notifying the caller with what the page could not keep; gives how many were queued"
+      "description": "Imports Google Docs as pages in a Library, under parent or at its top, in the background: one job per document (each version once), exporting it as Word and importing it as importFile does, then notifying the caller with what the page could not keep; gives how many were queued"
     },
     {
       "name": "purgePage",
@@ -294,7 +294,7 @@
       "id": "admin",
       "title": "Docs admin",
       "installer": true,
-      "description": "Uses Docs and manages every page of the Volumes they may change",
+      "description": "Uses Docs and manages every page of the Libraries they may change",
       "actions": [
         "entity:docsPage.*",
         "entity:docsFavourite.*",
@@ -310,7 +310,7 @@
     {
       "id": "user",
       "title": "Docs user",
-      "description": "Uses Docs: reads the pages of the Volumes they may read and changes those of the Volumes they may change, and keeps their own favourites",
+      "description": "Uses Docs: reads the pages of the Libraries they may read and changes those of the Libraries they may change, and keeps their own favourites",
       "actions": [
         "entity:docsPage.*",
         "entity:docsFavourite.*",

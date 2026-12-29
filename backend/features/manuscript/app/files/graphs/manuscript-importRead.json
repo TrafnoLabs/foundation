@@ -107,7 +107,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{state: ok \u0026\u0026 !bad ? \"ready\" : \"failed\", files: files, left: concat(r?.drive?.left ?? [], left ?? []), layout: layout, words: words, error: bad ? \"AI is off for the book these pages are of, and on where they would go: let them have a Volume of their own\" : error}"
+        "expr": "{state: ok \u0026\u0026 !bad ? \"ready\" : \"failed\", files: files, left: concat(r?.drive?.left ?? [], left ?? []), layout: layout, words: words, error: bad ? \"AI is off for the book these pages are of, and on where they would go: let them have a Library of their own\" : error}"
       }
     },
     {

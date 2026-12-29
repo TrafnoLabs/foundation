@@ -179,7 +179,7 @@ func holds(r io.Reader, mark []byte) (bool, error) {
 func Entry(file string) (FileEntry, error) {
 	base, t, ok := kbservice.SplitFile(filepath.Base(file))
 	if !ok {
-		return FileEntry{}, fmt.Errorf("%s is not a file of a Volume", filepath.Base(file))
+		return FileEntry{}, fmt.Errorf("%s is not a file of a Library", filepath.Base(file))
 	}
 	info, err := os.Stat(file)
 	if err != nil {
@@ -222,12 +222,12 @@ func ContributeSettings(reg *extensions.Registry) {
 	defaults, _ := json.Marshal(DefaultSettings)
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: SettingsID, Order: 150, Source: "kb"},
-		Title:       "Files in Volumes",
-		Description: "PDF and Word files that people add to Volumes.",
-		Category:    []string{"Knowledge", "Volumes"},
+		Title:       "Files in Libraries",
+		Description: "PDF and Word files that people add to Libraries.",
+		Category:    []string{"Files and Notes", "Libraries"},
 		Scopes:      []string{"app", "tenant"},
 		Schema: json.RawMessage(`{"type":"object","properties":{
-  "maxFileMB": {"type":"integer","title":"Largest file (MB)","description":"The largest PDF or Word file a Volume takes; a larger one is refused. Reading a large file takes longer and more memory.","min":1,"max":200}
+  "maxFileMB": {"type":"integer","title":"Largest file (MB)","description":"The largest PDF or Word file a Library takes; a larger one is refused. Reading a large file takes longer and more memory.","min":1,"max":200}
 }}`),
 		Defaults: defaults,
 		Version:  1,
