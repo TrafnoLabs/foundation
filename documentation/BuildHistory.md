@@ -3152,3 +3152,6 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-4*). `ident
 
 ### Forge 88k-5b: what a trial may do, and Start now
 Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may-do)). `tenancy/trial` (`Limits`, `Refuse`, `Room`, `Mail`, `JobsOf`), `signup.Limit`/`KeepLimits`/`Invite`, six settings of `signup`, `SignUp.LiftedAt`; `appcatalogservice.StartNow` and `Standing.Trial`; `subscription.update`'s `endTrial` in `payments.stripe@1`. Later work: whatever sends, stores or runs something for a tenant by a new road asks `tenancy/trial` first; a new store of files is added to `wiring`'s `stored`.
+
+### Forge 88k-5c: a trial's public pages, and how signing up goes
+Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-public-pages)). `wiring`'s `onTrial` around every public route, `/report` and `identity.PageReport`, `signup.Figures`, `Places.Paid`, the alert `signupsFull`. Later work: a new public page goes through `wiring.Feature.Routes` with its tenant's id in the address, and is marked by that alone; never answer one outside it.
