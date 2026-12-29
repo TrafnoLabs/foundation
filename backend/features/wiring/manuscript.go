@@ -2,6 +2,7 @@ package wiring
 
 import (
 	"context"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 
@@ -24,8 +25,16 @@ import (
 // The writing app (forge 81a-1): its nodes. The library app itself is
 // seeded by Forge's starter, after Docs, which it requires.
 func init() {
+	// Closed once the server is up, since work begun at the start would come
+	// before there are records to read
+	up := make(chan struct{})
+	var once sync.Once
 	Register(Feature{
 		Name: "manuscript",
+		Seed: func(context.Context, Started) error {
+			once.Do(func() { close(up) })
+			return nil
+		},
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			manuscriptnodes.Contribute(reg, func() imports.Deps {
 				return imports.Deps{Parse: parseService(env), Files: env.RecordFiles(), Docs: docsDeps(env)}
@@ -42,6 +51,11 @@ func init() {
 		// A story bible's entries of its maps follow the bible (forge 394g-1)
 		Start: func(ctx context.Context, env *Env) error {
 			go func() {
+				select {
+				case <-up:
+				case <-ctx.Done():
+					return
+				}
 				if env.Work != nil && !env.Work.Wait(ctx) {
 					return
 				}

@@ -300,6 +300,10 @@ Naming an entry keeps what it was called among its other names, so everything fo
 
 Places are found by English words for them (`placeNouns`), so a book in another language gets an empty list; names, uses and questions still work. A question is asked in English.
 
+## Changed in forge 394g-1: a map is a Chronicle too
+
+Each map has an entry in its story's bible (type `worldMap`, one per map, under the entry of the map it lies in), which says in words what it shows: its regions, its places and what they are in, how far they are apart, and what readers are not shown. Story Desk alone writes it (`story.KeepMaps`, through `chronicleservice.Keep`): the app's triggers follow the map, `story.WatchMaps` follows the names in the bible and writes the entries of maps made before. So search and the chat find a map, and a workspace switches it off as it does any entry: then no model is told of it, by the entry or by the map's own tools. The words are not edited by hand; the entry opens the map. `story.ReaderMaps` gives a project's maps as readers get them, for a game to take ([Game.md](Game.md) › *Maps*).
+
 ## Built in forge 81b-5: the map of the world
 
 Built 2026-12-26 (`features/manuscript/worldmap`, pure; `features/manuscript/story/where.go`, `atlas.go`, `atlas_nodes.go`; the `map.canvas` primitive, [ServerUI.md](ServerUI.md) › *Changed in forge 81b-5*). A map is heights, lines and places to scale, and its picture is made from them, never the other way round, so that something else, such as a game's ground, can be made from the same map (`World.Heights`). No model draws it or reads for it: all of this works with AI off.

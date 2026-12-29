@@ -42,6 +42,7 @@ type MapItem struct {
 	Part  string `json:"part,omitempty"`
 	// State is own, same, changed, gone or hidden as of lore, or out.
 	State string `json:"state"`
+	Mark  string `json:"mark,omitempty"` // the story's now
 	// Places are those the story's readers see on it.
 	Places []MapPlace `json:"places"`
 }
@@ -61,7 +62,7 @@ func mapsOf(v View, theirs []StoryMap, mine []story.Map) []MapItem {
 	}
 	left := slices.Clone(mine)
 	for _, s := range theirs {
-		it := MapItem{Entry: s.Entry, Title: s.Title, Of: s.Of, State: StateOut, Places: []MapPlace{}}
+		it := MapItem{Entry: s.Entry, Title: s.Title, Of: s.Of, State: StateOut, Mark: s.Mark, Places: []MapPlace{}}
 		for id := range s.Places {
 			if e, is := at[id]; is {
 				it.Places = append(it.Places, MapPlace{Entry: id, Title: e.Title, Lore: e.Part})
@@ -133,9 +134,12 @@ func taken(s StoryMap, was *story.Map, lore []story.Lore) (story.Map, error) {
 func contributeMaps(reg *extensions.Registry, deps func() Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: TakeMapCall, Source: "game"}, Title: "Take a story's map",
-		Description: "Makes a game's map part of a map of the story its world is from, as the story's readers get that map: {game, branch?, entry (the map's entry in the story bible, from game.lore's maps)}. Taken again, the land and the places are the story's as it is now, and what the game says of its map stays. Changes nothing: ends with one result event {id, value} to put in the game with game.putPart.",
+		Description: "Makes a game's map part of a map of the story its world is from, as the story's readers get that map: {game, branch?, entry (the map's entry in the story bible, from game.lore's maps), add?: [{id, entry}] (lore parts put in the game together with the map, by the entries they are of)}. Taken again, the land and the places are the story's as it is now, and what the game says of its map stays. Changes nothing: ends with one result event {id, value} to put in the game with game.putPart.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
-			var a struct{ Game, Branch, Entry string }
+			var a struct {
+				Game, Branch, Entry string
+				Add                 []struct{ ID, Entry string }
+			}
 			if err := json.Unmarshal(c.Args, &a); err != nil {
 				return c.Fail(http.StatusBadRequest, log.Code("invalid_args").Wrap(err))
 			}
@@ -176,6 +180,11 @@ func contributeMaps(reg *extensions.Registry, deps func() Deps) {
 			for _, m := range t.maps {
 				if ids[m.ID] = true; m.Entry == a.Entry {
 					was = &m
+				}
+			}
+			for _, l := range a.Add {
+				if live.ValidToken(l.ID) && l.Entry != "" {
+					t.lore = append(t.lore, story.Lore{ID: l.ID, Entry: l.Entry})
 				}
 			}
 			m, err := taken(theirs[i], was, t.lore)

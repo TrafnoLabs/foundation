@@ -13,13 +13,13 @@ import (
 )
 
 // take asks for a map of the story as the game's, and gives why not.
-func (st *stack) take(as uint64, branch, entry string) (string, story.Map, string) {
+func (st *stack) take(as uint64, branch, entry string, add ...obj) (string, story.Map, string) {
 	st.t.Helper()
 	for _, c := range live.Calls.All(st.reg) {
 		if c.ID != gamelore.TakeMapCall {
 			continue
 		}
-		raw, _ := json.Marshal(obj{"game": "mill", "branch": branch, "entry": entry})
+		raw, _ := json.Marshal(obj{"game": "mill", "branch": branch, "entry": entry, "add": add})
 		var out struct {
 			ID    string
 			Value story.Map
@@ -69,6 +69,10 @@ func TestTakeAMap(t *testing.T) {
 	}
 	if _, _, code := st.take(1, "", "32"); code != "map_of_nothing" {
 		t.Errorf("a map of a place the game has not: %q", code)
+	}
+	// Places put in together with it are on it from the start
+	if id, m, code := st.take(1, "", "32", obj{"id": "harbour", "entry": "99"}); code != "" || id != "harbour" || m.Of != "harbour" {
+		t.Errorf("with its place: %q %s %+v", code, id, m)
 	}
 	id, m, code := st.take(1, "", "31")
 	if code != "" || id != "world" || len(m.Pins) != 2 || m.Pins["slip"].At != [2]float64{0.2, 0.3} || !m.Journeys || m.Seen != "one" {
