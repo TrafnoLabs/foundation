@@ -53,6 +53,14 @@ type Deps struct {
 	Title func(args features.ServiceArgs, project string) string
 	// Changes tells when a story bible changed.
 	Changes *chronicle.Changes
+	// Stories are those the caller may read (forge 394b-2), and
+	// StoriesChange rings, until ctx ends, whenever they may be others.
+	Stories       func(args features.ServiceArgs) ([]Offer, error)
+	StoriesChange func(ctx context.Context, tenant uint64, ring func()) error
+	// Start makes a story with no book as the caller and gives its project;
+	// MayStart is whether there is Story Desk to make it in.
+	Start    func(args features.ServiceArgs, title string) (project string, err error)
+	MayStart func(args features.ServiceArgs) bool
 }
 
 // Link is the writing project whose story bible a game's world is from.
@@ -331,6 +339,7 @@ func run(f live.Feed, d Deps) error {
 
 // Contribute registers the link's projector and ops, and the query.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
+	contributeStories(reg, deps)
 	const source = "game"
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: Projector, Source: source}, Title: "Games' story bibles",

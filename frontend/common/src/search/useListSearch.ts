@@ -22,7 +22,7 @@ export interface ListSearch<T> {
 
 const nothing: SearchDoc[] = []
 
-export function useListSearch<T>(items: readonly T[], docOf: (item: T) => SearchDoc, { min = 8 }: { min?: number } = {}): ListSearch<T> {
+export function useListSearch<T>(items: readonly T[], docOf: (item: T) => SearchDoc, { min = 8, byMeaning = true }: { min?: number; byMeaning?: boolean } = {}): ListSearch<T> {
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
   const all = searching ? items.map(docOf) : nothing
@@ -32,7 +32,9 @@ export function useListSearch<T>(items: readonly T[], docOf: (item: T) => Search
   const docs = useMemo(() => (said ? (JSON.parse(said) as SearchDoc[]) : nothing), [said])
   const index = useMemo(() => new ListIndex(docs), [docs])
   const keyword = useMemo(() => index.search(query), [index, query])
-  const meaning = useMeaning(query, docs)
+  const asked = useMeaning(query, byMeaning ? docs : nothing)
+  // Words no model may be given are not offered to one
+  const meaning = byMeaning ? asked : { ...asked, allowed: false }
   let shown = [...items]
   if (searching) {
     const byId = new Map(all.map((d, i) => [d.id, items[i]]))

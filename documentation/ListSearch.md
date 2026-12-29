@@ -13,7 +13,7 @@ Every list, table and dropdown that may grow long can be searched in place (forg
 
 Nothing is stored and nothing is sent to the server, so a list is searched exactly as its person may see it.
 
-**By meaning** (`meaning.ts`, `POST /ai/embed/rank`): off until someone turns it on, for every list in that browser (`localStorage`), since it calls the embedding model. It asks 350 ms after typing stops, from three letters, and joins its ranking with the keywords' by Reciprocal Rank Fusion. It is offered to who holds `retrieval.read`. When it fails, the keywords' result stays and the field says why.
+**By meaning** (`meaning.ts`, `POST /ai/embed/rank`): off until someone turns it on, for every list in that browser (`localStorage`), since it calls the embedding model. It asks 350 ms after typing stops, from three letters, and joins its ranking with the keywords' by Reciprocal Rank Fusion. It is offered to who holds `retrieval.read`. When it fails, the keywords' result stays and the field says why. A list of words that may be closed to AI, such as a story bible's, passes `byMeaning: false` (forge 394b-2): it is then searched by its words only, and nothing of it is sent.
 
 `embedservice.Rank {query, items, limit?}` takes at most 1000 items (the browser asks about a longer list in several requests) and gives the ten nearest at most, only those within a tenth of the best score. An item's vector is kept in memory by tenant, model and text (32 MB, the least used dropped first), so a list is embedded once; the query is embedded each time. The calls are recorded under the feature `list-search`, and the model policy checks them as any other embedding.
 
