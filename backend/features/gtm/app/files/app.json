@@ -568,9 +568,22 @@
       "id": "signupKeeper",
       "title": "Sign-up keeper",
       "byApp": true,
-      "description": "Held by the Go to market app itself (forge 88k-7) so it can keep the sign-ups of the website and the steps they pass; grant it to no one",
+      "description": "Held by the app itself (forge 88k-7, 88k-8) so it can keep the website's sign-ups and make the contact, company, touch and consent of each; grant it to no one",
       "actions": [
-        "entity:gtmSignup.*"
+        "entity:gtmSignup.*",
+        "entity:crmContact.read",
+        "entity:crmContact.create",
+        "entity:crmContact.update",
+        "entity:crmCompany.read",
+        "entity:crmCompany.create",
+        "entity:gtmCampaign.read",
+        "entity:gtmTouch.*",
+        "entity:gtmTopic.read",
+        "entity:gtmConsent.read",
+        "entity:gtmConsent.create",
+        "entity:gtmProfile.read",
+        "entity:gtmProfile.update",
+        "entity:gtmMrr.read"
       ],
       "agentWarning": "A Sign-up keeper reads everybody who signed up"
     },
@@ -1101,6 +1114,12 @@
       "graph": "gtm-onTrial",
       "title": "A trial started or ended unpaid",
       "description": "Moves a company's contacts to the stage trial when a subscription's free trial starts, and back to qualified, with a note on their timeline, when it ends unpaid (forge 88k-8)"
+    },
+    {
+      "id": "onSignup",
+      "graph": "gtm-onSignup",
+      "title": "Someone signed up for a subscription",
+      "description": "Makes or matches the CRM contact and company of a website sign-up, keeps its campaign and a sign-up touch, and records consent for news only when they ticked it (forge 88k-8)"
     }
   ],
   "requires": {
