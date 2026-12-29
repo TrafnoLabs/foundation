@@ -217,7 +217,7 @@
     {
       "name": "plan",
       "graph": "qry-followups-plan",
-      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, done, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
+      "description": "One plan with its steps: params {id}. {plan: as in followups.plans, with steps, each also with says and thenSays, its title and message with their fields filled in; one with own was changed here, and one without from was added here, and watch: the task or ticket it follows as {entity, id, title, link, status, who, done, out, outIn, seen (false when it is gone or not for the caller)}}; plan is null when it is not there or not for the caller. templateSteps are the ids the template has now."
     },
     {
       "name": "on",
@@ -305,7 +305,7 @@
       "id": "onTask",
       "graph": "followups-onTask",
       "title": "A task got further",
-      "description": "When a task is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+      "description": "When a task is taken, moves to another status, goes out or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
       "needs": [
         "tasks"
       ]
@@ -314,7 +314,7 @@
       "id": "onTicket",
       "graph": "followups-onTicket",
       "title": "A ticket got further",
-      "description": "When a ticket is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+      "description": "When a ticket is taken, moves to another status, goes out or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
       "needs": [
         "support"
       ]

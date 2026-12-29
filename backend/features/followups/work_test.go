@@ -63,6 +63,21 @@ func TestFollowsTheWork(t *testing.T) {
 	w.is("active: taken done, look done, done now, fixed ahead, out ahead, sent ahead, ask ahead")
 	w.work(Work{Stage: WorkDone, At: "2027-01-13T16:00:00Z"})
 	w.is("active: taken done, look done, done done, fixed now, out ahead, sent ahead, ask ahead")
+	// It is marked as out before they were told it is fixed: one message
+	w.work(Work{Stage: Out, At: "2027-01-13T16:00:00Z", OutAt: "2027-01-13T17:00:00Z"})
+	w.is("active: taken done, look done, done done, fixed skipped, out done, sent now, ask ahead")
+}
+
+func TestOutBeforeItWentBack(t *testing.T) {
+	w := begin(t, report...)
+	w.work(Work{Stage: Out, At: "2027-01-05T16:00:00Z", OutAt: "2027-01-05T17:00:00Z"})
+	w.is("active: taken done, look skipped, done done, fixed skipped, out done, sent now, ask ahead")
+	w.done()
+	w.later("2027-01-12T16:00:00Z")
+	w.edit(Change{Op: "outcome", Outcome: NotYet, Step: "out"})
+	w.is("active: taken done, look skipped, done done, fixed skipped, out now, sent ahead, ask ahead")
+	w.work(Work{Stage: Out, At: "2027-01-05T16:00:00Z", OutAt: "2027-01-13T17:00:00Z"})
+	w.is("active: taken done, look skipped, done done, fixed skipped, out done, sent now, ask ahead")
 }
 
 func TestOvertaken(t *testing.T) {
@@ -140,17 +155,19 @@ func TestWorkGone(t *testing.T) {
 func TestHowFarWorkIs(t *testing.T) {
 	for in, want := range map[string]Work{
 		`{"entity":"taskItem"}`: {Gone: true},
-		`{"entity":"taskItem","category":"todo","record":{"state":"active"}}`:                                        {},
-		`{"entity":"taskItem","category":"todo","record":{"state":"active","assignees":[3]}}`:                        {Stage: Taken},
-		`{"entity":"taskItem","category":"doing","record":{"state":"active"}}`:                                       {Stage: Doing},
-		`{"entity":"taskItem","category":"doing","record":{"state":"archived"}}`:                                     {Gone: true},
-		`{"entity":"taskItem","category":"doing","record":{"state":"proposed","assignees":[3]}}`:                     {},
-		`{"entity":"taskItem","category":"done","record":{"state":"archived","completedAt":"2027-01-01T00:00:00Z"}}`: {Stage: WorkDone, At: "2027-01-01T00:00:00Z"},
-		`{"entity":"supTicket","record":{"status":"new"}}`:                                                           {},
-		`{"entity":"supTicket","record":{"status":"new","assignee":"3"}}`:                                            {Stage: Taken},
-		`{"entity":"supTicket","record":{"status":"open"}}`:                                                          {Stage: Taken},
-		`{"entity":"supTicket","record":{"status":"hold","assignee":3}}`:                                             {Stage: Doing},
-		`{"entity":"supTicket","record":{"status":"solved","assignee":"3","solvedAt":"2027-01-01T00:00:00Z"}}`:       {Stage: WorkDone, At: "2027-01-01T00:00:00Z"},
+		`{"entity":"taskItem","category":"todo","record":{"state":"active"}}`:                                                    {},
+		`{"entity":"taskItem","category":"todo","record":{"state":"active","assignees":[3]}}`:                                    {Stage: Taken},
+		`{"entity":"taskItem","category":"doing","record":{"state":"active"}}`:                                                   {Stage: Doing},
+		`{"entity":"taskItem","category":"doing","record":{"state":"archived"}}`:                                                 {Gone: true},
+		`{"entity":"taskItem","category":"doing","record":{"state":"proposed","assignees":[3]}}`:                                 {},
+		`{"entity":"taskItem","category":"done","record":{"state":"archived","completedAt":"2027-01-01T00:00:00Z"}}`:             {Stage: WorkDone, At: "2027-01-01T00:00:00Z"},
+		`{"entity":"taskItem","category":"done","record":{"completedAt":"2027-01-01T00:00:00Z","outAt":"2027-01-02T00:00:00Z"}}`: {Stage: Out, At: "2027-01-01T00:00:00Z", OutAt: "2027-01-02T00:00:00Z"},
+		`{"entity":"taskItem","category":"doing","record":{"outAt":"2027-01-02T00:00:00Z"}}`:                                     {Stage: Doing},
+		`{"entity":"supTicket","record":{"status":"new"}}`:                                                                       {},
+		`{"entity":"supTicket","record":{"status":"new","assignee":"3"}}`:                                                        {Stage: Taken},
+		`{"entity":"supTicket","record":{"status":"open"}}`:                                                                      {Stage: Taken},
+		`{"entity":"supTicket","record":{"status":"hold","assignee":3}}`:                                                         {Stage: Doing},
+		`{"entity":"supTicket","record":{"status":"solved","assignee":"3","solvedAt":"2027-01-01T00:00:00Z"}}`:                   {Stage: WorkDone, At: "2027-01-01T00:00:00Z"},
 	} {
 		var w Watched
 		if err := json.Unmarshal([]byte(in), &w); err != nil {
