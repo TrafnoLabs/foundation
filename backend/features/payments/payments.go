@@ -143,7 +143,8 @@ type CheckoutArgs struct {
 	Coupon string `json:"coupon,omitempty"`
 }
 
-// Coupon is a percentage off a subscription's bills for some months.
+// Coupon is a percentage off a subscription's bills, for some months or, with
+// none, for as long as it lasts (forge 88m-3).
 type Coupon struct {
 	ID         string `json:"id"`
 	Name       string `json:"name,omitempty"`
@@ -519,7 +520,7 @@ const (
   "id":{"type":"string","description":"The coupon's id"},
   "name":{"type":"string","description":"Its name, printed on the bills it is taken off"},
   "percentOff":{"type":"integer","description":"The percentage taken off; 100 is free"},
-  "months":{"type":"integer","description":"For how many months from when a subscription is given it"}},"required":["id","percentOff","months"]}`
+  "months":{"type":"integer","description":"For how many months from when a subscription is given it; 0 is for as long as the subscription lasts"}},"required":["id","percentOff","months"]}`
 	PortalSchema = `{"type":"object","description":"A customer portal session","properties":{
   "id":{"type":"string","description":"The session's id"},
   "url":{"type":"string","description":"The page to send the customer to, where they change their card, plan or cancel"}},"required":["id","url"]}`
@@ -742,12 +743,12 @@ func Contract() connectors.Contract {
 				Errors: errs(connectors.CodeNotFound),
 			},
 			{
-				ID: "coupon.create", Title: "Create a coupon", Description: "Makes a coupon: a percentage off a subscription's bills for some months from when it is given, 100 for free. Give it to a subscription with subscription.update, or to a new one with checkout.create. On a yearly price a coupon of any length takes its percentage off the whole year's bill if that falls within its months.",
+				ID: "coupon.create", Title: "Create a coupon", Description: "Makes a coupon: a percentage off a subscription's bills, 100 for free, for some months from when it is given or, without months, until it is taken away or the subscription ends. Give it to a subscription with subscription.update, or to a new one with checkout.create. On a yearly price a coupon of any length takes its percentage off the whole year's bill if that falls within its months.",
 				Effect: connectors.EffectWrite, Key: "key",
 				Args: obj(`"key":{"type":"string","description":"Our id for this coupon, so a retried call makes one"},
   "name":{"type":"string","maxLength":40,"description":"Its name, printed on the bills it is taken off, e.g. Holidays"},
   "percentOff":{"type":"integer","minimum":1,"maximum":100,"description":"The percentage taken off; 100 is free"},
-  "months":{"type":"integer","minimum":1,"maximum":36,"description":"For how many months"}`, "key", "name", "percentOff", "months"),
+  "months":{"type":"integer","minimum":1,"maximum":36,"description":"For how many months; left out, for as long as the subscription lasts"}`, "key", "name", "percentOff"),
 				Result: json.RawMessage(CouponSchema), Examples: ex(`{"key":"discount-holidays","name":"Holidays","percentOff":50,"months":1}`, `{"id":"cpn_1","name":"Holidays","percentOff":50,"months":1}`),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeConflict),
 			},

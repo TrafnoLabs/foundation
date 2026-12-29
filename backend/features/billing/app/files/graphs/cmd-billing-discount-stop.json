@@ -1,14 +1,14 @@
 {
   "id": "cmd-billing-discount-stop",
   "name": "billing.discount.stop",
-  "description": "Stops a discount (forge 88m-2): nobody is given it any more, and the subscriptions that have it keep it until it ends.",
+  "description": "Stops a discount (forge 88m-2): nobody is given it any more, and the subscriptions that have it keep it for as long as it lasts.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
   "spec": {
     "command": "discount.stop",
     "title": "Stop a discount",
-    "description": "Stops the target discount: nobody is given it any more, and subscriptions that have it keep it until it ends. args {}.",
+    "description": "Stops the target discount: nobody is given it any more, and subscriptions that have it keep it for as long as it lasts. args {}.",
     "args": {
       "type": "object",
       "properties": {}

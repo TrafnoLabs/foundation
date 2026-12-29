@@ -392,7 +392,7 @@ func Run(t *testing.T, c Caller, o Options) {
 		if again := call[payments.Coupon](t, c, "coupon.create", map[string]any{"key": k + "-half", "name": "Holidays", "percentOff": 50, "months": 2}); half.ID == "" || again != half || half.PercentOff != 50 || half.Months != 2 {
 			t.Fatalf("coupon: %+v, then %+v", half, again)
 		}
-		for _, bad := range []map[string]any{{"percentOff": 0, "months": 1}, {"percentOff": 101, "months": 1}, {"percentOff": 10, "months": 0}} {
+		for _, bad := range []map[string]any{{"percentOff": 0, "months": 1}, {"percentOff": 101, "months": 1}, {"percentOff": 10, "months": 37}} {
 			bad["key"], bad["name"] = k+"-bad", "Bad"
 			if _, err := c("coupon.create", bad); Code(err) != connectors.CodeInvalid {
 				t.Fatalf("coupon %v: %v", bad, err)
@@ -442,6 +442,21 @@ func Run(t *testing.T, c Caller, o Options) {
 		}
 		if n := charged(2900); n != was+1 {
 			t.Fatalf("%d bills at half price, not %d", n, was+1)
+		}
+		// one without months goes on until it is taken away
+		kept := call[payments.Coupon](t, c, "coupon.create", map[string]any{"key": k + "-kept", "name": "Founders", "percentOff": 25})
+		if kept.ID == "" || kept.Months != 0 {
+			t.Fatalf("a coupon for good: %+v", kept)
+		}
+		call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-dkept", "id": sub.ID, "coupon": kept.ID})
+		was = charged(4350) // three quarters of 5800
+		for range 3 {
+			if err := o.Renew(sub.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := charged(4350); n != was+3 {
+			t.Fatalf("%d bills a quarter off, not %d", n, was+3)
 		}
 		call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-dnone", "id": sub.ID, "removeDiscount": true})
 		if err := o.Renew(sub.ID); err != nil {
