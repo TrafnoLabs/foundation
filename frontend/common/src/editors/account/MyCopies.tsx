@@ -6,7 +6,7 @@ import { sizeText } from '../../ui/renderers/doc/attachments.ts'
 import { copyState, copyTitle, moving } from './copies.ts'
 
 // The copies the person asked for (forge 88k-11), each theirs alone and to be
-// downloaded until its 7 days are over
+// downloaded until its days are over
 function MyCopies({ copies, onChange }: { copies: TenantExport[]; onChange: () => void }) {
   const [error, setError] = useState<string>()
   const busy = copies.some(moving)
@@ -23,7 +23,7 @@ function MyCopies({ copies, onChange }: { copies: TenantExport[]; onChange: () =
     try {
       const now = await Tenants.exports()
       onChange()
-      if (!now.exports.some((e) => e.id === id && e.state === 'ready')) return setError('Its 7 days are over. Ask for a new copy.')
+      if (!now.exports.some((e) => e.id === id && e.state === 'ready')) return setError('Its days are over, so it is gone.')
       const a = document.createElement('a')
       a.href = Tenants.exportUrl(id)
       a.download = ''

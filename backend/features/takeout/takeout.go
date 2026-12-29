@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/removal"
@@ -100,8 +101,15 @@ func Safe(name string) string {
 	return base + strings.TrimRight(unsafeName.ReplaceAllString(ext, ""), ". ")
 }
 
-// tries is how often a zip is begun before the person is told it failed.
-const tries = 3
+// tries is how often a zip is begun before the person is told it failed: of
+// what somebody made who can no longer ask for it, many more, further and
+// further apart.
+func tries(e identity.Export) int {
+	if e.Parting {
+		return 30
+	}
+	return 3
+}
 
 // Maker is a process's part in making them. Processes share the work by a
 // lease on each row.
@@ -138,7 +146,7 @@ func (m *Maker) store(ctx context.Context, tenant uint64) (jetstream.ObjectStore
 		return nil, err
 	}
 	return js.CreateOrUpdateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{
-		Bucket: bucket(tenant), Description: "What people take with them as a download, kept 7 days", Storage: jetstream.FileStorage, TTL: identity.KeepExport,
+		Bucket: bucket(tenant), Description: "What people take with them as a download, kept 7 days, or 14 once they left a personal tenant", Storage: jetstream.FileStorage, TTL: identity.KeepParting,
 	}))
 }
 
@@ -158,7 +166,7 @@ func (m *Maker) Open(ctx context.Context, e identity.Export) (io.ReadCloser, boo
 // Sweep makes what waits, one after the other, and forgets old ones.
 func (m *Maker) Sweep(ctx context.Context) error {
 	now := m.now()
-	if err := m.DB.WithContext(ctx).Where("ready_at < ? OR (state = ? AND asked_at < ?)", now.Add(-identity.KeepExport), identity.ExportFailed, now.Add(-identity.KeepExport)).Delete(&identity.Export{}).Error; err != nil {
+	if err := m.forget(ctx, now); err != nil {
 		return err
 	}
 	var rows []identity.Export
@@ -177,6 +185,31 @@ func (m *Maker) Sweep(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// forget drops what nobody can fetch any more.
+func (m *Maker) forget(ctx context.Context, now time.Time) error {
+	var old []identity.Export
+	err := m.DB.WithContext(ctx).Where("(parting = ? AND ready_at < ?) OR (parting = ? AND ready_at < ?) OR (state = ? AND asked_at < ?)",
+		false, now.Add(-identity.KeepExport), true, now.Add(-identity.KeepParting), identity.ExportFailed, now.Add(-identity.KeepExport)).Find(&old).Error
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, e := range old {
+		if e.State == identity.ExportReady && !tenancy.Gone(e.TenantID) {
+			b, err := m.store(ctx, e.TenantID)
+			if err == nil {
+				err = b.Delete(ctx, strconv.FormatUint(e.ID, 10))
+			}
+			if err != nil && !errors.Is(err, jetstream.ErrObjectNotFound) {
+				errs = append(errs, err) // the next look tries again
+				continue
+			}
+		}
+		errs = append(errs, m.DB.WithContext(ctx).Delete(&identity.Export{}, e.ID).Error)
+	}
+	return errors.Join(errs...)
+}
+
 func (m *Maker) make(ctx context.Context, e identity.Export) error {
 	now := m.now()
 	row := func() *gorm.DB { return m.DB.WithContext(ctx).Model(&identity.Export{}).Where("id = ?", e.ID) }
@@ -186,7 +219,7 @@ func (m *Maker) make(ctx context.Context, e identity.Export) error {
 		return res.Error // another process is at it
 	}
 	e.Attempts++
-	if e.Attempts > tries { // it took the server down with it each time
+	if e.Attempts > tries(e) { // it took the server down with it each time
 		return m.failed(ctx, row(), e, errors.New("it never ended"))
 	}
 	work, stop := context.WithCancel(ctx)
@@ -210,7 +243,7 @@ func (m *Maker) make(ctx context.Context, e identity.Export) error {
 	var size int64
 	var items int
 	in, err := identity.InTenant(m.DB.WithContext(ctx), e.TenantID, e.UserID)
-	if err == nil && !in { // they left, or were taken out, meanwhile
+	if err == nil && !in && !e.Parting { // they left, or were taken out, meanwhile
 		stop()
 		return row().Updates(map[string]any{"state": identity.ExportFailed, "step": "", "error": "You are no longer in this tenant."}).Error
 	}
@@ -223,14 +256,15 @@ func (m *Maker) make(ctx context.Context, e identity.Export) error {
 	}
 	done := m.now()
 	if err != nil {
-		if e.Attempts >= tries {
+		if e.Attempts >= tries(e) {
 			return m.failed(ctx, row(), e, err)
 		}
 		return errors.Join(fmt.Errorf("export %d: %w", e.ID, err),
-			row().Updates(map[string]any{"step": "", "state": identity.ExportWaiting, "lease_until": done.Add(time.Minute)}).Error)
+			row().Updates(map[string]any{"step": "", "state": identity.ExportWaiting, "lease_until": done.Add(time.Duration(max(e.Attempts-2, 1)) * time.Minute)}).Error)
 	}
 	res = row().Where("state = ?", identity.ExportRunning).Updates(map[string]any{"step": "", "error": "", "state": identity.ExportReady, "ready_at": done, "size": size, "items": items})
 	if res.Error == nil && res.RowsAffected > 0 && m.Ready != nil {
+		e.State, e.ReadyAt = identity.ExportReady, &done
 		m.Ready(ctx, e, true)
 	}
 	return res.Error
@@ -238,7 +272,11 @@ func (m *Maker) make(ctx context.Context, e identity.Export) error {
 
 // failed gives up, and tells the person.
 func (m *Maker) failed(ctx context.Context, row *gorm.DB, e identity.Export, why error) error {
-	res := row.Updates(map[string]any{"step": "", "state": identity.ExportFailed, "error": "It could not be made. Try again, and tell whoever runs Axiom if it fails again."})
+	said := "It could not be made. Try again, and tell whoever runs Axiom if it fails again."
+	if e.Parting {
+		said = "It could not be made. Tell whoever runs Axiom: what you made is still there."
+	}
+	res := row.Updates(map[string]any{"step": "", "state": identity.ExportFailed, "error": said})
 	if res.Error == nil && res.RowsAffected > 0 && m.Ready != nil {
 		m.Ready(ctx, e, false)
 	}
@@ -252,6 +290,9 @@ func (m *Maker) write(ctx context.Context, e identity.Export, step func(string))
 		return 0, 0, err
 	}
 	r, w := io.Pipe()
+	if e.Parting {
+		ctx = authz.WithKept(ctx, e.ReadAs())
+	}
 	j := &Job{Mine: e.Mine, zip: zip.NewWriter(w), names: map[string]int{},
 		ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: features.Principal{Kind: features.PrincipalUser, UserID: e.UserID, TenantID: e.TenantID}}}
 	written := make(chan error, 1)

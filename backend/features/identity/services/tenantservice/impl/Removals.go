@@ -148,6 +148,14 @@ func (s *service) RemoveNow(args tenantservice.RemoveNowArgs) tenantservice.Remo
 		return tenantservice.RemoveNowResponse{Common: *args.Fail(http.StatusForbidden,
 			log.Code("personal_tenant").Public("This was somebody's personal tenant. It is kept until its time is over, in case they want it back.").New("a personal tenant is its person's to remove before its time"))}
 	}
+	// Those who were in a personal one have their time to fetch what they
+	// made (forge 79a-4)
+	if until, err := identity.PartingUntil(s.db.WithContext(args.Context()), args.TenantID, time.Now().UTC()); err != nil {
+		return tenantservice.RemoveNowResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	} else if !until.IsZero() {
+		return tenantservice.RemoveNowResponse{Common: *args.Fail(http.StatusConflict,
+			log.Code("parting").Public("Those who were in it can fetch what they made until "+until.Format("2 January 2006")+". It can be removed after that.").New("somebody's copy is still to be fetched"))}
+	}
 	ok, err := (identity.Sessions{DB: s.db}).Confirmed(args.Context(), args.Session, args.Principal.UserID)
 	if err != nil {
 		return tenantservice.RemoveNowResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}

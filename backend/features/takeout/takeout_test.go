@@ -8,11 +8,13 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -152,8 +154,11 @@ func TestMade(t *testing.T) {
 	}
 	b, err := f.js.ObjectStore(context.Background(), "EXPORTS_5000")
 	must(t, err)
-	if s, err := b.Status(context.Background()); err != nil || s.TTL() != identity.KeepExport {
+	if s, err := b.Status(context.Background()); err != nil || s.TTL() != identity.KeepParting {
 		t.Fatal("the files are kept past their time", err)
+	}
+	if _, err := b.GetInfo(context.Background(), strconv.FormatUint(mine, 10)); !errors.Is(err, jetstream.ErrObjectNotFound) {
+		t.Fatal("a file is kept past its 7 days", err)
 	}
 }
 
@@ -190,6 +195,49 @@ func TestOnce(t *testing.T) {
 		t.Fatalf("made %d times: %+v %v", made.Load(), e, f.told)
 	}
 	f.files(id)
+}
+
+// What somebody made in a personal tenant is made once they are out of it,
+// read by what they held, and kept 14 days, also when the tenant closed.
+func TestParting(t *testing.T) {
+	f := setup(t)
+	must(t, f.db.Where("user_id = ?", max).Delete(&identity.Membership{}).Error)
+	asked := f.ask(max, true)
+	must(t, identity.Part(f.db, identity.Tenant{Model: db.Model{ID: shop}, Name: "Shop"}, max, []authz.RoleGrant{{UserID: max, RoleID: authz.RoleViewer, Resource: "tenant:5000"}}, f.now))
+	var e identity.Export
+	must(t, f.db.Where("parting = ?", true).First(&e).Error)
+	reg := extensions.NewRegistry()
+	authz.Contribute(reg)
+	identity.ContributeAccess(reg)
+	must(t, db.Migrate(f.db, authz.Models()...))
+	authz.Install(authz.NewPolicy(f.db, reg))
+	t.Cleanup(func() { authz.Install(nil) })
+	write := f.write
+	var read, write2 bool
+	f.write = func(j *takeout.Job) error {
+		read = authz.Check(j.Context(), j.Principal, "tenant.read", "tenant:5000").Allowed
+		write2 = authz.Check(j.Context(), j.Principal, "tenant.update", "tenant:5000").Allowed
+		return write(j)
+	}
+	must(t, f.maker().Sweep(context.Background()))
+	if e = f.row(e.ID); e.State != identity.ExportReady || !read || write2 || !slices.Equal(f.told, []bool{true}) {
+		t.Fatalf("%+v reads %v, changes %v, told %v", e, read, write2, f.told)
+	}
+	var n int64
+	if f.db.Model(&identity.Export{}).Where("id = ?", asked).Count(&n); n != 0 {
+		t.Fatal("what they asked for before is still waiting")
+	}
+	tenancy.Set([]tenancy.State{{Tenant: shop, Closed: true}})
+	f.now = f.now.Add(identity.KeepParting - time.Hour)
+	must(t, f.maker().Sweep(context.Background()))
+	if len(f.files(e.ID)) != 4 {
+		t.Fatal("it is not there for 14 days")
+	}
+	f.now = f.now.Add(2 * time.Hour)
+	must(t, f.maker().Sweep(context.Background()))
+	if f.db.Model(&identity.Export{}).Count(&n); n != 0 {
+		t.Fatalf("%d are kept past their time", n)
+	}
 }
 
 func TestNotMade(t *testing.T) {

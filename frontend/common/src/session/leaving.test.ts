@@ -11,4 +11,5 @@ test('an account goes once everything is settled', () => {
   assert.equal(settled({ tenants: [tenant] }, ['1']), true)
   assert.equal(settled({ tenants: [{ ...tenant, paid: true }] }, ['1']), false)
   assert.match(inTheWay({ ...tenant, stays: true, paid: true }) ?? '', /cannot be deleted/)
+  assert.match(inTheWay({ ...tenant, stays: true, personal: true }) ?? '', /Others are in Bakery/)
 })

@@ -26,7 +26,14 @@ func (s *service) RemoveMember(args tenantservice.RemoveMemberArgs) tenantservic
 	if f != nil {
 		return tenantservice.RemoveMemberResponse{Common: *f}
 	}
-	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
+	held, err := partingGrants(t, args.UserID)
+	if err != nil {
+		return tenantservice.RemoveMemberResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	err = s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
+		if err := s.part(tx, t, args.UserID, held); err != nil {
+			return err
+		}
 		return leave(args.ServiceArgs, tx, args.TenantID, args.UserID)
 	})
 	identity.Changed()
