@@ -3306,3 +3306,6 @@ Code in the colours of the theme, none of them red, and shell scripts read to th
 ### Forge 099-116
 
 PostgreSQL's average response time in `monitoring.health` (`answer`, and `more` on the map's nodes, a second line in `mui.busMap`), and times under 10 ms said to a tenth (2026-12-29; `Monitoring.md`).
+
+### Forge 7t: moving or removing a mail account
+Built 2026-12-29 ([MailMove.md](MailMove.md)): `features/mailmove` moves an account of the Mail app between two tenants of one person, or removes it, as a phased entry in JetStream that any process goes on with; `mail.caution` and `mail.moves` are its page. It added `connections.Carry`, `mailstore.CopyTo`, `filesservice.CopyTo`, `EraseDeletedIf`, `EraseTarget`, `Lagging`, `traces.Forget` and `live.ActorMove`. In 0.7 a move is also refused out of a business that forbids copying out (79c-3) and into a tenant that asks for a second step the person has not set up, and its log lines name neither tenant.
