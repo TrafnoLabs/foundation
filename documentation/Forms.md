@@ -121,3 +121,6 @@ The Forms library app (forge iteration 45, `forge/documentation/plans/045-Forms.
 ## Changed in forge 82g-3: a theme's look
 
 `formsForm` keeps `themeFrom`, where its look was copied from (`Themes.md` › *Themes on public pages*). A form's background and text count only together, as before.
+
+## Changed in forge 88k-1: a link fills in what is asked
+A question the visitor sees may have a `fromQuery` too, not only a hidden one: on the public page it starts with the link's value (`?email=ana@example.com`), at most 500 characters, and the visitor can change it. What counts is what they send, checked as any answer is. A file question never takes one. Test: `TestLinkStartsFields` in `features/forms/public`.
