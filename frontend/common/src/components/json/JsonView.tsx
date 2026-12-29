@@ -12,7 +12,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import WrapTextIcon from '@mui/icons-material/WrapText'
-import { syntaxColors } from '../../theme/syntax.ts'
+import { codeColors } from '../../theme/look.ts'
 
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
@@ -25,7 +25,7 @@ const colors = {
   null: 'var(--json-null)',
 }
 const colorVars = (theme: Theme) => {
-  const code = syntaxColors[theme.palette.mode]
+  const code = codeColors(theme)
   return {
     '--json-key': code.keyword,
     '--json-string': code.string,
