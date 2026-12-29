@@ -3224,3 +3224,7 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Pictures first*). Later parts: what i
 ### Forge part 79b-5: the month's AI in a personal tenant
 
 Built 2026-12-29 for 0.7.x (`Usage.md` › *Built in forge 79b-5*). `credits.Deps.Monthly`, `Month`, `Forget`, `held.Month`, `View.Mine`; `appcatalogservice.Covers`; the setting `identity.personal.monthlyCredits`.
+
+### Forge part 394g-4: A game's own models stand in its areas
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *A game's own models in an area*). Later parts: what lays an area out writes its models as `things` of the area's file, and whatever walks in an area asks `Things.block` and `Things.floor` beside the pieces' own.
