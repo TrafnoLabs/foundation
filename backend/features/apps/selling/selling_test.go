@@ -228,13 +228,21 @@ func TestKeeper(t *testing.T) {
 	s := f.ps[0].service
 	f.ok(s.SetSeller(appcatalogservice.SetSellerArgs{ServiceArgs: admin, TenantID: seller}).Common)
 	f.ok(s.SetSale(appcatalogservice.SetSaleArgs{ServiceArgs: admin, Item: "i1", App: "write"}).Common)
+	var ready atomic.Bool // as serve has it, which starts this before the records can be read
+	records := func(d data.Deps) data.Deps {
+		if !ready.Load() {
+			return data.Deps{}
+		}
+		return d
+	}
 	for _, p := range f.ps {
-		p.keeper = selling.Start(t.Context(), selling.Deps{Records: func() data.Deps { return p.deps }, Service: func() appcatalogservice.Service { return p.service },
+		p.keeper = selling.Start(t.Context(), selling.Deps{Records: func() data.Deps { return records(p.deps) }, Service: func() appcatalogservice.Service { return p.service },
 			Owners: func(ctx context.Context, in uint64) ([]uint64, error) {
 				return selling.Owners(authz.Installed())(ctx, in)
 			},
 			Changed: func(context.Context) (<-chan struct{}, error) { return nil, nil }, Every: 100 * time.Millisecond})
 	}
+	ready.Store(true)
 	f.eventually("the subscription is known", func() bool {
 		r := s.Sales(appcatalogservice.SalesArgs{ServiceArgs: admin})
 		return r.Common.Code < 300 && len(r.Subscriptions) == 1 && r.Subscriptions[0].Customer == "Dana's shop"
