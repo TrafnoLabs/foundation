@@ -107,7 +107,8 @@ type RoundFollower struct {
 	extensions.Descriptor
 	Title string
 	// Feedback, when set, hears of a round's changed verdict once it is
-	// stored, e.g. to flag what the round changed when it is 🚫 ignored.
+	// stored, e.g. to flag what the round changed when it is 🚫 ignored. The
+	// 👍 a finished reply starts with is no change.
 	Feedback func(args features.ServiceArgs, round Round, from, to retrieval.Feedback)
 }
 
