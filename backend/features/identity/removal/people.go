@@ -4,10 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 
-	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/tenancy"
@@ -108,7 +105,7 @@ func (r *Remover) beginPerson(ctx context.Context, row identity.Removal) error {
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		snap := row.ReadPerson()
 		var err error
-		if snap.Tenants, err = tenantsOf(tx, row.Subject); err != nil {
+		if snap.Tenants, err = identity.MayHold(tx, row.Subject); err != nil {
 			return err
 		}
 		res := tx.Model(&identity.Removal{}).Where("id = ? AND state = ?", row.ID, identity.RemovalClosed).
@@ -139,42 +136,4 @@ func (r *Remover) beginPerson(ctx context.Context, row identity.Removal) error {
 	}
 	log.With("personId", row.Subject).Info(ctx, "removing what was deleted person %d's", row.Subject)
 	return identity.HearRemovals(ctx, r.DB)
-}
-
-// tenantsOf are the tenants that may hold something of a person's: those
-// they are in, those they held or asked for anything in, and those they
-// left.
-func tenantsOf(tx *gorm.DB, user uint64) ([]uint64, error) {
-	seen := map[uint64]bool{}
-	for _, model := range []any{&identity.Membership{}, &identity.RefreshToken{}, &identity.Export{}, &authz.AccessAudit{}} {
-		var ids []uint64
-		if err := tx.Model(model).Where("user_id = ?", user).Distinct().Pluck("tenant_id", &ids).Error; err != nil {
-			return nil, err
-		}
-		for _, id := range ids {
-			seen[id] = true
-		}
-	}
-	var on []string
-	for _, model := range []any{&authz.RoleGrant{}, &authz.AccessAudit{}} {
-		var some []string
-		if err := tx.Model(model).Where("user_id = ? AND resource LIKE ?", user, "tenant:%").Distinct().Pluck("resource", &some).Error; err != nil {
-			return nil, err
-		}
-		on = append(on, some...)
-	}
-	for _, res := range on {
-		id, _, _ := strings.Cut(strings.TrimPrefix(res, "tenant:"), "/")
-		if n, err := strconv.ParseUint(id, 10, 64); err == nil {
-			seen[n] = true
-		}
-	}
-	var out []uint64
-	for id := range seen {
-		if id != 0 && !tenancy.Gone(id) {
-			out = append(out, id)
-		}
-	}
-	slices.Sort(out)
-	return out, nil
 }

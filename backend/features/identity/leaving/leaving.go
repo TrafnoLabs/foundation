@@ -20,7 +20,6 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 var log = logging.In("identity").Tags("leaving")
@@ -240,15 +239,8 @@ func (k Keeper) Close(args features.ServiceArgs, u identity.User, with []uint64,
 		if left, err := (Keeper{DB: tx, Now: k.Now}).Look(ctx, u.ID); err != nil || !left.Settled(nil) {
 			return errors.Join(err, ErrUnsettled)
 		}
-		row := identity.Removal{Kind: identity.RemovalPerson, Subject: u.ID, Name: name(u), State: identity.RemovalClosed, Hash: hash,
-			Snapshot: identity.PersonSnapshot{WasDisabled: u.Disabled, Deleted: deleted}.Text(), AskedBy: by, AskedAt: now, StateAt: now, RemoveAt: until, Quiet: true}
-		if err := put(tx, &row); err != nil {
-			return err
-		}
-		if err := tx.Model(&identity.User{}).Where("id = ?", u.ID).Updates(map[string]any{"disabled": true, "policy_version": gorm.Expr("policy_version + 1")}).Error; err != nil {
-			return err
-		}
-		return (identity.Sessions{Now: k.Now}).SignOutEverywhere(tx, u.ID)
+		return identity.ClosePerson(tx, u, identity.Removal{Hash: hash, Snapshot: identity.PersonSnapshot{WasDisabled: u.Disabled, Deleted: deleted}.Text(),
+			AskedBy: by, AskedAt: now, StateAt: now, RemoveAt: until})
 	})
 	if err != nil {
 		back()
@@ -313,17 +305,6 @@ func last(t Held) int {
 	return 0
 }
 
-func name(u identity.User) string {
-	if u.DisplayName != "" {
-		return u.DisplayName
-	}
-	return u.Username
-}
-
-func put(tx *gorm.DB, row *identity.Removal) error {
-	return tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "kind"}, {Name: "subject"}}, UpdateAll: true}).Create(row).Error
-}
-
 // changed tells this process at once what the others hear within seconds.
 func (k Keeper) changed(ctx context.Context) {
 	if err := identity.HearRemovals(ctx, k.DB); err != nil {
@@ -347,7 +328,7 @@ func (k Keeper) Ask(ctx context.Context, u identity.User, by uint64) error {
 		if gone, err := identity.Leaving(tx, u.ID); err != nil || gone {
 			return errors.Join(err, ErrGoing)
 		}
-		return put(tx, &identity.Removal{Kind: identity.RemovalPerson, Subject: u.ID, Name: name(u), State: identity.RemovalAsked, Hash: hash,
+		return identity.PutRemoval(tx, identity.Removal{Kind: identity.RemovalPerson, Subject: u.ID, Name: u.Shown(), State: identity.RemovalAsked, Hash: hash,
 			AskedBy: by, AskedAt: now, StateAt: now, RemoveAt: now.Add(askFor), Quiet: true})
 	})
 	if err != nil {

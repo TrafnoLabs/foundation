@@ -48,6 +48,14 @@ func init() {
 
 func startRemoval(ctx context.Context, reg *extensions.Registry, env *Env) error {
 	gdb := env.Identity.DB
+	log := logging.In("identity").Tags("removal")
+	// After a restore: whoever was deleted since the backup is not let in
+	// again. What cannot be done is said, and the server starts: people wait
+	if n, err := removal.ApplySince(ctx, gdb); err != nil {
+		log.Error(ctx, err, "not everything deleted after the restored backup was deleted again: look at Administration › Tenants › Deleted and Administration › Users")
+	} else if n > 0 {
+		log.Info(ctx, "%d tenants and people deleted or brought back after the restored backup are so again", n)
+	}
 	// Before anything of a tenant runs
 	if err := identity.HearRemovals(ctx, gdb); err != nil {
 		return err
@@ -61,7 +69,6 @@ func startRemoval(ctx context.Context, reg *extensions.Registry, env *Env) error
 		s, err := config.Read[removal.Settings](env.Config, deploymentArgs(ctx), removal.SectionID)
 		return err == nil && s.Automatic
 	}}
-	log := logging.In("identity").Tags("removal")
 	go func() {
 		tick := time.NewTicker(5 * time.Second)
 		defer tick.Stop()

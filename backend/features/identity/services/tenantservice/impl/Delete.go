@@ -2,17 +2,14 @@ package impl
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
-	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // Delete closes a tenant (forge 88k-10): its row, memberships, grants and
@@ -43,36 +40,7 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 	}
 	now := time.Now().UTC()
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
-		snap, err := identity.TakeSnapshot(tx, t)
-		if err != nil {
-			return err
-		}
-		raw, err := json.Marshal(snap)
-		if err != nil {
-			return err
-		}
-		var members []uint64
-		if err := tx.Model(&identity.Membership{}).Where("tenant_id = ?", t.ID).Pluck("user_id", &members).Error; err != nil {
-			return err
-		}
-		for _, u := range members {
-			if err := leave(args.ServiceArgs, tx, t.ID, u); err != nil {
-				return err
-			}
-		}
-		if err := identity.RevokeUnder(args.Context(), tx, 0, authz.Resource("tenant", t.ID), args.Principal.UserID); err != nil {
-			return err
-		}
-		row := identity.Removal{Kind: identity.RemovalTenant, Subject: t.ID, Name: t.Name, Personal: t.Personal(), State: identity.RemovalClosed, Snapshot: string(raw),
-			AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: now.Add(identity.KeepDeleted)}
-		// Deleted again after it was brought back: the row begins anew
-		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "kind"}, {Name: "subject"}}, UpdateAll: true}).Create(&row).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("tenant_id = ?", t.ID).Delete(&identity.PersonalAsk{}).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&identity.Tenant{}, t.ID).Error
+		return identity.CloseTenant(args.Context(), tx, t, identity.Removal{AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: now.Add(identity.KeepDeleted)})
 	})
 	if err != nil {
 		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
