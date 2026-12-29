@@ -4,7 +4,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { alpha, type Theme } from '@mui/material'
-import { syntaxColors } from '../../../theme/syntax.ts'
+import { codeColors } from '../../../theme/look.ts'
 
 const calloutColors = (theme: Theme): Record<string, string> => ({
   note: theme.palette.primary.main,
@@ -25,7 +25,7 @@ const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 export function obsidianTheme(theme: Theme) {
   const { palette } = theme
   const dark = palette.mode === 'dark'
-  const code = syntaxColors[palette.mode]
+  const code = codeColors(theme)
   const codeBackground = alpha(palette.text.primary, 0.06)
 
   const heading = { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing, wordSpacing: theme.typography.h6.wordSpacing }
@@ -111,9 +111,10 @@ export function obsidianTheme(theme: Theme) {
     // Fenced code
     { tag: t.keyword, color: code.keyword },
     { tag: [t.string, t.special(t.string)], color: code.string },
-    { tag: t.comment, color: palette.text.disabled, fontStyle: 'italic' },
+    { tag: t.comment, color: code.comment, fontStyle: 'italic' },
     { tag: [t.number, t.bool, t.null], color: code.number },
     { tag: [t.typeName, t.className], color: code.type },
+    { tag: t.variableName, color: code.variable },
     { tag: [t.function(t.variableName), t.definition(t.variableName)], color: code.name },
   ])
 

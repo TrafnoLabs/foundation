@@ -4,10 +4,12 @@
 
 import type { ThemeOptions } from '@mui/material'
 import type { Vars } from './derive.ts'
+import type { SyntaxColors } from './syntax.ts'
 import type { Mode, ThemeTokens } from './tokens.ts'
 
 interface Builtin {
   tokens: ThemeTokens
+  syntax: SyntaxColors
   options: ThemeOptions
   layout: Vars
   flow: Vars
@@ -21,6 +23,7 @@ export const builtin: Record<Mode, Builtin> = {
       mode: 'light', background: '#ffffff', surface: '#ffffff', bar: '#ffffff', text: '#212121', quiet: '#666666', accent: '#1976d2', accentText: '#ffffff', second: '#9c27b0',
       line: '#e0e0e0', success: '#2e7d32', warning: '#ed6c02', danger: '#d32f2f', ...shared,
     },
+    syntax: { comment: '#5f6b76', keyword: '#6f42c1', string: '#22703a', number: '#8a5300', type: '#6a5a00', name: '#1558b0', variable: '#0b6b7d' },
     options: { palette: { mode: 'light' } },
     layout: {
       '--flexlayout-color-text': '#000000',
@@ -46,6 +49,7 @@ export const builtin: Record<Mode, Builtin> = {
       mode: 'dark', background: '#000000', surface: '#121212', bar: '#121212', text: '#ffffff', quiet: '#b8b8b8', accent: '#90caf9', accentText: '#1b1b1b', second: '#ce93d8',
       line: '#2f2f2f', success: '#66bb6a', warning: '#ffa726', danger: '#f44336', ...shared,
     },
+    syntax: { comment: '#93a1a8', keyword: '#c4a7f5', string: '#a5d6a7', number: '#f0c674', type: '#e6dba0', name: '#8ab8ff', variable: '#7fd6e0' },
     options: { palette: { mode: 'dark' } },
     // flexlayout's dark.css, over the light.css every layout loads
     layout: {
