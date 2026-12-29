@@ -60,7 +60,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: FeedbackID, Order: 151, Source: "retrieval"},
 		Title:       "Feedback",
-		Description: "How 👍 and 👎 on replies reweight the segments they used: ((1 + up) / (1 + down))^γ, kept between the minimum and the maximum.",
+		Description: "How 👍 and 👎 on replies reweight the segments they used: ((1 + up) / (1 + down))^γ, kept between the minimum and the maximum. A finished reply counts as 👍 until its person marks it 👎 or 🚫.",
 		Category:    []string{"AI", "Retrieval"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(feedbackSchema),
