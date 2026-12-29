@@ -1,0 +1,1 @@
+| [BusinessRules.md](BusinessRules.md) | Rules to read before changing the business apps: a library app for business: Calendar, Planner, CRM, Go to market, Forms, Clients, Approvals, Billing, Store, Support, Dashboards, Ideas, Budget |

@@ -1,0 +1,1 @@
+Every backend service follows one layout, with a matching frontend client: `backend/features/<f>/services/<s>service/` (the interface, and `impl/<Op>.go` per operation), `rest/<s>handlers/`, `rest/<s>dto/` and `frontend/common/src/services/<Service>.ts`. `kb` is the reference. Adding an operation touches all of them, then run `cli gen services` in `backend`.

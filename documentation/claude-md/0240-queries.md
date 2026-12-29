@@ -1,0 +1,1 @@
+- **A new query** sets `Model` (`live.ModelMay` or `live.ModelNever`), applies the read rule through `RuleFor`, and is marked `Guests` only if a guest needs it.
