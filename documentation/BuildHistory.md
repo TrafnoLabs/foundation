@@ -3237,6 +3237,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Light and weather of an area*). Later
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *What a map has in an area*). Later parts: a road from anywhere else, such as the ways 394g-3 has a model name, goes through `GameArea.layRoads`; a new piece set says which of its pieces are `bare` and which are `woods`, and has a piece for each way roads can meet in a cell.
 
+### Forge part 394g-3: A place laid out from its words
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *A place laid out from its words*). Later parts: a new piece set marks its `solid` pieces, or people are put inside its walls; sounds in areas, once there are any, come from the look's `sounds`, which are kept and listed as lacking until then; whatever else has a model name what is somewhere uses `game.Arrange` for the placing.
+
 ### Forge part 79c-2: when somebody is busy elsewhere
 
 Built 2026-12-29 for 0.7.x (`Calendar.md` › *Built in forge 79c-2*). `features/busytimes`, `identity.BusyShare`, the calendar kind `busy`, and in the browser `services/BusyTimes.ts` and `editors/account/BusyTimes.tsx`.
