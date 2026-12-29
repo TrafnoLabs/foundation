@@ -1,7 +1,7 @@
 {
   "id": "followups-onTicket",
   "name": "A ticket got further",
-  "description": "When a ticket is taken, moves to another status or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
+  "description": "When a ticket is taken, moves to another status, goes out or is deleted, brings the plans that follow it in step as the app, at most 500. It is sent again when somebody changed the same thing at that moment.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:followups",

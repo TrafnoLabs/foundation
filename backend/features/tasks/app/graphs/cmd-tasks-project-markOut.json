@@ -1,0 +1,390 @@
+{
+  "id": "cmd-tasks-project-markOut",
+  "name": "tasks.project.markOut",
+  "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "project.markOut",
+    "title": "Mark a project's finished tasks as out",
+    "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tasks' ids; left out for every one that is done and not out"
+        },
+        "version": {
+          "type": "string",
+          "description": "What it went out in, such as 0.5.3 or the spring catalogue: a few words, at most 60 characters; empty for none"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "tasksProject",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): concat([{field: \"project\", op: \"eq\", value: target}], args.tasks != nil ? [{field: \"_id\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}] : [{field: \"state\", op: \"eq\", value: \"active\"}, {field: \"completedAt\", op: \"ne\", value: nil}, {field: \"outAt\", op: \"eq\", value: nil}])}, limit: 500}"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: target}, limit: 100}"
+      }
+    },
+    {
+      "id": "statuses",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "ready",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let done = map(filter(statuses ?? [], #.category == \"done\"), string(#._id)); filter(rows ?? [], string(#.status ?? \"\") in done)"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no project \" + target : len(args.tasks ?? []) \u003e 500 ? \"at most 500 tasks go out at once\" : len(trim(string(args.version ?? \"\"))) \u003e 60 ? \"a version holds at most 60 characters\" : args.tasks != nil \u0026\u0026 len(ready) \u003c len(uniq(args.tasks)) ? \"only tasks of this project that are done can be out\" : len(ready) == 0 ? \"nothing here is done and not out yet\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = trim(string(args.version ?? \"\")); map(ready, ({id: #._id, set: {outAt: clock, outIn: v == \"\" ? nil : v}, expect: #._seq}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statuses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ready",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ready",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ready",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "ready"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ready",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "ready"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    }
+  ]
+}

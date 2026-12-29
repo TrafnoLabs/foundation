@@ -76,19 +76,19 @@ A plan may follow a **task** (`taskItem`) or a **support ticket** (`supTicket`):
 | `taken` | somebody is assigned | somebody is assigned, or it was answered |
 | `doing` | its status is of the category *doing* | assigned, and open, pending or on hold |
 | `done` | its status is of the category *done* | solved or closed |
-| `out` | said by hand, with `step.pass` | the same |
+| `out` | it is done and marked as out in Tasks (`outAt`, forge 61d) | said by hand, with `step.pass` |
 
 - **How far the work got is read from the work each time** (`Watched.Work()`, `work.go`), never kept in the plan, and a stage further on counts for those before it. A task that is proposed has got nowhere.
 - **A reminder is a CRM follow-up of the type `todo`**, one for each time the step is begun. Ticking it off says it was seen (`asked`), and the step waits on. It goes away when the work gets there.
-- **`followups.step.pass {step}`**, *It did*, goes on when nothing says so by itself: `out`, or a plan that follows nothing.
+- **`followups.step.pass {step}`**, *It did*, goes on when nothing says so by itself: a ticket that is out, or a plan that follows nothing.
 - **Overtaken**: a `tell` is skipped, with *Overtaken* as why, when the `until` after it is met already, also when its follow-up is open and not acted on. `always` on the step sends it anyway.
 - **Work that will not be done** (deleted, or archived before it was done) makes a reminder at once: tell them, follow other work or stop the plan.
-- **After going back** (*Not yet*), only work done since then counts (`since`), so the plan waits for the task to be finished again.
+- **After going back** (*Not yet*), only work done since then counts (`since`), and for `out` only a mark made since, so the plan waits for the task to be finished again.
 
 ### What moves such a plan
 Triggers `onTask` and `onTicket` send `plan.keep` to each plan whose `byWatch` index names the changed record, 500 at most for one change. Both need their app. 200 plans on one task went on in about 9 seconds on a build machine. Renaming a status's category changes no task, so the plans notice at their next look.
 
 ### Who sees what
-`fuKeeper` reads tasks, their statuses and tickets, so a plan moves whoever its owner is. **What a query says of the work is read as the person asking**: `followups.plan` gives `watch {entity, id, seen, done, title, link, status, who}`, and `seen: false` with no title, status or names for work they may not open. A plan can only be made to follow work the person may read. `followups.plans` gives `waits`, true when the step it is at is an `until`, whose `due` is when it reminds.
+`fuKeeper` reads tasks, their statuses and tickets, so a plan moves whoever its owner is. **What a query says of the work is read as the person asking**: `followups.plan` gives `watch {entity, id, seen, done, title, link, status, who, out, outIn}`, and `seen: false` with no title, status or names for work they may not open. A plan can only be made to follow work the person may read. `followups.plans` gives `waits`, true when the step it is at is an `until`, whose `due` is when it reminds.
 
 Tests: `work_test.go`, `app/app_test.go`, and Forge's `go test ./features/starter/crm -run 'TestFollowUpWork'` (`FOLLOWUPS_MEASURE=200` measures).
