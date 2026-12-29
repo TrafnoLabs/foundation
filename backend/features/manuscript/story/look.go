@@ -46,10 +46,12 @@ const (
 )
 
 // LookParts are what a line may be about, beside how it looks as a whole.
-var LookParts = []string{"size", "build", "face", "clothes", "voice"}
+// Build to voice are said of somebody, light to people of a place.
+var LookParts = []string{"size", "build", "face", "clothes", "voice", "light", "weather", "sounds", "smells", "people"}
 
 // partNames head a line in the entry's words.
-var partNames = map[string]string{"size": "Size", "build": "Build", "face": "Face", "clothes": "Clothes", "voice": chronicle.LookVoice}
+var partNames = map[string]string{"size": "Size", "build": "Build", "face": "Face", "clothes": "Clothes", "voice": chronicle.LookVoice,
+	"light": chronicle.LookLight, "weather": chronicle.LookWeather, "sounds": chronicle.LookSounds, "smells": chronicle.LookSmells, "people": chronicle.LookPeople}
 
 // LookLine is one thing said of how something looks.
 type LookLine struct {
@@ -85,6 +87,7 @@ const (
 type LookView struct {
 	Of     Ref            `json:"of"`
 	Person bool           `json:"person"` // somebody, who has a face and a voice
+	Place  bool           `json:"place"`  // somewhere, which has light, weather, sounds and smells
 	Write  bool           `json:"write"`
 	AI     bool           `json:"ai"`   // whether a model may be asked
 	Seen   string         `json:"seen"` // the mark of what is shown, to change it with; "" for no look yet
@@ -221,7 +224,7 @@ func (s *Story) Look(entry string, skip int) *LookView {
 	}
 	of := s.looks[entry]
 	k := lookOf(of)
-	v := &LookView{Of: s.ref(entry), Person: s.View.Entries[i].Type == "character", Write: s.View.Write, AI: !s.Closed, Seen: seenLook(of), Unsaid: k.Unsaid, Lines: []LookLineView{}, Passages: []LookPassage{}}
+	v := &LookView{Of: s.ref(entry), Person: s.View.Entries[i].Type == "character", Place: s.View.Entries[i].Type == "place", Write: s.View.Write, AI: !s.Closed, Seen: seenLook(of), Unsaid: k.Unsaid, Lines: []LookLineView{}, Passages: []LookPassage{}}
 	kept := map[string]string{}
 	for _, l := range k.Lines {
 		line := s.stands(l)
@@ -367,7 +370,7 @@ func contributeLook(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: LookQuery, Source: manuscript.AppID},
 		Title:       "How something of a story looks",
-		Description: "What a person, a place or a thing of a story looks like, beside the sentences of its books that name it: {of, person, write, ai (whether a model may be asked), seen, lines: [{id, text, of (size, build, face, clothes or voice), quote, in (its scene), state (moved, changed or gone once the scene no longer says it), now}], unsaid, passages: [{in, sentences: [{n, text, named, line}]}], total}, " + strconv.Itoa(mostAtOnce) + " sentences after skip. For those who may read its story bible; null for anyone else, and for a rule or an event.",
+		Description: "What a person, a place or a thing of a story looks like, beside the sentences of its books that name it: {of, person, place, write, ai (whether a model may be asked), seen, lines: [{id, text, of (size; build, face, clothes or voice of somebody; light, weather, sounds, smells or people of a place), quote, in (its scene), state (moved, changed or gone once the scene no longer says it), now}], unsaid, passages: [{in, sentences: [{n, text, named, line}]}], total}, " + strconv.Itoa(mostAtOnce) + " sentences after skip. For those who may read its story bible; null for anyone else, and for a rule or an event.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"entry":{"type":"string","description":"Who or what, by its entry's id"},"skip":{"type":"integer","description":"How many of the sentences to pass over"}},"required":["entry"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"entry":"7429001234567890"}`)},
 		Run: func(f live.Feed) error {
@@ -516,7 +519,7 @@ func contributeLook(reg *extensions.Registry, deps func() Deps) {
 			args := c.ServiceArgs
 			args.Meta = args.Meta.WithFeature("story-look")
 			res, err := e.Run(engine.RunArgs{ServiceArgs: args, GraphID: LookGraph, Event: cognition.EventCall, Trigger: "look", Inputs: cognition.Values{
-				"name": entry.Title, "names": strings.Join(entry.Names, ", "), "kind": s.ref(a.Entry).Kind, "person": entry.Type == "character", "sentences": told, "lines": lines}})
+				"name": entry.Title, "names": strings.Join(entry.Names, ", "), "kind": s.ref(a.Entry).Kind, "person": entry.Type == "character", "place": entry.Type == "place", "sentences": told, "lines": lines}})
 			if err != nil {
 				return c.Fail(http.StatusBadGateway, log.Code("look_not_found").Wrapf(err, "find how something looks"))
 			}

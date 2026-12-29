@@ -27,6 +27,12 @@ var makeGraph []byte
 //go:embed review.json
 var reviewGraph []byte
 
+//go:embed place.json
+var placeGraph []byte
+
+//go:embed placereview.json
+var placeReviewGraph []byte
+
 //go:embed prompt.json
 var promptGraph []byte
 
@@ -43,7 +49,7 @@ const (
 // Contribute registers the record's projector, commands, calls and query,
 // the graphs and the nodes only they need.
 func Contribute(reg *extensions.Registry, deps func() Deps) error {
-	for i, raw := range [][]byte{makeGraph, reviewGraph, promptGraph, pictureGraph} {
+	for i, raw := range [][]byte{makeGraph, reviewGraph, promptGraph, pictureGraph, placeGraph, placeReviewGraph} {
 		var g cognition.Graph
 		if err := json.Unmarshal(raw, &g); err != nil {
 			return fmt.Errorf("a graph of game/looks: %w", err)
@@ -57,6 +63,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) error {
 	contributePictureCommands(reg, deps)
 	contributePictureCalls(reg, deps)
 	contributePictureNodes(reg, deps)
+	contributePlaceCalls(reg, deps)
+	contributePlaceNodes(reg, deps)
 	return nil
 }
 
@@ -110,14 +118,8 @@ func lacks(r Round) string {
 }
 
 func contributeNodes(reg *extensions.Registry, deps func() Deps) {
-	which := []cognition.Pin{
-		cognition.DataPin("look", "Look", "string", "The record of the model's making, by its id"),
-		cognition.DataPin("run", "Run", "string", "The making the job is of"),
-		cognition.DataPin("round", "Round", "number", "The try, from 1")}
+	which := whichLook()
 	then := cognition.ExecPin(cognition.Then, "")
-	opt := func(id, name, typ, description string) cognition.Pin {
-		return cognition.Pin{ID: id, Name: name, Type: typ, Optional: true, Description: description}
-	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "game.takeLook", Order: 1300, Source: source}, Title: "Take look", Category: "Games",
 		Description: "Reads what a model of a game is made from, or held against, as whoever asked for it: how it looks line by line, the game's style, models the game has, what there is of it already with what that lacks, and the picture of its four sides. Continues by Nothing to do when it was stopped or moved on, or when the story may no longer be read: then the making ends with why.",
@@ -149,24 +151,8 @@ func contributeNodes(reg *extensions.Registry, deps func() Deps) {
 			}
 			dataclass.Note(x.Context(), dataclass.Internal)
 			b.Look = l.Lines // as they were when it was begun
-			var of *Round
-			value, was := json.RawMessage(nil), ""
-			switch {
-			case reviewing:
-				of = &l.Rounds[at]
-			case len(l.Rounds) > 0:
-				of = &l.Rounds[len(l.Rounds)-1]
-				value, was = of.Value, lacks(*of)
-				if value == nil { // the last was no model: from the one before
-					for _, r := range l.Rounds {
-						if r.Value != nil {
-							value = r.Value
-						}
-					}
-				}
-			case l.From != nil:
-				of, value, was = l.From, l.From.Value, lacks(*l.From)
-			default:
+			of, value, was := l.before(at, reviewing)
+			if of == nil {
 				_, value = modelFor(b)
 			}
 			out := cognition.Values{"brief": briefFor(b, value, l.Note, was), "pictures": chatservice.Pictures{}}
@@ -188,59 +174,107 @@ func contributeNodes(reg *extensions.Registry, deps func() Deps) {
 		Tags:        []string{"game", "model", "look"},
 		Kinds:       []string{livenodes.KindAction}, External: true, Effects: true,
 		Sample: cognition.Values{"kept": true, "problem": ""},
-		Pins: cognition.Pins{In: append(append([]cognition.Pin{then}, which...),
-			opt("parts", "Parts", "json", "The shapes: [{shape, size, at, turn, color, …}], as a game's model has them"),
-			opt("review", "Review", "json", "What was found: [{n, is: there, not there or cannot tell, why}]"),
-			opt("error", "Error", "string", "Why the model gave nothing"),
-			opt("usage", "Usage", "json", "Ask model's usage, for what it cost")),
-			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "Then"),
-				cognition.DataPin("kept", "Kept", "bool", "Whether it could be used"),
-				cognition.DataPin("problem", "Problem", "string", "Why it could not")}},
+		Pins:   keepPins(cognition.Pin{ID: "parts", Name: "Parts", Type: "json", Optional: true, Description: "The shapes: [{shape, size, at, turn, color, …}], as a game's model has them"}),
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
-			d := deps()
-			l, id, n, err := d.of(x.ServiceArgs, in)
-			if err != nil {
-				return nil, "", err
-			}
-			if l.Run == "" {
-				return cognition.Values{"kept": false, "problem": "it was stopped"}, cognition.Then, nil
-			}
-			with := map[string]any{}
-			usage, _ := cognition.Get[map[string]any](in, "usage")
-			spent := micros(usage["costMicros"])
-			with["spent"] = spent
-			failed, _ := cognition.Get[string](in, "error")
-			problem := ""
-			switch {
-			case failed != "" && spent == 0:
-				if job, ok := jobs.InfoOf(x.Context()); ok && job.Attempt < attempts {
-					return nil, "", &jobs.Failure{Message: failed, Retryable: true}
-				}
-				problem, with["failed"] = failed, failed
-			case l.Step == StepReviewing:
-				if failed != "" {
-					// It is paid for, and nothing is known of any line
-					problem = failed
-				}
-				found, _ := cognition.Get[[]any](in, "review")
-				with["review"] = reviewed(l.Lines, found)
-			case failed != "":
-				problem, with["problem"] = failed, failed
-			default:
+			return deps().keepRound(x, in, func(l Look) (map[string]any, string, error) {
 				parts, _ := cognition.Get[[]any](in, "parts")
 				value, err := story.ModelOf(l.Model, parts)
 				if err != nil {
-					problem, with["problem"] = err.Error(), err.Error()
-				} else {
-					with["value"] = value
+					return nil, err.Error(), nil
 				}
-			}
-			if err := d.keep(x.ServiceArgs, id, l.Run, n, with); err != nil {
-				return nil, "", err
-			}
-			return cognition.Values{"kept": problem == "", "problem": problem}, cognition.Then, nil
+				return map[string]any{"value": value}, "", nil
+			})
 		},
 	})
+}
+
+// whichLook are the pins that say what a job is of.
+func whichLook() []cognition.Pin {
+	return []cognition.Pin{
+		cognition.DataPin("look", "Look", "string", "The record of the model's making, by its id"),
+		cognition.DataPin("run", "Run", "string", "The making the job is of"),
+		cognition.DataPin("round", "Round", "number", "The try, from 1")}
+}
+
+func keepPins(made cognition.Pin) cognition.Pins {
+	opt := func(id, name, typ, description string) cognition.Pin {
+		return cognition.Pin{ID: id, Name: name, Type: typ, Optional: true, Description: description}
+	}
+	return cognition.Pins{In: append(append([]cognition.Pin{cognition.ExecPin(cognition.Then, "")}, whichLook()...), made,
+		opt("review", "Review", "json", "What was found: [{n, is: there, not there or cannot tell, why}]"),
+		opt("error", "Error", "string", "Why the model gave nothing"),
+		opt("usage", "Usage", "json", "Ask model's usage, for what it cost")),
+		Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "Then"),
+			cognition.DataPin("kept", "Kept", "bool", "Whether it could be used"),
+			cognition.DataPin("problem", "Problem", "string", "Why it could not")}}
+}
+
+// before is what a call goes on from: the round it reviews, or the one before
+// the next with what that lacks. The value is of the last round that had one.
+func (l *Look) before(at int, reviewing bool) (of *Round, value json.RawMessage, was string) {
+	switch {
+	case reviewing:
+		return &l.Rounds[at], nil, ""
+	case len(l.Rounds) > 0:
+		of = &l.Rounds[len(l.Rounds)-1]
+		value, was = of.Value, lacks(*of)
+		if value == nil { // the last was no model: from the one before
+			for _, r := range l.Rounds {
+				if r.Value != nil {
+					value = r.Value
+				}
+			}
+		}
+	case l.From != nil:
+		of, value, was = l.From, l.From.Value, lacks(*l.From)
+	}
+	return of, value, was
+}
+
+// keepRound keeps what a call gave: made reads what was made of a round, or
+// says why it is nothing.
+func (d Deps) keepRound(x *cognition.Exec, in cognition.Values, made func(l Look) (with map[string]any, problem string, err error)) (cognition.Values, string, error) {
+	l, id, n, err := d.of(x.ServiceArgs, in)
+	if err != nil {
+		return nil, "", err
+	}
+	if l.Run == "" {
+		return cognition.Values{"kept": false, "problem": "it was stopped"}, cognition.Then, nil
+	}
+	with := map[string]any{}
+	usage, _ := cognition.Get[map[string]any](in, "usage")
+	spent := micros(usage["costMicros"])
+	failed, _ := cognition.Get[string](in, "error")
+	problem := ""
+	switch {
+	case failed != "" && spent == 0:
+		if job, ok := jobs.InfoOf(x.Context()); ok && job.Attempt < attempts {
+			return nil, "", &jobs.Failure{Message: failed, Retryable: true}
+		}
+		problem, with["failed"] = failed, failed
+	case l.Step == StepReviewing:
+		if failed != "" {
+			// It is paid for, and nothing is known of any line
+			problem = failed
+		}
+		found, _ := cognition.Get[[]any](in, "review")
+		with["review"] = reviewed(l.Lines, found)
+	case failed != "":
+		problem, with["problem"] = failed, failed
+	default:
+		got, wrong, err := made(l)
+		if err != nil {
+			return nil, "", err
+		}
+		if with = got; wrong != "" {
+			problem, with = wrong, map[string]any{"problem": wrong}
+		}
+	}
+	with["spent"] = spent
+	if err := d.keep(x.ServiceArgs, id, l.Run, n, with); err != nil {
+		return nil, "", err
+	}
+	return cognition.Values{"kept": problem == "", "problem": problem}, cognition.Then, nil
 }
 
 // reviewed is what was found of every line, those nothing was said of too.

@@ -465,21 +465,22 @@ func (a *GameArea) followMap(set *PieceSet, m *story.Map, at [2]float64, across 
 	l := a.Land
 	cutRivers(l, coursesOf(m, "river", at, across, a.Width, a.Depth), set.Cell)
 	a.dryLand(l, set)
-	// wet says whether a corner of a cell is less than so far over the water
-	wet := func(over int) func(x, z int) bool {
-		return func(x, z int) bool {
-			return l.Water != nil && min(l.Heights[z][x], l.Heights[z][x+1], l.Heights[z+1][x], l.Heights[z+1][x+1]) < *l.Water+over
-		}
+	a.layWays(set, coursesOf(m, "road", at, across, a.Width, a.Depth), id)
+	a.plantWoods(set, woodedAbout(m, at, across), a.wet(2), seed, id)
+}
+
+// layWays lays roads along lines, and a ford where one goes through water.
+func (a *GameArea) layWays(set *PieceSet, roads []course, id func() string) {
+	took := a.layRoads(set, roads, a.wet(-ground.Wade), id)
+	if a.Land == nil || a.Land.Water == nil {
+		return
 	}
-	for _, c := range a.layRoads(set, coursesOf(m, "road", at, across, a.Width, a.Depth), wet(-ground.Wade), id) {
-		if l.Water == nil {
-			break
-		}
-		// Where a road goes through water there is a ford
+	l := a.landWhole()
+	for _, c := range took {
 		for _, k := range [][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
 			h := &l.Heights[c[1]+k[1]][c[0]+k[0]]
 			*h = max(*h, *l.Water-3)
 		}
 	}
-	a.plantWoods(set, woodedAbout(m, at, across), wet(2), seed, id)
+	a.Land = l
 }
