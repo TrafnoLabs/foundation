@@ -3,6 +3,7 @@ package ops_test
 import (
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
@@ -31,6 +32,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	gamelore "github.com/SgtFlame/foundation/backend/features/game/lore"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/guides"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -559,6 +561,11 @@ func steps() []step {
 		s("game.placeNpc", "farm1", m{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 4, "z": 6, "dialogue": "miller"}),
 		s("game.moveNpc", "farm1", m{"id": "farmer", "x": 5}),
 		s("game.removeNpc", "farm1", m{"id": "farmer"}),
+		// The land under one (forge 394g-2)
+		s("game.shapeLand", "farm1", m{"tool": "raise", "at": []any{[]any{8, 2}}, "reach": 3, "by": 4}),
+		s("game.shapeLand", "farm1", m{"tool": "smooth", "at": []any{[]any{8, 2}, []any{9, 3}}, "by": 0.5}),
+		s("game.setLand", "farm1", m{"water": -5, "corners": []any{[]any{0, 0, -12}}}),
+		s("game.setLand", "farm1", m{"flat": true}),
 		s("game.removePiece", "farm1", m{"id": "house"}),
 		s("game.deleteArea", "farm1", m{}),
 		s("game.restoreArea", "farm1", m{}),
@@ -576,6 +583,10 @@ func steps() []step {
 		s("game.setArea", "farm1", m{"game": ""}),
 		s("game.layOutAreas", "the-mill", m{}),
 		s("game.placePiece", "the-mill_mill", m{"id": "stack", "piece": "tree", "x": 8, "z": 6}),
+		// Its land from the game's map (forge 394g-2)
+		s("game.putPart", "the-mill_lore_mill", m{"game": "the-mill", "kind": "lore", "id": "mill", "value": m{"title": "The mill", "kind": "place", "text": "By a pond.", "areas": []any{"mill"}}}),
+		s("game.putPart", "the-mill_map_world", m{"game": "the-mill", "kind": "map", "id": "world", "value": m{"title": "The shore", "width": 40, "style": "ink", "speeds": m{"foot": 25, "horse": 45}, "land": shore(), "pins": m{"mill": m{"at": []any{0.42, 0.3}}}}}),
+		s("game.beginLand", "the-mill_mill", m{}),
 		// Several parts at once, an area laid out anew with them (forge 393c-3)
 		s("game.layArea", "the-mill_mill", m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}, "npcs": []m{{"id": "tam", "name": "Tamsin", "x": 5, "z": 5}}}),
 		s("game.putFiles", "the-mill", m{"files": m{
@@ -1029,4 +1040,13 @@ func TestReplayRebuildsAnApp(t *testing.T) {
 	if got := f.entries(as(1, 3), "tasks"); len(got) != n || !strings.HasPrefix(got[0].Request, "replay-") {
 		t.Errorf("the replayed log has %d ops", len(got))
 	}
+}
+
+// shore is a map's land with the sea in its west.
+func shore() string {
+	land := make([]byte, story.MapW*story.MapH)
+	for i := range land {
+		land[i] = byte(min(254, max(10, story.MapSea+(i%story.MapW-40)*4)))
+	}
+	return base64.StdEncoding.EncodeToString(land)
 }

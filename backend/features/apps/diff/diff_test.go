@@ -3,6 +3,7 @@ package diff
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -287,5 +288,22 @@ func TestMergeOrder(t *testing.T) {
 		if len(conflicts) != 0 || !slices.Equal(got, c.want) {
 			t.Errorf("%s: %v %+v, want %v", name, got, conflicts, c.want)
 		}
+	}
+}
+
+// Two hills made in different corners of an area are both there, and one
+// corner raised two ways is asked about (forge 394g-2)
+func TestLandMerges(t *testing.T) {
+	area := func(heights string) map[string]any {
+		return obj(t, `{"id":"yard","land":{"heights":`+heights+`}}`)
+	}
+	base := area(`[[0,0,0],[0,0,0]]`)
+	merged, open := Merge3("gameArea", "yard", base, area(`[[9,0,0],[0,0,0]]`), area(`[[0,0,0],[0,0,7]]`), nil)
+	if len(open) != 0 || !reflect.DeepEqual(merged, area(`[[9,0,0],[0,0,7]]`)) {
+		t.Errorf("merged %v, open %v", merged, open)
+	}
+	_, open = Merge3("gameArea", "yard", base, area(`[[9,0,0],[0,0,0]]`), area(`[[5,0,0],[0,0,7]]`), nil)
+	if len(open) != 1 || open[0].Path != "gameArea:yard.land.heights" {
+		t.Errorf("open %v", open)
 	}
 }

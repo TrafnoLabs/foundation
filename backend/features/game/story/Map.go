@@ -36,6 +36,10 @@ type Map struct {
 	Horse    string `json:"horse,omitempty" of:"item"`
 	Speeds   Speeds `json:"speeds"`
 
+	// Stretch is how many times as high as it is wide the land under an area
+	// is drawn when it is begun from this map; 2 when left out.
+	Stretch float64 `json:"stretch,omitempty"`
+
 	// The land: a byte for each cell in base64, higher than MapSea above the
 	// water; and a bit for each that is a lake, and that is wooded.
 	Land    string      `json:"land,omitempty"`
@@ -105,6 +109,8 @@ func (p *Package) checkMaps() error {
 			return fmt.Errorf("%s: there is no asset %q", file, m.Picture)
 		case m.Horse != "" && p.Items[m.Horse] == nil:
 			return fmt.Errorf("%s: there is no item %q", file, m.Horse)
+		case !(m.Stretch >= 0) || m.Stretch > 10:
+			return fmt.Errorf("%s: stretch is how many times as high as it is wide land is drawn, up to 10", file)
 		case len(m.Pins) > mostPins:
 			return fmt.Errorf("%s: at most %d pins", file, mostPins)
 		}
