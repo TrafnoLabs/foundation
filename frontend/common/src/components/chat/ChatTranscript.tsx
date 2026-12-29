@@ -57,12 +57,12 @@ function rowsOf(threads: readonly ChatThread[], more: boolean, tail: boolean, zo
 // A conversation's menu: Show in… a checklist of the person's other
 // workspaces, kept at once, and Move to… another workspace (forge 16d),
 // and Delete chat (forge 15n)
-function ConversationMenu({ thread, places, title, onDelete }: { thread: ChatThread; places?: ChatPlaces; title: string; onDelete?: ConversationActions['onDelete'] }) {
+function ConversationMenu({ thread, places, title, onDelete, onOpenTab }: { thread: ChatThread; places?: ChatPlaces; title: string } & Pick<ConversationActions, 'onDelete' | 'onOpenTab'>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [sub, setSub] = useState<{ which: 'show' | 'move'; at: HTMLElement } | null>(null)
   const c = thread.conversation
   const placed = !!places && !!c?.workspace && places.workspaces.length > 1
-  if (!c || (!placed && !onDelete)) return null
+  if (!c || (!placed && !onDelete && !onOpenTab)) return null
   const own = c.workspace
   const shown = c.shownIn ?? []
   const others = placed ? places.workspaces.filter((w) => w.id !== own) : []
@@ -78,6 +78,16 @@ function ConversationMenu({ thread, places, title, onDelete }: { thread: ChatThr
         </IconButton>
       </Tooltip>
       <Menu anchorEl={anchor} open={!!anchor} onClose={close}>
+        {onOpenTab && (
+          <MenuItem
+            onClick={() => {
+              close()
+              onOpenTab(c)
+            }}
+          >
+            <ListItemText>Open in new tab</ListItemText>
+          </MenuItem>
+        )}
         {placed && (
           <MenuItem onClick={(e) => setSub({ which: 'show', at: e.currentTarget })}>
             <ListItemText>Show in…</ListItemText>
@@ -150,9 +160,10 @@ export interface ConversationActions {
   onRename?: (id: string, title: string) => void
   onOpenConversation?: (id: string) => void // the one a branch comes from
   onDelete?: (conversation: Conversation) => void // forge 15n
+  onOpenTab?: (conversation: Conversation) => void // in a tab of its own (forge 099-115)
 }
 
-function ConversationDivider({ thread, current, onEnd, places, onRename, onOpenConversation, onDelete }: { thread: ChatThread; current: boolean; onEnd: () => void; places?: ChatPlaces } & ConversationActions) {
+function ConversationDivider({ thread, current, onEnd, places, onRename, onOpenConversation, onDelete, onOpenTab }: { thread: ChatThread; current: boolean; onEnd?: () => void; places?: ChatPlaces } & ConversationActions) {
   const [renaming, setRenaming] = useState(false)
   const c = thread.conversation
   const title = c?.title || (c ? untitled : 'New chat')
@@ -201,8 +212,8 @@ function ConversationDivider({ thread, current, onEnd, places, onRename, onOpenC
             </Box>
           </Link>
         )}
-        <ConversationMenu thread={thread} places={places} title={title} onDelete={onDelete} />
-        {current && thread.rounds.some((r) => !r.note) && (
+        <ConversationMenu thread={thread} places={places} title={title} onDelete={onDelete} onOpenTab={onOpenTab} />
+        {current && onEnd && thread.rounds.some((r) => !r.note) && (
           <Tooltip title="End this chat; the next message starts a new one (/new)">
             <IconButton size="small" onClick={onEnd} aria-label="New chat">
               <CloseIcon fontSize="inherit" />
@@ -237,6 +248,7 @@ function ChatTranscript({
   onRename,
   onOpenConversation,
   onDelete,
+  onOpenTab,
   clientTools,
   onOpenLink,
   onDebug,
@@ -249,7 +261,7 @@ function ChatTranscript({
   levels: readonly ChatLevel[]
   modes?: readonly ChatMode[] // for the rounds' mode badges and switch notices
   onLoadEarlier: () => void
-  onNewConversation: () => void
+  onNewConversation?: () => void // none in a tab holding one conversation
   empty?: ReactNode
   // What follows the last round, before the next message: the person's
   // gestures since then (forge 15d)
@@ -367,7 +379,7 @@ function ChatTranscript({
                     )}
                   </Stack>
                 )}
-                {row.kind === 'divider' && <ConversationDivider thread={row.thread} current={row.current} onEnd={onNewConversation} places={places} onRename={onRename} onOpenConversation={onOpenConversation} onDelete={onDelete} />}
+                {row.kind === 'divider' && <ConversationDivider thread={row.thread} current={row.current} onEnd={onNewConversation} places={places} onRename={onRename} onOpenConversation={onOpenConversation} onDelete={onDelete} onOpenTab={onOpenTab} />}
                 {row.kind === 'tail' && tail}
                 {row.kind === 'day' && <Box sx={{ px: 2 }}><DayDivider value={row.time} /></Box>}
                 {row.kind === 'round' && <RoundView round={row.round} levels={levels} modes={modes} switched={row.switched} onOpenSegment={onOpenSegment} onFeedback={onFeedback} onAnswerTool={onAnswerTool} onUndoSwitch={onUndoSwitch} onBranch={onBranch} clientTools={clientTools} onOpenLink={onOpenLink} onDebug={onDebug} />}

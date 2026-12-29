@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Alert, IconButton, Stack, Tooltip, Typography } from '@mui/material'
-import ManageSearchIcon from '@mui/icons-material/ManageSearch'
+import { Alert, Button, Stack, Tooltip, Typography } from '@mui/material'
+import HistoryIcon from '@mui/icons-material/History'
 import ChatComposer from '../../components/chat/ChatComposer.tsx'
 import ChatSettingsPopover from '../../components/chat/ChatSettingsPopover.tsx'
 import ChatTranscript from '../../components/chat/ChatTranscript.tsx'
@@ -29,7 +29,7 @@ import { useCan } from '../../session/permissions.ts'
 import { PendingActivity } from '../../activity/ActivityLines.tsx'
 import ActivityIndicator from '../../activity/ActivityIndicator.tsx'
 import { chatClientTools, chatCommands, type ChatCommandContext, type ChatCommandContribution } from './points.ts'
-import { onChatRequest } from './requests.ts'
+import { onChatRequest, openChat, openChatTab, startChat } from './requests.ts'
 import { useDeleteChat } from './useDeleteChat.tsx'
 
 // About four characters a token, for the level toggle's estimate
@@ -44,12 +44,15 @@ interface ChronicleChanges {
   proposed?: { id: string; title: string }[]
 }
 
-function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
+function ChatEditor({ object, tabId, registry }: EditorProps<ChatObject>) {
   // Only the tab's workspace's conversations (forge 16d)
   const ws = useWorkspace()
   const can = useCan()
   const workspaceId = ws.current?.id
-  const chat = useChatStream(workspaceId, ws.loaded)
+  // A tab holding one conversation (forge 099-115): what would leave it for
+  // another one happens in the Chat tab or a new one
+  const own = object.conversation
+  const chat = useChatStream(workspaceId, ws.loaded, own)
   const { remove: deleteChat, toast: deletedToast } = useDeleteChat()
   const places = useMemo(
     () => ({ workspaces: ws.workspaces.map((w) => ({ id: w.id, name: w.name })), current: workspaceId, onChange: chat.setWorkspaces }),
@@ -80,6 +83,13 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   const historyRounds = useSetting<number>('chat', 'historyRounds', 'user') ?? 0
 
   const { current } = chat
+  const ownTitle = own ? current.conversation?.title : undefined
+  useEffect(() => {
+    if (ownTitle) registry.rename(tabId, ownTitle)
+  }, [ownTitle, tabId, registry])
+  const gone = !!own && !chat.loading && !current.conversation
+  const newConversation = own ? () => startChat(registry) : chat.newConversation
+  const branch = (roundId: string) => void chat.branch(roundId, own ? (c) => openChatTab(registry, c) : undefined)
   const editor = useMemo(() => JSON.parse(before) as { kind?: string; subject?: string }, [before])
   const offered = useMemo(() => offeredModes(modes, editor), [modes, editor])
   const modeId = chosenModes[current.key] ?? current.conversation?.mode ?? startingMode(modes, editor)?.id
@@ -120,10 +130,16 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
     lastRound?.segments?.filter((s) => s.sourceId === 'chronicle' && s.pinned).map((s) => s.key),
     followed.flatMap((f) => [...((f.data as ChronicleChanges)?.updated ?? []), ...((f.data as ChronicleChanges)?.proposed ?? [])].map((e) => e.id)),
   ])
+  // Of several chats, the one last in front
+  const front = useSyncExternalStore(store.subscribe, () => {
+    const { focusOrder, editors: open } = store.getState()
+    return (focusOrder.find((t) => open.some((e) => e.tab === t && e.kind === 'chat')) ?? tabId) === tabId
+  })
   useEffect(() => {
+    if (!front) return
     const [key, conversationId, title, chosen, changed] = JSON.parse(focusKey) as [string, string | null, string | undefined, string[] | undefined, string[]]
     setChatFocus({ owner: tabId, key, conversationId: conversationId ?? undefined, title, chosen: chosen ?? [], changed })
-  }, [focusKey, tabId])
+  }, [focusKey, tabId, front])
   useEffect(() => () => clearChatFocus(tabId), [tabId])
   // A memory update changed entries: the Chronicles view shows them
   useEffect(() => {
@@ -165,9 +181,10 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   const [wantedMode, setWantedMode] = useState<string>()
   const latest = useRef({ sendWith, modeId, key: current.key, chat })
   latest.current = { sendWith, modeId, key: current.key, chat }
+  // One the Chat tab takes, never a conversation's own tab
   useEffect(
     () =>
-      onChatRequest((r) => {
+      own ? undefined : onChatRequest((r) => {
         const { sendWith: sendNow, modeId: now, key, chat: shown } = latest.current
         // The history's: a conversation to go on in, or a new one (forge 15m)
         if (!('text' in r)) {
@@ -183,7 +200,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
         if (r.mode) setChosenModes((m) => ({ ...m, [key]: r.mode! }))
         sendNow(r.text, r.mode ?? now, { modeChosen: !!r.mode })
       }),
-    [],
+    [own],
   )
 
   // The mode a new conversation was asked for in (forge 81c-1), once it is
@@ -224,7 +241,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
 
   const runCommand = (command: ChatCommandContribution, arg: string) => {
     const ctx: ChatCommandContext = {
-      newConversation: chat.newConversation,
+      newConversation,
       rename: (title) => {
         const id = current.conversation?.id
         if (id) void chat.rename(id, title)
@@ -232,7 +249,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
       },
       branch: () => {
         const last = current.rounds.findLast((r) => !r.note && !r.id.startsWith('local-') && r.status !== 0)
-        if (last && !chat.pending) void chat.branch(last.id)
+        if (last && !chat.pending) branch(last.id)
         return !!last
       },
       remove: () => {
@@ -273,7 +290,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   }
 
   return (
-    <Stack sx={{ height: '100%', minHeight: 0 }}>
+    <Stack sx={{ height: '100%', minHeight: 0, containerType: 'inline-size' }}>
       <ChatTranscript
         threads={chat.threads}
         more={chat.more}
@@ -281,13 +298,14 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
         levels={levels}
         modes={modes}
         onLoadEarlier={() => void chat.loadEarlier()}
-        onNewConversation={chat.newConversation}
+        onNewConversation={own ? undefined : chat.newConversation}
         onFeedback={(round, feedback) => void chat.setFeedback(round, feedback)}
         onAnswerTool={chat.answerTool}
         onUndoSwitch={chat.pending ? undefined : undoSwitch}
-        onBranch={chat.pending ? undefined : (round) => void chat.branch(round.id)}
+        onBranch={chat.pending ? undefined : (round) => branch(round.id)}
         onRename={(id, title) => void chat.rename(id, title)}
-        onOpenConversation={chat.open}
+        onOpenConversation={(id) => openChat(registry, id)}
+        onOpenTab={own ? undefined : (c) => openChatTab(registry, c)}
         onDelete={(c) => void deleteChat(c, () => latest.current.chat.open(c.id))}
         onDebug={can('conversation.debug') ? (round) => registry.edit(new RoundObject(round.id)) : undefined}
         clientTools={clientTools}
@@ -297,13 +315,13 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
           return true
         }}
         onOpenSegment={(segment, claim) => void openSegment(registry, segment, claim)}
-        tail={sendsActivity && !chat.pending ? <PendingActivity after={activityAfter} /> : undefined}
+        tail={!gone && sendsActivity && !chat.pending ? <PendingActivity after={activityAfter} /> : undefined}
         places={places}
         empty={
           <Stack sx={{ height: '100%', boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center', p: 4, textAlign: 'center' }} spacing={1}>
-            <Typography variant="h6">Ask anything</Typography>
+            <Typography variant="h6">{!gone ? 'Ask anything' : chat.error ? 'This chat cannot be opened' : 'This chat was deleted'}</Typography>
             <Typography variant="body2" color="text.secondary">
-              The assistant sees which editors you have open, so you can ask about "this", remembers through your Chronicles, and searches your Volumes, citing what it uses. It can use tools to look further and to propose changes, which you approve. Type / for commands.
+              {gone ? 'Deleted chats are kept for 30 days: restore one from Deleted chats in Chat history.' : `The assistant sees which editors you have open, so you can ask about "this", remembers through your Chronicles, and searches your Volumes, citing what it uses. It can use tools to look further and to propose changes, which you approve. Type / for commands.`}
             </Typography>
           </Stack>
         }
@@ -314,7 +332,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
           {chat.error}
         </Alert>
       )}
-      <ChatComposer
+      {!gone && <ChatComposer
         onSend={send}
         onCommand={runCommand}
         onStop={chat.stop}
@@ -346,14 +364,22 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
             <LevelToggle levels={levels} models={models} value={level?.id} onChange={setLevelId} contextTokens={contextTokens} />
             <ChatSettingsPopover contributions={shownSettings} values={settings} onChange={chat.setContextSetting} mode={modeId} />
             {sendsActivity && <ActivityIndicator />}
-            <Tooltip title="Chat history (/history)">
-              <IconButton size="small" data-guide="composer-history" aria-label="Chat history" onClick={() => openSideView(historyViewId)} sx={{ ml: 'auto !important' }}>
-                <ManageSearchIcon fontSize="small" />
-              </IconButton>
+            <Tooltip title="Your previous chats (/history)">
+              <Button
+                size="small"
+                color="inherit"
+                data-guide="composer-history"
+                aria-label="Chat history"
+                startIcon={<HistoryIcon fontSize="small" />}
+                onClick={() => openSideView(historyViewId)}
+                sx={{ ml: 'auto !important', textTransform: 'none', flexShrink: 0, minWidth: 0, '@container (max-width: 560px)': { '& .MuiButton-startIcon': { m: 0 }, '& .history-label': { display: 'none' } } }}
+              >
+                <span className="history-label">History</span>
+              </Button>
             </Tooltip>
           </>
         }
-      />
+      />}
     </Stack>
   )
 }

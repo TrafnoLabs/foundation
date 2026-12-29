@@ -275,3 +275,14 @@ Forge's part 15h ([forge 015h-ModeBuilder.md](../../forge/documentation/plans/ar
 - A mode may be opened by a link: `workbench:chat/new?mode=<id>` starts a chat in it.
 - A round that drew on what has been closed to AI since is left out of the history sent with later messages ([AIChatEmbed.md](AIChatEmbed.md) › *Changed in forge 81c-1*).
 - The ✒️ *Story companion* mode is in [Manuscript.md](Manuscript.md) › *Built in forge 81c-1*.
+
+## Changed in forge 099-115
+
+**A chat may have a tab of its own** (2026-12-29, [forge 099-115](../../forge/documentation/plans/archive/099-115-chat-history-not-found.md)):
+
+- `openChatTab(registry, {id, title})` (`editors/chat/requests.ts`) opens a conversation in the tab `chat:<id>` (`ChatObject.conversation`), beside the Chat tab `chat:main`. `openChat` goes to that tab when there is one. The history offers it as a button, a Ctrl- or middle click, and a chat's ⋮ menu as *Open in new tab*.
+- Such a tab holds its one conversation (`useChatStream`'s `only`): a branch opens in another tab, `/new` goes to the Chat tab, and requests from other editors (`askChat`, `startChat`) are always the Chat tab's.
+- **Rounds follow too**: on `conversation.changes` a surface reads again the rounds of a shown conversation that went on elsewhere (`mergeRounds`), but not while a reply streams into it here.
+- Of several chats, the one last in front is the Context view's and the history's (`setChatFocus`), and neither the snapshot's `previous` nor the mode a new chat starts in takes another chat for the editor the person was in.
+- *History*, with the clock, opens the Chat history view; the sign that recent activity is sent has another icon.
+- Tests: `components/chat/chatHistory.test.ts`; the walk is forge's `walks/099-115.cjs`.
