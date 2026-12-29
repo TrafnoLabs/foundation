@@ -23,6 +23,7 @@ var Allow = []Row{
 	{Package: "features/apps/catalog", Owner: "apps", Storage: "application DB: what a tenant still pays for, read when its owner leaves (forge 88k-9)", Imports: []string{gormImp}},
 	{Package: "features/records/personal", Owner: "removal", Storage: "application DB: grants on a deleted person's own records (forge 88k-9)", Imports: []string{gormImp}},
 	{Package: "features/busytimes", Owner: "identity", Storage: "application DB: who shows when they are busy where (forge 79c-2)", Imports: []string{gormImp}},
+	{Package: "features/copyto", Owner: "identity", Storage: "application DB: which tenants a person is in, and whether one lets things be copied out (forge 79c-3)", Imports: []string{gormImp}},
 	{Package: "features/takeout", Owner: "takeout", Storage: "application DB: exports; EXPORTS_<tenant> (forge 88k-11)", Imports: []string{gormImp, jsImp}},
 	{Package: "features/identity/services/tenantservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/identity/services/userservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},

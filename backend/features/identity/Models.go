@@ -32,6 +32,10 @@ type Tenant struct {
 	// Sponsors tells that its members have what a paid seat includes without
 	// anybody paying, which a Super Administrator says (forge 79b-2).
 	Sponsors bool `gorm:"not null;default:false"`
+	// KeepsIn tells that nothing may be copied out of a business's tenant into
+	// another (Copy to…, forge 79c-3), which its Owner decides. A personal one
+	// never does.
+	KeepsIn bool `gorm:"not null;default:false"`
 }
 
 // User is a person who signs in. The first one, made by setup, has the

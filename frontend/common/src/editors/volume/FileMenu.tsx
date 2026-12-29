@@ -3,12 +3,14 @@ import { Button, Dialog, DialogActions, DialogContent, DialogContentText, Dialog
 import DeleteIcon from '@mui/icons-material/Delete'
 import DocumentScannerIcon from '@mui/icons-material/DocumentScanner'
 import DownloadIcon from '@mui/icons-material/Download'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import NameDialog from '../../components/folders/NameDialog.tsx'
-import { fileTypes, Volume, type FileEntry } from '../../services/Volume.ts'
+import { fileTypes, isAdded, Volume, type FileEntry } from '../../services/Volume.ts'
+import { copyTo, useMayCopy } from '../../copyto/copyTo.ts'
 import { readingSaid } from './reading.ts'
 import { downloadFile } from './downloadFile.ts'
 
@@ -19,8 +21,9 @@ export interface MenuAt {
   position?: { top: number; left: number }
 }
 
-// What can be done with a PDF or Word file in a Volume (forge 84b-2)
-function FileMenu({ at, folder, writes, onClose, onOpen, onScan, onReplace, run }: {
+// What can be done with a file in a Volume: one that was added, a PDF or a
+// Word file (forge 84b-2), or one made here, which is only opened and copied
+function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace, run }: {
   at: MenuAt | undefined
   folder: readonly string[]
   writes: boolean
@@ -30,6 +33,9 @@ function FileMenu({ at, folder, writes, onClose, onOpen, onScan, onReplace, run 
   onReplace: (file: FileEntry) => void
   run: (operation: () => Promise<unknown>) => Promise<void>
 }) {
+  const mayCopy = useMayCopy()
+  const wasAdded = !!at && isAdded(at.file.type)
+  const writes = may && wasAdded
   const [asking, setAsking] = useState<{ what: 'rename' | 'delete'; file: FileEntry }>()
   const path = (file: FileEntry) => ({ folders: [...folder, file.name] })
   const label = (file: FileEntry) => `${file.name}${fileTypes.find((t) => t.type === file.type)?.extension ?? ''}`
@@ -46,10 +52,16 @@ function FileMenu({ at, folder, writes, onClose, onOpen, onScan, onReplace, run 
           <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
           <ListItemText>Open</ListItemText>
         </MenuItem>
-        <MenuItem onClick={pick((f) => downloadFile([...folder, f.name], f.type))}>
+        {mayCopy && (
+          <MenuItem onClick={pick((f) => copyTo('file', [...folder, label(f)].join('/')))}>
+            <ListItemIcon><ContentCopyIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>Copy to another tenant…</ListItemText>
+          </MenuItem>
+        )}
+        {wasAdded && <MenuItem onClick={pick((f) => downloadFile([...folder, f.name], f.type))}>
           <ListItemIcon><DownloadIcon fontSize="small" /></ListItemIcon>
           <ListItemText>Download</ListItemText>
-        </MenuItem>
+        </MenuItem>}
         {writes && <Divider />}
         {onScan && scan && (
           <MenuItem onClick={pick(onScan)}>

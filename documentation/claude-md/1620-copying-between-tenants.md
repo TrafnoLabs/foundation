@@ -1,0 +1,1 @@
+**Copying between tenants** (forge 79c-3, `documentation/MultiTenant.md` › *Built in forge 79c-3*): a thing goes from one tenant to another only through `features/copyto`, by a person's own press and never a tool, agent or job; give a new kind an entry in `kinds`, and a new block or mark that names something its line in `clean.go`.

@@ -32,7 +32,7 @@ import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import { useFolderListing } from '../../components/folders/useFolderListing.ts'
 import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts'
 import type { EditorProps } from '../../workbench/points.ts'
-import { Volume, fileTypes, type FileEntry, type FileSpaceResponse, type FolderEntry } from '../../services/Volume.ts'
+import { Volume, fileTypes, isAdded, type FileEntry, type FileSpaceResponse, type FolderEntry } from '../../services/Volume.ts'
 import { openMarkdown } from '../markdown/openMarkdown.ts'
 import { newSheetFrom, takes } from '../sheet/files.ts'
 import { openSheet } from '../sheet/openSheet.ts'
@@ -48,6 +48,7 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { sizeText } from '../../ui/renderers/doc/attachments.ts'
 import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
+import { useMayCopy } from '../../copyto/copyTo.ts'
 import FileMenu, { type MenuAt } from './FileMenu.tsx'
 import ReadingState from './ReadingState.tsx'
 import { ReadScan, ScanSettings } from './ScanDialogs.tsx'
@@ -67,9 +68,6 @@ const ACCEPT = '.pdf,.docx,application/pdf'
 const SHEETS = '.xlsx,.xlsm,.csv,.tsv'
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
-
-// Whether a file is one somebody added as it is, rather than one edited here
-const added = (type: string) => fileTypes.some((t) => t.type === type && !t.editable)
 
 function FileIcon({ type }: { type: string }) {
   const Icon = icons[type] ?? DescriptionIcon
@@ -162,6 +160,17 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
   )
   const empty = entries.length === 0
 
+  const open = (file: FileEntry) => {
+    const at = [...path, file.name]
+    if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, at, file.type))
+    else if (file.type === 'document') void listing.run(() => openDocument(registry, at))
+    else if (file.type === 'sheet') void listing.run(() => openSheet(registry, at))
+    else openFile(registry, at, file.type)
+  }
+  // A file made here has nothing in its menu but opening it, unless it can be copied elsewhere
+  const mayCopy = useMayCopy()
+  const hasMenu = (type: string) => mayCopy || isAdded(type)
+
   return (
     <Stack
       sx={{ height: '100%', minHeight: 0, outline: over ? 2 : 0, outlineStyle: 'dashed', outlineColor: 'primary.main', outlineOffset: -4 }}
@@ -245,17 +254,12 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                   selected={selected === `file:${file.name}:${file.type}`}
                   onClick={() => setSelected(`file:${file.name}:${file.type}`)}
                   onContextMenu={(e: MouseEvent) => {
-                    if (!added(file.type)) return
+                    if (!hasMenu(file.type)) return
                     e.preventDefault()
                     setSelected(`file:${file.name}:${file.type}`)
                     setMenu({ file, position: { top: e.clientY, left: e.clientX } })
                   }}
-                  onDoubleClick={() => {
-                    if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
-                    else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
-                    else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
-                    else openFile(registry, [...path, file.name], file.type)
-                  }}
+                  onDoubleClick={() => open(file)}
                 >
                   <ListItemIcon>
                     <FileIcon type={file.type} />
@@ -272,7 +276,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                     {file.modifiedAt && <TimeStamp value={file.modifiedAt} />}
                     {/* the same width on every row, so sizes and dates line up */}
                     <Box sx={{ width: 34 }}>
-                      {added(file.type) && (
+                      {hasMenu(file.type) && (
                         <Tooltip title="More">
                           <IconButton size="small" aria-label={`More: ${fileLabel(file.name, file.type)}`}
                             onDoubleClick={(e) => e.stopPropagation()}
@@ -297,7 +301,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
       )}
       <AddingFiles adding={adding} />
       <FileMenu at={menu} folder={path} writes={mayChange} onClose={() => setMenu(undefined)} run={listing.run}
-        onOpen={(file) => openFile(registry, [...path, file.name], file.type)}
+        onOpen={open}
         onScan={scans ? setScanning : undefined}
         onReplace={(file) => { replacing.current = file; replacer.current?.click() }} />
 
