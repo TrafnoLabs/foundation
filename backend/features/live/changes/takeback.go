@@ -223,13 +223,16 @@ func TakeBack(args features.ServiceArgs, deps Deps, a TakeBackArgs) (Preview, *f
 	}
 	b := &backer{args: args, deps: deps, all: all, taking: t}
 	var problems []live.Problem
-	switch r.Mark.Area {
-	case live.AreaRecords:
+	own, kept := deps.Areas[r.Mark.Area]
+	switch {
+	case kept:
+		problems, err = b.own(own)
+	case r.Mark.Area == live.AreaRecords:
 		problems, err = b.records()
-	case live.AreaDefinitions:
+	case r.Mark.Area == live.AreaDefinitions:
 		problems, err = b.definitions()
 	default:
-		problems = []live.Problem{{Code: CodeNoBack, Message: "a change to " + areaName(r.Mark.Area) + " cannot be taken back this way", Fix: "use the app's own commands to put it right"}}
+		problems = []live.Problem{{Code: CodeNoBack, Message: "a change to " + deps.areaName(r.Mark.Area) + " cannot be taken back this way", Fix: "use the app's own commands to put it right"}}
 	}
 	if err != nil {
 		return broken(err)
@@ -268,6 +271,22 @@ type backer struct {
 	all  []record
 	*taking
 	ops []live.Op
+}
+
+// own puts back a change to what is kept outside the projections.
+func (b *backer) own(a Area) ([]live.Problem, error) {
+	events, err := b.deps.Bus.Commit(b.args.Context(), b.args.Principal.TenantID, b.of.Mark.Area, b.of.Seq)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range events {
+		if e.RequestID != b.of.Request {
+			return nil, log.Errorf("the events at %d are not of %s", b.of.Seq, b.of.Request)
+		}
+	}
+	var problems []live.Problem
+	b.ops, problems, err = a.Back(b.args, events)
+	return problems, err
 }
 
 // records puts back each record the change touched, the last first.

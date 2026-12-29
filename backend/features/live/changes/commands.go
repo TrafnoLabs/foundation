@@ -35,7 +35,7 @@ func previewable(c live.Command) bool { return !c.Internal && !c.NoTool && c.Sea
 // caller may send one is decided when it is previewed.
 func Commands(args features.ServiceArgs, deps Deps, a CommandsArgs) ([]CommandInfo, *features.ServiceResponse) {
 	info := func(id string, c live.Command) CommandInfo {
-		return CommandInfo{Command: id, Title: c.Title, Description: c.Description, Changes: areaName(c.Area)}
+		return CommandInfo{Command: id, Title: c.Title, Description: c.Description, Changes: deps.areaName(c.Area)}
 	}
 	if a.Command != "" {
 		c, ok := deps.Bus.CommandFor(args, a.Command)

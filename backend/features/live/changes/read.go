@@ -137,7 +137,7 @@ func Read(args features.ServiceArgs, deps Deps, a ReadArgs) (Detail, *features.S
 	if fail := noteChange(args, deps, r); fail != nil {
 		return Detail{}, fail
 	}
-	out := Detail{Tenant: deps.tenant(args), TenantID: args.Principal.TenantID, Changes: areaName(r.Mark.Area),
+	out := Detail{Tenant: deps.tenant(args), TenantID: args.Principal.TenantID, Changes: deps.areaName(r.Mark.Area),
 		Change: Change{Request: r.Request, Title: r.Title, Summary: r.Summary, At: r.At.Truncate(time.Second), TakesBack: r.Undoes, TakenBackBy: takenBy(all)[r.Request]}}
 	if r.Undoes != "" {
 		return out, nil

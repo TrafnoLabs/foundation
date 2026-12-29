@@ -163,7 +163,7 @@ func (p *Projections) Stream(ctx context.Context, tenant uint64, area live.Area)
 	s, err = made(func() (jetstream.Stream, error) {
 		cfg := natsd.Stream(jetstream.StreamConfig{
 			Name: name, Description: "Every change in the area " + string(area), Subjects: []string{live.StreamSubjects(tenant, area)}, Storage: jetstream.FileStorage,
-			Retention: jetstream.LimitsPolicy, Duplicates: Duplicates, AllowDirect: true, AllowAtomicPublish: true,
+			Retention: jetstream.LimitsPolicy, MaxAge: area.Kept(), Duplicates: Duplicates, AllowDirect: true, AllowAtomicPublish: true,
 		})
 		// an existing stream keeps its replicas: raising them is
 		// `cli nats replicas`'s, never a side effect of first use
@@ -860,6 +860,33 @@ func (p *Projections) Resume(ctx context.Context, tenant uint64, projector strin
 	}
 	_, err = p.Bucket(ctx, tenant, projector)
 	return err == nil, err
+}
+
+// Followed waits until a follower has taken every event of its own up to
+// seq (forge 77g-6: what it writes elsewhere can be read then).
+func (p *Projections) Followed(ctx context.Context, tenant uint64, area live.Area, name string, seq uint64) error {
+	stream, err := p.Stream(ctx, tenant, area)
+	if err != nil {
+		return err
+	}
+	cons, err := stream.Consumer(ctx, FollowerName(name))
+	if err != nil {
+		return log.Wrap(err)
+	}
+	for wait := 5 * time.Millisecond; ; wait = min(wait*2, 100*time.Millisecond) {
+		ci, err := cons.Info(ctx)
+		if err != nil {
+			return log.Wrap(err)
+		}
+		if ci.AckFloor.Stream >= seq {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+	}
 }
 
 // SettleOnce waits, the first time this process reads a projector's

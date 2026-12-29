@@ -59,6 +59,24 @@ type Deps struct {
 	JetStream func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)
 	// TenantName names the tenant a summary begins with.
 	TenantName func(ctx context.Context, tenant uint64) string
+	// Areas are the areas whose things are kept elsewhere than in
+	// projections, such as Chronicles (forge 77g-6), which say themselves
+	// what a change is and how it is taken back.
+	Areas map[live.Area]Area
+}
+
+// Area is an area whose things are not in projections.
+type Area struct {
+	Name string // what its commands change, in a sentence: Chronicles
+	// Items are what a plan's events make, change and delete, or why they
+	// cannot be made as one.
+	Items func(args features.ServiceArgs, events []bus.PlannedEvent) ([]Item, []live.Problem)
+	// Made waits until a commit's events, the last at seq, have been
+	// written, and says what was not.
+	Made func(args features.ServiceArgs, events []bus.PlannedEvent, seq uint64) error
+	// Back are the commands that put back what a commit's events did, or
+	// why they cannot be.
+	Back func(args features.ServiceArgs, events []live.Event) ([]live.Op, []live.Problem, error)
 }
 
 // Command is one command to preview.
@@ -163,7 +181,7 @@ func check(args features.ServiceArgs, deps Deps, a PreviewArgs) []live.Problem {
 	if len(order) > 1 && len(problems) == 0 {
 		var parts []string
 		for _, area := range order {
-			parts = append(parts, fmt.Sprintf("%s (commands %s)", areaName(area), strings.Join(areas[area], ", ")))
+			parts = append(parts, fmt.Sprintf("%s (commands %s)", deps.areaName(area), strings.Join(areas[area], ", ")))
 		}
 		problems = append(problems, live.Problem{Code: CodeAreas, Path: "commands", Message: "these commands cannot be applied as one, since they change " + strings.Join(parts, " and "),
 			Fix: "preview and apply each part by itself, definitions before the records that need them"})
@@ -171,7 +189,10 @@ func check(args features.ServiceArgs, deps Deps, a PreviewArgs) []live.Problem {
 	return problems
 }
 
-func areaName(a live.Area) string {
+func (d Deps) areaName(a live.Area) string {
+	if own, ok := d.Areas[a]; ok {
+		return own.Name
+	}
 	switch a {
 	case live.AreaDefinitions:
 		return "definitions"
@@ -296,6 +317,12 @@ func prepare(args features.ServiceArgs, deps Deps, a PreviewArgs, list []live.Op
 	kept.Loose = loose
 	d := &describer{args: args, deps: deps, plan: plan, ops: list, back: back != nil}
 	items := d.items()
+	if own, ok := deps.Areas[plan.Area]; ok {
+		var problems []live.Problem
+		if items, problems = own.Items(args, plan.Events); len(problems) > 0 {
+			return refused(tenant, a, problems...), nil
+		}
+	}
 	p.Follows = d.follows()
 	kept.Final = p.Final
 	for _, f := range p.Follows {
@@ -363,6 +390,9 @@ func Apply(args features.ServiceArgs, deps Deps, a ApplyArgs) (Applied, *feature
 			// The stream has it all the same: a second apply finds it there
 			log.Warn(args.Context(), "cannot note that the preview was applied: %v", err)
 		}
+		if fail := deps.written(args, k, seq); fail != nil {
+			return Applied{}, fail
+		}
 		return Applied{Request: request, Seq: seq, Summary: k.Summary, Title: k.Title, Already: already}, nil
 	}
 	if noteOps(args, deps, k.Ops) {
@@ -405,6 +435,19 @@ func Apply(args features.ServiceArgs, deps Deps, a ApplyArgs) (Applied, *feature
 		p = live.Problem{Code: CodeStale, Message: "nothing was changed: it is refused now, " + p.Message}
 	}
 	return Applied{}, args.Fail(http.StatusConflict, log.Code(CodeStale).Errorf("%s. Preview it again", strings.TrimSuffix(p.Message, ".")))
+}
+
+// written waits until what a commit changes outside the projections has
+// been written.
+func (d Deps) written(args features.ServiceArgs, k kept, seq uint64) *features.ServiceResponse {
+	own, ok := d.Areas[k.mark().Area]
+	if !ok {
+		return nil
+	}
+	if err := own.Made(args, k.Events, seq); err != nil {
+		return args.Fail(http.StatusConflict, log.Wrap(err))
+	}
+	return nil
 }
 
 // call is a live call that answers with one result event.
