@@ -156,6 +156,10 @@ func csvCell(v any) string {
 	return string(raw)
 }
 
+// CSVCell is a value as one cell of a CSV file, in which a spreadsheet runs
+// nothing.
+func CSVCell(v any) string { return csvSafe(csvCell(v)) }
+
 // plainNumber is a number and nothing else, which no spreadsheet runs.
 var plainNumber = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
 
