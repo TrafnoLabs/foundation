@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"sort"
 	"strconv"
 
@@ -112,6 +113,36 @@ func SwitchesOf(ctx context.Context, store live.Store, tenant uint64, ref featur
 		}
 	}
 	return chronicle.Switches{}, nil
+}
+
+// WatchSwitches calls changed whenever the switches of the workspace ref
+// names are others than they were, until ctx ends. A workspace is saved
+// often, for its layout alone too, which changes nothing here.
+func WatchSwitches(ctx context.Context, store watcher, tenant uint64, ref features.WorkspaceRef, changed func()) error {
+	if ref.UserID == 0 || ref.ID == "" {
+		return nil
+	}
+	updates, err := store.Updates(ctx, tenant, Projector, TypeOf(ref.UserID)+".*")
+	if err != nil {
+		return err
+	}
+	last, _ := SwitchesOf(ctx, store, tenant, ref)
+	go func() {
+		for range updates {
+			now, err := SwitchesOf(ctx, store, tenant, ref)
+			if err != nil || reflect.DeepEqual(now, last) {
+				continue
+			}
+			last = now
+			changed()
+		}
+	}()
+	return nil
+}
+
+type watcher interface {
+	live.Store
+	Updates(ctx context.Context, tenant uint64, projector, pattern string) (<-chan *live.Entry, error)
 }
 
 // Get reads one of args' principal's workspaces, from their own only:

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -65,11 +66,17 @@ type Story struct {
 	Scenes  []Scene
 	Closed  bool // whether any of it is closed to AI (forge 81c-1)
 
+	// Off are the names of the entries left out because they are switched
+	// off (ForAI), so that what a model gives is not taken for new. Never
+	// tell them to it
+	Off []string
+
 	Maps []Map // its maps of its world, once withMaps has read them (forge 81b-5)
 
 	scene  map[string]int // by page id
 	entry  map[string]int // by entry id, in View.Entries
 	finder *Finder
+	off    map[string]bool      // the entries left out, by id
 	abouts map[string][]string  // whom facts are about, by what they say
 	trips  map[[2]string]string // what the map says of a journey
 }
@@ -206,10 +213,44 @@ func projectsAt(args features.ServiceArgs, d Deps, pages []string) (map[string]b
 	return out, err
 }
 
-// Load reads a project's story as the caller: ErrNone when they may not
-// read its bible.
+// switchOff takes out the entries switched off in the workspace this was
+// asked for in, and keeps by what names they go.
+func (s *Story) switchOff(args features.ServiceArgs) error {
+	active, err := chronicle.ActiveOnly(args, s.Bible.Entries)
+	if err != nil || len(active) == len(s.Bible.Entries) {
+		return err
+	}
+	for _, e := range s.Bible.View().Entries {
+		if !slices.ContainsFunc(active, func(a chronicle.Entry) bool { return strconv.FormatUint(a.ID, 10) == e.ID }) {
+			s.off[e.ID] = true
+			s.Off = append(s.Off, e.Names...)
+		}
+	}
+	s.Bible.Entries = active
+	return nil
+}
+
+// speaksOfOff says whether a fact kept of a scene is about an entry that is
+// switched off.
+func (s *Story) speaksOfOff(f Fact) bool {
+	return slices.ContainsFunc(f.About, func(id string) bool { return s.off[id] })
+}
+
+// Load reads a project's story as the caller, for them to see: all of it,
+// whatever is switched off for AI. ErrNone when they may not read its bible.
 func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
-	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}, abouts: map[string][]string{}}
+	return load(args, d, project, false)
+}
+
+// ForAI is Load for a model: without the entries switched off in the
+// workspace it was asked for in (forge 16e-3), whose names are Off. Whatever
+// puts a story before a model reads it with this.
+func ForAI(args features.ServiceArgs, d Deps, project string) (*Story, error) {
+	return load(args, d, project, true)
+}
+
+func load(args features.ServiceArgs, d Deps, project string, ai bool) (*Story, error) {
+	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}, abouts: map[string][]string{}, off: map[string]bool{}}
 	s.Bible = d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 	switch code := s.Bible.Common.Code; {
 	case code >= http.StatusInternalServerError:
@@ -217,13 +258,11 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 	case code != http.StatusOK:
 		return nil, ErrNone
 	}
-	// What is switched off in the workspace this was asked for in is not
-	// there for its AI (forge 16e)
-	active, err := chronicle.ActiveOnly(args, s.Bible.Entries)
-	if err != nil {
-		return nil, err
+	if ai {
+		if err := s.switchOff(args); err != nil {
+			return nil, err
+		}
 	}
-	s.Bible.Entries = active
 	s.View = s.Bible.View()
 	slices.SortStableFunc(s.View.Types, func(a, b chronicleservice.TypeView) int { return typeRank(a.ID) - typeRank(b.ID) })
 	for i, e := range s.View.Entries {

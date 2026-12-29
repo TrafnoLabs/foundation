@@ -352,8 +352,8 @@ type Notice struct {
 }
 
 // FindingsView is what is found in the story, and what checking a page of
-// it would take.
-func (s *Story) FindingsView(page string, checks, alone []string, price func(in, out int) float64) FindingsView {
+// it would take of what a model is given of it (given, from ForAI).
+func (s *Story) FindingsView(given *Story, page string, checks, alone []string, price func(in, out int) float64) FindingsView {
 	v := FindingsView{Project: s.Project, Story: s.Title, Write: s.View.Write, Books: []BookCheck{}, Findings: []FindingView{}, Notices: s.notices()}
 	open := map[int]int{}
 	for i, sc := range s.Scenes {
@@ -404,7 +404,7 @@ func (s *Story) FindingsView(page string, checks, alone []string, price func(in,
 		}
 		page = s.Books[0].ID
 	}
-	v.Run = s.estimate(page, checks, alone, price)
+	v.Run = given.estimate(page, checks, alone, price)
 	return v
 }
 

@@ -110,6 +110,10 @@ type Request struct {
 	WallSeconds int `json:"wallSeconds,omitempty"`
 	// Request is the request that enqueued it (the command's or round's).
 	Request string `json:"request,omitempty"`
+	// Workspace is the workspace the person who started it was in (forge
+	// 16e-3), kept by what it enqueues: no model is given a Chronicle
+	// switched off there. A trigger's and a schedule's job has none.
+	Workspace features.WorkspaceRef `json:"workspace,omitzero"`
 }
 
 // Run is one attempt of a job.

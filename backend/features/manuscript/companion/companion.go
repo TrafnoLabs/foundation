@@ -194,7 +194,7 @@ func load(args features.ServiceArgs, d Deps, page string) (*story.Story, error) 
 	if project == "" {
 		return nil, story.ErrNone
 	}
-	s, err := story.Load(args, d.Story, project)
+	s, err := story.ForAI(args, d.Story, project)
 	if err != nil {
 		return nil, err
 	}

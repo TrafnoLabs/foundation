@@ -747,6 +747,7 @@ func (r *Runner) run(ctx context.Context, t *tenant, j Job) finishArgs {
 	info := Info{ID: j.ID, Attempt: j.Attempts, Queue: j.Queue, App: j.App, Trigger: j.Trigger}
 	args := features.ServiceArgs{Ctx: ctx, Principal: authz.MarkGuest(ctx, j.As.In(t.id))}
 	args.Meta = args.Meta.WithFeature("jobs")
+	args.Meta.Workspace = j.Workspace
 	g, pinned, err := r.graphFor(args, j)
 	if err != nil {
 		return dead(err)
