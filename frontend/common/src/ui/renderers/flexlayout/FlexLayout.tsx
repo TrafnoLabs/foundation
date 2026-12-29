@@ -13,6 +13,7 @@ import { Config } from '../../../services/Config.ts'
 import { configStore, useSetting } from '../../../settings/configStore.ts'
 import { log } from '../../../logging/index.ts'
 import type { RendererProps } from '../../points.ts'
+import { renderTabLabel } from '../../../workbench/renderTabLabel.tsx'
 import { arranged } from './arranged.ts'
 import { stackOf } from './stacked.ts'
 
@@ -136,6 +137,7 @@ function DockedLayout(p: RendererProps) {
     <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 240 }}>
       <Layout
         model={model}
+        onRenderTab={renderTabLabel}
         // Each tab waits for its own lazy renderers (a doc.markdown editor's
         // chunk): suspending to the page's boundary hid the whole layout,
         // which flexlayout never drew again (forge 7p-6)

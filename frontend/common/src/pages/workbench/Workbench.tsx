@@ -14,6 +14,7 @@ import { workbenchContext } from '../../workbench/context/WorkbenchContextStore.
 import { startActivityFocus } from '../../workbench/context/activityFocus.ts'
 import { extensions, useContributions } from '../../workbench/extensions/index.ts'
 import { editors, overlays } from '../../workbench/points.ts'
+import { renderTabLabel } from '../../workbench/renderTabLabel.tsx'
 import { session } from '../../session/session.ts'
 import { takeArrival } from '../../workbench/arrival.ts'
 import { openLinkWhenKnown } from '../../workbench/links.ts'
@@ -348,7 +349,7 @@ function Workbench() {
           <>
             <MainMenu registry={registry} />
             <div style={{ position: 'relative', flexGrow: 1 }}>
-              <Layout model={model} factory={factory} />
+              <Layout model={model} factory={factory} onRenderTab={renderTabLabel} />
             </div>
           </>
         )}
