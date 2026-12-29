@@ -3167,6 +3167,9 @@ Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may
 ### Forge 88k-5c: a trial's public pages, and how signing up goes
 Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-public-pages)). `wiring`'s `onTrial` around every public route, `/report` and `identity.PageReport`, `signup.Figures`, `Places.Paid`, the alert `signupsFull`. Later work: a new public page goes through `wiring.Feature.Routes` with its tenant's id in the address, and is marked by that alone; never answer one outside it.
 
+### Forge 88k-4a: the end of a trial
+Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-trial)). `signup.Trials` and `/start/trial/<token>`, `appcatalogservice.CancelTrial`, `Entitlement.TrialOver`, `credits.TakeBack`/`GiveBack`, Stripe's portal read rightly (`Payments.md` › *Changed in forge 88k-4a*). Later work: what is said of a stopped subscription asks `Paid.trial` first, since a trial that is over was never unpaid; and open Stripe's portal only through `portal.create`, which puts the customer's subscriptions on one card first.
+
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
 
