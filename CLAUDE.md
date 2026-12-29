@@ -573,7 +573,7 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Suspending a tenant** (forge 88k-5a, `documentation/MultiTenant.md` › *Suspending a tenant*): a tenant may be closed for a while with all in it kept, so ask `tenancy.Closed(tenant)` before work that passes no `authz.Check`, never whether its row is there; say *suspended* rather than *deleted* with `tenancy.Suspended`, and never remove anything because a tenant is closed.
 
-**Chronicles a workspace switched off** (forge 16e-1, `documentation/Chronicle.md` › *Changed in forge 16e-1*): whatever gives a memory entry to a model passes it through `chronicle.ActiveOnly(args, …)` beside `OpenToAI`, after access, and gives none when that fails; code that makes a new `features.Meta` for work a person asked for keeps its `Workspace`, which only the server sets.
+**Chronicles a workspace switched off** (forge 16e-1, `documentation/Chronicle.md` › *Changed in forge 16e-1*): whatever gives a memory entry to a model passes it through `chronicle.ActiveOnly(args, …)` beside `OpenToAI`, after access, and gives none when that fails; code that makes a new `features.Meta` for work a person asked for keeps its `Workspace`, which only the server sets; and a story for a model is read with `story.ForAI`, never `story.Load` (forge 16e-3).
 
 **Free while a business pays** (forge 79b-2, `documentation/MultiTenant.md` › *Built in forge 79b-2*): whether somebody may have a personal tenant for nothing is asked only of `identity.Sponsored`, and whether what the Personal plan (`catalog.PersonalPlan`) holds is paid for in a tenant only of `identity.PersonalCovered`; keep neither answer, and never let anything a business reads ask them.
 

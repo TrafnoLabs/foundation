@@ -3173,3 +3173,6 @@ Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#chang
 ### Forge part 79b-2: a personal tenant while a business pays
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-2*). `identity/Sponsor.go`, `Tenant.Sponsors`, `User.PersonalOfferedAt`, `tenantservice`'s `Sponsor` and `LaterPersonal`, `catalog.PersonalPlan` with `appcatalogservice.Deps.Covered`, and Account › Tenants. Later parts: paying oneself (79b-3) is another way for `PersonalCovered` to say yes.
+
+### Forge 16e-3: what a page starts keeps to its workspace
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-3](Workspaces.md#changed-in-forge-16e-3), [Manuscript.md](Manuscript.md#changed-in-forge-16e-3)). `ui.Client.Workspace`, `Workspace` on `live.Job` and `jobs.Request`, `workspace.WatchSwitches` behind `chronicle.OnSwitched`, and `story.ForAI` beside `story.Load`. Later work: code that starts a job itself gets the workspace from its `ServiceArgs.Meta`, so pass those on; a node that gives a model anything of a story reads it with `ForAI`.
