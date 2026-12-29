@@ -209,6 +209,9 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 			add("piece", str("id"))
 		case "linkDoor": // doors (forge 375 S3): a piece's link
 			add("piece", str("id"))
+			add("thing", str("id")) // or that of one of the game's models (forge 394g-4)
+		case "placeThing", "moveThing", "removeThing":
+			add("thing", str("id"))
 		case "placeNpc", "moveNpc", "removeNpc": // people (forge 375 S3): per person
 			add("npc", str("id"))
 		case "shapeLand", "setLand", "beginLand": // the land under it (forge 394g-2)

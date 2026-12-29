@@ -24,14 +24,14 @@ const (
 	// MaxFiles bounds what one command takes of files, in bytes.
 	MaxFiles = 4 << 20
 	// EventLaid is an area laid out anew, whole.
-	EventLaid = "laid" // {area: {pieceSet, width, depth, pieces, npcs}}
+	EventLaid = "laid" // {area: {pieceSet, width, depth, pieces, npcs, things, land}}
 )
 
 // LayoutOf is an area as a layout; leads gives the area part a door's link
 // is ("" for an area outside the game). Nil when nothing is placed in it and
 // it is flat.
 func LayoutOf(a GameArea, leads func(area string) string) *story.Layout {
-	if len(a.Pieces) == 0 && a.Land == nil {
+	if len(a.Pieces)+len(a.Things) == 0 && a.Land == nil {
 		return nil
 	}
 	l := &story.Layout{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Land: a.landWhole()}
@@ -40,6 +40,9 @@ func LayoutOf(a GameArea, leads func(area string) string) *story.Layout {
 	}
 	for _, n := range a.Npcs {
 		l.People = append(l.People, story.LaidPerson{ID: n.ID, Name: n.Name, Kind: n.Kind, X: n.X, Z: n.Z, Facing: n.Facing, Dialogue: n.Dialogue})
+	}
+	for _, t := range a.Things {
+		l.Things = append(l.Things, laidOf(t, leads(t.Link)))
 	}
 	return l.Settled()
 }
@@ -85,6 +88,7 @@ type layArgs struct {
 	Depth    int          `json:"depth"`
 	Pieces   []Placement  `json:"pieces"`
 	Npcs     []Npc        `json:"npcs,omitempty"`
+	Things   []Thing      `json:"things,omitempty"`
 	Land     *ground.Land `json:"land,omitempty"`
 }
 
@@ -95,6 +99,9 @@ func layOf(a GameArea) layArgs {
 	}
 	for _, id := range slices.Sorted(maps.Keys(a.Npcs)) {
 		out.Npcs = append(out.Npcs, a.Npcs[id])
+	}
+	for _, id := range slices.Sorted(maps.Keys(a.Things)) {
+		out.Things = append(out.Things, a.Things[id])
 	}
 	return out
 }
@@ -176,7 +183,7 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 
 	lay := live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.layArea", Source: source}, Title: "Lay an area out anew",
-		Description: "Replaces everything in an area at once: its piece set, its size, all its pieces, everybody standing in it and its land (flat without any). To change one thing, use game.placePiece, game.movePiece or game.placeNpc.",
+		Description: "Replaces everything in an area at once: its piece set, its size, all its pieces, everybody standing in it, the things in it and its land (flat without any). To change one thing, use game.placePiece, game.movePiece or game.placeNpc.",
 		Area:        live.AreaDefinitions, TargetType: AreaType, Projection: AreasProjector,
 		Args: json.RawMessage(`{"type":"object","properties":{
   "pieceSet":{"type":"string","description":"The piece set it is laid out from (game.pieceSets lists them)"},
@@ -184,6 +191,7 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
   "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south"},
   "pieces":{"type":"array","description":"Every piece, each with an id of its own","items":{"type":"object","properties":{"id":{"type":"string","description":"The piece's id, unique in the area"},` + placementSchema + `},"required":["id","piece","x","z"]}},
   "npcs":{"type":"array","description":"Everybody standing in it","items":{"type":"object","properties":{"id":{"type":"string","description":"Their id, unique in the area"},"name":{"type":"string","description":"Their name"},"kind":{"type":"string","description":"How they look, e.g. farmer"},"x":{"type":"number","description":"Metres from the west edge"},"z":{"type":"number","description":"Metres from the north edge"},"facing":{"type":"number","description":"Radians, 0 facing north, clockwise"},"dialogue":{"type":"string","description":"What they say"}},"required":["id","name","x","z"]}},
+  "things":{"type":"array","description":"Every one of the game's models standing in it","items":{"type":"object","properties":{"id":{"type":"string","description":"The thing's id, unique in the area"},` + thingSchema + `,"link":{"type":"string","description":"The area its door leads to"}},"required":["id","model","x","z"]}},
   "land":{"type":"object","description":"The land under it, as game.setLand takes it; flat when left out","properties":{"water":{"type":"integer","description":"How high the water stands, in tenths of a metre"},"heights":{"type":"array","description":"The height of each corner of the cells in tenths of a metre, a row for each line between cells","items":{"type":"array","items":{"type":"integer"}}}},"required":["heights"]}},"required":["pieceSet","width","depth","pieces"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"pieceSet":"farmland","width":6,"depth":6,"pieces":[{"id":"oak","piece":"tree","x":2,"z":3,"rot":0}]}`)},
 		Events:   []string{EventLaid},
@@ -208,6 +216,13 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 		for _, n := range a.Npcs {
 			l.People = append(l.People, story.LaidPerson{ID: n.ID, Name: n.Name, Kind: n.Kind, X: n.X, Z: n.Z, Facing: n.Facing, Dialogue: n.Dialogue})
 		}
+		for _, t := range a.Things {
+			l.Things = append(l.Things, laidOf(t, ""))
+			links[t.ID] = t.Link
+			if ps := thingModel(d, was.Game, t.Model); ps != nil && !was.shows(t.Model) {
+				return nil, ps
+			}
+		}
 		now, why := laidOut(was.Game, was.ID, &story.Area{ID: was.Part, Title: was.Name, Layout: l})
 		if why != "" {
 			return nil, problem("layout_wrong", "args", why, "place pieces on free cells where their edges meet their neighbours'")
@@ -216,9 +231,7 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 			if link != "" && !live.ValidToken(link) {
 				return nil, problem("", "args.pieces", fmt.Sprintf("%q is not an area's id", link), "")
 			}
-			pl := now.Pieces[id]
-			pl.Link = link
-			now.Pieces[id] = pl
+			now.link(id, link)
 		}
 		if sameLay(was, *now) {
 			d.Undo("")
@@ -364,6 +377,13 @@ func relay(d live.Decision, path, part string, value json.RawMessage, made map[s
 			pl.Link = old.Link // it leads out of the game, which no file says
 		}
 		now.Pieces[p.ID] = pl
+	}
+	for _, x := range v.Layout.Settled().Things {
+		if x.Leads != "" {
+			now.link(x.ID, made[x.Leads].ID)
+		} else if old := was.Things[x.ID]; old.Model == x.Model && !inGame[old.Link] {
+			now.link(x.ID, old.Link)
+		}
 	}
 	if sameLay(was, *now) {
 		return nil, nil, nil

@@ -1,4 +1,4 @@
-import type { AreaDef, Npc, PieceSet, Placement } from '../area/PieceSet.ts'
+import type { AreaDef, Npc, PieceSet, Placement, Thing } from '../area/PieceSet.ts'
 import { pieceOf, turned } from '../area/PieceSet.ts'
 import { hearthOf } from '../defence/HearthNight.ts'
 import type { Herb } from './Package.ts'
@@ -34,6 +34,7 @@ export interface Layout {
   depth: number
   pieces: readonly (Omit<Placement, 'id' | 'rot' | 'link'> & { id?: string; rot?: number; leads?: string })[]
   people?: readonly Omit<Npc, 'id'>[]
+  things?: readonly (Omit<Thing, 'id' | 'link'> & { id?: string; leads?: string })[] // the game's own models
 }
 
 export interface At {

@@ -3,6 +3,8 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 
@@ -38,6 +40,10 @@ const (
 	EventNpcPlaced  = "npcPlaced"  // {npc}
 	EventNpcMoved   = "npcMoved"   // {npc}
 	EventNpcRemoved = "npcRemoved" // {id}
+	// The game's own models (394g-4)
+	EventThingPlaced  = "thingPlaced"  // {thing}
+	EventThingMoved   = "thingMoved"   // {thing}
+	EventThingRemoved = "thingRemoved" // {id}
 )
 
 // Npc is a person standing in an area: where, facing which way, and
@@ -61,16 +67,17 @@ type GameArea struct {
 	Depth     int                  `json:"depth"`
 	Pieces    map[string]Placement `json:"pieces"`
 	Npcs      map[string]Npc       `json:"npcs,omitempty"`
-	Land      *ground.Land         `json:"land,omitempty"` // none is flat (394g-2)
-	Game      string               `json:"game,omitempty"` // the game it belongs to (393c-2), none for the built-in story's
-	Part      string               `json:"part,omitempty"` // which of the game's areas it is
+	Things    map[string]Thing     `json:"things,omitempty"` // the game's own models (394g-4)
+	Land      *ground.Land         `json:"land,omitempty"`   // none is flat (394g-2)
+	Game      string               `json:"game,omitempty"`   // the game it belongs to (393c-2), none for the built-in story's
+	Part      string               `json:"part,omitempty"`   // which of the game's areas it is
 	Deleted   bool                 `json:"deleted,omitempty"`
 	Version   uint64               `json:"version"`
 	CreatedAt time.Time            `json:"createdAt"`
 	UpdatedAt time.Time            `json:"updatedAt"`
 }
 
-const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, land ({water, heights} in tenths of a metre, a row of corners for each line between cells; none is flat), game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
+const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, things: {<id>: {id, model, x, z (metres), facing, scale, through, link}} (the game's own models standing in it), land ({water, heights} in tenths of a metre, a row of corners for each line between cells; none is flat), game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
 
 type areaChange struct {
 	Area      *GameArea  `json:"area,omitempty"`
@@ -81,6 +88,7 @@ type areaChange struct {
 	ID        string     `json:"id,omitempty"`
 	Link      string     `json:"link,omitempty"`
 	Npc       *Npc       `json:"npc,omitempty"`
+	Thing     *Thing     `json:"thing,omitempty"`
 	Game      *string    `json:"game,omitempty"`
 	Part      *string    `json:"part,omitempty"`
 	landChange
@@ -137,6 +145,9 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		if pl, ok := a.Pieces[c.ID]; ok {
 			pl.Link = c.Link
 			a.Pieces[c.ID] = pl
+		} else if t, ok := a.Things[c.ID]; ok {
+			t.Link = c.Link
+			a.Things[c.ID] = t
 		}
 	case EventNpcPlaced, EventNpcMoved:
 		if c.Npc == nil {
@@ -148,13 +159,23 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		a.Npcs[c.Npc.ID] = *c.Npc
 	case EventNpcRemoved:
 		delete(a.Npcs, c.ID)
+	case EventThingPlaced, EventThingMoved:
+		if c.Thing == nil {
+			return f.State, nil
+		}
+		if a.Things == nil {
+			a.Things = map[string]Thing{}
+		}
+		a.Things[c.Thing.ID] = *c.Thing
+	case EventThingRemoved:
+		delete(a.Things, c.ID)
 	case EventLand:
 		a.Land = a.shaped(c.landChange)
 	case EventLaid:
 		if c.Area == nil {
 			return f.State, nil
 		}
-		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs, a.Land = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs, c.Area.Land
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs, a.Things, a.Land = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs, c.Area.Things, c.Area.Land
 		if a.Pieces == nil {
 			a.Pieces = map[string]Placement{}
 		}
@@ -373,6 +394,11 @@ func contributeAreas(reg *extensions.Registry, deps func() Deps) {
 				}
 			}
 		}
+		for _, id := range slices.Sorted(maps.Keys(a.Things)) {
+			if t := a.Things[id]; t.X > float64(w)*set.Cell || t.Z > float64(dp)*set.Cell {
+				return nil, problem("area_shrinks_past_piece", "args", fmt.Sprintf("the %s at %g, %g m would be outside a %d × %d area", t.Model, t.X, t.Z, w, dp), "remove or move it first")
+			}
+		}
 		d.Undo("", live.OpOf("game.setArea", d.Target.ID, undo))
 		return []live.NewEvent{{Type: EventChanged, Data: c}}, nil
 	})
@@ -525,6 +551,7 @@ func contributeAreas(reg *extensions.Registry, deps func() Deps) {
 	})
 
 	contributeAreaPeople(register, alive, missing)
+	contributeAreaThings(register, alive)
 	contributeAreaLand(register, alive, deps)
 	areaQueries(reg)
 }

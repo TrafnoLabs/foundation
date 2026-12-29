@@ -33,9 +33,9 @@ const npcSchema = `"name":{"type":"string","description":"What the player sees t
 func contributeAreaPeople(register func(live.Command, areaDecide), alive func(live.Decision, GameArea, bool) (*PieceSet, []live.Problem), missing func(live.Decision) []live.Problem) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.linkDoor"}, Title: "Link a door",
-		Description: "Sets the area a door piece leads to (the farmhouse's door to its kitchen, the kitchen's door back out), or with area empty, unlinks it. Walking through a linked door in play takes the player to that area, by its door that leads back.",
+		Description: "Sets the area a door leads to, a door piece's (the farmhouse's door to its kitchen, the kitchen's door back out) or that of one of the game's models standing there, or with area empty, unlinks it. Walking through a linked door in play takes the player to that area, by its door that leads back.",
 		Args: json.RawMessage(`{"type":"object","properties":{
-  "id":{"type":"string","description":"The door piece's placement id in this area"},
+  "id":{"type":"string","description":"The door piece's placement id in this area, or a thing's"},
   "area":{"type":"string","description":"The area it leads to; empty unlinks it"}},"required":["id","area"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"id":"p1","area":"a123"}`), json.RawMessage(`{"id":"p1","area":""}`)},
 		Events:   []string{EventLinked},
@@ -52,14 +52,18 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 			return nil, problem("", "args", err.Error(), "")
 		}
 		pl, ok := a.Pieces[in.ID]
-		if !ok {
-			return nil, problem("piece_not_found", "args.id", fmt.Sprintf("the area has no piece %q", in.ID), "")
+		thing, stands := a.Things[in.ID]
+		if !ok && !stands {
+			return nil, problem("piece_not_found", "args.id", fmt.Sprintf("the area has no piece or thing %q", in.ID), "")
 		}
-		p, _ := set.Piece(pl.Piece)
-		if !p.Door {
+		was := thing.Link
+		if ok {
+			was = pl.Link
+		}
+		if p, _ := set.Piece(pl.Piece); ok && !p.Door {
 			return nil, problem("not_a_door", "args.id", fmt.Sprintf("the %s has no door", p.Title), "link a door piece: a farmhouse, a barn or a room's door")
 		}
-		if in.Area == pl.Link {
+		if in.Area == was {
 			d.Undo("")
 			return nil, nil
 		}
@@ -73,7 +77,7 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 				return nil, problem("area_not_found", "args.area", fmt.Sprintf("there is no area %q", in.Area), "list the areas with the game.areas query")
 			}
 		}
-		d.Undo("", live.OpOf("game.linkDoor", d.Target.ID, map[string]any{"id": in.ID, "area": pl.Link}))
+		d.Undo("", live.OpOf("game.linkDoor", d.Target.ID, map[string]any{"id": in.ID, "area": was}))
 		return []live.NewEvent{{Type: EventLinked, Data: areaChange{ID: in.ID, Link: in.Area}}}, nil
 	})
 

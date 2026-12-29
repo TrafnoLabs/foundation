@@ -41,7 +41,8 @@ type Layout struct {
 	Depth    int          `json:"depth"`
 	Pieces   []LaidPiece  `json:"pieces"`
 	People   []LaidPerson `json:"people,omitempty"`
-	Land     *ground.Land `json:"land,omitempty"` // flat without it
+	Things   []LaidThing  `json:"things,omitempty"` // the game's own models
+	Land     *ground.Land `json:"land,omitempty"`   // flat without it
 }
 
 // LaidPiece is one piece of a layout. A door may lead to another area.
@@ -63,6 +64,18 @@ type LaidPerson struct {
 	Facing   float64 `json:"facing,omitempty"` // radians, 0 facing north
 	Dialogue string  `json:"dialogue,omitempty" of:"dialogue"`
 	Kind     string  `json:"kind,omitempty"`
+}
+
+// LaidThing is one of the game's models standing in a layout.
+type LaidThing struct {
+	ID      string  `json:"id,omitempty"`
+	Model   string  `json:"model" of:"model"`
+	X       float64 `json:"x"` // metres
+	Z       float64 `json:"z"`
+	Facing  float64 `json:"facing,omitempty"`          // radians, the way its front looks, 0 north
+	Scale   float64 `json:"scale,omitempty"`           // 1 without it
+	Through bool    `json:"through,omitempty"`         // the player walks through it
+	Leads   string  `json:"leads,omitempty" of:"area"` // the area its door leads to
 }
 
 // Place is a place in an area.
@@ -370,8 +383,8 @@ func (p *Package) checkPlaces() error {
 }
 
 func (p *Package) checkLayout(file string, l *Layout) error {
-	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces) == 0 && l.Land == nil {
-		return fmt.Errorf("%s: a layout needs a piece set, a width and depth in cells, and pieces", file)
+	if l.PieceSet == "" || l.Width < 1 || l.Depth < 1 || len(l.Pieces)+len(l.Things) == 0 && l.Land == nil {
+		return fmt.Errorf("%s: a layout needs a piece set, a width and depth in cells, and pieces or things", file)
 	}
 	if why := l.Land.Check(); why != "" {
 		return fmt.Errorf("%s: %s", file, why)
@@ -387,6 +400,21 @@ func (p *Package) checkLayout(file string, l *Layout) error {
 		ids[pc.ID] = true
 		if pc.Leads != "" && p.Areas[pc.Leads] == nil {
 			return fmt.Errorf("%s: there is no area %q for a door to lead to", file, pc.Leads)
+		}
+	}
+	for _, t := range l.Things {
+		if t.ID != "" && ids[t.ID] {
+			return fmt.Errorf("%s: two pieces or things have the id %q", file, t.ID)
+		}
+		ids[t.ID] = true
+		if p.Models[t.Model] == nil {
+			return fmt.Errorf("%s: there is no model %q to stand in it", file, t.Model)
+		}
+		if t.X < 0 || t.Z < 0 || t.Scale < 0 {
+			return fmt.Errorf("%s: the model %q needs a place in the area and a size above 0", file, t.Model)
+		}
+		if t.Leads != "" && p.Areas[t.Leads] == nil {
+			return fmt.Errorf("%s: there is no area %q for a door to lead to", file, t.Leads)
 		}
 	}
 	people := map[string]bool{}

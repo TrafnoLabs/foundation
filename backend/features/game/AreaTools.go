@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -101,7 +103,7 @@ func DescribeArea(ctx context.Context, store live.Store, tenant uint64, id strin
 func contributeAreaTools(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.describeArea", Source: source}, Title: "Describe a game area", Effect: tools.EffectRead, App: App,
-		Description: "Describes a game area: its definition, a map with a character per cell of the set's size (10 m for farmland, 2 m for the kitchen's rooms) (north row first, west first; . is empty) and a legend naming each character's placement, and its piece set's pieces with their footprints [width, depth] and edge types per side unturned (n and s west to east, e and w north to south; a turn of 90° clockwise takes n to e). Two pieces may touch only where their edge types are the same, so a road's end must meet a road. Lay an area out with game.placePiece, game.movePiece and game.removePiece. In an interior set (walls round the edge) pieces marked boundary stand on the edge. The area's npcs are the people standing in it (metres, not cells; game.placeNpc), and a door piece's link is the area it leads to (game.linkDoor). An area's land is how high each corner of its cells is, in tenths of a metre, a row for each line between cells (game.shapeLand, game.beginLand); without land it is flat. unreached names the doors and people that its slopes and water cut off from the rest.",
+		Description: "Describes a game area: its definition, a map with a character per cell of the set's size (10 m for farmland, 2 m for the kitchen's rooms) (north row first, west first; . is empty) and a legend naming each character's placement, and its piece set's pieces with their footprints [width, depth] and edge types per side unturned (n and s west to east, e and w north to south; a turn of 90° clockwise takes n to e). Two pieces may touch only where their edge types are the same, so a road's end must meet a road. Lay an area out with game.placePiece, game.movePiece and game.removePiece. In an interior set (walls round the edge) pieces marked boundary stand on the edge. The area's npcs are the people standing in it (metres, not cells; game.placeNpc), and a door piece's link is the area it leads to (game.linkDoor). The area's things are the game's own models standing in it (metres; game.placeThing), wherever they are wanted, over pieces too. An area's land is how high each corner of its cells is, in tenths of a metre, a row for each line between cells (game.shapeLand, game.beginLand); without land it is flat. unreached names the doors and people that its slopes and water cut off from the rest.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"area":{"type":"string","description":"The area's id"},"game":{"type":"string","description":"With branch: the game it is of"},"branch":{"type":"string","description":"One of the game's branches (game.branches); left out, main"}},"required":["area"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			var a struct {
@@ -139,6 +141,13 @@ func contributeAreaTools(reg *extensions.Registry, deps func() Deps) {
 				summary += fmt.Sprintf("\n- %s stands at %g, %g m", n.Name, n.X, n.Z)
 				if n.Dialogue != "" {
 					summary += " (says the " + n.Dialogue + " dialogue)"
+				}
+			}
+			for _, id := range slices.Sorted(maps.Keys(desc.Area.Things)) {
+				t := desc.Area.Things[id]
+				summary += fmt.Sprintf("\n- %s (the model %s) stands at %g, %g m", id, t.Model, t.X, t.Z)
+				if t.Link != "" {
+					summary += " and leads to area " + t.Link
 				}
 			}
 			for _, l := range desc.Legend {
