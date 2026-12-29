@@ -3204,3 +3204,7 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-3*). `appca
 ### Forge part 394g-2: The land under an area
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *The land under an area*). Later parts: a place laid out from words (394g-3) shapes its land with `game.shapeLand` or `game.setLand` after `game.beginLand`, and asks `game.describeArea` for `unreached`; a piece that must stand level says `level` in its set. What an op touches of something large is named by its inverse (`landItems`), so that Undo asks only where two people's work meets. A line drawn over the view needs `frustumCulled = false` when its points are given after it was made.
+
+### Forge part 394f-1: What the books say a thing looks like
+
+Built 2026-12-29 for 0.7.x (`Manuscript.md` › *Built in forge 394f-1*, `Game.md` › *How it looks*). Later parts: whatever makes a picture or a model of something in a story reads its look through `story.LookInWords` (in a game, `Entry.Look`) and the game's `style`, never the quotes; a model that picks from a text gets numbered sentences and answers by number. An empty string is no value for an `enum` in a schema for Gemini.
