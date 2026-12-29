@@ -49,7 +49,7 @@ const (
 var LookParts = []string{"size", "build", "face", "clothes", "voice"}
 
 // partNames head a line in the entry's words.
-var partNames = map[string]string{"size": "Size", "build": "Build", "face": "Face", "clothes": "Clothes", "voice": "Voice"}
+var partNames = map[string]string{"size": "Size", "build": "Build", "face": "Face", "clothes": "Clothes", "voice": chronicle.LookVoice}
 
 // LookLine is one thing said of how something looks.
 type LookLine struct {
@@ -263,7 +263,7 @@ func LookInWords(e chronicle.Entry) []string {
 		}
 	}
 	if k.Unsaid != "" {
-		out = append(out, "Nobody says, so whoever makes it may choose: "+k.Unsaid)
+		out = append(out, chronicle.LookUnsaid+k.Unsaid)
 	}
 	return out
 }

@@ -162,7 +162,7 @@ func newDesk(t *testing.T) *desk {
 		volumeimpl.WithViewer(&pages.Viewer{Parse: getParse}),
 		volumeimpl.WithScanner(scans.Scanner{
 			Config: func() config.Reader { return d.cfg },
-			Graph:  func(a features.ServiceArgs) (cognition.Graph, bool) { return d.engine.Graph(a, scans.GraphID) },
+			Graph:  func(a features.ServiceArgs, id string) (cognition.Graph, bool) { return d.engine.Graph(a, id) },
 			Price: func(_ context.Context, _ features.Principal, m aisettings.Model, tk aisettings.Tokens, calls int) (credits.Quote, error) {
 				return credits.Quote{Price: m.Pricing.CostMicros(tk) * int64(calls), Credits: d.left >= 0, Left: max(0, d.left)}, nil
 			},

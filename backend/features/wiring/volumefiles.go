@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/ai/quote"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
@@ -81,17 +82,9 @@ func init() {
 // scanner has scanned pages read by a model, as the person who said yes to
 // what it may cost.
 func (e *Env) scanner() scans.Scanner {
+	q := e.quoter()
 	return scans.Scanner{
-		Config: func() config.Reader { return e.Config },
-		Graph: func(args foundation.ServiceArgs) (cognition.Graph, bool) {
-			if e.Engine == nil {
-				return cognition.Graph{}, false
-			}
-			return e.Engine.Graph(args, scans.GraphID)
-		},
-		Price: func(ctx context.Context, p foundation.Principal, m aisettings.Model, t aisettings.Tokens, calls int) (credits.Quote, error) {
-			return e.AICredits().Quote(ctx, p, m, t, calls)
-		},
+		Config: q.Config, Graph: q.Graph, Price: q.Price,
 		Enqueue: func(args foundation.ServiceArgs, r jobs.Request) error {
 			raw, err := json.Marshal(r)
 			if err != nil {
@@ -102,6 +95,22 @@ func (e *Env) scanner() scans.Scanner {
 				return errors.New(res.Common.Message)
 			}
 			return nil
+		},
+	}
+}
+
+// quoter says what the calls of a graph may cost whoever asks for them.
+func (e *Env) quoter() quote.Quoter {
+	return quote.Quoter{
+		Config: func() config.Reader { return e.Config },
+		Graph: func(args foundation.ServiceArgs, id string) (cognition.Graph, bool) {
+			if e.Engine == nil {
+				return cognition.Graph{}, false
+			}
+			return e.Engine.Graph(args, id)
+		},
+		Price: func(ctx context.Context, p foundation.Principal, m aisettings.Model, t aisettings.Tokens, calls int) (credits.Quote, error) {
+			return e.AICredits().Quote(ctx, p, m, t, calls)
 		},
 	}
 }
