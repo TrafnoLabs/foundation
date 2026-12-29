@@ -45,6 +45,7 @@ type stack struct {
 	mu      sync.Mutex
 	offers  []gamelore.Offer
 	rings   []func()
+	links   []chronicle.EntryLink
 	bible   []chronicle.Entry // of the story "harbour", which person 1 may read and person 2 may not
 }
 
@@ -80,6 +81,7 @@ func newStack(t *testing.T) *stack {
 	st.reg = reg
 	gamelore.Contribute(reg, func() gamelore.Deps {
 		return gamelore.Deps{
+			Store: p,
 			Stories: func(args features.ServiceArgs) ([]gamelore.Offer, error) {
 				st.mu.Lock()
 				defer st.mu.Unlock()
@@ -118,7 +120,7 @@ func newStack(t *testing.T) *stack {
 						types = append(types, t)
 					}
 				}
-				return chronicleservice.BibleResponse{Common: features.OK(), Write: true, Entries: append([]chronicle.Entry{}, st.bible...), Types: types}
+				return chronicleservice.BibleResponse{Common: features.OK(), Write: true, Entries: append([]chronicle.Entry{}, st.bible...), Links: st.links, Types: types}
 			}}
 	})
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))

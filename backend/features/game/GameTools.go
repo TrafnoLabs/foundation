@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	chronicletools "github.com/SgtFlame/foundation/backend/features/chronicle/tools"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -99,8 +102,16 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if w == nil {
 				return tools.Result{}, fmt.Errorf("there is no game %q", a.Game)
 			}
-			ids, lines := map[string][]string{}, []story.Line{}
+			off, err := switchedOff(call)
+			if err != nil {
+				return tools.Result{}, err
+			}
+			ids, lines, left := map[string][]string{}, []story.Line{}, 0
 			for _, p := range w.List() {
+				if off(p) {
+					left++
+					continue
+				}
 				if p.ID != "" {
 					ids[p.Kind] = append(ids[p.Kind], p.ID)
 				}
@@ -120,7 +131,11 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if !check.OK {
 				state = "not whole: " + strings.TrimPrefix(check.File+": "+check.Message, ": ")
 			}
-			return tools.Result{Content: content(map[string]any{"game": w.Game, "parts": ids, "areas": areas, "lines": lines, "check": check}),
+			told := map[string]any{"game": w.Game, "parts": ids, "areas": areas, "lines": lines, "check": check}
+			if left > 0 {
+				told["leftOut"] = fmt.Sprintf("%d lore parts, whose Chronicles are switched off in this workspace; the person can switch them on in the Context view", left)
+			}
+			return tools.Result{Content: content(told),
 				Summary: fmt.Sprintf("**%s**: %d parts, %s", w.Game.Title, len(w.Parts), state)}, nil
 		},
 	})
@@ -162,6 +177,13 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if !ok || json.Unmarshal(v.Value, &p) != nil || p.Deleted {
 				return tools.Result{}, fmt.Errorf("the game has no %s %q", a.Kind, a.ID)
 			}
+			off, err := switchedOff(call)
+			if err != nil {
+				return tools.Result{}, err
+			}
+			if off(p) {
+				return tools.Result{}, chronicletools.ErrSwitchedOff
+			}
 			return tools.Result{Content: content(p), Summary: "Read " + k.Path(a.ID)}, nil
 		},
 	})
@@ -191,6 +213,25 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			return tools.Result{Content: content(map[string]any{"kinds": kinds}), Summary: fmt.Sprintf("%d kinds", len(kinds))}, nil
 		},
 	})
+}
+
+// switchedOff tells of a part whether it is the game's side of an entry of a
+// story bible that is switched off in the workspace the call was asked for
+// in, which no model is given there (forge 394b-3).
+func switchedOff(call tools.Call) (func(Part) bool, error) {
+	off, err := chronicle.SwitchedOff(call.ServiceArgs)
+	if err != nil {
+		log.Error(call.Context(), err, "cannot tell which Chronicles are switched off")
+		return nil, fmt.Errorf("which Chronicles are switched on here cannot be told now, so the game's lore cannot be read")
+	}
+	return func(p Part) bool {
+		var l story.Lore
+		if len(off) == 0 || p.Kind != "lore" || json.Unmarshal(p.Value, &l) != nil {
+			return false
+		}
+		n, _ := strconv.ParseUint(l.Entry, 10, 64)
+		return n != 0 && off[n]
+	}, nil
 }
 
 func listGames(call tools.Call, store live.Store) ([]Game, error) {

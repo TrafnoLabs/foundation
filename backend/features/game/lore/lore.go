@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -61,6 +62,9 @@ type Deps struct {
 	// MayStart is whether there is Story Desk to make it in.
 	Start    func(args features.ServiceArgs, title string) (project string, err error)
 	MayStart func(args features.ServiceArgs) bool
+	// Store is what the tools a model reads the lore with read the game from
+	// (forge 394b-3).
+	Store ops.Store
 }
 
 // Link is the writing project whose story bible a game's world is from.
@@ -108,6 +112,8 @@ type View struct {
 	Types   []Kind  `json:"types"`
 	Entries []Entry `json:"entries"`
 	Lore    []Item  `json:"lore"`
+	// Notices are what the check of the lore finds (forge 394b-3).
+	Notices []Notice `json:"notices"`
 }
 
 // Story is the writing project a game's world is from.
@@ -161,8 +167,8 @@ func MarkOf(e chronicle.Entry) string {
 }
 
 // view puts the two beside each other, as the caller may read them.
-func view(args features.ServiceArgs, d Deps, id string, link Link, lore []story.Lore) (View, error) {
-	v := View{Game: id, Types: []Kind{}, Entries: []Entry{}, Lore: []Item{}}
+func view(args features.ServiceArgs, d Deps, id string, link Link, t told) (View, error) {
+	v := View{Game: id, Types: []Kind{}, Entries: []Entry{}, Lore: []Item{}, Notices: []Notice{}}
 	at := map[string]int{} // entries by id
 	if link.Project != "" {
 		v.Story = &Story{Project: link.Project}
@@ -189,7 +195,7 @@ func view(args features.ServiceArgs, d Deps, id string, link Link, lore []story.
 			}
 		}
 	}
-	for _, l := range lore {
+	for _, l := range t.lore {
 		it := Item{Lore: l}
 		i, has := at[l.Entry]
 		switch {
@@ -209,6 +215,7 @@ func view(args features.ServiceArgs, d Deps, id string, link Link, lore []story.
 		}
 		v.Lore = append(v.Lore, it)
 	}
+	v.Notices = notices(v.Entries, t.lore, t)
 	return v, nil
 }
 
@@ -238,7 +245,7 @@ func run(f live.Feed, d Deps) error {
 	var (
 		mu    sync.Mutex
 		link  Link
-		lore  []story.Lore
+		lore  told
 		there bool
 		pos   = live.Position{}
 		ready = [2]bool{} // the game and its link were read
@@ -281,7 +288,7 @@ func run(f live.Feed, d Deps) error {
 	go func() {
 		ended <- game.Follow(f, p.Game, p.Branch, func(w *game.WholeGame, at live.Position) {
 			mu.Lock()
-			lore, there, ready[0], pos = loreOf(w), w.Game.ID != "", true, pos.Merge(at)
+			lore, there, ready[0], pos = toldOf(w), w.Game.ID != "", true, pos.Merge(at)
 			mu.Unlock()
 			ring()
 		})
@@ -340,6 +347,7 @@ func run(f live.Feed, d Deps) error {
 // Contribute registers the link's projector and ops, and the query.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeStories(reg, deps)
+	contributeTools(reg, deps)
 	const source = "game"
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: Projector, Source: source}, Title: "Games' story bibles",
@@ -348,7 +356,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: source}, Title: "A game's lore",
-		Description: "Who and what is in a game's world, beside the story bible it is from: {game, story: {project, title, read, write} (null while it is linked to none; read false when the caller may not read its bible), types: [{id, title, icon, lore (the kind of lore one is)}] and entries: [{id, type, title, names, summary, shown, mark, part (the game's lore part it is)}] of the bible, lore: [the game's lore parts as game.partKinds has them, each with state: own (only the game has it), same, changed (its entry was changed since somebody last held the two against each other: put the part again with seen set to the entry's mark once it was), gone (its entry is no longer in the bible) or hidden (there is no bible the caller may read)]}; null when there is no such game.",
+		Description: "Who and what is in a game's world, beside the story bible it is from: {game, story: {project, title, read, write} (null while it is linked to none; read false when the caller may not read its bible), types: [{id, title, icon, lore (the kind of lore one is)}] and entries: [{id, type, title, names, summary, shown, mark, part (the game's lore part it is)}] of the bible, lore: [the game's lore parts as game.partKinds has them, each with state: own (only the game has it), same, changed (its entry was changed since somebody last held the two against each other: put the part again with seen set to the entry's mark once it was), gone (its entry is no longer in the bible) or hidden (there is no bible the caller may read)], notices: [{rule, kind, part (the lore part or dialogue to look at), says}], what a check without a model finds: somebody of whom nothing is in the game (nowhere), a text for the player that names what they do not know of by then (early), a name in a dialogue that is only nearly one (spelled)}; null when there is no such game.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},"branch":{"type":"string","description":"One of the game's branches (game.branches); left out, main"}},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
