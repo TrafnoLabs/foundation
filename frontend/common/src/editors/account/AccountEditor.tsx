@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Alert, Box, Button, Chip, List, ListItem, ListItemText, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
+import { Alert, Badge, Box, Button, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Identity } from '../../services/Identity.ts'
-import { Tenants, type TenantRemoval } from '../../services/Tenants.ts'
 import { session, useSession } from '../../session/session.ts'
 import { useMyProfile } from '../../people/usePeople.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
 import type { EditorProps } from '../../workbench/points.ts'
 import type { AccountObject } from './AccountObject.ts'
-import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import AITab from './AITab.tsx'
+import MyTenants from './MyTenants.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
 import SecondStep from './SecondStep.tsx'
 import { NextHolidays, TimeAway, WorkingTime } from './PeopleProfile.tsx'
@@ -86,42 +85,6 @@ function Password() {
   )
 }
 
-function MyTenants() {
-  const { account } = useSession()
-  const [error, setError] = useState<string>()
-  const [removals, setRemovals] = useState<TenantRemoval[]>([])
-  const load = useCallback(() => {
-    Tenants.removals().then((r) => setRemovals(r.all ? [] : r.removals), () => {}) // everybody's are in Administration › Tenants
-  }, [])
-  useEffect(load, [load])
-  if (!account) return null
-  return (
-    <Stack spacing={1} sx={{ maxWidth: 520 }}>
-      <Typography variant="h6" component="h2">Tenants</Typography>
-      <List dense disablePadding>
-        {account.tenants.map((t) => (
-          <ListItem
-            key={t.id}
-            secondaryAction={
-              t.id === account.tenantId ? (
-                <Chip size="small" label="Current" />
-              ) : (
-                <Button size="small" onClick={() => session.switchTenant(t.id).catch((err: Error) => setError(err.message))}>
-                  Switch
-                </Button>
-              )
-            }
-          >
-            <ListItemText primary={t.name} />
-          </ListItem>
-        ))}
-      </List>
-      {error && <Alert severity="error">{error}</Alert>}
-      {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => { load(); void session.load() }} />}
-    </Stack>
-  )
-}
-
 type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 
 // The account page, in tabs (forge 250b-2): the user's profile, where and
@@ -130,7 +93,7 @@ type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 // setting up accounts.
 function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const s = useSession()
-  const [tab, setTab] = useState<AccountTab>('profile')
+  const [tab, setTab] = useState<AccountTab>(s.account?.asks ? 'tenants' : 'profile') // what waits for an answer comes first
   const { missing } = useMyProfile() // no People app here
   const navigate = useNavigate()
 
@@ -148,18 +111,18 @@ function AccountEditor({ registry }: EditorProps<AccountObject>) {
       </Stack>
     )
   }
-  const tabs: { id: AccountTab; label: string; body: ReactNode }[] = [
+  const tabs: { id: AccountTab; label: string; body: ReactNode; asks?: number }[] = [
     { id: 'profile', label: 'Profile', body: <Profile /> },
     ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /><NextHolidays /></Stack> }]),
     { id: 'security', label: 'Security', body: <Stack spacing={5}><SecondStep /><Password /><ConnectedPrograms /></Stack> },
-    { id: 'tenants', label: 'Tenants', body: <MyTenants /> },
+    { id: 'tenants', label: 'Tenants', body: <MyTenants />, asks: s.account?.asks },
     { id: 'ai', label: 'AI', body: <AITab registry={registry} /> },
   ]
   const shown = tabs.some((t) => t.id === tab) ? tab : 'profile'
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
       <Tabs value={shown} onChange={(_, t: AccountTab) => setTab(t)} variant="scrollable" allowScrollButtonsMobile aria-label="Account" sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-        {tabs.map((t) => <Tab key={t.id} value={t.id} label={t.label} id={`account-tab-${t.id}`} aria-controls={`account-${t.id}`} data-guide={`account.${t.id}`} />)}
+        {tabs.map((t) => <Tab key={t.id} value={t.id} label={<Badge color="primary" badgeContent={t.asks ?? 0} sx={{ '& .MuiBadge-badge': { right: -10 } }}>{t.label}</Badge>} id={`account-tab-${t.id}`} aria-controls={`account-${t.id}`} data-guide={`account.${t.id}`} />)}
       </Tabs>
       {/* All stay mounted, so what was typed in one is there on coming back */}
       {tabs.map((t) => (

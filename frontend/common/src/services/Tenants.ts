@@ -88,7 +88,10 @@ export interface TenantRemoval {
   deletedAt: string
   removeAt?: string // until when it is kept, while it is closed
   ordered?: boolean // somebody asked for its data to go now
+  own?: boolean // the caller owned it or deleted it
+  personal?: boolean // somebody's own: only they bring it back, and nobody else is told its name
   canRestore?: boolean
+  canRemove?: boolean
   step?: string // what is being removed, and what is in the way: for a Super Administrator
   problem?: string
   doneAt?: string
@@ -97,6 +100,59 @@ export interface TenantRemoval {
 export interface TenantRemovalsResponse extends ResponseStatus {
   removals: TenantRemoval[]
   all?: boolean // everybody's, for a Super Administrator; else the caller's own
+}
+
+// Personal tenants (forge 79a-1). A question is asked of a person: to agree
+// that a tenant they are in becomes the asker's own ('turn'), to join one
+// ('join'), or to take one over ('own').
+export type QuestionKind = 'turn' | 'join' | 'own'
+
+export interface PersonalPerson {
+  userId: string
+  name: string
+  owner?: boolean
+  mine?: boolean // whose it is
+}
+
+export interface PersonalQuestion {
+  id: string
+  kind: QuestionKind
+  name: string
+  state: 'waiting' | 'yes' | 'no'
+  expires: string
+}
+
+// One of the caller's tenants
+export interface Side extends Tenant {
+  mine?: boolean // the caller's own personal tenant
+  owner?: boolean
+  people: PersonalPerson[]
+  questions: PersonalQuestion[]
+  problems: { code: string; text: string }[] // what stops it from becoming personal
+  cannotLeave?: string // why, when the caller may not leave it
+}
+
+// A question the caller is asked
+export interface Question {
+  id: string
+  kind: QuestionKind
+  tenantId: string
+  tenant: string
+  from: string
+  people: string[]
+  expires: string
+}
+
+export interface MySidesResponse extends ResponseStatus {
+  sides: Side[]
+  questions: Question[]
+  mayMake?: boolean // the caller may make a new personal tenant
+  most: number // people in one at most
+}
+
+export interface MakePersonalResponse extends ResponseStatus {
+  tenant?: Tenant
+  waiting?: string[] // who has still to say yes
 }
 
 export const Tenants = {
@@ -164,5 +220,36 @@ export const Tenants = {
 
   async helping(tenantId: string): Promise<HelpingResponse> {
     return (await http.post<HelpingResponse>('/identity/tenants/helping', { tenantId })).data
+  },
+
+  // The caller's tenants and what they are asked (forge 79a-1)
+  async mine(): Promise<MySidesResponse> {
+    return (await http.get<MySidesResponse>('/identity/tenants/mine')).data
+  },
+
+  // Makes a tenant of the caller's their own, or a new one when none is named
+  async makePersonal(tenantId?: string, name?: string): Promise<MakePersonalResponse> {
+    return (await http.post<MakePersonalResponse>('/identity/tenants/make-personal', { tenantId, name })).data
+  },
+
+  // The answer is the same whether or not anybody has the username
+  async ask(tenantId: string, username: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/ask', { tenantId, username })).data
+  },
+
+  async handOver(tenantId: string, userId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/hand-over', { tenantId, userId })).data
+  },
+
+  async answer(questionId: string, yes: boolean): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/answer', { questionId, yes })).data
+  },
+
+  async withdraw(questionId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/withdraw', { questionId })).data
+  },
+
+  async leave(tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/leave', { tenantId })).data
   },
 }

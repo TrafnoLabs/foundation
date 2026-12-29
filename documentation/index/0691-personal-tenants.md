@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *Built in forge 79a-1* | Personal tenants: one of a person's own, with at most three people who each said yes; making one of a tenant that is there, asking in, handing over, leaving |

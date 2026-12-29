@@ -34,6 +34,7 @@ import { useQuery } from '../../live/useQuery.ts'
 import type { AppSales } from '../../services/AppCatalog.ts'
 import { Tenants, type Member, type TenantRemoval, type TenantSummary } from '../../services/Tenants.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
+import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { useSession } from '../../session/session.ts'
 import { useCan } from '../../session/permissions.ts'
 import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
@@ -151,7 +152,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
         <Button size="small" startIcon={<PersonAddAltIcon />} disabled={!can('tenant.addGuest', resource)} onClick={() => setGuesting(true)}>
           Add guest…
         </Button>
-        {can('tenant.help', 'app') && tenant.id !== '2' && tenant.id !== '3' && (
+        {!tenant.personal && can('tenant.help', 'app') && tenant.id !== '2' && tenant.id !== '3' && (
           <Button size="small" startIcon={<SupportIcon />} onClick={() => setHelping(true)}>
             Help this tenant…
           </Button>
@@ -218,12 +219,17 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
           }}
         />
       )}
-      {users.length > 0 && others.length === 0 && (
+      {tenant.personal && (
+        <Typography variant="body2" color="text.secondary">
+          This is somebody’s own tenant. Its Owner asks people in from Account › Tenants, at most three in all, and they come in by saying yes.
+        </Typography>
+      )}
+      {!tenant.personal && users.length > 0 && others.length === 0 && (
         <Typography variant="body2" color="text.secondary">
           Everyone with an account is already a member.
         </Typography>
       )}
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', display: users.length ? undefined : 'none' }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', display: users.length && !tenant.personal ? undefined : 'none' }}>
         {others.length > 0 && (
           <>
             <Select size="small" displayEmpty value={adding} onChange={(e) => setAdding(e.target.value)} sx={{ minWidth: 200 }} inputProps={{ 'aria-label': 'User to add' }}>
@@ -367,7 +373,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
           {search.shown.map((t) => (
             <ListItemButton key={t.id} selected={t.id === tenant?.id} onClick={() => setSelected(t.id)}>
               <ListItemText
-                primary={t.name + (t.id === s.account?.tenantId ? ' (current)' : '')}
+                primary={<>{t.name + (t.id === s.account?.tenantId ? ' (current)' : '')} {t.personal && <PersonalMark />}</>}
                 secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}${paysFor(t.id)}`}
               />
             </ListItemButton>

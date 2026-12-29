@@ -69,6 +69,9 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "kind"}, {Name: "subject"}}, UpdateAll: true}).Create(&row).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("tenant_id = ?", t.ID).Delete(&identity.PersonalAsk{}).Error; err != nil {
+			return err
+		}
 		return tx.Delete(&identity.Tenant{}, t.ID).Error
 	})
 	if err != nil {

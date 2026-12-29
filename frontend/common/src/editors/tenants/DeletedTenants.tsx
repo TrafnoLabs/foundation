@@ -5,7 +5,7 @@ import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { isDue } from './deleted.ts'
 
-const nameOf = (r: TenantRemoval) => r.name || `Tenant ${r.tenantId}`
+const nameOf = (r: TenantRemoval) => r.name || (r.personal ? 'A personal tenant' : `Tenant ${r.tenantId}`)
 
 // How a deleted tenant stands, under its name
 function Standing({ r }: { r: TenantRemoval }) {
@@ -15,6 +15,7 @@ function Standing({ r }: { r: TenantRemoval }) {
   if (r.state === 'running') return <>Being removed{r.step ? `: ${r.step}` : ''}</>
   if (r.ordered) return <>Removing it begins in a moment</>
   const people = r.people === undefined ? '' : ` · ${r.people} member${r.people === 1 ? '' : 's'}`
+  if (r.personal && !r.own) return <>Deleted {day(r.deletedAt)}. {isDue(r) ? 'Its time is over; its data stays until it is removed.' : <>Only its person can bring it back, until {day(r.removeAt)}</>}</>
   if (!r.canRestore) return <>Deleted before deleted tenants could be brought back. Its data is still here until you remove it.</>
   return isDue(r)
     ? <>Deleted {day(r.deletedAt)}{people}. Kept for 60 days; its data stays until it is removed.</>
@@ -68,9 +69,9 @@ function DeletedTenants({ removals, onChange }: { removals: TenantRemoval[]; onC
                     Bring back
                   </Button>
                 )}
-                <Button size="small" color="error" disabled={busy} aria-label={`Remove the data of ${nameOf(r)} now`} onClick={() => setAsking(r)}>
+                {r.canRemove && <Button size="small" color="error" disabled={busy} aria-label={`Remove the data of ${nameOf(r)} now`} onClick={() => setAsking(r)}>
                   Remove now…
-                </Button>
+                </Button>}
               </Stack>
             )}
           </ListItem>

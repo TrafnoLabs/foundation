@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
+} from '@mui/material'
+import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantRemoval } from '../../services/Tenants.ts'
+import { PersonalMark } from '../../session/PersonalMark.tsx'
+import { session, useSession } from '../../session/session.ts'
+import { TimeStamp } from '../../time/TimeStamp.tsx'
+import DeletedTenants from '../tenants/DeletedTenants.tsx'
+import { asked, listed, mayTurn, room, whyStay } from './personal.ts'
+
+const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
+
+// What a press asks first
+interface Confirm {
+  title: string
+  body: ReactNode
+  action: string
+  color?: 'error'
+  run?: () => Promise<unknown> // none: there is nothing to confirm yet
+}
+
+// Asking somebody into the caller's personal tenant, by username only: that
+// nobody has the name is never said.
+function AskIn({ left, onAsk }: { left: number; onAsk: (username: string) => Promise<boolean> }) {
+  const [username, setUsername] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ask = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    if (await onAsk(username.trim())) setUsername('')
+    setBusy(false)
+  }
+  return (
+    <Stack component="form" direction="row" spacing={1} onSubmit={ask} sx={{ alignItems: 'flex-start' }}>
+      <TextField
+        size="small" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} sx={{ flex: 1 }}
+        helperText={`Ask ${left === 1 ? 'one more person' : `up to ${left} more people`} in. They see the question in their own account and come in once they say yes.`}
+        slotProps={{ htmlInput: { autoCapitalize: 'none', autoComplete: 'off' } }}
+      />
+      <Button type="submit" disabled={busy || !username.trim()} sx={{ mt: 0.25 }}>Ask</Button>
+    </Stack>
+  )
+}
+
+// One tenant: who is in a personal one, what was asked, and what the caller
+// may do with it.
+function SideCard({ side, most, current, act, confirm }: {
+  side: Side
+  most: number
+  current: string
+  act: (done: string | undefined, op: () => Promise<unknown>) => Promise<boolean>
+  confirm: (c: Confirm) => void
+}) {
+  const me = useSession().account?.user.id
+  const stay = whyStay(side, current)
+  const turning = side.questions.filter((q) => q.kind === 'turn')
+  const waiting = turning.filter((q) => q.state === 'waiting').map((q) => q.name)
+  const others = side.people.filter((p) => p.userId !== me).map((p) => p.name)
+
+  const turn = () => {
+    if (side.problems.length) {
+      confirm({ title: `${side.name} cannot be personal yet`, action: 'Close', body: <Box component="ul" sx={{ m: 0, pl: 2.5 }}>{side.problems.map((p) => <li key={p.code}>{p.text}</li>)}</Box> })
+      return
+    }
+    confirm({
+      title: `Make ${side.name} your personal tenant?`,
+      action: others.length ? `Ask ${listed(others)}` : 'Make it mine',
+      body: (
+        <>
+          Everything in it stays as it is. It then counts as your own rather than a business’s: at most {most} people are in it, and nobody comes in without saying yes themselves.
+          {others.length > 0 && ` ${listed(others)} ${others.length > 1 ? 'are' : 'is'} asked first, and it changes once ${others.length > 1 ? 'they all have' : 'they have'} said yes.`} You have one personal tenant, and this cannot be turned back into a business’s.
+        </>
+      ),
+      run: () => Tenants.makePersonal(side.id),
+    })
+  }
+  const handOver = (p: PersonalPerson) => confirm({
+    title: `Hand ${side.name} over to ${p.name}?`,
+    action: `Ask ${p.name}`,
+    body: `${p.name} is asked first. With their yes it is theirs, with everything in it. You stay in it until you leave, and may then have another personal tenant.`,
+    run: () => Tenants.handOver(side.id, p.userId),
+  })
+
+  return (
+    <Paper variant="outlined" sx={{ p: 1.5 }} aria-label={side.name} role="group">
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+        <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{side.name}</Typography>
+        {side.personal && <PersonalMark />}
+        {side.id === current && <Chip size="small" label="Current" />}
+        <Box sx={{ flex: 1 }} />
+        {side.id !== current && <Button size="small" onClick={() => void act(undefined, () => session.switchTenant(side.id))}>Switch</Button>}
+        {!side.mine && (
+          <Tooltip title={stay ?? ''}>
+            <span>
+              <Button
+                size="small" disabled={!!stay}
+                onClick={() => confirm({
+                  title: `Leave ${side.name}?`, action: 'Leave', color: 'error',
+                  body: 'You no longer see anything in it. What you made there stays there. To come back you have to be let in again.',
+                  run: () => Tenants.leave(side.id),
+                })}
+              >
+                Leave…
+              </Button>
+            </span>
+          </Tooltip>
+        )}
+      </Stack>
+      {side.personal && (
+        <List dense disablePadding sx={{ mt: 0.5 }}>
+          {side.people.map((p) => (
+            <ListItem key={p.userId} disableGutters>
+              <ListItemText primary={p.userId === me ? `${p.name} (you)` : p.name} secondary={p.mine ? (p.userId === me ? 'It is yours' : 'It is theirs') : undefined} />
+              {side.mine && p.userId !== me && (
+                <>
+                  <Button size="small" onClick={() => handOver(p)}>Hand over…</Button>
+                  <Button
+                    size="small" color="error"
+                    onClick={() => confirm({
+                      title: `Take ${p.name} out of ${side.name}?`, action: 'Take out', color: 'error',
+                      body: 'They no longer see anything in it. What they made there stays.',
+                      run: () => Tenants.removeMember(side.id, p.userId),
+                    })}
+                  >
+                    Take out…
+                  </Button>
+                </>
+              )}
+            </ListItem>
+          ))}
+        </List>
+      )}
+      {side.questions.filter((q) => q.kind !== 'turn' || !side.personal).map((q) => (
+        <Stack key={q.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+            {q.kind === 'own' ? `${q.name}, asked to take it over, ` : `${q.name} `}
+            {states[q.state]}
+          </Typography>
+          {q.state !== 'no' && <Button size="small" onClick={() => void act(undefined, () => Tenants.withdraw(q.id))}>Take back</Button>}
+        </Stack>
+      ))}
+      {side.mine && room(side, most) > 0 && <Box sx={{ mt: 1 }}><AskIn left={room(side, most)} onAsk={(name) => act(`${name} is asked, if somebody has that username.`, () => Tenants.ask(side.id, name))} /></Box>}
+      {mayTurn(side) && (
+        waiting.length ? (
+          <Typography variant="body2" color="text.secondary">It becomes your personal tenant once {listed(waiting)} {waiting.length > 1 ? 'have' : 'has'} said yes.</Typography>
+        ) : (
+          <Button size="small" onClick={turn} sx={{ ml: -0.5 }}>Make it my personal tenant…</Button>
+        )
+      )}
+    </Paper>
+  )
+}
+
+// Account › Tenants: what the person is asked, the tenants they are in,
+// their personal one among them (forge 79a-1), and those they deleted that
+// can be brought back (forge 88k-10).
+function MyTenants() {
+  const { account } = useSession()
+  const [mine, setMine] = useState<MySidesResponse>()
+  const [removals, setRemovals] = useState<TenantRemoval[]>([])
+  const [error, setError] = useState<string>()
+  const [done, setDone] = useState<string>()
+  const [confirming, setConfirming] = useState<Confirm>()
+  const load = useCallback(async () => {
+    try {
+      const [sides, deleted] = await Promise.all([Tenants.mine(), Tenants.removals()])
+      setMine(sides)
+      setRemovals(deleted.removals.filter((r) => r.own))
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }, [])
+  useEffect(() => void load(), [load])
+
+  // The account in the menus follows what changed here
+  const act = async (said: string | undefined, op: () => Promise<unknown>) => {
+    setError(undefined)
+    setDone(undefined)
+    let ok = true
+    try {
+      await op()
+      setDone(said)
+    } catch (err) {
+      ok = false
+      setError(err instanceof ServiceError || err instanceof Error ? err.message : String(err))
+    }
+    await Promise.all([load(), session.look()])
+    return ok
+  }
+
+  if (!account) return null
+  return (
+    <Stack spacing={2} sx={{ maxWidth: 560 }}>
+      <Typography variant="h6" component="h2">Tenants</Typography>
+      {error && <Alert severity="error" onClose={() => setError(undefined)}>{error}</Alert>}
+      {done && <Alert severity="success" onClose={() => setDone(undefined)}>{done}</Alert>}
+      {mine?.questions.map((q) => {
+        const words = asked(q, mine.most)
+        return (
+          <Paper key={q.id} variant="outlined" sx={{ p: 2, borderColor: 'primary.main' }} role="group" aria-label={words.title}>
+            <Typography sx={{ fontWeight: 600 }}>{words.title}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>{words.text}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+              <Button variant="contained" size="small" onClick={() => void act(undefined, () => Tenants.answer(q.id, true))}>{words.yes}</Button>
+              <Button size="small" onClick={() => void act(undefined, () => Tenants.answer(q.id, false))}>No</Button>
+              <Box sx={{ flex: 1 }} />
+              <TimeStamp value={q.expires} prefix="Answer by " />
+            </Stack>
+          </Paper>
+        )
+      })}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} current={account.tenantId} act={act} confirm={setConfirming} />)}
+      {mine?.mayMake && (
+        <Box>
+          <Button
+            variant="outlined"
+            onClick={() => setConfirming({
+              title: 'Make a personal tenant?', action: 'Make it',
+              body: `A tenant that is your own, beside any business you work in: for your own notes, books, games and plans. Up to ${mine.most} people may be in it, whom you ask yourself.`,
+              run: () => Tenants.makePersonal(),
+            })}
+          >
+            Make a personal tenant…
+          </Button>
+        </Box>
+      )}
+      {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => void Promise.all([load(), session.look()])} />}
+      <Dialog open={!!confirming} onClose={() => setConfirming(undefined)} maxWidth="xs" fullWidth>
+        <DialogTitle>{confirming?.title}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" component="div">{confirming?.body}</Typography>
+        </DialogContent>
+        <DialogActions>
+          {confirming?.run && <Button onClick={() => setConfirming(undefined)}>Cancel</Button>}
+          <Button
+            variant={confirming?.run ? 'contained' : 'text'} color={confirming?.color}
+            onClick={() => {
+              const run = confirming?.run
+              setConfirming(undefined)
+              if (run) void act(undefined, run)
+            }}
+          >
+            {confirming?.action}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Stack>
+  )
+}
+
+export default MyTenants

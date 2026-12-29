@@ -23,6 +23,9 @@ type Removal struct {
 	// Ordered says that somebody asked for its data to go now.
 	Ordered    bool       `json:"ordered,omitempty"`
 	CanRestore bool       `json:"canRestore,omitempty"`
+	CanRemove  bool       `json:"canRemove,omitempty"`
+	Own        bool       `json:"own,omitempty"`
+	Personal   bool       `json:"personal,omitempty"`
 	Step       string     `json:"step,omitempty"`
 	Problem    string     `json:"problem,omitempty"`
 	DoneAt     *time.Time `json:"doneAt,omitempty"`
@@ -38,7 +41,7 @@ type RemovalsResponse struct {
 func RemovalsResponseFrom(resp tenantservice.RemovalsResponse) RemovalsResponse {
 	out := RemovalsResponse{Status: rest.StatusFrom(resp.Common), Removals: make([]Removal, len(resp.Removals)), All: resp.All}
 	for i, r := range resp.Removals {
-		d := Removal{TenantID: r.Subject, Name: r.Name, State: r.State, DeletedAt: r.AskedAt, Ordered: r.OrderedBy != 0, CanRestore: r.CanRestore, DoneAt: r.DoneAt}
+		d := Removal{TenantID: r.Subject, Name: r.Name, State: r.State, DeletedAt: r.AskedAt, Ordered: r.OrderedBy != 0, CanRestore: r.CanRestore, CanRemove: r.CanRemove, Own: r.Own, Personal: r.Personal, DoneAt: r.DoneAt}
 		if r.People >= 0 {
 			d.People = &r.People
 		}

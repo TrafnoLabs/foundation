@@ -51,5 +51,8 @@ func outside(args features.ServiceArgs, resource string) *features.ServiceRespon
 }
 
 func internal(args features.ServiceArgs, err error) *features.ServiceResponse {
+	if code, text, ok := authz.Refused(err); ok { // a personal side's (forge 79a-1)
+		return args.Fail(http.StatusConflict, log.Code(code).Public(text).Wrap(err))
+	}
 	return args.Fail(http.StatusInternalServerError, log.Wrap(err))
 }

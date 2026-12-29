@@ -13,6 +13,8 @@ type Tenant struct {
 	ID      uint64 `json:"id,string"`
 	Name    string `json:"name"`
 	Members int64  `json:"members"`
+	// Personal tells that it is a person's own (forge 79a-1)
+	Personal bool `json:"personal,omitempty"`
 }
 
 // TenantID names the tenant of an operation.
@@ -34,7 +36,7 @@ type ListResponse struct {
 func ListResponseFrom(resp tenantservice.ListResponse) ListResponse {
 	out := ListResponse{Status: rest.StatusFrom(resp.Common), Tenants: make([]Tenant, len(resp.Tenants))}
 	for i, t := range resp.Tenants {
-		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members}
+		out.Tenants[i] = Tenant{ID: t.ID, Name: t.Name, Members: t.Members, Personal: t.Personal()}
 	}
 	return out
 }

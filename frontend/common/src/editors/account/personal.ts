@@ -1,0 +1,51 @@
+// What Account › Tenants says of the caller's tenants (forge 79a-1). Kept
+// free of React and the services so `node --test` runs its tests.
+
+import type { Question, Side } from '../../services/Tenants.ts'
+
+// "Ana", "Ana and Ben", "Ana, Ben and Cal"
+export function listed(names: readonly string[]): string {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+// A question's words, with what a yes does
+export function asked(q: Question, most: number): { title: string; text: string; yes: string } {
+  const others = q.people.length ? ` ${listed(q.people)} ${q.people.length > 1 ? 'are' : 'is'} in it.` : ''
+  switch (q.kind) {
+    case 'turn':
+      return {
+        title: `${q.from} wants to make ${q.tenant} their personal tenant`,
+        text: `You stay in it, and everything in it and what each of you may do stays as it is. From then on nobody comes in without saying yes themselves, and at most ${most} people are in it. You can leave whenever you like.`,
+        yes: 'Yes, I agree',
+      }
+    case 'own':
+      return {
+        title: `${q.from} asks you to take over ${q.tenant}`,
+        text: `It becomes your personal tenant, with everything in it, and you its Owner.${others} ${q.from} stays in it until they leave.`,
+        yes: 'Yes, take it over',
+      }
+    default:
+      return {
+        title: `${q.from} asks you into their personal tenant ${q.tenant}`,
+        text: `${others.trim()} What you make there is seen by them, as in any tenant. You can leave whenever you like.`.trim(),
+        yes: 'Yes, join',
+      }
+  }
+}
+
+// Whether a tenant's Owner is offered to make it their personal one: not when
+// they have one, nor for a tenant of the server's own. What else stops it is
+// said when they press it.
+export function mayTurn(side: Side): boolean {
+  return !!side.owner && !side.personal && !side.problems.some((p) => p.code === 'has_one' || p.code === 'reserved')
+}
+
+// How many more people may be asked into a personal tenant
+export function room(side: Side, most: number): number {
+  return Math.max(0, most - side.people.length - side.questions.filter((q) => q.kind === 'join' && q.state === 'waiting').length)
+}
+
+// Why the caller cannot leave a tenant now, or undefined
+export function whyStay(side: Side, current: string): string | undefined {
+  return side.cannotLeave || (side.id === current ? 'Switch to another tenant first' : undefined)
+}

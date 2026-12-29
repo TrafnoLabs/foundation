@@ -13,7 +13,7 @@ import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import DiscountDialog from './DiscountDialog.tsx'
 import Standing from './Standing.tsx'
-import { changeable, current, discountable, money, offLine, soldOf, subscribersOf, unitsLine, type Subscriber } from './subscribers.ts'
+import { before, changeable, current, discountable, hasLine, money, offLine, phaseOf, soldOf, subscribersOf, unitsLine, type Subscriber } from './subscribers.ts'
 
 function Figure({ label, value }: { label: string; value: string | number }) {
   return (
@@ -29,22 +29,33 @@ function Figure({ label, value }: { label: string; value: string | number }) {
 }
 
 // The discount a subscription has now
-function Off({ x, zone }: { x: AppSubscription; zone?: string }) {
-  if (!x.discount) return null
-  return <Chip size="small" color="info" variant="outlined" title={x.discountName} label={`${x.discountOff === 100 ? 'Free' : `${x.discountOff}% off`} until ${stampText(x.discountUntil, 'date', { zone })}`} />
+function Off({ x, next, day }: { x: AppSubscription; next?: AppDiscount; day: (at: string) => string }) {
+  return (
+    <>
+      {x.discount && <Chip size="small" color="info" variant="outlined" title={x.discountName} label={hasLine(x, day)} />}
+      {next && <Chip size="small" variant="outlined" title={next.name} label={`${next.percent === 100 ? 'Free' : `${next.percent}% off`} from ${day(next.from)}`} />}
+    </>
+  )
 }
 
-function offeredLine(d: AppDiscount, zone?: string): string {
-  if (!d.offered) return 'Only whom you give it to'
-  const from = d.from && new Date(d.from) > new Date() ? ` from ${stampText(d.from, 'date', { zone })}` : ''
-  // it ends with the day before
-  const last = d.until ? new Date(new Date(d.until).getTime() - 1).toISOString() : ''
-  if (last && new Date(last) < new Date()) return `New subscribers, until ${stampText(last, 'date', { zone })} (over)`
-  return `New subscribers${from}${last ? ` until ${stampText(last, 'date', { zone })}` : ''}`
+// When a discount can be had
+function whenLine(d: AppDiscount, day: (at: string) => string): string {
+  const last = d.until ? day(before(d.until)) : ''
+  switch (phaseOf(d)) {
+    case 'stopped':
+      return 'Stopped'
+    case 'over':
+      return `Over since ${last}`
+    case 'coming':
+      return `From ${day(d.from)}${last ? ` to ${last}` : ''}`
+    default:
+      return last ? `Now, until ${last}` : 'Now, until you stop it'
+  }
 }
 
 function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; error?: string; tenants: TenantSummary[]; onOpen: (tenantId: string) => void }) {
   const zone = useViewerZone()
+  const day = (at: string) => stampText(at, 'date', { zone })
   const [picked, setPicked] = useState<string[]>([])
   const [giving, setGiving] = useState<{ to: AppSubscription[]; name?: string }>()
   const [stopping, setStopping] = useState<AppDiscount>()
@@ -58,6 +69,7 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
   const now = all.filter((s) => s.subscriptions.some(current))
   const mayTake = (s: Subscriber) => s.subscriptions.some((x) => discountable(x))
   const chosen = all.filter((s) => picked.includes(s.key) && mayTake(s))
+  const live = (d: AppDiscount) => ['coming', 'on'].includes(phaseOf(d))
   const sold = soldOf(sales.subscriptions)
   const itemName = (id: string) => sales.items.find((i) => i.item === id)?.name ?? id
   const takers = shown.filter(mayTake)
@@ -178,7 +190,7 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
                             {x.extra ? `, ${x.item}` : ''}
                           </span>
                           {x.status === 'trialing' ? <Chip size="small" variant="outlined" label={`Trial until ${stampText(x.paid.until, 'date', { zone })}`} /> : <Standing paid={x.paid} status={x.status} zone={zone} />}
-                          <Off x={x} zone={zone} />
+                          <Off x={x} next={sales.discounts.find((d) => d.id === x.nextDiscount && d.active)} day={day} />
                         </Stack>
                       ))}
                       {s.named.map((n) => (
@@ -207,7 +219,7 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
         </Stack>
         {sales.discounts.length === 0 ? (
           <Typography variant="body2" color="text.secondary">
-            None yet. A discount takes a percentage off monthly bills for some months, such as half price in the holidays or a free first month.
+            None yet. A discount takes a percentage off monthly bills between two dates, such as half price in the holidays or a free first month at launch.
           </Typography>
         ) : (
           <Table size="small" aria-label="Discounts">
@@ -215,6 +227,7 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
               <TableRow>
                 <TableCell>Name</TableCell>
                 <TableCell>Takes off</TableCell>
+                <TableCell>When</TableCell>
                 <TableCell>For</TableCell>
                 <TableCell>Who gets it</TableCell>
                 <TableCell align="right">Have it now</TableCell>
@@ -222,15 +235,16 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
               </TableRow>
             </TableHead>
             <TableBody>
-              {[...sales.discounts].sort((a, b) => Number(b.active) - Number(a.active)).map((d) => (
+              {[...sales.discounts].sort((a, b) => Number(live(b)) - Number(live(a))).map((d) => (
                 <TableRow key={d.id}>
                   <TableCell>{d.name}</TableCell>
-                  <TableCell>{offLine(d)}</TableCell>
+                  <TableCell>{offLine(d, day)}</TableCell>
+                  <TableCell>{whenLine(d, day)}</TableCell>
                   <TableCell>{d.items.length ? d.items.map(itemName).join(', ') : 'Everything billed monthly'}</TableCell>
-                  <TableCell>{d.active ? offeredLine(d, zone) : 'Stopped'}</TableCell>
+                  <TableCell>{d.offered ? 'New subscribers' : 'Only whom you give it to'}</TableCell>
                   <TableCell align="right">{sales.subscriptions.filter((x) => x.discount === d.id && changeable(x)).length}</TableCell>
                   <TableCell align="right">
-                    {d.active && (
+                    {live(d) && (
                       <Button size="small" aria-label={`Stop ${d.name}`} onClick={() => setStopping(d)}>
                         Stop…
                       </Button>
@@ -259,7 +273,7 @@ function Subscribers({ sales, error, tenants, onOpen }: { sales?: AppSales; erro
       <Dialog open={!!stopping} onClose={() => setStopping(undefined)}>
         <DialogTitle>Stop {stopping?.name}?</DialogTitle>
         <DialogContent>
-          <Typography variant="body2">Nobody is given it any more. Whoever has it keeps it until it ends. It cannot be started again, but you can make another like it.</Typography>
+          <Typography variant="body2">Nobody is given it any more. {stopping?.lasts === 'forever' ? 'Whoever has it keeps it for as long as they subscribe.' : 'Whoever has it keeps it until it ends for them.'} It cannot be started again, but you can make another like it.</Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setStopping(undefined)}>Cancel</Button>

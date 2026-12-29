@@ -40,6 +40,8 @@ func ContributeAccess(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: "account", Source: "identity", Order: 12}, Title: "Your account", Parent: "app",
 		Actions: []authz.Action{
 			{Name: "update", Title: "Change your profile and password", Class: authz.ClassSelf, On: authz.OnApp},
+			// forge 79a-1: their own personal side, what they are asked, and leaving
+			{Name: "personal", Title: "Have a personal tenant, and leave a tenant", Class: authz.ClassSelf, On: authz.OnApp},
 			{Name: "switchTenant", Title: "Switch between your tenants", Class: authz.ClassSelf, On: authz.OnApp},
 		},
 	})

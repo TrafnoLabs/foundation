@@ -74,16 +74,16 @@ type Service interface {
 	SubscribeLink(args SubscribeLinkArgs) SubscribeLinkResponse
 	// ChangeSubscription changes one of the seller's subscriptions in
 	// Stripe: how many it is for, whether it ends when it is paid until, or
-	// its discount. Sales shows it once Stripe's event reaches Billing. The
+	// its discount, one that has not begun being given when it does. Sales shows it once Stripe's event reaches Billing. The
 	// same change asked again changes nothing.
 	//svc:idempotent
 	ChangeSubscription(args ChangeSubscriptionArgs) ChangeSubscriptionResponse
 	// SaveDiscount makes a discount in the seller's Billing (forge 88m-2):
-	// a percentage off the monthly bills of some months. It cannot be
-	// changed afterwards, only stopped.
+	// a percentage off monthly bills, given between two times and lasting as
+	// Lasts says (forge 88m-3). It cannot be changed afterwards, only stopped.
 	SaveDiscount(args SaveDiscountArgs) SaveDiscountResponse
 	// StopDiscount stops one from being given. Subscriptions that have it
-	// keep it until it ends.
+	// keep it for as long as it lasts.
 	//svc:idempotent
 	StopDiscount(args StopDiscountArgs) StopDiscountResponse
 	// SetSeller names the one tenant whose Billing sells applications, or
@@ -364,19 +364,28 @@ type Subscription struct {
 	Monthly       int64
 	Discount      string // the discount's id, while it has one
 	DiscountName  string
-	DiscountOff   int // percent
-	DiscountUntil time.Time
+	DiscountOff   int       // percent
+	DiscountUntil time.Time // zero while it has one: kept as long as it is subscribed
+	NextDiscount  string    // the id of one that has not begun, given when it does
 }
 
-// Discount is a percentage off the monthly bills of some months.
+// How long whoever has a discount has it (forge 88m-3).
+const (
+	LastsMonths   = "months"   // its months, from when each was given it
+	LastsUntilEnd = "untilEnd" // it ends for everyone at Until
+	LastsForever  = "forever"  // they keep it as long as they subscribe
+)
+
+// Discount is a percentage off monthly bills, given between From and Until.
 type Discount struct {
 	ID      string
 	Name    string
 	Percent int
-	Months  int
+	Lasts   string    // Lasts…
+	Months  int       // for LastsMonths
 	Items   []string  // the ids of the items it is for; empty for every monthly one
 	Offered bool      // taken off by itself for whoever is new to the item
-	From    time.Time // offered from and until then; zero for no bound
+	From    time.Time // when it begins and is over; zero for no bound
 	Until   time.Time
 	Active  bool
 }
@@ -409,6 +418,7 @@ type Bill struct {
 	DiscountName  string
 	DiscountOff   int
 	DiscountUntil time.Time
+	NextDiscount  string
 }
 
 type SalesResponse struct {
@@ -462,6 +472,7 @@ type SaveDiscountArgs struct {
 	features.ServiceArgs
 	Name    string
 	Percent int
+	Lasts   string // Lasts…, "" is LastsMonths
 	Months  int
 	Items   []string
 	Offered bool

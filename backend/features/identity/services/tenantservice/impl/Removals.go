@@ -18,16 +18,14 @@ func everybodys(args features.ServiceArgs) bool {
 	return authz.Check(args.Context(), args.Principal, "tenant.purge", "app").Allowed
 }
 
-// theirs tells whether the caller deleted the tenant or owned it.
-func theirs(args features.ServiceArgs, r identity.Removal) bool {
-	if args.Principal.Kind != features.PrincipalUser || args.Principal.UserID == 0 {
+// theirs tells whether the caller owned the tenant or deleted it; a
+// personal one is its person's alone.
+func theirs(args features.ServiceArgs, r identity.Removal, snap identity.Snapshot) bool {
+	me := args.Principal.UserID
+	if args.Principal.Kind != features.PrincipalUser || me == 0 {
 		return false
 	}
-	if r.AskedBy == args.Principal.UserID {
-		return true
-	}
-	snap, ok := r.ReadSnapshot()
-	return ok && slices.Contains(snap.Owners(), args.Principal.UserID)
+	return (r.AskedBy == me && !snap.Tenant.Personal()) || slices.Contains(snap.Owners(), me)
 }
 
 // Removals lists the deleted tenants, the last one first.
@@ -43,14 +41,20 @@ func (s *service) Removals(args tenantservice.RemovalsArgs) tenantservice.Remova
 	}
 	out := tenantservice.RemovalsResponse{Common: features.OK(), All: all, Removals: []tenantservice.Removal{}}
 	for _, r := range rows {
-		mine := theirs(args.ServiceArgs, r)
+		snap, ok := r.ReadSnapshot()
+		mine := theirs(args.ServiceArgs, r, snap)
 		if !all && (!mine || r.State == identity.RemovalDone) {
 			continue
 		}
-		snap, ok := r.ReadSnapshot()
-		shown := tenantservice.Removal{Removal: r, People: -1, CanRestore: ok && r.State == identity.RemovalClosed}
+		personal := snap.Tenant.Personal()
+		shown := tenantservice.Removal{Removal: r, People: -1, Own: mine, Personal: personal}
+		shown.CanRestore = ok && r.State == identity.RemovalClosed && (mine || !personal)
+		shown.CanRemove = r.State == identity.RemovalClosed && mayRemove(r, personal, mine)
 		if ok {
 			shown.People = len(snap.Members)
+		}
+		if personal && !mine { // that it waits is all whoever runs the server needs to know
+			shown.Name, shown.People, shown.AskedBy = "", -1, 0
 		}
 		shown.Snapshot = ""
 		out.Removals = append(out.Removals, shown)
@@ -58,30 +62,41 @@ func (s *service) Removals(args tenantservice.RemovalsArgs) tenantservice.Remova
 	return out
 }
 
+// mayRemove tells whether whoever sees the closed tenant may have its data
+// removed now: somebody's personal one only they, until its time is over.
+func mayRemove(r identity.Removal, personal, mine bool) bool {
+	return mine || !personal || !time.Now().Before(r.RemoveAt)
+}
+
 // removal is the deleted tenant the caller may decide about.
-func (s *service) removal(args features.ServiceArgs, tenant uint64) (identity.Removal, *features.ServiceResponse) {
+func (s *service) removal(args features.ServiceArgs, tenant uint64) (identity.Removal, identity.Snapshot, *features.ServiceResponse) {
 	var r identity.Removal
+	var snap identity.Snapshot
 	err := s.db.WithContext(args.Context()).Where("kind = ? AND subject = ?", identity.RemovalTenant, tenant).First(&r).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return r, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+		return r, snap, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
-	if err != nil || r.State == identity.RemovalUndone || (!everybodys(args) && !theirs(args, r)) {
-		return r, args.Fail(http.StatusNotFound, log.Code("removal_not_found").Public("There is no such deleted tenant").New("no such deleted tenant"))
+	snap, _ = r.ReadSnapshot()
+	if err != nil || r.State == identity.RemovalUndone || (!everybodys(args) && !theirs(args, r, snap)) {
+		return r, snap, args.Fail(http.StatusNotFound, log.Code("removal_not_found").Public("There is no such deleted tenant").New("no such deleted tenant"))
 	}
 	if r.State != identity.RemovalClosed {
-		return r, args.Fail(http.StatusConflict, log.Code("removal_begun").Public("Its data is being removed, or has been. It cannot be brought back.").New("the tenant's data is being removed"))
+		return r, snap, args.Fail(http.StatusConflict, log.Code("removal_begun").Public("Its data is being removed, or has been. It cannot be brought back.").New("the tenant's data is being removed"))
 	}
-	return r, nil
+	return r, snap, nil
 }
 
 // Restore puts a deleted tenant back.
 func (s *service) Restore(args tenantservice.RestoreArgs) tenantservice.RestoreResponse {
-	r, f := s.removal(args.ServiceArgs, args.TenantID)
+	r, snap, f := s.removal(args.ServiceArgs, args.TenantID)
 	if f != nil {
 		return tenantservice.RestoreResponse{Common: *f}
 	}
-	snap, ok := r.ReadSnapshot()
-	if !ok {
+	if snap.Tenant.Personal() && !theirs(args.ServiceArgs, r, snap) {
+		return tenantservice.RestoreResponse{Common: *args.Fail(http.StatusForbidden,
+			log.Code("personal_tenant").Public("This was somebody's personal tenant. Only they can bring it back.").New("a personal tenant is its person's to bring back"))}
+	}
+	if snap.Tenant.ID == 0 {
 		return tenantservice.RestoreResponse{Common: *args.Fail(http.StatusConflict,
 			log.Code("removal_no_way_back").Public("This tenant was deleted before deleted ones could be brought back").New("the deleted tenant has no snapshot"))}
 	}
@@ -96,17 +111,22 @@ func (s *service) Restore(args tenantservice.RestoreArgs) tenantservice.RestoreR
 		if res.RowsAffected == 0 {
 			return errBegun
 		}
+		if snap.Tenant.Personal() {
+			if err := hasOne(tx, snap.Tenant.PersonalOf, snap.Tenant.ID); err != nil {
+				return err
+			}
+		}
 		return snap.PutBack(tx)
 	})
 	if errors.Is(err, errBegun) {
-		_, f := s.removal(args.ServiceArgs, args.TenantID)
+		_, _, f := s.removal(args.ServiceArgs, args.TenantID)
 		if f == nil {
 			f = args.Fail(http.StatusConflict, log.Code("removal_begun").New("the tenant changed meanwhile"))
 		}
 		return tenantservice.RestoreResponse{Common: *f}
 	}
 	if err != nil {
-		return tenantservice.RestoreResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return tenantservice.RestoreResponse{Common: *identity.FailPersonal(args.ServiceArgs, err)}
 	}
 	s.changed(args.Context())
 	log.With("tenantId", args.TenantID).Info(args.Context(), "deleted tenant brought back")
@@ -117,9 +137,13 @@ var errBegun = errors.New("removing began")
 
 // RemoveNow lets removing begin at the next look (removal.Remover).
 func (s *service) RemoveNow(args tenantservice.RemoveNowArgs) tenantservice.RemoveNowResponse {
-	r, f := s.removal(args.ServiceArgs, args.TenantID)
+	r, snap, f := s.removal(args.ServiceArgs, args.TenantID)
 	if f != nil {
 		return tenantservice.RemoveNowResponse{Common: *f}
+	}
+	if personal := snap.Tenant.Personal(); !mayRemove(r, personal, theirs(args.ServiceArgs, r, snap)) {
+		return tenantservice.RemoveNowResponse{Common: *args.Fail(http.StatusForbidden,
+			log.Code("personal_tenant").Public("This was somebody's personal tenant. It is kept until its time is over, in case they want it back.").New("a personal tenant is its person's to remove before its time"))}
 	}
 	ok, err := (identity.Sessions{DB: s.db}).Confirmed(args.Context(), args.Session, args.Principal.UserID)
 	if err != nil {

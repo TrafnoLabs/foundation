@@ -95,7 +95,7 @@ func (s *service) Help(args tenantservice.HelpArgs) tenantservice.HelpResponse {
 	})
 	identity.Changed()
 	if err != nil {
-		return tenantservice.HelpResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return tenantservice.HelpResponse{Common: *identity.FailPersonal(args.ServiceArgs, err)}
 	}
 	if there {
 		return fail(http.StatusConflict, "already_there", "This account is in the tenant already. Give a member the Support role in Roles, or end the help it is giving first")

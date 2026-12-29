@@ -85,6 +85,9 @@ type Snapshot struct {
 
 // Owners are the people who owned it.
 func (s Snapshot) Owners() []uint64 {
+	if s.Tenant.Personal() {
+		return []uint64{s.Tenant.PersonalOf}
+	}
 	var out []uint64
 	on := authz.Resource("tenant", s.Tenant.ID)
 	for _, g := range s.Grants {
@@ -140,7 +143,7 @@ func (s Snapshot) PutBack(tx *gorm.DB) error {
 	}
 	for _, m := range s.Members {
 		if here[m.UserID] {
-			if err := again(tx).Create(&m).Error; err != nil {
+			if err := again(Agreed(tx)).Create(&m).Error; err != nil {
 				return err
 			}
 		}
