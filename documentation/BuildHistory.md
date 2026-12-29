@@ -3183,3 +3183,6 @@ Built 2026-12-29: the step kind `until`, reminders, overtaken messages, `followu
 
 ### Forge 099-133: a panel opened twice as it is drawn
 Built 2026-12-29: a waiting `ui.close` is dropped when its session is opened again (`uihandlers/Live.go`), so the first press in a panel is no longer lost. **Later slices**: a frame that waits for a session says whether it closes it.
+
+### Forge 61d: tasks that are out
+Built 2026-12-29: `outAt` and `outIn` on a task, `tasks.task.markOut|markNotOut` and `tasks.project.markOut|markNotOut` ([Tasks.md](Tasks.md)), and follow-up plans that wait for it. **Later parts**: whatever moves a task out of a done status clears both; a trigger that follows how far work got names `outAt` among the fields it looks at.
