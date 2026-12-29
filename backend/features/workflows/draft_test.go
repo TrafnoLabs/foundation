@@ -7,7 +7,7 @@ import (
 )
 
 // A drafted workflow becomes its commands, or every problem at once and no
-// command (forge 099-130).
+// command (forge 099-131).
 func TestPlanDraft(t *testing.T) {
 	catalog := append(append([]Step{}, Builtins...), Step{ID: "tasks.create", App: "tasks", Outputs: []string{"main"},
 		Input: json.RawMessage(`{"type":"object","properties":{"project":{"type":"string"},"title":{"type":"string"},"priority":{"type":"string","enum":["low","high"]}},"required":["project","title"]}`)})

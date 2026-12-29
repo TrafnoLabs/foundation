@@ -16,7 +16,7 @@ import (
 )
 
 // The check of an app warns of its model nodes that do not say why logic
-// cannot do it (forge 099-130), more sharply where the reply is only a
+// cannot do it (forge 099-131), more sharply where the reply is only a
 // choice or a number; a mode's graph, and a node that says why, are fine.
 func TestAModelNodeSaysWhy(t *testing.T) {
 	reg := extensions.NewRegistry()

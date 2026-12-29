@@ -1097,6 +1097,6 @@ Forge's own applications add *Mail* and *Merges waiting* (Requirements); Calenda
 
 Tested in Foundation by `TestComments` (docs) and `TestMyDay` (budget), and in forge by `TestMyDaySupport`, `TestMyDayBilling`, `TestMyDayApprovalsAndClients`, `TestMyDayGoToMarketAndStore`, `TestMyDayAssignments` (`starter/crm`), `TestMessagingMyDay` (`starter`), `TestPrivacyAndMembers` (`starter/mail`), `TestTimesheetsInMyDay` (`starter/taskboard`) and `TestMergesInMyDay` (`starter/requirements`).
 
-## Built in forge 099-130: the check asks why a model is asked
+## Built in forge 099-131: the check asks why a model is asked
 
 `forge.check` (`manifests.CheckAll`) warns of each node of the app's own graphs that asks a model and has no *Why a model* (`ModelWarnings`): an app is logic wherever rules can decide. Where the reply's JSON schema holds only yes or no, numbers and choices from a list, the warning adds that logic often works that out. It is a warning, never an error, since whether a rule would do is a judgment. Chat modes are left out, being conversations with a model, and so are graphs of other apps and of the tenant. `TestShippedModelNodesSayWhy` holds the graphs Axiom ships to the same.
