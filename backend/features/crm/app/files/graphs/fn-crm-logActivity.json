@@ -59,7 +59,7 @@
             "id": "due",
             "type": "string",
             "optional": true,
-            "description": "When a planned activity is due, RFC 3339; it is then not done yet"
+            "description": "When to follow up, RFC 3339 with the person's offset; it is then not done yet, and they are reminded at that time"
           },
           {
             "id": "source",
