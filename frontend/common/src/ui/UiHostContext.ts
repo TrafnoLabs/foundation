@@ -27,6 +27,9 @@ export interface UiHost {
   // Change this app (forge 97c-1), where its viewer may: what app.menu shows
   // and, when they can be listed, Your changes (forge 97c-2)
   changing?: { on: boolean; set(on: boolean): void; list?(): void }
+  // Copies what the tab shows into another tenant of the person's (forge
+  // 79c-3), where it is something that can be and they have another
+  copy?(): void
   // Shows a branch of the app beside it, as app.preview asks (forge 97c-2);
   // undefined ends it. A tab that cannot has none.
   preview?(shown: AppPreviewOf | undefined): void
