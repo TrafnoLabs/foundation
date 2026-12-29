@@ -165,11 +165,12 @@ func Run(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, grap
 
 // PayLink makes a link in the seller's Billing where a subscription is
 // paid: Stripe's customer portal, or, for one that ended, a new
-// subscription to the same item.
-func PayLink(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, subscription, customer, item string, ended bool) (string, error) {
-	id, inputs := "fn-billing-portalLink", map[string]any{"subscription": subscription}
+// subscription to the same item. They come back to returnTo, or without it to
+// the seller's page after paying.
+func PayLink(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, subscription, customer, item, returnTo string, ended bool) (string, error) {
+	id, inputs := "fn-billing-portalLink", map[string]any{"subscription": subscription, "returnTo": returnTo}
 	if ended {
-		id, inputs = "fn-billing-subscribeLink", map[string]any{"customer": customer, "item": item}
+		id, inputs = "fn-billing-subscribeLink", map[string]any{"customer": customer, "item": item, "returnTo": returnTo}
 	}
 	res, err := Run(ctx, d, e, seller, id, inputs)
 	if err != nil {
@@ -403,6 +404,11 @@ func News(t appcatalogservice.Tell) notifications.Notification {
 	case t.Members:
 		n.Title = "The subscription for your people is not paid"
 		n.Body = "Everything goes on as before. From " + day + " nobody new can be added until it is paid. Everybody who is in stays."
+		return n
+	}
+	if t.Trial { // forge 88k-4a
+		n.Title = "Your free trial of " + t.With + " is over"
+		n.Body = "It was canceled, so nothing was charged. What was made in it can be read and exported but not changed. Subscribe, and everything works again as you left it."
 		return n
 	}
 	switch t.Step {

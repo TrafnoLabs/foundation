@@ -52,6 +52,8 @@ type Deps struct {
 	Base func() string
 	// Tell mails people privately; nil does it at their private addresses.
 	Tell func(ctx context.Context, users []uint64, subject, body string)
+	// Left keeps why a tenant's trial was canceled; nil keeps nothing.
+	Left func(ctx context.Context, tenant uint64, reason, text string) error
 	// Now is the clock; nil is the real one.
 	Now func() time.Time
 }

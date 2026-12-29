@@ -297,6 +297,49 @@ func Give(args features.ServiceArgs, d Deps, tenant uint64, credits int64, margi
 	return a, err
 }
 
+// TakeBack takes back what a tenant has left of the credits it was given
+// under key, once (forge 88k-4a). What it used counts against those first,
+// so what it bought stays.
+func TakeBack(args features.ServiceArgs, d Deps, tenant uint64, key, note string) error {
+	_, err := d.change(args, tenant, func(a *Account) error {
+		given := slices.IndexFunc(a.Grants, func(g Grant) bool { return g.ID == key })
+		if given < 0 || slices.ContainsFunc(a.Grants, func(g Grant) bool { return g.ID == key+backKey }) {
+			return nil
+		}
+		b, err := d.Balance(args.Context(), *a, tenant)
+		if err != nil {
+			return err
+		}
+		n := max(0, min(b.Left, a.Grants[given].Credits*Micros-b.Spent-b.Held)/Micros)
+		a.Credits -= n
+		a.Grants = append(a.Grants, Grant{ID: key + backKey, Credits: -n, Note: note, At: d.now()})
+		return nil
+	})
+	return err
+}
+
+// GiveBack gives a tenant what TakeBack took under key again, once.
+func GiveBack(args features.ServiceArgs, d Deps, tenant uint64, key, note string) error {
+	var n int64
+	_, err := d.change(args, tenant, func(a *Account) error {
+		n = 0
+		took := slices.IndexFunc(a.Grants, func(g Grant) bool { return g.ID == key+backKey })
+		if took < 0 || slices.ContainsFunc(a.Grants, func(g Grant) bool { return g.ID == key+againKey }) {
+			return nil
+		}
+		n = -a.Grants[took].Credits
+		a.Credits += n
+		a.Grants = append(a.Grants, Grant{ID: key + againKey, Credits: n, Note: note, At: d.now()})
+		return nil
+	})
+	if err == nil && n > 0 && d.Given != nil {
+		d.Given(tenant)
+	}
+	return err
+}
+
+const backKey, againKey = ":back", ":again"
+
 func checkMargin(m *float64) error {
 	if m != nil && (*m < 0 || *m > 95 || math.IsNaN(*m)) {
 		return refuse("bad_margin", "the margin is from 0 to 95 percent")

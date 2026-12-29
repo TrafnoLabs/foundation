@@ -233,7 +233,7 @@ func (s *service) finish(ctx context.Context, user uint64, install bool) (waitin
 		return nil, err
 	}
 	for _, p := range all {
-		paid, done, err := s.settle(ctx, &p, install)
+		paid, done, err := s.settlePurchase(ctx, &p, install)
 		if err != nil {
 			log.With("purchase", p.Key).Warn(ctx, "what was paid for a personal tenant is not in place; trying again: %v", err)
 		}
@@ -244,10 +244,10 @@ func (s *service) finish(ctx context.Context, user uint64, install bool) (waitin
 	return waiting, nil
 }
 
-// settle reads from Stripe what became of a page, never from the browser
+// settlePurchase reads from Stripe what became of a page, never from the browser
 // that came back, and puts what was paid for in place. Every step may be
 // done again, and by two processes at once.
-func (s *service) settle(ctx context.Context, p *catalog.Purchase, install bool) (paid, done bool, err error) {
+func (s *service) settlePurchase(ctx context.Context, p *catalog.Purchase, install bool) (paid, done bool, err error) {
 	gdb := s.db.WithContext(ctx)
 	settled := func() (first bool, err error) {
 		r := gdb.Model(&catalog.Purchase{}).Where("id = ? AND settled_at IS NULL", p.ID).Update("settled_at", s.now())

@@ -240,7 +240,8 @@ func Rows(in Input, now time.Time) []*Row {
 				r.State = StateStoppedAtCard
 			}
 		}
-		if why := first(s.str("reasonText"), Reasons[s.str("reason")]); why != "" {
+		stays := r.State == StateTrial || r.State == StatePaying || r.State == StateFirstPayment || r.State == StatePaymentFailed
+		if why := first(s.str("reasonText"), Reasons[s.str("reason")]); why != "" && !stays { // who canceled and then kept it has left for no reason
 			r.Why = why
 		}
 		r.Customer = first(companies[r.Company].str("name"), s.str("name"), r.Email, r.ID)

@@ -2,6 +2,7 @@ package story_test
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -30,6 +31,10 @@ func TestLore(t *testing.T) {
 		if _, err := story.Load(files(map[string]string{c.file: c.content})); err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s\n got %v\nwant %s", c.content, err, c.says)
 		}
+	}
+	// the lore of a world waits for its goals, which nothing of a story can
+	if salt, err := story.Load(os.DirFS("../packages/salt")); err != nil || salt.Lore["gnat"] == nil || salt.Lore["gnat"].Known != "done.build" || salt.Steps["build"].Reached == "" {
+		t.Errorf("lore that waits for a goal: %v", err)
 	}
 	twice := map[string]string{"lore/ann.json": good, "lore/anne.json": strings.Replace(good, `"id":"ann"`, `"id":"anne"`, 1)}
 	if _, err := story.Load(files(twice)); err == nil || !strings.Contains(err.Error(), "lore/anne.json: lore/ann.json is the same entry") {

@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/signup"
 	"github.com/nats-io/nats.go"
 	"gorm.io/gorm"
 )
@@ -137,7 +138,9 @@ var everyTenants = []string{"assignments", "people", "tasks", "timetrack"}
 func appCatalogDeps() appcatalogimpl.Deps {
 	env := appCatalogEnv.env
 	r := env.RecordDeps()
-	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Registry: appCatalogEnv.reg, Policy: authz.Installed(),
+	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
+		return signup.Left(ctx, env.SignUp(), tenant, reason, text)
+	}, Registry: appCatalogEnv.reg, Policy: authz.Installed(),
 		Tenant: func(ctx context.Context, tenant uint64) (bool, error) {
 			var n int64
 			err := env.Identity.DB.WithContext(ctx).Model(&identity.Tenant{}).Where("id = ?", tenant).Count(&n).Error
@@ -169,7 +172,11 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			return selling.Run(ctx, env.RecordDeps(), env.Engine, seller, graph, inputs)
 		},
 		PayLink: func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error) {
-			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, ended)
+			back := env.Connections().PublicBase
+			if back != "" {
+				back = strings.TrimRight(back, "/") + "/workbench"
+			}
+			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, back, ended)
 		},
 		Stripe: env.sellerStripe,
 		Base:   func() string { return strings.TrimRight(env.Connections().PublicBase, "/") },

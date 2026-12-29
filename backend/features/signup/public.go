@@ -137,6 +137,8 @@ func Register(router gin.IRouter, deps func() Deps) {
 	router.GET(Path+"/back", with(false, back))
 	router.POST(Path+"/back", with(false, back))
 	router.GET(Path+"/done", with(false, donePage))
+	router.GET(Path+"/trial/:token", with(false, trialPage))
+	router.POST(Path+"/trial/:token", with(false, cancelTrial))
 	router.GET(ReportPath, with(false, reportPage))
 	router.POST(ReportPath, with(false, report))
 	router.GET(Path+"/offer/:token", at(offerPage))
@@ -178,6 +180,7 @@ type view struct {
 	Reported          string // the page that is reported
 	Reasons           []reason
 	TrialDays         int
+	Canceled          bool // the trial, on its own page
 	HaveAnAcct        bool
 	Alone             bool   // a personal tenant
 	Agree, Charged    string // what they tick, and when the first charge is

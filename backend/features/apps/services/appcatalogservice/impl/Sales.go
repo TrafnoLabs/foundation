@@ -60,7 +60,7 @@ func (s *service) paidFor(e catalog.Entitlement, app string, now time.Time) appc
 	if p, ok := catalog.Find(s.deps().Registry, app); ok {
 		with = p.Title
 	}
-	return appcatalogservice.Paid{With: with, Standing: standing, Until: until, Ends: e.Ends}
+	return appcatalogservice.Paid{With: with, Standing: standing, Until: until, Ends: e.Ends, Trial: e.Status == "trialing" || e.TrialOver}
 }
 
 // sold are the subscriptions that say something of a tenant: joined to

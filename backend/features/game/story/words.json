@@ -73,6 +73,26 @@
     "apart": "These do not fit together.",
     "so": "So: {text}"
   },
+  "people": {
+    "title": "People and places",
+    "open": "People and places",
+    "openNew": "People and places · {count} new",
+    "search": "Search",
+    "close": "Close",
+    "back": "Back",
+    "new": "new",
+    "empty": "Nothing to tell yet.",
+    "none": "Nothing you know of has those words.",
+    "where": "To be found: {areas}",
+    "person": "People",
+    "creature": "Creatures",
+    "place": "Places",
+    "society": "Peoples and companies",
+    "object": "Things",
+    "rule": "How the world is",
+    "event": "What happened",
+    "other": "And also"
+  },
   "almanac": {
     "title": "The moon almanac",
     "about": "{clock}. The greater moon runs {greater} nights, the lesser {lesser}.",
@@ -148,6 +168,7 @@
     "almanac": "M: the almanac",
     "sleep": "R: sleep",
     "notes": "N: notes",
+    "people": "I: people and places",
     "focus": "hold F to focus your senses",
     "focusing": "focusing: your senses sharpen",
     "fighting": "Fighting · click a foe to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away"
@@ -158,6 +179,7 @@
     "foot": "J hides this"
   },
   "world": {
+    "people": "I: people and places",
     "clickWalk": "Click to walk · G to fly the camera instead",
     "clickFly": "Click to fly · WASD to move · mouse to look · G to walk",
     "fly": "Left: dig · Right: fill · Wheel: brush {brush} m · WASD, Space, C, Shift · Esc: release",

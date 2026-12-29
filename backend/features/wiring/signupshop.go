@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
 	"github.com/SgtFlame/foundation/backend/features/apps/selling"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
@@ -57,6 +58,32 @@ func (e *Env) signUpShop() signup.Shop {
 			_, err := credits.Give(deploymentArgs(ctx), e.AICredits(), tenant, int64(math.Round(dollars*100)), nil, "Free trial", key)
 			return err
 		},
+		TakeBack: func(ctx context.Context, tenant uint64, key string) error {
+			if !e.AICredits().Here(ctx) { // none are counted here
+				return nil
+			}
+			return credits.TakeBack(deploymentArgs(ctx), e.AICredits(), tenant, key, "Free trial over")
+		},
+		GiveBack: func(ctx context.Context, tenant uint64, key string) error {
+			if !e.AICredits().Here(ctx) { // none are counted here
+				return nil
+			}
+			return credits.GiveBack(deploymentArgs(ctx), e.AICredits(), tenant, key, "Free trial paid for after all")
+		},
+		Trial: func(ctx context.Context, tenant uint64) (*appcatalogservice.Trial, error) {
+			resp := AppCatalog().Standing(appcatalogservice.StandingArgs{ServiceArgs: ofTenant(ctx, tenant), TenantID: tenant})
+			if resp.Common.Code >= 300 {
+				return nil, signUpLog.Errorf("%s", resp.Common.Message)
+			}
+			return resp.Trial, nil
+		},
+		Cancel: func(a appcatalogservice.CancelTrialArgs) appcatalogservice.CancelTrialResponse {
+			a.ServiceArgs = ofTenant(a.Context(), a.TenantID)
+			return AppCatalog().CancelTrial(a)
+		},
+		Owners: func(ctx context.Context, tenant uint64) ([]uint64, error) {
+			return selling.Owners(authz.Installed())(ctx, tenant)
+		},
 		Alarm: e.tellAdministrators,
 	}
 }
@@ -74,6 +101,11 @@ func (e *Env) sellerStripe(ctx context.Context, seller uint64, connection, opera
 	}
 	as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
 	return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
+}
+
+// ofTenant are the server's own args in a tenant.
+func ofTenant(ctx context.Context, tenant uint64) foundation.ServiceArgs {
+	return foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}
 }
 
 func (e *Env) signUpAccount(ctx context.Context, inputs map[string]any) (signup.Account, error) {

@@ -3149,6 +3149,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/tools.go` (`game.lore.read`, `game.lore.check`) and `check.go` (the check, with no model, also `notices` of the `game.lore` query). `game.describe` and `game.readPart` leave out the lore parts whose entry is switched off in the workspace. Any later tool that gives a model something of an entry in a game (its look, its place on the map) goes through `readFor`, which knows what is closed and what is off, and gets its road in `manuscript/app/leak_test.go`.
 
+### Forge part 394b-4: People and places
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). The engine's `story/Lore.ts`, `PeopleAndPlaces.ts` and `PeoplePage.ts`, in areas and in worlds; `knows` of `game.reachStory`, `game.standAt`, `game.story` and `game.player` (`features/game/Knows.go`); lore in the sample and in the salt moon. Later parts: whatever shows a player something of the lore (a map's places, a portrait) asks `Lore.get`, which answers only for what they learned; an event that gains an optional field leaves it out when it is empty, or the recorded plays (`TestPlays`) differ. A test that counts a game's lore begins with `bare()`, since the sample has some.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
@@ -3166,6 +3170,9 @@ Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may
 
 ### Forge 88k-5c: a trial's public pages, and how signing up goes
 Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-public-pages)). `wiring`'s `onTrial` around every public route, `/report` and `identity.PageReport`, `signup.Figures`, `Places.Paid`, the alert `signupsFull`. Later work: a new public page goes through `wiring.Feature.Routes` with its tenant's id in the address, and is marked by that alone; never answer one outside it.
+
+### Forge 88k-4a: the end of a trial
+Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-trial)). `signup.Trials` and `/start/trial/<token>`, `appcatalogservice.CancelTrial`, `Entitlement.TrialOver`, `credits.TakeBack`/`GiveBack`, Stripe's portal read rightly (`Payments.md` › *Changed in forge 88k-4a*). Later work: what is said of a stopped subscription asks `Paid.trial` first, since a trial that is over was never unpaid; and open Stripe's portal only through `portal.create`, which puts the customer's subscriptions on one card first.
 
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
