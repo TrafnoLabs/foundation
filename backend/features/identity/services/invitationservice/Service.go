@@ -11,7 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 )
 
-// Service invites people. Every operation but Look, Accept and Sweep needs
+// Service invites people. Every operation but Look, Accept, Sweep and SignUp needs
 // user.invite, tenant.create and appCatalog.offer on the application, since
 // an invitation does all three.
 type Service interface {
@@ -33,6 +33,13 @@ type Service interface {
 	// Cancel ends the link and deletes the tenant, unless someone else is
 	// in it by now.
 	Cancel(args CancelArgs) CancelResponse
+	// SignUp makes a tenant for somebody who signed up on the public page
+	// and paid (forge 88k-3), as an invitation nobody sent, once for each
+	// sign-up. It is set up, and the link mailed, once it is asked again
+	// with Ready, when the tenant has what was paid for. Only service
+	// principals may call it.
+	//svc:idempotent
+	SignUp(args SignUpArgs) SignUpResponse
 	// Look is what the accept page shows of a link; anyone holding it asks.
 	// Of one into a personal side (identity.PersonalLink, forge 79a-3) it
 	// says who asks, and into what.
@@ -194,6 +201,27 @@ type LookResponse struct {
 	// SameAddress: Email is the address of Me's account, so that joining
 	// needs AcceptArgs.Mine.
 	SameAddress bool
+	SignUp      bool // they signed up themselves
+}
+
+// SignUpArgs are a sign-up whose card was taken.
+type SignUpArgs struct {
+	features.ServiceArgs
+	SignUp     uint64
+	Email      string // proved to be theirs
+	Name       string
+	TenantName string
+	Preset     string // the kind of tenant, "" for none
+	App        string // the bundle that was paid for, "" for none
+	Note       string // what is charged and when, in the email
+	Base       string
+	Ready      bool
+}
+
+type SignUpResponse struct {
+	Common     features.ServiceResponse
+	Invitation identity.Invitation
+	URL        string // where the person goes in
 }
 
 type AcceptArgs struct {

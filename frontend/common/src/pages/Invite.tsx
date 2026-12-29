@@ -107,7 +107,8 @@ function Invite() {
           <Stack component="form" spacing={2} onSubmit={submit} noValidate>
             <Typography variant="h5" component="h1">{look.name ? `Welcome, ${look.name}` : 'Welcome'}</Typography>
             <Typography color="text.secondary">
-              {look.invitedBy ? `${look.invitedBy} invited you to Axiom` : 'You are invited to Axiom'} and made you a workspace of your own, <strong>{look.tenantName}</strong>.{' '}
+              {look.signUp ? 'This is your workspace' : look.invitedBy ? `${look.invitedBy} invited you to Axiom and made you a workspace of your own` : 'You are invited to Axiom. There is a workspace of your own for you'},{' '}
+              <strong>{look.tenantName}</strong>.{' '}
               {known ? 'You have an account here already: sign in to add it.' : 'Choose how you will sign in.'}
             </Typography>
             <TextField

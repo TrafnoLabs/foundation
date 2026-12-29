@@ -399,7 +399,14 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 	case p[0] == "invoices" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "invoice")
 	case p[0] == "subscriptions" && len(p) == 2 && r.Method == "GET":
-		get(p[1], "subscription")
+		sub := a.objects[p[1]]
+		if sub == nil || sub["object"] != "subscription" {
+			missing(w, p[1])
+			return
+		}
+		reply(w, a.carded(sub, r.URL.Query()["expand[]"]))
+	case p[0] == "subscriptions" && len(p) == 1 && r.Method == "POST":
+		s.createSubscription(w, a, f)
 	case p[0] == "subscriptions" && len(p) == 2 && r.Method == "POST":
 		s.updateSubscription(w, a, p[1], f)
 	case p[0] == "subscriptions" && len(p) == 2 && r.Method == "DELETE":
@@ -756,6 +763,72 @@ func (s *Sim) discount(a *Account, sub, coupon map[string]any, start time.Time) 
 		end = start.AddDate(0, int(toInt(coupon["duration_in_months"])), 0).Unix()
 	}
 	sub["_coupon"], sub["_couponEnd"] = coupon, end
+}
+
+// carded is a subscription as Stripe gives it, with its card when asked.
+func (a *Account) carded(sub map[string]any, expand []string) map[string]any {
+	out := public(sub)
+	if id, _ := out["default_payment_method"].(string); id != "" && slices.Contains(expand, "default_payment_method") {
+		out["default_payment_method"] = public(a.objects[id])
+	}
+	return out
+}
+
+// createSubscription starts a subscription on a card the customer gave.
+func (s *Sim) createSubscription(w http.ResponseWriter, a *Account, f url.Values) {
+	cust, price, method := f.Get("customer"), f.Get("items[0][price]"), f.Get("default_payment_method")
+	for id, object := range map[string]string{cust: "customer", price: "price", method: "payment_method"} {
+		if o := a.objects[id]; o == nil || o["object"] != object {
+			missing(w, id)
+			return
+		}
+	}
+	pr, pm := a.objects[price], a.objects[method]
+	if pr["recurring"] == nil {
+		invalid(w, "items[0][price]", "The price specified is set to `type=one_time` but this field only accepts prices with `type=recurring`.")
+		return
+	}
+	if pm["customer"] != cust {
+		fail(w, 400, "invalid_request_error", "resource_missing", "The customer does not have a payment method with the ID "+method+".", "default_payment_method")
+		return
+	}
+	now := s.now()
+	q, _ := num(f, "items[0][quantity]")
+	q = max(q, 1)
+	sid, status, end := a.id("sub"), "active", now.AddDate(0, 1, 0)
+	if iv := pr["recurring"].(map[string]any); iv["interval"] == "year" {
+		end = now.AddDate(1, 0, 0)
+	}
+	var trialEnd any
+	if at, ok := num(f, "trial_end"); ok {
+		if at <= now.Unix() {
+			invalid(w, "trial_end", "Invalid timestamp: must be an integer Unix timestamp in the future.")
+			return
+		}
+		status, end, trialEnd = "trialing", time.Unix(at, 0), at
+	}
+	refused := pm["_refuses"] == true && trialEnd == nil
+	if refused {
+		status = "incomplete"
+	}
+	sub := map[string]any{"id": sid, "object": "subscription", "status": status, "customer": cust, "cancel_at_period_end": false, "trial_end": trialEnd,
+		"items": map[string]any{"object": "list", "data": []map[string]any{{"id": a.id("si"), "object": "subscription_item", "price": pr, "quantity": q, "subscription": sid,
+			"current_period_start": now.Unix(), "current_period_end": end.Unix()}}},
+		"metadata": metadata(f, "metadata"), "created": now.Unix(), "discounts": []any{}, "default_payment_method": method}
+	a.objects[sid] = sub
+	amount := toInt(pr["unit_amount"]) * q
+	if trialEnd != nil {
+		amount = 0
+	}
+	cur, _ := pr["currency"].(string)
+	inv := s.invoice(a, sub, cust, cur, amount, now, end, !refused)
+	s.event(a, "customer.subscription.created", public(sub))
+	if refused {
+		s.event(a, "invoice.payment_failed", inv)
+	} else {
+		s.event(a, "invoice.paid", inv)
+	}
+	reply(w, a.carded(sub, []string{f.Get("expand[0]")}))
 }
 
 func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f url.Values) {

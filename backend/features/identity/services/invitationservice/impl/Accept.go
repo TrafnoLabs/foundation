@@ -58,7 +58,7 @@ func (s *service) Look(args invitationservice.LookArgs) invitationservice.LookRe
 		return invitationservice.LookResponse{Common: *f}
 	}
 	out := invitationservice.LookResponse{Common: features.OK(), Email: inv.Email, Name: inv.Name, TenantName: inv.TenantName,
-		InvitedBy: s.userName(s.db.WithContext(args.Context()), inv.InvitedBy), FirstStep: s.firstStep(inv), Ready: inv.Setup == identity.InviteSetupReady}
+		InvitedBy: s.userName(s.db.WithContext(args.Context()), inv.InvitedBy), FirstStep: s.firstStep(inv), Ready: inv.Setup == identity.InviteSetupReady, SignUp: inv.SignUpID != nil}
 	if identity.HasPassword(u) {
 		out.Username = u.Username
 	}

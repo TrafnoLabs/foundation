@@ -20,6 +20,7 @@ func Ops(svc invitationservice.Service) map[string]services.Handler {
 		"Send":    services.Unary(svc.Send),
 		"Retry":   services.Unary(svc.Retry),
 		"Cancel":  services.Unary(svc.Cancel),
+		"SignUp":  services.Unary(svc.SignUp),
 		"Look":    services.Unary(svc.Look),
 		"Accept":  services.Unary(svc.Accept),
 		"Sweep":   services.Unary(svc.Sweep),

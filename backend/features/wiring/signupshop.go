@@ -1,0 +1,138 @@
+package wiring
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/credits"
+	"github.com/SgtFlame/foundation/backend/features/apps/selling"
+	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
+	"github.com/SgtFlame/foundation/backend/features/notifications"
+	"github.com/SgtFlame/foundation/backend/features/payments"
+	"github.com/SgtFlame/foundation/backend/features/signup"
+)
+
+// signUpCustomerGraph makes or finds who pays in the seller's Billing, and
+// says what they are charged through.
+const signUpCustomerGraph = "fn-billing-signUpCustomer"
+
+// readiness is whether a card can be taken, asked of Billing at most once
+// a minute in each process, whatever visitors do.
+var readiness struct {
+	sync.Mutex
+	of  string
+	at  time.Time
+	why error
+}
+
+// signUpShop is how a sign-up takes a card and becomes a workspace (forge
+// 88k-3).
+func (e *Env) signUpShop() signup.Shop {
+	return signup.Shop{
+		Ready: e.signUpReady,
+		Customer: func(ctx context.Context, c signup.Customer) (signup.Account, error) {
+			return e.signUpAccount(ctx, map[string]any{"id": c.ID, "name": c.Name, "person": c.Person, "email": c.Email, "items": c.Items})
+		},
+		Stripe: func(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error) {
+			dp := e.Connectors().Dispatcher
+			if dp == nil {
+				return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
+			}
+			raw, err := json.Marshal(args)
+			if err != nil {
+				return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
+			}
+			as := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(seller, "billing")}
+			return dp.Call(as, connectors.Call{Contract: payments.ContractRef, Operation: operation, Connection: connection, Args: raw})
+		},
+		Reserve: func(a appcatalogservice.ReserveArgs) appcatalogservice.ReserveResponse {
+			return AppCatalog().Reserve(a)
+		},
+		Join: func(a appcatalogservice.JoinPurchaseArgs) appcatalogservice.JoinPurchaseResponse {
+			return AppCatalog().JoinPurchase(a)
+		},
+		Make:   func(a invitationservice.SignUpArgs) invitationservice.SignUpResponse { return Invitations().SignUp(a) },
+		Unmake: func(a invitationservice.CancelArgs) invitationservice.CancelResponse { return Invitations().Cancel(a) },
+		Credits: func(ctx context.Context, tenant uint64, dollars float64, key string) error {
+			_, err := credits.Give(deploymentArgs(ctx), e.AICredits(), tenant, int64(math.Round(dollars*100)), nil, "Free trial", key)
+			return err
+		},
+		Alarm: e.tellAdministrators,
+	}
+}
+
+func (e *Env) signUpAccount(ctx context.Context, inputs map[string]any) (signup.Account, error) {
+	var a signup.Account
+	sale := AppCatalog().SignUpOffers(appcatalogservice.SignUpOffersArgs{ServiceArgs: deploymentArgs(ctx)})
+	if sale.Common.Code >= 300 {
+		return a, signUpLog.Errorf("%s", sale.Common.Message)
+	}
+	out, err := selling.Run(ctx, e.RecordDeps(), e.Engine, sale.Seller, signUpCustomerGraph, inputs)
+	if err != nil {
+		return a, err
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return a, signUpLog.Wrap(err)
+	}
+	return a, signUpLog.Wrap(json.Unmarshal(raw, &a))
+}
+
+func (e *Env) signUpReady(ctx context.Context, items []string) error {
+	items = slices.Clone(items)
+	slices.Sort(items)
+	of := strings.Join(items, " ")
+	readiness.Lock()
+	defer readiness.Unlock()
+	if readiness.of == of && time.Since(readiness.at) < time.Minute {
+		return readiness.why
+	}
+	// for everybody who asks in this minute, so not ended with one visitor
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	why := e.signUpSetUp(ctx, items)
+	readiness.of, readiness.at, readiness.why = of, time.Now(), why
+	return why
+}
+
+func (e *Env) signUpSetUp(ctx context.Context, items []string) error {
+	if e.Connectors().Dispatcher == nil {
+		return errors.New("this server has no connectors, so it cannot reach Stripe")
+	}
+	_, err := e.signUpAccount(ctx, map[string]any{"items": items})
+	return err
+}
+
+// tellAdministrators notifies each super administrator, in the tenant they
+// used last. The key makes it once.
+func (e *Env) tellAdministrators(ctx context.Context, key, title, body string) {
+	admins, err := identity.SuperAdmins(e.Identity.DB.WithContext(ctx))
+	if err != nil {
+		signUpLog.Error(ctx, signUpLog.Wrap(err), "administrators were not told: %s", title)
+		return
+	}
+	for _, id := range admins {
+		var u identity.User
+		if err := e.Identity.DB.WithContext(ctx).First(&u, id).Error; err != nil || u.Disabled {
+			continue
+		}
+		tenant, ok, err := identity.TenantFor(e.Identity.DB.WithContext(ctx), u, 0)
+		if err != nil || !ok {
+			continue
+		}
+		// Notify logs its own failures
+		_, _ = notifications.Notify(foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}, e.RecordDeps(),
+			notifications.Notification{Recipients: []string{strconv.FormatUint(id, 10)}, Kind: "signUp", Title: title, Body: body, Key: key})
+	}
+}

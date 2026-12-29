@@ -3,6 +3,7 @@ package wiring
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/url"
 	"slices"
@@ -44,6 +45,25 @@ func init() {
 			if env == nil || env.Identity == nil {
 				return nil
 			}
+			// What a browser did not wait for is finished here, in whichever
+			// process comes first (forge 88k-3)
+			go func() {
+				tick := time.NewTicker(20 * time.Second)
+				defer tick.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-tick.C:
+						if env.Work.Held() {
+							continue
+						}
+						if err := signup.Sweep(ctx, env.SignUp()); err != nil {
+							signUpLog.Warn(ctx, "sign-ups under way were not looked at: %v", err)
+						}
+					}
+				}
+			}()
 			go func() {
 				tick := time.NewTicker(time.Hour)
 				defer tick.Stop()
@@ -99,6 +119,7 @@ func (e *Env) SignUp() signup.Deps {
 		Listed: func(ctx context.Context, email, status string) { e.markListed(ctx, email, status) },
 		Person: func(ctx context.Context, u uint64) string { return identity.UserName(ctx, e.Identity.DB, u) },
 		Base:   func() string { return strings.TrimRight(e.Connections().PublicBase, "/") },
+		Shop:   e.signUpShop(),
 	}
 }
 
@@ -149,7 +170,7 @@ func (e *Env) markListed(ctx context.Context, email, status string) {
 			continue
 		}
 		raw, _ := json.Marshal(map[string]any{"entity": trialList, "set": map[string]any{"status": status, status + "At": now}})
-		res := e.RecordDeps().Bus.Execute(bus.Request{ServiceArgs: args, Type: "record.update", Target: id, Args: raw})
+		res := e.RecordDeps().Bus.Execute(bus.Request{ServiceArgs: args, ID: fmt.Sprintf("trial-list-%d", foundation.NewTSID()), Type: "record.update", Target: id, Args: raw})
 		if res.Common.Code >= 300 {
 			signUpLog.Warn(ctx, "the trial list was not told that somebody is %s: %s", status, res.Common.Message)
 		}

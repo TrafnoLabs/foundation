@@ -139,6 +139,35 @@ func (x *Session) balanceList(ctx adapter.Context, args json.RawMessage) (any, e
 	return out, nil
 }
 
+// invoicePayment finds the payment that paid an invoice, empty for none.
+func (x *Session) invoicePayment(ctx adapter.Context, args json.RawMessage) (any, error) {
+	in, err := decode[byID](args)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := idPath(in.ID); err != nil {
+		return nil, err
+	}
+	var p struct {
+		Data []struct {
+			Status  string `json:"status"`
+			Payment struct {
+				PaymentIntent ref `json:"payment_intent"`
+			} `json:"payment"`
+		} `json:"data"`
+	}
+	if err := x.call(ctx, http.MethodGet, "/v1/invoice_payments", url.Values{"invoice": {in.ID}, "limit": {"10"}}, "", &p); err != nil {
+		return nil, err
+	}
+	out := map[string]string{"payment": ""}
+	for _, d := range p.Data {
+		if d.Status == "paid" && d.Payment.PaymentIntent != "" {
+			out["payment"] = string(d.Payment.PaymentIntent)
+		}
+	}
+	return out, nil
+}
+
 // paymentInvoice finds the invoice a payment paid: since 2025 a charge no
 // longer names it, an invoice payment joins the two.
 func (x *Session) paymentInvoice(ctx adapter.Context, args json.RawMessage) (any, error) {

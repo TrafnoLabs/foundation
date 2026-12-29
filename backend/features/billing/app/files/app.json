@@ -594,6 +594,13 @@
       "title": "Sell AI credits",
       "effect": "external",
       "description": "Begins a sale of AI credits to a tenant of this Axiom and its Stripe payment page. Axiom itself runs this when somebody presses Buy credits in Account, AI: anybody else who calls it is refused, so tell them to press that button."
+    },
+    {
+      "name": "signUpCustomer",
+      "graph": "fn-billing-signUpCustomer",
+      "title": "Prepare a sign-up's payment",
+      "description": "Checks whether recurring items can be paid for on the public sign-up page, and why not: {items (the billingItems' ids)}. The sign-up page itself also gives {id, name, person, email} to have the customer ready, once the address was checked; leave them out to only check. Answers {customer, shop: {connection, currency, prices}, error}, error empty when all is ready.",
+      "effect": "write"
     }
   ],
   "roles": [
