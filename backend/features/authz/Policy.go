@@ -26,11 +26,13 @@ type Policy struct {
 	notify   func() // tells other processes the grants changed
 	now      func() time.Time
 
-	mu     sync.Mutex
-	grants map[grantee][]RoleGrant
-	roles  map[uint64]Role
-	warned map[string]bool // unknown actions already logged
-	gen    uint64          // counts the changes, so a read begun before one is not kept
+	mu       sync.Mutex
+	grants   map[grantee][]RoleGrant
+	roles    map[uint64]Role
+	warned   map[string]bool // unknown actions already logged
+	own      []uint64        // the tenants that are a person's own (forge 79a-2), when ownKnown
+	ownKnown bool
+	gen      uint64 // counts the changes, so a read begun before one is not kept
 
 	watches   map[features.Principal]*accessWatch // whose access is watched (WatchAccess)
 	comparing bool                                // a comparison of them is due
@@ -75,6 +77,7 @@ func (pol *Policy) drop() {
 	defer pol.mu.Unlock()
 	pol.grants = map[grantee][]RoleGrant{}
 	pol.roles = nil
+	pol.own, pol.ownKnown = nil, false
 	pol.gen++
 	pol.compareSoon()
 }
@@ -307,6 +310,9 @@ func (pol *Policy) allowing(ctx context.Context, p features.Principal, typ Resou
 			continue
 		}
 		grant := Split(g.Resource)
+		if len(grant) == 0 && len(path) > 0 && pol.Closed(ctx, tenantIn(path)) {
+			continue // held on the whole server, which ends at a person's own tenant (forge 79a-2)
+		}
 		if typ.Tenant != 0 && (len(grant) == 0 || grant[0] != Resource("tenant", typ.Tenant)) {
 			continue // a pinned type is reached only by grants in its tenant
 		}

@@ -109,6 +109,10 @@ type Deps struct {
 	// Brand is what the sign-in page shows.
 	Brand  func(ctx context.Context) Brand
 	Limits Limits
+	// Purpose keeps a code for one thing from being used for another, such
+	// as signUp for the sign-up page (forge 88k-2); empty for signing in and
+	// joining a space. Letters only.
+	Purpose string
 	// Now is the clock (time.Now when nil), for tests.
 	Now func() time.Time
 }
@@ -222,6 +226,15 @@ func emailKey(email string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
+// codeKey is emailKey for what the codes are for. Limits are not kept
+// apart: they protect one mailbox.
+func (d Deps) codeKey(email string) string {
+	if d.Purpose == "" {
+		return emailKey(email)
+	}
+	return d.Purpose + "." + emailKey(email)
+}
+
 // code is an email's code, as the codes bucket keeps it.
 type code struct {
 	Mac    string `json:"mac"`
@@ -333,6 +346,7 @@ func IssueCode(ctx context.Context, d Deps, ip, email string, message func(code 
 	if ok, _, err := limits.Take(ctx, rates, "email."+ek, d.Limits.CodesPer10Min/600, d.Limits.CodesPer10Min, at); err == nil && !ok {
 		return &Failure{http.StatusTooManyRequests, "too_many_codes", "several codes were sent a moment ago; use the latest one, or wait ten minutes"}
 	}
+	ek = d.codeKey(email)
 	k, kerr := key(ctx, d.JetStream)
 	codes, cerr := kvOf(ctx, d.JetStream, codesBucket, "Guest sign-in codes (forge 68b-1)", 2*time.Hour)
 	if kerr != nil || cerr != nil {
@@ -411,7 +425,7 @@ func CheckCode(ctx context.Context, d Deps, email, given string) *Failure {
 	if kerr != nil || cerr != nil {
 		return &Failure{http.StatusServiceUnavailable, "unavailable", "try again in a minute"}
 	}
-	ek := emailKey(email)
+	ek := d.codeKey(email)
 	given = strings.TrimSpace(given)
 	at := d.now()
 	for try := 0; try < 5; try++ {

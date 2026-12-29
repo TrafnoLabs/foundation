@@ -3089,6 +3089,18 @@ Built 2026-12-29 (`Forms.md` › *Changed in forge 88k-1*). On a form's public p
 
 Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.
 
+### Forge part 79a-2: A personal tenant is closed to staff
+
+Built 2026-12-28 for 0.7.x (`MultiTenant.md` and `RBAC.md` › *Changed in forge 79a-2*). `authz/OwnTenants.go`, `identity.HidePersonal`, help by consent in `tenantservice/impl/Help.go`, `identity.ByAdministrator`, the setting `identity.personal`. Later parts: a new action on the whole server is added to `lookedAt` in `apps/tools/personal_test.go` once what it shows is checked, and a list for staff that names tenants names them through `identity.StaffTenants`.
+
+### Forge part 88k-2: the sign-up page (2026-12-29)
+
+`features/signup` ([SignUp.md](SignUp.md)): the public pages at `/start` up to the card, and the places that limit how many free trials run. A sold item says whether it is on the page, has a trial, and which preset sets its workspace up, and `SignUpOffers` reads that with Billing's prices. `guest.Deps.Purpose` keeps codes for different uses apart. The next part takes the card from `/start/pay`, moves a place from `card` to `running`, and counts `tenantsPerDay`.
+
 ### Forge part 88k-10: Deleting a tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features/tenancy`, `identity/Removals.go`, `identity/removal`, `wiring/removal.go` and `wiring/closed.go`, `natsd/Erase.go`, `db/Erase.go`, `project/Forget.go`; `tenantservice` gains `Removals`, `Restore` and `RemoveNow`. Later parts: a feature that keeps something of a tenant outside the databases, its streams and its folders contributes a `removal.Part`; deleting a person's account (88k-9) uses the same removal for a tenant that goes with them. Not run: Vault's `metadata` delete against a real Vault, and removing with the control plane's real hosts.
+
+### Forge part 88k-11: Taking your things with you
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Taking your things with you*). `features/takeout` and `takeout/parts`, `identity/Exports.go`, `tenantservice` `Export`, `Exports` and `OpenExport`, `wiring/takeout.go`, `records/data/Walk.go`, `natsd.GetObject`. Stored files (records' files, game files, packages, mail) were cut off when reading one took more than 5 seconds; they are now read to their end. Later parts: *Delete my account…* (88k-9) and closing a personal tenant (79a-4) offer it, and call `tenantservice.Export`, never an export of their own.

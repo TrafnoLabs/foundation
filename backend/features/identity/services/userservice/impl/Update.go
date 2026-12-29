@@ -54,6 +54,7 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 	}
 
 	var out userservice.Summary
+	newEmail := false
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		var u identity.User
 		if err := tx.First(&u, args.UserID).Error; err != nil {
@@ -74,7 +75,7 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 			updates["disabled"], mayChange = *args.Disabled, true
 		}
 		if args.Email != nil && *args.Email != u.Email {
-			updates["email_since"] = time.Now()
+			updates["email_since"], newEmail = time.Now(), true
 		}
 		if mayChange {
 			updates["policy_version"] = u.PolicyVersion + 1
@@ -122,6 +123,12 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 		return userservice.UpdateResponse{Common: *args.Fail(http.StatusConflict, log.Code("last_admin").Public("One enabled Super Administrator must remain").Wrap(err))}
 	case err != nil:
 		return userservice.UpdateResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	if !self && args.Password != "" {
+		identity.ByAdministrator(args.Context(), args.UserID, identity.NewPassword)
+	}
+	if !self && newEmail {
+		identity.ByAdministrator(args.Context(), args.UserID, identity.NewEmail)
 	}
 	return userservice.UpdateResponse{Common: features.OK(), User: out}
 }

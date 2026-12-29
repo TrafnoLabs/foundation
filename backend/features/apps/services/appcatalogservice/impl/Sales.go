@@ -1,7 +1,9 @@
 package impl
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"math/big"
 	"net/http"
 	"slices"
@@ -110,7 +112,7 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 		}
 		for _, it := range shop.Items {
 			sale := sales[it.Item]
-			it.App, it.Seats, it.Extra = sale.AppID, sale.Seats, sale.Extra
+			said(&it, sale)
 			names[it.Item] = it.Name
 			out.Items = append(out.Items, it)
 		}
@@ -123,7 +125,9 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 	// it can be taken away
 	for item, sale := range sales {
 		if _, ok := names[item]; !ok {
-			out.Items = append(out.Items, appcatalogservice.SaleItem{Item: item, Name: item, App: sale.AppID, Seats: sale.Seats, Extra: sale.Extra})
+			it := appcatalogservice.SaleItem{Item: item, Name: item}
+			said(&it, sale)
+			out.Items = append(out.Items, it)
 		}
 	}
 	slices.SortFunc(out.Items, func(a, b appcatalogservice.SaleItem) int {
@@ -164,6 +168,83 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 		return strings.Compare(strings.ToLower(a.Customer), strings.ToLower(b.Customer))
 	})
 	return out
+}
+
+// said puts what was said of an item on it.
+func said(it *appcatalogservice.SaleItem, sale catalog.Sale) {
+	it.App, it.Seats, it.Extra = sale.AppID, sale.Seats, sale.Extra
+	it.Plan, it.SignUp, it.Trial, it.Preset = sale.Plan, sale.SignUp, sale.Trial, sale.Preset
+}
+
+// SignUpOffers is what the public sign-up page offers now.
+func (s *service) SignUpOffers(args appcatalogservice.SignUpOffersArgs) appcatalogservice.SignUpOffersResponse {
+	if f := onlyServer(args.ServiceArgs); f != nil {
+		return appcatalogservice.SignUpOffersResponse{Common: *f}
+	}
+	ctx := args.Context()
+	out := appcatalogservice.SignUpOffersResponse{Common: features.OK()}
+	seller, sales, _, err := s.ofSeller(ctx)
+	read := s.deps().Selling
+	if err != nil {
+		return appcatalogservice.SignUpOffersResponse{Common: *internal(args.ServiceArgs, err)}
+	}
+	if seller == 0 || read == nil || !slices.ContainsFunc(slices.Collect(maps.Values(sales)), func(x catalog.Sale) bool { return x.SignUp }) {
+		return out
+	}
+	shop, err := read(ctx, seller)
+	if err != nil {
+		return appcatalogservice.SignUpOffersResponse{Common: *internal(args.ServiceArgs, err)}
+	}
+	out.Seller, out.Currency = seller, cmp.Or(shop.Currency, "usd") // Billing's own default
+	for _, it := range shop.Items {
+		sale := sales[it.Item]
+		if !sale.SignUp || it.Ended || it.Interval != "month" && it.Interval != "year" {
+			continue
+		}
+		said(&it, sale)
+		if it.Plan {
+			out.Plans = append(out.Plans, it)
+			continue
+		}
+		p, ok := catalog.Find(s.deps().Registry, it.App)
+		if !ok {
+			continue
+		}
+		i := slices.IndexFunc(out.Offers, func(o appcatalogservice.SignUpOffer) bool { return o.App == it.App })
+		if i < 0 {
+			o := appcatalogservice.SignUpOffer{App: p.ID, Name: p.Title, Description: p.Description}
+			for _, id := range p.Requires {
+				if q, ok := catalog.Find(s.deps().Registry, id); ok && q.Kind == catalog.KindApp {
+					o.Holds = append(o.Holds, q.Title)
+				}
+			}
+			i, out.Offers = len(out.Offers), append(out.Offers, o)
+		}
+		out.Offers[i].Items = append(out.Offers[i].Items, it)
+	}
+	each := func(items []appcatalogservice.SaleItem) { // by the month first, then the cheapest
+		slices.SortFunc(items, func(a, b appcatalogservice.SaleItem) int {
+			if a.Interval != b.Interval {
+				return strings.Compare(a.Interval, b.Interval)
+			}
+			return cheaper(a, b)
+		})
+	}
+	each(out.Plans)
+	for _, o := range out.Offers {
+		each(o.Items)
+	}
+	slices.SortStableFunc(out.Offers, func(a, b appcatalogservice.SignUpOffer) int { return cheaper(a.Items[0], b.Items[0]) })
+	return out
+}
+
+func cheaper(a, b appcatalogservice.SaleItem) int {
+	x, ex := decimal.Parse(a.Rate)
+	y, ey := decimal.Parse(b.Rate)
+	if ex != nil || ey != nil {
+		return strings.Compare(a.Item, b.Item)
+	}
+	return cmp.Or(x.Cmp(y), strings.Compare(a.Item, b.Item))
 }
 
 // monthly is what a subscription brings a month, in cents.
@@ -267,16 +348,25 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 	if args.Extra {
 		args.Seats = 0
 	}
+	if args.Extra && (args.Plan || args.SignUp) {
+		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_sale", "an item that only adds people to another subscription cannot be signed up for by itself"))
+	}
+	if !args.SignUp || args.Plan { // a person's plan has no trial of its own: beside a bundle it has the bundle's
+		args.Trial = false
+	}
 	gdb := s.db.WithContext(args.Context())
 	var err error
-	if args.App == "" {
+	if args.App == "" && !args.Plan {
 		err = gdb.Where("seller_id = ? AND item = ?", seller, args.Item).Delete(&catalog.Sale{}).Error
 	} else {
-		if _, f := s.pkg(args.ServiceArgs, args.App); f != nil {
-			return refuse(f)
+		if args.App != "" {
+			if _, f := s.pkg(args.ServiceArgs, args.App); f != nil {
+				return refuse(f)
+			}
 		}
-		row := catalog.Sale{SellerID: seller, Item: args.Item, AppID: args.App, Seats: args.Seats, Extra: args.Extra, SetBy: args.Principal.UserID}
-		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "seats", "extra", "set_by", "updated_at"})}).Create(&row).Error
+		row := catalog.Sale{SellerID: seller, Item: args.Item, AppID: args.App, Seats: args.Seats, Extra: args.Extra, SetBy: args.Principal.UserID,
+			Plan: args.Plan, SignUp: args.SignUp, Trial: args.Trial, Preset: args.Preset}
+		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "seats", "extra", "plan", "sign_up", "trial", "preset", "set_by", "updated_at"})}).Create(&row).Error
 	}
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))

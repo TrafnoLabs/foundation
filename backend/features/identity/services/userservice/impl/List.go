@@ -23,7 +23,8 @@ func (s *service) List(args userservice.ListArgs) userservice.ListResponse {
 		return userservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	var members []identity.Membership
-	if err := s.db.WithContext(args.Context()).Order("tenant_id").Find(&members).Error; err != nil {
+	// Who else is in somebody's personal tenant is not told (forge 79a-2)
+	if err := notOthersOwn(s.db.WithContext(args.Context())).Order("tenant_id").Find(&members).Error; err != nil {
 		return userservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	tenants := map[uint64][]uint64{}

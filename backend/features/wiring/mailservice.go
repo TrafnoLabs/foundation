@@ -98,11 +98,11 @@ func (e *Env) MailService() mailservice.Deps {
 		return d
 	}
 	gdb := e.Identity.DB
-	d.Tenant = func(ctx context.Context, t uint64) string { return identity.TenantName(ctx, gdb, t) }
+	d.Tenant = func(ctx context.Context, t uint64) string { return identity.StaffTenantName(ctx, gdb, t) }
 	d.Member = func(ctx context.Context, t, u uint64) bool { return identity.IsMember(ctx, gdb, t, u) }
 	d.Person = func(ctx context.Context, u uint64) string { return identity.UserName(ctx, gdb, u) }
 	d.Tenants = func(ctx context.Context) ([]mailservice.Named, error) {
-		l, err := identity.AllTenants(ctx, gdb)
+		l, err := identity.StaffTenants(ctx, gdb)
 		out := make([]mailservice.Named, 0, len(l))
 		for _, t := range l {
 			out = append(out, mailservice.Named{ID: strconv.FormatUint(t.ID, 10), Name: t.Name})

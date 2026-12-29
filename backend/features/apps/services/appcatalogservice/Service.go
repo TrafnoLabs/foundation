@@ -92,6 +92,9 @@ type Service interface {
 	// SetSale joins one of the seller's subscription items to the
 	// application it pays for, or to none.
 	SetSale(args SetSaleArgs) SetSaleResponse
+	// SignUpOffers is what the public sign-up page offers, for service
+	// principals alone: nobody's subscription is in it (forge 88k-2).
+	SignUpOffers(args SignUpOffersArgs) SignUpOffersResponse
 	// SetSeat names a member of a tenant as a user of an application that
 	// has named users, or no longer (forge 88j-5). It needs app.install on
 	// the tenant; 409 no_seat_left when its subscription includes no more
@@ -340,6 +343,13 @@ type SaleItem struct {
 	Extra bool   // it only adds people to another subscription to App
 	// Interval is month or year; a discount is for monthly ones
 	Interval string
+	Rate     string // what it costs each time, as Billing has it, such as 12.00
+	Ended    bool   // no longer sold
+	// What the public sign-up page does with it (forge 88k-2)
+	Plan   bool   // each person's own plan, charged beside a bundle
+	SignUp bool   // on the page
+	Trial  bool   // can be tried there first
+	Preset string // the invitation preset its workspace is made as
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -509,6 +519,35 @@ type SetSaleArgs struct {
 	App   string // "" for none
 	Seats int    // the people it includes; 0 is as many as there are
 	Extra bool   // it only adds people, one for each it is taken for
+	// For the sign-up page (forge 88k-2); an item that is a person's plan
+	// may pay for no application.
+	Plan   bool
+	SignUp bool
+	Trial  bool
+	Preset string
+}
+
+// SignUpOffer is what somebody can choose on the public sign-up page: an
+// application, most often a bundle, and how it can be paid for.
+type SignUpOffer struct {
+	App         string
+	Name        string
+	Description string
+	Holds       []string // the names of the applications in it
+	Items       []SaleItem
+}
+
+type SignUpOffersArgs struct {
+	features.ServiceArgs
+}
+
+type SignUpOffersResponse struct {
+	Common   features.ServiceResponse
+	Seller   uint64 // 0 for nobody
+	Currency string
+	Offers   []SignUpOffer
+	// Plans are how a person's own plan can be paid for.
+	Plans []SaleItem
 }
 
 type SetSeatArgs struct {

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -45,6 +46,7 @@ const (
 	AskTurn = "turn" // a tenant they are in would become somebody's personal side
 	AskJoin = "join" // to come into one
 	AskOwn  = "own"  // to have the one they are in handed to them
+	AskHelp = "help" // to let an account in for a while (forge 79a-2)
 )
 
 // PersonalAsk is a question about a personal side that waits for a person,
@@ -61,6 +63,11 @@ type PersonalAsk struct {
 	ExpiresAt  time.Time
 	AnsweredAt *time.Time
 	Yes        bool `gorm:"not null;default:false"`
+	// Helper is the account AskHelp would let in, for Hours, and Note why.
+	Helper uint64     `gorm:"not null;default:0"`
+	Hours  int        `gorm:"not null;default:0"`
+	Note   string     `gorm:"not null;default:''"`
+	ToldAt *time.Time // when the person's bell said so, for AskHelp
 }
 
 // Personal tells whether the tenant is a person's own.
@@ -151,6 +158,10 @@ func Admit(tx *gorm.DB, tenant, user uint64, kind string) error {
 			return Refuse("personal_not_agreed", "This is somebody's personal tenant. Its Owner asks a person in from Account › Tenants, and they say yes")
 		}
 		return PersonalRoom(tx, tenant)
+	case KindHelper:
+		if yes == true {
+			return nil
+		}
 	}
 	return Refuse("personal_side", "Nobody is let into a personal tenant this way")
 }
@@ -336,6 +347,106 @@ func PersonalGuard(gdb *gorm.DB) authz.TenantGuard {
 		}
 		return nil
 	}
+}
+
+// OwnTenants answers authz.SetOwnTenants.
+func OwnTenants(gdb *gorm.DB) authz.OwnTenants {
+	return func(ctx context.Context) (out []uint64, err error) {
+		err = gdb.WithContext(ctx).Model(&Tenant{}).Where("kind = ?", TenantPersonal).Order("id").Pluck("id", &out).Error
+		if err != nil {
+			return nil, err
+		}
+		var deleted []uint64 // what is left of them is as closed as they were
+		if err := gdb.WithContext(ctx).Model(&Removal{}).Where("kind = ? AND personal = ?", RemovalTenant, true).Order("subject").Pluck("subject", &deleted).Error; err != nil {
+			return nil, err
+		}
+		for _, id := range deleted {
+			if !slices.Contains(out, id) {
+				out = append(out, id)
+			}
+		}
+		return out, nil
+	}
+}
+
+// personalOn says whether people may have personal sides on this server.
+var personalOn atomic.Pointer[func(ctx context.Context) bool]
+
+// SetPersonalOn sets who answers PersonalOn; nil forgets it.
+func SetPersonalOn(f func(ctx context.Context) bool) {
+	if f == nil {
+		personalOn.Store(nil)
+		return
+	}
+	personalOn.Store(&f)
+}
+
+// PersonalOn tells whether a personal side may be made here (the setting
+// identity.personal). Those there are stay when it is turned off.
+func PersonalOn(ctx context.Context) bool {
+	f := personalOn.Load()
+	return f == nil || (*f)(ctx)
+}
+
+// StaffTenants is AllTenants as whoever looks after the server sees it: a
+// personal side by whose it is, never by its name.
+func StaffTenants(ctx context.Context, gdb *gorm.DB) ([]Tenant, error) {
+	all, err := AllTenants(ctx, gdb)
+	if err != nil {
+		return nil, err
+	}
+	err = HidePersonal(ctx, gdb, all, 0)
+	slices.SortStableFunc(all, func(a, b Tenant) int { return strings.Compare(a.Name, b.Name) })
+	return all, err
+}
+
+// HidePersonal gives the personal sides among tenants the name that staff
+// see, but for those reader is in.
+func HidePersonal(ctx context.Context, gdb *gorm.DB, tenants []Tenant, reader uint64) error {
+	var whose, mine []uint64
+	for _, t := range tenants {
+		if t.Personal() {
+			whose = append(whose, t.PersonalOf)
+		}
+	}
+	if len(whose) == 0 {
+		return nil
+	}
+	if reader != 0 {
+		if err := gdb.WithContext(ctx).Model(&Membership{}).Where("user_id = ?", reader).Pluck("tenant_id", &mine).Error; err != nil {
+			return err
+		}
+	}
+	var users []User
+	if err := gdb.WithContext(ctx).Select("id", "username").Where("id IN ?", whose).Find(&users).Error; err != nil {
+		return err
+	}
+	names := map[uint64]string{}
+	for _, u := range users {
+		names[u.ID] = u.Username
+	}
+	for i, t := range tenants {
+		if !t.Personal() || slices.Contains(mine, t.ID) {
+			continue
+		}
+		tenants[i].Name = "A personal tenant"
+		if name := names[t.PersonalOf]; name != "" {
+			tenants[i].Name = "Personal tenant of " + name
+		}
+	}
+	return nil
+}
+
+// StaffTenantName is TenantName as staff see it.
+func StaffTenantName(ctx context.Context, gdb *gorm.DB, tenant uint64) string {
+	if gdb == nil {
+		return ""
+	}
+	var t []Tenant
+	if err := gdb.WithContext(ctx).Where("id = ?", tenant).Limit(1).Find(&t).Error; err != nil || len(t) == 0 || HidePersonal(ctx, gdb, t, 0) != nil {
+		return ""
+	}
+	return t[0].Name
 }
 
 // PersonalName is how a personal side is first called.

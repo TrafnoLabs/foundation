@@ -72,7 +72,8 @@ func Shop(ctx context.Context, d data.Deps, seller uint64) (appcatalogservice.Sh
 		if string(r["active"]) == "false" {
 			price += ", no longer sold"
 		}
-		out.Items = append(out.Items, appcatalogservice.SaleItem{Item: text(r, "_id"), Name: text(r, "name"), Price: price, Interval: every})
+		out.Items = append(out.Items, appcatalogservice.SaleItem{Item: text(r, "_id"), Name: text(r, "name"), Price: price, Interval: every,
+			Rate: text(r, "rate"), Ended: string(r["active"]) == "false"})
 	})
 	if err != nil {
 		return out, err

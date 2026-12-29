@@ -225,6 +225,8 @@ func TestRedact(t *testing.T) {
 		`"GET /b/b1_tok/read/p/3 HTTP/1.1"`:                                  `"GET /b/… HTTP/1.1"`,
 		`"POST /f/abc HTTP/1.1"`:                                             `"POST /f/… HTTP/1.1"`,
 		`"GET /join/abc?next=/x HTTP/1.1"`:                                   `"GET /join/… HTTP/1.1"`,
+		`"GET /start/offer/1.tok HTTP/1.1"`:                                  `"GET /start/offer/… HTTP/1.1"`,
+		`"GET /start/code HTTP/1.1"`:                                         `"GET /start/code HTTP/1.1"`,
 		`"GET /join HTTP/1.1"`:                                               `"GET /join HTTP/1.1"`,
 		`"POST /hooks/cx/abc HTTP/1.1"`:                                      `"POST /hooks/cx/… HTTP/1.1"`,
 		`"GET /digest/tok-123 HTTP/1.1"`:                                     `"GET /digest/… HTTP/1.1"`,

@@ -374,7 +374,7 @@ func (a *Account) Copy(ctx context.Context, m Message, to string) (Message, uint
 
 // Raw reads a message's raw bytes.
 func (a *Account) Raw(ctx context.Context, m Message) ([]byte, error) {
-	r, err := a.b.obj.Get(ctx, m.Blob)
+	r, err := natsd.GetObject(ctx, a.b.obj, m.Blob)
 	if err != nil {
 		return nil, err
 	}

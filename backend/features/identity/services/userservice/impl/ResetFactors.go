@@ -47,6 +47,7 @@ func (s *service) ResetFactors(args userservice.ResetFactorsArgs) userservice.Re
 	if pol := authz.Installed(); pol != nil {
 		pol.Audit(args.Context(), authz.AccessAudit{Kind: authz.AuditSecondStep, UserID: u.ID, ActorID: args.Principal.UserID, Action: "reset", Resource: authz.Resource("user", u.ID)})
 	}
+	identity.ByAdministrator(args.Context(), u.ID, identity.NoSecondStep)
 	log.With("userId", u.ID).Info(args.Context(), "second steps were reset by an administrator")
 	out, err := summary(tx, u)
 	if err != nil {

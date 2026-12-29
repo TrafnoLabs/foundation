@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantRemoval } from '../../services/Tenants.ts'
+import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantExport, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import DeletedTenants from '../tenants/DeletedTenants.tsx'
+import MyCopies from './MyCopies.tsx'
+import TakeThingsDialog from './TakeThingsDialog.tsx'
 import { asked, listed, mayTurn, room, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
@@ -17,6 +19,7 @@ interface Confirm {
   body: ReactNode
   action: string
   color?: 'error'
+  take?: Side // offers to take a copy first
   run?: () => Promise<unknown> // none: there is nothing to confirm yet
 }
 
@@ -45,12 +48,14 @@ function AskIn({ left, onAsk }: { left: number; onAsk: (username: string) => Pro
 
 // One tenant: who is in a personal one, what was asked, and what the caller
 // may do with it.
-function SideCard({ side, most, current, act, confirm }: {
+function SideCard({ side, most, off, current, act, confirm, take }: {
   side: Side
   most: number
+  off?: boolean // no more personal tenants are made here
   current: string
   act: (done: string | undefined, op: () => Promise<unknown>) => Promise<boolean>
   confirm: (c: Confirm) => void
+  take: (side: Side) => void
 }) {
   const me = useSession().account?.user.id
   const stay = whyStay(side, current)
@@ -90,13 +95,14 @@ function SideCard({ side, most, current, act, confirm }: {
         {side.id === current && <Chip size="small" label="Current" />}
         <Box sx={{ flex: 1 }} />
         {side.id !== current && <Button size="small" onClick={() => void act(undefined, () => session.switchTenant(side.id))}>Switch</Button>}
+        <Button size="small" aria-label={`Take your things from ${side.name}`} onClick={() => take(side)}>Take your things…</Button>
         {!side.mine && (
           <Tooltip title={stay ?? ''}>
             <span>
               <Button
                 size="small" disabled={!!stay}
                 onClick={() => confirm({
-                  title: `Leave ${side.name}?`, action: 'Leave', color: 'error',
+                  title: `Leave ${side.name}?`, action: 'Leave', color: 'error', take: side,
                   body: 'You no longer see anything in it. What you made there stays there. To come back you have to be let in again.',
                   run: () => Tenants.leave(side.id),
                 })}
@@ -140,8 +146,24 @@ function SideCard({ side, most, current, act, confirm }: {
           {q.state !== 'no' && <Button size="small" onClick={() => void act(undefined, () => Tenants.withdraw(q.id))}>Take back</Button>}
         </Stack>
       ))}
+      {side.helps.length > 0 && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="subtitle2" component="h3">Let in to help</Typography>
+          <List dense disablePadding>
+            {side.helps.map((h) => (
+              <ListItem key={`${h.userId} ${h.since}`} disableGutters>
+                <ListItemText
+                  primary={h.name}
+                  secondary={<><TimeStamp value={h.since} variant="body2" prefix={h.over ? '' : 'Since '} /> <TimeStamp value={h.until} variant="body2" prefix={h.over ? 'to ' : 'until '} /></>}
+                />
+                {!h.over && <Button size="small" color="error" onClick={() => void act(`${h.name} is out of ${side.name}.`, () => Tenants.endHelp(side.id, h.userId))}>End now</Button>}
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+      )}
       {side.mine && room(side, most) > 0 && <Box sx={{ mt: 1 }}><AskIn left={room(side, most)} onAsk={(name) => act(`${name} is asked, if somebody has that username.`, () => Tenants.ask(side.id, name))} /></Box>}
-      {mayTurn(side) && (
+      {!off && mayTurn(side) && (
         waiting.length ? (
           <Typography variant="body2" color="text.secondary">It becomes your personal tenant once {listed(waiting)} {waiting.length > 1 ? 'have' : 'has'} said yes.</Typography>
         ) : (
@@ -159,9 +181,12 @@ function MyTenants() {
   const { account } = useSession()
   const [mine, setMine] = useState<MySidesResponse>()
   const [removals, setRemovals] = useState<TenantRemoval[]>([])
+  const [copies, setCopies] = useState<TenantExport[]>([])
+  const [taking, setTaking] = useState<Side>()
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [confirming, setConfirming] = useState<Confirm>()
+  const loadCopies = useCallback(() => void Tenants.exports().then((r) => setCopies(r.exports), (err: Error) => setError(err.message)), [])
   const load = useCallback(async () => {
     try {
       const [sides, deleted] = await Promise.all([Tenants.mine(), Tenants.removals()])
@@ -171,7 +196,10 @@ function MyTenants() {
       setError((err as Error).message)
     }
   }, [])
-  useEffect(() => void load(), [load])
+  useEffect(() => {
+    void load()
+    loadCopies()
+  }, [load, loadCopies])
 
   // The account in the menus follows what changed here
   const act = async (said: string | undefined, op: () => Promise<unknown>) => {
@@ -210,7 +238,7 @@ function MyTenants() {
           </Paper>
         )
       })}
-      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} current={account.tenantId} act={act} confirm={setConfirming} />)}
+      {mine?.sides.map((s) => <SideCard key={s.id} side={s} most={mine.most} off={mine.off} current={account.tenantId} act={act} confirm={setConfirming} take={setTaking} />)}
       {mine?.mayMake && (
         <Box>
           <Button
@@ -225,6 +253,7 @@ function MyTenants() {
           </Button>
         </Box>
       )}
+      {copies.length > 0 && <MyCopies copies={copies} onChange={loadCopies} />}
       {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => void Promise.all([load(), session.look()])} />}
       <Dialog open={!!confirming} onClose={() => setConfirming(undefined)} maxWidth="xs" fullWidth>
         <DialogTitle>{confirming?.title}</DialogTitle>
@@ -232,6 +261,7 @@ function MyTenants() {
           <Typography variant="body2" component="div">{confirming?.body}</Typography>
         </DialogContent>
         <DialogActions>
+          {confirming?.take && <Button sx={{ mr: 'auto' }} onClick={() => { setTaking(confirming.take); setConfirming(undefined) }}>Take your things first…</Button>}
           {confirming?.run && <Button onClick={() => setConfirming(undefined)}>Cancel</Button>}
           <Button
             variant={confirming?.run ? 'contained' : 'text'} color={confirming?.color}
@@ -245,6 +275,7 @@ function MyTenants() {
           </Button>
         </DialogActions>
       </Dialog>
+      {taking && <TakeThingsDialog tenant={taking} owner={!!taking.owner} onClose={() => setTaking(undefined)} onAsked={loadCopies} />}
     </Stack>
   )
 }
