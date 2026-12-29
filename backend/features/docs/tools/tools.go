@@ -25,6 +25,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -86,12 +87,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: SearchID, Order: 1200, Source: source},
 		Title:       "Search Docs pages",
 		Description: "Searches Docs pages (the documents of the docs app's page trees) by meaning and keywords, in the Volumes this conversation or agent may search. Returns the best passages, each with its page id, Volume and lines and a [n] to cite it by; read a whole page with docs.read.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the pages"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"}},"required":["query"]}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the pages"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"},"book":{"type":"string","description":"To look inside one book, series or other writing project the person names: its title or its page's id. Only it is searched then. Fiction is left out of every search that does not name it"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct {
 				Query string
 				Count int
+				Book  string
 			}](call)
 			if err != nil {
 				return tools.Result{}, err
@@ -100,7 +102,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if d.Retrieval == nil {
 				return tools.Result{}, errors.New("search is not available here")
 			}
-			resp := d.Retrieval.Retrieve(SearchArgs(call, args.Query, args.Count))
+			req := SearchArgs(call, args.Query, args.Count)
+			req.Book = args.Book
+			resp := d.Retrieval.Retrieve(req)
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}
@@ -115,6 +119,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				pages = append(pages, map[string]any{"page": page, "volume": strconv.FormatUint(s.Location.VolumeID, 10), "title": s.Title, "startLine": s.Location.StartLine, "endLine": s.Location.EndLine, "snippet": retrieval.Snippet(s.Text, 240)})
 			}
 			content := map[string]any{"query": args.Query, "found": len(found), "pages": pages}
+			if note := retrieval.NoteOf(resp.Notes, found); note != "" {
+				content["note"] = note
+			}
 			return tools.Result{Content: content, Segments: found, Summary: fmt.Sprintf("Found %d passages in Docs pages", len(found))}, nil
 		},
 	})
@@ -136,6 +143,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			var cited []retrieval.Scored
 			if seg, ok := PageSegment(d.Root, call.Principal, page); ok { // the page as a passage to cite (forge 35e)
+				if retrieval.MarkFiction(call.Context(), call.Principal.TenantID, &seg, ""); seg.Fiction != "" { // forge 77g-8
+					page["fiction"] = "This is from the story “" + seg.Fiction + "”. " + fiction.Told
+				}
 				cited = append(cited, seg)
 			}
 			return tools.Result{Content: page, Segments: cited, Summary: fmt.Sprintf("Read *%s*", strings.NewReplacer("*", `\*`, "_", `\_`).Replace(fmt.Sprint(page["title"])))}, nil
@@ -283,6 +293,7 @@ func SearchArgs(call tools.Call, query string, count int) retrievalservice.Retri
 		}
 	}
 	out.ExceptVolumeIDs = retrieval.ScopeFrom(call.Context()).ExceptVolumeIDs
+	out.Fiction = retrieval.FictionFrom(call.Context()) // forge 77g-8
 	if out.TopK == 0 {
 		out.TopK = 6
 	}

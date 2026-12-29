@@ -2,6 +2,7 @@ package retrievaldto
 
 import (
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/index/rest/indexdto"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 )
@@ -21,5 +22,6 @@ func (r RetrieveRequest) ToArgs(args features.ServiceArgs) retrievalservice.Retr
 	return retrievalservice.RetrieveArgs{
 		ServiceArgs: args, Query: r.Query, LexicalSemantic: r.LexicalSemantic, ChronicleLibrary: r.ChronicleLibrary,
 		TopK: r.TopK, ContextWindow: r.ContextWindow, Sources: r.Sources, VolumeIDs: r.VolumeIDs,
+		Fiction: fiction.Rule{All: true}, // a person's own search; what is fiction says so (forge 77g-8)
 	}
 }

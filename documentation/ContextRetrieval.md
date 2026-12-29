@@ -264,3 +264,17 @@ PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](Volume
 - Retrieval joins passages that overlap, and joins their pages. Passages of a PDF that only follow each other stay apart, so that each is cited with its own page.
 - A passage's title is the file with its extension and page (`legal/Lease.pdf, page 14`), or a Word file's heading (`legal/Lease.docx › Lease › Term`).
 - The browser's *Sources* shows no line numbers for these files (`components/chat/segmentLines.ts`), since a reader sees none.
+
+## Changed in forge 77g-8: fact and fiction
+
+A novel says that a harbour burned in the same plain sentences in which a note says that rent is due. So text of an invented work is marked where a model reads it, and is left out of a search that is not about it.
+
+- **Which works are fiction** is told to `features/fiction` by whoever keeps them (`fiction.Set`); Story Desk does, for its series and books (`manuscript/story/fiction.go`). A book is fiction unless its writing project says `factual`. A page belongs to the nearest work above it, a Chronicle entry to the project whose scope it has, and a file that is no page to the story whose own Volume it is in.
+- **What is left out** is decided by `fiction.Rule.LeavesOut` alone. Nothing said, all fiction is. `Only` is the book a search names, and gives that book and its project's entries and nothing else; `Also` are scopes (`project:<page>`) given beside the rest; `Never` are scopes never given, even when named. Naming a Volume names what is kept in it. `All` is for a person's own search, which no model sees (`POST /retrieval/retrieve`).
+- **Where the rule comes from**: `retrieval.Scope.Fiction`, and `Scope.Inside`, to which a run adds the book it is about while it gathers (a context provider's `Inside`, noted only when the mode's graph gathers it). Read both with `retrieval.FictionFrom(ctx)`. `RetrieveArgs.Book` is a book by title or id: 404 `book_not_found` when there is none the caller may read and give to a model, one closed to AI included.
+- **The sources leave it out themselves**, through `Filter.Fiction` and `Filter.Works`, before they take their passages, so that it takes no room (as hidden files, 84a-1). When the works cannot be read, `WorksUnknown` leaves out what may be one.
+- **The mark** is in the title a model and a person see, *(fiction, from “The Salt Road”)*, and in `Segment.Fiction`. It is worked out at each search. A passage read directly takes it from `retrieval.MarkFiction`.
+- **Notes**: a search that left fiction out says so (`fiction.NotSearched`), and one that gives some says what it is good for (`fiction.Told`). Tools put them beside their passages with `retrieval.NoteOf`.
+- `kb.search`, `docs.search` and `chronicle.search` take `book`. The memory update keeps nothing of a story outside that story's own entries.
+- The `entries` table is searched for a project's entries alone with `chronicle.Owner.ProjectsOnly`.
+- Tests: `fiction`, `entrystore` `TestStore`, `manuscriptapp` `TestFictionIsNoFact`.

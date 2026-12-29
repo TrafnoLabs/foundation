@@ -2,6 +2,7 @@ package retrievalservice
 
 import (
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 )
 
@@ -56,7 +57,15 @@ type RetrieveArgs struct {
 	Collections []string
 	// Closed also finds what is closed to AI (forge 81c-1): set it only for
 	// a person's own search, whose results are shown and given to no model.
+	// It finds fiction too.
 	Closed bool
+	// Fiction says which invented works are searched (forge 77g-8): the
+	// call's own, retrieval.FictionFrom(ctx). Without it none is.
+	Fiction fiction.Rule
+	// Book, when a search names one, is a book's, series' or writing
+	// project's title or page id: only its text and its story bible are
+	// searched.
+	Book string
 }
 
 type RetrieveResponse struct {

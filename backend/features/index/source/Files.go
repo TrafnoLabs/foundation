@@ -40,6 +40,11 @@ type Described struct {
 	Title            string
 	Entity, RecordID string
 	Link             string // the workbench: link that opens it, without parameters
+	// Above are the pages above RecordID, topmost first, by which the
+	// fiction it belongs to is found (forge 77g-8)
+	Above []string
+	// Fiction is that work's title, set by the source
+	Fiction string
 }
 
 // quoteWords is how many of a passage's first words its link carries, for

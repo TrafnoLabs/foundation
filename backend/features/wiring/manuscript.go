@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
@@ -33,6 +34,9 @@ func init() {
 			// Who and what is in a scene, and how they stand (forge 81b-1)
 			storyDeps := storyDepsOf(env)
 			story.Contribute(reg, storyDeps)
+			if env != nil { // which works are fiction (forge 77g-8)
+				fiction.Set(story.Teller(storyDeps))
+			}
 			// The ✒️ Story companion (forge 81c-1)
 			companion.Contribute(reg, func() companion.Deps {
 				return companion.Deps{Story: storyDeps(), Writing: docsToolsDeps(env)}

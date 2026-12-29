@@ -63,6 +63,19 @@ func TestStore(t *testing.T) {
 		t.Fatalf("a project's reader: %+v", got)
 	}
 
+	// Of the project alone, for a search that names its book (forge 77g-8)
+	one := chronicle.Owner{TenantID: 1, UserID: 1, Projects: []string{"project:bible"}, ProjectsOnly: true}
+	if got, _ := s.KeywordSearch(ctx, one, "griffin", 5); len(got) != 1 || got[0].Scope != "project:bible" {
+		t.Fatalf("a project alone: %+v", got)
+	}
+	if got, _ := s.KeywordSearch(ctx, one, "zebra okapi", 5); len(got) != 0 {
+		t.Fatalf("a project alone finds a person's own: %+v", got)
+	}
+	one.Projects = nil
+	if got, _ := s.KeywordSearch(ctx, one, "griffin", 5); len(got) != 0 {
+		t.Fatalf("no project alone finds: %+v", got)
+	}
+
 	// Put replaces; Delete removes
 	if err := s.Put(ctx, chronicle.Row{EntryID: 2, TenantID: 1, OwnerID: 1, Hash: "h2b", Title: "Engines", Text: "difference engines", Vector: []float32{0, 1, 0}}); err != nil {
 		t.Fatal(err)

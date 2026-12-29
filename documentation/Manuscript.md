@@ -356,6 +356,8 @@ Built 2026-12-27 (`features/manuscript/story/ai.go`, `companion.go`; `features/m
 - So every series and lone book made now has **a Volume of its own** (*Make Volume*, `volume.make`, in *Books*), unless its maker names another. A book kept in one Volume with other things cannot be turned off alone, and `story.ai {page}` names what it is beside (`beside`).
 - `story.ai` is live and says what a page's project may have done with it. The pages ask it before they offer anything that asks a model (`manuscript.aiAgain` when it is turned on again); what enforces it is the model policy, not these: a check started some other way ends with the refusal.
 
+- **Fiction or true** (forge 77g-8): the project's `factual`, set by `manuscript.setFactual`, which no model is given; `story.ai` gives it as `fiction`. What it does is in [ContextRetrieval.md](ContextRetrieval.md) › *Changed in forge 77g-8*.
+
 ### The ✒️ Story companion
 
 A chat mode (`storyCompanion`, an editable graph) for any genre, over three tools of its own that change nothing:
