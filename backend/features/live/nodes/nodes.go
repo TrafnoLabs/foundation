@@ -237,8 +237,10 @@ func tracing(args features.ServiceArgs, d Deps, graphID string) string {
 }
 
 // Limits for a command graph, which runs inside the commit and decides
-// again on a conflict, so it must be quick.
-var commandLimits = &engine.Limits{MaxSteps: 200, MaxWallMs: 2000, MaxLoop: 200}
+// again on a conflict, so it must be quick. Its steps keep it so; its time
+// is for a busy server, where a command cut off is a press that did
+// nothing (part 97h-1).
+var commandLimits = &engine.Limits{MaxSteps: 200, MaxWallMs: 10_000, MaxLoop: 200}
 
 // Limits for a query graph, which holds nothing up: on a busy server it
 // may take its time (part 97h-1).

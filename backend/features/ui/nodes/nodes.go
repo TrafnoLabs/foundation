@@ -62,8 +62,10 @@ type Deps struct {
 	Bus *bus.Bus
 }
 
-// Limits for a handler: a click must be quick.
-var handlerLimits = &engine.Limits{MaxSteps: 500, MaxWallMs: 3000, MaxLoop: 500}
+// Limits for a handler: a click must be quick, which its steps see to. Its
+// time is more than a command's own, so that on a busy server too a handler
+// hears what became of what it sent (part 97h-1).
+var handlerLimits = &engine.Limits{MaxSteps: 500, MaxWallMs: 15_000, MaxLoop: 500}
 
 // Runner runs ui.handler graphs for UI sessions (ui.HandlerRunner).
 type Runner struct{ Deps func() Deps }
