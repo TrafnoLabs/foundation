@@ -11,6 +11,7 @@ import (
 	"time"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/enrichment/enrichtest"
@@ -70,6 +71,9 @@ func init() {
 						if err := signup.Sweep(ctx, env.SignUp()); err != nil {
 							signUpLog.Warn(ctx, "sign-ups under way were not looked at: %v", err)
 						}
+						if err := signup.Tell(ctx, env.SignUp()); err != nil {
+							signUpLog.Warn(ctx, "Go to market was not told of a sign-up: %v", err)
+						}
 					}
 				}
 			}()
@@ -125,11 +129,50 @@ func (e *Env) SignUp() signup.Deps {
 			l, err := e.onTrialList(ctx, "status", "waiting")
 			return len(l), err
 		},
-		Listed: func(ctx context.Context, email, status string) { e.markListed(ctx, email, status) },
-		Person: func(ctx context.Context, u uint64) string { return identity.UserName(ctx, e.Identity.DB, u) },
-		Base:   func() string { return strings.TrimRight(e.Connections().PublicBase, "/") },
-		Shop:   e.signUpShop(),
+		Listed:    func(ctx context.Context, email, status string) { e.markListed(ctx, email, status) },
+		Tell:      e.tellSignUp,
+		PlanAlone: true,
+		Person:    func(ctx context.Context, u uint64) string { return identity.UserName(ctx, e.Identity.DB, u) },
+		Base:      func() string { return strings.TrimRight(e.Connections().PublicBase, "/") },
+		Shop:      e.signUpShop(),
 	}
+}
+
+// tellSignUp has the seller's Go to market app keep how far somebody came,
+// as the app, once for each step (forge 88k-7). Who waited on the trial list
+// is told with their place there, and with the campaign they came to it from.
+func (e *Env) tellSignUp(ctx context.Context, t signup.Told) error {
+	d := e.RecordDeps()
+	if _, ok := installs.Running(ctx, d.Projections, t.Seller, "gtm"); !ok {
+		return nil // nobody keeps count there
+	}
+	listed, err := e.onTrialList(ctx, "email", t.Email)
+	if err != nil {
+		return err
+	}
+	if len(listed) > 0 {
+		var from string
+		_ = json.Unmarshal(listed[0]["_id"], &t.Waitlist)
+		if _ = json.Unmarshal(listed[0]["source"], &from); t.Code == "" && from != "beta" {
+			t.Code = from
+		}
+	}
+	raw, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+	args := foundation.ServiceArgs{Ctx: ctx, Principal: foundation.AppPrincipal(t.Seller, "gtm")}
+	res := d.Bus.Execute(bus.Request{ServiceArgs: args, ID: "signup-told-" + t.ID + "-" + t.Step, Type: "gtm.signup.record", Target: t.ID, Args: raw})
+	switch {
+	case res.Common.Code < 300:
+	case res.Common.ErrorCode == "unknown_command":
+		return signUpLog.Errorf("Go to market there is an earlier version: press Update on it")
+	case res.Common.Code >= 500 || res.Common.ErrorCode == "conflict":
+		return signUpLog.Errorf("%s", res.Common.Message)
+	case !strings.Contains(res.Common.Message, "unchanged"): // it would be refused again
+		signUpLog.Warn(ctx, "Go to market does not keep a sign-up: %s", res.Common.Message)
+	}
+	return nil
 }
 
 // trialListArgs are the service principal's of the tenant whose form the
@@ -146,7 +189,8 @@ func (e *Env) trialListArgs(ctx context.Context) (foundation.ServiceArgs, bool) 
 }
 
 // onTrialList are those on the trial list with a field's value, at most a
-// few: whether anybody waits is what is asked.
+// few: whether anybody waits is what is asked. An address is found however
+// its letters were typed.
 func (e *Env) onTrialList(ctx context.Context, field, value string) ([]data.Record, error) {
 	args, ok := e.trialListArgs(ctx)
 	if !ok {
@@ -157,8 +201,15 @@ func (e *Env) onTrialList(ctx context.Context, field, value string) ([]data.Reco
 		return nil, err
 	}
 	raw, _ := json.Marshal(value)
-	res, err := data.Find(args, e.RecordDeps(), data.Query{Entity: trialList, Where: map[string]json.RawMessage{field: raw}, Limit: 10})
-	return res.Records, err
+	op := "eq"
+	if field == "email" {
+		op = "prefix"
+	}
+	res, err := data.Find(args, e.RecordDeps(), data.Query{Entity: trialList, Filter: &data.Filter{Field: field, Op: op, Value: raw}, Limit: 10})
+	return slices.DeleteFunc(res.Records, func(r data.Record) bool {
+		var is string
+		return json.Unmarshal(r[field], &is) != nil || !strings.EqualFold(strings.TrimSpace(is), value)
+	}), err
 }
 
 // markListed says on the list what became of somebody.

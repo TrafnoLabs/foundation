@@ -186,6 +186,9 @@ func (s *service) Link(args invitationservice.LinkArgs) invitationservice.LinkRe
 	if s.now().After(inv.ExpiresAt) {
 		return invitationservice.LinkResponse{Common: *expired(args.ServiceArgs)}
 	}
+	if inv.Personal {
+		return invitationservice.LinkResponse{Common: *refuse(args.ServiceArgs, http.StatusForbidden, "personal_side", "this opens somebody's personal tenant: send it to them instead")}
+	}
 	if inv.Guest {
 		// this link sets the password of an account that was there before
 		if f := check(args.ServiceArgs, "user.update"); f != nil {

@@ -43,6 +43,7 @@ type shop struct {
 	fails    map[string]error // operations and services that fail
 	calls    []string
 	invs     map[uint64]*identity.Invitation
+	made     map[uint64]invitationservice.SignUpArgs
 	reserved map[string]appcatalogservice.ReserveArgs
 	joined   map[string]appcatalogservice.JoinPurchaseArgs
 	credits  map[string]float64
@@ -50,7 +51,7 @@ type shop struct {
 }
 
 func newShop(s *server) *shop {
-	h := &shop{server: s, sim: stripesim.New(), prices: map[string]string{}, fails: map[string]error{}, invs: map[uint64]*identity.Invitation{},
+	h := &shop{server: s, sim: stripesim.New(), prices: map[string]string{}, fails: map[string]error{}, invs: map[uint64]*identity.Invitation{}, made: map[uint64]invitationservice.SignUpArgs{},
 		reserved: map[string]appcatalogservice.ReserveArgs{}, joined: map[string]appcatalogservice.JoinPurchaseArgs{}, credits: map[string]float64{}}
 	h.sim.Now = func() time.Time { s.mu.Lock(); defer s.mu.Unlock(); return s.at }
 	srv := httptest.NewServer(h.sim)
@@ -165,6 +166,7 @@ func (h *shop) deps() signup.Shop {
 			h.mu.Lock()
 			defer h.mu.Unlock()
 			inv := h.invs[a.SignUp]
+			h.made[a.SignUp] = a
 			if err == nil && inv == nil {
 				inv = &identity.Invitation{TenantID: 100 + uint64(len(h.invs)), UserID: 200 + uint64(len(h.invs)), Email: a.Email, TenantName: a.TenantName, Note: a.Note, Setup: identity.InviteSetupWaiting}
 				inv.ID = 300 + uint64(len(h.invs))
@@ -344,8 +346,31 @@ func TestPlanAlone(t *testing.T) {
 	s.deps.Work(context.Background(), r.ID)
 	r = s.row(r.Email)
 	key := fmt.Sprintf("signup-%d", r.ID)
+	if inv := s.shop.made[r.ID]; !inv.Personal || inv.TenantName != "" || r.Workspace != "" {
+		t.Errorf("a plan alone made %+v", inv)
+	}
 	if r.State != identity.SignUpDone || r.PlanSubscription != "" || len(s.shop.joined) != 1 || s.shop.joined[key].UserID == 0 || !s.shop.reserved[key].Personal || s.shop.joined[key].Item != "p1" {
 		t.Errorf("%+v %+v", r, s.shop.joined)
+	}
+	// Who has an account is sent to it, before a card and after
+	if _, body := s.browser().get("/start/plan"); strings.Contains(body, `name="workspace"`) || !strings.Contains(body, "yours alone") {
+		t.Error("the form of a plan alone")
+	}
+	late := s.browser().toCard("/start/plan", "bo@example.test")
+	if err := s.gdb.Create(&identity.User{Username: "bo", Email: "Bo@example.test", PasswordHash: "x"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if status, body := s.browser().signUp("/start/plan", "bo@example.test"); status != http.StatusConflict || !strings.Contains(body, "Account › Tenants") {
+		t.Errorf("somebody with an account: %d", status)
+	}
+	s.paid(late, "")
+	s.shop.fail("make", errors.New("account_exists"))
+	s.deps.Work(context.Background(), late.ID)
+	if err := s.gdb.First(&late, late.ID).Error; err != nil || late.State != identity.SignUpRefused || late.Why != "account" || s.sub(late.Subscription).Status != "canceled" {
+		t.Errorf("%+v", late)
+	}
+	if m := s.mails[len(s.mails)-1]; m.To != "bo@example.test" || !strings.Contains(m.Body, "Account › Tenants") {
+		t.Errorf("told %+v", m)
 	}
 	s.deps.PlanAlone = false
 	if _, body := s.browser().get("/start"); strings.Contains(body, `href="/start/plan`) {
