@@ -1,6 +1,7 @@
-// One screen for all of a person's tenants (forge 79c-1): today's and
-// tomorrow's events, the tasks due and what is not read yet, each in its
-// tenant's colour with its name. The server joins the answers for this
+// One screen for a person's day, over all of their tenants (forge 79c-1):
+// today's and tomorrow's events, the tasks due, what other applications add
+// (099-120) and what is not read yet. With several tenants each thing is in
+// its tenant's colour with its name; with one, neither is said. The server joins the answers for this
 // connection alone and nothing here is kept, reported or logged: it calls no
 // useWorkbenchSubject, whose words a chat would be told. A press goes to the
 // thing's own tenant.
@@ -19,7 +20,7 @@ import { useFormFactor } from '../../ui/formFactor.ts'
 import { openWorkbenchLink } from '../../workbench/links.ts'
 import { workspaces } from '../../workspace/workspaceStore.ts'
 import {
-  colorsOf, dateIn, dateText, eventsOn, noticesOf, tasksOn, trouble, waiting, whenOf, type Color, type MyDay, type TenantDay,
+  colorsOf, dateIn, dateText, dueOf, eventsOn, groupsOn, noticesOf, shortDate, tasksOn, trouble, waiting, whenOf, type Color, type MyDay, type TenantDay,
 } from './day.ts'
 import type { MyDayObject } from './MyDayObject.ts'
 
@@ -51,46 +52,64 @@ export default function MyDayEditor({ registry }: EditorProps<MyDayObject>) {
   const colors = colorsOf(day.tenants)
   const color = (t: TenantDay) => colors.get(t.id) ?? 'primary'
   const notices = noticesOf(day)
+  const several = day.tenants.length > 1
+  const loading = several ? 'Waiting for your tenants to answer…' : 'Loading…'
   return (
     <Box sx={{ height: '100%', overflow: 'auto', containerType: 'inline-size' }}>
       <Box sx={{ height: 4 }}>{waiting(day) && <LinearProgress aria-label="Waiting for a tenant" />}</Box>
       <Box sx={{ p: 2, maxWidth: 1200, mx: 'auto' }}>
         {!phone && <Typography variant="h5" component="h1">My day</Typography>}
-        <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1, mb: 2 }} aria-label="Your tenants" role="list">
-          {day.tenants.map((t) => <Legend key={t.id} tenant={t} color={color(t)} onOpen={() => open(t)} />)}
-        </Stack>
+        {several || day.tenants.some(trouble) ? (
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1, mb: 2 }} aria-label="Your tenants" role="list">
+            {day.tenants.map((t) => <Legend key={t.id} tenant={t} color={color(t)} onOpen={() => open(t)} />)}
+          </Stack>
+        ) : <Box sx={{ mb: 2 }} />}
         {failed && <Alert severity="warning" onClose={() => setFailed(undefined)} sx={{ mb: 2 }}>{failed}</Alert>}
         <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1fr)', '@container (min-width: 760px)': { gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }, '@container (min-width: 1100px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } }}>
           {([['Today', day.today], ['Tomorrow', day.tomorrow]] as const).map(([title, date]) => {
             const events = eventsOn(day, date)
             const tasks = tasksOn(day, date)
+            const groups = groupsOn(day, date)
             return (
               <Section key={title} title={title} note={dateText(date)}>
                 {events.map((e) => (
-                  <Row key={e.key} tenant={e.tenant} color={color(e.tenant)} title={e.title || 'Busy'} lines={[[whenOf(e, date, zone), e.location, e.calendar]]} onOpen={e.link ? () => open(e.tenant, e.link) : undefined} />
+                  <Row key={e.key} tenant={e.tenant} color={color(e.tenant)} several={several} title={e.title || 'Busy'} lines={[[whenOf(e, date, zone), e.location, e.calendar]]} onOpen={e.link ? () => open(e.tenant, e.link) : undefined} />
                 ))}
-                {tasks.length > 0 && <Typography variant="overline" component="h3" color="text.secondary" sx={{ px: 1, mt: events.length ? 1 : 0 }}>Tasks due</Typography>}
+                {tasks.length > 0 && <Heading first={events.length === 0}>Tasks due</Heading>}
                 {tasks.map((x) => (
                   <Row
-                    key={x.key} tenant={x.tenant} color={color(x.tenant)} title={x.title}
-                    lines={[[x.due < day.today && `Overdue since ${dateText(x.due).replace(/^\S+ /, '')}`, x.priority && `${x.priority[0].toUpperCase()}${x.priority.slice(1)} priority`]]}
+                    key={x.key} tenant={x.tenant} color={color(x.tenant)} several={several} title={x.title}
+                    lines={[[x.due < day.today && `Overdue since ${shortDate(x.due)}`, x.priority && `${x.priority[0].toUpperCase()}${x.priority.slice(1)} priority`]]}
                     late={x.due < day.today} onOpen={() => open(x.tenant, x.link)}
                   />
                 ))}
-                {events.length + tasks.length === 0 && <Empty>{waiting(day) ? 'Waiting for your tenants to answer…' : 'Nothing planned.'}</Empty>}
+                {groups.map((g, i) => (
+                  <Box key={g.key}>
+                    <Heading first={i + events.length + tasks.length === 0}>{g.title}</Heading>
+                    {g.items.map((x) => (
+                      <Row key={x.key} tenant={x.tenant} color={color(x.tenant)} several={several} title={x.title} lines={[[dueOf(x, zone), x.detail]]} late={x.late} onOpen={x.link ? () => open(x.tenant, x.link) : undefined} />
+                    ))}
+                    {g.more > 0 && <Empty>{`And ${g.more} more.`}</Empty>}
+                  </Box>
+                ))}
+                {events.length + tasks.length + groups.length === 0 && <Empty>{waiting(day) ? loading : 'Nothing planned.'}</Empty>}
               </Section>
             )
           })}
           <Section title="Notifications" note={notices.length ? `${notices.length} not read` : undefined}>
             {notices.map((n) => (
-              <Row key={n.key} tenant={n.tenant} color={color(n.tenant)} title={n.title} lines={[[n.body], [ago(n.created, minute)]]} onOpen={() => open(n.tenant, n.link, n.id)} />
+              <Row key={n.key} tenant={n.tenant} color={color(n.tenant)} several={several} title={n.title} lines={[[n.body], [ago(n.created, minute)]]} onOpen={() => open(n.tenant, n.link, n.id)} />
             ))}
-            {notices.length === 0 && <Empty>{waiting(day) ? 'Waiting for your tenants to answer…' : 'You have read everything.'}</Empty>}
+            {notices.length === 0 && <Empty>{waiting(day) ? loading : 'You have read everything.'}</Empty>}
           </Section>
         </Box>
       </Box>
     </Box>
   )
+}
+
+function Heading({ first, children }: { first: boolean; children: ReactNode }) {
+  return <Typography variant="overline" component="h3" color="text.secondary" sx={{ px: 1, mt: first ? 0 : 1 }}>{children}</Typography>
 }
 
 function Empty({ children }: { children: ReactNode }) {
@@ -128,7 +147,7 @@ function Legend({ tenant, color, onOpen }: { tenant: TenantDay; color: Color; on
   )
 }
 
-function Row({ tenant, color, title, lines, late, onOpen }: { tenant: TenantDay; color: Color; title: string; lines: (string | undefined | false)[][]; late?: boolean; onOpen?: () => void }) {
+function Row({ tenant, color, several, title, lines, late, onOpen }: { tenant: TenantDay; color: Color; several: boolean; title: string; lines: (string | undefined | false)[][]; late?: boolean; onOpen?: () => void }) {
   const text = lines.map((l) => l.filter(Boolean).join(' · ')).filter(Boolean)
   const inside = (
     <>
@@ -139,7 +158,7 @@ function Row({ tenant, color, title, lines, late, onOpen }: { tenant: TenantDay;
           <Typography key={i} variant="body2" color={late && i === 0 ? 'error' : 'text.secondary'} sx={{ overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{l}</Typography>
         ))}
       </Box>
-      <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: '35%', flexShrink: 0 }}>{tenant.name}</Typography>
+      {several && <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: '35%', flexShrink: 0 }}>{tenant.name}</Typography>}
     </>
   )
   const sx = { display: 'flex', width: '100%', gap: 1.25, alignItems: 'flex-start', textAlign: 'left', px: 1, py: 0.75, minHeight: 44, borderRadius: 1 } as const

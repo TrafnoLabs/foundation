@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/tenancy"
 )
@@ -46,5 +47,20 @@ func TestDayTenants(t *testing.T) {
 	}
 	if text := strings.Join(names, ", "); text != "Asks (asks), Works" {
 		t.Errorf("the day is of %q", text)
+	}
+
+	// Somebody in no tenant has none, and before there are accounts the one
+	// tenant there is has a day too (099-120)
+	if got, err := DayTenants(ctx, s.DB, 999); err != nil || len(got) != 0 {
+		t.Errorf("a stranger's tenants: %+v %v", got, err)
+	}
+	if err := s.DB.Where("1 = 1").Delete(&Membership{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DB.Where("1 = 1").Delete(&User{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got, err := DayTenants(ctx, s.DB, features.LocalUserID); err != nil || len(got) != 1 || got[0].ID != features.LocalTenantID {
+		t.Errorf("without accounts: %+v %v", got, err)
 	}
 }

@@ -28,6 +28,24 @@ export interface DayNotice {
   link?: string
   created?: string
 }
+// One thing in an application's section (099-120)
+export interface DayItem {
+  id: string
+  title: string
+  detail?: string
+  due?: string // a date, or an instant
+  on: string
+  late?: boolean
+  link?: string
+}
+export interface DaySection {
+  app: string
+  query: string
+  title: string
+  state: Part
+  items: DayItem[]
+  more?: number // than are given
+}
 export interface TenantDay {
   id: string
   name: string
@@ -40,6 +58,7 @@ export interface TenantDay {
   due: DayTask[]
   notices: Part
   notifications: DayNotice[]
+  sections: DaySection[] // what its other applications add
 }
 export interface MyDay {
   today: string
@@ -79,6 +98,49 @@ export function tasksOn(day: MyDay, date: string): RowOf<DayTask>[] {
   return joined(day, (t) => t.due.filter((x) => (date === day.today ? x.due <= date : x.due === date))).sort((a, b) => by(a.due, b.due) || by(a.title, b.title) || by(a.key, b.key))
 }
 
+export interface DayGroup {
+  key: string
+  title: string
+  items: RowOf<DayItem>[]
+  more: number
+}
+
+// What the applications add to one of the days: a group for each section that
+// has something then, the same one of several tenants together, late first
+export function groupsOn(day: MyDay, date: string): DayGroup[] {
+  const groups = new Map<string, DayGroup>()
+  for (const tenant of day.tenants) {
+    for (const s of tenant.sections) {
+      const items = s.items.filter((x) => x.on === date).map((x) => ({ ...x, tenant, key: `${tenant.id}/${s.query}/${x.id}` }))
+      // what is past those given comes after them, so under the later day
+      const more = date === (s.items.at(-1)?.on ?? day.today) ? (s.more ?? 0) : 0
+      if (items.length + more === 0) continue
+      const key = `${s.query}/${s.title}`
+      const group = groups.get(key) ?? { key, title: s.title, items: [], more: 0 }
+      group.items.push(...items)
+      group.more += more
+      groups.set(key, group)
+    }
+  }
+  const at = (x: DayItem) => (x.due ? Date.parse(x.due) : Infinity)
+  for (const g of groups.values()) g.items.sort((a, b) => Number(!!b.late) - Number(!!a.late) || (at(a) === at(b) ? 0 : at(a) - at(b)))
+  return [...groups.values()].sort((a, b) => by(a.title, b.title) || by(a.key, b.key))
+}
+
+// When a thing of a section is due, in the reader's zone: a time of its day,
+// or since when it is late; undefined when only the day is known
+export function dueOf(x: Pick<DayItem, 'due' | 'late'>, zone: string, locale?: string): string | undefined {
+  if (!x.due) return undefined
+  const timed = x.due.length > 10
+  if (x.late) return `Overdue since ${shortDate(timed ? dateIn(new Date(x.due), zone) : x.due, locale)}`
+  return timed ? new Date(x.due).toLocaleTimeString(locale, { timeStyle: 'short', timeZone: zone }) : undefined
+}
+
+// A date without its weekday, December 26
+export function shortDate(date: string, locale?: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' })
+}
+
 // What is not read yet, the newest first
 export function noticesOf(day: MyDay): RowOf<DayNotice>[] {
   return joined(day, (t) => t.notifications).sort((a, b) => by(b.created, a.created) || by(a.key, b.key))
@@ -91,15 +153,16 @@ export function trouble(t: TenantDay): string | undefined {
     ['events', t.calendar],
     ['tasks', t.tasks],
     ['notifications', t.notices],
+    ...t.sections.map((s): [string, Part] => [s.title.toLowerCase(), s.state]),
   ]
   const silent = parts.filter(([, p]) => p === 'silent').map(([name]) => name)
   if (silent.length === 0) return undefined
   if (silent.length === parts.length) return 'does not answer'
-  return `does not give its ${silent.join(' and ')}`
+  return `does not give its ${silent.length > 2 ? `${silent.slice(0, -1).join(', ')} and ${silent.at(-1)}` : silent.join(' and ')}`
 }
 
 export function waiting(day: MyDay): boolean {
-  return day.tenants.some((t) => !t.asks && [t.calendar, t.tasks, t.notices].includes('waiting'))
+  return day.tenants.some((t) => !t.asks && [t.calendar, t.tasks, t.notices, ...t.sections.map((s) => s.state)].includes('waiting'))
 }
 
 // When an event is on one of the days, in the reader's zone: "9:00 AM – 10:00

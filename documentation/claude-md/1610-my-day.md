@@ -1,0 +1,2 @@
+
+**My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool.
