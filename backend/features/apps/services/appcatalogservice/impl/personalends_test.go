@@ -249,3 +249,29 @@ func TestUnpaidKept(t *testing.T) {
 	h.on(500)
 	h.is("so it is kept", len(h.ended), 0)
 }
+
+// Who is paid for has what the plan holds, and still in the free days after;
+// then no more, until somebody pays again (forge 79b-5).
+func TestCovers(t *testing.T) {
+	h := newHome(t)
+	h.now = start
+	covers := func(tenant, user uint64) bool {
+		t.Helper()
+		r := h.s.Covers(appcatalogservice.CoversArgs{ServiceArgs: h.server(), TenantID: tenant, UserID: user})
+		h.ok(r.Common)
+		return r.Covered
+	}
+	h.leaves(23)
+	first, second := h.sponsor(21), h.sponsor(22)
+	h.on(0)
+	h.is("both are paid for", []bool{covers(h.id, 21), covers(h.id, 22)}, []bool{true, true})
+	h.is("not in a business, nor who is not there", []bool{covers(first, 21), covers(h.id, 23), covers(999, 21)}, []bool{false, false, false})
+	h.unsponsor(second)
+	h.on(1)
+	h.is("in the free days", covers(h.id, 22), true)
+	h.on(62)
+	h.is("after them", []bool{covers(h.id, 21), covers(h.id, 22)}, []bool{true, false})
+	if r := h.s.Covers(appcatalogservice.CoversArgs{ServiceArgs: h.as(21, h.id), TenantID: h.id, UserID: 21}); r.Common.Code != 403 {
+		t.Errorf("a person asked: %d", r.Common.Code)
+	}
+}
