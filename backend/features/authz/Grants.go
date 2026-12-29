@@ -55,6 +55,11 @@ func (pol *Policy) Grant(ctx context.Context, tx *gorm.DB, args GrantArgs) (Role
 			return RoleGrant{}, ErrGuestRole
 		}
 	}
+	if args.AgentID == 0 {
+		if err := guardTenant(ctx, tx, tenantOf(resource), args.UserID, false); err != nil {
+			return RoleGrant{}, err
+		}
+	}
 	var existing []RoleGrant
 	user := args.UserID
 	if args.AgentID != 0 {
@@ -91,6 +96,11 @@ func (pol *Policy) Revoke(ctx context.Context, tx *gorm.DB, grantID, by uint64) 
 		}
 		if n == 0 {
 			return RoleGrant{}, ErrLastSuperUser
+		}
+	}
+	if t := tenantOf(g.Resource); g.RoleID == RoleOwner && g.AgentID == 0 && g.Resource == Resource("tenant", t) {
+		if err := guardTenant(ctx, tx, t, g.UserID, true); err != nil {
+			return RoleGrant{}, err
 		}
 	}
 	if err := tx.Delete(&g).Error; err != nil {
