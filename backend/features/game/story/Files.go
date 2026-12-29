@@ -246,7 +246,30 @@ func Write(value json.RawMessage) ([]byte, error) {
 		return nil, err
 	}
 	b.WriteByte('\n')
-	return b.Bytes(), nil
+	return heightsInRows(b.Bytes()), nil
+}
+
+// heights is the land under an area as Indent writes it, a line a number.
+var heights = regexp.MustCompile(`"heights": \[(\s*\[[-\d,\s]*\],?)+\s*\]`)
+
+// heightsInRows puts each row of an area's heights on a line of its own, so
+// that the file reads as the land lies and a hill changes few lines of it.
+func heightsInRows(b []byte) []byte {
+	if !bytes.Contains(b, []byte(`"heights": [`)) {
+		return b
+	}
+	return heights.ReplaceAllFunc(b, func(m []byte) []byte {
+		head, rest, _ := bytes.Cut(m, []byte("["))
+		out := append(slices.Clone(head), '[')
+		for {
+			from, to := bytes.IndexByte(rest, '['), bytes.IndexByte(rest, ']')
+			if from < 0 {
+				return append(out, rest...)
+			}
+			out = append(append(out, rest[:from]...), bytes.Join(bytes.Fields(rest[from:to+1]), nil)...)
+			rest = rest[to+1:]
+		}
+	})
 }
 
 // File is one file of a game as it is kept: its kind, its id ("" for a

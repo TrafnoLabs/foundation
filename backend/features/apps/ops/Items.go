@@ -160,6 +160,8 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 			add("piece", str("id"))
 		case "placeNpc", "moveNpc", "removeNpc": // people (forge 375 S3): per person
 			add("npc", str("id"))
+		case "shapeLand", "setLand", "beginLand": // the land under it (forge 394g-2), one thing however little of it changed
+			add("land", "land")
 		case "setArea":
 			for _, k := range []string{"name", "width", "depth", "game", "part"} {
 				if _, ok := a[k]; ok {
