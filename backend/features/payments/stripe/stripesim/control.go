@@ -291,7 +291,7 @@ func (s *Sim) renew(key, id string, paid bool) error {
 	if err != nil {
 		return err
 	}
-	if sub["cancel_at_period_end"] == true {
+	if sub["cancel_at_period_end"] == true || toInt(sub["cancel_at"]) != 0 {
 		sub["status"] = "canceled"
 		s.event(a, "customer.subscription.deleted", public(sub))
 		return nil
@@ -351,3 +351,58 @@ func (s *Sim) Renew(key, id string) error { return s.renew(key, id, true) }
 // FailRenewal starts the next period with its invoice unpaid: the
 // subscription is past due.
 func (s *Sim) FailRenewal(key, id string) error { return s.renew(key, id, false) }
+
+// TrialLeft moves the end of a trial to left from now, as time passing would.
+func (s *Sim) TrialLeft(key, id string, left time.Duration) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	sub, err := s.subscription(a, id)
+	if err != nil {
+		return err
+	}
+	if sub["status"] != "trialing" {
+		return fmt.Errorf("the subscription %s is not in a trial", id)
+	}
+	end := s.now().Add(left).Unix()
+	sub["trial_end"] = end
+	for _, it := range sub["items"].(map[string]any)["data"].([]map[string]any) {
+		it["current_period_end"] = end
+	}
+	if toInt(sub["cancel_at"]) != 0 {
+		sub["cancel_at"] = end
+	}
+	s.event(a, "customer.subscription.updated", public(sub))
+	return nil
+}
+
+// PortalCancel is the customer canceling a subscription in the portal, which
+// keeps when it ends rather than that it does.
+func (s *Sim) PortalCancel(key, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	sub, err := s.subscription(a, id)
+	if err != nil {
+		return err
+	}
+	sub["cancel_at"] = sub["items"].(map[string]any)["data"].([]map[string]any)[0]["current_period_end"]
+	s.event(a, "customer.subscription.updated", public(sub))
+	return nil
+}
+
+// PortalCard is the customer giving another card in the portal, which is
+// then their own and no subscription's.
+func (s *Sim) PortalCard(key, customer, card, last4 string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	c := a.objects[customer]
+	if c == nil {
+		return fmt.Errorf("no such customer: %s", customer)
+	}
+	id := s.method(a, customer, card)
+	a.objects[id]["card"].(map[string]any)["last4"] = last4
+	c["invoice_settings"] = map[string]any{"default_payment_method": id}
+	return nil
+}

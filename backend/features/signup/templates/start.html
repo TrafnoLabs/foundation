@@ -164,7 +164,26 @@ tr.sum td { font-weight: 700; border-bottom: 0; }
 <p><button type="submit">Send the report</button></p>
 </form>
 
-{{else if eq .Page "reported"}}
+{{else if eq .Page "trial"}}
+{{with .Problem}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Lines}}<table>
+{{range .Lines}}<tr><td>{{.What}}</td><td>{{.Price}}</td></tr>{{end}}
+{{with .Total}}<tr class="sum"><td>Together</td><td>{{.}}</td></tr>{{end}}
+</table>{{end}}
+<form method="post">
+{{if .Canceled}}<input type="hidden" name="keep" value="yes">
+<p><button class="ghost" type="submit">Keep it after all</button></p>
+<p class="help">Then your card is charged on {{.First}}.</p>
+{{else}}<fieldset><legend>Would you tell us why? <span class="opt">(optional)</span></legend>
+{{range .Reasons}}<label class="choice"><input type="radio" name="reason" value="{{.ID}}"><span>{{.Label}}</span></label>
+{{end}}</fieldset>
+<div class="field"><label for="why">Anything else? <span class="opt">(optional)</span></label>
+<textarea id="why" name="why" rows="3" maxlength="500"></textarea></div>
+<p><button type="submit">Cancel the trial</button></p>
+<p class="help">To go on, you need do nothing: close this page.</p>{{end}}
+</form>
+
+{{else if or (eq .Page "reported") (eq .Page "over")}}
 
 {{else}}<p><a class="btn" href="/start">Start again</a></p>{{end}}
 </main>

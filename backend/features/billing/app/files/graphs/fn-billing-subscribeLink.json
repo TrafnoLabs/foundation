@@ -42,6 +42,12 @@
             "type": "string",
             "optional": true,
             "description": "The payer's email address, filled in on the page"
+          },
+          {
+            "id": "returnTo",
+            "type": "string",
+            "optional": true,
+            "description": "Where they come back to (the business settings' page after paying)"
           }
         ]
       }
@@ -171,7 +177,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let q = int(qty ?? 0) \u003e 0 ? int(qty) : 1;\nlet t = int(trial ?? 0) \u003e 0 ? int(trial) : 0;\nlet ret = trim(string(s?.payReturnUrl ?? \"\"));\nlet price = string(i?.stripePrice ?? \"\");\nlet today = date(string(clock));\nlet had = any(before ?? [], !(string(#?.status ?? \"\") in [\"incomplete\", \"incompleteExpired\"]));\nlet fit = had || string(i?.interval ?? \"\") != \"month\" ? [] : filter(offers ?? [], string(#?.coupon ?? \"\") != \"\"\n  \u0026\u0026 (len(#?.items ?? []) == 0 || string(iid ?? \"\") in (#?.items ?? []))\n  \u0026\u0026 (string(#?.from ?? \"\") == \"\" || date(string(#.from)) \u003c= today) \u0026\u0026 (string(#?.until ?? \"\") == \"\" || today \u003c date(string(#.until))));\nlet d = len(fit) == 0 ? {} : sortBy(fit, -(int(#.percent) * 100 + (#?.lasts == \"forever\" ? 99 : #?.lasts == \"untilEnd\" ? 0 : int(#?.months ?? 0))))[0];\nlet lasts = string(d?.lasts ?? \"months\");\nlet zone = string(s?.zone ?? \"\") == \"\" ? \"UTC\" : string(s.zone);\nlet did = string(d?._id ?? \"\");\nlet off = did == \"\" ? \"\" : (int(d.percent) == 100 ? \"Free\" : string(int(d.percent)) + \"% off\") + (lasts == \"forever\" ? \" for as long as the subscription lasts\" : lasts == \"untilEnd\" ? \" until \" + date(string(d.until)).Add(duration(\"-1s\")).In(timezone(zone)).Format(\"Jan 2, 2006\")\n  : int(d.months) == 1 ? \" for the first month\" : \" for the first \" + string(int(d.months)) + \" months\") + \" (\" + string(d.name) + \")\";\n{error: c == nil ? \"there is no customer \" + string(cid ?? \"\")\n    : i == nil ? \"there is no item \" + string(iid ?? \"\")\n    : !(string(i?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]) ? \"the item \" + string(i.name) + \" is sold once, not billed every day, week, month or year\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : price == \"\" || decCmp(string(i?.stripeRate ?? \"0\"), string(i?.rate ?? \"0\")) != 0 || string(i?.stripeInterval ?? \"\") != string(i?.interval ?? \"\") ? \"the item's Stripe price is still being made; try again in a moment\"\n    : t \u003e 730 ? \"a trial is at most 730 days\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"),\n key: \"billing-subl-\" + string(cid) + \"-\" + string(iid) + \"-\" + price + \"-\" + string(q) + \"-\" + string(t) + \"-\" + string(clock)[0:10] + (did == \"\" ? \"\" : \"-\" + did),\n coupon: string(d?.coupon ?? \"\"), off: off,\n lines: [{price: price, quantity: q}],\n trial: t, ret: ret, ref: string(cid ?? \"\"),\n email: string(mail ?? \"\"),\n metadata: fromPairs(concat([[\"company\", string(cid ?? \"\")], [\"item\", string(iid ?? \"\")]],\n   did == \"\" ? [] : [[\"discount\", did], [\"discountName\", string(d.name)], [\"discountPercent\", string(int(d.percent))], lasts == \"months\" ? [\"discountMonths\", string(int(d.months))] : [\"discountLasts\", lasts]],\n   lasts == \"untilEnd\" ? [[\"discountUntil\", string(d.until)]] : []))}"
+        "expr": "let q = int(qty ?? 0) > 0 ? int(qty) : 1;\nlet t = int(trial ?? 0) > 0 ? int(trial) : 0;\nlet back = trim(string(returnTo ?? \"\"));\nlet ret = back == \"\" ? trim(string(s?.payReturnUrl ?? \"\")) : back;\nlet price = string(i?.stripePrice ?? \"\");\nlet today = date(string(clock));\nlet had = any(before ?? [], !(string(#?.status ?? \"\") in [\"incomplete\", \"incompleteExpired\"]));\nlet fit = had || string(i?.interval ?? \"\") != \"month\" ? [] : filter(offers ?? [], string(#?.coupon ?? \"\") != \"\"\n  && (len(#?.items ?? []) == 0 || string(iid ?? \"\") in (#?.items ?? []))\n  && (string(#?.from ?? \"\") == \"\" || date(string(#.from)) <= today) && (string(#?.until ?? \"\") == \"\" || today < date(string(#.until))));\nlet d = len(fit) == 0 ? {} : sortBy(fit, -(int(#.percent) * 100 + (#?.lasts == \"forever\" ? 99 : #?.lasts == \"untilEnd\" ? 0 : int(#?.months ?? 0))))[0];\nlet lasts = string(d?.lasts ?? \"months\");\nlet zone = string(s?.zone ?? \"\") == \"\" ? \"UTC\" : string(s.zone);\nlet did = string(d?._id ?? \"\");\nlet off = did == \"\" ? \"\" : (int(d.percent) == 100 ? \"Free\" : string(int(d.percent)) + \"% off\") + (lasts == \"forever\" ? \" for as long as the subscription lasts\" : lasts == \"untilEnd\" ? \" until \" + date(string(d.until)).Add(duration(\"-1s\")).In(timezone(zone)).Format(\"Jan 2, 2006\")\n  : int(d.months) == 1 ? \" for the first month\" : \" for the first \" + string(int(d.months)) + \" months\") + \" (\" + string(d.name) + \")\";\n{error: c == nil ? \"there is no customer \" + string(cid ?? \"\")\n    : i == nil ? \"there is no item \" + string(iid ?? \"\")\n    : !(string(i?.interval ?? \"none\") in [\"day\", \"week\", \"month\", \"year\"]) ? \"the item \" + string(i.name) + \" is sold once, not billed every day, week, month or year\"\n    : string(s?.stripeConnection ?? \"\") == \"\" || ret == \"\" ? \"set the Stripe connection and the page after paying in the business settings first\"\n    : price == \"\" || decCmp(string(i?.stripeRate ?? \"0\"), string(i?.rate ?? \"0\")) != 0 || string(i?.stripeInterval ?? \"\") != string(i?.interval ?? \"\") ? \"the item's Stripe price is still being made; try again in a moment\"\n    : t > 730 ? \"a trial is at most 730 days\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"),\n key: \"billing-subl-\" + string(cid) + \"-\" + string(iid) + \"-\" + price + \"-\" + string(q) + \"-\" + string(t) + \"-\" + string(clock)[0:10] + (did == \"\" ? \"\" : \"-\" + did) + (back == \"\" ? \"\" : \"-back\"),\n coupon: string(d?.coupon ?? \"\"), off: off,\n lines: [{price: price, quantity: q}],\n trial: t, ret: ret, ref: string(cid ?? \"\"),\n email: string(mail ?? \"\"),\n metadata: fromPairs(concat([[\"company\", string(cid ?? \"\")], [\"item\", string(iid ?? \"\")]],\n   did == \"\" ? [] : [[\"discount\", did], [\"discountName\", string(d.name)], [\"discountPercent\", string(int(d.percent))], lasts == \"months\" ? [\"discountMonths\", string(int(d.months))] : [\"discountLasts\", lasts]],\n   lasts == \"untilEnd\" ? [[\"discountUntil\", string(d.until)]] : []))}"
       }
     },
     {
@@ -309,7 +315,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "plan.trial \u003e 0 ? plan.trial : nil"
+        "expr": "plan.trial > 0 ? plan.trial : nil"
       }
     },
     {
@@ -795,6 +801,16 @@
       "to": {
         "node": "before",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "returnTo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "returnTo"
       }
     },
     {
