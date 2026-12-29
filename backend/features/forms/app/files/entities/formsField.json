@@ -88,7 +88,7 @@
       "id": "fromQuery",
       "name": "From the link",
       "type": "text",
-      "description": "A hidden field's value comes from this query parameter of the form's link (such as utm_campaign)"
+      "description": "The query parameter of the form's link it is filled from (such as utm_campaign): a hidden field takes its value, any other starts with it for the visitor to change"
     }
   ]
 }
