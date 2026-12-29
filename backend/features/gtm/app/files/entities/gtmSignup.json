@@ -1,0 +1,213 @@
+{
+  "id": "gtmSignup",
+  "name": "Sign-up",
+  "owner": "app:gtm",
+  "description": "Somebody who signed up for one of the business's own subscriptions on its website (forge 88k-7), or a subscription's mark that it is left out of the figures (id sub-<subscription>): who they are, what they chose, where they came from, the steps they passed and the subscription it became. Written only by the app (gtm.signup.record), once per sign-up, and marked by gtm.signup.leaveOut. Read by the Owner and administrators alone: no role of the app reads it.",
+  "titleField": "email",
+  "fields": [
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "text",
+      "description": "The address they confirmed, in lower case"
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The name they gave"
+    },
+    {
+      "id": "item",
+      "name": "Bundle",
+      "type": "text",
+      "description": "The billing item they chose"
+    },
+    {
+      "id": "itemName",
+      "name": "Bundle's name",
+      "type": "text",
+      "description": "Its name when they chose it"
+    },
+    {
+      "id": "plan",
+      "name": "Plan",
+      "type": "text",
+      "description": "month or year"
+    },
+    {
+      "id": "source",
+      "name": "Source",
+      "type": "text",
+      "description": "Where they came from: the campaign's source, or the site that sent them"
+    },
+    {
+      "id": "medium",
+      "name": "Medium",
+      "type": "text",
+      "description": "The campaign's medium, like social or email"
+    },
+    {
+      "id": "code",
+      "name": "Campaign code",
+      "type": "text",
+      "description": "The utm_campaign code their link carried"
+    },
+    {
+      "id": "campaign",
+      "name": "Campaign",
+      "type": "relation",
+      "description": "The campaign with that code",
+      "relation": {
+        "entity": "gtmCampaign"
+      }
+    },
+    {
+      "id": "page",
+      "name": "Page",
+      "type": "text",
+      "description": "The page of the website they signed up from"
+    },
+    {
+      "id": "heard",
+      "name": "Heard of it",
+      "type": "longText",
+      "description": "What they typed when asked how they heard of it"
+    },
+    {
+      "id": "news",
+      "name": "Wants news",
+      "type": "bool",
+      "description": "Whether they ticked the box for news; never ticked for them",
+      "default": false
+    },
+    {
+      "id": "confirmedAt",
+      "name": "Confirmed",
+      "type": "dateTime",
+      "description": "When they confirmed their address"
+    },
+    {
+      "id": "cardAt",
+      "name": "Asked for a card",
+      "type": "dateTime",
+      "description": "When they reached the card form"
+    },
+    {
+      "id": "waitlist",
+      "name": "Waiting list entry",
+      "type": "text",
+      "description": "Their place on the trial waiting list, when they waited"
+    },
+    {
+      "id": "subscription",
+      "name": "Subscription",
+      "type": "text",
+      "description": "The billing subscription it became"
+    },
+    {
+      "id": "company",
+      "name": "Company",
+      "type": "relation",
+      "description": "The CRM company the subscription is of",
+      "relation": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "The CRM contact made or matched by their email",
+      "relation": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "reason",
+      "name": "Why they left",
+      "type": "enum",
+      "description": "The reason they gave when they canceled",
+      "options": [
+        {
+          "id": "price",
+          "name": "Too expensive"
+        },
+        {
+          "id": "missing",
+          "name": "Something was missing"
+        },
+        {
+          "id": "hard",
+          "name": "Too hard to use"
+        },
+        {
+          "id": "unused",
+          "name": "Did not use it enough"
+        },
+        {
+          "id": "other",
+          "name": "Another reason"
+        }
+      ]
+    },
+    {
+      "id": "reasonText",
+      "name": "In their words",
+      "type": "longText",
+      "description": "What they typed when they canceled"
+    },
+    {
+      "id": "leftOut",
+      "name": "Left out",
+      "type": "bool",
+      "description": "Whether it is in no figure: a gift, a test or the business's own",
+      "default": false
+    },
+    {
+      "id": "leftOutWhy",
+      "name": "Why left out",
+      "type": "text",
+      "description": "What the person who left it out said"
+    },
+    {
+      "id": "leftOutBy",
+      "name": "Left out by",
+      "type": "text",
+      "description": "Who left it out or put it back, by user id"
+    },
+    {
+      "id": "leftOutAt",
+      "name": "Left out at",
+      "type": "dateTime",
+      "description": "When"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_subscription",
+      "fields": [
+        "subscription"
+      ]
+    },
+    {
+      "id": "by_email",
+      "fields": [
+        "email"
+      ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "gtm.signup.record",
+      "gtm.signup.leaveOut"
+    ]
+  }
+}

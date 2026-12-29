@@ -401,3 +401,26 @@ A booking page's times can be sold by the `store` app (`Store.md` › *Built in 
 Built 2026-12-28. Free times, claims, the calendar event, the mails and the public page are Calendar's now (`Calendar.md` › *Built in forge 28n-1*). Go to market keeps `gtmBookingPage` and `gtmBooking`, which rep takes a booking, and the contact, deal and tracking. Nothing a person sees changed: links, event ids and tokens are the same. Claims are `calBookingSlot`s; `gtmBookingSlot` stays a type and is no longer written, and holds made in it before the update are still read. After going back a release, a booking made on the newer server and cancelled on the older one leaves its claim, so that one time is not offered again.
 
 `gtm-onShopTimes` leaves alone the times that come from a booking link in Calendar (`calendar:<id>`), which the Store books itself.
+
+## Built in forge 88k-7: who signs up, and who pays
+
+Built 2026-12-28. **A subscription counts from its first payment**, not from the end of its trial.
+
+- **`gtmMrr`** gains `firstPaidAt`, `paidTotal`, `monthly` (its price made monthly, whatever its state), `interval`, `trialEndsAt`, `canceling`, `canceledAt`, `endedAt` and `trialEndingAt`. The job `gtm-mrrApply` reads them from the subscription and its paid `billingInvoice`s (by the invoice's `subscription`, new; older ones by their note), so `mrr` stays 0 while a first card payment is refused. The trigger `onSubscriptionInvoice` has it run again when billing records money on one.
+- **`trialOutcome`** is `converted` once it is paid for, however late; `open` while the card is still tried; `lost` when it ends unpaid.
+- **Subscriptions kept before this** are worked out again once, by the hourly trigger `onTrialHour`, from their invoices. One that was counted as paid and never was leaves the MRR with a movement to 0.
+- **`gtmSignup`** is a sign-up of the website: who, what they took, source, medium, code, campaign, page, when the email was confirmed and the card accepted, news ticked or not, and the subscription, company and contact it became. Written only by `gtm.signup.record`, sent by an app and keyed by the sign-up (sent again it changes only what it names), and `gtm.signup.leaveOut`, by which an administrator takes a row out of every figure with a reason.
+- **`gtm.subscribers`** (query and tool) gives a row for each sign-up and each subscription without one, their state, and the figures; **`gtm.signupTotals`** gives the figures alone, with no name, email or id in them, and a group of fewer than five as *Other*. Both answer only the Owner and administrators (`entity:gtmSignup.read`, which no role of the app gives a person). The figures are counted by *Count sign-ups* (`gtm.countSignups`, `features/gtm/signups`), never in an expression, so the page and the totals agree.
+
+## Built in forge 88k-8: from a campaign to a customer
+
+Built 2026-12-28.
+
+- **The stage *Trial*** (`gtmProfile`), between *Opportunity* and *Customer*. The trigger `onTrial` moves a company's contacts there when a trial begins, and back to *Qualified* when it ends unpaid, with *Left in the free trial* on their timeline (`crmActivity` `tr-<subscription>-<contact>`). *Customer* comes with the first payment. Someone who only tried is never *Churned*.
+- **The funnel** (`gtm.funnel`) counts `trials` and `trialToCustomer`; **the ROI** (`gtm.roi`) `trials` and `costPerTrial`, and has a row for each campaign (`campaigns`) beside the channels.
+- **A sign-up becomes a contact**: the trigger `onSignup` enqueues `gtm-signupFollow`, one at a time per sign-up. It finds the CRM contact by email, who keeps their name, owner, company, history and **first** campaign, or makes one and a company (ids `su-<signup>`); finds the campaign by its code (a code that is no campaign's stays as text); keeps a touch of the kind `signup`; sets the stage its subscription is in; and writes contact, company and campaign back on the sign-up.
+- **Signing up is not agreeing to news.** Only with `news` ticked is a consent recorded, for each topic with `signUp` (*Offered at sign-up*).
+- **A form opened from a campaign's link** keeps the campaign too, with tracking off and no visitor id: the public form keeps the link's `utm_*` as `source.utm` (`Forms.md`), and `onVisitorSignedUp` makes the form touch with it, under a visitor of the submission's own.
+- **Workflows** may start on a trial: see `Workflows.md`.
+
+Whoever makes the sign-ups (88k-2, 88k-3) sends `gtm.signup.record` at each step and uses its `company` as the Billing customer, so the subscription, the contact and the campaign are one person's.

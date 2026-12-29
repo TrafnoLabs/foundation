@@ -1,0 +1,707 @@
+{
+  "id": "fn-gtm-subscribers",
+  "name": "Who signed up",
+  "description": "Who signed up for the business's own subscriptions and what came of each (forge 88k-7), as the caller, who is the Owner or an administrator: the newest 200 rows, with the figures over all of them.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The first day of signing up, yyyy-mm-dd; from the start when left out"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The last day, yyyy-mm-dd; until today when left out"
+          },
+          {
+            "id": "bundle",
+            "type": "string",
+            "optional": true,
+            "description": "Only this bundle (a billing item's id)"
+          },
+          {
+            "id": "source",
+            "type": "string",
+            "optional": true,
+            "description": "Only this source, as the rows name it"
+          },
+          {
+            "id": "state",
+            "type": "string",
+            "optional": true,
+            "description": "Only those in this state: waiting, stoppedAtCard, trial, trialCanceled, firstPayment, paying, paymentFailed, leftTrial or leftPaying"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "act",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.read\""
+      }
+    },
+    {
+      "id": "res",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:gtm/entity:gtmSignup\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "authz.can",
+      "title": "Whether they may see who signed up",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "title": "Nothing for anybody else",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "allowed ? {limit: 5000} : {where: {_id: \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "signups",
+      "type": "records.query",
+      "title": "The sign-ups",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSignup",
+        "quiet": true
+      }
+    },
+    {
+      "id": "subs",
+      "type": "records.query",
+      "title": "The subscriptions",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmMrr",
+        "quiet": true
+      }
+    },
+    {
+      "id": "coQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(filter(concat(map(ups ?? [], string(#.company ?? \"\")), map(mrrs ?? [], string(#.company ?? \"\"))), # != \"\"));\n{filter: {field: \"_id\", op: \"in\", value: len(ids) \u003e 0 ? ids : [\"none\"]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "companies",
+      "type": "records.query",
+      "title": "Their companies",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany",
+        "quiet": true
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(filter(concat(map(ups ?? [], string(#.company ?? \"\")), map(mrrs ?? [], string(#.company ?? \"\"))), # != \"\"));\nlet own = uniq(filter(map(ups ?? [], string(#.contact ?? \"\")), # != \"\"));\n{filter: {\"or\": [{field: \"company\", op: \"in\", value: len(ids) \u003e 0 ? ids : [\"none\"]}, {field: \"_id\", op: \"in\", value: len(own) \u003e 0 ? own : [\"none\"]}]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "title": "The people there",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact",
+        "quiet": true
+      }
+    },
+    {
+      "id": "profQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: len(people ?? []) \u003e 0 ? map(people, string(#._id)) : [\"none\"]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "profiles",
+      "type": "records.query",
+      "title": "Their marketing profiles",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmProfile",
+        "quiet": true
+      }
+    },
+    {
+      "id": "touchQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"contact\", op: \"in\", value: len(people ?? []) \u003e 0 ? map(people, string(#._id)) : [\"none\"]}, sort: [{field: \"at\"}], limit: 5000}"
+      }
+    },
+    {
+      "id": "touches",
+      "type": "records.query",
+      "title": "What reached them, oldest first",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmTouch",
+        "quiet": true
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "campaigns",
+      "type": "records.query",
+      "title": "The campaigns",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmCampaign",
+        "quiet": true
+      }
+    },
+    {
+      "id": "filter",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let day = \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\d$\";\n{from: string(from ?? \"\") matches day ? string(from) : \"\", to: string(to ?? \"\") matches day ? string(to) : \"\", bundle: string(bundle ?? \"\"), source: string(source ?? \"\")}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "gtm.countSignups",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let st = string(state ?? \"\");\nlet rows = filter(report?.rows ?? [], st == \"\" || #.state == st);\n{error: allowed ? \"\" : \"Who signed up is for the Owner and administrators of this workspace\", result: allowed ? {rows: take(rows, 200), count: len(rows), figures: report.figures, months: report.months, byBundle: report.byBundle, bySource: report.bySource, byCampaign: report.byCampaign} : nil}"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "answer.result"
+      }
+    },
+    {
+      "id": "error",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "answer.error"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "subscribers",
+            "type": "json",
+            "description": "{rows (the newest 200), count, figures, months, byBundle, bySource, byCampaign}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why there is nothing, or empty"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "none",
+        "pin": "allowed"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "signups",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "signups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "coQ",
+        "pin": "ups"
+      }
+    },
+    {
+      "from": {
+        "node": "subs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "coQ",
+        "pin": "mrrs"
+      }
+    },
+    {
+      "from": {
+        "node": "coQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "companies",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "signups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "peopleQ",
+        "pin": "ups"
+      }
+    },
+    {
+      "from": {
+        "node": "subs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "peopleQ",
+        "pin": "mrrs"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "profQ",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "profQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profiles",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "touchQ",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "touchQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "touches",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "campaigns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "filter",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "filter",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "bundle"
+      },
+      "to": {
+        "node": "filter",
+        "pin": "bundle"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "source"
+      },
+      "to": {
+        "node": "filter",
+        "pin": "source"
+      }
+    },
+    {
+      "from": {
+        "node": "signups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "signups"
+      }
+    },
+    {
+      "from": {
+        "node": "subs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "subscriptions"
+      }
+    },
+    {
+      "from": {
+        "node": "companies",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "companies"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "profiles",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "profiles"
+      }
+    },
+    {
+      "from": {
+        "node": "touches",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "touches"
+      }
+    },
+    {
+      "from": {
+        "node": "campaigns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "count",
+        "pin": "campaigns"
+      }
+    },
+    {
+      "from": {
+        "node": "filter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "filter"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "allowed"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "report"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "report"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "state"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "answer"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "error",
+        "pin": "answer"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "subscribers"
+      }
+    },
+    {
+      "from": {
+        "node": "error",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "error"
+      }
+    }
+  ]
+}

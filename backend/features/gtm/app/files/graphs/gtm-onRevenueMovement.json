@@ -1,7 +1,7 @@
 {
   "id": "gtm-onRevenueMovement",
   "name": "Revenue moved a customer",
-  "description": "When the app records an MRR movement (forge 62i-2), moves the lifecycle stage of the company's contacts as the app (gtm.profile.stage with force): a new or reactivated subscription makes them customers, and a churn makes them churned once none of the company's subscriptions counts any more. Expansions and contractions change nothing.",
+  "description": "When the app records an MRR movement (forge 62i-2), moves the lifecycle stage of the company's contacts as the app (gtm.profile.stage with force): a new or reactivated subscription makes them customers, and a churn makes them churned once none of the company's subscriptions counts any more, if any was ever paid for (forge 88k-7). Expansions and contractions change nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -88,7 +88,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "plan.to != \"churned\" || len(filter(mrrs ?? [], decCmp(string(.mrr ?? \"0\"), 0) \u003e 0)) == 0"
+        "expr": "plan.to != \"churned\" || len(filter(mrrs ?? [], decCmp(string(.mrr ?? \"0\"), 0) \u003e 0)) == 0 \u0026\u0026 any(mrrs ?? [], string(.firstPaidAt ?? \"\") != \"\" || .monthly == nil)"
       }
     },
     {

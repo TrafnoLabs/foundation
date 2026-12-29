@@ -1,7 +1,7 @@
 {
   "id": "fn-workflows-fire",
   "name": "Fire workflow triggers",
-  "description": "Starts the runs of the active, published workflows a trigger source is listened to by (forge 50a-3), as the app: finds them by their trigger's kind and key (the by_trigger index), keeps those whose trigger's parameters match the event (a CRM trigger's on, a task trigger's on and project, a message trigger's channel), and starts each one's run with the id \u003cworkflow\u003e-\u003csource\u003e, so a source event fired again starts one run. workflows.execution.start refuses a workflow that is off or past its maxRunsPerHour.",
+  "description": "Starts the runs of the active, published workflows a trigger source is listened to by (forge 50a-3), as the app: finds them by their trigger's kind and key (the by_trigger index), keeps those whose trigger's parameters match the event (a CRM trigger's on, a task trigger's on and project, a revenue trigger's on (any is every movement and failed payment, never a trial's event, which is asked for by name), a message trigger's channel), and starts each one's run with the id \u003cworkflow\u003e-\u003csource\u003e, so a source event fired again starts one run. workflows.execution.start refuses a workflow that is off or past its maxRunsPerHour.",
   "kind": "function",
   "version": 1,
   "owner": "app:workflows",
@@ -76,7 +76,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let rec = data?.record ?? {};\nlet ok = filter(wfs ?? [], { let p = #.published?.trigger?.params ?? {};\n  #.active == true \u0026\u0026 #.published != nil \u0026\u0026 (\n    kind == \"trigger.crm\" ? string(p.on ?? \"any\") in [\"any\", \"\", event] :\n    kind == \"trigger.task\" ? string(p.on ?? \"created\") == event \u0026\u0026 string(p.project ?? \"\") in [\"\", string(rec?.project ?? \"\")] :\n    kind == \"trigger.nexus\" ? string(p.channel ?? \"\") in [\"\", string(rec?.channel ?? \"\")] :\n    kind == \"trigger.revenue\" ? string(p.on ?? \"any\") in [\"any\", \"\", event] : true) });\nmap(ok, ({workflow: string(#._id), run: string(#._id) + \"-\" + string(source ?? \"\")}))"
+        "expr": "let rec = data?.record ?? {};\nlet ok = filter(wfs ?? [], { let p = #.published?.trigger?.params ?? {};\n  #.active == true \u0026\u0026 #.published != nil \u0026\u0026 (\n    kind == \"trigger.crm\" ? string(p.on ?? \"any\") in [\"any\", \"\", event] :\n    kind == \"trigger.task\" ? string(p.on ?? \"created\") == event \u0026\u0026 string(p.project ?? \"\") in [\"\", string(rec?.project ?? \"\")] :\n    kind == \"trigger.nexus\" ? string(p.channel ?? \"\") in [\"\", string(rec?.channel ?? \"\")] :\n    kind == \"trigger.revenue\" ? string(p.on ?? \"any\") == event || string(p.on ?? \"any\") in [\"any\", \"\"] \u0026\u0026 !(event startsWith \"trial\") : true) });\nmap(ok, ({workflow: string(#._id), run: string(#._id) + \"-\" + string(source ?? \"\")}))"
       }
     },
     {

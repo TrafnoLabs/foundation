@@ -1,0 +1,237 @@
+{
+  "id": "gtm-onTrialHour",
+  "name": "Trials about to end",
+  "description": "Every hour, as the app (forge 88k-7 and 88k-8), has the MRR kept again of each subscription kept before first payments were, once; and of each trial that ends within three days and will go on, once per trial end, so that workflows hear of it. Runs only while billing is installed.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "every": "1h"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 5000}"
+      }
+    },
+    {
+      "id": "mrrs",
+      "type": "records.query",
+      "title": "Every subscription's MRR",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmMrr"
+      }
+    },
+    {
+      "id": "due",
+      "type": "data.expression",
+      "title": "Those to keep again",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let nowAt = date(time);\nconcat(\n  map(filter(mrrs ?? [], #.monthly == nil || string(#.interval ?? \"\") == \"\"), ({id: \"gtm-mrr-again-\" + string(#._id), sub: string(#._id), ending: false})),\n  map(filter(mrrs ?? [], string(#.status ?? \"\") == \"trialing\" \u0026\u0026 #.canceling != true \u0026\u0026 string(#.trialEndsAt ?? \"\") != \"\"\n      \u0026\u0026 date(string(#.trialEndsAt)) \u003e nowAt \u0026\u0026 date(string(#.trialEndsAt)).Sub(nowAt).Hours() \u003c= 72\n      \u0026\u0026 (string(#.trialEndingAt ?? \"\") == \"\" || date(string(#.trialEndingAt)).Unix() != date(string(#.trialEndsAt)).Unix())),\n    ({id: \"gtm-mrr-ending-\" + string(#._id) + \"-\" + date(string(#.trialEndsAt)).UTC().Format(\"20060102\"), sub: string(#._id), ending: true})))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each one",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{subscription: item.sub, ending: item.ending}"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"gtm-mrr-\" + string(item.sub)"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "Keep its MRR",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "gtm-mrrApply"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mrrs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mrrs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "due",
+        "pin": "mrrs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "due",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "due",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "key",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "key"
+      }
+    }
+  ]
+}

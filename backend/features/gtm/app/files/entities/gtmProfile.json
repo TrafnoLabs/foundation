@@ -19,7 +19,7 @@
       "id": "stage",
       "name": "Lifecycle stage",
       "type": "enum",
-      "description": "Where the contact is: subscriber, lead, qualified, opportunity, customer or churned",
+      "description": "Where the contact is: subscriber, lead, qualified, opportunity, trial (on a free trial of a subscription), customer or churned",
       "options": [
         {
           "id": "subscriber",
@@ -36,6 +36,10 @@
         {
           "id": "opportunity",
           "name": "Opportunity"
+        },
+        {
+          "id": "trial",
+          "name": "Trial"
         },
         {
           "id": "customer",
