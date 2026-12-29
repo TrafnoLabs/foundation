@@ -41,6 +41,11 @@ func TestLimits(t *testing.T) {
 		}
 		limit()
 	}
+	for _, id := range []string{"11", "13"} {
+		if err := s.deps.Places.Run(ctx, "s"+id, id+"@x.test", "", "", id, time.Now().AddDate(9, 0, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	entitle(11, "trialing")
 	entitle(12, "active")
 	entitle(13, "pastDue") // the first charge failed: still a trial
@@ -64,6 +69,9 @@ func TestLimits(t *testing.T) {
 	entitle(11, "active")
 	if trial.In(11) {
 		t.Fatal("paid, and still limited")
+	}
+	if held, err := s.deps.Places.All(ctx); err != nil || len(held) != 1 || held[0].Tenant != "13" {
+		t.Errorf("a trial paid for keeps its place: %+v %v", held, err)
 	}
 	entitle(11, "pastDue")
 	if trial.In(11) {

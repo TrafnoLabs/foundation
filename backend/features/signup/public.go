@@ -137,6 +137,8 @@ func Register(router gin.IRouter, deps func() Deps) {
 	router.GET(Path+"/back", with(false, back))
 	router.POST(Path+"/back", with(false, back))
 	router.GET(Path+"/done", with(false, donePage))
+	router.GET(ReportPath, with(false, reportPage))
+	router.POST(ReportPath, with(false, report))
 	router.GET(Path+"/offer/:token", at(offerPage))
 	router.POST(Path+"/offer/:token", at(takeOffer))
 }
@@ -173,6 +175,8 @@ type view struct {
 	Lines             []line // the summary
 	First, Total      string
 	List, Back, Held  string
+	Reported          string // the page that is reported
+	Reasons           []reason
 	TrialDays         int
 	HaveAnAcct        bool
 	Alone             bool   // a personal tenant
@@ -836,6 +840,9 @@ func takeOffer(v *visit) {
 // forgotten after KeepClaims months, and may have another.
 func Purge(ctx context.Context, d Deps) error {
 	if err := d.DB.WithContext(ctx).Where("created_at < ?", d.now().AddDate(0, -KeepClaims, 0)).Delete(&identity.SignUpClaim{}).Error; err != nil {
+		return err
+	}
+	if err := d.DB.WithContext(ctx).Where("seen_at < ?", d.now().Add(-keepReports)).Delete(&identity.PageReport{}).Error; err != nil {
 		return err
 	}
 	gone := func(q *gorm.DB) *gorm.DB {
