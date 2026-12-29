@@ -3193,3 +3193,7 @@ Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-3](Workspaces.md#chang
 
 ### Forge 16e-4: agents keep to the workspace they were started in
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-4](Workspaces.md#changed-in-forge-16e-4)). The header `Axiom-Workspace` on event messages, `inWorkspace` on *On record changed* and *Call graph*, `workspace` from *Current user*, and `asgAssignment.workspace`. Later work: a trigger that answers a person sets `inWorkspace`; work that goes on in later runs keeps the workspace in its record and passes it to *Call graph*; new code that reads memory entries is named in `TestEveryRoadAsks`, which fails until it is.
+
+### Forge part 79b-3: paying for a personal tenant
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-3*). `appcatalogservice`'s `PersonalPlans`, `PayPersonal`, `SetPersonalBill` and `KeepPersonal`, the table `app_personal_bills`, `identity.SetPaysPersonal` and `NewPersonal`, `once` on Billing's `fn-billing-changeSubscription`, and Account › Tenants. Later parts: when nobody pays any more (79b-4) begins where `identity.PersonalCovered` turns to no.
