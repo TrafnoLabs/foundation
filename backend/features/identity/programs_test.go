@@ -5,10 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/db"
 	"gorm.io/gorm"
 )
 
@@ -287,5 +289,66 @@ func TestProgramsAndSecondStep(t *testing.T) {
 	}
 	if _, _, err := p.Verify(ctx, connect(t, p, 2).Access, testResource); err != nil {
 		t.Errorf("the tenant that asks, once they have it: %v", err)
+	}
+}
+
+// What the server works with for a connection is held to the tenant unless
+// the person said otherwise (forge 77g-2).
+func TestProgramReach(t *testing.T) {
+	ctx := context.Background()
+	p, _, _ := testPrograms(t)
+	row := connect(t, p, 1).Program
+	for _, within := range []bool{true, false} {
+		row.WithinTenant = within
+		token, err := p.Access(ctx, row, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if who, err := p.Signer.Verify(token); err != nil || who.WithinTenant != within || who.TenantID != 2 {
+			t.Errorf("within %v: %+v, %v", within, who, err)
+		}
+	}
+}
+
+// A database of 0.5.2 gains the columns: its connections keep their person's
+// roles and may not search, and 0.5.2 can still write to it.
+func TestProgramColumns(t *testing.T) {
+	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "app.db")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type ConnectedProgram struct { // as 0.5.2 has it
+		db.Model
+		UserID      uint64    `gorm:"index;not null"`
+		TenantID    uint64    `gorm:"not null"`
+		Client      string    `gorm:"not null"`
+		Name        string    `gorm:"not null"`
+		Resource    string    `gorm:"not null"`
+		Changes     bool      `gorm:"not null"`
+		CodeHash    string    `gorm:"uniqueIndex;not null"`
+		CodeExpires time.Time `gorm:"not null"`
+		CodeUsedAt  *time.Time
+		Challenge   string `gorm:"not null"`
+		RedirectURI string `gorm:"not null"`
+		LastUsedAt  *time.Time
+		RevokedAt   *time.Time
+	}
+	type now = ConnectedProgram
+	if err := db.Migrate(gdb, &now{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{"before", "after"} {
+		if code == "after" {
+			if err := db.Migrate(gdb, Models()...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := gdb.Create(&now{UserID: 1, TenantID: 1, Name: "Claude", CodeHash: code}).Error; err != nil {
+			t.Fatalf("%s: %v", code, err)
+		}
+	}
+	var n int64
+	if err := gdb.Table("connected_programs").Where("within_tenant = ? AND knowledge = ? AND search = ?", false, false, "").Count(&n).Error; err != nil || n != 2 {
+		t.Errorf("%d rows, %v", n, err)
 	}
 }

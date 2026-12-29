@@ -315,6 +315,7 @@ func Contribute(reg *extensions.Registry) {
 		// It says what applications there are and nothing of what is in
 		// them. Without an action: each table's own query decides
 		Guests: true,
+		Model:  live.ModelMay,
 		Run: func(f live.Feed) error {
 			// It runs again when what the caller may do changes, which an
 			// application put in or taken out does (authz.AppsChanged)

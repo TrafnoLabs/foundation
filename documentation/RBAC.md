@@ -424,3 +424,7 @@ A grant on `app` reaches every tenant but a [personal one](MultiTenant.md#change
 - `GET /authz/me` gives `closed`, the paths a grant on `app` does not reach, to who has one; `useCan` leaves them out too.
 - **An action held on the server itself** (`On: OnApp`) is not under any tenant, so the check cannot stop what it shows. `TestPersonalTenantsStayClosed` (`apps/tools`) lists them all and fails for a new one until somebody has looked: it may show figures of a personal tenant, never its people, its content or its name. Code that reads across tenants with no check of each asks `authz.AllOwnTenants`.
 - The same test tries every action of every resource type under a personal tenant as somebody holding every server-wide role.
+
+## Changed in forge 77g-2: held to one tenant
+
+`Principal.WithinTenant` leaves a person's grants on `app` out of every decision, for a connected program its person did not give those roles (`MultiTenant.md` › *Changed in forge 77g-2*). It only ever narrows. `Policy.userGrants` is the one place where a person's own grants are read.

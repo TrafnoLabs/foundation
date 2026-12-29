@@ -80,6 +80,9 @@ type Plan struct {
 	// Complete is false when a scan or an ordered walk stopped at the
 	// records section's scanLimit: records past it were not looked at.
 	Complete bool `json:"complete"`
+	// LeftOut is set for a model outside Axiom when some records that match
+	// are closed to AI, and so are not in the answer (forge 77g-1).
+	LeftOut bool `json:"someClosedToAi,omitempty"`
 }
 
 // metaFields are the record's own data a query may filter and sort by.
@@ -395,6 +398,8 @@ type planned struct {
 	ruleSrc string // the rule's source, which a table's query compiles to SQL
 	who     features.Principal
 	expand  []expansion
+	// leftOut tells that some matches are closed to AI (leaveOut)
+	leftOut bool
 }
 
 // match reports whether a record is one the query gives its principal.
@@ -410,8 +415,9 @@ func prepare(args features.ServiceArgs, d Deps, q Query) (*planned, error) {
 	if problems != nil {
 		return nil, log.Code("entity_not_found").Errorf("%s", problems[0].Message)
 	}
+	q, some := leaveOut(args, d, q)
 	rule, src := e.RuleFor(args.Context(), args.Principal, "read")
-	p := &planned{e: e, q: q, rule: rule, ruleSrc: src, who: args.Principal}
+	p := &planned{leftOut: some, e: e, q: q, rule: rule, ruleSrc: src, who: args.Principal}
 	var and []Filter
 	ids := make([]string, 0, len(q.Where))
 	for id := range q.Where {
@@ -603,12 +609,19 @@ func (p *planned) run(args features.ServiceArgs, d Deps) (Result, error) {
 		return Result{}, err
 	}
 	res.Concerns = p.concerns(res, rows)
+	res.Records = leaveOutRelated(args, d, p, res.Records)
 	return res, nil
 }
 
 // read gives the rows after the cursor, in order: for an ordered walk, the
 // page and one more; otherwise every match. Result has no records yet.
 func (p *planned) read(args features.ServiceArgs, d Deps) (Result, []row, error) {
+	res, rows, err := p.readAll(args, d)
+	res.Plan.LeftOut = p.leftOut
+	return res, rows, err
+}
+
+func (p *planned) readAll(args features.ServiceArgs, d Deps) (Result, []row, error) {
 	limit := d.settings(args).ScanLimit
 	if _, ok := d.Projections.(*sandbox); ok {
 		return p.scan(args, d, limit)

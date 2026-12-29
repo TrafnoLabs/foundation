@@ -31,7 +31,10 @@ type Project struct {
 	Draft bool   `json:"draft"`
 	// AI is what the app that made it says an AI may do with it (forge
 	// 81c-1): off, advise or draft; empty when none does, as Docs' own
-	AI          string      `json:"ai,omitempty"`
+	AI string `json:"ai,omitempty"`
+	// Factual is whether what it tells is true rather than invented, when
+	// somebody chose (forge 77g-8)
+	Factual     *bool       `json:"factual,omitempty"`
 	Audience    string      `json:"audience,omitempty"`
 	Voice       string      `json:"voice,omitempty"`
 	Tense       string      `json:"tense,omitempty"`

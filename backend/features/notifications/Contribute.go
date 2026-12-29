@@ -89,6 +89,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"unread":{"type":"boolean","description":"Only those not read yet"},"limit":{"type":"integer","description":"The page's size, 50 when left out"},"cursor":{"type":"string","description":"A previous result's next"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"unread":true,"limit":20}`)},
 		Guests:      true, // a guest's own, in the tenant the frame names (forge 68d-1)
+		Model:       live.ModelMay,
 		Run: delegate(reg, deps, "records.find", func(user string, in json.RawMessage) (any, error) {
 			var a struct {
 				Unread bool
@@ -112,6 +113,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: delegate(reg, deps, "records.aggregate", func(user string, _ json.RawMessage) (any, error) {
 			return map[string]any{"entity": Entity, "where": map[string]any{"recipient": user, "read": false}, "aggregates": []any{map[string]any{"op": "count"}}}, nil
 		}),

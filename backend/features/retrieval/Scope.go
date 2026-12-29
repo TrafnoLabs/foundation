@@ -1,6 +1,10 @@
 package retrieval
 
-import "context"
+import (
+	"context"
+
+	"github.com/SgtFlame/foundation/backend/features/fiction"
+)
 
 // Scope narrows every retrieval a call makes, whatever options it runs
 // with (forge 16c): a chat round sets the Volumes its workspace leaves
@@ -15,6 +19,16 @@ type Scope struct {
 	// Mode is the chat mode the work runs in, by id; empty outside one
 	// (forge 67c: only the modes a tenant chose may search the web).
 	Mode string
+	// Fiction says which invented works are searched without being named
+	// (forge 77g-8), and Inside are those the run turns out to be about.
+	Fiction fiction.Rule
+	Inside  *fiction.Inside
+}
+
+// FictionFrom is the rule ctx's searches run with (forge 77g-8).
+func FictionFrom(ctx context.Context) fiction.Rule {
+	s := ScopeFrom(ctx)
+	return s.Inside.Rule(s.Fiction)
 }
 
 type scopeKey struct{}

@@ -15,6 +15,7 @@ func areaQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted areas, which game.restoreArea brings back"},"game":{"type":"string","description":"One game's areas alone"},"branch":{"type":"string","description":"With game: the areas as that branch of it has them (game.branches); left out, main"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
@@ -35,6 +36,7 @@ func areaQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The area's id"},"game":{"type":"string","description":"With branch: the game it is of"},"branch":{"type":"string","description":"One of the game's branches (game.branches); left out, main"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"a123"}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p gameParams
 			if err := json.Unmarshal(f.Params(), &p); err != nil || !live.ValidToken(p.ID) {
@@ -56,6 +58,7 @@ func areaQueries(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			out := map[string]*PieceSet{}
 			for _, id := range PieceSetIDs() {

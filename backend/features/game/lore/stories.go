@@ -283,6 +283,7 @@ func contributeStories(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return game.Resource(p) },
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return stories(f, deps()) },
 	})
 	live.Queries.Register(reg, live.Query{
@@ -290,6 +291,7 @@ func contributeStories(reg *extensions.Registry, deps func() Deps) {
 		Description: "Which games an entry of a story bible is in, as each game's main has it: [{game, title, part (the game's lore part), name (what the game calls it), state: same or changed (the entry was changed since somebody of the game last looked at it)}]. Empty for who may not see games, or may not read the story.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"entry":{"type":"string","description":"The entry's id"}},"required":["entry"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"entry":"0"}`)},
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return loreOfEntry(f, deps()) },
 	})
 	live.Calls.Register(reg, live.Call{

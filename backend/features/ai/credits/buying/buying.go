@@ -261,6 +261,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "What AI credits the caller's tenant can buy by card: {offer: {credits (in a pack), dollars (what a pack costs), most (packs at once)} or null where none can be bought, may (whether the caller may buy)}, and for who gives credits {metered, sell (whether they are sold), problem (what keeps them from being sold)}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d, ctx, args := deps(), f.Context(), f.Args()
 			if args.Principal.Guest || !d.Credits.Here(ctx) {

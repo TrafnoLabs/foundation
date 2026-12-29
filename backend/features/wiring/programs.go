@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -39,6 +40,13 @@ func (e *Env) Programs() programs.Deps {
 				return false
 			}
 			s, err := config.Read[programs.Settings](e.Config, deploymentArgs(ctx), programs.SectionID)
+			return err == nil && s.Enabled
+		},
+		Knowledge: func(ctx context.Context, tenant uint64) bool {
+			if e.Config == nil {
+				return false
+			}
+			s, err := config.Read[programs.Settings](e.Config, foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}, programs.KnowledgeID)
 			return err == nil && s.Enabled
 		},
 	}

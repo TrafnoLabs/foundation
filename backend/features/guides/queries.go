@@ -47,6 +47,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{` + globalParam + `,"deleted":{"type":"boolean","description":"Also list deleted guides"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"global":true}`)},
 		Action:      "guide.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Global, Deleted bool }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -138,6 +139,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
   "published":{"type":"boolean","description":"The last published version in place of the draft: {id, version, publishedAt, title, description, voice, steps}"}},"required":["id"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"id":"create-a-lesson"}`), json.RawMessage(`{"id":"create-a-lesson","global":true,"published":true}`)},
 		Action:   "guide.read",
+		Model:    live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Published bool }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -162,6 +164,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"lesson":{"type":"string","description":"The guided lesson's id (a post of a lessons channel)"}},"required":["lesson"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"lesson":"127884010707431428"}`)},
 		Guests:      true,
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Lesson string }
 			_ = json.Unmarshal(f.Params(), &p)
@@ -210,6 +213,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The guide's id"},` + globalParam + `},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"create-a-lesson"}`)},
 		Action:      "guide.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			cat := Catalog{Command: func(name string) bool {
 				if registered(reg, name) {

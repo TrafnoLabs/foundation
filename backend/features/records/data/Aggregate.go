@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/records"
 )
 
@@ -150,10 +151,19 @@ func Summarize(args features.ServiceArgs, d Deps, q Aggregation) (Summary, error
 	if err != nil {
 		return Summary{}, err
 	}
+	if ctx := args.Context(); dataclass.IsForModel(ctx) && !dataclass.LeavesOut(ctx) {
+		NoteSummed(args, d, q) // deciding a command, which counts all
+	}
 	return a.run(args, d)
 }
 
 func (a *aggregation) run(args features.ServiceArgs, d Deps) (Summary, error) {
+	s, err := a.sum(args, d)
+	s.Plan.LeftOut = a.p.leftOut
+	return s, err
+}
+
+func (a *aggregation) sum(args features.ServiceArgs, d Deps) (Summary, error) {
 	if _, dry := d.Projections.(*sandbox); !dry && a.bucket == nil && d.sql(a.p.e) {
 		s, ok, err := d.Tables.summarize(args, a)
 		if err != nil || ok {

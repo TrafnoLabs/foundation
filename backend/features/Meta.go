@@ -41,6 +41,9 @@ type Meta struct {
 	Workspace WorkspaceRef
 }
 
+// DefaultWorkspace is the id of every person's Default workspace.
+const DefaultWorkspace = "default"
+
 // WorkspaceRef names one person's workspace; the zero one is none.
 type WorkspaceRef struct {
 	UserID uint64 `json:"userId,string,omitempty"`

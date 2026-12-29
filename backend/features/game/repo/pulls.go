@@ -581,6 +581,7 @@ func contributePulls(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{` + gameArg + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			var a PullArgs
 			_ = json.Unmarshal(f.Params(), &a)
@@ -607,6 +608,7 @@ func contributePulls(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{` + gameArg + `,` + numberArg + `},"required":["game","number"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill","number":7}`)},
 		Action:      "game.read", Resource: resource,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			var a PullArgs
 			_ = json.Unmarshal(f.Params(), &a)

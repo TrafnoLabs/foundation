@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,9 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/knowledge"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 )
@@ -70,9 +73,10 @@ func TestConnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	on := true
+	on, search := true, false
 	deps := func() Deps {
-		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on }}
+		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on },
+			Knowledge: func(_ context.Context, tenant uint64) bool { return search && tenant == 5 }}
 	}
 	Offer(Resource{Path: "/mcp", Name: "Axiom"})
 	t.Cleanup(func() { offered.Store(nil) })
@@ -201,6 +205,85 @@ func TestConnect(t *testing.T) {
 		t.Fatalf("%v", list)
 	}
 	id := rows[0].(map[string]any)["id"]
+	if row := rows[0].(map[string]any); row["knowledge"] != false || row["knowledgeOff"] != true || row["withinTenant"] != true {
+		t.Errorf("%v", row)
+	}
+
+	// It searches when both its tenant and the person say so (forge 77g-2)
+	may := func() error {
+		t.Helper()
+		p, _, err := deps().Programs.Verify(t.Context(), access, srv.URL+"/mcp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return deps().MaySearch(t.Context(), p, 5)
+	}
+	allow := func(v bool) (int, any) {
+		t.Helper()
+		status, out := post("/api/v1/identity/programs/update", map[string]any{"id": id, "knowledge": v}, true)
+		return status, out["errorCode"]
+	}
+	if err := may(); !errors.Is(err, ErrSearchOff) {
+		t.Errorf("before the tenant allows it: %v", err)
+	}
+	search = true
+	if err := may(); !errors.Is(err, ErrSearchNotAllowed) {
+		t.Errorf("before the person does: %v", err)
+	}
+	if status, _ := allow(true); status != 200 || may() != nil {
+		t.Errorf("allowed: %d", status)
+	}
+	if status, _ := allow(false); status != 200 || !errors.Is(may(), ErrSearchNotAllowed) {
+		t.Errorf("stopped: %d", status)
+	}
+	if status, _ := post("/api/v1/identity/programs/update", map[string]any{"id": "99", "knowledge": true}, true); status != 404 {
+		t.Errorf("another's: %d", status)
+	}
+	// How it searches (forge 77g-5) is this connection's alone
+	set := func(id any, v any) int {
+		t.Helper()
+		status, _ := post("/api/v1/identity/programs/search", map[string]any{"id": id, "search": v}, true)
+		return status
+	}
+	searches := func() *knowledge.Settings {
+		t.Helper()
+		p, _, err := deps().Programs.Verify(t.Context(), access, srv.URL+"/mcp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return knowledge.ParseSettings(p.Search)
+	}
+	other := identity.ConnectedProgram{UserID: 7, TenantID: 5, Name: "Claude", CodeHash: "another"}
+	if err := gdb.Create(&other).Error; err != nil {
+		t.Fatal(err)
+	}
+	if status := set(id, map[string]any{"lexicalSemantic": 3, "topK": 5}); status != 200 || searches() == nil || searches().LexicalSemantic != 3 {
+		t.Errorf("kept: %d %+v", status, searches())
+	}
+	if gdb.First(&other, other.ID); other.Search != "" {
+		t.Errorf("another connection searches by %s", other.Search)
+	}
+	if status := set(id, map[string]any{"lexicalSemantic": 9, "topK": 5}); status != 400 || searches().LexicalSemantic != 3 {
+		t.Errorf("out of range: %d %+v", status, searches())
+	}
+	if status := set("99", nil); status != 404 {
+		t.Errorf("another's: %d", status)
+	}
+	if status := set(id, nil); status != 200 || searches() != nil {
+		t.Errorf("as the chat again: %d %+v", status, searches())
+	}
+
+	// With a second step, allowing it asks who they are, stopping it does not
+	now := time.Now()
+	if err := gdb.Create(&identity.Factor{UserID: 7, Kind: identity.FactorApp, ConfirmedAt: &now}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if status, code := allow(true); status != 403 || code != "confirm_needed" || may() == nil {
+		t.Errorf("unconfirmed: %d %v", status, code)
+	}
+	if status, _ := allow(false); status != 200 {
+		t.Errorf("stopped, unconfirmed: %d", status)
+	}
 
 	// Turned off, nothing works; turned on again, it does
 	on = false

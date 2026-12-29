@@ -369,6 +369,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      infra.ActionRead,
+		Model:       live.ModelMay,
 		Run:         live.ListOf(ApplyProjector, func(f live.Feed) (string, error) { return ApplyType + ".*", nil }),
 	})
 	live.Queries.Register(reg, live.Query{
@@ -377,6 +378,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The apply's id: its plan's"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"119661739459902763"}`)},
 		Action:      infra.ActionRead,
+		Model:       live.ModelMay,
 		Run: live.ValueOf(ApplyProjector, func(f live.Feed) (string, error) {
 			var p struct{ ID string }
 			if err := json.Unmarshal(f.Params(), &p); err != nil || !live.ValidToken(p.ID) {

@@ -68,6 +68,11 @@ type Principal struct {
 	// 21b), for the audit and the logs; empty for background work that
 	// names none.
 	Service string
+	// WithinTenant holds a user principal to what they were granted in its
+	// tenant (forge 77g-2): a program connected without its person's roles
+	// over the whole deployment, such as Super Administrator. Set only from
+	// the program's token; work it starts, an agent's too, keeps it.
+	WithinTenant bool
 	// Since is when a signed-in user's session token was made, in
 	// milliseconds since 1970 (forge 88l-2), so that what outlives a request
 	// can tell whether the account's sessions were ended after it
@@ -181,14 +186,16 @@ type PrincipalRef struct {
 	Service string `json:"service,omitempty"`
 	// Form is a submitter principal's form (forge 45b).
 	Form string `json:"form,omitempty"`
+	// WithinTenant holds a user to what they were granted there (forge 77g-2).
+	WithinTenant bool `json:"withinTenant,omitempty"`
 }
 
 // Ref is the principal as data.
 func (p Principal) Ref() PrincipalRef {
-	return PrincipalRef{Kind: p.Kind, UserID: p.UserID, App: p.App, AgentID: p.AgentID, OnBehalfOf: p.OnBehalfOf, Reach: p.Reach, MemoryOf: p.MemoryOf, Service: p.Service, Form: p.Form}
+	return PrincipalRef{Kind: p.Kind, UserID: p.UserID, App: p.App, AgentID: p.AgentID, OnBehalfOf: p.OnBehalfOf, Reach: p.Reach, MemoryOf: p.MemoryOf, Service: p.Service, Form: p.Form, WithinTenant: p.WithinTenant}
 }
 
 // In is the principal a reference names in tenant.
 func (r PrincipalRef) In(tenant uint64) Principal {
-	return Principal{Kind: r.Kind, UserID: r.UserID, TenantID: tenant, App: r.App, AgentID: r.AgentID, OnBehalfOf: r.OnBehalfOf, Reach: r.Reach, MemoryOf: r.MemoryOf, Service: r.Service, Form: r.Form}
+	return Principal{Kind: r.Kind, UserID: r.UserID, TenantID: tenant, App: r.App, AgentID: r.AgentID, OnBehalfOf: r.OnBehalfOf, Reach: r.Reach, MemoryOf: r.MemoryOf, Service: r.Service, Form: r.Form, WithinTenant: r.WithinTenant}
 }

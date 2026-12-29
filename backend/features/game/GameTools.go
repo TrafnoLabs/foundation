@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	chronicletools "github.com/SgtFlame/foundation/backend/features/chronicle/tools"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -102,7 +105,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if w == nil {
 				return tools.Result{}, fmt.Errorf("there is no game %q", a.Game)
 			}
-			off, err := switchedOff(call)
+			off, err := switchedOff(call.ServiceArgs)
 			if err != nil {
 				return tools.Result{}, err
 			}
@@ -177,7 +180,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if !ok || json.Unmarshal(v.Value, &p) != nil || p.Deleted {
 				return tools.Result{}, fmt.Errorf("the game has no %s %q", a.Kind, a.ID)
 			}
-			off, err := switchedOff(call)
+			off, err := switchedOff(call.ServiceArgs)
 			if err != nil {
 				return tools.Result{}, err
 			}
@@ -226,10 +229,10 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 // switchedOff tells of a part whether it is the game's side of an entry of a
 // story bible that is switched off in the workspace the call was asked for
 // in, which no model is given there (forge 394b-3).
-func switchedOff(call tools.Call) (func(Part) bool, error) {
-	off, err := chronicle.SwitchedOff(call.ServiceArgs)
+func switchedOff(args features.ServiceArgs) (func(Part) bool, error) {
+	off, err := chronicle.SwitchedOff(args)
 	if err != nil {
-		log.Error(call.Context(), err, "cannot tell which Chronicles are switched off")
+		log.Error(args.Context(), err, "cannot tell which Chronicles are switched off")
 		return nil, fmt.Errorf("which Chronicles are switched on here cannot be told now, so the game's lore cannot be read")
 	}
 	return func(p Part) bool {
@@ -240,6 +243,29 @@ func switchedOff(call tools.Call) (func(Part) bool, error) {
 		n, _ := strconv.ParseUint(l.Entry, 10, 64)
 		return n != 0 && off[n]
 	}, nil
+}
+
+// forReader is a game as f's reader is given its parts: whole, but for a
+// connected program without what is switched off, and with maps as a tool
+// gives them (forge 77g).
+func forReader(f live.Feed, w *WholeGame) (*WholeGame, error) {
+	if !dataclass.IsForModel(f.Context()) {
+		return w, nil
+	}
+	off, err := switchedOff(f.Args())
+	if err != nil {
+		return nil, err
+	}
+	out := *w
+	out.Parts = maps.Clone(w.Parts)
+	maps.DeleteFunc(out.Parts, func(_ string, p Part) bool { return off(p) })
+	for key, p := range out.Parts {
+		if p.Kind == "map" {
+			p.Value = mapForModel(p.Value, func(lore string) bool { return off(w.Parts["lore/"+lore]) })
+			out.Parts[key] = p
+		}
+	}
+	return &out, nil
 }
 
 // mapForModel is a map without its land, which is thousands of numbers and

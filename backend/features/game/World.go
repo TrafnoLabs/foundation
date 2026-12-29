@@ -286,6 +286,7 @@ func contributeWorlds(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted worlds, which game.restoreWorld brings back"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run:         liveWorlds,
 	})
 	live.Queries.Register(reg, live.Query{
@@ -294,6 +295,7 @@ func contributeWorlds(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The world's id"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"w123"}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: live.ValueOf(WorldsProjector, func(f live.Feed) (string, error) {
 			var p struct {
 				ID string `json:"id"`

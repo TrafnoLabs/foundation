@@ -119,6 +119,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 			q, _ := paramsOf(params)
 			return ui.PrefabResource(p, q.ID)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			q, err := paramsOf(f.Params())
 			if err != nil {
@@ -175,6 +176,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:tasks"}`)},
 		Action:      "prefabs.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return ui.PrefabResource(p, "") },
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Owner, Search string }
 			_ = json.Unmarshal(f.Params(), &p)

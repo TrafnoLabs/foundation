@@ -43,6 +43,10 @@ type Claims struct {
 	At int64 `json:"at,omitempty"`
 	// Program is the connection of a program's token (forge 077e-1).
 	Program string `json:"pid,omitempty"`
+	// Within holds the principal to its tenant (forge 77g-2): a token the
+	// server made to work for a program connected without the person's roles
+	// over the whole deployment.
+	Within bool `json:"wtn,omitempty"`
 }
 
 // KindGuestSession is a guest session's token kind (forge 68b-1).
@@ -109,10 +113,10 @@ func sealing(key []byte, cipher *config.Cipher) *Signer {
 // is a guest session (forge 68b-1): a guest token, which only
 // VerifyGuest accepts.
 func (s *Signer) Issue(u User, tenant uint64) (string, time.Time, error) {
-	return s.issueAt(s.now(), u, tenant)
+	return s.issueAt(s.now(), u, tenant, false)
 }
 
-func (s *Signer) issueAt(now time.Time, u User, tenant uint64) (string, time.Time, error) {
+func (s *Signer) issueAt(now time.Time, u User, tenant uint64, within bool) (string, time.Time, error) {
 	expires := now.Add(AccessLifetime)
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
@@ -124,6 +128,7 @@ func (s *Signer) issueAt(now time.Time, u User, tenant uint64) (string, time.Tim
 		TenantID:      strconv.FormatUint(tenant, 10),
 		PolicyVersion: u.PolicyVersion,
 		At:            now.UnixMilli(),
+		Within:        within,
 	}
 	if tenant == 0 {
 		claims.Kind = KindGuestSession
@@ -188,7 +193,7 @@ func (s *Signer) verify(token string) (features.Principal, string, error) {
 	if since == 0 && claims.IssuedAt != nil { // made before forge 88l-2
 		since = claims.IssuedAt.UnixMilli()
 	}
-	return features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant, Since: since}, claims.Kind, nil
+	return features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant, Since: since, WithinTenant: claims.Within}, claims.Kind, nil
 }
 
 // NewRefreshToken makes a random refresh token: what the cookie holds, and

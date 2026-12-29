@@ -236,6 +236,9 @@ func (d *Dry) Watch(ctx context.Context, tenant uint64, projector, pattern strin
 }
 
 func (d *Dry) value(ctx context.Context, tenant uint64, projector string, t live.Target) (json.RawMessage, error) {
+	if projector == "" {
+		return nil, nil
+	}
 	v, _, err := d.Get(ctx, tenant, projector, t.Key())
 	return v.Value, err
 }

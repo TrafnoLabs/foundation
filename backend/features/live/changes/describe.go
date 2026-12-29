@@ -42,6 +42,9 @@ type Item struct {
 	// Hidden is set when the caller may change it, through an app's
 	// command, but not read it: its name and values are left out.
 	Hidden bool `json:"hidden,omitempty"`
+	// Named has the summary name it when it is made too, for one that the
+	// person approves by what it is.
+	Named bool `json:"-"`
 }
 
 // Field is one value that differs. Long texts are cut.
@@ -418,7 +421,7 @@ func summarize(tenant string, items []Item, follows []Follow, final bool) string
 	for _, verb := range []string{Makes, Revives, Alters, Deletes} {
 		type group struct{ kind, app string }
 		var order []group
-		found := map[group][]string{}
+		found, named := map[group][]string{}, map[group]bool{}
 		for _, it := range items {
 			if it.Does != verb {
 				continue
@@ -428,6 +431,7 @@ func summarize(tenant string, items []Item, follows []Follow, final bool) string
 				order = append(order, g)
 			}
 			found[g] = append(found[g], it.Name)
+			named[g] = named[g] || it.Named
 		}
 		if len(order) == 0 {
 			if verb == Deletes {
@@ -438,10 +442,14 @@ func summarize(tenant string, items []Item, follows []Follow, final bool) string
 		var said []string
 		for i, g := range order {
 			names := found[g]
-			s := fmt.Sprintf("%d %s", len(names), counted(g.kind, len(names)))
+			kind := counted(g.kind, len(names))
+			if named[g] { // Chronicle is its name, not a word for it
+				kind = g.kind[:1] + kind[1:]
+			}
+			s := fmt.Sprintf("%d %s", len(names), kind)
 			// What exists already is named where it can be, so the person
 			// sees which
-			if verb != Makes && len(names) <= 3 && !slices.Contains(names, "") {
+			if (verb != Makes || named[g]) && len(names) <= 3 && !slices.Contains(names, "") {
 				for j, n := range names { // quoted, so a name cannot pass for more of the line
 					names[j] = `"` + strings.ReplaceAll(n, `"`, "'") + `"`
 				}

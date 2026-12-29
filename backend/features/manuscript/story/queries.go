@@ -64,6 +64,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			Description: description,
 			Params:      json.RawMessage(`{"type":"object","properties":{` + schema + `}}`),
 			Examples:    []json.RawMessage{json.RawMessage(example)},
+			Model:       live.ModelMay,
 			Run: func(f live.Feed) error {
 				var p params
 				_ = json.Unmarshal(f.Params(), &p)

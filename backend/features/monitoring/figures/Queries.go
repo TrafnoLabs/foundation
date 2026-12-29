@@ -182,6 +182,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{"panels":{"type":"array","description":"The charts' questions","items":{"type":"object","properties":{"key":{"type":"string","description":"What the answer is found under"},"expr":{"type":"string","description":"A MetricsQL expression"},"logs":{"type":"string","description":"In place of expr: a LogsQL query ending in stats, such as level:error | stats by (app) count() errors"},"legend":{"type":"string","description":"A line's name, with its labels as {label}; every label's value when left out"},"before":{"type":"string","enum":["","1d","1w"],"description":"Also the same stretch this much earlier"}},"required":["key"]}},` + rng + `,` + vars + `},"required":["panels"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"panels":[{"key":"cpu","expr":"sum(rate(axiom_machine_cpu_seconds_total{type!=\"idle\",machine=~\"$machine\"}[$every])) by (machine)","legend":"{machine}"}],"range":"1d"}`)},
 		Action:   "infra.read", // on the principal's tenant, which the infra type pins to the root tenant
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return runRange(f, deps()) },
 	})
 	live.Queries.Register(reg, live.Query{
@@ -193,6 +194,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			rng + `,` + vars + `,"sort":{"type":"string","description":"The column to order by, largest first; the first when left out; name for the names, A to Z"},"search":{"type":"string","description":"Words a row's name must hold"},"limit":{"type":"integer","description":"At most this many rows (50, at most 500)"}},"required":["by","columns"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"by":"command","columns":[{"key":"count","expr":"sum(increase(axiom_command_total[$range])) by (command)"},{"key":"slowest","expr":"histogram_quantile(0.95, sum(increase(axiom_command_seconds_bucket[$range])) by (command, vmrange))","unit":"seconds"}],"range":"1d"}`)},
 		Action:   "infra.read",
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return runTable(f, deps()) },
 	})
 	live.Queries.Register(reg, live.Query{
@@ -203,6 +205,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{}`)},
 		Action:   "infra.read",
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return runHealth(f, deps()) },
 	})
 	contributeCatalog(reg, deps)

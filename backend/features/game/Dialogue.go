@@ -32,6 +32,7 @@ func contributeDialogues(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			f.Snapshot(storyPackage.Dialogues, live.Position{})
 			<-f.Context().Done()

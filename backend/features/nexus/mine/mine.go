@@ -128,6 +128,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: "nexus"}, Title: "My spaces and conversations",
 		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, authors (authors share books there, forge 81n-3), write (the web page about writing there), markAdult (books for adults are to be marked), channel (the first of their channels there), unread, menu}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread, lastAt and menu, what a right-click offers (forge 26m-4)], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
+		Model:       live.ModelMay,
 		Run:         func(f live.Feed) error { return run(f, deps()) },
 	})
 }

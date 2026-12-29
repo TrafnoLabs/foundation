@@ -22,6 +22,7 @@ type Match struct {
 	Hash    string
 	Title   string
 	Text    string
+	Scope   string // a project's story bible (project:<page>); empty for a person's memory
 }
 
 // Owner narrows a search to one user's entries and those shared with them
@@ -37,6 +38,9 @@ type Owner struct {
 	// Except are entries left out by id: those switched off in the
 	// workspace the search is made in (forge 16e, SwitchedOff).
 	Except []uint64
+	// ProjectsOnly finds those of Projects alone (forge 77g-8: a search that
+	// names a book).
+	ProjectsOnly bool
 }
 
 // Store keeps the active entries' text for keyword (BM25) search and their

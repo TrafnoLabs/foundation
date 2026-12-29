@@ -23,6 +23,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	docstools "github.com/SgtFlame/foundation/backend/features/docs/tools"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -82,6 +83,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return nil, nil
 			}
 			return gather(a.ServiceArgs, deps(), openPage(a.Workbench))
+		},
+		Inside: func(a conversation.GatherArgs) []string {
+			return fiction.Scope(a.Context(), a.Principal.TenantID, openPage(a.Workbench))
 		},
 	})
 	contributeTools(reg, deps)
@@ -411,6 +415,7 @@ func meant(call tools.Call, d Deps, p story.Point, query string) []story.Hit {
 	}
 	args := docstools.SearchArgs(call, query, 0)
 	args.TopK = 50
+	args.Fiction = fiction.Rule{Only: p.Project}
 	resp := d.Writing.Retrieval.Retrieve(args)
 	if resp.Common.Code >= 300 {
 		return nil

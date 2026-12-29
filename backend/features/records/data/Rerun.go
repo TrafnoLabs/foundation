@@ -214,7 +214,9 @@ func rerunFind(f live.Feed, d Deps, p *planned) error {
 		if err := p.expandAll(args, d, res.Records, rows); err != nil {
 			return computed{}, err
 		}
-		c := computed{result: res, keys: map[string]json.RawMessage{}, concerns: p.concerns(res, rows)}
+		concerns := p.concerns(res, rows)
+		res.Records = leaveOutRelated(args, d, p, res.Records)
+		c := computed{result: res, keys: map[string]json.RawMessage{}, concerns: concerns}
 		for _, r := range res.Records {
 			var id string
 			_ = json.Unmarshal(r[MetaID], &id)
