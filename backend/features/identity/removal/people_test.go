@@ -154,6 +154,9 @@ func TestPerson(t *testing.T) {
 			if _, ok := m.(*identity.Tenant); ok {
 				continue
 			}
+			if _, ok := m.(*catalog.PersonalEnd); ok {
+				continue // one of a tenant, about nobody
+			}
 			all = append(all, at{w.s.App, w.personal(w.s.App, m, user, shop)})
 		}
 		for _, m := range tenantModels() {

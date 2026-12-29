@@ -69,3 +69,45 @@ func TestHolds(t *testing.T) {
 		t.Errorf("a stranger: %+v", d)
 	}
 }
+
+// One person of a tenant is held where the others go on, and so is an agent
+// that works for them; the tenant's own work is not (forge 79b-4).
+func TestHeldForOne(t *testing.T) {
+	ctx := context.Background()
+	pol := testPolicy(t)
+	ResourceTypes.Register(pol.registry, ResourceType{Descriptor: extensions.Descriptor{ID: "toy"}, Parent: "tenant", App: "toys", Actions: []Action{{Name: "read", Class: ClassRead}, {Name: "write", Class: ClassWrite}}})
+	for _, u := range []uint64{2, 3} {
+		if _, err := pol.Grant(ctx, nil, GrantArgs{UserID: u, RoleID: RoleOwner, Resource: "tenant:1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	SetApps(func(uint64, string) bool { return true })
+	defer SetApps(nil)
+	before := installed.Load()
+	Install(pol)
+	defer installed.Store(before)
+	SetPersonHolds(func(tenant, user uint64, app string) string {
+		if tenant == 1 && user == 2 && app == "toys" {
+			return "You can read and export Toys."
+		}
+		return ""
+	})
+	defer SetPersonHolds(nil)
+	user := func(id uint64) features.Principal {
+		return features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: 1}
+	}
+	if d := Check(ctx, user(2), "toy.write", "tenant:1"); d.Allowed || d.Held == "" {
+		t.Errorf("held: %+v", d)
+	}
+	for who, d := range map[string]Decision{"reading": Check(ctx, user(2), "toy.read", "tenant:1"), "another": Check(ctx, user(3), "toy.write", "tenant:1"), "the tenant": Check(ctx, features.ServicePrincipal(1), "toy.write", "tenant:1")} {
+		if !d.Allowed {
+			t.Errorf("%s is held: %+v", who, d)
+		}
+	}
+	if HeldFor(ctx, user(2), "toys") == "" || HeldFor(ctx, user(3), "toys") != "" || HeldWhy(1, "toys") != "" {
+		t.Error("HeldFor does not tell them apart")
+	}
+	if HeldFor(ctx, features.AgentPrincipal(1, 77, 2), "toys") == "" || HeldFor(ctx, features.AgentPrincipal(1, 77, 3), "toys") != "" {
+		t.Error("an agent is not held as whoever it works for")
+	}
+}

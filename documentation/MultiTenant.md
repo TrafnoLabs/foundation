@@ -665,7 +665,7 @@ Tests: `go test ./features/identity/services/tenantservice/impl -run 'TestCloseP
 - **Making one**: `MakePersonal` with no tenant is allowed to whoever is sponsored, as to whoever may make tenants.
 - **Told once** (`OfferPersonal`, `User.PersonalOfferedAt`): `GET /identity/tenants/mine` has `offer` until the person makes one or answers *Not now* (`later-personal`), and the account menu its dot. Only they are told: no notification is written, since those are records of a business's tenant.
 
-**What the Personal plan holds** is the bundle `personalbundle` (`catalog.PersonalPlan`), a package like any other, so its contents are data. It is open to a personal tenant while `identity.PersonalCovered` says that somebody in it is sponsored (`appcatalogservice.Deps.Covered`; an item's `by` is `personal`). Nobody else is offered it for that reason. What is offered to a tenant by hand stays as it was. When nobody covers it any longer the plan is no longer offered; what becomes of what is installed is forge 79b-4's. A sale of the plan (forge 79b-3) names this bundle as its application.
+**What the Personal plan holds** is the bundle `personalbundle` (`catalog.PersonalPlan`), a package like any other, so its contents are data. It is open to a personal tenant while `identity.PersonalCovered` says that somebody in it is sponsored (`appcatalogservice.Deps.Covered`; an item's `by` is `personal`). Nobody else is offered it for that reason. What is offered to a tenant by hand stays as it was. When nobody covers it any longer the plan is no longer offered; what becomes of what is installed is said under *Built in forge 79b-4*. A sale of the plan (forge 79b-3) names this bundle as its application.
 
 The browser installs the bundle once the tenant is made, and tries again (three times) when the server's own library applications were being put into the new tenant at that moment (as `installApp` in `wiring/invitations.go` does).
 
@@ -695,3 +695,27 @@ Whoever no business pays for may pay for the Personal plan themselves, in Accoun
 **A change right after another.** Billing hears of a change only when Stripe tells it, so the Billing graph `fn-billing-changeSubscription` takes `once`, an id of that change alone: with it, what is asked goes to Stripe even when Billing's record says it is so already. Without that, *Keep it* pressed within a second of *Stop* was dropped. Give it wherever people can press twice.
 
 Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestPersonal`.
+
+## Built in forge 79b-4: when nobody pays any more
+
+**Whether somebody is paid for** is asked as in 79b-3: they or a business elsewhere, their own subscription, or that of whoever's offer they took. Nothing keeps the answer. What is kept, in their row of `app_personal_bills`, is who paid last (`Paid`), since when nobody does (`LapsedAt`), until when everything goes on all the same (`FreeUntil`) and the last mail about it (`Told`). `KeepPersonal` writes them, each change once whichever process comes first; it looks each minute at the tenants somebody said or paid something in, and once an hour at every personal tenant.
+
+**How long everything goes on**, for that person alone:
+
+| Who paid last | Free from then |
+|---|---|
+| A business, or they elsewhere; or nobody yet, in a tenant that has the plan | 60 days |
+| They themselves | 14 days from when the subscription stopped, as after any other (88j-3) |
+| Somebody else in it | 14 days |
+
+**Then they read and export only.** `Holds` works out from the above, each time, what is held: the applications of the Personal plan that nothing else gives the tenant (another subscription, or a person's offer), as a `Hold` with the person's `UserID`. `selling.Keeper` hands those to `authz.SetPersonHolds`, so that `authz.Check` and `HeldFor` refuse that person, and an agent that works for them, and nobody else. When it is so of everybody in the tenant the hold is the tenant's (`UserID` 0), and stops its own work too, as 88j-3 does. The tenant's subscriptions to a person's own plan therefore hold nothing by themselves any more, and what 88j-3 told in the tenant about them is not told there. While somebody has free days left the plan stays the tenant's (`stillFree`).
+
+**Paying, being taken onto a bill or a business paying again** takes the dates away, and since a hold is worked out and not kept, it is open as soon as that is seen: at once for a payment, within a minute for a business.
+
+**Told privately** (at the private address, forge 79a-3): when it stops, a week before the free days end (three and a half days, when there are 14), and when they are over. To that person alone, that nobody pays and never why or who. A mail that could not go out is tried again five minutes later, so one that falls into a restart is not lost. Nothing goes to the business or to the others.
+
+**Deleted a year later.** Once nobody in it can change anything, for 365 days, and nothing else keeps it (a subscription that is paid or in its days of grace, a payment under way, an offer by a person, being suspended, closing already, or the plan no longer being sold), its people are told 90, 30 and 7 days before (`app_personal_ends`: the day, and how many warnings). A warning that went out late moves the day, so there are always at least 88, 28 and 5 days after them; one that reached nobody does not count, is logged, and is tried again each hour, so nothing is deleted that nobody could be told of. Then what each of the others made is put together for them (79a-4), and the tenant is deleted as any other (88k-10), so its person can bring it back for 60 days more. A trial's personal workspace in which somebody has been paid for goes by this rule and not by 88k-4's.
+
+**Held to nothing**: a personal tenant in which nobody was ever paid for, and every one of them where the Personal plan is not sold.
+
+Tests: `go test ./features/apps/services/appcatalogservice/impl -run TestUnpaid`, `TestHeldForOne` in `authz`, `TestUnpaidPersonal` in `tenantservice`.

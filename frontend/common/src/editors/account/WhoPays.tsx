@@ -5,7 +5,7 @@ import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import type { Confirm } from './MyTenants.tsx'
 import { pay } from './pay.ts'
-import { answered, cost, mayPay, standing } from './payText.ts'
+import { answered, cost, leaving, mayPay, standing } from './payText.ts'
 import { listed } from './personal.ts'
 
 // A button for each way to pay, with its price
@@ -64,7 +64,8 @@ export function WhoPays({ name, plan, plans, others, act, confirm }: {
   return (
     <Box sx={{ mt: 1 }} role="group" aria-label={`Who pays for ${name}`}>
       <Typography variant="subtitle2" component="h3">Who pays</Typography>
-      <Typography variant="body2" color={sub?.unpaid ? 'error' : 'text.secondary'}>{standing(plan, plans.currency, day)}</Typography>
+      <Typography variant="body2" color={sub?.unpaid || plan.held ? 'error' : 'text.secondary'}>{standing(plan, plans.currency, day)}</Typography>
+      {plan.goes && <Alert severity="warning" sx={{ mt: 1 }}>{leaving(plan, day)}</Alert>}
       {payer && !plan.answer && !payer.ends && (
         <Alert severity="info" icon={false} sx={{ mt: 1 }}>
           {payer.name} offers to pay for you too.{own && ` Your own subscription then ends on ${paidUntil}, and you are on their bill from that day.`}
