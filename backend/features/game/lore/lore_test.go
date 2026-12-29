@@ -257,7 +257,7 @@ func TestLoreBesideABible(t *testing.T) {
 	if _, code := st.send(1, "", "game.lore.link", "mill", obj{"project": "harbour"}); code != "game_not_found" {
 		t.Errorf("a game that is not there: %q", code)
 	}
-	st.ok(1, "", "game.create", "mill", obj{"title": "The mill", "from": "sample"})
+	st.mill()
 	ann, ben := st.watch(1, ""), st.watch(2, "")
 	st.until(ann, "linked to nothing", func(v gamelore.View) bool { return v.Game == "mill" && v.Story == nil })
 	st.ok(1, "", "game.putPart", "mill_lore_wind", part("wind", obj{"title": "The wind", "kind": "rule"}))
@@ -330,7 +330,7 @@ func TestGamesOfAnEntry(t *testing.T) {
 	st := newStack(t)
 	ann, ben := st.open(1, gamelore.OfQuery, obj{"entry": "11"}), st.open(2, gamelore.OfQuery, obj{"entry": "11"})
 	st.json(ann, "Mara is in no game", `[]`)
-	st.ok(1, "", "game.create", "mill", obj{"title": "The mill", "from": "sample"})
+	st.mill()
 	st.ok(1, "", "game.lore.link", "mill", obj{"project": "harbour"})
 	st.ok(1, "", "game.branch.create", "", obj{"game": "mill", "name": "slip"})
 	st.ok(1, "slip", "game.putPart", "mill_lore_twin", part("twin", obj{"title": "Her twin", "kind": "person", "entry": "11"}))

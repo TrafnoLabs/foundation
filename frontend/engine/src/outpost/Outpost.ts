@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu'
 import type { ShipState, Vec3 } from '../ship/Ship.ts'
 import { listed, sentence, several, type Making, type PackLike } from '../craft/Making.ts'
 import { aName, nameOf, type Contract, type Designs } from '../story/World.ts'
+import type { Knows } from '../story/Lore.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
 // The outpost: a beacon at the moon's north pole and
@@ -26,6 +27,7 @@ export interface Progress {
   home?: string // the building whose bed they last slept in
   tools?: Record<string, boolean> // the tools they crafted (drill)
   manuals?: Record<string, boolean> // manuals salvaged from wrecks (powerDrill)
+  knows?: Knows // what they learned of the world
 }
 
 export const OUTPOST_REACH = 40

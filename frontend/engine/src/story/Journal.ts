@@ -18,7 +18,7 @@ export class JournalScene {
   private readonly words: Say<'notes'>
   private readonly onConclude: (c: Conclusion) => void
 
-  constructor(container: HTMLElement, entries: readonly Note[], concluded: readonly Conclusion[], link: (a: string, b: string) => Conclusion | null, words: Say<'notes'>, onConclude: (c: Conclusion) => void) {
+  constructor(container: HTMLElement, entries: readonly Note[], concluded: readonly Conclusion[], link: (a: string, b: string) => Conclusion | null, words: Say<'notes'>, onConclude: (c: Conclusion) => void, named: (text: string) => Node | string = (t) => t) {
     this.link = link
     this.words = words
     this.onConclude = onConclude
@@ -47,7 +47,7 @@ export class JournalScene {
         row.style.cssText = 'padding:5px 8px;margin:3px 0;border-radius:4px;cursor:pointer;border:1px solid rgba(58,42,24,0.25)'
         const t = document.createElement('b')
         t.textContent = e.title
-        row.append(t, document.createTextNode(` · ${e.text}`))
+        row.append(t, ' · ', named(e.text))
         row.addEventListener('click', () => this.pick(e.id))
         this.rows.set(e.id, row)
         this.el.append(row)

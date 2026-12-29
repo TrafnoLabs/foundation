@@ -14,7 +14,8 @@ type Lore struct {
 	Title string `json:"title"`
 	Kind  string `json:"kind" in:"person creature place society object rule event other"`
 	// Text is what the player may read of it, and Known when: from the
-	// start when it is empty. Without a text nothing of it is shown.
+	// start when it is empty. In a world to build in, done.<goal> is the
+	// goal reached there. Without a text nothing of it is shown.
 	Text  string `json:"text,omitempty"`
 	Known string `json:"known,omitempty" of:"condition"`
 	// Differs is how it is otherwise in the game than in the books, for
@@ -49,7 +50,7 @@ func (p *Package) checkLore() error {
 		if l.Known != "" && l.Text == "" {
 			return fmt.Errorf("%s: known says when the player may read it, and it has no text", file)
 		}
-		if err := p.when(file, l.Known); err != nil {
+		if err := p.checkKnown(file, l.Known); err != nil {
 			return err
 		}
 		if other := entries[l.Entry]; l.Entry != "" && other != "" {
@@ -73,6 +74,33 @@ func (p *Package) checkLore() error {
 	}
 	return nil
 }
+
+// checkKnown reports what is wrong with when lore is known. It may wait for a
+// world's goals too, which are done there as a story's steps are.
+func (p *Package) checkKnown(file, src string) error {
+	if src == "" {
+		return nil
+	}
+	c, err := Compile(src)
+	if err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	return p.reads(file, src, c, func(id string) bool { return p.Steps[id] != nil })
+}
+
+// ToldLore are the ids of the lore a player may come to read.
+func (p *Package) ToldLore() []string {
+	out := []string{}
+	for _, id := range sorted(p.Lore) {
+		if p.Lore[id].Text != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// AreaIDs are the ids of the story's areas.
+func (p *Package) AreaIDs() []string { return sorted(p.Areas) }
 
 func in[T any](m map[string]*T) func(string) bool {
 	return func(id string) bool { return m[id] != nil }
