@@ -44,14 +44,18 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 		}
 	}
 	now := time.Now().UTC()
+	removeAt := now.Add(identity.KeepDeleted)
+	if !args.RemoveAt.IsZero() && args.Principal.Kind == features.PrincipalService {
+		removeAt = args.RemoveAt.UTC()
+	}
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
-		return identity.CloseTenant(args.Context(), tx, t, identity.Removal{AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: now.Add(identity.KeepDeleted)})
+		return identity.CloseTenant(args.Context(), tx, t, identity.Removal{AskedBy: args.Principal.UserID, AskedAt: now, StateAt: now, RemoveAt: removeAt})
 	})
 	if err != nil {
 		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}
 	s.changed(args.Context())
-	log.With("tenantId", t.ID).Info(args.Context(), "tenant deleted; its data is kept until %s", now.Add(identity.KeepDeleted).Format(time.DateOnly))
+	log.With("tenantId", t.ID).Info(args.Context(), "tenant deleted; its data is kept until %s", removeAt.Format(time.DateOnly))
 	return tenantservice.DeleteResponse{Common: features.OK()}
 }
 

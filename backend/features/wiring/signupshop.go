@@ -13,12 +13,14 @@ import (
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
+	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/selling"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
+	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	"github.com/SgtFlame/foundation/backend/features/payments"
 	"github.com/SgtFlame/foundation/backend/features/signup"
@@ -84,6 +86,22 @@ func (e *Env) signUpShop() signup.Shop {
 		Owners: func(ctx context.Context, tenant uint64) ([]uint64, error) {
 			return selling.Owners(authz.Installed())(ctx, tenant)
 		},
+		Over: func(ctx context.Context, tenant uint64, subscription string) (bool, error) {
+			resp := AppCatalog().Standing(appcatalogservice.StandingArgs{ServiceArgs: ofTenant(ctx, tenant), TenantID: tenant})
+			if resp.Common.Code >= 300 {
+				return false, signUpLog.Errorf("%s", resp.Common.Message)
+			}
+			return resp.Trial == nil && slices.ContainsFunc(resp.Stopped, func(x appcatalogservice.Stopped) bool {
+				return x.Subscription == subscription && x.Paid.Standing == catalog.StandingStopped
+			}), nil
+		},
+		Delete: func(ctx context.Context, tenant uint64, removeAt time.Time) error {
+			resp := e.tenants().Delete(tenantservice.DeleteArgs{ServiceArgs: deploymentArgs(ctx), TenantID: tenant, RemoveAt: removeAt})
+			if resp.Common.Code >= 300 {
+				return signUpLog.Errorf("%s", resp.Common.Message)
+			}
+			return nil
+		},
 		Alarm: e.tellAdministrators,
 	}
 }
@@ -123,6 +141,26 @@ func (e *Env) signUpAccount(ctx context.Context, inputs map[string]any) (signup.
 		return a, signUpLog.Wrap(err)
 	}
 	return a, signUpLog.Wrap(json.Unmarshal(raw, &a))
+}
+
+// pricesOf are Stripe's prices of items the deployment sells, at the rates
+// they have now, and the connection they are charged on.
+func (e *Env) pricesOf(ctx context.Context, items []appcatalogservice.SaleItem) (string, map[string]string, error) {
+	ids := make([]string, len(items))
+	for i, it := range items {
+		ids[i] = it.Item
+	}
+	a, err := e.signUpAccount(ctx, map[string]any{"items": ids})
+	if err != nil {
+		return "", nil, err
+	}
+	out := map[string]string{}
+	for _, it := range items {
+		if out[it.Item] = a.Price(it); out[it.Item] == "" {
+			return "", nil, signUpLog.Errorf("Stripe has no price of %s at %s", it.Item, it.Rate)
+		}
+	}
+	return a.Shop.Connection, out, nil
 }
 
 func (e *Env) signUpReady(ctx context.Context, items []string) error {

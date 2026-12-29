@@ -52,7 +52,7 @@ func newHome(t *testing.T) *home {
 		return appcatalogservice.Shop{Currency: "usd", Manages: true, Bills: map[string]appcatalogservice.Bill{}, Items: []appcatalogservice.SaleItem{{Item: plan, Name: "Personal", Interval: "month", Rate: "5.00"}}}, nil
 	}
 	d.Billing = h.billing
-	d.Stripe = h.stripe
+	d.Till = Till{Stripe: h.stripe}
 	d.Tell = func(_ context.Context, users []uint64, subject, _ string) {
 		for _, u := range users {
 			h.mail[u] = append(h.mail[u], subject)
@@ -432,6 +432,11 @@ func TestPersonalPayerStops(t *testing.T) {
 	h.event(sub, "canceled", until)
 	h.keep()
 	h.is("the offer is over", h.sees(22).Tenants[0].Payer == nil, true)
+	// nobody begins what another paid for again, on that one's card
+	for user := uint64(21); user <= 22; user++ {
+		as := features.ServiceArgs{Ctx: t.Context(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: h.id}}
+		h.is("again", h.s.Again(appcatalogservice.AgainArgs{ServiceArgs: as, TenantID: h.id, Subscription: sub}).Common.ErrorCode, "subscription_not_found")
+	}
 	h.buys(22, h.id)
 	h.is("self", h.by(22), "self")
 	// and another may take the bill over

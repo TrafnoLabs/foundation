@@ -91,8 +91,9 @@ func (p plans) own(tenant, user uint64) *catalog.Entitlement {
 	return best
 }
 
-// over tells whether a subscription will never be paid again.
-func over(e catalog.Entitlement) bool {
+// done tells whether a subscription will never be paid again, one that is
+// only unpaid too: its person pays anew.
+func done(e catalog.Entitlement) bool {
 	return e.Status == "canceled" || e.Status == "incompleteExpired" || e.Status == "unpaid"
 }
 
@@ -251,7 +252,7 @@ func (s *service) planItems(ctx context.Context) (items []appcatalogservice.Sale
 	items = []appcatalogservice.SaleItem{}
 	seller, sales, _, err := s.ofSeller(ctx)
 	read := s.deps().Selling
-	if err != nil || seller == 0 || read == nil || s.deps().Stripe == nil {
+	if err != nil || seller == 0 || read == nil || s.deps().Till.Stripe == nil {
 		return items, shop, err
 	}
 	plan := func(x catalog.Sale) bool { return x.Plan && (x.AppID == "" || x.AppID == catalog.PersonalPlan) }
@@ -341,7 +342,7 @@ func (s *service) PersonalPlans(args appcatalogservice.PersonalPlansArgs) appcat
 func (t shared) as(me uint64, shop appcatalogservice.Shop) appcatalogservice.PersonalPlan {
 	out := appcatalogservice.PersonalPlan{TenantID: t.id, Pays: t.wants(me), Offers: t.payer() == me}
 	bill, e := t.bills[me], t.own(t.id, me)
-	if e != nil && !over(*e) {
+	if e != nil && !done(*e) {
 		b := shop.Bills[e.Subscription]
 		sub := &appcatalogservice.PersonalSubscription{Ends: e.Ends, Unneeded: bill.Idle, Unpaid: !isPaying(e), People: max(e.Quantity, 1), Rate: b.Rate, Interval: b.Interval}
 		if e.PaidUntil != nil {
@@ -616,8 +617,8 @@ func (s *service) sync(args features.ServiceArgs, p plans, tenant uint64) error 
 	for user, b := range t.bills {
 		e := t.own(tenant, user)
 		away := !t.member(user) && t.open
-		done := b.PaysAll != nil && b.OfferedAt != nil && e != nil && over(*e) && e.StoppedAt != nil && e.StoppedAt.After(*b.OfferedAt)
-		if !away && !done {
+		finished := b.PaysAll != nil && b.OfferedAt != nil && e != nil && done(*e) && e.StoppedAt != nil && e.StoppedAt.After(*b.OfferedAt)
+		if !away && !finished {
 			continue
 		}
 		paid, err := s.release(ctx, tenant, user)

@@ -372,7 +372,7 @@ func (r *Runner) consume(t *tenant, in apps.Install, d desired) error {
 	}
 	app, trigger, graph, node, queue := in.App, d.trigger.ID, d.graph.ID, d.node.node, d.trigger.Queue
 	var accept func(live.Event) bool
-	own := false
+	own, inWorkspace := false, false
 	if te, ok := triggerEvent(r.d.Engine, node); ok {
 		config := d.node.config
 		if te.Accept != nil {
@@ -381,8 +381,9 @@ func (r *Runner) consume(t *tenant, in apps.Install, d desired) error {
 			}
 		}
 		own = te.Own != nil && te.Own(config)
+		inWorkspace = te.InWorkspace != nil && te.InWorkspace(config)
 	}
-	cc, err := cons.Consume(func(msg jetstream.Msg) { r.onEvent(t, app, trigger, graph, node, queue, own, accept, msg) })
+	cc, err := cons.Consume(func(msg jetstream.Msg) { r.onEvent(t, app, trigger, graph, node, queue, own, inWorkspace, accept, msg) })
 	if err != nil {
 		return log.Wrapf(err, "cannot consume %s", name)
 	}
@@ -403,8 +404,10 @@ func (r *Runner) stopTrigger(t *tenant, key string) {
 // the job's id is the event's, so an event delivered twice is one job.
 // A trigger does not start on events its own app committed, so a trigger
 // that changes what it watches does not run forever, unless its event node
-// asks for them (own: On record changed's ownChanges).
-func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own bool, accept func(live.Event) bool, msg jetstream.Msg) {
+// asks for them (own: On record changed's ownChanges). It works in the
+// workspace the change was asked for in only when its event node says so
+// (inWorkspace, forge 16e-4).
+func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own, inWorkspace bool, accept func(live.Event) bool, msg jetstream.Msg) {
 	md, err := msg.Metadata()
 	var e live.Event
 	if err == nil {
@@ -425,6 +428,13 @@ func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own
 	id := fmt.Sprintf("%s-%s-%d", app, trigger, e.Seq)
 	req := Request{ID: id, Graph: graph, Event: node, Trigger: trigger, App: app, Inputs: inputs, Queue: queue,
 		As: features.AppPrincipal(t.id, app).Ref(), Request: e.RequestID}
+	if inWorkspace {
+		in, err := features.ParseWorkspace(msg.Headers().Get(live.HeaderWorkspace))
+		if err != nil {
+			log.With("appId", app, "trigger", trigger).Warn(r.ctx, "jobs: an event's workspace cannot be read: %v", err)
+		}
+		req.Workspace = in
+	}
 	ctx := metrics.From(r.ctx, msg.Headers().Get(live.HeaderTrace), msg.Headers().Get(live.HeaderStep))
 	res := r.sendIn(ctx, t.id, "job.enqueue", id, "enqueue-"+id, e.RequestID, req)
 	if res.Common.Code >= 300 {

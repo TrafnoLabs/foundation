@@ -30,10 +30,10 @@ import { AppCatalog, bundlesFirst, type AppStanding, type TenantApp } from '../.
 import type { TenantSummary } from '../../services/Tenants.ts'
 import { useSession } from '../../session/session.ts'
 import UpdateDialog from './UpdateDialog.tsx'
-import { PayButton } from './PayButton.tsx'
+import { StoppedButton } from './SubscribeAgain.tsx'
 import { TrialNotice } from './TrialNotice.tsx'
 import PeopleDialog from './PeopleDialog.tsx'
-import { paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
+import { goesLine, paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import { useCan } from '../../session/permissions.ts'
 import { iconComponent } from '../../ui/renderers/mui/iconMap.ts'
@@ -161,8 +161,9 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       )}
       {standing?.trial && <TrialNotice trial={standing.trial} tenant={tenant.id} mayPay={standing.mayPay} />}
       {standing?.stopped.map((x) => (
-        <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <PayButton tenant={tenant.id} subscription={x.subscription} onError={setFailed} label={x.paid.trial ? 'Subscribe' : undefined} />}>
-          {stoppedLine(x.paid, zone)}
+        <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <StoppedButton tenant={tenant.id} stopped={x} onError={setFailed} />}>
+          {stoppedLine(x.paid, zone, x.ended)}
+          {x.paid.trial && goesLine(standing.goes)}
         </Alert>
       ))}
       {loading && <CircularProgress size={24} aria-label="Loading" />}

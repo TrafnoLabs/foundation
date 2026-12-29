@@ -277,13 +277,15 @@ type Card struct {
 
 // NewSubscription is what subscription.create takes.
 type NewSubscription struct {
-	Key           string            `json:"key"`
-	Customer      string            `json:"customer"`
-	PaymentMethod string            `json:"paymentMethod"`
-	Price         string            `json:"price"`
-	Quantity      int64             `json:"quantity,omitempty"`
-	TrialEnd      string            `json:"trialEnd,omitempty"`
-	Metadata      map[string]string `json:"metadata,omitempty"`
+	Key           string `json:"key"`
+	Customer      string `json:"customer"`
+	PaymentMethod string `json:"paymentMethod"`
+	Price         string `json:"price"`
+	Quantity      int64  `json:"quantity,omitempty"`
+	TrialEnd      string `json:"trialEnd,omitempty"`
+	// OrNothing starts none when the card refuses the first bill.
+	OrNothing bool              `json:"orNothing,omitempty"`
+	Metadata  map[string]string `json:"metadata,omitempty"`
 }
 
 // Portal is a customer portal session.
@@ -806,7 +808,7 @@ func Contract() connectors.Contract {
 				Errors: errs(connectors.CodeNotFound),
 			},
 			{
-				ID: "subscription.create", Title: "Start a subscription", Description: "Starts another subscription for a customer who gave a card before, charged to that card without asking them again: take customer and paymentMethod from a subscription of theirs. With trialEnd nothing is charged until then; without it the first bill is charged now, and the subscription is incomplete when the card refuses it. For a customer's first subscription use checkout.create, where they give the card.",
+				ID: "subscription.create", Title: "Start a subscription", Description: "Starts another subscription for a customer who gave a card before, charged to that card without asking them again: take customer and paymentMethod from a subscription of theirs. With trialEnd nothing is charged until then; without it the first bill is charged now, and the subscription is incomplete when the card refuses it, or not started at all with orNothing. For a customer's first subscription use checkout.create, where they give the card.",
 				Effect: connectors.EffectWrite, Key: "key",
 				Args: obj(`"key":{"type":"string","description":"Our id for this subscription, so a retried call starts one"},
   "customer":{"type":"string","description":"The customer's id"},
@@ -814,6 +816,7 @@ func Contract() connectors.Contract {
   "price":{"type":"string","description":"The recurring price's id"},
   "quantity":{"type":"integer","minimum":1,"description":"How many, such as seats; 1 when left out"},
   "trialEnd":{"type":"string","description":"When a free trial ends and the first bill is charged, RFC 3339; no trial when left out"},
+  "orNothing":{"type":"boolean","description":"true starts none when the card refuses the first bill, and answers with the refusal; a new try then needs a new key"},
   "metadata":`+metadata, "key", "customer", "paymentMethod", "price"),
 				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"key":"signup-1-plan","customer":"cus_1","paymentMethod":"pm_1","price":"price_2","trialEnd":"2027-01-28T15:00:00Z"}`, `{"id":"sub_2","status":"trialing","customer":"cus_1","items":[{"id":"si_2","price":"price_2","quantity":1}],"currentPeriodEnd":"2027-01-28T15:00:00Z","trialEnd":"2027-01-28T15:00:00Z","cancelAtPeriodEnd":false,"paymentMethod":"pm_1","card":{"fingerprint":"Xt5EWLLDS7FJjR1c","funding":"credit","brand":"visa","last4":"4242"}}`),
 				Errors: errs(connectors.CodeNotFound, connectors.CodeInvalid),

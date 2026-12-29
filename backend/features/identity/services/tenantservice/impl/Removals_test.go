@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
@@ -135,6 +136,18 @@ func TestDeleteAndRestore(t *testing.T) {
 	want("bringing it back as a member", code(s.Restore(tenantservice.RestoreArgs{ServiceArgs: as(max, other), TenantID: shop}).Common), "removal_not_found")
 	want("removing it, not confirmed", code(s.RemoveNow(tenantservice.RemoveNowArgs{ServiceArgs: as(olive, 1), TenantID: shop}).Common), "confirm_needed")
 
+	due := func(tenant uint64) time.Time {
+		t.Helper()
+		var r identity.Removal
+		if err := gdb.Where("subject = ?", tenant).Order("id DESC").First(&r).Error; err != nil {
+			t.Fatal(err)
+		}
+		return r.RemoveAt
+	}
+	if at := due(shop); time.Until(at) < identity.KeepDeleted-time.Hour {
+		t.Fatalf("removed on %v", at)
+	}
+
 	want("bringing it back", code(s.Restore(tenantservice.RestoreArgs{ServiceArgs: as(olive, 1), TenantID: shop}).Common), "")
 	pol.Changed()
 	if !may(olive, shop) || !may(max, shop) || tenancy.Closed(shop) || tenancy.OpenSince(shop).IsZero() {
@@ -159,5 +172,21 @@ func TestDeleteAndRestore(t *testing.T) {
 	want("bringing it back too late", code(s.Restore(tenantservice.RestoreArgs{ServiceArgs: as(admin, 1), TenantID: shop}).Common), "removal_begun")
 	if r := list(olive).Removals; len(r) != 1 || r[0].CanRestore {
 		t.Fatalf("while it is removed its owner sees %+v", r)
+	}
+
+	// What of a trial was warned of long before goes at once (forge
+	// 88k-4b), but only when Axiom itself deletes it
+	now := time.Now().UTC().Truncate(time.Second)
+	ask := func(p features.Principal) tenantservice.DeleteArgs {
+		return tenantservice.DeleteArgs{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: p}, TenantID: other, RemoveAt: now}
+	}
+	want("deleting at once as a person", code(s.Delete(ask(as(max, other).Principal)).Common), "")
+	if at := due(other); time.Until(at) < identity.KeepDeleted-time.Hour {
+		t.Fatalf("a person's is removed on %v", at)
+	}
+	want("bringing it back", code(s.Restore(tenantservice.RestoreArgs{ServiceArgs: as(max, 1), TenantID: other}).Common), "")
+	want("deleting at once", code(s.Delete(ask(features.ServicePrincipal(other))).Common), "")
+	if at := due(other); !at.Equal(now) {
+		t.Fatalf("Axiom's is removed on %v", at)
 	}
 }

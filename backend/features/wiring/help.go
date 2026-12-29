@@ -46,9 +46,7 @@ func init() {
 								return tellAsked(ctx, env.RecordDeps(), a, account)
 							}
 						}
-						tenants := tenantproxy.Use(env.Services(), func() tenantservice.Service {
-							return tenantimpl.CreateService(tenantimpl.WithDB(env.Identity.DB))
-						})
+						tenants := env.tenants()
 						resp := tenants.SweepHelp(args)
 						if resp.Common.Code >= 300 && resp.Common.ErrorCode != services.CodeLocal && ctx.Err() == nil {
 							logging.In("identity").Tags("help").Warn(ctx, "cannot take up the help in tenants: %s", resp.Common.Message)
@@ -113,4 +111,11 @@ func tellAsked(ctx context.Context, d notifications.Deps, a identity.PersonalAsk
 		return fmt.Errorf("%s", f.Message)
 	}
 	return nil
+}
+
+// tenants is the tenants' service, here or in the process that has it.
+func (e *Env) tenants() tenantservice.Service {
+	return tenantproxy.Use(e.Services(), func() tenantservice.Service {
+		return tenantimpl.CreateService(tenantimpl.WithDB(e.Identity.DB))
+	})
 }

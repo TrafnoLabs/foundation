@@ -31,7 +31,7 @@ const (
 
 func stripe[T any](ctx context.Context, s *service, p catalog.Purchase, operation string, args any) (T, error) {
 	var out T
-	call := s.deps().Stripe
+	call := s.deps().Till.Stripe
 	if call == nil {
 		return out, log.Errorf("this server cannot reach Stripe")
 	}
@@ -106,7 +106,7 @@ func (s *service) PayPersonal(args appcatalogservice.PayPersonalArgs) appcatalog
 			return no("ends", "Your subscription is paid already, and ends. Keep it instead")
 		case isPaying(e):
 			return no("paid_already", "You pay already")
-		case e != nil && !over(*e):
+		case e != nil && !done(*e):
 			pay := s.deps().PayLink
 			if pay == nil {
 				return no("no_pay_link", "A link to pay cannot be made here")

@@ -138,7 +138,7 @@ var everyTenants = []string{"assignments", "people", "tasks", "timetrack"}
 func appCatalogDeps() appcatalogimpl.Deps {
 	env := appCatalogEnv.env
 	r := env.RecordDeps()
-	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
+	return appcatalogimpl.Deps{Projections: r.Projections, Bus: r.Bus, Till: appcatalogimpl.Till{Prices: env.pricesOf, Stripe: env.sellerStripe}, Left: func(ctx context.Context, tenant uint64, reason, text string) error {
 		return signup.Left(ctx, env.SignUp(), tenant, reason, text)
 	}, Registry: appCatalogEnv.reg, Policy: authz.Installed(),
 		Tenant: func(ctx context.Context, tenant uint64) (bool, error) {
@@ -150,6 +150,14 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			var t identity.Tenant
 			err := env.Identity.DB.WithContext(ctx).Select("created_at").Where("id = ?", tenant).Limit(1).Find(&t).Error
 			return t.CreatedAt, err
+		},
+		Goes: func(ctx context.Context, tenant uint64) (time.Time, error) {
+			var s identity.SignUp
+			err := env.Identity.DB.WithContext(ctx).Where("tenant_id = ? AND warned > 0 AND remove_on IS NOT NULL AND lifted_at IS NULL", tenant).Limit(1).Find(&s).Error
+			if err != nil || s.RemoveOn == nil {
+				return time.Time{}, err
+			}
+			return *s.RemoveOn, nil
 		},
 		Member: func(ctx context.Context, tenant, user uint64) (bool, error) {
 			var n int64
@@ -178,8 +186,7 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			}
 			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, back, ended)
 		},
-		Stripe: env.sellerStripe,
-		Base:   func() string { return strings.TrimRight(env.Connections().PublicBase, "/") },
+		Base: func() string { return strings.TrimRight(env.Connections().PublicBase, "/") },
 	}
 }
 

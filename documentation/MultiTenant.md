@@ -427,7 +427,7 @@ Built in forge 88k-10. Until then a deleted tenant's content was kept, unreachab
 | Afterwards | One row is left: its number and the two dates. Backups hold it until they run out |
 
 ### Closing
-- `tenantservice.Delete` needs `tenant.delete` (the *Owner*, or a *Super Administrator*). It refuses tenants 1 to 3, the tenant that sells the deployment's applications (`tenant_sells`), and one whose subscription would be charged again (`tenant_paid`).
+- `tenantservice.Delete` needs `tenant.delete` (the *Owner*, or a *Super Administrator*). It refuses tenants 1 to 3, the tenant that sells the deployment's applications (`tenant_sells`), and one whose subscription would be charged again (`tenant_paid`). Only a service gives `RemoveAt`, the day its data may go, for people it told long before (forge 88k-4b).
 - In one transaction its row, members, grants and groups go into an `identity.Removal` (table `removals`, application database), whose `Snapshot` is what bringing back writes again. Helpers and open questions of a personal tenant are not kept.
 - `features/tenancy` is what a process knows about deleted tenants: `Closed`, `Gone` (its data is being removed) and `OpenSince`. The process that deletes hears at once, every other within 5 seconds.
 - A closed tenant is refused by `authz.Check` whoever asks, a service too; its jobs, triggers and event sources wait; its public addresses answer 404 (`wiring.RoutesAll` looks for a closed tenant's number in the path), hooks 503, so the service outside sends them again; its mailboxes and bulk mail stop.

@@ -174,8 +174,27 @@ Built in forge 88k-4a (`signup/ending.go`). A trial's thirty days end in a charg
 
 **When it is over unpaid**, `Entitlement.TrialOver` makes `Standing` stopped at once: no days of grace, since nobody meant to pay. What is left of the trial's AI credits is taken back (`credits.TakeBack`, `SignUp.EndedAt`), and given back by the first payment after it. The words say *over*, never *unpaid*, and whoever may pay is offered *Subscribe*.
 
+### After it ended unpaid
+Built in forge 88k-4b (`signup/removals.go`, `appcatalogservice/impl/Again.go`).
+
+**Its workspace is kept for 60 days** (`KeepEnded`) from `SignUp.EndedAt`, then deleted. `signup.Removals`, run every hour in every process, warns whoever may pay 30 and 7 days before, by mail.
+
+- The day (`SignUp.RemoveOn`) is kept before anybody is told it, and `Warned` once somebody was. Each step is a compare-and-set on both, and each mail has an id, so several processes warn and delete once.
+- There are at least 30 days after the first warning and 7 after the last, whatever was off meanwhile: the day moves on. When no mail reaches anybody nothing goes on, and the administrators are told.
+- `opened` decides whether it goes at all. Anything that is paid, in its grace or offered to the tenant keeps it, so does suspending it, and the warnings begin anew should it stop again. A new reason to keep a workspace belongs there.
+- What still waits for money at Stripe is canceled first; then `tenantservice.Delete` runs as the service principal with `RemoveAt` now, which only a service may give. A deletion that is refused (others are in a personal tenant) is told to the administrators and tried again.
+- `apps.standing`'s `goes` is the day, which everybody in the workspace reads.
+
+**Coming back**: `appcatalogservice.Again` (`POST /apps/catalog/again`, `app.install` in the tenant) says what a subscription that is over costs today with whatever ended beside it, within 48 hours, and which card pays. `StartAgain` (`/start-again {total}`, a person only) starts each on the old one's customer and card, and joins it to the tenant.
+
+- Each is `Reserve`d first under `again-<old subscription>-<n>`. While that is open it is the same try, so pressing again after no answer charges once; a refusal closes it, and the next try has a new key.
+- `subscription.create` is asked with `orNothing`: a refused card (402 `card_refused`) starts nothing. Other refusals: `offer_changed`, `not_sold`, `no_card`, `not_ended`, `subscribed_already`, `till_away`.
+- `PayLink {card: true}` opens Stripe's page to give another card though the subscription is over.
+
+In the browser it is `SubscribeAgain.tsx`, wherever `stopped[].ended`.
+
 Links to Stripe made in Axiom come back to it (`selling.PayLink`'s return address), whatever Billing's own return page is.
 
 **On Stripe's side**: switch off Stripe's own mail before a trial ends, and let the customer portal change cards and cancel at the end of the period.
 
-Tests: `ending_test.go`, `appcatalogservice/impl`'s `TestCancelTrial`, `credits`' `TestTakeBack`, `payments/stripe`'s `TestPortal`; forge's walk 88k-4a.
+Tests: `ending_test.go`, `removals_test.go`, `appcatalogservice/impl`'s `TestCancelTrial` and `again_test.go`, `credits`' `TestTakeBack`, `payments/stripe`'s `TestPortal`; forge's walks 88k-4a and 88k-4b.

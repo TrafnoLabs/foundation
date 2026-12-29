@@ -40,6 +40,8 @@ func (h *AppCatalogHandler) Register(router gin.IRouter, service appcatalogservi
 	group.POST("/pay-link", h.PayLink)
 	group.POST("/cancel-trial", h.CancelTrial)
 	group.POST("/start-now", h.StartNow)
+	group.POST("/again", h.Again)
+	group.POST("/start-again", h.StartAgain)
 	group.POST("/subscribe-link", h.SubscribeLink)
 	group.POST("/change-subscription", h.ChangeSubscription)
 	group.POST("/save-discount", h.SaveDiscount)

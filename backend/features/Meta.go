@@ -2,6 +2,9 @@ package features
 
 import (
 	"context"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 )
@@ -42,6 +45,28 @@ type Meta struct {
 type WorkspaceRef struct {
 	UserID uint64 `json:"userId,string,omitempty"`
 	ID     string `json:"id,omitempty"`
+}
+
+// String is the workspace as one text, "<user>/<id>"; empty for none. A
+// record keeps it so (forge 16e-4: an assignment's, for its later turns).
+func (w WorkspaceRef) String() string {
+	if w.ID == "" {
+		return ""
+	}
+	return strconv.FormatUint(w.UserID, 10) + "/" + w.ID
+}
+
+// ParseWorkspace reads what String wrote; empty text is no workspace.
+func ParseWorkspace(s string) (WorkspaceRef, error) {
+	if s == "" {
+		return WorkspaceRef{}, nil
+	}
+	user, id, ok := strings.Cut(s, "/")
+	n, err := strconv.ParseUint(user, 10, 64)
+	if !ok || err != nil || n == 0 || id == "" {
+		return WorkspaceRef{}, fmt.Errorf("%q names no workspace", s)
+	}
+	return WorkspaceRef{UserID: n, ID: id}, nil
 }
 
 // WithFeature is m with Feature set, unless it already has one.
