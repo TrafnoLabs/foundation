@@ -389,6 +389,18 @@
       "description": "When it moved to a done status"
     },
     {
+      "id": "outAt",
+      "name": "Out since",
+      "type": "dateTime",
+      "description": "When it was marked as out: it reached the people it is for, which done does not say; empty while it has not"
+    },
+    {
+      "id": "outIn",
+      "name": "Out in",
+      "type": "text",
+      "description": "What it went out in, such as 0.5.3"
+    },
+    {
       "id": "createdAt",
       "name": "Created",
       "type": "createdAt",
