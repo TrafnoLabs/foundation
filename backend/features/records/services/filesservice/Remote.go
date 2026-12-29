@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"strconv"
 	"time"
@@ -39,6 +40,9 @@ func failed(r features.ServiceResponse) error {
 	}
 	if r.ErrorCode == "file_too_large" {
 		return data.ErrTooLarge
+	}
+	if r.ErrorCode == trial.StorageCode {
+		return trial.Again(r.ErrorCode, r.Message)
 	}
 	return failure{r}
 }

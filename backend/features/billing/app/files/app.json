@@ -585,7 +585,7 @@
       "name": "changeSubscription",
       "graph": "fn-billing-changeSubscription",
       "title": "Change a subscription",
-      "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), discount? (a billingDiscount's id, or none to take its discount away; one that has not begun is given when it does)}. It changes what the customer is charged. Answers {changed, error}.",
+      "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), start? (true ends its free trial now and charges the card), discount? (a billingDiscount's id, or none to take its discount away; one that has not begun is given when it does)}. It changes what the customer is charged. Answers {changed, error}.",
       "effect": "external"
     },
     {

@@ -92,8 +92,8 @@ func budgetShareDeps(env *Env) budgetshare.Deps {
 		},
 		UserName: func(ctx context.Context, user uint64) string { return identity.UserName(ctx, id.DB, user) },
 		Hosts:    func(ctx context.Context) []string { return guestSettings(ctx, env).Hosts },
-		Send: func(ctx context.Context, m budgetshare.Mail) error {
-			return sendDeploymentMail(ctx, env, guest.Message{To: m.To, Subject: m.Subject, Body: m.Body})
+		Send: func(ctx context.Context, tenant uint64, m budgetshare.Mail) error {
+			return sendForTenant(ctx, env, tenant, guest.Message{To: m.To, Subject: m.Subject, Body: m.Body})
 		},
 		Leave: func(ctx context.Context, tenant, user uint64) (bool, error) {
 			return leaveShared(ctx, env, tenant, user)

@@ -38,6 +38,9 @@ type Stores struct {
 	// tenants that have one.
 	Dirs  func(tenant uint64) []string
 	Roots func() ([]uint64, error)
+	// Volumes is the one of them its Volumes are in, whose size a trial's
+	// limit counts (forge 88k-5b).
+	Volumes func(tenant uint64) string
 	// Vault is where secret settings are kept, nil when they are in the
 	// databases.
 	Vault *vault.KV

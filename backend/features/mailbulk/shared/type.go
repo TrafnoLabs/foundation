@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"maps"
 	"slices"
 	"strings"
@@ -118,6 +119,9 @@ func (s *session) call(ctx adapter.Context, op string, args json.RawMessage) (an
 func (d Deps) mayUse(ctx context.Context, tenant uint64) error {
 	if !d.Here(ctx) {
 		return connectors.Errorf(connectors.CodeInvalid, "Axiom's bulk mail is not set up on this server")
+	}
+	if trial.In(tenant) {
+		return connectors.Errorf(connectors.CodeInvalid, "Axiom's bulk mail begins when the free trial ends. A bulk mail provider of your own that you connect works now. %s", trial.Lift)
 	}
 	a, err := d.Read(ctx, tenant)
 	if err != nil {

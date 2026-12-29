@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"slices"
 	"strings"
 	"sync"
@@ -228,6 +229,11 @@ func TestSender(t *testing.T) {
 	if _, err := mailservice.Change(domainstest.Super(), f.d, domain, mailservice.Limits{Sending: &on}); err != nil {
 		t.Fatal(err)
 	}
+	// Nothing leaves Axiom's servers in a free trial (forge 88k-5b)
+	trial.Set(map[uint64]trial.Limits{5: {}})
+	t.Cleanup(func() { trial.Set(nil) })
+	refused(t, send(5, m.ID, m.Address), "when the free trial ends")
+	trial.Set(nil)
 	// An address made anew is a new mailbox: the old connection stays out
 	if _, err := mailservice.RemoveMailbox(admin(5), f.d, m.Address); err != nil {
 		t.Fatal(err)

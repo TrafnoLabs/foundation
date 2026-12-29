@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"maps"
 	"path"
@@ -17,6 +18,7 @@ import (
 	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/records"
+	"github.com/samber/oops"
 )
 
 // The files of a game that are no text (forge 393j-2): models, pictures and
@@ -272,6 +274,9 @@ func fetched(args features.ServiceArgs, d Deps, connection, repository, sha, p s
 	var wrong *gamefiles.ErrWrong
 	if errors.As(err, &wrong) {
 		return blob{}, refused("repository_wrong", "%s in %s cannot be used in a game: %s", p, repository, wrong.Message)
+	}
+	if trial.Refused(err) {
+		return blob{}, refused("repository_wrong", "%s in %s was not kept. %s", p, repository, oops.GetPublic(err, err.Error()))
 	}
 	if err != nil {
 		return blob{}, err
