@@ -304,6 +304,42 @@ func TestOnePlaceTwentyPeople(t *testing.T) {
 	}
 }
 
+// TestForget takes a person whose account is removed out of the places, whose
+// number stays what it was (forge 88k-9).
+func TestForget(t *testing.T) {
+	s, ctx := newServer(t), context.Background()
+	p := s.deps.Places
+	run, err := p.Hold(ctx, "1", "ann@example.test", "Ann", "ideas", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(ctx, "1", "ann@example.test", "Ann", "ideas", "9", p.Now().Add(24*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Hold(ctx, "2", "ben@example.test", "Ben", "ideas", 5); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Forget(ctx, "Ann@example.test"); err != nil {
+		t.Fatal(err)
+	}
+	all, err := p.All(ctx)
+	if err != nil || len(all) != 2 {
+		t.Fatalf("%+v %v", all, err)
+	}
+	for _, x := range all {
+		if x.ID == run.ID && (x.Email != "" || x.Name != identity.DeletedName) || x.ID != run.ID && x.Email != "ben@example.test" {
+			t.Errorf("%+v", x)
+		}
+	}
+	if there, err := p.Knows(ctx, "ann@example.test"); there || err != nil {
+		t.Errorf("still there: %v %v", there, err)
+	}
+	// Nobody has the place of whoever is forgotten by having no address
+	if err := p.Forget(ctx, ""); err != nil {
+		t.Error(err)
+	}
+}
+
 func (s *server) link(to string) string {
 	s.Helper()
 	for i := len(s.mails) - 1; i >= 0; i-- {

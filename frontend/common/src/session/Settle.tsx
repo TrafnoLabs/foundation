@@ -19,7 +19,7 @@ export function Settle({ look, chosen, onChange, disabled }: { look: LeavingResp
         <strong>What goes:</strong> your chats, your connected accounts and their mail, your calendar, your private notes and settings, your profile, and your name, address and password.
       </Typography>
       <Typography variant="body2">
-        <strong>What stays:</strong> what you wrote or made in tenants you share with others, such as documents, messages and tasks. It says <em>Deleted person</em> where your name was.
+        <strong>What stays:</strong> what you wrote or made in tenants you share with others, such as documents, messages and tasks. It says <em>Deleted person</em> where your name was. If you paid for a plan, its seller keeps the invoices and your agreement to pay.
       </Typography>
       {look.lastAdmin && <Alert severity="warning">You are the only Super Administrator. Make somebody else one first, in Administration › Users.</Alert>}
       {look.tenants.filter((t) => inTheWay(t)).map((t) => <Alert key={t.id} severity="warning">{inTheWay(t)}</Alert>)}

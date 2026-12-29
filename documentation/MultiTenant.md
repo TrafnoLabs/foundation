@@ -496,6 +496,7 @@ Built in forge 88k-9. A person deletes their own account, a member or a guest. N
 | `connections` | Accounts they connected, first, so that nothing is fetched or sent for them again |
 | `modes`, `workspaces`, `activity`, `push` | Their own chat modes, workspaces, recent activity, and the browsers they get notifications in |
 | `records` | Records that were theirs alone, with their files, search entries and **every event** ([Records.md](Records.md#built-in-forge-88k-9-forgetting-records)) |
+| `trials` | Their name and address on a place in the free trial; one that runs keeps its place |
 | `downloads`, `chronicle`, `tenants` | Copies they asked for; chats, Chronicle entries they did not share, settings |
 | `secrets` | Their secrets in Vault |
 | `account` | Memberships, roles, sessions, factors, and last of all the name and addresses in the row |
@@ -503,6 +504,8 @@ Built in forge 88k-9. A person deletes their own account, a member or a guest. N
 **Which records are somebody's own** is said for each shipped entity type that points at a person, by a `personal.Kind` (`records/personal/shipped.go`; an app's repository adds its own with `personal.Add`): `Goes` with a rule, `Under` another type, or `Stay` and why. A type that says nothing fails `personaltest.Check`. A type a tenant made itself stays with the tenant.
 
 **A table** that says whose a row is, or how somebody is reached, is named in `removal.AppPersonRows` or `TenantPersonRows` (what goes), or in `PersonStays` with why. `TestEveryPersonColumn` fails for a new column until it is.
+
+A **sign-up** that came to nothing goes. One a workspace came of holds their yes to being charged, with who gave it, and stays as proof as long as `signup.Purge` keeps it. Whose a subscription or purchase was stays too, by number.
 
 Not removed: names inside texts others wrote, a file uploaded and never put on a record, a mailbox on Axiom's own servers (the tenant's), old versions in LanceDB until it is compacted, and log lines until they run out.
 

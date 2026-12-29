@@ -173,6 +173,13 @@ func TestPerson(t *testing.T) {
 	must(t, w.s.Tenant.Create(&copied).Error)
 	all = append(all, at{w.s.Tenant, "chronicle_shares"})
 
+	// A sign-up that came to nothing goes; one of a workspace holds the yes to
+	// being charged, which stays
+	yes := identity.SignUp{State: "done", Email: mailOf(ann), Agreed: "$12.00 a month"}
+	yes.TenantID = shop
+	must(t, w.s.App.Create(&yes).Error)
+	must(t, w.s.App.Model(&identity.SignUp{}).Where("id IN ?", []uint64{ann, ben}).Updates(map[string]any{"tenant_id": 0, "state": identity.SignUpProved}).Error)
+
 	removal.ContributePersonStores(w.reg, func() removal.Stores { return w.s })
 	var told []string
 	clock := time.Now().UTC()
@@ -202,7 +209,11 @@ func TestPerson(t *testing.T) {
 			t.Errorf("%s has %d rows of somebody else", a.table, n)
 		}
 	}
-	// Nothing says who they were
+	if left(w.s.App, "sign_ups", yes.ID) != 1 {
+		t.Error("the yes to being charged went too")
+	}
+	must(t, w.s.App.Delete(&yes).Error)
+	// Nothing else says who they were
 	for _, a := range all {
 		var rows []map[string]any
 		must(t, a.gdb.Table(a.table).Find(&rows).Error)

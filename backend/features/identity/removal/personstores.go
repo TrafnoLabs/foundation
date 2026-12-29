@@ -49,7 +49,9 @@ var (
 		{Table: "role_grants", Where: "user_id = @id"},
 		{Table: "exports", Where: "user_id = @id"},
 		{Table: "invitations", Where: "user_id = @id OR (@email <> '' AND LOWER(email) = @email)"},
-		{Table: "sign_ups", Where: "@email <> '' AND LOWER(email) = @email"},
+		// One a workspace came of holds their yes to being charged, which stays
+		// as long as signup.Purge keeps it
+		{Table: "sign_ups", Where: "@email <> '' AND LOWER(email) = @email AND tenant_id = 0 AND state IN ('asked', 'proved', 'refused', 'undone')"},
 		{Table: "memberships", Where: "user_id = @id"},
 	}
 	TenantPersonRows = []PersonRows{
@@ -75,6 +77,9 @@ var (
 		"access_audits.user_id":                "who held which role when, by number",
 		"access_audits.actor_id":               "who gave a role, by number",
 		"app_entitlements.joined_by":           "what was paid for",
+		"app_entitlements.user_id":             "whom a subscription was for, by number: it is the seller's bookkeeping",
+		"app_purchases.user_id":                "whom something was bought for, by number: it is the seller's bookkeeping",
+		"sign_ups.email":                       "who agreed to be charged, as proof, for three years after",
 		"app_offers.set_by":                    "who offered an app, by number",
 		"app_sales.set_by":                     "who sells an app, by number",
 		"app_seller.set_by":                    "who sells here, by number",
