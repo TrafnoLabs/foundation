@@ -3140,5 +3140,7 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catal
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
+- **Forge 15o** (2026-12-29): a finished chat reply is 👍 until its person marks it 👎 or 🚫, so its sources get the vote without a press; the 👍 button is gone (`ContextRetrieval.md` › *Changed in forge 15o*).
+
 ### Forge 88k-5b: what a trial may do, and Start now
 Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may-do)). `tenancy/trial` (`Limits`, `Refuse`, `Room`, `Mail`, `JobsOf`), `signup.Limit`/`KeepLimits`/`Invite`, six settings of `signup`, `SignUp.LiftedAt`; `appcatalogservice.StartNow` and `Standing.Trial`; `subscription.update`'s `endTrial` in `payments.stripe@1`. Later work: whatever sends, stores or runs something for a tenant by a new road asks `tenancy/trial` first; a new store of files is added to `wiring`'s `stored`.
