@@ -8,6 +8,7 @@ package budgetshare
 import (
 	"context"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,7 +57,7 @@ type Deps struct {
 	UserName   func(ctx context.Context, user uint64) string
 	// Hosts are the guest hosts, the first the one links open at.
 	Hosts func(ctx context.Context) []string
-	Send  func(ctx context.Context, m Mail) error
+	Send  func(ctx context.Context, tenant uint64, m Mail) error
 	// Leave takes a guest something was shared with, and nothing is any
 	// more, out of the tenant; false when they stay.
 	Leave func(ctx context.Context, tenant, user uint64) (bool, error)
@@ -183,7 +184,10 @@ func tell(ctx context.Context, p features.Principal, d Deps, plan, user string) 
 		return "", errors.New("no address is set for guests on this server, so they have nowhere to open it")
 	}
 	subject, body := message(d.UserName(ctx, p.UserID), r.Name, link, slices.Contains(r.Changers, user))
-	if err := d.Send(ctx, Mail{To: to, Subject: subject, Body: body}); err != nil {
+	if err := d.Send(ctx, p.TenantID, Mail{To: to, Subject: subject, Body: body}); err != nil {
+		if trial.Refused(err) {
+			return link, err
+		}
 		log.Warn(ctx, "a guest could not be told of a shared budget: %v", err)
 		return link, errors.New("the mail could not be sent")
 	}

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"net/http"
 	"regexp"
@@ -39,6 +40,9 @@ func (s *service) PutPart(args filesservice.PutPartArgs) filesservice.PutPartRes
 		return filesservice.PutPartResponse{Common: *args.Fail(http.StatusBadRequest, log.Code("bad_part").Errorf("a part is at most %d bytes, at an index from 0", files.PartSize))}
 	}
 	if err := s.store.PutPart(args.Context(), args.Principal.TenantID, args.Upload, args.Index, args.Data); err != nil {
+		if trial.Refused(err) {
+			return filesservice.PutPartResponse{Common: *args.Fail(http.StatusConflict, err)}
+		}
 		return filesservice.PutPartResponse{Common: *args.Fail(http.StatusInternalServerError, err)}
 	}
 	return filesservice.PutPartResponse{Common: features.OK()}
@@ -84,6 +88,9 @@ func (s *service) Put(args filesservice.PutArgs) filesservice.PutResponse {
 	ref, err := s.store.PutParts(args.Context(), args.Principal.TenantID, args.Principal.UserID, args.Upload, args.Parts, args.Name, args.ContentType, args.Max)
 	if errors.Is(err, data.ErrTooLarge) {
 		return filesservice.PutResponse{Common: *args.Fail(http.StatusRequestEntityTooLarge, log.Code("file_too_large").New("the file is too large"))}
+	}
+	if trial.Refused(err) {
+		return filesservice.PutResponse{Common: *args.Fail(http.StatusConflict, err)}
 	}
 	if err != nil {
 		return filesservice.PutResponse{Common: *args.Fail(http.StatusInternalServerError, err)}

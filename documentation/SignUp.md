@@ -114,3 +114,34 @@ Built in forge 88k-5a. *Stop sign-ups* in Administration › Sign-ups sets `sign
 - Workspaces and trials that exist go on. *Allow again* puts everything back as it was set.
 
 One tenant is stopped by [suspending it](MultiTenant.md#suspending-a-tenant).
+
+## What a trial may do
+Built in forge 88k-5b. A stranger's card costs them nothing for thirty days, so what costs others something is bounded until the first payment. `tenancy/trial` is the one place that knows: `signup.KeepLimits` tells every process, each minute and at each change of a subscription, which tenants are in their trial (`trial.Set`), and each feature asks before it does the thing.
+
+| What | In a trial | Asked in |
+|---|---|---|
+| Members | 3 | `identity.Admit`, whoever makes the `Membership` |
+| Guests, reviewers | 20 | the same |
+| Invitations mailed by the deployment | 20 a day | `signup.Invite`, through `wiring`'s `sendForTenant` |
+| Mail from Axiom's own servers, bulk mail through `mail.shared` | none | `mailservice.Sender`, `mailbulk/shared` |
+| Files, uploads, a game's files and Volumes together | 1 GB | `trial.Room`, before anything is stored |
+| Jobs at once | 5 | `jobs.Runner` |
+| Turns of agents' assignments at once | 2 | `jobs.Runner` |
+
+The numbers are the `signup` section's settings (`members`, `guests`, `invites`, `storageGB`, `assignments`, `jobs`); 0 is no limit. When the plan of the trial is one whose people take seats (forge 79b-1, `MultiTenant.md`), a member needs a seat as well, and the smaller number is what holds.
+
+- **A tenant that pays has none**, and neither has one that was invited or made by hand. The first `active` subscription sets `SignUp.LiftedAt` for good, so a payment that fails later brings no limit back.
+- **A refusal is a sentence** that says the limit and how to lift it (`trial.Refuse`, codes `trial_members`, `trial_guests`, `trial_invites`, `trial_storage`, `trial_mail`). A stranger at a public page is only told that it is full.
+- **Jobs over the limit wait**, they do not fail. The two numbers for work are for each server process.
+- **Storage is measured** at most every 30 seconds, plus what was added since. If it cannot be measured, the file is let through and it is logged. A document that is open goes on being saved in a full tenant, so nobody loses what they typed.
+
+A feature that sends something, stores something or runs something for a tenant outside these asks `trial` too.
+
+### Start now
+*Start now*, in Administration › Tenants › *Applications*, ends the trial and charges the card at once. The notice there says until when the trial runs, what is charged then and what it limits (`apps.standing`'s `trial`; whoever may not pay sees no price).
+
+- `appcatalogservice.StartNow` (`POST /apps/catalog/start-now`, `app.install` in the tenant, a person only) has the seller's Billing change each trialing subscription, the bundle's before the plan's, with Stripe's `trial_end=now`. The month begins that day. A trial that was canceled goes on after it.
+- It is keyed, so pressing it twice charges once; a tenant with nothing on trial is told so (409 `no_trial`).
+- **A card that refuses** leaves the subscription unpaid with its days of grace, as any failed payment does, and the page says so within seconds. The limits stay until it is paid.
+
+Tests: `limits_test.go`, `tenancy/trial`, `tenantservice/impl/Trial_test.go`, `jobs/trial_test.go`, `appcatalogservice/impl`'s `TestStartNow`, `payments/contracttest`; forge's `TestBillingStartNow` and walk 88k-5b.

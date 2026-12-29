@@ -162,11 +162,57 @@ type Stopped struct {
 type Standing struct {
 	Stopped []Stopped `json:"stopped"`
 	MayPay  bool      `json:"mayPay"`
+	Trial   *Trial    `json:"trial,omitempty"`
+}
+
+// Trial is a tenant's free trial (forge 88k-5b).
+type Trial struct {
+	Until    time.Time `json:"until"`
+	Ends     bool      `json:"ends"`
+	Charges  []Charge  `json:"charges"`
+	Total    string    `json:"total"`
+	Currency string    `json:"currency"`
+	Limits   *Limits   `json:"limits,omitempty"`
+}
+
+type Charge struct {
+	Name     string `json:"name"`
+	Amount   string `json:"amount"`
+	Interval string `json:"interval"`
+}
+
+// Limits are a trial's; 0 is none.
+type Limits struct {
+	Members     int `json:"members"`
+	Guests      int `json:"guests"`
+	Invites     int `json:"invites"`
+	StorageMB   int `json:"storageMB"`
+	Assignments int `json:"assignments"`
+	Jobs        int `json:"jobs"`
+}
+
+func trialFrom(t *appcatalogservice.Trial) *Trial {
+	if t == nil {
+		return nil
+	}
+	out := &Trial{Until: t.Until, Ends: t.Ends, Charges: []Charge{}, Total: t.Total, Currency: t.Currency, Limits: (*Limits)(t.Limits)}
+	for _, c := range t.Charges {
+		out.Charges = append(out.Charges, Charge(c))
+	}
+	return out
+}
+
+type StartNowRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+}
+
+type StartNowResponse struct {
+	rest.Status
 }
 
 // StandingFrom is a Standing response's body.
 func StandingFrom(r appcatalogservice.StandingResponse) Standing {
-	out := Standing{Stopped: []Stopped{}, MayPay: r.MayPay}
+	out := Standing{Stopped: []Stopped{}, MayPay: r.MayPay, Trial: trialFrom(r.Trial)}
 	for _, x := range r.Stopped {
 		out.Stopped = append(out.Stopped, Stopped{Subscription: x.Subscription, Paid: PaidFrom(x.Paid), Apps: x.Apps})
 	}

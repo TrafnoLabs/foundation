@@ -3,6 +3,8 @@ package signup_test
 import (
 	"context"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -61,7 +63,7 @@ func newServer(t *testing.T) *server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Migrate(gdb, append(identity.Models(), authz.Models()...)...); err != nil {
+	if err := db.Migrate(gdb, append(append(identity.Models(), authz.Models()...), catalog.Models()...)...); err != nil {
 		t.Fatal(err)
 	}
 	s := &server{T: t, gdb: gdb, at: time.Date(2027, 2, 1, 12, 0, 0, 0, time.UTC),
@@ -77,7 +79,7 @@ func newServer(t *testing.T) *server {
 	signup.Contribute(reg, func() signup.Deps { return s.deps })
 	pol := authz.NewPolicy(gdb, reg)
 	authz.Install(pol)
-	t.Cleanup(func() { authz.Install(nil) })
+	t.Cleanup(func() { authz.Install(nil); trial.Set(nil) })
 	if _, err := pol.Grant(context.Background(), nil, authz.GrantArgs{UserID: 1, RoleID: authz.RoleSuperAdmin, Resource: "app"}); err != nil {
 		t.Fatal(err)
 	}

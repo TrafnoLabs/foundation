@@ -2,6 +2,7 @@ package impl
 
 import (
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io/fs"
 	"net/http"
 	"os"
@@ -34,6 +35,11 @@ func (s *service) CreateFile(args volumeservice.CreateFileArgs) volumeservice.Cr
 	content := []byte(args.Content)
 	if failed == nil {
 		content, failed = volumeservice.StoredFile(sa, args.Type, content)
+	}
+	if failed == nil {
+		if err := trial.Room(sa.Context(), sa.Principal.TenantID, int64(len(content))); err != nil {
+			failed = sa.Fail(http.StatusConflict, err)
+		}
 	}
 	if failed != nil {
 		return volumeservice.CreateFileResponse{Common: *failed}

@@ -49,6 +49,9 @@ type SignUp struct {
 	State    string `gorm:"index;not null"`
 	ProvedAt *time.Time
 	TenantID uint64 `gorm:"index;not null;default:0"` // the workspace made of it
+	// LiftedAt is when a trial's limits ended for good, at its first payment
+	// (forge 88k-5b).
+	LiftedAt *time.Time
 
 	// The payment (forge 88k-3). Seller is the tenant whose Billing charges,
 	// Connection its Stripe, Customer its CRM company, and Price and

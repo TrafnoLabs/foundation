@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"gorm.io/gorm"
 )
 
@@ -148,6 +149,9 @@ func Admit(tx *gorm.DB, tenant, user uint64, kind string) error {
 		return err
 	}
 	if !t.Personal() {
+		if err := trialRoom(tx, tenant, user, kind); err != nil {
+			return err
+		}
 		if kind != KindMember || yes == true {
 			return nil
 		}
@@ -180,6 +184,33 @@ func Admit(tx *gorm.DB, tenant, user uint64, kind string) error {
 		}
 	}
 	return Refuse("personal_side", "Nobody is let into a personal tenant this way")
+}
+
+// trialRoom refuses one more member or guest than a free trial takes (forge
+// 88k-5b); tx holds the tenant's row.
+func trialRoom(tx *gorm.DB, tenant, user uint64, kind string) error {
+	l, ok := trial.Of(tenant)
+	most, what := l.Members, "members"
+	if kind == KindGuest {
+		most, what = l.Guests, "guests"
+	}
+	if !ok || most <= 0 || (kind != KindGuest && kind != KindMember) {
+		return nil
+	}
+	q := func() *gorm.DB {
+		return tx.Session(&gorm.Session{NewDB: true}).Model(&Membership{}).Where("tenant_id = ? AND kind = ?", tenant, kind)
+	}
+	var there, n int64
+	if err := q().Where("user_id = ?", user).Count(&there).Error; err != nil || there > 0 {
+		return err
+	}
+	if err := q().Count(&n).Error; err != nil {
+		return err
+	}
+	if n >= int64(most) {
+		return Refuse("trial_"+what, "A free trial has up to %d %s. %s", most, what, trial.Lift)
+	}
+	return nil
 }
 
 // PersonalRoom refuses one more person in a personal side that is full,

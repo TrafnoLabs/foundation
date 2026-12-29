@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -310,6 +311,9 @@ func TestTrialToWorkspace(t *testing.T) {
 	held, _ := s.deps.Places.All(context.Background())
 	if len(held) != 1 || held[0].Kind != signup.PlaceRunning || held[0].Tenant != "100" || held[0].Until.Format(time.RFC3339) != bundle.TrialEnd {
 		t.Errorf("held %+v", held)
+	}
+	if !trial.In(100) {
+		t.Error("the workspace has no trial's limits")
 	}
 	if fmt.Sprint(s.listed) != "[ana@example.test started]" {
 		t.Errorf("listed %v", s.listed)

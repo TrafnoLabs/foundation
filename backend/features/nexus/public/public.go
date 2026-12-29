@@ -617,6 +617,11 @@ func join(c *gin.Context, d Deps) {
 		if added.Common.ErrorCode == "space_full" {
 			d.full(ctx, inv.Tenant, allowance)
 		}
+		if added.Common.ErrorCode == "trial_guests" {
+			// how to lift it is the owner's to know, not a stranger's
+			fail(c, int(added.Common.Code), "space_full", "This space is full")
+			return
+		}
 		fail(c, int(added.Common.Code), added.Common.ErrorCode, added.Common.Message)
 		return
 	}

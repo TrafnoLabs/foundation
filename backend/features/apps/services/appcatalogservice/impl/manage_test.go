@@ -3,6 +3,8 @@ package impl
 import (
 	"context"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"testing"
 	"time"
 
@@ -142,5 +144,83 @@ func TestManageSubscriptions(t *testing.T) {
 	answer = map[string]any{"link": map[string]any{"url": "https://pay.test/1", "discount": "Free for the first month (Launch)"}}
 	if r := h.s.SubscribeLink(link); r.Common.Code >= 300 || r.URL != "https://pay.test/1" || r.Discount == "" || inputs["customer"] != "acme" || inputs["quantity"] != 1 {
 		t.Errorf("link: %+v %v", r, inputs)
+	}
+}
+
+// A trial is shown with what it will charge, to who may pay, and ended by a
+// person of the tenant alone, the bundle's subscription and the plan's
+// together (forge 88k-5b).
+func TestStartNow(t *testing.T) {
+	h := newShop(t)
+	s := h.s.(*service)
+	d := s.deps()
+	d.Selling = func(context.Context, uint64) (appcatalogservice.Shop, error) {
+		return appcatalogservice.Shop{Items: []appcatalogservice.SaleItem{{Item: "i-write", Name: "Write"}, {Item: "i-me", Name: "Personal"}}, Currency: "usd",
+			Bills: map[string]appcatalogservice.Bill{"sub-1": {Rate: "39.00", Interval: "month", Discount: "half", DiscountOff: 50}, "sub-2": {Rate: "5.00", Interval: "month"}}}, nil
+	}
+	var asked []string
+	changed := true
+	d.Billing = func(_ context.Context, seller uint64, graph string, in map[string]any) (map[string]any, error) {
+		if seller != 5 || graph != "fn-billing-changeSubscription" || in["start"] != true || in["ends"] != "no" {
+			t.Errorf("asked %d %s %v", seller, graph, in)
+		}
+		asked = append(asked, in["subscription"].(string))
+		return map[string]any{"changed": changed}, nil
+	}
+	s.deps = func() Deps { return d }
+	h.sells()
+	until := h.now.AddDate(0, 0, 20)
+	trialing := func(customer, item string) map[string]any {
+		v := active(customer, item, until)
+		v["status"] = "trialing"
+		return v
+	}
+	h.send("sub-2", trialing("acme", "i-me"))
+	h.send("sub-1", trialing("acme", "i-write"))
+	h.join("sub-1", 10)
+	if err := s.db.Model(&catalog.Entitlement{}).Where("subscription = ?", "sub-2").Update("tenant_id", 10).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.Create(&catalog.Sale{SellerID: 5, Item: "i-me", Plan: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	trial.Set(map[uint64]trial.Limits{10: {Members: 3}})
+	t.Cleanup(func() { trial.Set(nil) })
+	stand := func(user uint64) *appcatalogservice.Trial {
+		t.Helper()
+		r := h.s.Standing(appcatalogservice.StandingArgs{ServiceArgs: h.as(user, 10), TenantID: 10})
+		h.ok(r.Common)
+		return r.Trial
+	}
+	got := stand(2)
+	if got == nil || !got.Until.Equal(until) || got.Ends || got.Total != "24.50" || got.Currency != "usd" || got.Limits == nil || got.Limits.Members != 3 ||
+		len(got.Charges) != 2 || got.Charges[0] != (appcatalogservice.Charge{Name: "Write", Amount: "19.50", Interval: "month"}) || got.Charges[1].Name != "Personal" {
+		t.Fatalf("the trial: %+v", got)
+	}
+	if v := stand(3); v == nil || v.Total != "" || len(v.Charges) != 0 {
+		t.Errorf("what whoever may not pay sees: %+v", v)
+	}
+	if r := h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(3, 10), TenantID: 10}); r.Common.Code != 403 {
+		t.Errorf("by a member: %+v", r.Common)
+	}
+	if r := h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(2, 10), TenantID: 11}); r.Common.Code != 403 {
+		t.Errorf("another tenant's: %+v", r.Common)
+	}
+	server := features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(10)}
+	if r := h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: server, TenantID: 10}); r.Common.Code != 403 || len(asked) != 0 {
+		t.Errorf("by the server: %+v, asked %v", r.Common, asked)
+	}
+	h.ok(h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(2, 10), TenantID: 10}).Common)
+	if len(asked) != 2 || asked[0] != "sub-1" || asked[1] != "sub-2" {
+		t.Errorf("started %v", asked)
+	}
+	changed = false
+	if r := h.s.StartNow(appcatalogservice.StartNowArgs{ServiceArgs: h.as(2, 10), TenantID: 10}); r.Common.ErrorCode != "no_trial" {
+		t.Errorf("once begun: %+v", r.Common)
+	}
+	h.send("sub-1", active("acme", "i-write", until))
+	h.send("sub-2", active("acme", "i-me", until))
+	if v := stand(2); v != nil {
+		t.Errorf("still a trial: %+v", v)
 	}
 }

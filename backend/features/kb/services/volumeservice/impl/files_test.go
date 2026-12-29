@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"math/rand"
 	"os"
@@ -177,6 +178,14 @@ func TestAddAFileInPieces(t *testing.T) {
 	if space.Files != 1 || space.Bytes != int64(len(content)) || space.MaxFile != 50<<20 {
 		t.Errorf("space %+v", space)
 	}
+	trial.Set(map[uint64]trial.Limits{d.args.Principal.TenantID: {StorageMB: 1}})
+	trial.SetStored(func(context.Context, uint64) (int64, error) { return 1 << 20, nil })
+	t.Cleanup(func() { trial.Set(nil); trial.SetStored(nil) })
+	full := d.s.CreateFile(volumeservice.CreateFileArgs{ServiceArgs: d.args, Path: at("v", "note"), Type: "markdown", Content: "x"})
+	if full.Common.Code != 409 || full.Common.ErrorCode != trial.StorageCode {
+		t.Errorf("a file in a trial that is full: %+v", full.Common)
+	}
+	trial.Set(nil)
 	big := d.add("upload-1", "Big.pdf", 51<<20, "")
 	if big.Common.Code != 413 || !strings.Contains(big.Common.Message, "50 MB") {
 		t.Errorf("too large: %+v", big.Common)
