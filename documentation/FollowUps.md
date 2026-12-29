@@ -56,6 +56,8 @@ In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `f
 ### Roles
 *Follow-up lead* (`fuLead`, the installer's) changes every template and plan. *Follow-up user* (`fuUser`, every member's) reads the shared templates, makes templates and plans and changes their own. A plan is read by its owner, leads, the tenant's owner, whoever has a step in it, and CRM sales reps. *Follow-up keeper* (`fuKeeper`, `byApp`) is the app's own.
 
+When somebody deletes their account, their plans and shared templates stay with the tenant, by *Deleted person*, as the contacts and follow-ups they are about do. A template they kept to themselves goes with them ([MultiTenant.md](MultiTenant.md) › *Deleting an account*).
+
 ### Nodes (`features/followups/nodes`, wired in `wiring/followups.go`; both pure)
 - *Change follow-up steps* (`followups.steps`): one change to a template's or a plan's steps, giving the fields to `set` or the `problem`.
 - *Keep follow-up plan* (`followups.keep`): what `Keep` says, as `set`, `writes` for *Write records*, `wake` and `changed`.
