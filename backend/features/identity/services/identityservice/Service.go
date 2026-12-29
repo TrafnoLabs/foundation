@@ -267,6 +267,8 @@ type Account struct {
 	// LostUntil is when somebody gets into the account without its second
 	// step, unless the person stops it (forge 88l-6).
 	LostUntil *time.Time
+	// Asks is how many questions about personal sides wait for them (79a-1).
+	Asks int
 }
 
 type StatusArgs struct {

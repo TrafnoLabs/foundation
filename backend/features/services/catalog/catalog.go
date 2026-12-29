@@ -664,6 +664,13 @@ var Services = []services.Spec{
 			{Name: "EndHelp"},
 			{Name: "Helping"},
 			{Name: "SweepHelp", Local: true},
+			{Name: "MySides"},
+			{Name: "MakePersonal"},
+			{Name: "AskPersonal"},
+			{Name: "HandOver"},
+			{Name: "AnswerPersonal"},
+			{Name: "WithdrawPersonal"},
+			{Name: "Leave"},
 		},
 		Proxy: func(c *services.Client) any { return tenantproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

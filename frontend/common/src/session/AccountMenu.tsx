@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Avatar, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem } from '@mui/material'
+import { Avatar, Badge, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem } from '@mui/material'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts'
 import PersonIcon from '@mui/icons-material/Person'
@@ -36,16 +36,18 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const mine = useAvailability(me ? [me] : [])[me]
   const status = useStatusMenu(close)
   const theme = useThemeMenu(registry, close)
-  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}` : 'Single-user mode'
+  const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · you are asked something' : ''}` : 'Single-user mode'
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
   return (
     <>
-      <MenuButton guide="account-menu" name={`Account: ${title}`} label={account?.user.displayName ?? 'Single-user mode'} tooltip={title} popup="menu" collapsed={collapsed} onClick={(e) => setAnchor(e.currentTarget)}>
+      <MenuButton guide="account-menu" name={`Account: ${title}`} label={account?.user.displayName ?? 'Single-user mode'} tooltip={title} popup="menu" collapsed={collapsed} onClick={(e) => { setAnchor(e.currentTarget); if (account) void session.look() }}>
         {account ? (
-          <WithStatus state={mine?.state} label={mine?.label}>
-            <Avatar src={picture} sx={{ width: 26, height: 26, fontSize: 12 }}>{initials(account.user.displayName)}</Avatar>
-          </WithStatus>
+          <Badge variant="dot" color="primary" invisible={!account.asks} overlap="circular" anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+            <WithStatus state={mine?.state} label={mine?.label}>
+              <Avatar src={picture} sx={{ width: 26, height: 26, fontSize: 12 }}>{initials(account.user.displayName)}</Avatar>
+            </WithStatus>
+          </Badge>
         ) : (
           <PersonIcon />
         )}
@@ -59,7 +61,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
             ...status.items,
             <MenuItem key="account" onClick={() => { close(); registry.edit(new AccountObject()) }}>
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
-              <ListItemText>Account…</ListItemText>
+              <ListItemText secondary={account.asks ? (account.asks === 1 ? 'Somebody asks you something' : `${account.asks} questions wait for you`) : undefined}>Account…</ListItemText>
             </MenuItem>,
             theme.item,
             <MenuItem key="out" onClick={() => { close(); void session.logout() }}>
