@@ -3,7 +3,7 @@
 // person's message, in the mode it names, as if typed there. Requests made
 // before the chat tab has mounted wait for it.
 
-import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
+import { tabIdOf, type EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { ChatObject } from './ChatObject.ts'
 
 export interface ChatRequest {
@@ -29,9 +29,18 @@ export function askChat(registry: EditorRegistry, request: ChatRequest) {
   hand(registry, request)
 }
 
-// openChat opens the chat at one of the person's conversations, to go on in it
+// openChat opens the chat at one of the person's conversations, to go on in
+// it: in the tab it has to itself when there is one, else in the Chat tab
 export function openChat(registry: EditorRegistry, conversation: string) {
-  hand(registry, { conversation })
+  const own = new ChatObject({ id: conversation })
+  if (registry.isOpen(tabIdOf(own))) registry.edit(own)
+  else hand(registry, { conversation })
+}
+
+// openChatTab opens one of the person's conversations in a tab of its own,
+// beside the Chat tab (forge 099-115)
+export function openChatTab(registry: EditorRegistry, conversation: { id: string; title?: string }) {
+  registry.edit(new ChatObject(conversation))
 }
 
 // startChat opens the chat at a new conversation, in mode when one is named

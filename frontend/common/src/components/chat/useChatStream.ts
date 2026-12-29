@@ -14,7 +14,7 @@ import {
   type RoundFeedback,
   type ToolCall,
 } from '../../services/Conversation.ts'
-import { mergeListed, prependThreads, withoutGone } from './chatHistory.ts'
+import { mergeListed, mergeRounds, prependThreads, withoutGone } from './chatHistory.ts'
 import type { ToolAnswer } from './ToolCallCard.tsx'
 
 const chatLog = log.In('chat')
@@ -115,8 +115,10 @@ export interface WorkspacesChange {
 
 // workspace is the tab's workspace (forge 16d): only its conversations are
 // listed, and a switch loads the other's. Nothing loads until ready (the
-// workspaces are known), so the first list is the right one.
-export function useChatStream(workspace?: string, ready = true) {
+// workspaces are known), so the first list is the right one. With only, the
+// surface holds that one conversation, whatever its workspace (forge
+// 099-115).
+export function useChatStream(workspace?: string, ready = true, only?: string) {
   const [threads, setThreads] = useState<ChatThread[]>(() => [newThread()])
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -157,7 +159,7 @@ export function useChatStream(workspace?: string, ready = true) {
   // a switch starts the scroll again on the other's (forge 16d)
   useEffect(() => {
     if (!ready) return
-    const key = workspace ?? ''
+    const key = only ? `chat:${only}` : (workspace ?? '')
     if (loaded.current === key) return
     const switched = loaded.current !== undefined
     loaded.current = key
@@ -166,10 +168,10 @@ export function useChatStream(workspace?: string, ready = true) {
       setMore(false)
       setError(undefined)
     }
-    const id = wanted.current
+    const id = only ?? wanted.current
     wanted.current = undefined
     void start(id ? loadOne(id) : load(workspace), !!id)
-  }, [workspace, ready, start])
+  }, [workspace, ready, only, start])
 
   const loadEarlier = useCallback(async () => {
     if (!more || loading || !cursor.current) return
@@ -405,14 +407,17 @@ export function useChatStream(workspace?: string, ready = true) {
     [],
   )
 
-  // Starts a conversation from a round and goes on in it
+  // Starts a conversation from a round and goes on in it, here unless
+  // onBranched takes it elsewhere
   const branch = useCallback(
-    async (roundId: string) => {
+    async (roundId: string, onBranched?: (c: Conversation) => void) => {
       if (pending) return
       setError(undefined)
       try {
         const res = await Conversations.branch({ roundId, workspace })
-        if (res.conversation) await start(loadOne(res.conversation.id), true)
+        if (!res.conversation) return
+        if (onBranched) onBranched(res.conversation)
+        else await start(loadOne(res.conversation.id), true)
       } catch (err) {
         chatLog.fromError(err).With('roundId', roundId).warn('cannot branch the conversation')
         setError(err instanceof Error ? err.message : String(err))
@@ -421,33 +426,52 @@ export function useChatStream(workspace?: string, ready = true) {
     [pending, workspace, start],
   )
 
-  // A conversation renamed, moved or deleted elsewhere (the history, another
-  // window) shows it here
+  // A conversation renamed, moved, deleted or gone on in elsewhere (the
+  // history, another tab or window) shows it here
   const changes = useQuery<Record<string, string>>('conversation.changes').data
   const shownIds = useRef<string[]>([])
   const latestId = useRef<string | undefined>(undefined)
+  const threadsNow = useRef(threads)
+  const pendingNow = useRef(pending)
   useEffect(() => {
+    threadsNow.current = threads
+    pendingNow.current = pending
     shownIds.current = threads.flatMap((t) => (t.conversation ? [t.conversation.id] : [])).slice(-50)
     latestId.current = threads.at(-1)?.conversation?.id
-  }, [threads])
+  }, [threads, pending])
   useEffect(() => {
-    const ids = shownIds.current.filter((id) => changes?.[id])
+    const ids = [...new Set([...shownIds.current, ...(only ? [only] : [])])].filter((id) => changes?.[id])
     if (ids.length === 0) return
     let stale = false
     Conversations.list({ ids, limit: 50 })
-      .then((list) => {
+      .then(async (list) => {
+        // The rounds of those with more than is shown, but for the one a
+        // reply is streaming into here
+        const news = (list.conversations ?? []).filter((c) => {
+          const t = threadsNow.current.find((x) => x.conversation?.id === c.id)
+          if (!t || (pendingNow.current && t === threadsNow.current.at(-1))) return false
+          return t.conversation?.lastRoundAt !== c.lastRoundAt || t.rounds.some((r) => r.status === 0)
+        })
+        const rounds = new Map(await Promise.all(news.map(async (c) => [c.id, (await Conversations.rounds({ conversationId: c.id })).rounds ?? []] as const)))
         if (stale) return
         const listed = list.conversations ?? []
         // One deleted here or elsewhere leaves the scroll, its reply stopped (forge 15n)
         const last = latestId.current
         if (last && ids.includes(last) && !listed.some((c) => c.id === last)) abort.current?.abort()
-        setThreads((all) => mergeListed(withoutGone(all, ids, listed, newThread), listed))
+        setThreads((all) =>
+          mergeListed(withoutGone(all, ids, listed, newThread), listed).map((t) => {
+            const stored = t.conversation && rounds.get(t.conversation.id)
+            return stored ? { ...t, rounds: mergeRounds<ChatRound>(t.rounds, stored) } : t
+          }),
+        )
+        // The surface's one conversation was deleted and is back
+        if (only && listed.some((c) => c.id === only) && !shownIds.current.includes(only)) void start(loadOne(only), true)
       })
       .catch((err: unknown) => chatLog.fromError(err).warn('cannot read the changed conversations'))
     return () => {
       stale = true
     }
-  }, [changes])
+  }, [changes, only, start])
 
   return { open, rename, branch, threads, current, more, loading, pending, error, send, stop, newConversation, say, loadEarlier, setContextSetting, setFeedback, answerTool, setMode, setWorkspaces }
 }

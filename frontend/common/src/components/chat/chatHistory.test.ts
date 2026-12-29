@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Conversation } from '../../services/Conversation.ts'
-import { historyGroups, mergeListed, prependThreads, withoutGone } from './chatHistory.ts'
+import { historyGroups, mergeListed, mergeRounds, prependThreads, withoutGone } from './chatHistory.ts'
 
 const chat = (id: string, lastRoundAt: string, extra: Partial<Conversation> = {}): Conversation => ({ id, created: lastRoundAt, lastRoundAt, ...extra })
 
@@ -57,4 +57,10 @@ test('a deleted chat leaves the scroll, and the last one leaves an empty chat', 
   assert.equal(withoutGone([a, b], ['2'], [], () => empty).at(-1), empty)
   assert.deepEqual(withoutGone([a, b], ['1', '2'], list, () => empty), [a, b])
   assert.deepEqual(withoutGone([a, b], ['1'], [a.conversation], () => empty), [a, b], 'one not asked for stays')
+})
+
+test('rounds added in another tab arrive, and what this one knows of its own stays', () => {
+  const mine = [{ id: '1', status: 200, followed: true }, { id: 'local-1', status: 200 }, { id: '2', status: 0, reply: '' }]
+  const stored = [{ id: '1', status: 200 }, { id: '2', status: 200, reply: 'Done' }, { id: '3', status: 0 }]
+  assert.deepEqual(mergeRounds<{ id: string; status: number }>(mine, stored), [mine[0], mine[1], stored[1], stored[2]])
 })
