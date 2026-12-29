@@ -7,6 +7,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	gamelore "github.com/SgtFlame/foundation/backend/features/game/lore"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -116,4 +117,27 @@ func TestTakeAMap(t *testing.T) {
 	}
 	said, _, _ = st.tool(1, "game.describe", obj{"game": "mill"})
 	st.says("described", said, nil, []string{`"world"`})
+
+	// So does a program somebody connected, by the queries (forge 77g); a
+	// person sees all of it
+	for _, query := range []string{"game.parts", "game.files", "game.package"} {
+		for _, switched := range []uint64{31, 12} {
+			off = map[uint64]bool{switched: true}
+			for _, model := range []bool{false, true} {
+				args := user(1)
+				if model {
+					args.Ctx = dataclass.ForModel(args.Ctx)
+				}
+				v, _, fail := st.subs.Once(args, query, json.RawMessage(`{"game":"mill"}`))
+				if fail != nil {
+					t.Fatalf("%s: %s", query, fail.Message)
+				}
+				raw, _ := json.Marshal(v)
+				secret := map[uint64]string{31: "The shore", 12: "The slip"}[switched]
+				if strings.Contains(string(raw), secret) == model {
+					t.Errorf("%s with %q off, to a model %v: %.3000s", query, secret, model, raw)
+				}
+			}
+		}
+	}
 }

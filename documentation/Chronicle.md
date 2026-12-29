@@ -171,8 +171,20 @@ A workspace may switch entries and story bibles off for its AI (2026-12-29, [Wor
 - **`OffIn`** works out what switches cover, by the parents of entries; `chronicleservice.MemoryOff` serves it, only to a service principal, since it answers for entries whoever they belong to.
 - **What follows it**: the `chronicle` source (`Owner.Except`), a round's candidates, always used ones too, the memory update, `chronicle.getEntry` and `updateEntry`, an entry open in a tab, the *Story bible* node and `story.Load`, so the companion. The memory update does not propose an entry that is there but off.
 - **People see everything they may read**, whatever is switched off.
+- **A program a person connected** (forge 77g, joined with this in 0.7) works in no window, so it follows their *Default* workspace: `SwitchedOff` takes that one when the work is for a model outside (`dataclass.IsForModel`) and names none (`InWorkspace`). What is off there is not found, read, counted among what they know, or changed by it, and a story is read without it. The game queries `game.parts`, `game.files` and `game.package` leave out the lore and map parts of such entries for it, as the game tools do. Following another workspace is not built.
 - **Known limit**: a story's text, an earlier reply and another entry's facts may still name an entry that is off.
-- Tested by `TestOffIn`, `TestActiveOnly`, `TestSwitchedOff`, `TestSwitchedOffMemory`, `TestMemoryOff` and `TestTheCompanionKeepsToTheWorkspace`.
+- Tested by `TestOffIn`, `TestActiveOnly`, `TestSwitchedOff`, `TestSwitchedOffMemory`, `TestMemoryOff`, `TestSwitchedOffInAWorkspace`, `TestAbout`, `TestTakeAMap` and `TestTheCompanionKeepsToTheWorkspace`.
 
 ## Changed in forge 394g-1: entries a feature keeps
 `Keep {key, parentKey, gone, …}` (Go and service principals only) writes an entry that a feature keeps from something of its own, found again by its key, and does nothing when it is so already. `chronicle.Kept` names such types: people and models read its entries, find them and switch them off, but `create`, `update`, `delete` and the memory update refuse them, saying where to change them. The first is `worldMap` ([Manuscript.md](Manuscript.md)). Since forge 394f-1 `looksLike` is another: how somebody or something looks, a child of its entry, which is deleted with it rather than moved up.
+
+## Changed in forge 77g-6: entries made and changed by commands
+
+An entry can be made and changed by a command, so a change can be previewed, applied and taken back ([Live.md](Live.md) › *Changed in forge 77g-6*). Axiom's own screens still use `chronicleservice`; both decide by the same code.
+
+- **`chronicle.entry.create`** `{type, title, shortSummary, fullSummary?, fields?, related?, parent?, active?}`. The entry waits under *Proposed*, used by no chat, unless `active`. **`chronicle.entry.update`** `{entry, …}` changes only what is given; `related` and `unrelated` link and unlink, and `active` accepts one that waits. The full context is not among them: it is as long as a document, more than a preview can show a person, and is written in Axiom.
+- **Only a person's own**: another's entry, one shared by somebody else and a project's (a story bible) are answered alike, *there is no such entry among this person's own Chronicles*. No command shares an entry. Agents and applications are refused.
+- **How** (`features/chronicle/entries`): a command decides through `chronicleservice` with `DryRun`, and its event carries the entry as it was and as it becomes. The follower `chronicle.entries` writes it through the service as that person, so the search index, links and types follow as ever. Doing it again changes nothing, and it never writes over what somebody changed since.
+- **Taking back** (`chronicle.entry.putBack`, never sent by a person) is refused where the entry was changed since, others were put under it, or it was shared or given full context. An entry accepted or linked to since may still be taken back.
+- They are tools of Axiom's own chat too, which asks before each.
+- Test: `go test ./features/chronicle/entries`.

@@ -49,6 +49,9 @@ type AIView struct {
 	Series  bool   `json:"series"` // whether it holds for a whole series
 	AI      string `json:"ai"`     // off, advise or draft
 	Write   bool   `json:"write"`  // whether the reader may change it
+	// Fiction is whether it is invented, so that an AI is given it only when
+	// it is named, and marked (forge 77g-8)
+	Fiction bool `json:"fiction"`
 	// Beside is what else is kept in its Volume, for which it cannot be
 	// turned off alone; empty when nothing is
 	Beside string `json:"beside"`
@@ -68,13 +71,14 @@ func aiOf(args features.ServiceArgs, d Deps, project string) (*AIView, error) {
 		return nil, err
 	}
 	v.Series = len(series) > 0
-	projects, err := find(args, d.Docs.Records, data.Query{Entity: docs.EntityProject, Filter: oneOf("page", []string{project}), Fields: []string{"draft"}})
+	projects, err := find(args, d.Docs.Records, data.Query{Entity: docs.EntityProject, Filter: oneOf("page", []string{project}), Fields: []string{"draft", "factual"}})
 	if err != nil {
 		return nil, err
 	}
 	if len(projects) > 0 && projects[0]["draft"] == true {
 		v.AI = AIDraft
 	}
+	v.Fiction = len(projects) == 0 || projects[0]["factual"] != true
 	if d.Docs.VolumeClosed(args.Principal, volume) {
 		v.AI = AIOff
 	}
@@ -186,9 +190,10 @@ func contributeAI(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: AIQuery, Source: manuscript.AppID},
 		Title:       "What an AI may do with a book",
-		Description: "What an AI may do with the book a page is in, or with every book of its series: {project, title, series (whether it holds for a whole series), ai: off (no model is ever given a word of it), advise (reads and suggests when asked, and drafts nothing new) or draft (drafts new text too, as suggestions), write (whether the reader may change it), beside (what else is kept in its Volume, for which AI cannot be turned off for it alone)}. For those who may read the book; null for anyone else.",
+		Description: "What an AI may do with the book a page is in, or with every book of its series: {project, title, series (whether it holds for a whole series), ai: off (no model is ever given a word of it), advise (reads and suggests when asked, and drafts nothing new) or draft (drafts new text too, as suggestions), fiction (whether it is invented: such a book is left out of a search that does not name it, and what is given of it is marked), write (whether the reader may change it), beside (what else is kept in its Volume, for which AI cannot be turned off for it alone)}. For those who may read the book; null for anyone else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"A page of the book, by id"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Page string }
 			_ = json.Unmarshal(f.Params(), &p)

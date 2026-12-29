@@ -23,6 +23,9 @@ var asks = regexp.MustCompile(`chronicle\.(ActiveOnly|SwitchedOff)\(`)
 const roadAsks = "asks"
 
 var roads = map[string]string{
+	"chronicle/entries/commands.go": roadAsks,
+	"chronicle/entries/follow.go":   "writes what a command decided, for no model; its previews name entries read by own, which asks",
+	"knowledge/about.go":            roadAsks,
 	"chronicle/nodes/Bible.go":      roadAsks,
 	"chronicle/tools/Contribute.go": roadAsks,
 	"manuscript/story/story.go":     roadAsks, // Load is a person's, ForAI a model's

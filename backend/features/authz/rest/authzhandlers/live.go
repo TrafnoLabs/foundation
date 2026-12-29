@@ -21,6 +21,7 @@ func ContributeLive(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Guests:      true, Tenantless: true,
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			e, err := authz.Installed().EffectiveFor(f.Args().Principal)
 			if err != nil {

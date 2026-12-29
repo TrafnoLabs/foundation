@@ -271,6 +271,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "What the caller's tenant has of AI credits, which its calls on Axiom's own AI keys use: {metered (false where nothing is counted), own (the AI providers the caller uses with a key of their own, which use no credits), free (no limit), given, left, month (used this month), grants: [{id, credits, at}] newest first, mine: {each, left, next} (what the caller has for themselves every month, used first, and when it begins anew; only in a personal tenant)}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d, args := deps(), f.Args()
 			if args.Principal.Guest || !d.Here(f.Context()) {
@@ -286,6 +287,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "Every tenant's AI credits, for a super administrator: {metered, accounts: [{tenant, name, default (nothing was ever said about it), free (no limit), margin (percent), given, left, month (credits), costLeft (the most what is left can cost, in millionths of a dollar), grants: [{id, credits, note, by, at}]}]}. Empty for anybody else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			d, args := deps(), f.Args()
 			if May(args) != nil || !d.Here(f.Context()) {

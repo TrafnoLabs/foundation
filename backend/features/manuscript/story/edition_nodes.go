@@ -275,6 +275,7 @@ func contributeEditions(reg *extensions.Registry, deps func() Deps) {
 		Description: "A book's editions as EPUB files, and one of them in full: {book, title, editions: [{id, name}] newest first, id, set (what its author chose, by field of manuscript.edition.set), else (what stands where nothing was), front and back: [{id, kind, name, title, on, made, text, picture, alt, caption, from}] the pages before and after the text, contents: [{id, title, short, hidden, kind, level, shown}], pictures: [{text, scenes}] in the text, advice: [{stops, kind, text, scenes}] what is worth a look before a file is made, those that stop it first, stops, preview (the address it is read at as it is now), stamp, files: [{id, file, at, words, now}] made of it, books (whose chapters may be an excerpt)}. For is my book ready to publish. For those who may read the book; null for anyone else.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"The book's page id"},"edition":{"type":"string","description":"Which edition; the newest when left out"}},"required":["book"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Book, Edition string }
 			_ = json.Unmarshal(f.Params(), &p)

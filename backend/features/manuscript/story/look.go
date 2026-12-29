@@ -373,6 +373,7 @@ func contributeLook(reg *extensions.Registry, deps func() Deps) {
 		Description: "What a person, a place or a thing of a story looks like, beside the sentences of its books that name it: {of, person, place, write, ai (whether a model may be asked), seen, lines: [{id, text, of (size; build, face, clothes or voice of somebody; light, weather, sounds, smells or people of a place), quote, in (its scene), state (moved, changed or gone once the scene no longer says it), now}], unsaid, passages: [{in, sentences: [{n, text, named, line}]}], total}, " + strconv.Itoa(mostAtOnce) + " sentences after skip. For those who may read its story bible; null for anyone else, and for a rule or an event.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"entry":{"type":"string","description":"Who or what, by its entry's id"},"skip":{"type":"integer","description":"How many of the sentences to pass over"}},"required":["entry"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"entry":"7429001234567890"}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Entry string

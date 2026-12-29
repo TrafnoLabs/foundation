@@ -595,6 +595,7 @@ func ContributeUndo(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"scope":"prefab:taskRow"}`)},
 		Action:      "app.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return apps.Resource(p, "") },
+		Model:       live.ModelMay,
 		Run:         runStack,
 	})
 	live.Queries.Register(reg, live.Query{
@@ -604,6 +605,7 @@ func ContributeUndo(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"request":"round-42"}`)},
 		Action:      "app.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return apps.Resource(p, "") },
+		Model:       live.ModelMay,
 		Run:         runStatus,
 	})
 	for _, redo := range []bool{false, true} {

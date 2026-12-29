@@ -414,6 +414,7 @@ func contributeQuery(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return game.Resource(p) },
+		Model:       live.ModelNever,
 		Run:         func(f live.Feed) error { return follow(f, deps()) },
 	})
 }

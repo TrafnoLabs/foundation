@@ -446,6 +446,7 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 		Description: "Where the caller shared a book, or some of its chapters, in a channel of Messaging (forge 81n-2): {shares: [{id, title, place, tenant, channel, all, label (such as Chapters 1 to 3 of 31), cards, download, adult (marked as for adults), ended, sending, problem, sharedAt, newer (what is shared was written on since), next (when the next chapter goes by itself), schedule, note, nextId, nextTitle (the next chapter with words), people (how many opened it), opened: [{title, count}] by chapter, gone}], lapsed (their tenant has Story Desk no more, so nothing more is shared)}, the newest first, those taken back last. It never says who opened one. Only the caller's own; params {book?}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"Only a book's, by its page id; every one when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			var p struct{ Book string }
 			_ = json.Unmarshal(f.Params(), &p)

@@ -16,6 +16,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
@@ -65,6 +66,7 @@ func Contribute(reg *extensions.Registry, root func() string) {
 		Description: "The Volumes (knowledge base folders of markdown files) the person may read by their own grants (not those a Nexus space lends them, forge 68s-3), by name, then the global managed Volumes every member reads, such as the Axiom Documentation (forge 170j-6, `global: true`): {volumes: [{id, name, path, global?, writes? (they may add files to it)}]}. Replaced whole when a Volume appears, goes or becomes readable.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			list := func() any {
 				p := f.Args().Principal
@@ -107,6 +109,9 @@ func Readable(ctx context.Context, p features.Principal, root string) []Volume {
 		marker, err := volumeservice.ReadMarker(dir)
 		if err != nil {
 			return nil
+		}
+		if marker.Closed && dataclass.IsForModel(ctx) {
+			return filepath.SkipDir // closed to AI (forge 77g-1)
 		}
 		res := authz.Tenant(p) + "/" + authz.Resource("volume", marker.ID)
 		global := marker.Managed != nil && marker.Managed.Global && volumeservice.MayReadGlobal(p)

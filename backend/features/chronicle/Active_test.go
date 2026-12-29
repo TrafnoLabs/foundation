@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 )
 
@@ -83,6 +84,17 @@ func TestActiveOnly(t *testing.T) {
 	}
 	if got, err := ActiveOnly(features.ServiceArgs{Principal: features.LocalPrincipal()}, list); err != nil || len(got) != 2 {
 		t.Errorf("asked for in no workspace: %v %v", got, err)
+	}
+	// A connected program's is the person's Default workspace; an agent of
+	// the tenant's has none
+	var in2 features.WorkspaceRef
+	SetSwitched(func(args features.ServiceArgs) (map[uint64]bool, error) {
+		in2 = args.Meta.Workspace
+		return map[uint64]bool{1: true}, nil
+	})
+	program := features.ServiceArgs{Ctx: dataclass.ForModel(t.Context()), Principal: features.LocalPrincipal()}
+	if got, err := ActiveOnly(program, list); err != nil || len(got) != 1 || in2 != (features.WorkspaceRef{UserID: program.Principal.UserID, ID: features.DefaultWorkspace}) {
+		t.Errorf("for a connected program: %v %v in %v", got, err, in2)
 	}
 	SetSwitched(func(features.ServiceArgs) (map[uint64]bool, error) { return nil, errors.New("down") })
 	if got, err := ActiveOnly(in, list); err == nil || got != nil {

@@ -247,6 +247,7 @@ func contributeStories(reg *extensions.Registry) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Model:       live.ModelMay,
 		Run: live.ValueOf(StoriesProjector, func(f live.Feed) (string, error) {
 			var p struct {
 				Story string `json:"story"`

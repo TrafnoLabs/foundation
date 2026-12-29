@@ -4,10 +4,13 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   FormLabel,
+  Link,
   MenuItem,
   Paper,
   Radio,
@@ -20,6 +23,18 @@ import { Programs, type LookResponse, type ProgramAsk } from '../services/Progra
 import { Identity } from '../services/Identity.ts'
 import { withSecondStep } from '../session/secondStep/needed.ts'
 import { useSession } from '../session/session.ts'
+
+function Tick({ id, checked, disabled, onChange, label, help }: { id: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void; label: string; help: string }) {
+  return (
+    <FormControl disabled={disabled} fullWidth>
+      <FormControlLabel
+        control={<Checkbox checked={checked} onChange={(_, on) => onChange(on)} slotProps={{ input: { 'aria-describedby': id } }} />}
+        label={label}
+      />
+      <FormHelperText id={id} sx={{ ml: 4, mt: -0.5, mr: 0 }}>{help}</FormHelperText>
+    </FormControl>
+  )
+}
 
 // Where a program such as Claude sends the person who is connecting it
 // (forge 077e-1): who it would work as, where, and whether it may change
@@ -40,6 +55,8 @@ function Connect() {
   const [program, setProgram] = useState<LookResponse>()
   const [tenantId, setTenantId] = useState('')
   const [changes, setChanges] = useState(false)
+  const [knowledge, setKnowledge] = useState(false)
+  const [wideRoles, setWideRoles] = useState(false)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const here = account?.tenantId
@@ -53,12 +70,14 @@ function Connect() {
       .catch((err: Error) => setError(err.message))
   }, [ask, here])
 
+  const tenant = program?.tenants.find((t) => t.id === tenantId)
+
   const answer = async (allow: boolean) => {
     setBusy(true)
     setError(undefined)
     try {
       const { redirect } = await withSecondStep(
-        () => Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes }),
+        () => Programs.approve({ ...ask, allow, tenantId: tenantId || '0', changes, knowledge: knowledge && !!tenant?.knowledge, wideRoles }),
         'That tenant asks for two-factor sign-in, of the programs you connect too. The program is connected once this is done.',
       )
       window.location.assign(redirect)
@@ -82,10 +101,11 @@ function Connect() {
     }
   }
 
+  const wide = program && `${program.wideRoles.join(' and ')} ${program.wideRoles.length > 1 ? 'roles' : 'role'}`
   const who = account && `${account.user.displayName || account.user.username} (${account.user.username})`
   return (
-    <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
-      <Paper variant="outlined" sx={{ width: '100%', maxWidth: 480, p: 3 }}>
+    <Box component="main" sx={{ boxSizing: 'border-box', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+      <Paper variant="outlined" sx={{ boxSizing: 'border-box', width: '100%', maxWidth: 530, p: 3 }}>
         {!program && !error && <CircularProgress aria-label="Loading" />}
         {!program && error && (
           <Stack spacing={2}>
@@ -107,18 +127,12 @@ function Connect() {
               <>
                 <Box>
                   <Typography variant="body2">
-                    It will work as <strong>{who}</strong>, with every role this account has.
+                    It will work as <strong>{who}</strong>.
                   </Typography>
                   <Button size="small" onClick={() => void someoneElse()} disabled={busy} sx={{ mt: 0.5, ml: -0.5 }}>
                     Sign out and use another account
                   </Button>
                 </Box>
-                {account?.user.superAdmin && (
-                  <Alert severity="warning">
-                    This account is a Super Administrator, so {program.name} could read everything in this Axiom. An account of its own, with only the
-                    roles it needs, is safer.
-                  </Alert>
-                )}
                 {program.tenants.length === 0 ? (
                   <Alert severity="info">This account is in no tenant a program can work in.</Alert>
                 ) : (
@@ -147,6 +161,35 @@ function Connect() {
                         </Typography>
                       )}
                     </FormControl>
+                    <Box>
+                      <Tick
+                        id="connect-search"
+                        checked={knowledge && !!tenant?.knowledge}
+                        disabled={!tenant?.knowledge}
+                        onChange={setKnowledge}
+                        label="Search my Volumes and Chronicles"
+                        help={
+                          tenant?.knowledge
+                            ? `${program.name} finds what you wrote and saved, and your memory in Axiom, when you ask it something.`
+                            : `${tenant?.name ?? 'This tenant'} does not let programs search. Someone who administers it can allow it in Settings › AI › Connected programs.`
+                        }
+                      />
+                      {program.wideRoles.length > 0 && (
+                        <Tick
+                          id="connect-wide"
+                          checked={wideRoles}
+                          onChange={setWideRoles}
+                          label={`Use my ${wide} too`}
+                          help={`Without it, ${program.name} sees what somebody with only your other roles sees.`}
+                        />
+                      )}
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      What {program.name} reads here is sent to Anthropic and handled under your Claude plan. Anything closed to AI is never sent.{' '}
+                      <Link href="https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training" target="_blank" rel="noopener noreferrer">
+                        How Anthropic uses it
+                      </Link>
+                    </Typography>
                   </>
                 )}
               </>

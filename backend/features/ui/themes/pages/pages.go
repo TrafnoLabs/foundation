@@ -102,6 +102,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"theme":{"type":"string","description":"The made theme's id, from themes.list"}},"required":["theme"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"theme":"812345678901234567"}`)},
 		Action:      "theme.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var q struct{ Theme string }
 			if err := json.Unmarshal(f.Params(), &q); err != nil {

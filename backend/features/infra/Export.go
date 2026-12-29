@@ -266,6 +266,7 @@ func contributeExport(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"config":{"type":"string","description":"The configuration, main when left out"},"version":{"type":"integer","minimum":0,"description":"The version; 0 or left out for the draft"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"version":2}`)},
 		Action:      ActionRead,
+		Model:       live.ModelMay,
 		Run:         runExport,
 	})
 }

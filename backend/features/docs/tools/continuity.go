@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
@@ -140,8 +141,8 @@ const maxBible = 16 << 10
 // Bible is the story bible entries a chapter touches, as the checks read
 // them: the Chronicle entries the caller may read (theirs, the tenant's
 // shared and the project's) found by the chapter's text, one paragraph
-// each.
-func Bible(args features.ServiceArgs, r retrievalservice.Service, chapter string) string {
+// each. Of fiction, those of the page's own work (forge 77g-8).
+func Bible(args features.ServiceArgs, r retrievalservice.Service, page, chapter string) string {
 	if r == nil || strings.TrimSpace(chapter) == "" {
 		return ""
 	}
@@ -149,7 +150,8 @@ func Bible(args features.ServiceArgs, r retrievalservice.Service, chapter string
 	if len([]rune(q)) > 4000 {
 		q = string([]rune(q)[:4000])
 	}
-	res := r.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: args, Query: q, TopK: 40, Sources: []string{"chronicle"}})
+	res := r.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: args, Query: q, TopK: 40, Sources: []string{"chronicle"},
+		Fiction: fiction.Rule{Also: fiction.Scope(args.Context(), args.Principal.TenantID, page)}})
 	if res.Common.Code >= 300 {
 		return ""
 	}
@@ -236,7 +238,7 @@ func contributeContinuity(reg *extensions.Registry, deps func() Deps) {
 			if inProject {
 				projectValue = map[string]any{"name": project.Name, "kind": project.Kind, "tense": project.Tense, "pointOfView": project.PointOfView, "styleNote": project.StyleNote, "hardness": project.Hardness}
 			}
-			bible := Bible(x.ServiceArgs, d.Retrieval, chapter)
+			bible := Bible(x.ServiceArgs, d.Retrieval, page, chapter)
 			findings := []Finding{}
 			skipped := []any{}
 			for _, id := range checks {

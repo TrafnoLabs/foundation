@@ -567,6 +567,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "conversation.read",
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			p := f.Args().Principal
 			entries, err := f.Store().Watch(f.Context(), p.TenantID, Projector, TargetType+".*")

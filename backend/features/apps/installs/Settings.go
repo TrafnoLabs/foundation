@@ -77,6 +77,7 @@ func contributeSettings(reg *extensions.Registry, deps func() Deps) {
 			_ = json.Unmarshal(params, &a)
 			return authz.Tenant(p) + "/config:" + Section(a.App)
 		},
+		Model: live.ModelMay,
 		Run: func(f live.Feed) error {
 			var a struct{ App string }
 			_ = json.Unmarshal(f.Params(), &a)

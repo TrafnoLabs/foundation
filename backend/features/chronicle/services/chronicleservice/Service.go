@@ -230,6 +230,11 @@ type CreateArgs struct {
 	// accepts it (forge 35f-3: chronicle.proposeEntry, a writer mode's
 	// story bible proposal); Go only
 	Proposed bool
+	// ID, when set, is the id it gets, and DryRun only works out the entry
+	// it would be, storing nothing (forge 77g-6: a change previewed before
+	// it is made); Go only
+	ID     uint64
+	DryRun bool
 }
 
 // UpdateArgs replaces what the user edits of an entry. Accept makes a
@@ -258,6 +263,8 @@ type ChangeArgs struct {
 	// As UpdateArgs'
 	Accept, Reviewed        bool
 	RoundID, ConversationID uint64
+	// As CreateArgs'
+	DryRun bool
 }
 
 type EntryResponse struct {

@@ -334,6 +334,7 @@ func contributeLinks(reg *extensions.Registry, deps func() Deps) {
 		Description: "The caller's reading links, each a copy of a book that one person reads in a browser with no account: {from (how the caller signs a new one), links: [{id, book, title, to, from, url, chapters (ids; empty for the whole book), words, download, ended, openedAt, percent (how far its reader is), sentAt (when its text was made), newer (the book was written on since), gone}]}, the newest first, those taken back last. For how far is my reader. Only the caller's own; params {book?}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"Only a book's, by its page id; every link when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
+		Model:       live.ModelNever,
 		Run: func(f live.Feed) error {
 			var p struct{ Book string }
 			_ = json.Unmarshal(f.Params(), &p)

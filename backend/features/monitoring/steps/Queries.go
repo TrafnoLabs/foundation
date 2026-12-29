@@ -64,6 +64,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{"trace":{"type":"string","description":"The trace"},"around":{"type":"integer","description":"About when it was, in Unix seconds, to find it sooner; anywhere in the last 31 days when left out"}},"required":["trace"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"trace":"9f86d081884c7d659a2feaa0c55ad015"}`)},
 		Action:   "logs.read",
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return runTrace(f, deps()) },
 	})
 	live.Queries.Register(reg, live.Query{
@@ -74,6 +75,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Params:   json.RawMessage(`{"type":"object","properties":{"range":{"type":"string","description":"1h (the default), 1d, 1w or 30d up to now, or two times in Unix seconds, from-to"},"kind":{"type":"string","enum":["","request","page","event","command","query","call","service","job","fold","follower"],"description":"Only these"},"limit":{"type":"integer","description":"At most this many (20, at most 100)"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"range":"1d","kind":"page"}`)},
 		Action:   "logs.read",
+		Model:    live.ModelMay,
 		Run:      func(f live.Feed) error { return runSlowest(f, deps()) },
 	})
 }

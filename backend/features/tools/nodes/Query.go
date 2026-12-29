@@ -36,6 +36,7 @@ func contributeListQuery(reg *extensions.Registry) {
 		Params:      json.RawMessage(`{"type":"object","properties":{"search":{"type":"string","description":"Words the id, title or description must contain"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"search":"calendar"}`)},
 		Action:      "ui.read", // who sees the installed applications sees the tools they offer
+		Model:       live.ModelMay,
 		Run: func(f live.Feed) error {
 			var p struct{ Search string }
 			_ = json.Unmarshal(f.Params(), &p)

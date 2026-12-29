@@ -59,7 +59,7 @@ func GrantsIn(user, tenant uint64) ([]RoleGrant, error) {
 
 // grantsHere are the user's grants, with those ctx keeps for them.
 func (pol *Policy) grantsHere(ctx context.Context, p features.Principal) ([]RoleGrant, error) {
-	grants, err := pol.GrantsOf(p.UserID)
+	grants, err := pol.userGrants(p)
 	return append(slices.Clip(grants), keptBy(ctx, p)...), err
 }
 

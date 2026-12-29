@@ -38,6 +38,7 @@ func ContributeLive(reg *extensions.Registry, service func() groupservice.Servic
 			Resource: func(p features.Principal, raw json.RawMessage) string {
 				return authz.Resource("tenant", paramsOf(p, raw).Tenant)
 			},
+			Model: live.ModelMay,
 			Run: func(f live.Feed) error {
 				var changed <-chan struct{}
 				if changes != nil {

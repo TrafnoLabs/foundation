@@ -19,6 +19,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
@@ -53,24 +54,30 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Descriptor:  extensions.Descriptor{ID: "kb.search", Order: 100, Source: source},
 		Title:       "Search Volumes",
 		Description: "Searches the user's Volumes (their knowledge base of notes, documents, spreadsheets, and PDF and Word files such as contracts, reports, papers and manuals) by meaning and keywords, and, where this conversation or agent allows, Chronicle memory. Returns the best passages, each with its source, path or memory entry, lines (and in a PDF the page) and a [n] to cite it by. Use it when the context you were given does not answer the question.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the text"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"}},"required":["query"]}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the text"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"},"book":{"type":"string","description":"To look inside one book, series or other writing project the person names: its title or its page's id. Only it is searched then. Fiction is left out of every search that does not name it"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct {
 				Query string
 				Count int
+				Book  string
 			}](call)
 			if err != nil {
 				return tools.Result{}, err
 			}
 			req := searchArgs(call, args.Query, args.Count)
+			req.Book = args.Book
 			resp := deps().Retrieval.Retrieve(req)
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}
 			content := map[string]any{"query": args.Query, "found": len(resp.Segments)}
+			notes := resp.Notes
 			if resp.VectorSkipped {
-				content["note"] = "Matched by keywords only: the semantic search was unavailable."
+				notes = append([]string{"Matched by keywords only: the semantic search was unavailable."}, notes...)
+			}
+			if note := retrieval.NoteOf(notes, resp.Segments); note != "" {
+				content["note"] = note
 			}
 			return tools.Result{Content: content, Segments: resp.Segments, Summary: fmt.Sprintf("Found %d %s for *%s*", len(resp.Segments), plural(len(resp.Segments), "passage", "passages"), markdownSafe(args.Query))}, nil
 		},
@@ -155,6 +162,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			sum := sha256.Sum256([]byte(text))
 			span := fmt.Sprintf("lines %d–%d", first, last)
 			loc := retrieval.Location{Path: rel, StartLine: first, EndLine: last, Page: pages.At(first), PageEnd: pages.At(max(first, last))}
+			if marker, ok := volumeservice.VolumeOf(root, filepath.Dir(file)); ok {
+				loc.VolumeID = marker.ID
+			}
 			loc.Scan = volumeservice.ScansOf(typ, content).Has(loc.Page, loc.PageEnd)
 			name := titleOf(rel) + " › " + span
 			if p := loc.PageSpan(); p != "" {
@@ -164,7 +174,11 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				SourceID: "library", ID: fmt.Sprintf("%s#L%d-%d", rel, first, last), Key: hex.EncodeToString(sum[:]),
 				Title: name, Text: text, Location: loc, Class: class,
 			}, Reason: "kb.read"}
+			retrieval.MarkFiction(call.Context(), call.Principal.TenantID, &seg, "")
 			out := map[string]any{"path": rel, "totalLines": len(lines), "startLine": first, "endLine": last}
+			if seg.Fiction != "" {
+				out["fiction"] = "This is from the story “" + seg.Fiction + "”. " + fiction.Told
+			}
 			total := len(lines)
 			if len(pages) > 0 {
 				total = len(pages)
@@ -266,6 +280,7 @@ func searchArgs(call tools.Call, query string, count int) retrievalservice.Retri
 	}
 	// A workspace's unchecked Volumes are never searched (forge 16c)
 	out.ExceptVolumeIDs = retrieval.ScopeFrom(call.Context()).ExceptVolumeIDs
+	out.Fiction = retrieval.FictionFrom(call.Context()) // forge 77g-8
 	if out.TopK == 0 {
 		out.TopK = 6
 	}

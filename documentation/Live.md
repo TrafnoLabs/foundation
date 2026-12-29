@@ -409,3 +409,22 @@ A `live.Query` with `Direct` is opened only by a subscription frame of somebody'
 - What an older release copied out of such a value (a branch begun there) lacks it for good.
 
 `live/project/refold_test.go` runs a newer release, an older one and the newer again over one stream.
+
+## Changed in forge 77g-1: programs that read for a model
+
+A program connected to Axiom, such as Claude, is held to the AI switch as Axiom's own chat is ([AIChatEmbed.md](AIChatEmbed.md) › *Changed in forge 81c-1*). The server that serves such programs marks the context of their requests with `dataclass.ForModel(ctx)`; nothing a client sends sets or lifts it.
+
+- **A query or a call says whether a model may have its answer**: `Model: live.ModelMay` or `live.ModelNever`. One that says neither is refused with `not_for_models` (403), and `TestQueriesSayWhetherModelsMayRead` lists such queries. `ModelNever` is for what is a person's alone, or the screen's: their recent activity, presence, workspaces, push settings, reading links. An installed application's queries are `ModelMay`, since they read through the record nodes.
+- **Reads of records leave out what is closed** (`records/data/Closed.go`): pages, live queries, aggregates, searches and expanded relations. The plan of an answer that left something out has `someClosedToAi`, so a program can say so. A filter, a sort or a cursor sees only what is left.
+- **One gate at the way out** (`live/subscribe`): each query runs with a `dataclass.Holder` of its own, and when what it read holds `closed`, its answer, or the failure that would describe it, is `closed_to_ai` (403) with one sentence and no name. So a query that reads anything a person may have closed, in a way of its own, notes it with `data.NoteRead` or `dataclass.Note`. A Go call answers for itself in the same way (`liveservice`).
+- **A subscription gives one answer** and follows nothing; plain commands and connection extensions are refused (`not_for_models`), so what a program changes goes through `change.preview` and `change.apply`.
+- **A decision sees everything** (`dataclass.Deciding`): a command is decided over all records, so its rules hold, what is closed is noted, and a preview, an apply, a change read again or one taken back that met any of it is refused whole. `change.made` leaves such changes out.
+- **A job says whether its runs read anything closed** (`jobs.Run.Open`): `jobs.list` and `jobs.trace` tell a model what a job was given, gave and failed with only when they did not. Runs from before this say nothing, and count as if they had.
+
+A new way for a program to read something, or a new query, starts from `ModelMay` only when its author has thought of what is closed. Tested by `go test ./features/records/data ./features/live/... ./features/jobs -run 'Model|Closed'`, and by `manuscript/app`'s `TestNoWordOfABookThatIsOff`, which asks every query there is about a book that is off.
+
+## Changed in forge 77g-6: state kept outside the projections
+
+- **An area's events may age out**: `Area.Kept()` is how long; nothing says forever. `AreaMemory` (`mem`, the changes to people's Chronicles) keeps 31 days, a day more than a change may be taken back in. A command on such an area must not decide by folding its events.
+- **A command may name no `Projection`**: its state is then empty, and it reads what it decides on itself, from the service that keeps it. The commit still expects the target's last event, so give each change a target of its own, or one that is safe to repeat.
+- **`change.*` over such an area** (`changes.Deps.Areas`): `Items` says what the events make and change, for the preview; `Made` waits until a commit is carried out, for which `Projections.Followed(ctx, tenant, area, name, seq)` waits on a follower; `Back` gives the commands that take it back, or the reason it cannot be. An `Item` with `Named` is named in the summary when it is made too, where the name is what a person approves. `change.list` says in `changes` what each changed.
