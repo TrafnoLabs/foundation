@@ -200,11 +200,98 @@
       }
     },
     {
-      "id": "values",
+      "id": "taskQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"eq\", value: string(r?.watchEntity ?? \"\") == \"taskItem\" ? string(r.watchId ?? \"none\") : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "task",
+      "type": "records.query",
+      "title": "The task it follows",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "taskItem",
+        "quiet": true
+      }
+    },
+    {
+      "id": "ticketQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"eq\", value: string(r?.watchEntity ?? \"\") == \"supTicket\" ? string(r.watchId ?? \"none\") : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "ticket",
+      "type": "records.query",
+      "title": "The ticket it follows",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "supTicket",
+        "quiet": true
+      }
+    },
+    {
+      "id": "statusId",
       "type": "data.expression",
       "position": {
         "x": 1020,
         "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let s = string(first(rows ?? [])?.status ?? \"\"); s == \"\" ? \"none\" : s"
+      }
+    },
+    {
+      "id": "status",
+      "type": "records.get",
+      "title": "Its task's status",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksStatus",
+        "quiet": true
+      }
+    },
+    {
+      "id": "work",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let e = string(r?.watchEntity ?? \"\");\nstring(r?.watchId ?? \"\") == \"\" ? nil\n  : e == \"taskItem\" \u0026\u0026 (mayTask ?? false) ? {entity: e, record: first(tasks ?? []), category: string(s?.category ?? \"\")}\n  : e == \"supTicket\" \u0026\u0026 (mayTicket ?? false) ? {entity: e, record: first(tickets ?? [])} : nil"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -216,7 +303,7 @@
       "type": "followups.keep",
       "title": "What it does next",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       }
     },
@@ -224,7 +311,7 @@
       "id": "go",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -237,7 +324,7 @@
       "type": "flow.branch",
       "title": "Anything to do?",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       }
     },
@@ -245,7 +332,7 @@
       "id": "set",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -257,7 +344,7 @@
       "id": "sleeps",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -270,7 +357,7 @@
       "type": "flow.branch",
       "title": "Waits for a time?",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       }
     },
@@ -278,7 +365,7 @@
       "id": "jobId",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 600
       },
       "config": {
@@ -291,7 +378,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "json",
@@ -303,7 +390,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "bool",
@@ -315,7 +402,7 @@
       "type": "flow.branch",
       "position": {
         "x": 1020,
-        "y": 800
+        "y": 1000
       }
     },
     {
@@ -334,7 +421,7 @@
       "type": "records.writeMany",
       "title": "Its follow-ups",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -346,7 +433,7 @@
       "type": "records.update",
       "title": "The plan",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -358,7 +445,7 @@
       "type": "jobs.enqueue",
       "title": "Look again then",
       "position": {
-        "x": 3400,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -489,6 +576,126 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "taskQ",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "taskQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "task",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ticketQ",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "task",
+        "pin": "records"
+      },
+      "to": {
+        "node": "statusId",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "statusId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "status",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "work",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "task",
+        "pin": "readable"
+      },
+      "to": {
+        "node": "work",
+        "pin": "mayTask"
+      }
+    },
+    {
+      "from": {
+        "node": "task",
+        "pin": "records"
+      },
+      "to": {
+        "node": "work",
+        "pin": "tasks"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "readable"
+      },
+      "to": {
+        "node": "work",
+        "pin": "mayTicket"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "records"
+      },
+      "to": {
+        "node": "work",
+        "pin": "tickets"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "pin": "record"
+      },
+      "to": {
+        "node": "work",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
         "node": "named",
         "pin": "records"
       },
@@ -555,6 +762,16 @@
       "to": {
         "node": "keep",
         "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "work",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "work"
       }
     },
     {
