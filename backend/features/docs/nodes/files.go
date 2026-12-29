@@ -18,7 +18,7 @@ const (
 func contributeFiles(reg *extensions.Registry, deps func() docs.Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ReadWordID, Source: source, Order: 1300}, Title: "Read Word document", Category: "Docs",
-		Description: "Reads a Word document (.docx) the run's principal uploaded into a page's document (forge 35d-1): headings, lists, checklists, quotes, code, tables with merged cells, links, footnotes, pictures, page setup, headers and footers, and tracked changes as suggestions; its comments come back beside it with what they quote. The file is read by the parse service in a limited child process, never in the server's own.",
+		Description: "Reads a Word document (.docx) the run's principal uploaded into a page's document: headings, lists, checklists, quotes, code, tables with merged cells, links, footnotes, pictures, page setup, headers and footers, and tracked changes as suggestions; its comments come back beside it with what they quote. The file is read by the parse service in a limited child process, never in the server's own.",
 		Example:     "Read Word document of an uploaded file, then Create page file with its document and add each comment with docs.comment.add",
 		Tags:        []string{"docs", "word", "docx", "import", "file", "parse"},
 		Kinds:       effectKinds, Effects: true, External: true,
@@ -79,7 +79,7 @@ func contributeFiles(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ExportPageID, Source: source, Order: 1310}, Title: "Export page", Category: "Docs",
-		Description: "Writes a page as a file, as the run's principal reads it (forge 35d-1): docx (a Word document with the page's open comments), markdown, epub (a book of the page and, with subpages, every subpage they may read, in the tree's order), or hugo (a Hugo page bundle, forge 35f-1: the folder YYYYMMDD-slug with index.md as a draft and its pictures, zipped, and as Changes for Commit files under Root, so a graph can commit it to a site's repository and open a pull request), or folder (docs as code, forge 35f-2: the page and its readable subpages as Markdown files in folders, <slug>/index.md for a page with subpages, zipped and as Changes under Root). Suggestions are left out, pictures from other sites too. Gives the file as a data URL for Download (PDF is the editor's print).",
+		Description: "Writes a page as a file, as the run's principal reads it: docx (a Word document with the page's open comments), markdown, epub (a book of the page and, with subpages, every subpage they may read, in the tree's order), or hugo (a Hugo page bundle: the folder YYYYMMDD-slug with index.md as a draft and its pictures, zipped, and as Changes for Commit files under Root, so a graph can commit it to a site's repository and open a pull request), or folder (docs as code: the page and its readable subpages as Markdown files in folders, <slug>/index.md for a page with subpages, zipped and as Changes under Root). Suggestions are left out, pictures from other sites too. Gives the file as a data URL for Download (PDF is the editor's print).",
 		Example:     "Export page as docx for the page's id, then Download its url as its fileName",
 		Tags:        []string{"docs", "export", "word", "docx", "markdown", "epub", "hugo", "folder", "docs as code", "download"},
 		Kinds:       versionKinds, Effects: true, External: true,

@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-answer",
   "name": "assignments.answer",
-  "description": "Answers the target assignment's question (forge 49a-1): text, or choice (one of the choices it offered). Its next turn reads the answer. Its askers and managers answer; refused once it has ended.",
+  "description": "Answers the target assignment's question: text, or choice (one of the choices it offered). Its next turn reads the answer. Its askers and managers answer; refused once it has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "answer",
     "title": "Answer an assignment",
-    "description": "Answers the target assignment's question (forge 49a-1): text, or choice (one of the choices it offered). Its next turn reads the answer. Its askers and managers answer; refused once it has ended.",
+    "description": "Answers the target assignment's question: text, or choice (one of the choices it offered). Its next turn reads the answer. Its askers and managers answer; refused once it has ended.",
     "args": {
       "type": "object",
       "properties": {

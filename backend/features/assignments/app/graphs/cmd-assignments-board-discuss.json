@@ -1,14 +1,14 @@
 {
   "id": "cmd-assignments-board-discuss",
   "name": "assignments.board.discuss",
-  "description": "Starts a discussion on a board (49e-2): board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment). Target \u003cboard\u003e-d\u003cid\u003e.",
+  "description": "Starts a discussion on a board: board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment). Target \u003cboard\u003e-d\u003cid\u003e.",
   "kind": "command",
   "version": 1,
   "owner": "app:assignments",
   "spec": {
     "command": "board.discuss",
     "title": "Start a discussion",
-    "description": "Starts a discussion on a board (49e-2): board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment). Target \u003cboard\u003e-d\u003cid\u003e.",
+    "description": "Starts a discussion on a board: board, text, quote (draft text it is about), mentions (assignments on the board to answer), suggestion {find, replace}; by a person on the board or an agent of an assignment on it in its turn (assignment). Target \u003cboard\u003e-d\u003cid\u003e.",
     "args": {
       "type": "object",
       "properties": {

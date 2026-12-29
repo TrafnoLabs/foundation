@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-content-approve",
   "name": "gtm.content.approve",
-  "description": "Approves the target content item and its social posts in one commit: scheduled at its date when it has one, else approved. A scheduled post that has a connection gets its publish job (gtm-publishPost) at its time in the same commit (forge 62h-2c). Refused for an item already published or cancelled.",
+  "description": "Approves the target content item and its social posts in one commit: scheduled at its date when it has one, else approved. A scheduled post that has a connection gets its publish job (gtm-publishPost) at its time in the same commit. Refused for an item already published or cancelled.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

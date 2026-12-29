@@ -1,7 +1,7 @@
 {
   "id": "store-refund",
   "name": "Give the money back",
-  "description": "Asks Stripe for a refund a person started (forge 74b-2), once however often it runs, and once it is made marks it done and posts it in Billing's books in one step. One at a time for an order.",
+  "description": "Asks Stripe for a refund a person started, once however often it runs, and once it is made marks it done and posts it in Billing's books in one step. One at a time for an order.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

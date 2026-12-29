@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-fromAI",
   "name": "manuscript.section.fromAI",
-  "description": "Keeps on a page of a book which suggestions of an AI somebody accepted into its text, and how many words each has (forge 81d-1); one that waits again, such as after an undo, is taken off. Only the app sends it, from what a save changed, and a change older than the last one kept does nothing.",
+  "description": "Keeps on a page of a book which suggestions of an AI somebody accepted into its text, and how many words each has; one that waits again, such as after an undo, is taken off. Only the app sends it, from what a save changed, and a change older than the last one kept does nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

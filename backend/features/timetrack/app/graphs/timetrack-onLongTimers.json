@@ -1,7 +1,7 @@
 {
   "id": "timetrack-onLongTimers",
   "name": "Stop forgotten timers",
-  "description": "Every hour (forge 47c-2), stops each timer that has run longer than the app's maxHours setting, through timetrack.expire, which ends its entry maxHours after it started and flags it for its person to check.",
+  "description": "Every hour, stops each timer that has run longer than the app's maxHours setting, through timetrack.expire, which ends its entry maxHours after it started and flags it for its person to check.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:timetrack",

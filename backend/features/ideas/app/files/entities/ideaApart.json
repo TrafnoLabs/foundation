@@ -2,7 +2,7 @@
   "id": "ideaApart",
   "owner": "app:ideas",
   "name": "Not related",
-  "description": "Two ideas a person said do not go together (forge 73b-2), its id both ideas' ids, the smaller first, and its maker's: they are not shown as near one another again. Only who said so sees it.",
+  "description": "Two ideas a person said do not go together, its id both ideas' ids, the smaller first, and its maker's: they are not shown as near one another again. Only who said so sees it.",
   "fields": [
     {
       "id": "a",

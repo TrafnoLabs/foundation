@@ -2,7 +2,7 @@
   "id": "crmCompanyNews",
   "name": "Company news",
   "owner": "app:crm",
-  "description": "A press release, news item, blog post, event or job posting of a company, found by research on its own website (forge 63l-2): one per URL per company, with a one-sentence summary and why it matters to a salesperson. Made by the CRM app's research only; reps read them and may delete one.",
+  "description": "A press release, news item, blog post, event or job posting of a company, found by research on its own website: one per URL per company, with a one-sentence summary and why it matters to a salesperson. Made by the CRM app's research only; reps read them and may delete one.",
   "titleField": "title",
   "fields": [
     {

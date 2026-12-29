@@ -1,7 +1,7 @@
 {
   "id": "store-onKeys",
   "name": "Keys were added",
-  "description": "When keys are added, the buyers who wait for one get theirs (forge 74c-1).",
+  "description": "When keys are added, the buyers who wait for one get theirs.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

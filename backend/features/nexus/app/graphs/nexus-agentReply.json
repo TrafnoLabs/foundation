@@ -1,7 +1,7 @@
 {
   "id": "nexus-agentReply",
   "name": "A channel agent answers",
-  "description": "The agent graph a channel agent runs as, as its own principal and confined to the channel it was mentioned in (forge 28m): runs the Agent node at the agent's level with only the agent's tools, its instructions, the channel's members and the thread as untrusted data, then posts the reply in the thread through nexus.post with the id it is given, so a retried run posts once. An agent's own blueprint (its record's graph) replaces this graph and must keep its inputs and outputs. Edit its templates to change how every channel agent is prompted. Forge 26j-3c: the thread shows each author's standing, outsiders' and guests' words are marked unverified, an outsider's request holds every write (facts.plan, the Agent node's Plan) and proposes the reply, and an agreed plan (facts.agreed) is carried out. Forge 26j-3e: a listening agent's heard run (facts.heard) reads the channel's latest messages unasked, and posts nothing when it answers PASS. Forge 26k-4b: a post or forum topic shows as facts.topic, and a new forum topic's heard run (facts.newTopic) answers it from the agent's Volumes with citations or flags a likely duplicate (nexus.similarTopics), else PASS. Forge 26l-2c: the prompt says who of the members is around (people.availability, read quietly: nothing when People is not installed).",
+  "description": "The agent graph a channel agent runs as, as its own principal and confined to the channel it was mentioned in: runs the Agent node at the agent's level with only the agent's tools, its instructions, the channel's members and the thread as untrusted data, then posts the reply in the thread through nexus.post with the id it is given, so a retried run posts once. An agent's own blueprint (its record's graph) replaces this graph and must keep its inputs and outputs. Edit its templates to change how every channel agent is prompted. The thread shows each author's standing, outsiders' and guests' words are marked unverified, an outsider's request holds every write (facts.plan, the Agent node's Plan) and proposes the reply, and an agreed plan (facts.agreed) is carried out. A listening agent's heard run (facts.heard) reads the channel's latest messages unasked, and posts nothing when it answers PASS. A post or forum topic shows as facts.topic, and a new forum topic's heard run (facts.newTopic) answers it from the agent's Volumes with citations or flags a likely duplicate (nexus.similarTopics), else PASS. The prompt says who of the members is around (people.availability, read quietly: nothing when People is not installed).",
   "kind": "agent",
   "version": 1,
   "owner": "app:nexus",
@@ -58,7 +58,7 @@
           {
             "id": "facts",
             "type": "json",
-            "description": "What the mention brought: {channel: {name, topic, subject: what the channel is about, {type, id, label, link}, when it is bound, document: its document's text (a forum's blurb), forge 68r-1}, space: {name, document} of the channel's space, members: [{user} or {agent, name}], thread: [{id, author, agent, name, standing, text}], message, text, mentions, asker, askerName, standing (member, agent, guest or outside), plan (hold every write: an outsider asked), agreed ({by, plan, planned}: a member approved its held plan), volumes (the Volume ids it searches), autonomy (post or propose), heard (it listens and was not mentioned: its thread is the channel's last 30 messages), newTopic (a heard run on a new forum topic: its thread is that topic, forge 26k-4b), topic ({id, channel, style, subject, tags, solved, link} of the post or forum topic the thread is under)}"
+            "description": "What the mention brought: {channel: {name, topic, subject: what the channel is about, {type, id, label, link}, when it is bound, document: its document's text (a forum's blurb)}, space: {name, document} of the channel's space, members: [{user} or {agent, name}], thread: [{id, author, agent, name, standing, text}], message, text, mentions, asker, askerName, standing (member, agent, guest or outside), plan (hold every write: an outsider asked), agreed ({by, plan, planned}: a member approved its held plan), volumes (the Volume ids it searches), autonomy (post or propose), heard (it listens and was not mentioned: its thread is the channel's last 30 messages), newTopic (a heard run on a new forum topic: its thread is that topic), topic ({id, channel, style, subject, tags, solved, link} of the post or forum topic the thread is under)}"
           }
         ]
       }
@@ -103,7 +103,7 @@
     {
       "id": "who",
       "type": "live.runQuery",
-      "title": "Whether they are around (forge 26l-2c; none without People)",
+      "title": "Whether they are around (none without People)",
       "position": {
         "x": 680,
         "y": 0

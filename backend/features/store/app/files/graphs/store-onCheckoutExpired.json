@@ -1,7 +1,7 @@
 {
   "id": "store-onCheckoutExpired",
   "name": "A payment page is over",
-  "description": "When Stripe says a payment page ran out, what its order held goes back in stock (forge 74b-1).",
+  "description": "When Stripe says a payment page ran out, what its order held goes back in stock.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

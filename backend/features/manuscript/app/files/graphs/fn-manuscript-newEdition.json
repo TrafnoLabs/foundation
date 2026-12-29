@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-newEdition",
   "name": "New edition of a book",
-  "description": "Makes an edition of a book, the settings it is published by (forge 81d-2), as the caller: a copy of its newest one but for the ISBN and the files, or for its first the pages most books have.",
+  "description": "Makes an edition of a book, the settings it is published by, as the caller: a copy of its newest one but for the ISBN and the files, or for its first the pages most books have.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

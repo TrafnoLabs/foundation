@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-vote",
   "name": "nexus.message.vote",
-  "description": "Votes for one of the slots the target message's card proposes (args.slot, the slot's start), replacing the caller's earlier vote (forge 28m). Only someone the card asks votes, and not once a slot is chosen. The app then settles the slot when everyone asked agrees, or when the person who asked picks one.",
+  "description": "Votes for one of the slots the target message's card proposes (args.slot, the slot's start), replacing the caller's earlier vote. Only someone the card asks votes, and not once a slot is chosen. The app then settles the slot when everyone asked agrees, or when the person who asked picks one.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.vote",
     "title": "Vote for a proposed time",
-    "description": "Votes for one of the slots the target message's card proposes (args.slot, the slot's start), replacing the caller's earlier vote (forge 28m). Only someone the card asks votes, and not once a slot is chosen. The app then settles the slot when everyone asked agrees, or when the person who asked picks one.",
+    "description": "Votes for one of the slots the target message's card proposes (args.slot, the slot's start), replacing the caller's earlier vote. Only someone the card asks votes, and not once a slot is chosen. The app then settles the slot when everyone asked agrees, or when the person who asked picks one.",
     "args": {
       "type": "object",
       "properties": {

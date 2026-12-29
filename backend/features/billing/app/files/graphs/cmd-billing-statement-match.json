@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-match",
   "name": "billing.statement.match",
-  "description": "Says that a bank line is an entry of the books (forge 55l-1): the entry is posted, moves exactly the line's amount in its account, and is on no other line of that account. Of two people matching at once one wins and the other is told, since each writes the same billingStatementMatch.",
+  "description": "Says that a bank line is an entry of the books: the entry is posted, moves exactly the line's amount in its account, and is on no other line of that account. Of two people matching at once one wins and the other is told, since each writes the same billingStatementMatch.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

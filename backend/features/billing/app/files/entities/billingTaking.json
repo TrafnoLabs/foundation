@@ -3,7 +3,7 @@
   "name": "Taking",
   "owner": "app:billing",
   "titleField": "label",
-  "description": "Money another app of the tenant took through Stripe, or gave back (forge 74b-2), such as a shop's order: posted by that app through entry.post, so that Billing posts only Stripe's fee for it and counts its sales tax. Its id is Stripe's: the payment's (pi_...) for a sale, the refund's (re_...) for a refund, and that with -back when Stripe could not make the refund and the money came back.",
+  "description": "Money another app of the tenant took through Stripe, or gave back, such as a shop's order: posted by that app through entry.post, so that Billing posts only Stripe's fee for it and counts its sales tax. Its id is Stripe's: the payment's (pi_...) for a sale, the refund's (re_...) for a refund, and that with -back when Stripe could not make the refund and the money came back.",
   "fields": [
     {
       "id": "label",

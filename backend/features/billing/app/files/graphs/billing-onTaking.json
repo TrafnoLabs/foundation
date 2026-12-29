@@ -1,7 +1,7 @@
 {
   "id": "billing-onTaking",
   "name": "Another app posted a payment",
-  "description": "When another app posts money it took or gave back through Stripe (forge 74b-2), a change of the Stripe balance that waited for somebody to say what it is gets looked at again.",
+  "description": "When another app posts money it took or gave back through Stripe, a change of the Stripe balance that waited for somebody to say what it is gets looked at again.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

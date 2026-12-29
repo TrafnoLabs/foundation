@@ -1,7 +1,7 @@
 {
   "id": "assignments-cardText",
   "name": "Keep the status message current",
-  "description": "Keeps an assignment's status message current (forge 49b-2), as its agent, enqueued by the app's onCard triggers at most every 5 seconds: the message holding its card in its home thread (the take-on's ack-\u003cid\u003e, or a sub-assignment's \u003cid\u003e-h) gets the short status (fn-assignments-statusText) as its text when it differs, by nexus.message.edit, so a bridged thread's outside message is edited in place too; the message is pinned to its channel once. Nothing for an assignment with no thread home, and a refused edit or pin (Nexus gone, the message not its agent's) only stops it.",
+  "description": "Keeps an assignment's status message current, as its agent, enqueued by the app's onCard triggers at most every 5 seconds: the message holding its card in its home thread (the take-on's ack-\u003cid\u003e, or a sub-assignment's \u003cid\u003e-h) gets the short status (fn-assignments-statusText) as its text when it differs, by nexus.message.edit, so a bridged thread's outside message is edited in place too; the message is pinned to its channel once. Nothing for an assignment with no thread home, and a refused edit or pin (Nexus gone, the message not its agent's) only stops it.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:assignments",

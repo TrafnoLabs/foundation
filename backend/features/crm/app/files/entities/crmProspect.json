@@ -2,14 +2,14 @@
   "id": "crmProspect",
   "name": "Prospect",
   "owner": "app:crm",
-  "description": "A company (or, from 63m-3, a person) a prospect watch found in public posts (forge 63m-2), with the posts behind it, each with the sentence that shows why it fits, its fit against the watch's brief and the signals it shows. Made and given new evidence only by the CRM's watch job (crm.prospect.save); a rep keeps or dismisses it (crm.prospect.keep, crm.prospect.dismiss), and keeps and dismissals with their reasons teach the triage agent. New and dismissed prospects are deleted after prospectRetentionDays (90). Basis for keeping it: legitimate interest, B2B prospecting from a public post; no email or phone is ever stored.",
+  "description": "A company (or a person) a prospect watch found in public posts, with the posts behind it, each with the sentence that shows why it fits, its fit against the watch's brief and the signals it shows. Made and given new evidence only by the CRM's watch job (crm.prospect.save); a rep keeps or dismisses it (crm.prospect.keep, crm.prospect.dismiss), and keeps and dismissals with their reasons teach the triage agent. New and dismissed prospects are deleted after prospectRetentionDays (90). Basis for keeping it: legitimate interest, B2B prospecting from a public post; no email or phone is ever stored.",
   "titleField": "name",
   "fields": [
     {
       "id": "kind",
       "name": "Kind",
       "type": "enum",
-      "description": "A company, or a person (63m-3)",
+      "description": "A company, or a person",
       "required": true,
       "options": [
         {
@@ -52,7 +52,7 @@
       "id": "role",
       "name": "Role",
       "type": "text",
-      "description": "A person's role (63m-3)"
+      "description": "A person's role"
     },
     {
       "id": "handle",
@@ -203,7 +203,7 @@
       "id": "matchedContact",
       "name": "CRM contact",
       "type": "relation",
-      "description": "The CRM contact a person prospect is (63m-3)",
+      "description": "The CRM contact a person prospect is",
       "relation": {
         "entity": "crmContact"
       }
@@ -212,7 +212,7 @@
       "id": "company",
       "name": "Company prospect",
       "type": "relation",
-      "description": "A person's company prospect (63m-3)",
+      "description": "A person's company prospect",
       "relation": {
         "entity": "crmProspect"
       }

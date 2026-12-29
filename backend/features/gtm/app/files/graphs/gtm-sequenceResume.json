@@ -1,7 +1,7 @@
 {
   "id": "gtm-sequenceResume",
   "name": "Enroll a contact again after not now",
-  "description": "The job enrolling a contact in a sequence again on the date their not-now reply named (forge 62e-3), as the app: only while the enrollment is still exited as not now with that resumeAt, with the same owner, through gtm.enroll (which checks consent and suppressions again and starts a new round).",
+  "description": "The job enrolling a contact in a sequence again on the date their not-now reply named, as the app: only while the enrollment is still exited as not now with that resumeAt, with the same owner, through gtm.enroll (which checks consent and suppressions again and starts a new round).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:gtm",

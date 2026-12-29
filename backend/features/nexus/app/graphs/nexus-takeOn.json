@@ -1,7 +1,7 @@
 {
   "id": "nexus-takeOn",
   "name": "Take on work asked for in a thread",
-  "description": "The job nexus-onMention enqueues as a mentioned agent a member asked to take the work on (forge 49b-1): unless the agent is disabled, it sends assignments.create as itself (target tk-\u003cmessage\u003e-\u003cagent\u003e) with the message (and the thread's first message when it is a reply) as the goal, the asker, and the thread as its home, so its turns report there and replies steer it; then it posts once in the thread (ack-\u003ctarget\u003e), with an assignment card when it took the work on, else why it could not (the Assignments app not installed, say); a refusal because the agent cannot read the message yet (its channel role, granted by onMember, has not reached it) is tried again, up to 8 times.",
+  "description": "The job nexus-onMention enqueues as a mentioned agent a member asked to take the work on: unless the agent is disabled, it sends assignments.create as itself (target tk-\u003cmessage\u003e-\u003cagent\u003e) with the message (and the thread's first message when it is a reply) as the goal, the asker, and the thread as its home, so its turns report there and replies steer it; then it posts once in the thread (ack-\u003ctarget\u003e), with an assignment card when it took the work on, else why it could not (the Assignments app not installed, say); a refusal because the agent cannot read the message yet (its channel role, granted by onMember, has not reached it) is tried again, up to 8 times.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

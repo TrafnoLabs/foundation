@@ -2,7 +2,7 @@
   "id": "gtmSocialPost",
   "name": "Social post",
   "owner": "app:gtm",
-  "description": "A content item's text for one social network (forge 62h-1), with its images from Volumes and its schedule; published at its time through its connection by a keyed job (62h-2c), held when it needs approval and its latest approval does not cover it, its likes, reposts, replies, impressions and clicks read back every hour.",
+  "description": "A content item's text for one social network, with its images from Volumes and its schedule; published at its time through its connection by a keyed job, held when it needs approval and its latest approval does not cover it, its likes, reposts, replies, impressions and clicks read back every hour.",
   "titleField": "text",
   "fields": [
     {
@@ -213,7 +213,7 @@
       "id": "engagements",
       "name": "Engagements",
       "type": "formula",
-      "description": "Likes, reposts, replies and clicks, as last read (forge 66e-1): what a report ranks posts by",
+      "description": "Likes, reposts, replies and clicks, as last read: what a report ranks posts by",
       "formula": "(likes ?? 0) + (reposts ?? 0) + (replies ?? 0) + (clicks ?? 0)"
     }
   ],

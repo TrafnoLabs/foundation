@@ -1,6 +1,6 @@
 {
   "name": "Conversation asked for",
-  "description": "What a person asks of a private conversation of several people (forge 26m-3): start one, add people or rename it, by nexus.group.start, nexus.group.add and nexus.channel.rename; the app's onGroupAsk trigger does it. Whoever asked reads it",
+  "description": "What a person asks of a private conversation of several people: start one, add people or rename it, by nexus.group.start, nexus.group.add and nexus.channel.rename; the app's onGroupAsk trigger does it. Whoever asked reads it",
   "owner": "app:nexus",
   "titleField": "channel",
   "fields": [

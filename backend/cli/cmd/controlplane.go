@@ -35,8 +35,7 @@ var controlplaneCmd = &cobra.Command{
 var controlplaneInitCmd = &cobra.Command{
 	Use:   "init",
 	Short: "Make the root tenant, the only tenant that holds infrastructure",
-	Long: `Make the root tenant (id 3, Infrastructure) in serve's application database
-(forge 20b-1), with --user its member and Owner, so the only infrastructure
+	Long: `Make the root tenant (id 3, Infrastructure) in serve's application database, with --user its member and Owner, so the only infrastructure
 administrator is whoever sets it up; not even a Super Administrator holds
 infrastructure otherwise. Run again with another --user to add an Owner.
 serve --control-plane makes the root tenant too, with user 1 its Owner.`,
@@ -93,7 +92,7 @@ var controlplaneEnrollCmd = &cobra.Command{
 	Use:   "enroll",
 	Short: "Mint a one-time enrollment token for a daemon",
 	Long: `Mint a one-time token for the daemon of --target (host.<id> or inst.<id>,
-the infrastructure record's id; forge 20c-1), printed once: only its hash is
+the infrastructure record's id), printed once: only its hash is
 kept, in the control account's ctl_enroll bucket. On the machine, run
   axiomd enroll --token <token> --url <nats> --enroll-creds <keys>/enroll.creds
 which exchanges it for creds scoped to that target alone. It connects to the
@@ -133,7 +132,7 @@ var controlplaneRepoPublishCmd = &cobra.Command{
 	Use:   "publish <dir>",
 	Short: "Publish a repository built by scripts/repo.sh",
 	Long: `Upload a repository directory (pool/ and dists/, as scripts/repo.sh builds
-and signs it; forge 20f-1) into the control account's object store ctl_repo:
+and signs it) into the control account's object store ctl_repo:
 new pool files first, then the index as a new generation, then the pointer
 to it, so a client never sees an index naming a file not yet there. Every
 NATS node's instance serves it (axiomd repo-serve). It connects to the
@@ -164,8 +163,7 @@ control account with --keys (serve --nats-keys).`,
 var controlplaneScriptKeyCmd = &cobra.Command{
 	Use:   "script-key",
 	Short: "Print, or rotate, the root tenant's script signing key",
-	Long: `Print the public half of the key that signs the scripts daemons may run
-(forge 20c-3), kept as script-signing.key with the deployment's keys (--keys,
+	Long: `Print the public half of the key that signs the scripts daemons may run, kept as script-signing.key with the deployment's keys (--keys,
 serve --nats-keys), else in --data-dir; made when missing. --rotate makes a
 new one: restart serve, and daemons trust only scripts it signs once their
 desired state carries it (scripts signed before are signed again when their

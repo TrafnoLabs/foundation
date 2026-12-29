@@ -160,7 +160,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ZoneInfoID, Source: source, Order: 4805}, Title: "Zone info", Category: "Time",
-		Description: "Tells, for each of several IANA time zones, whether it is one (valid), and its local time at a moment (now when not given): the local time, date, weekday (mon to sun), hours and minutes (\"14:05\"), offset in minutes and abbreviation. An unknown zone gives valid false and UTC's values, so a graph never fails on a zone someone typed (forge 26l-2b: a person's zone and working hours checked in their own zone).",
+		Description: "Tells, for each of several IANA time zones, whether it is one (valid), and its local time at a moment (now when not given): the local time, date, weekday (mon to sun), hours and minutes (\"14:05\"), offset in minutes and abbreviation. An unknown zone gives valid false and UTC's values, so a graph never fails on a zone someone typed (a person's zone and working hours checked in their own zone).",
 		Example:     "Zone info for every profile's zone, to tell who is inside their working hours now",
 		Tags:        []string{"time zone", "local time", "working hours", "iana", "people"},
 		Volatile:    true,
@@ -414,7 +414,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OpenSlotsID, Source: source, Order: 487}, Title: "Open slots", Category: "Time",
-		Description: "Times anyone of several people can be booked (forge 62g-1, booking pages): each person {id, busy: [{start, end}], hours: {zone, days, off}} as for Free slots, a duration, a window and a step (30 minutes) give every time on the grid when at least one of them is free (with the buffers) inside their working hours and under the daily limit, in time order, each {start, end, person, zone, local, free} given to the free person with the least load (ties to the earlier in People), with its time in that person's zone and everyone who is free then. Booked times count against the daily limit in each person's own day.",
+		Description: "Times anyone of several people can be booked (booking pages): each person {id, busy: [{start, end}], hours: {zone, days, off}} as for Free slots, a duration, a window and a step (30 minutes) give every time on the grid when at least one of them is free (with the buffers) inside their working hours and under the daily limit, in time order, each {start, end, person, zone, local, free} given to the free person with the least load (ties to the earlier in People), with its time in that person's zone and everyone who is free then. Booked times count against the daily limit in each person's own day.",
 		Example:     "The times a demo can be booked with any of three sales reps over the next three weeks, 30 minutes with 10 minutes after, at most four a day each",
 		Tags:        []string{"booking", "round robin", "slots", "scheduling", "availability", "calendar"},
 		Pins: cognition.Pins{
@@ -475,7 +475,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: BookingID, Source: source, Order: 4872}, Title: "Check booking time", Category: "Time",
-		Description: "Checks a time somebody asks to book with a person (forge 28n-1): an instant on the half hour, after the notice and within the days ahead. Gives booking {ok, problem, start, end, from, to, now, claims}: problem in words for whoever asks, from and to with the buffers, for looking at what else is then, and claims, one {id: <person>-<YYYYMMDDHHMM UTC>, start, end} for each half hour it lasts, which a command makes as Calendar's Booking slot records so that of two bookings of one time only one can be. It does not say whether the person is free: read the claims and their calendars for that. A start on a claimable grid gives its claims also when it is too soon or too far.",
+		Description: "Checks a time somebody asks to book with a person: an instant on the half hour, after the notice and within the days ahead. Gives booking {ok, problem, start, end, from, to, now, claims}: problem in words for whoever asks, from and to with the buffers, for looking at what else is then, and claims, one {id: <person>-<YYYYMMDDHHMM UTC>, start, end} for each half hour it lasts, which a command makes as Calendar's Booking slot records so that of two bookings of one time only one can be. It does not say whether the person is free: read the claims and their calendars for that. A start on a claimable grid gives its claims also when it is too soon or too far.",
 		Example:     "The time a visitor picked on a booking page, before the command claims it",
 		Tags:        []string{"booking", "slot", "claim", "appointment", "schedule", "calendar"},
 		Pins: cognition.Pins{
@@ -517,7 +517,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: HolidaysID, Source: source, Order: 4875}, Title: "Holidays", Category: "Time",
-		Description: "The dates off between two dates, both included, from a list of holidays such as the People app keeps (forge 26l-5): each {_id, name, date (its first day), days (how many in a row, 1), repeats (once, yearly on the same date, weekday for the fourth Thursday of November, lastWeekday for the last Monday of May, easter for as many days from Easter Sunday), observed (which day is off when a one-day holiday falls on a weekend: same, nearest or monday)}. Gives [{date, name, holiday, moved}] in order, moved being the date the holiday itself falls on when another is off for it, and the dates alone, for a person's hours' off. A date is off in each person's own zone.",
+		Description: "The dates off between two dates, both included, from a list of holidays such as the People app keeps: each {_id, name, date (its first day), days (how many in a row, 1), repeats (once, yearly on the same date, weekday for the fourth Thursday of November, lastWeekday for the last Monday of May, easter for as many days from Easter Sunday), observed (which day is off when a one-day holiday falls on a weekend: same, nearest or monday)}. Gives [{date, name, holiday, moved}] in order, moved being the date the holiday itself falls on when another is off for it, and the dates alone, for a person's hours' off. A date is off in each person's own zone.",
 		Example:     "Holidays from today to a year from now, for a page listing the next ones",
 		Tags:        []string{"holiday", "day off", "public holiday", "easter", "calendar", "working hours"},
 		Pins: cognition.Pins{

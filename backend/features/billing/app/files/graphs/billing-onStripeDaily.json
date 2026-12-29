@@ -1,7 +1,7 @@
 {
   "id": "billing-onStripeDaily",
   "name": "Read the Stripe balance daily",
-  "description": "Once a day (forge 55f-1), as the app: when the business settings have a Stripe connection, enqueues billing-stripeSync for it once per day (id billing-stripe-\u003cconnection\u003e-\u003cdate\u003e), one at a time per connection.",
+  "description": "Once a day, as the app: when the business settings have a Stripe connection, enqueues billing-stripeSync for it once per day (id billing-stripe-\u003cconnection\u003e-\u003cdate\u003e), one at a time per connection.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

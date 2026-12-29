@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-account-leaveOut",
   "name": "budget.account.leaveOut",
-  "description": "Leaves one account of a connected bank out of the budget (forge 83b-1): its lines are erased for good and no more are kept; or takes it in again, which reads the bank from the beginning.",
+  "description": "Leaves one account of a connected bank out of the budget: its lines are erased for good and no more are kept; or takes it in again, which reads the bank from the beginning.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

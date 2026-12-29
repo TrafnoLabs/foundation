@@ -4,7 +4,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "mui.yearCalendar", title: "Year calendar", category: "Input",
 		tags: []string{"calendar", "year", "days off", "holidays", "leave", "vacation", "dates", "pick"},
-		description: "A whole year as twelve small months, for picking days rather than times (forge 83a-2): days off, holidays, leave. A press sends one day, and a drag across days a run of them, even over a month's end; the arrow keys move and Shift takes a run. " +
+		description: "A whole year as twelve small months, for picking days rather than times: days off, holidays, leave. A press sends one day, and a drag across days a run of them, even over a month's end; the arrow keys move and Shift takes a run. " +
 			"Marked days differ by shape as well as colour: taken is filled, paid is lightly filled with a line around it, offered has a dashed line. Without a select handler it is only shown. For things at a time of day use mui.calendar.",
 		props: `"year":{"type":"number","description":"The year shown; today's when left out"},` +
 			`"days":{"type":"array","description":"The marked days: {date, kind, title}; taken when kind is left out","items":{"type":"object","properties":{"date":{"type":"string","description":"YYYY-MM-DD"},"kind":{"type":"string","enum":["taken","paid","offered"]},"title":{"type":"string","description":"What the day is, such as the holiday's name"}},"required":["date"]}},` +

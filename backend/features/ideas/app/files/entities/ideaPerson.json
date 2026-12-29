@@ -2,7 +2,7 @@
   "id": "ideaPerson",
   "owner": "app:ideas",
   "name": "Someone's ideas settings",
-  "description": "What one person set for their ideas (forge 73a-1), its id their user id. Only they read it.",
+  "description": "What one person set for their ideas, its id their user id. Only they read it.",
   "fields": [
     {
       "id": "owner",
@@ -33,7 +33,7 @@
       "id": "back",
       "name": "Ideas come back",
       "type": "bool",
-      "description": "Whether a few ideas they left come back each week (forge 73b-2); off until they turn it on"
+      "description": "Whether a few ideas they left come back each week; off until they turn it on"
     },
     {
       "id": "backNext",

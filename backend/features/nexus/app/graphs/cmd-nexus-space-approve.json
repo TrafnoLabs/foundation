@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-approve",
   "name": "nexus.space.approve",
-  "description": "Lets in a person waiting to join the target space (forge 68c-2): args.user, whose membership an invite needing approval made as requested. The space's owner and moderators (whose role holds space.approve) approve; the app then gives them the space's channels. To turn someone away, remove them with space.removeMember.",
+  "description": "Lets in a person waiting to join the target space: args.user, whose membership an invite needing approval made as requested. The space's owner and moderators (whose role holds space.approve) approve; the app then gives them the space's channels. To turn someone away, remove them with space.removeMember.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.approve",
     "title": "Let someone into a space",
-    "description": "Lets in a person waiting to join the target space (forge 68c-2): args.user, whose membership an invite needing approval made as requested. The space's owner and moderators (whose role holds space.approve) approve; the app then gives them the space's channels. To turn someone away, remove them with space.removeMember.",
+    "description": "Lets in a person waiting to join the target space: args.user, whose membership an invite needing approval made as requested. The space's owner and moderators (whose role holds space.approve) approve; the app then gives them the space's channels. To turn someone away, remove them with space.removeMember.",
     "args": {
       "type": "object",
       "properties": {

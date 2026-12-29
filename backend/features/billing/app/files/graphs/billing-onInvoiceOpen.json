@@ -1,7 +1,7 @@
 {
   "id": "billing-onInvoiceOpen",
   "name": "An invoice opened or its balance moved",
-  "description": "When an invoice is issued, or a payment or credit note moves an open invoice's balance (forge 55c-2), enqueues billing-checkoutLink as the app, once per invoice and balance (id billing-pay-\u003cinvoice\u003e-\u003ccents\u003e), so its Pay now link always asks for what is owed. The app's own writes (the link itself) do not start it.",
+  "description": "When an invoice is issued, or a payment or credit note moves an open invoice's balance, enqueues billing-checkoutLink as the app, once per invoice and balance (id billing-pay-\u003cinvoice\u003e-\u003ccents\u003e), so its Pay now link always asks for what is owed. The app's own writes (the link itself) do not start it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

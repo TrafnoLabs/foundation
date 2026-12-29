@@ -2,7 +2,7 @@
   "id": "approvals",
   "name": "Approvals",
   "icon": "approval",
-  "description": "The approvals library app (forge 66b): asking people to approve one version of a content item, a social post or a Docs page, their decisions (approve or ask for changes, any or all approvers), and the gate a publish checks: only the version approved passes, and a change after asking marks the request stale. Forge's Clients and Go to market apps ask for approval and show it.",
+  "description": "The approvals library app: asking people to approve one version of a content item, a social post or a Docs page, their decisions (approve or ask for changes, any or all approvers), and the gate a publish checks: only the version approved passes, and a change after asking marks the request stale. Forge's Clients and Go to market apps ask for approval and show it.",
   "entities": [
     "apprRequest",
     "apprDecision",
@@ -21,7 +21,7 @@
       "graph": "cmd-approvals-request-ask",
       "action": "entity:apprRequest.create",
       "title": "Ask for approval",
-      "description": "Asks the approvers to approve the subject as it is now: target the new request's id, args {entity, id, approvers: [user ids], rule?: any|all, due?, group?, title?}; it keeps the subject's posts per network with their images as they are now (forge 66c-4); refused for a subject that is missing or of a type approvals does not know, without approvers, or with an image that cannot be read; since forge 66g-2 it posts the group's card once (approvals-postCard, as the asker) in the subject's client's approvals channel, or the gtm app's approvalsChannel for a subject of no client"
+      "description": "Asks the approvers to approve the subject as it is now: target the new request's id, args {entity, id, approvers: [user ids], rule?: any|all, due?, group?, title?}; it keeps the subject's posts per network with their images as they are now; refused for a subject that is missing or of a type approvals does not know, without approvers, or with an image that cannot be read; it posts the group's card once (approvals-postCard, as the asker) in the subject's client's approvals channel, or the gtm app's approvalsChannel for a subject of no client"
     },
     {
       "type": "request.decide",
@@ -64,7 +64,7 @@
       "id": "manager",
       "title": "Approvals manager",
       "installer": true,
-      "description": "Reads and changes every request and decision, and reads the content items, social posts and Docs pages asked about (so the app's change triggers see them), and writes the cards' text and buttons for bridged channels and answers presses of them (forge 66c-4)",
+      "description": "Reads and changes every request and decision, and reads the content items, social posts and Docs pages asked about (so the app's change triggers see them), and writes the cards' text and buttons for bridged channels and answers presses of them",
       "actions": [
         "entity:apprRequest.*",
         "entity:apprDecision.*",
@@ -84,7 +84,7 @@
       "byApp": true,
       "title": "Client approver",
       "guests": true,
-      "description": "A client's reviewer, a guest of the tenant (forge 66c-1): reads only the requests naming them as an approver and the decisions on those, and decides them; never the subjects themselves; and the requests to connect an account asked of them (forge 66d-4a); and the documents shared with them, until revoked (forge 66e-3)",
+      "description": "A client's reviewer, a guest of the tenant: reads only the requests naming them as an approver and the decisions on those, and decides them; never the subjects themselves; and the requests to connect an account asked of them; and the documents shared with them, until revoked",
       "actions": [
         "entity:apprRequest.read",
         "entity:apprDecision.read",
@@ -127,7 +127,7 @@
       "graph": "fn-approvals-gate",
       "title": "Approval gate",
       "effect": "read",
-      "description": "Whether a subject ({entity, id}) passes the approval gate now: approved only when its latest request is approved and the subject's text and posts, images included, are still what was approved; a social post asked about with its item is held alone when it changed or was added after asking (forge 66c-4); gives why not"
+      "description": "Whether a subject ({entity, id}) passes the approval gate now: approved only when its latest request is approved and the subject's text and posts, images included, are still what was approved; a social post asked about with its item is held alone when it changed or was added after asking; gives why not"
     },
     {
       "name": "link",
@@ -187,7 +187,7 @@
       "id": "onAsked",
       "graph": "approvals-onAsked",
       "title": "Approval was asked",
-      "description": "Writes what the group's card says in a bridged Slack, Discord or Teams channel (forge 66c-4): the drafts per network, with Approve and Ask for changes when all of what was asked fits there",
+      "description": "Writes what the group's card says in a bridged Slack, Discord or Teams channel: the drafts per network, with Approve and Ask for changes when all of what was asked fits there",
       "needs": [
         "nexus"
       ]
@@ -196,7 +196,7 @@
       "id": "onCardPress",
       "graph": "approvals-onCardPress",
       "title": "A chat button was pressed",
-      "description": "Decides for the linked person who pressed Approve, Approve all or Ask for changes on a request's card in an outside chat channel (forge 66c-4), as approvals.request.decide would: only an approver, only while it waits; and says in the thread what happened",
+      "description": "Decides for the linked person who pressed Approve, Approve all or Ask for changes on a request's card in an outside chat channel, as approvals.request.decide would: only an approver, only while it waits; and says in the thread what happened",
       "needs": [
         "nexus"
       ]
@@ -217,13 +217,13 @@
     {
       "name": "card",
       "graph": "qry-approvals-card",
-      "description": "An approval card (forge 66g-2), params {request}: the request's group as the reader may read it, with each subject's latest request (askAgain), its status and decisions, and whether the reader is asked to decide; shared false when the reader may read none of it (Not shared with you). Kept current.",
+      "description": "An approval card, params {request}: the request's group as the reader may read it, with each subject's latest request (askAgain), its status and decisions, and whether the reader is asked to decide; shared false when the reader may read none of it (Not shared with you). Kept current.",
       "guests": true
     },
     {
       "name": "overview",
       "graph": "qry-approvals-overview",
-      "description": "A client space's overview (forge 66g-3), params {space, month?}, read as the reader: {member, client, name, month, deliverables [{kind, perMonth, done, planned}] (for those who read the client), waiting, waitingTitles (approvals waiting: a guest's own), lastReport, nextReport}. Kept current.",
+      "description": "A client space's overview, params {space, month?}, read as the reader: {member, client, name, month, deliverables [{kind, perMonth, done, planned}] (for those who read the client), waiting, waitingTitles (approvals waiting: a guest's own), lastReport, nextReport}. Kept current.",
       "guests": true
     }
   ]

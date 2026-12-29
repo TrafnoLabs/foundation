@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importList",
   "name": "Look in a drive's folder",
-  "description": "Looks in the folder of a person's online drive an import was started with, as a job of theirs (forge 81a-4): keeps what is in it, for them to choose from, and copies nothing.",
+  "description": "Looks in the folder of a person's online drive an import was started with, as a job of theirs: keeps what is in it, for them to choose from, and copies nothing.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

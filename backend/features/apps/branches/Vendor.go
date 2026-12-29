@@ -106,7 +106,7 @@ func contributeVendor(reg *extensions.Registry, r *reader) {
 		contributeServed(reg, r, OriginVendor, id, title, description, args, example, events, decide)
 	}
 	register("app.vendor.put", "Put a shipped version on its branch",
-		"The server's own (forge 97a-1): makes the parts of a package the drafts of the app's vendor branch, making the branch, with base as its first commit, when there is none. app.vendor.commit commits them.",
+		"The server's own: makes the parts of a package the drafts of the app's vendor branch, making the branch, with base as its first commit, when there is none. app.vendor.commit commits them.",
 		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The vendor branch"},"digest":{"type":"string","description":"The package's digest"},"base":{"type":"array","items":{"type":"object"},"description":"For a new branch: the parts as the tenant last took them, {type, id, target, seq}"},"parts":{"type":"array","items":{"type":"object"},"description":"Every part of the package, {type, id, state}, the manifest among them"}},"required":["app","branch","digest","parts"]}`,
 		`{"app":"tasks","branch":"axiom","digest":"9f2c11aa","parts":[]}`,
 		[]string{EventCreated, EventCommitted, EventShipping, live.EventBranched},
@@ -179,7 +179,7 @@ func contributeVendor(reg *extensions.Registry, r *reader) {
 			return append(events, live.NewEvent{Type: EventShipping, Data: map[string]string{"digest": a.Digest}}), nil
 		})
 	register("app.vendor.commit", "Commit a shipped version",
-		"The server's own (forge 97a-1): commits what app.vendor.put made the vendor branch's drafts. The commit is named by the package's digest, and nothing is committed when the branch's head is that package, so several processes updating at once commit it once.",
+		"The server's own: commits what app.vendor.put made the vendor branch's drafts. The commit is named by the package's digest, and nothing is committed when the branch's head is that package, so several processes updating at once commit it once.",
 		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The vendor branch"},"digest":{"type":"string","description":"The package's digest"},"message":{"type":"string","description":"What the commit is"},"left":{"type":"array","items":{"type":"object"},"description":"The places of the package the tenant left out of it, {type, id, path, hash}"}},"required":["app","branch","digest","message"]}`,
 		`{"app":"tasks","branch":"axiom","digest":"9f2c11aa","message":"Tasks as Axiom ships it"}`,
 		[]string{EventCreated, EventCommitted},
@@ -272,7 +272,7 @@ const StagePrefix = "update-"
 // run beside the application as it is. It is never committed or merged.
 func contributeStage(reg *extensions.Registry, r *reader) {
 	contributeServed(reg, r, OriginUpdate, "app.update.stage", "Show an update on a branch",
-		"The server's own (forge 97d-1): makes the parts given, all there would be after an update, the drafts of a branch that is only looked at, making the branch when there is none. What an earlier one put there and this one has not is taken off it.",
+		"The server's own: makes the parts given, all there would be after an update, the drafts of a branch that is only looked at, making the branch when there is none. What an earlier one put there and this one has not is taken off it.",
 		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch, whose name begins with update-"},"title":{"type":"string","description":"What it shows"},"parts":{"type":"array","items":{"type":"object"},"description":"Every part the app would have, {type, id, state}, the manifest among them"},"work":{"type":"boolean","description":"Make a new branch that a change is made on, over the update that is not in yet; refused with branch_exists when there is one"}},"required":["app","branch","title","parts"]}`,
 		`{"app":"tasks","branch":"update-9f2c11aa","title":"Tasks after the update","parts":[]}`,
 		[]string{EventCreated, live.EventBranched},

@@ -152,7 +152,7 @@ an infraRun of --script (a record id, or a built-in's name such as
 maintain or steps/nats) on each --target (host.<host record id> or
 inst.<instance record id>) with --args (a JSON object written to the
 script's arguments file: never a secret) and follow it, printing each
-machine's news and the output, until it ends (forge 23e-5a). The run is
+machine's news and the output, until it ends. The run is
 also in the Infrastructure app.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

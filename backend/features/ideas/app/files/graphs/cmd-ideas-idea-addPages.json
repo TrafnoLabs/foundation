@@ -1,7 +1,7 @@
 {
   "id": "cmd-ideas-idea-addPages",
   "name": "ideas.idea.addPages",
-  "description": "Puts what was read from the pages an idea links to beside their addresses (forge 73b-1): each page's title, first words and picture's address, where it has none. The app does this itself after an idea is kept with a page's address. An idea named only by that address takes the page's title.",
+  "description": "Puts what was read from the pages an idea links to beside their addresses: each page's title, first words and picture's address, where it has none. The app does this itself after an idea is kept with a page's address. An idea named only by that address takes the page's title.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",

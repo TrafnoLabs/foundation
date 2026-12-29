@@ -1,7 +1,7 @@
 {
   "id": "clients-monthlyReport",
   "name": "Make a client's monthly report on the 1st",
-  "description": "The monthly report job (forge 66e-1), run as the person who turned the client's reports on (clients.scheduleReports): on the 1st at 06:00 in the client's zone it makes last month's report with fn-clients-makeReport, then enqueues itself for the next 1st at the id cw-rep-\u003cclient\u003e-\u003cperiod\u003e-v\u003cversion\u003e, so a retried job makes one page and enqueues the next once. A job of an earlier schedule (another version), or of a client whose reports were turned off, does nothing.",
+  "description": "The monthly report job, run as the person who turned the client's reports on (clients.scheduleReports): on the 1st at 06:00 in the client's zone it makes last month's report with fn-clients-makeReport, then enqueues itself for the next 1st at the id cw-rep-\u003cclient\u003e-\u003cperiod\u003e-v\u003cversion\u003e, so a retried job makes one page and enqueues the next once. A job of an earlier schedule (another version), or of a client whose reports were turned off, does nothing.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:clients",

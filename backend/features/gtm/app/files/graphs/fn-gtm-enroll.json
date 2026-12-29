@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-enroll",
   "name": "Enroll contacts in a sequence",
-  "description": "Enrolls contacts in a sequence (forge 62e-1), as the caller: gtm.enroll for each, at most 500, so each is checked (an address that may not be emailed, or a contact already in it, is refused alone). Gives how many were enrolled and each refusal with its reason.",
+  "description": "Enrolls contacts in a sequence, as the caller: gtm.enroll for each, at most 500, so each is checked (an address that may not be emailed, or a contact already in it, is refused alone). Gives how many were enrolled and each refusal with its reason.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

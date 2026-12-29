@@ -86,7 +86,7 @@ func open(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, erro
 	}
 	kv, err := js.KeyValue(ctx, Bucket)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "The planned pause everyone is told about (forge 23d-7b)"}))
+		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket, History: 1, Description: "The planned pause everyone is told about"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			kv, err = js.KeyValue(ctx, Bucket)
 		}
@@ -163,7 +163,7 @@ func Contribute(reg *extensions.Registry, js func() jetstream.JetStream) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: Query, Source: "maintenance"},
 		Title:       "Maintenance notice",
-		Description: "The planned pause of the whole deployment everyone is told about (forge 23d-7b): {now (the server's time), notice: {id, reason (backup, deploy, upgrade), startsAt, expectedSeconds, message} or null}. The same for every caller, guests included; null again when the pause is over or was called off.",
+		Description: "The planned pause of the whole deployment everyone is told about: {now (the server's time), notice: {id, reason (backup, deploy, upgrade), startsAt, expectedSeconds, message} or null}. The same for every caller, guests included; null again when the pause is over or was called off.",
 		Guests:      true,
 		Tenantless:  true,
 		Model:       live.ModelMay,

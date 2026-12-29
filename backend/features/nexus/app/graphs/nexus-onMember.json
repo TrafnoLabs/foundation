@@ -1,7 +1,7 @@
 {
   "id": "nexus-onMember",
   "name": "A membership changed",
-  "description": "Keeps channels' access in step with their memberships, as the app: a new member of a private channel gets the member role on it when whoever added them is its owner or holds that role there; a member who leaves loses it. An agent added to a channel (forge 28m), private or not, gets the Channel agent role on it when whoever added it may run the agent (made it, or holds agent.use on it; any agent, such as a workflow's, since 099-021) and is the channel's owner or a member of it (holding the member role, for a private one); an agent taken out loses it. Nobody is let into a conversation of several people here (forge 26m-3): nexus-onGroupAsk does it, with what they may read.",
+  "description": "Keeps channels' access in step with their memberships, as the app: a new member of a private channel gets the member role on it when whoever added them is its owner or holds that role there; a member who leaves loses it. An agent added to a channel, private or not, gets the Channel agent role on it when whoever added it may run the agent (made it, or holds agent.use on it; any agent, such as a workflow's) and is the channel's owner or a member of it (holding the member role, for a private one); an agent taken out loses it. Nobody is let into a conversation of several people here: nexus-onGroupAsk does it, with what they may read.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

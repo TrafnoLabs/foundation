@@ -1,7 +1,7 @@
 {
   "id": "docs-importGoogleDoc",
   "name": "Import a Google Doc",
-  "description": "Imports one Google Doc as a page, as a job (forge 35d-2): exports it from Drive as a Word file into the file store (a retryable failure, such as a rate limit, runs the job again), makes the page with importFile, and notifies the person who asked with what the page could not keep, or why it failed.",
+  "description": "Imports one Google Doc as a page, as a job: exports it from Drive as a Word file into the file store (a retryable failure, such as a rate limit, runs the job again), makes the page with importFile, and notifies the person who asked with what the page could not keep, or why it failed.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

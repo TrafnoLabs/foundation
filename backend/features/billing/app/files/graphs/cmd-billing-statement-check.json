@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-statement-check",
   "name": "billing.statement.check",
-  "description": "Keeps what a bank says an account held at the end of a month (forge 55l-1), as a person typed it, or forgets it when empty.",
+  "description": "Keeps what a bank says an account held at the end of a month, as a person typed it, or forgets it when empty.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

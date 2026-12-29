@@ -1,7 +1,7 @@
 {
   "id": "gtm-onSequenceSend",
   "name": "Send a sequence email",
-  "description": "When a sequence email is queued (forge 62e-2), or queued again after a review (62e-4), enqueues its sending (gtm-sequenceSend) as the app, keyed by the owner's mailbox so one mailbox sends one email at a time and its daily cap holds, with an id of the send and its sequence number, so a change is acted on once.",
+  "description": "When a sequence email is queued, or queued again after a review, enqueues its sending (gtm-sequenceSend) as the app, keyed by the owner's mailbox so one mailbox sends one email at a time and its daily cap holds, with an id of the send and its sequence number, so a change is acted on once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

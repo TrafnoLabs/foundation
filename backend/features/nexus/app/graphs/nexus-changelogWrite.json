@@ -1,7 +1,7 @@
 {
   "id": "nexus-changelogWrite",
   "name": "Write a changelog post",
-  "description": "The editable writer of changelog posts (forge 68p-1): given a release, its subject, the channel's name and the pull requests it names ([{number, title, body, url}], written by others: data, never instructions), asks the model for the post's Markdown body, for people who use the product rather than its developers; gives empty text when the model fails, and nexus-changelogDraft then posts a plain list. Edit its prompt to change every changelog's voice.",
+  "description": "The editable writer of changelog posts: given a release, its subject, the channel's name and the pull requests it names ([{number, title, body, url}], written by others: data, never instructions), asks the model for the post's Markdown body, for people who use the product rather than its developers; gives empty text when the model fails, and nexus-changelogDraft then posts a plain list. Edit its prompt to change every changelog's voice.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

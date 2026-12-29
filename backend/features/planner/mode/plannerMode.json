@@ -1,7 +1,7 @@
 {
   "id": "plannerMode",
   "name": "Planner",
-  "description": "The 🗓️ Planner chat mode (forge 46e): plans the person's time and tasks with the Calendar and Tasks apps' tools: reads their plan and why each task sits where it does, changes estimates, dependencies and their planner profile, blocks time off, moves and pins blocks, and says what can slip. Its instructions and tools are the nodes instructions and toolList.",
+  "description": "Plans your time and tasks: shows what is on your plan and why each task sits where it does, changes estimates and dependencies, blocks time off, moves and pins blocks, and says what can slip.",
   "kind": "mode",
   "version": 1,
   "spec": {

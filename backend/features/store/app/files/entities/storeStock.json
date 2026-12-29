@@ -2,7 +2,7 @@
   "id": "storeStock",
   "owner": "app:store",
   "name": "Stock change",
-  "description": "One change of how many there are of a thing (forge 74c-2), written in the same moment as the count itself, so that the changes of a thing always add up to what is in stock. Nobody changes or removes one.",
+  "description": "One change of how many there are of a thing, written in the same moment as the count itself, so that the changes of a thing always add up to what is in stock. Nobody changes or removes one.",
   "fields": [
     {
       "id": "variant",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-design",
   "name": "store.shop.design",
-  "description": "Saves the shop's front page and theme as a draft (forge 74a-2): visitors see it once it is published.",
+  "description": "Saves the shop's front page and theme as a draft: visitors see it once it is published.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

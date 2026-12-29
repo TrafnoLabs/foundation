@@ -1,6 +1,6 @@
 {
   "name": "Link codes",
-  "description": "A one-time link the bot sent an outside chat account in a direct message when it asked to be linked (forge 26j-3a). Its id is the secret in the link, a random token; it expires after a day and is used once. Only the app reads it",
+  "description": "A one-time link the bot sent an outside chat account in a direct message when it asked to be linked. Its id is the secret in the link, a random token; it expires after a day and is used once. Only the app reads it",
   "owner": "app:nexus",
   "titleField": "nickname",
   "fields": [

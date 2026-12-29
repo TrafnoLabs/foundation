@@ -118,7 +118,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeOwners(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PermissionsID, Source: "nexus", Order: 994}, Title: "Space permissions", Category: "Access",
-		Description: "What the run's principal may do in a Nexus space (forge 68x-1), from the space's record and their membership of it as the graph has read them: mine.can.<permission> for every permission of the space type (post, invite, removePosts, …), through their own role, the space's audiences and their grants. mine.gives.<role> tells which roles they may give or take away: ones whose every permission they hold, one that manages the space only with manageRoles, and owner only when they hold everything an owner does (forge 68x-3); commands that may not make an owner refuse it for themselves. A command decides by mine.can, never by the role's name. mine is empty for someone who holds nothing there.",
+		Description: "What the run's principal may do in a Nexus space, from the space's record and their membership of it as the graph has read them: mine.can.<permission> for every permission of the space type (post, invite, removePosts, …), through their own role, the space's audiences and their grants. mine.gives.<role> tells which roles they may give or take away: ones whose every permission they hold, one that manages the space only with manageRoles, and owner only when they hold everything an owner does; commands that may not make an owner refuse it for themselves. A command decides by mine.can, never by the role's name. mine is empty for someone who holds nothing there.",
 		Example:     "Space permissions of the space and the sender's membership, then refuse unless mine.can.invite",
 		Tags:        []string{"rbac", "permission", "space", "nexus", "role"},
 		Kinds:       kinds,
@@ -153,7 +153,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: MayID, Source: "nexus", Order: 995}, Title: "May in space", Category: "Access",
-		Description: "Whether the run's principal holds one permission in a Nexus space named by its id (forge 68x-1), or in which of several, as the access check on the space decides it now: for a graph that has not read the membership itself, such as one about a lesson or a badge.",
+		Description: "Whether the run's principal holds one permission in a Nexus space named by its id, or in which of several, as the access check on the space decides it now: for a graph that has not read the membership itself, such as one about a lesson or a badge.",
 		Example:     "May in space manageLessons of the channel's space, else refuse",
 		Examples:    cognition.ConfigExample(MayID, `{"permission":"manageLessons"}`),
 		Tags:        []string{"rbac", "permission", "space", "nexus"},
@@ -188,7 +188,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: WhoID, Source: "nexus", Order: 996}, Title: "Who may in space", Category: "Access",
-		Description: "Who among a Nexus space's own members holds one permission there (forge 68x-1), its owner included, to tell them of something they may act on, such as a report. People there only through an audience are not named.",
+		Description: "Who among a Nexus space's own members holds one permission there, its owner included, to tell them of something they may act on, such as a report. People there only through an audience are not named.",
 		Example:     "Who may in space resolveReports, then Notify them",
 		Examples:    cognition.ConfigExample(WhoID, `{"permission":"resolveReports"}`),
 		Tags:        []string{"rbac", "permission", "space", "nexus", "notify"},
@@ -234,7 +234,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 func contributeRoles(reg *extensions.Registry) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RolesID, Source: "nexus", Order: 997}, Title: "Space roles", Category: "Access",
-		Description: "The roles that may be given in a Nexus space (forge 68x-2), the built-in ones and the tenant's custom roles that hold space permissions, each with what it may do there after the space's own changes, and every space permission with its title: what the Access tab's table shows, and what space.setPermissions decides against.",
+		Description: "The roles that may be given in a Nexus space, the built-in ones and the tenant's custom roles that hold space permissions, each with what it may do there after the space's own changes, and every space permission with its title: what the Access tab's table shows, and what space.setPermissions decides against.",
 		Example:     "Space roles of the space, then a table with a column for each role",
 		Tags:        []string{"rbac", "permission", "role", "space", "nexus"},
 		Kinds:       kinds,

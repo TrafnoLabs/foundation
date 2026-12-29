@@ -2,7 +2,7 @@
   "id": "gtmSendTo",
   "name": "Send recipient",
   "owner": "app:gtm",
-  "description": "One contact of an email send (forge 62c-1c), its id <send>-<contact>: queued when the send lists its audience, then sent with the provider's message id, skipped (no consent now, suppressed) or rejected with the reason, and delivered, bounced or complained as the provider's events come back; opened and clicked times kept. Written by the send's jobs, which run as whoever scheduled or resumed it, and by the app as events come back.",
+  "description": "One contact of an email send, its id <send>-<contact>: queued when the send lists its audience, then sent with the provider's message id, skipped (no consent now, suppressed) or rejected with the reason, and delivered, bounced or complained as the provider's events come back; opened and clicked times kept. Written by the send's jobs, which run as whoever scheduled or resumed it, and by the app as events come back.",
   "titleField": "address",
   "fields": [
     {

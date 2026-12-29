@@ -1,7 +1,7 @@
 {
   "id": "fn-store-papers",
   "name": "Lay papers out",
-  "description": "Lays out packing slips, a page for each order, or address labels of 4 by 6 inches, for Render PDF (forge 74c-2).",
+  "description": "Lays out packing slips, a page for each order, or address labels of 4 by 6 inches, for Render PDF.",
   "kind": "function",
   "version": 1,
   "owner": "app:store",

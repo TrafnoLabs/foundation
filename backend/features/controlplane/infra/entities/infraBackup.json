@@ -2,7 +2,7 @@
   "id": "infraBackup",
   "owner": "app:infrastructure",
   "name": "Backup",
-  "description": "One backup of the hosted Axiom, or a failed try at one (forge 23d-7c), as the host's daemon reports it. Kept only by the control plane: a backup the host no longer keeps loses its record, and a failure's goes after 30 days.",
+  "description": "One backup of the hosted Axiom, or a failed try at one, as the host's daemon reports it. Kept only by the control plane: a backup the host no longer keeps loses its record, and a failure's goes after 30 days.",
   "titleField": "name",
   "fields": [
     {"id": "name", "name": "Name", "type": "text", "description": "When it was taken, in UTC", "required": true},

@@ -1,6 +1,6 @@
 {
   "name": "Channel",
-  "description": "A place people talk (forge 26d-3): a named channel anyone may join, a private one only its members see, or a direct conversation between two people. Made by channel.create or dm.open; its members are its nexusMember records",
+  "description": "A place people talk: a named channel anyone may join, a private one only its members see, or a direct conversation between two people. Made by channel.create or dm.open; its members are its nexusMember records",
   "owner": "app:nexus",
   "titleField": "name",
   "fields": [
@@ -69,19 +69,19 @@
       "name": "Bridged through",
       "type": "connection",
       "contract": "chat.messaging@1",
-      "description": "The outside chat connection (Slack, Discord, Teams) this channel is bridged to, with bridgeChannel: one conversation on both sides (forge 26f-2)"
+      "description": "The outside chat connection (Slack, Discord, Teams) this channel is bridged to, with bridgeChannel: one conversation on both sides"
     },
     {
       "id": "bridgeChannel",
       "name": "Bridged channel",
       "type": "text",
-      "description": "The outside channel's id (channels.list on the bridge connection) whose messages appear here and to which messages here go (forge 26f-2)"
+      "description": "The outside channel's id (channels.list on the bridge connection) whose messages appear here and to which messages here go"
     },
     {
       "id": "bridgeAccount",
       "name": "Bridge account",
       "type": "text",
-      "description": "The bridge connection's own member id on the outside service, kept by the app from its first post (or the echo of its first reaction), so its own reactions coming back are not counted as someone else's (forge 26f-2)"
+      "description": "The bridge connection's own member id on the outside service, kept by the app from its first post (or the echo of its first reaction), so its own reactions coming back are not counted as someone else's"
     },
     {
       "id": "botModes",
@@ -92,19 +92,19 @@
         "name": "Item",
         "type": "text"
       },
-      "description": "The chat modes (chat.modes ids) a mention of the bot may run in the bridged outside channel (forge 26j-3b): with them the channel is bound, and a linked person's @bot mention plans as their personal agent and runs once they confirm; none leaves mentions unanswered"
+      "description": "The chat modes (chat.modes ids) a mention of the bot may run in the bridged outside channel: with them the channel is bound, and a linked person's @bot mention plans as their personal agent and runs once they confirm; none leaves mentions unanswered"
     },
     {
       "id": "botDefaultMode",
       "name": "Default bot mode",
       "type": "text",
-      "description": "The mode a mention runs when its text names none of botModes (as research: ...); the first of botModes when empty (forge 26j-3b)"
+      "description": "The mode a mention runs when its text names none of botModes (as research: ...); the first of botModes when empty"
     },
     {
       "id": "botSubject",
       "name": "Bot subject",
       "type": "json",
-      "description": "Optional: the Axiom thing the channel is about ({type, id, label}, such as a board), given to the mode with each mention (forge 26j-3b)"
+      "description": "Optional: the Axiom thing the channel is about ({type, id, label}, such as a board), given to the mode with each mention"
     },
     {
       "id": "style",
@@ -129,34 +129,34 @@
         }
       ],
       "default": "chat",
-      "description": "How the channel is read (forge 26k-1): chat, a stream of messages with reply threads; posts, titled articles each with its discussion; forum, boards of topics; lessons (forge 170j-2), sections of ordered lessons, each a post with its thread. Chosen when it is made; only chat may become posts later (channel.setStyle). A direct conversation is always chat"
+      "description": "How the channel is read: chat, a stream of messages with reply threads; posts, titled articles each with its discussion; forum, boards of topics; lessons, sections of ordered lessons, each a post with its thread. Chosen when it is made; only chat may become posts later (channel.setStyle). A direct conversation is always chat"
     },
     {
       "id": "space",
       "name": "Space",
       "type": "text",
-      "description": "The nexusSpace it belongs to (forge 26k-1), empty for none; set when it is made"
+      "description": "The nexusSpace it belongs to, empty for none; set when it is made"
     },
     {
       "id": "spaceOpen",
       "name": "Open to its space",
       "type": "bool",
       "default": false,
-      "description": "A channel of a private space that is not private itself (forge 26k-1): private is set so only members see it, and every member of the space is made a member of it. Kept by the app"
+      "description": "A channel of a private space that is not private itself: private is set so only members see it, and every member of the space is made a member of it. Kept by the app"
     },
     {
       "id": "announcements",
       "name": "Announcements only",
       "type": "bool",
       "default": false,
-      "description": "Only the channel's owner and its space's owners and moderators start messages or posts; everyone replies (forge 26k-1, enforced from 26k-2)"
+      "description": "Only the channel's owner and its space's owners and moderators start messages or posts; everyone replies"
     },
     {
       "id": "moderators",
       "name": "Moderators only",
       "type": "bool",
       "default": false,
-      "description": "A private channel of a space that its owners and moderators are made members of, and leave when no longer one (forge 68f-2: a support space's triage)"
+      "description": "A private channel of a space that its owners and moderators are made members of, and leave when no longer one (a support space's triage)"
     },
     {
       "id": "postRole",
@@ -172,13 +172,13 @@
           "name": "Moderators"
         }
       ],
-      "description": "Forge 68a-1: moderator when only the channel's admins and its space's owner and moderators post there at all, such as an announcements channel; everyone who may write when empty"
+      "description": "Moderator when only the channel's admins and its space's owner and moderators post there at all, such as an announcements channel; everyone who may write when empty"
     },
     {
       "id": "tags",
       "name": "Tags",
       "type": "tags",
-      "description": "The tags a forum channel's topics may carry (forge 26k-3a), set by its admins; topics' tags outside the list are dropped"
+      "description": "The tags a forum channel's topics may carry, set by its admins; topics' tags outside the list are dropped"
     },
     {
       "id": "createdAt",
@@ -194,7 +194,7 @@
       "id": "doc",
       "name": "Document",
       "type": "richText",
-      "description": "The channel's document (forge 68r-1): drawn first in it, collapsing to a pinned line; edited together in its room (nexusDoc) by its owner and moderators, saved only by the app"
+      "description": "The channel's document: drawn first in it, collapsing to a pinned line; edited together in its room (nexusDoc) by its owner and moderators, saved only by the app"
     },
     {
       "id": "docTitle",
@@ -224,20 +224,20 @@
       "id": "blurb",
       "name": "Blurb",
       "type": "text",
-      "description": "A forum's short description in Markdown, at most 500 characters, shown above its boards (forge 68r-1); a forum has no document"
+      "description": "A forum's short description in Markdown, at most 500 characters, shown above its boards; a forum has no document"
     },
     {
       "id": "dmSpace",
       "name": "Started in",
       "type": "text",
-      "description": "Forge 68k-1: the space a direct conversation was started through (nexus.dm.start), whose moderators its reports reach"
+      "description": "The space a direct conversation was started through (nexus.dm.start), whose moderators its reports reach"
     },
     {
       "id": "changelogConnection",
       "name": "Changelog from",
       "type": "connection",
       "contract": "git.repo@1",
-      "description": "Forge 68p-1: the repository (a git.repo@1 connection that also has git.review@1) whose releases this posts channel announces, set by nexus.channel.setChangelog; empty for none"
+      "description": "The repository (a git.repo@1 connection that also has git.review@1) whose releases this posts channel announces, set by nexus.channel.setChangelog; empty for none"
     },
     {
       "id": "changelogRule",
@@ -253,7 +253,7 @@
           "name": "Each merged pull request"
         }
       ],
-      "description": "Forge 68p-1: tag drafts one post per tag pushed, naming the pull requests merged since the last; merged drafts one post per merged pull request"
+      "description": "Tag drafts one post per tag pushed, naming the pull requests merged since the last; merged drafts one post per merged pull request"
     },
     {
       "id": "changelogPublish",
@@ -269,32 +269,32 @@
           "name": "Publish at once"
         }
       ],
-      "description": "Forge 68p-1: hold (the default) keeps each draft proposed until the channel's owner or a space moderator publishes it (nexus.changelog.publish); now posts it at once"
+      "description": "Hold (the default) keeps each draft proposed until the channel's owner or a space moderator publishes it (nexus.changelog.publish); now posts it at once"
     },
     {
       "id": "group",
       "name": "Several people",
       "type": "bool",
-      "description": "A private conversation of several people (forge 26m-3): kind direct, id dm-g-<id>, no peer"
+      "description": "A private conversation of several people: kind direct, id dm-g-<id>, no peer"
     },
     {
       "id": "part",
       "name": "Stretch",
       "type": "number",
-      "description": "The stretch new messages belong to, from 1; people added to see only new messages begin the next (forge 26m-3)"
+      "description": "The stretch new messages belong to, from 1; people added to see only new messages begin the next"
     },
     {
       "id": "people",
       "name": "People",
       "type": "number",
-      "description": "How many are in a conversation of several people; 0 while it is being made (forge 26m-3)"
+      "description": "How many are in a conversation of several people; 0 while it is being made"
     },
     {
       "id": "rank",
       "name": "Position",
       "type": "rank",
       "scope": "space",
-      "description": "Its place among its space's channels, the same for everyone (forge 26m-4), set only by nexus.channel.move; without one it comes after those that have one, by name"
+      "description": "Its place among its space's channels, the same for everyone, set only by nexus.channel.move; without one it comes after those that have one, by name"
     }
   ],
   "indexes": [

@@ -1,7 +1,7 @@
 {
   "id": "cmd-dashboards-report-save",
   "name": "dashboards.report.save",
-  "description": "Makes or changes the scheduled report at the target (forge 48b-1b), owned by who made it: its dashboard, schedule (daily, weekly on a weekday or monthly on a day, at an hour in a zone) and where it goes (addresses mailed through the owner's mail connection, a Nexus channel). Each save counts a new schedule version and, while it is on, plans the next send as a job run as the owner (dashboards-sendReport, id dash-rep-\u003creport\u003e-\u003cperiod\u003e-v\u003cversion\u003e), so a send planned before the change does nothing. Refused for a dashboard the sender cannot see, a schedule that is not one, a report going nowhere, mail without a connection and a from address, or someone else's report.",
+  "description": "Makes or changes the scheduled report at the target, owned by who made it: its dashboard, schedule (daily, weekly on a weekday or monthly on a day, at an hour in a zone) and where it goes (addresses mailed through the owner's mail connection, a Nexus channel). Each save counts a new schedule version and, while it is on, plans the next send as a job run as the owner (dashboards-sendReport, id dash-rep-\u003creport\u003e-\u003cperiod\u003e-v\u003cversion\u003e), so a send planned before the change does nothing. Refused for a dashboard the sender cannot see, a schedule that is not one, a report going nowhere, mail without a connection and a from address, or someone else's report.",
   "kind": "command",
   "version": 1,
   "owner": "app:dashboards",
@@ -61,7 +61,7 @@
         },
         "summary": {
           "type": "boolean",
-          "description": "Add a short summary of what changed (48b-2)"
+          "description": "Add a short summary of what changed"
         },
         "enabled": {
           "type": "boolean",

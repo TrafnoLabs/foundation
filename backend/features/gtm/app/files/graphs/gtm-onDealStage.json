@@ -1,7 +1,7 @@
 {
   "id": "gtm-onDealStage",
   "name": "A deal moved",
-  "description": "When a deal is added or moves to another stage, or gains contacts (forge 62b-1), moves its contacts' lifecycle stage forward as the app (gtm.profile.stage): an open stage makes them opportunities, a won one customers; a lost stage changes nothing, and a stage never moves backwards.",
+  "description": "When a deal is added or moves to another stage, or gains contacts, moves its contacts' lifecycle stage forward as the app (gtm.profile.stage): an open stage makes them opportunities, a won one customers; a lost stage changes nothing, and a stage never moves backwards.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

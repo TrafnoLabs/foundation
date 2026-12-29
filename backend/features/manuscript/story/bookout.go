@@ -585,7 +585,7 @@ func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: WriteBookID, Source: manuscript.AppID, Order: 1430}, Title: "Write book as Word", Category: "Writing",
-		Description: "Writes a book, or some of its chapters, as one Word file for Download, as the run's principal reads it (forge 81d-1): in standard manuscript format for an agent or editor (a title page with how to reach the author and the length, double spaced, a running header, chapters on a page of their own, # between scenes), or set to be read. Notes, synopses, comments, suggestions nobody accepted and scenes marked out of the book are never in it.",
+		Description: "Writes a book, or some of its chapters, as one Word file for Download, as the run's principal reads it: in standard manuscript format for an agent or editor (a title page with how to reach the author and the length, double spaced, a running header, chapters on a page of their own, # between scenes), or set to be read. Notes, synopses, comments, suggestions nobody accepted and scenes marked out of the book are never in it.",
 		Example:     "Write book as Word with standard on, then Download with its url and file name",
 		Tags:        []string{"book", "novel", "manuscript", "word", "docx", "export", "agent", "editor", "submission"},
 		Kinds:       []string{uinodes.KindHandler, livenodes.KindAction}, Effects: true, External: true,

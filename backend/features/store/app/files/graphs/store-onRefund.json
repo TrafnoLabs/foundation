@@ -1,7 +1,7 @@
 {
   "id": "store-onRefund",
   "name": "A refund was started",
-  "description": "When somebody gives money back Stripe is asked for it, once (forge 74b-2).",
+  "description": "When somebody gives money back Stripe is asked for it, once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

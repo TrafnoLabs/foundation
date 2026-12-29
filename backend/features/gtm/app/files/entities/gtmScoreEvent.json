@@ -2,7 +2,7 @@
   "id": "gtmScoreEvent",
   "name": "Score event",
   "owner": "app:gtm",
-  "description": "Points a scoring rule gave a contact for one thing that happened (forge 62b-4), its id the rule's and the thing's, so a rule counts it once. A contact's score is the sum of its score events; only the Go to market app makes them.",
+  "description": "Points a scoring rule gave a contact for one thing that happened, its id the rule's and the thing's, so a rule counts it once. A contact's score is the sum of its score events; only the Go to market app makes them.",
   "titleField": "because",
   "fields": [
     {

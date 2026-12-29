@@ -2,7 +2,7 @@
   "id": "calAvailability",
   "name": "Availability",
   "owner": "app:calendar",
-  "description": "A person's working hours and scheduling preferences (forge 28h); declared in 28e, used from 28h.",
+  "description": "A person's working hours and scheduling preferences.",
   "titleField": "zone",
   "fields": [
     {

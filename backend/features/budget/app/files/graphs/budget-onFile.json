@@ -1,7 +1,7 @@
 {
   "id": "budget-onFile",
   "name": "A bank's file was taken away",
-  "description": "Erases what only a file gave when it was taken away (forge 83b-4): as the app, which alone removes bank lines.",
+  "description": "Erases what only a file gave when it was taken away: as the app, which alone removes bank lines.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:budget",

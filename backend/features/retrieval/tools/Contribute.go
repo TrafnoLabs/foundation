@@ -88,7 +88,7 @@ func Contribute(reg *extensions.Registry, svc func() retrievalservice.Service) {
 		Descriptor:  extensions.Descriptor{ID: ID, Order: 360, Source: "retrieval"},
 		Title:       "Vote on segments",
 		Category:    "Tools",
-		Description: "Counts a verdict on segments, as 👍 or 👎 on a chat reply does, tenant-wide, once per key: a key that has voted changes nothing (forge 15b: a reviewer's outcome on an agent's draft, keyed by the run). Needs retrieval.vote, which an app's principal holds in its tenant. Leaves by Failed with the error when it may not.",
+		Description: "Counts a verdict on segments, as 👍 or 👎 on a chat reply does, tenant-wide, once per key: a key that has voted changes nothing (a reviewer's outcome on an agent's draft, keyed by the run). Needs retrieval.vote, which an app's principal holds in its tenant. Leaves by Failed with the error when it may not.",
 		Example:     "Vote on segments up with the draft's cited segments and the run's id as key, when the draft is sent unchanged",
 		Tags:        []string{"retrieval", "feedback", "grounding", "agents"},
 		Effects:     true,

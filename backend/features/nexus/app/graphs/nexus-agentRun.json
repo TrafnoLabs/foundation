@@ -1,7 +1,7 @@
 {
   "id": "nexus-agentRun",
   "name": "Run a mentioned agent",
-  "description": "The job nexus-onMention enqueues (forge 28m), as the app: reads the message, the agent and its membership of the channel (an agent taken out of the channel, disabled or deleted does nothing, nor does a deleted message), gathers the channel's members and the thread (its first message and up to 50 replies, oldest first; for a listening agent's heard run, the channel's last 30 messages, and nothing at all when a newer one came since, forge 26j-3e) as facts, and calls nexus-agentReply, or the agent's own blueprint, as the agent, its reach the channel alone, so it reads and posts only there and only as its own roles allow. The reply's id is reply-\u003cmessage\u003e-\u003cagent\u003e (heard-\u003cmessage\u003e-\u003cagent\u003e when heard), so a retried job posts once. Forge 26j-3c: each thread message carries its author's standing (member, agent, or a bridged author's guest or outside). When an outsider's message asks, the agent holds every write (facts.plan), its reply is proposed with the writes kept on it (planned, planFor), and a member's approval runs it again with agreed (the approved reply), which makes them and posts done-\u003creply\u003e once. Forge 26k-4b: a thread under a post or forum topic carries it as facts.topic (subject, tags, solved, link); a listening agent's heard run on a new forum topic (facts.newTopic) reads that topic, runs only while nobody has replied, and is also offered nexus.similarTopics, to flag likely duplicates.",
+  "description": "The job nexus-onMention enqueues, as the app: reads the message, the agent and its membership of the channel (an agent taken out of the channel, disabled or deleted does nothing, nor does a deleted message), gathers the channel's members and the thread (its first message and up to 50 replies, oldest first; for a listening agent's heard run, the channel's last 30 messages, and nothing at all when a newer one came since) as facts, and calls nexus-agentReply, or the agent's own blueprint, as the agent, its reach the channel alone, so it reads and posts only there and only as its own roles allow. The reply's id is reply-\u003cmessage\u003e-\u003cagent\u003e (heard-\u003cmessage\u003e-\u003cagent\u003e when heard), so a retried job posts once. Each thread message carries its author's standing (member, agent, or a bridged author's guest or outside). When an outsider's message asks, the agent holds every write (facts.plan), its reply is proposed with the writes kept on it (planned, planFor), and a member's approval runs it again with agreed (the approved reply), which makes them and posts done-\u003creply\u003e once. A thread under a post or forum topic carries it as facts.topic (subject, tags, solved, link); a listening agent's heard run on a new forum topic (facts.newTopic) reads that topic, runs only while nobody has replied, and is also offered nexus.similarTopics, to flag likely duplicates.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",
@@ -28,12 +28,12 @@
           {
             "id": "agreed",
             "type": "string",
-            "description": "Its proposed reply a member approved, when it held writes an outsider's message prompted (forge 26j-3c): the run then makes them; empty otherwise"
+            "description": "Its proposed reply a member approved, when it held writes an outsider's message prompted: the run then makes them; empty otherwise"
           },
           {
             "id": "heard",
             "type": "string",
-            "description": "true when the agent listens and was not mentioned (forge 26j-3e): nexus-onHeard's run, which does nothing when a newer message came since, reads the channel's last 30 messages and posts only when it has something to say"
+            "description": "true when the agent listens and was not mentioned: nexus-onHeard's run, which does nothing when a newer message came since, reads the channel's last 30 messages and posts only when it has something to say"
           }
         ]
       }
@@ -500,7 +500,7 @@
             "id": "facts",
             "name": "facts",
             "type": "json",
-            "description": "What the mention brought: {channel: {name, topic, subject: what the channel is about, {type, id, label, link}, when it is bound, document: its document's text (a forum's blurb), forge 68r-1}, space: {name, document} of the channel's space, members: [{user} or {agent, name}], thread: [{id, author, agent, name, standing, text}], message, text, mentions, asker, askerName, standing (member, agent, guest or outside), plan (hold every write: an outsider asked), agreed ({by, plan, planned}: a member approved its held plan), volumes (the Volume ids it searches), autonomy (post or propose), heard (it listens and was not mentioned: its thread is the channel's last 30 messages), newTopic (a heard run on a new forum topic: its thread is that topic, forge 26k-4b), topic ({id, channel, style, subject, tags, solved, link} of the post or forum topic the thread is under)}"
+            "description": "What the mention brought: {channel: {name, topic, subject: what the channel is about, {type, id, label, link}, when it is bound, document: its document's text (a forum's blurb)}, space: {name, document} of the channel's space, members: [{user} or {agent, name}], thread: [{id, author, agent, name, standing, text}], message, text, mentions, asker, askerName, standing (member, agent, guest or outside), plan (hold every write: an outsider asked), agreed ({by, plan, planned}: a member approved its held plan), volumes (the Volume ids it searches), autonomy (post or propose), heard (it listens and was not mentioned: its thread is the channel's last 30 messages), newTopic (a heard run on a new forum topic: its thread is that topic), topic ({id, channel, style, subject, tags, solved, link} of the post or forum topic the thread is under)}"
           }
         ],
         "outputs": [

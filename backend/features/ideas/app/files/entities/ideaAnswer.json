@@ -2,7 +2,7 @@
   "id": "ideaAnswer",
   "owner": "app:ideas",
   "name": "Would they want it",
-  "description": "One answer to an idea's question, would you want this? (forge 73d-1), given on the form its owner put on a landing page. It names nobody. Only the idea's owner reads it here.",
+  "description": "One answer to an idea's question, would you want this?, given on the form its owner put on a landing page. It names nobody. Only the idea's owner reads it here.",
   "fields": [
     {
       "id": "idea",

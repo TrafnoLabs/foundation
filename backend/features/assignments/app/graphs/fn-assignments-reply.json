@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-reply",
   "name": "Reply in a discussion",
-  "description": "Posts in a discussion of a board the assignment the agent's run is confined to is on (forge 49e-2), with assignments.board.reply: discussion, text, mentions.",
+  "description": "Posts in a discussion of a board the assignment the agent's run is confined to is on, with assignments.board.reply: discussion, text, mentions.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

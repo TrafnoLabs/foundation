@@ -1,7 +1,7 @@
 {
   "id": "assignments-onPersonStep",
   "name": "A step was asked of a person",
-  "description": "When a step is asked of a person (forge 49c-2: an assignment made with a person and no agent), as the app: unless it became a Tasks task, notifies the person with the step's goal and a Done button (person.done, sent as them), keyed so it is sent once; and enqueues its first check (assignments-personCheck) at its due date, or sooner: an hour on for a Tasks task, a day on otherwise; keyed asg-\u003cid\u003e-check.",
+  "description": "When a step is asked of a person (an assignment made with a person and no agent), as the app: unless it became a Tasks task, notifies the person with the step's goal and a Done button (person.done, sent as them), keyed so it is sent once; and enqueues its first check (assignments-personCheck) at its due date, or sooner: an hour on for a Tasks task, a day on otherwise; keyed asg-\u003cid\u003e-check.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

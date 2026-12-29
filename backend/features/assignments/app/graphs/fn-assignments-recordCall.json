@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-recordCall",
   "name": "Record a turn's call",
-  "description": "The recorder an assignment's turn hands its Agent node (forge 49a-3), run as the agent for each call: a model call or tool call that ended goes to the transcript by assignments.turn.call; a live view of the call under way is published on the app's live topic, keyed by the assignment, for a minute or until the next. context is {assignment, turn}.",
+  "description": "The recorder an assignment's turn hands its Agent node, run as the agent for each call: a model call or tool call that ended goes to the transcript by assignments.turn.call; a live view of the call under way is published on the app's live topic, keyed by the assignment, for a minute or until the next. context is {assignment, turn}.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

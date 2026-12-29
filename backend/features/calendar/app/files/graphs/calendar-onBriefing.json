@@ -1,7 +1,7 @@
 {
   "id": "calendar-onBriefing",
   "name": "Morning briefing",
-  "description": "Every hour, sends each person who asked for a morning briefing (their planner profile's briefing) and for whom it is 07:00 to 08:00 in their zone (their Availability's, else UTC) one notification (forge 46e): today's planned blocks with their times in that zone, and the tasks at risk or late with why. Nothing is sent when they have neither; the key names the person and the day, so a retry sends it once.",
+  "description": "Every hour, sends each person who asked for a morning briefing (their planner profile's briefing) and for whom it is 07:00 to 08:00 in their zone (their Availability's, else UTC) one notification: today's planned blocks with their times in that zone, and the tasks at risk or late with why. Nothing is sent when they have neither; the key names the person and the day, so a retry sends it once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

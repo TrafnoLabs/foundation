@@ -1,7 +1,7 @@
 {
   "id": "docs-keeperRun",
   "name": "Run a page keeper",
-  "description": "The job a page keeper runs in (forge 62m-2b), as the app, enqueued by its schedule (docs-onKeeperHour), by docs.keeper.run (docs-onKeeperAsked) or by a comment that mentions it (docs-onKeeperMentioned): reads the keeper and the page (a keeper disabled or removed, or a page in the trash, does nothing), and the comment with its thread when one woke it, then calls docs-keeperAgent as the keeper, its reach the page alone. Its answer to a comment is posted with the id keeper-\u003ccomment\u003e, so a retried job answers once.",
+  "description": "The job a page keeper runs in, as the app, enqueued by its schedule (docs-onKeeperHour), by docs.keeper.run (docs-onKeeperAsked) or by a comment that mentions it (docs-onKeeperMentioned): reads the keeper and the page (a keeper disabled or removed, or a page in the trash, does nothing), and the comment with its thread when one woke it, then calls docs-keeperAgent as the keeper, its reach the page alone. Its answer to a comment is posted with the id keeper-\u003ccomment\u003e, so a retried job answers once.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:docs",

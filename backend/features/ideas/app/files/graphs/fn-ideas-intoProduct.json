@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoProduct",
   "name": "A product from an idea",
-  "description": "Makes a draft product in the shop from an idea as its owner (forge 74d-1): its name, words and links, and its pictures, each named after it. It has no price, so nobody can buy it until one is given and it is put on sale.",
+  "description": "Makes a draft product in the shop from an idea as its owner: its name, words and links, and its pictures, each named after it. It has no price, so nobody can buy it until one is given and it is put on sale.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

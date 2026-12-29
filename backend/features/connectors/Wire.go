@@ -154,7 +154,7 @@ func AdaptersKV(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue
 	kv, err := js.KeyValue(ctx, AdaptersBucket)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
 		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: AdaptersBucket, History: 1, TTL: keepAnnouncements,
-			Description: "Connector adapters' announcements: <type>.<instance>, surface.<surface>.<instance>, and heartbeats: _.<instance> (forge 07b)"}))
+			Description: "Connector adapters' announcements: <type>.<instance>, surface.<surface>.<instance>, and heartbeats: _.<instance>"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			kv, err = js.KeyValue(ctx, AdaptersBucket)
 		}
@@ -185,7 +185,7 @@ func discoveredKV(ctx context.Context, js jetstream.JetStream, tenant uint64, cr
 	kv, err := js.KeyValue(ctx, DiscoveredBucket(tenant))
 	if errors.Is(err, jetstream.ErrBucketNotFound) && create {
 		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: DiscoveredBucket(tenant), History: 1,
-			Description: "Discovered connector contracts, by connection (forge 07b, 75c)"}))
+			Description: "Discovered connector contracts, by connection"}))
 		if errors.Is(err, jetstream.ErrBucketExists) {
 			kv, err = js.KeyValue(ctx, DiscoveredBucket(tenant))
 		}

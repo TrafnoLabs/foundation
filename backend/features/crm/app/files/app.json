@@ -2,7 +2,7 @@
   "id": "crm",
   "name": "CRM",
   "icon": "handshake",
-  "description": "The CRM library app (forge 40d): companies, contacts, pipelines with their stages, deals moving through them, activities on their timelines and saved views, with the Sales rep and Sales manager roles and the tools chat and agents use. Forge's CRM app (40e) requires it for its pages; Invoicing, Support, the Nexus and Forms use its companies and contacts. Research (forge 63l-2) fills a company from its own website: what it does and its recent press releases and news.",
+  "description": "The CRM library app: companies, contacts, pipelines with their stages, deals moving through them, activities on their timelines and saved views, with the Sales rep and Sales manager roles and the tools chat and agents use. Forge's CRM app requires it for its pages; Invoicing, Support, the Nexus and Forms use its companies and contacts. Research fills a company from its own website: what it does and its recent press releases and news.",
   "entities": [
     "crmCompany",
     "crmCompanyNews",
@@ -432,7 +432,7 @@
     {
       "id": "onCompanyCreated",
       "title": "A company with a website was made",
-      "description": "Researches it from its website when researchOnCreate is on (forge 63l-2)",
+      "description": "Researches it from its website when researchOnCreate is on",
       "graph": "crm-onCompanyCreated"
     },
     {
@@ -457,54 +457,54 @@
       "id": "onContactEnrichAsked",
       "graph": "crm-onContactEnrichAsked",
       "title": "Enrichment asked for a contact",
-      "description": "Looks the contact up at the data provider in the background, as the app (forge 62k-3)"
+      "description": "Looks the contact up at the data provider in the background, as the app"
     },
     {
       "id": "onCompanyEnrichAsked",
       "graph": "crm-onCompanyEnrichAsked",
       "title": "Enrichment asked for a company",
-      "description": "Looks the company up at the data provider in the background, as the app (forge 62k-3)"
+      "description": "Looks the company up at the data provider in the background, as the app"
     },
     {
       "id": "onProspectDay",
       "title": "Prospect watches read every day",
-      "description": "Every day at 07:00 UTC, enqueues each active watch's run as the app (forge 63m-2)",
+      "description": "Every day at 07:00 UTC, enqueues each active watch's run as the app",
       "graph": "crm-onProspectDay"
     },
     {
       "id": "onWatchRunAsked",
       "title": "A watch run was asked for",
-      "description": "Enqueues the watch job as the app when a rep runs a watch (forge 63m-2)",
+      "description": "Enqueues the watch job as the app when a rep runs a watch",
       "graph": "crm-onWatchRunAsked"
     },
     {
       "id": "onProspectRetention",
       "title": "Old prospects are deleted",
-      "description": "Every day at 03:00 UTC, deletes new and dismissed prospects older than prospectRetentionDays (forge 63m-2)",
+      "description": "Every day at 03:00 UTC, deletes new and dismissed prospects older than prospectRetentionDays",
       "graph": "crm-onProspectRetention"
     },
     {
       "id": "onPeopleAsked",
       "title": "Decision makers asked for",
-      "description": "Enqueues the decision-maker job as the app when a company prospect's people are looked for (forge 63m-3)",
+      "description": "Enqueues the decision-maker job as the app when a company prospect's people are looked for",
       "graph": "crm-onPeopleAsked"
     },
     {
       "id": "onContactDeleted",
       "title": "A contact was deleted",
-      "description": "Takes it out of its deals, groups and activities (forge 099-085)",
+      "description": "Takes it out of its deals, groups and activities",
       "graph": "crm-onContactDeleted"
     },
     {
       "id": "onCompanyDeleted",
       "title": "A company was deleted",
-      "description": "Takes it off its contacts, deals and activities, and removes its news (forge 099-085)",
+      "description": "Takes it off its contacts, deals and activities, and removes its news",
       "graph": "crm-onCompanyDeleted"
     },
     {
       "id": "onDealDeleted",
       "title": "A deal was deleted",
-      "description": "Takes it off its activities (forge 099-085)",
+      "description": "Takes it off its activities",
       "graph": "crm-onDealDeleted"
     },
     {

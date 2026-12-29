@@ -1,6 +1,6 @@
 {
   "name": "Card button press",
-  "description": "A linked person's press of a record card's button on an outside chat service (forge 66c-4), made by the app from the service's event, once per press. The app the button names (card:<app>:…) acts on it as the person's word and sets status done and the reply, which the bot posts in the card's thread",
+  "description": "A linked person's press of a record card's button on an outside chat service, made by the app from the service's event, once per press. The app the button names (card:<app>:…) acts on it as the person's word and sets status done and the reply, which the bot posts in the card's thread",
   "owner": "app:nexus",
   "titleField": "action",
   "fields": [

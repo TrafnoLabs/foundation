@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-plan-draft",
   "name": "gtm.plan.draft",
-  "description": "Makes a draft go-to-market plan at the target id with its segments, personas, offers, channels, competitors, goals, decisions and campaigns, all in one commit, so it can be reviewed whole and kept (plan.adopt) or removed whole (plan.discard). Each record's id is the plan's with a suffix (\u003cplan\u003e-seg0 …); a persona names its segment by name, a campaign its channel and goal by name (forge 62l-1). The GTM strategist's draftPlan tool sends it.",
+  "description": "Makes a draft go-to-market plan at the target id with its segments, personas, offers, channels, competitors, goals, decisions and campaigns, all in one commit, so it can be reviewed whole and kept (plan.adopt) or removed whole (plan.discard). Each record's id is the plan's with a suffix (\u003cplan\u003e-seg0 …); a persona names its segment by name, a campaign its channel and goal by name. The GTM strategist's draftPlan tool sends it.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

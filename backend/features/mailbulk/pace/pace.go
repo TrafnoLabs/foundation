@@ -51,7 +51,7 @@ func Open(ctx context.Context, js jetstream.JetStream, tenant uint64) (jetstream
 	if err == nil {
 		return kv, nil
 	}
-	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket(tenant), History: 1, Description: "Bulk email's daily caps and pace per connection (forge 62c-1c)"}))
+	kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: Bucket(tenant), History: 1, Description: "Bulk email's daily caps and pace per connection"}))
 	if errors.Is(err, jetstream.ErrBucketExists) {
 		return js.KeyValue(ctx, Bucket(tenant))
 	}

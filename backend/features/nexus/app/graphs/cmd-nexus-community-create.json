@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-community-create",
   "name": "nexus.community.create",
-  "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Makes the target community with args.name (1 to 60 characters), icon and description, holding no spaces yet; its maker owns it. Only a tenant administrator (the tenant's Owner or Administrator, a Nexus administrator; in the global tenant a Global spaces administrator) makes one.",
+  "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Makes the target community with args.name (1 to 60 characters), icon and description, holding no spaces yet; its maker owns it. Only a tenant administrator (the tenant's Owner or Administrator, a Nexus administrator; in the global tenant a Global spaces administrator) makes one.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "community.create",
     "title": "New community",
-    "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Makes the target community with args.name (1 to 60 characters), icon and description, holding no spaces yet; its maker owns it. Only a tenant administrator (the tenant's Owner or Administrator, a Nexus administrator; in the global tenant a Global spaces administrator) makes one.",
+    "description": "A community groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Makes the target community with args.name (1 to 60 characters), icon and description, holding no spaces yet; its maker owns it. Only a tenant administrator (the tenant's Owner or Administrator, a Nexus administrator; in the global tenant a Global spaces administrator) makes one.",
     "args": {
       "type": "object",
       "properties": {

@@ -2,7 +2,7 @@
   "id": "billingStatementLine",
   "name": "Bank line",
   "owner": "app:billing",
-  "description": "One line of a statement downloaded from a bank or a card company (forge 55l-1). Its id is made from its account, day, amount, description and place among identical lines of that day, so a file read twice, or one that overlaps another, adds nothing twice. Matched, it names the entry of the books that it is; one entry has at most one line in each account.",
+  "description": "One line of a statement downloaded from a bank or a card company. Its id is made from its account, day, amount, description and place among identical lines of that day, so a file read twice, or one that overlaps another, adds nothing twice. Matched, it names the entry of the books that it is; one entry has at most one line in each account.",
   "titleField": "description",
   "fields": [
     {

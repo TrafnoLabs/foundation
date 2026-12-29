@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-matchLines",
   "name": "Match the suggestions",
-  "description": "Matches several bank lines with the entries suggested for them (forge 55l-1), as the caller, each on its own: one somebody matched meanwhile is refused and the others go on.",
+  "description": "Matches several bank lines with the entries suggested for them, as the caller, each on its own: one somebody matched meanwhile is refused and the others go on.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-set",
   "name": "manuscript.book.set",
-  "description": "Makes a Docs page a book (forge 81a-1), or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book.",
+  "description": "Makes a Docs page a book, or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

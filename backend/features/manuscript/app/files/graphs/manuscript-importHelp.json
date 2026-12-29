@@ -1,7 +1,7 @@
 {
   "id": "manuscript-importHelp",
   "name": "Have an import laid out",
-  "description": "Runs the import helper on an import as a job of its person's (forge 81a-5) and keeps the layout it found, or says why there is none; what the author did meanwhile wins.",
+  "description": "Runs the import helper on an import as a job of its person's and keeps the layout it found, or says why there is none; what the author did meanwhile wins.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",

@@ -105,7 +105,7 @@ func (a *Attempt) count(ctx context.Context, addressed bool) error {
 	if js == nil {
 		return errors.New("limits: no JetStream yet")
 	}
-	rates, err := bucketOf(ctx, js, ratesBucket, "Wrong passwords counted against the sign-in limits (forge 88l-1)", 25*time.Hour)
+	rates, err := bucketOf(ctx, js, ratesBucket, "Wrong passwords counted against the sign-in limits", 25*time.Hour)
 	if err != nil {
 		return err
 	}
@@ -241,7 +241,7 @@ func (l *Limiter) meet(ctx context.Context, account, visitor string) error {
 }
 
 func familiarKV(ctx context.Context, js jetstream.JetStream) (jetstream.KeyValue, error) {
-	return bucketOf(ctx, js, familiarBucket, "Where each account was signed in lately, hashed, for the sign-in limits (forge 88l-1)", FamiliarFor)
+	return bucketOf(ctx, js, familiarBucket, "Where each account was signed in lately, hashed, for the sign-in limits", FamiliarFor)
 }
 
 // seenAt is when id was last written, zero for never.

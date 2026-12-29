@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-booking-make",
   "name": "gtm.booking.make",
-  "description": "Books a time on a booking page at the target id (forge 62g-1): checks the page is active, the rep is one of its reps, the time starts on the half hour after the page's notice and inside its days ahead, a name and an address, and the answers its required questions need; refuses with slot_taken when the rep's time is already claimed, booked or busy on one of their calendars (with the page's buffers). Makes the booking and, in the same commit, Calendar's Booking slot \u003crep\u003e-\u003cYYYYMMDDHHMM UTC\u003e, so of two visitors claiming one time only one wins. Working hours are checked by whoever offers the times (the public page books only times gtm.bookingSlots gives). Since forge 74c-3 it claims every half hour it lasts, a time held for somebody else counts as taken, and with heldFor (the app alone) the hold of that name becomes the claim: what the page asks of visitors and how soon it may be booked were settled when it was held.",
+  "description": "Books a time on a booking page at the target id: checks the page is active, the rep is one of its reps, the time starts on the half hour after the page's notice and inside its days ahead, a name and an address, and the answers its required questions need; refuses with slot_taken when the rep's time is already claimed, booked or busy on one of their calendars (with the page's buffers). Makes the booking and, in the same commit, Calendar's Booking slot \u003crep\u003e-\u003cYYYYMMDDHHMM UTC\u003e, so of two visitors claiming one time only one wins. Working hours are checked by whoever offers the times (the public page books only times gtm.bookingSlots gives). It claims every half hour it lasts, a time held for somebody else counts as taken, and with heldFor (the app alone) the hold of that name becomes the claim: what the page asks of visitors and how soon it may be booked were settled when it was held.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",
@@ -61,7 +61,7 @@
         },
         "visitor": {
           "type": "string",
-          "description": "The tracking visitor id the snippet passed to the booking page, when the visit was tracked (forge 62l-2)"
+          "description": "The tracking visitor id the snippet passed to the booking page, when the visit was tracked"
         },
         "heldFor": {
           "type": "string",

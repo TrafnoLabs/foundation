@@ -1,7 +1,7 @@
 {
   "id": "store-describePictures",
   "name": "Describe product pictures",
-  "description": "What the shop helper sees in a product's pictures (forge 74e-2), an editable agent graph: shows the first six, small, to a model that has no tools and says for each what it plainly shows, and words for somebody who cannot see it. It is told to name no material, size, brand or origin, and what it writes is held against what the seller said before it reaches a listing.",
+  "description": "What the shop helper sees in a product's pictures, an editable agent graph: shows the first six, small, to a model that has no tools and says for each what it plainly shows, and words for somebody who cannot see it. It is told to name no material, size, brand or origin, and what it writes is held against what the seller said before it reaches a listing.",
   "kind": "agent",
   "version": 1,
   "owner": "app:store",

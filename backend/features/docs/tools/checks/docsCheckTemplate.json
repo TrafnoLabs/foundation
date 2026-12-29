@@ -1,7 +1,7 @@
 {
   "id": "docsCheckTemplate",
   "name": "Continuity check",
-  "description": "A continuity check of the Fantasy and Science fiction writers (forge 35f-3), a docs.check graph: given one chapter, the story bible entries it touches and the writing project, it asks the model for the places the chapter contradicts the bible or itself on one kind of fact, each with a quote copied exactly from the chapter. Check continuity runs a project's chosen checks and turns their findings into comments. Copy it, change the instructions, and choose the copy in the project's checks to make a check of your own.",
+  "description": "A continuity check of the Fantasy and Science fiction writers, a docs.check graph: given one chapter, the story bible entries it touches and the writing project, it asks the model for the places the chapter contradicts the bible or itself on one kind of fact, each with a quote copied exactly from the chapter. Check continuity runs a project's chosen checks and turns their findings into comments. Copy it, change the instructions, and choose the copy in the project's checks to make a check of your own.",
   "kind": "docs.check",
   "version": 1,
   "nodes": [

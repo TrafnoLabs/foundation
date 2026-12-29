@@ -42,11 +42,11 @@ func ImportCommand(use string) *cobra.Command {
 		Long: `Sign in to a running serve as --username (the password read from stdin,
 never from the command line), switch to the root tenant, write the YAML
 files under <dir> as the configuration's draft (infra.config.import) and
-commit it with --message, marked applied with --applied (forge 22o: the
+commit it with --message, marked applied with --applied (the
 seed's first version describes what the seed made). Run again with the same
 files it commits nothing.
 
-For a hand-over (forge 23e-3c: another server's export read into this one),
+For a hand-over (another server's export read into this one),
 --connection azure=Azure gives an account this server's connection of that
 name, --containers westus2=vault,nats describes containers made by hand as
 profiles and placements named after them (the records infra adopt made),
@@ -129,7 +129,7 @@ do: it never applies.`,
 	c.Flags().StringVar(&infraConfig, "config", "", "the configuration (default main)")
 	c.Flags().StringVar(&infraMessage, "message", "The seed", "the version's message")
 	c.Flags().BoolVar(&infraApplied, "applied", false, "mark the version applied")
-	c.Flags().StringToStringVar(&infraConnections, "connection", nil, "ACCOUNT=NAME: give the account the server's connection of that name (repeatable; forge 23e-3c, a hand-over)")
+	c.Flags().StringToStringVar(&infraConnections, "connection", nil, "ACCOUNT=NAME: give the account the server's connection of that name (repeatable, a hand-over)")
 	c.Flags().StringArrayVar(&infraContainers, "containers", nil, "SITE=a,b,c: a container profile and a placement of one instance at the site for each name the configuration lacks (repeatable; containers made by hand, adopted with infra adopt)")
 	c.Flags().BoolVar(&infraPlan, "plan", false, "plan the committed version and fail when the plan has steps or refusals (nothing is ever applied)")
 	return c
@@ -165,7 +165,7 @@ func ConnectCommand(use string) *cobra.Command {
 		Use:   use,
 		Short: "Make or update the root tenant's connection to a provider account",
 		Long: `Sign in to a running serve as --username and make or update the root
-tenant's --type connection named --name (forge 23d-1: the bootstrap's Azure
+tenant's --type connection named --name (the bootstrap's Azure
 service principal). Stdin holds the password on its first line, then
 optionally a JSON object {"settings": {...}, "secrets": {...}} merged over
 the --setting flags, so secrets never reach a command line or a file:

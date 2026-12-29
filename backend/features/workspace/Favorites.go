@@ -70,7 +70,7 @@ type decide = func(live.Decision, Workspace, bool) ([]live.NewEvent, []live.Prob
 func contributeMenu(register func(live.Command, decide), missing func(live.Decision) []live.Problem) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.favorite"}, Title: "Change a workspace's favorites", NoTool: true,
-		Description: "Adds a favorite to the top of a workspace's main menu, removes one, or moves one to a place in the list, 0 the top (forge 89b). Favorites are told apart by link: adding one already there, or removing or moving one that is not, changes nothing.",
+		Description: "Adds a favorite to the top of a workspace's main menu, removes one, or moves one to a place in the list, 0 the top. Favorites are told apart by link: adding one already there, or removing or moving one that is not, changes nothing.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "action":{"type":"string","enum":["add","remove","move"],"description":"What to do with the favorite"},
   "link":{"type":"string","description":"command:<id>, view:<id>/<place>, or a workbench: link to a subject"},
@@ -125,7 +125,7 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.menu"}, Title: "Save how a workspace's main menu is shown", NoTool: true,
-		Description: "Collapses or expands the main menu in a workspace, and opens or closes its sections (forge 89a). Only what is named changes.",
+		Description: "Collapses or expands the main menu in a workspace, and opens or closes its sections. Only what is named changes.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "collapsed":{"type":"boolean","description":"Narrowed to an icon per section"},
   "open":{"type":"object","additionalProperties":{"type":"boolean"},"description":"Sections by name, true open and false closed"}}}`),
@@ -168,7 +168,7 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.used"}, Title: "Remember an app was used in a workspace", NoTool: true,
-		Description: "Puts an entry of the main menu's Apps section first among the workspace's last used ones, which the menu lists above the others (forge 89h). One already first changes nothing.",
+		Description: "Puts an entry of the main menu's Apps section first among the workspace's last used ones, which the menu lists above the others. One already first changes nothing.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "link":{"type":"string","description":"command:<id> or view:<id>, as a favorite's link"}},"required":["link"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"link":"command:open-app-tasks"}`)},

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-keys-remove",
   "name": "store.keys.remove",
-  "description": "Takes keys nobody has out of the list (forge 74c-1), the last added first, such as after a mistake in pasting. Those buyers have, and those kept for somebody who is paying, stay.",
+  "description": "Takes keys nobody has out of the list, the last added first, such as after a mistake in pasting. Those buyers have, and those kept for somebody who is paying, stay.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

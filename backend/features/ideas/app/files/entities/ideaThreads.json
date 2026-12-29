@@ -2,7 +2,7 @@
   "id": "ideaThreads",
   "owner": "app:ideas",
   "name": "Threads through ideas",
-  "description": "What recurs across one person's ideas (forge 73b-2), looked for when they ask, its id their user id. Only they read it.",
+  "description": "What recurs across one person's ideas, looked for when they ask, its id their user id. Only they read it.",
   "fields": [
     {
       "id": "owner",

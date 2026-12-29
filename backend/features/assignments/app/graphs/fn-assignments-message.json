@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-message",
   "name": "Message another assignment",
-  "description": "Sends a message to another assignment of the tree of the assignment the agent's run is confined to (forge 49b-1): to (its id), text. It reads it in its next turn, wakes when it waits, and its thread shows it.",
+  "description": "Sends a message to another assignment of the tree of the assignment the agent's run is confined to: to (its id), text. It reads it in its next turn, wakes when it waits, and its thread shows it.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

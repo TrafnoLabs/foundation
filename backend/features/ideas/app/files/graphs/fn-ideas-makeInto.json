@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-makeInto",
   "name": "Make something of an idea",
-  "description": "Makes something in another app from one of the caller's ideas (forge 73d-1), as them: a project, a page, a post, a landing page, a page that asks whether people would want it, or a product. Drafts only, each once: asked again it gives the one there is, and makes another only when that one is gone.",
+  "description": "Makes something in another app from one of the caller's ideas, as them: a project, a page, a post, a landing page, a page that asks whether people would want it, or a product. Drafts only, each once: asked again it gives the one there is, and makes another only when that one is gone.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",

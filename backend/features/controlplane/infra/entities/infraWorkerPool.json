@@ -2,7 +2,7 @@
   "id": "infraWorkerPool",
   "owner": "app:infrastructure",
   "name": "Worker pool",
-  "description": "Where tenants' placed workers run (forge 49i-2): a host and profile on which a container per placed sub-assignment of a tenant it serves is made, with a serve unit taking only that assignment's job queue, removed when the assignment ends",
+  "description": "Where tenants' placed workers run: a host and profile on which a container per placed sub-assignment of a tenant it serves is made, with a serve unit taking only that assignment's job queue, removed when the assignment ends",
   "titleField": "name",
   "fields": [
     {

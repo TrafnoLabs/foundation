@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-dm-open",
   "name": "nexus.dm.open",
-  "description": "Opens the direct conversation between the caller and args.user, its target dm-\u003clower id\u003e-\u003chigher id\u003e (user ids compared as text), making it and both memberships the first time; opening it again changes nothing. Since forge 68k-1 it is refused where either person blocked the other.",
+  "description": "Opens the direct conversation between the caller and args.user, its target dm-\u003clower id\u003e-\u003chigher id\u003e (user ids compared as text), making it and both memberships the first time; opening it again changes nothing. It is refused where either person blocked the other.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "dm.open",
     "title": "Open a direct conversation",
-    "description": "Opens the direct conversation between the caller and args.user, its target dm-\u003clower id\u003e-\u003chigher id\u003e (user ids compared as text), making it and both memberships the first time; opening it again changes nothing. Since forge 68k-1 it is refused where either person blocked the other.",
+    "description": "Opens the direct conversation between the caller and args.user, its target dm-\u003clower id\u003e-\u003chigher id\u003e (user ids compared as text), making it and both memberships the first time; opening it again changes nothing. It is refused where either person blocked the other.",
     "args": {
       "type": "object",
       "properties": {
@@ -66,7 +66,7 @@
     {
       "id": "theirBlock",
       "type": "records.get",
-      "title": "Whether they blocked the caller (forge 68k-1)",
+      "title": "Whether they blocked the caller",
       "config": {
         "entity": "nexusUserBlock"
       },

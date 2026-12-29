@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-replace-report",
   "name": "manuscript.replace.report",
-  "description": "Keeps what replacing words over a book is about to change, and what it changed (forge 81a-2); only its own job sends it. Refused unless it is running.",
+  "description": "Keeps what replacing words over a book is about to change, and what it changed; only its own job sends it. Refused unless it is running.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

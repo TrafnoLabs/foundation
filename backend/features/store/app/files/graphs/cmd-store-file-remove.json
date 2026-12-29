@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-file-remove",
   "name": "store.file.remove",
-  "description": "Removes a file from a digital product (forge 74a-1). The last file of one on sale stays until it is hidden.",
+  "description": "Removes a file from a digital product. The last file of one on sale stays until it is hidden.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

@@ -49,25 +49,25 @@
             "id": "id",
             "type": "string",
             "optional": true,
-            "description": "The new message's id, when the caller makes it so that posting again posts once (forge 28m: an agent's reply); a new one when left out"
+            "description": "The new message's id, when the caller makes it so that posting again posts once (an agent's reply); a new one when left out"
           },
           {
             "id": "card",
             "type": "json",
             "optional": true,
-            "description": "A card for people to act on, from an agent or app (forge 28m), such as proposed times: {kind: slots, hold, zone, slots, people, asker, agent, choose}"
+            "description": "A card for people to act on, from an agent or app, such as proposed times: {kind: slots, hold, zone, slots, people, asker, agent, choose}"
           },
           {
             "id": "sources",
             "type": "json",
             "optional": true,
-            "description": "The passages the text cites by [n], from an agent or app (forge 26j-2): [{number, sourceId, key, title, snippet, location}]"
+            "description": "The passages the text cites by [n], from an agent or app: [{number, sourceId, key, title, snippet, location}]"
           },
           {
             "id": "proposed",
             "type": "bool",
             "optional": true,
-            "description": "From an agent: propose the message for a member of the channel to approve, rather than post it (forge 26j-2)"
+            "description": "From an agent: propose the message for a member of the channel to approve, rather than post it"
           }
         ]
       }

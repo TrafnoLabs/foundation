@@ -2,7 +2,7 @@
   "id": "msMatter",
   "owner": "app:manuscript",
   "name": "Page of an edition",
-  "description": "A page before or after the text of a book's edition (forge 81d-2), such as its dedication or a map, or the picture over one of its chapters, whose id is <edition>_c_<chapter>. A title page, a copyright page and a list of other books say what is known of the book until somebody writes them.",
+  "description": "A page before or after the text of a book's edition, such as its dedication or a map, or the picture over one of its chapters, whose id is <edition>_c_<chapter>. A title page, a copyright page and a list of other books say what is known of the book until somebody writes them.",
   "fields": [
     {
       "id": "edition",

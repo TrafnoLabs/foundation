@@ -1,7 +1,7 @@
 {
   "id": "approvals-onDecision",
   "name": "A decision was made",
-  "description": "When an apprDecision is made (forge 66b), checks it again as the app (by one of the request's approvers, the request waiting, the same version) and folds it into the request in one update that expects the request's sequence (a conflict retries the job): changes asks for changes; approve approves it under any, or once every approver approved under all. The decision is marked counted, or refused with why; the asker is notified when the request is decided. A decision the app itself wrote for a press in an outside chat (forge 66c-4) is folded the same way.",
+  "description": "When an apprDecision is made, checks it again as the app (by one of the request's approvers, the request waiting, the same version) and folds it into the request in one update that expects the request's sequence (a conflict retries the job): changes asks for changes; approve approves it under any, or once every approver approved under all. The decision is marked counted, or refused with why; the asker is notified when the request is decided. A decision the app itself wrote for a press in an outside chat is folded the same way.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:approvals",

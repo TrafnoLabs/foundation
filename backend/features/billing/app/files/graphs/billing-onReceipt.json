@@ -1,7 +1,7 @@
 {
   "id": "billing-onReceipt",
   "name": "A receipt is to be read",
-  "description": "When a receipt is filed or asked to be read again (forge 55f-2), enqueues billing-receiptRead as the app, once per reading (id billing-receipt-\u003cid\u003e-\u003creads\u003e).",
+  "description": "When a receipt is filed or asked to be read again, enqueues billing-receiptRead as the app, once per reading (id billing-receipt-\u003cid\u003e-\u003creads\u003e).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

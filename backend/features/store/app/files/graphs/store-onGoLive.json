@@ -1,7 +1,7 @@
 {
   "id": "store-onGoLive",
   "name": "Go Live was pressed",
-  "description": "Starts carrying what is on sale in the sandbox to the live shop (forge 74g-2).",
+  "description": "Starts carrying what is on sale in the sandbox to the live shop.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

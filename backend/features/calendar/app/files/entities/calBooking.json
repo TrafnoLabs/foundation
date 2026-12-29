@@ -2,7 +2,7 @@
   "id": "calBooking",
   "name": "Booking",
   "owner": "app:calendar",
-  "description": "A meeting somebody booked on a person's booking link (forge 28n-2): who, when, and what they answered. Its event on the owner's calendar has the id cb-<booking>. Only the owner reads it, whatever role anyone holds. Made, moved and cancelled by calendar.booking.make, move and cancel: by the owner, or by the app for the visitor whose secret it carries.",
+  "description": "A meeting somebody booked on a person's booking link: who, when, and what they answered. Its event on the owner's calendar has the id cb-<booking>. Only the owner reads it, whatever role anyone holds. Made, moved and cancelled by calendar.booking.make, move and cancel: by the owner, or by the app for the visitor whose secret it carries.",
   "titleField": "name",
   "fields": [
     {

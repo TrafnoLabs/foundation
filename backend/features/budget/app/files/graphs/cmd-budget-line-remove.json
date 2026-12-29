@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-line-remove",
   "name": "budget.line.remove",
-  "description": "Removes a line from its budget (forge 83a-1), with the months of it that were typed over.",
+  "description": "Removes a line from its budget, with the months of it that were typed over.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

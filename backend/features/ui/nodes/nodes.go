@@ -604,7 +604,7 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(a)
 			return nil
 		})
-	effect(310, "ui.openEditor", "Open editor", "Opens one of the app's pages as its own top-level tab, of an editor kind; a kind app:<appId>:<kind> opens another app's (forge 40f: the CRM opening a Mail thread)", "Open editor item with the list item's id",
+	effect(310, "ui.openEditor", "Open editor", "Opens one of the app's pages as its own top-level tab, of an editor kind; a kind app:<appId>:<kind> opens another app's (the CRM opening a Mail thread)", "Open editor item with the list item's id",
 		`{"type":"object","properties":{"kind":{"type":"string","title":"Editor kind","description":"The app's kind, e.g. item, or app:<appId>:<kind> for another app's"},"helpText":{"type":"string","title":"Help text"}},"required":["kind"]}`,
 		[]cognition.Pin{cognition.DataPin("id", "ID", "string", "The object's id"), {ID: "name", Name: "Name", Type: "string", Optional: true, Description: "The tab's name"},
 			{ID: "params", Name: "Params", Type: cognition.Any, Optional: true, Description: "The page's params; {id} when unconnected"}},
@@ -621,14 +621,14 @@ func Contribute(reg *extensions.Registry) {
 			h.OpenEditor(c.Kind, id, str(in, "name", id), c.HelpText, params)
 			return nil
 		})
-	effect(311, "ui.closeTab", "Close tab", "Closes the tab the page is open in, once what was done in it is finished: a page a post is written in, after Post or Cancel (forge 099-083). It does not ask, so ask first where something typed would be lost; open what should be in front before it. On a phone, and where a page has no tab of its own, it does nothing", "After the post is sent, open its channel, then close the tab it was written in",
+	effect(311, "ui.closeTab", "Close tab", "Closes the tab the page is open in, once what was done in it is finished: a page a post is written in, after Post or Cancel. It does not ask, so ask first where something typed would be lost; open what should be in front before it. On a phone, and where a page has no tab of its own, it does nothing", "After the post is sent, open its channel, then close the tab it was written in",
 		`{"type":"object"}`,
 		nil,
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
 			h.Do(ui.Action{Type: "close"})
 			return nil
 		})
-	effect(312, "ui.openLink", "Open link", "Opens a workbench: link in the browser through its subject openers (forge 15b), as a click on one in a chat reply does: workbench:graph/<id> opens a graph in the Blueprint Editor, workbench:file/<volumeId>/<path>?lines=3-9 a Volume file at its lines, workbench:chronicle/<id> a Chronicle entry. A link the browser cannot open shows why. An https: or http: link opens in a new browser tab (forge 26j-3e: a bot's install page; forge 63l-3: a page company research read), and a path of this site (/api/v1/guest/…, forge 66g-4) goes there", "Open link workbench:graph/agent-42 after customizing an agent's blueprint",
+	effect(312, "ui.openLink", "Open link", "Opens a workbench: link in the browser through its subject openers, as a click on one in a chat reply does: workbench:graph/<id> opens a graph in the Blueprint Editor, workbench:file/<volumeId>/<path>?lines=3-9 a Volume file at its lines, workbench:chronicle/<id> a Chronicle entry. A link the browser cannot open shows why. An https: or http: link opens in a new browser tab (a bot's install page, a page company research read), and a path of this site (/api/v1/guest/…) goes there", "Open link workbench:graph/agent-42 after customizing an agent's blueprint",
 		`{"type":"object","properties":{"link":{"type":"string","title":"Link","description":"A workbench:, https: or http: link, or a path of this site (/…); used when the input is unconnected"}}}`,
 		[]cognition.Pin{{ID: "link", Name: "Link", Type: "string", Optional: true, Description: "The link, workbench:<type>/<id>?<where>, https://… or http://…; the config's when unconnected"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
@@ -658,10 +658,10 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(ui.Action{Type: "navigate", Page: route})
 			return nil
 		})
-	effect(316, "ui.focus", "Focus field", "Puts the person's cursor at the start of a record's markdown field, in the doc.markdown editor of it on the page, now or as soon as it is shown: after a handler made the record to write in (forge 099-051). Only the browser that sent the event moves its cursor; without such an editor within ten seconds nothing happens. With Insert, the text goes in where their cursor is (at the end of the text when they have not put it anywhere) and the cursor after it: a merge field chosen from a menu, a template chosen for a letter", "After Reply made a draft, focus its body, so the person types above the quote",
+	effect(316, "ui.focus", "Focus field", "Puts the person's cursor at the start of a record's markdown field, in the doc.markdown editor of it on the page, now or as soon as it is shown: after a handler made the record to write in. Only the browser that sent the event moves its cursor; without such an editor within ten seconds nothing happens. With Insert, the text goes in where their cursor is (at the end of the text when they have not put it anywhere) and the cursor after it: a merge field chosen from a menu, a template chosen for a letter", "After Reply made a draft, focus its body, so the person types above the quote",
 		`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The record's entity type"},"field":{"type":"string","title":"Field","description":"Its markdown field's id"}},"required":["entity","field"]}`,
 		[]cognition.Pin{{ID: "record", Name: "Record", Type: "string", Description: "The record's id"},
-			{ID: "insert", Name: "Insert", Type: "string", Optional: true, Description: "Text to put in at the person's cursor (forge 7r-1); without it only the cursor moves"}},
+			{ID: "insert", Name: "Insert", Type: "string", Optional: true, Description: "Text to put in at the person's cursor; without it only the cursor moves"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
 			var c struct{ Entity, Field string }
 			if err := x.Config(&c); err != nil {
@@ -672,10 +672,10 @@ func Contribute(reg *extensions.Registry) {
 			}
 			return nil
 		})
-	effect(318, "ui.share", "Share", "Opens the Share dialog on one record (or another resource): who holds which role on it, people and agents, granting and revoking as the user may (forge 07j)", "Share the account record the page shows, for its Share button",
+	effect(318, "ui.share", "Share", "Opens the Share dialog on one record (or another resource): who holds which role on it, people and agents, granting and revoking as the user may", "Share the account record the page shows, for its Share button",
 		`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The record's entity type"}}}`,
 		[]cognition.Pin{{ID: "record", Name: "Record", Type: "string", Optional: true, Description: "The record's id"},
-			{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "The record's entity type, in place of the config's (forge 7m)"},
+			{ID: "entity", Name: "Entity", Type: "string", Optional: true, Description: "The record's entity type, in place of the config's"},
 			{ID: "resource", Name: "Resource", Type: "string", Optional: true, Description: "A resource path in place of a record"},
 			{ID: "title", Name: "Title", Type: "string", Optional: true, Description: "What the dialog calls it, e.g. the record's title"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
@@ -708,7 +708,7 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(ui.Action{Type: "confirm", Message: str(in, "message", c.Message), Handler: c.Handler})
 			return nil
 		})
-	effect(330, "ui.download", "Download", "Gives the user a file to save: the text, or the file a data: or https: URL or a path of this site holds (forge 26j-3e: a base64 package as data:application/zip;base64,…; forge 66g-4: a shared report's Word file)", "Download the export as items.json",
+	effect(330, "ui.download", "Download", "Gives the user a file to save: the text, or the file a data: or https: URL or a path of this site holds (a base64 package as data:application/zip;base64,…, a shared report's Word file)", "Download the export as items.json",
 		`{"type":"object","properties":{"fileName":{"type":"string","title":"File name"}}}`,
 		[]cognition.Pin{{ID: "text", Name: "Text", Type: "string", Optional: true, Description: "The file's content"},
 			{ID: "url", Name: "URL", Type: "string", Optional: true, Description: "A data: or https: URL of the file, or a path of this site (/…), saved in place of the text"},

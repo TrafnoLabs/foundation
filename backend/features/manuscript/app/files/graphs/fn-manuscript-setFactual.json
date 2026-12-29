@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-setFactual",
   "name": "Say whether a book is invented or true",
-  "description": "Says whether a book, or every book of its series, is fiction or true, a memoir or a history (forge 77g-8), as the caller. Fiction is left out of what an AI finds unless the book is named or the chat is about it, and says that it is fiction. It is no tool: what is true of a person's book is theirs to say.",
+  "description": "Says whether a book, or every book of its series, is fiction or true, a memoir or a history, as the caller. Fiction is left out of what an AI finds unless the book is named or the chat is about it, and says that it is fiction. It is no tool: what is true of a person's book is theirs to say.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

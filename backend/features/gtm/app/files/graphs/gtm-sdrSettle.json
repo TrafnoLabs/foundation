@@ -1,7 +1,7 @@
 {
   "id": "gtm-sdrSettle",
   "name": "Settle an SDR agent's run",
-  "description": "After a sequence's SDR agent ran on an email (forge 62e-4), as the app: an email still being drafted (the agent wrote no draft, failed, or was turned off) is held for review with the step's own text and the reason, so a person decides and nothing goes unreviewed; then stamps the agent's last run and problem. The hold expects the email as read, so a draft that lands while the projection catches up is never overwritten (forge 62e-5).",
+  "description": "After a sequence's SDR agent ran on an email, as the app: an email still being drafted (the agent wrote no draft, failed, or was turned off) is held for review with the step's own text and the reason, so a person decides and nothing goes unreviewed; then stamps the agent's last run and problem. The hold expects the email as read, so a draft that lands while the projection catches up is never overwritten.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

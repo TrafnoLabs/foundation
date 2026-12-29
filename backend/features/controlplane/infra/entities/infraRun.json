@@ -2,7 +2,7 @@
   "id": "infraRun",
   "owner": "app:infrastructure",
   "name": "Run",
-  "description": "One run of a signed script on one or more hosts or instances (forge 23e-5a). Create one to start it: the control plane sends the script request to each target's axiomd and keeps the run's status, and a card per machine in infraRunMachine, from what the daemons report.",
+  "description": "One run of a signed script on one or more hosts or instances. Create one to start it: the control plane sends the script request to each target's axiomd and keeps the run's status, and a card per machine in infraRunMachine, from what the daemons report.",
   "titleField": "title",
   "fields": [
     {"id": "title", "name": "Title", "type": "text", "description": "What the run is, such as Maintenance (dry run); the script's title when left out"},

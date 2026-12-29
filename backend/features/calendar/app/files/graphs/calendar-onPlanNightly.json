@@ -1,7 +1,7 @@
 {
   "id": "calendar-onPlanNightly",
   "name": "Plan every night",
-  "description": "Plans again, every hour, the time of each person who auto-plans and for whom it is now between 02:00 and 03:00 in their zone (their Availability's, else UTC), so everyone's plan starts the day fresh (forge 46c): through Plan again soon.",
+  "description": "Plans again, every hour, the time of each person who auto-plans and for whom it is now between 02:00 and 03:00 in their zone (their Availability's, else UTC), so everyone's plan starts the day fresh: through Plan again soon.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:calendar",

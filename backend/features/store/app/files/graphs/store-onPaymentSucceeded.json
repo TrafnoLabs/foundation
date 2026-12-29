@@ -1,7 +1,7 @@
 {
   "id": "store-onPaymentSucceeded",
   "name": "A payment arrived",
-  "description": "When a payment that took its time arrives, its order is looked at (forge 74b-1).",
+  "description": "When a payment that took its time arrives, its order is looked at.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:store",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-book-look",
   "name": "manuscript.book.look",
-  "description": "Has an AI read a book, or one part, chapter or scene of it, for people, places, societies and things its story bible does not have yet (forge 81b-1), in the background and as the sender. What it finds is proposed in the story bible, where a writer takes or dismisses each; it changes nothing else. With stop, it stops after the passage it is reading. Refused unless the sender may change the book.",
+  "description": "Has an AI read a book, or one part, chapter or scene of it, for people, places, societies and things its story bible does not have yet, in the background and as the sender. What it finds is proposed in the story bible, where a writer takes or dismisses each; it changes nothing else. With stop, it stops after the passage it is reading. Refused unless the sender may change the book.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

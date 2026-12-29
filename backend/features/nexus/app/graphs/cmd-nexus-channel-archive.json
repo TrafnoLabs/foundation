@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-archive",
   "name": "nexus.channel.archive",
-  "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3).",
+  "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.archive",
     "title": "Archive a channel",
-    "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3).",
+    "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's).",
     "args": {
       "type": "object",
       "properties": {}

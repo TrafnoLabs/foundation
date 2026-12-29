@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-subscription-plan",
   "name": "billing.subscription.plan",
-  "description": "Plans a discount that has not begun for a subscription, or plans none any more (forge 88m-3), sent only by billing's own graphs: it is given by the job this enqueues for when the discount begins, which looks again at what is planned then. Stripe knows nothing of it until that moment.",
+  "description": "Plans a discount that has not begun for a subscription, or plans none any more, sent only by billing's own graphs: it is given by the job this enqueues for when the discount begins, which looks again at what is planned then. Stripe knows nothing of it until that moment.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

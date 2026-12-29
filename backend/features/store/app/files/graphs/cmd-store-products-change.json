@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-products-change",
   "name": "store.products.change",
-  "description": "Changes the status or the prices of up to 50 products at once (forge 74d-1), all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back.",
+  "description": "Changes the status or the prices of up to 50 products at once, all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

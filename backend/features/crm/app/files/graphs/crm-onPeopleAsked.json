@@ -1,7 +1,7 @@
 {
   "id": "crm-onPeopleAsked",
   "name": "Decision makers asked for",
-  "description": "When a company prospect's peopleState becomes running (made so by the watch job, or by crm.prospect.findPeople; forge 63m-3), enqueues the decision-maker job (crm-findDecisionMakers) as the app, keyed by the prospect and its run count, so it runs once per request and may save with crm.prospect.savePeople, which only the app may send.",
+  "description": "When a company prospect's peopleState becomes running (made so by the watch job, or by crm.prospect.findPeople), enqueues the decision-maker job (crm-findDecisionMakers) as the app, keyed by the prospect and its run count, so it runs once per request and may save with crm.prospect.savePeople, which only the app may send.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

@@ -50,7 +50,7 @@ func ContributeGuides(reg *extensions.Registry, root func() string, guides *volu
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "kb.documentation", Source: "kb"}, Title: "Guides of applications not installed",
-		Description: "The guides of the global documentation about applications the person's tenant has not installed (forge 170j-12), which are left out of what is shown and searched unless the setting documentation.everyApp is on: {left: [path from the knowledge base root without its extension, such as managed/axiom-docs/crm]}. Replaced whole when an application is installed or uninstalled.",
+		Description: "The guides of the global documentation about applications the person's tenant has not installed, which are left out of what is shown and searched unless the setting documentation.everyApp is on: {left: [path from the knowledge base root without its extension, such as managed/axiom-docs/crm]}. Replaced whole when an application is installed or uninstalled.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Model:       live.ModelMay,

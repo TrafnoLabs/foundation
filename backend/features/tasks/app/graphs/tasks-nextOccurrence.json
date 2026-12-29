@@ -1,7 +1,7 @@
 {
   "id": "tasks-nextOccurrence",
   "name": "Make a repeating task's next occurrence",
-  "description": "The job making the next occurrence of a repeating task (part 30k), as the app, one at a time per series: the next date after the completed task's due date from its recurrence rule (RFC 5545, expanded from that date by Expand recurrence, so a monthly rule on the 31st skips months without one), as a new task in the project's first to-do status with the same title, description, assignees, priority, labels, parent and rule (a COUNT one fewer; none left, none made), a start date kept as far before the due date as before, and the series' first task as its series. The new task's id names the series and date, so a retried or repeated job refuses the second and makes one.",
+  "description": "The job making the next occurrence of a repeating task, as the app, one at a time per series: the next date after the completed task's due date from its recurrence rule (RFC 5545, expanded from that date by Expand recurrence, so a monthly rule on the 31st skips months without one), as a new task in the project's first to-do status with the same title, description, assignees, priority, labels, parent and rule (a COUNT one fewer; none left, none made), a start date kept as far before the due date as before, and the series' first task as its series. The new task's id names the series and date, so a retried or repeated job refuses the second and makes one.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:tasks",

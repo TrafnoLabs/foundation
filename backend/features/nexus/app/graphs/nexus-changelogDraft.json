@@ -1,7 +1,7 @@
 {
   "id": "nexus-changelogDraft",
   "name": "Draft a changelog post",
-  "description": "Forge 68p-1, as the app: writes a release's post with nexus-changelogWrite (the editable writer; when it fails or writes nothing, a list of the pull requests by title, number and link), then posts it in the changelog channel as Changelog with its release, proposed until a moderator publishes it unless the channel's changelogPublish is now. Its id is chlog-\u003cchannel\u003e-\u003crelease\u003e, so a retried job posts once.",
+  "description": "As the app: writes a release's post with nexus-changelogWrite (the editable writer; when it fails or writes nothing, a list of the pull requests by title, number and link), then posts it in the changelog channel as Changelog with its release, proposed until a moderator publishes it unless the channel's changelogPublish is now. Its id is chlog-\u003cchannel\u003e-\u003crelease\u003e, so a retried job posts once.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",

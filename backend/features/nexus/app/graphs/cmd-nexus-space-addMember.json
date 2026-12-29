@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-addMember",
   "name": "nexus.space.addMember",
-  "description": "Adds a person (args.user, a user id) to the target space (forge 26k-1) with a role (args.role, forge 68a-1): viewer (reads and reacts, never posts), writer (the default) or moderator (only the space's owner (whose role holds space.manageMembers) makes moderators); the app then makes them a member of its channels. Only the space's owner or a moderator adds people; adding someone again changes nothing (space.setRole changes a role).",
+  "description": "Adds a person (args.user, a user id) to the target space with a role (args.role): viewer (reads and reacts, never posts), writer (the default) or moderator (only the space's owner (whose role holds space.manageMembers) makes moderators); the app then makes them a member of its channels. Only the space's owner or a moderator adds people; adding someone again changes nothing (space.setRole changes a role).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.addMember",
     "title": "Add someone to a space",
-    "description": "Adds a person (args.user, a user id) to the target space (forge 26k-1) with a role (args.role, forge 68a-1): viewer (reads and reacts, never posts), writer (the default) or moderator (only the space's owner (whose role holds space.manageMembers) makes moderators); the app then makes them a member of its channels. Only the space's owner or a moderator adds people; adding someone again changes nothing (space.setRole changes a role).",
+    "description": "Adds a person (args.user, a user id) to the target space with a role (args.role): viewer (reads and reacts, never posts), writer (the default) or moderator (only the space's owner (whose role holds space.manageMembers) makes moderators); the app then makes them a member of its channels. Only the space's owner or a moderator adds people; adding someone again changes nothing (space.setRole changes a role).",
     "args": {
       "type": "object",
       "properties": {

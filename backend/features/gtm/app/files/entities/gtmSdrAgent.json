@@ -2,7 +2,7 @@
   "id": "gtmSdrAgent",
   "name": "SDR agent",
   "owner": "app:gtm",
-  "description": "A sequence's SDR agent (forge 62e-4): an agent principal that drafts each of the sequence's emails for its contact from the step's text, the contact and the company's research before it goes; with autonomy review a person approves each draft, with send it goes as drafted. One a sequence, set by gtm.sdr.set.",
+  "description": "A sequence's SDR agent: an agent principal that drafts each of the sequence's emails for its contact from the step's text, the contact and the company's research before it goes; with autonomy review a person approves each draft, with send it goes as drafted. One a sequence, set by gtm.sdr.set.",
   "titleField": "name",
   "fields": [
     {

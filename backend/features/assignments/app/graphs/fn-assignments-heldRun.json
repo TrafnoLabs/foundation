@@ -1,7 +1,7 @@
 {
   "id": "fn-assignments-heldRun",
   "name": "Run a held change",
-  "description": "Runs one approved held write's tool (forge 49b-2), as the caller (the assignment's agent, confined to it): tool and args as the agent planned them; gives what it returned, or error, the tool's refusal or failure.",
+  "description": "Runs one approved held write's tool, as the caller (the assignment's agent, confined to it): tool and args as the agent planned them; gives what it returned, or error, the tool's refusal or failure.",
   "kind": "function",
   "version": 1,
   "owner": "app:assignments",

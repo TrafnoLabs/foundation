@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-findInStory",
   "name": "Look for new people and places",
-  "description": "Has an AI look through a book, or a chapter of it, for who and what its story bible does not have yet (forge 81b-1), as the caller and in the background; each is proposed there for a writer to take or dismiss.",
+  "description": "Has an AI look through a book, or a chapter of it, for who and what its story bible does not have yet, as the caller and in the background; each is proposed there for a writer to take or dismiss.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

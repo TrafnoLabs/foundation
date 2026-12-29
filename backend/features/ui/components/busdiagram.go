@@ -6,7 +6,7 @@ package uicomponents
 func init() {
 	specs = append(specs, spec{id: "mui.busDiagram", title: "Bus diagram", category: "Display",
 		tags: []string{"diagram", "machines", "network", "bridge", "containers", "status", "progress", "infrastructure"},
-		description: "A frame (such as a machine) holding boxes joined to one line (such as the network bridge its containers share), each box tinted by its tone and pulsing while active (forge 23e-5b). " +
+		description: "A frame (such as a machine) holding boxes joined to one line (such as the network bridge its containers share), each box tinted by its tone and pulsing while active. " +
 			"title and caption label the frame, tone tints its border and active pulses it; line labels the line. nodes are the boxes, left to right in the order given: {id, label, caption, tone, progress, active, icon}, " +
 			"tone one of default, info, success, warning, error (the theme's colours), progress 0 to 100 drawn as a bar along the box's foot, active making it pulse. Clicking a box sends select {id}. " +
 			"It draws what it is given and keeps nothing: bind nodes to an expression over records (a run's machines), so every change shows at once.",
@@ -20,7 +20,7 @@ func init() {
 		example: `{"type":"mui.busDiagram","key":"host","props":{"title":"westus2-main-1","line":"lxdbr0 10.10.0.0/24","nodes":[{"id":"vault","label":"vault","caption":"upgrading","tone":"info","progress":40,"active":true},{"id":"nats","label":"nats","caption":"done","tone":"success","progress":100}]}}`,
 	}, spec{id: "mui.collapse", title: "Collapse", category: "Layout",
 		tags: []string{"details", "disclosure", "accordion", "expand", "fold", "output"},
-		description: "Its children folded behind a summary line the reader clicks to open or close (forge 23e-5b), such as a script's raw output under its card. Closed, its children are not drawn. " +
+		description: "Its children folded behind a summary line the reader clicks to open or close, such as a script's raw output under its card. Closed, its children are not drawn. " +
 			"Open or closed is the reader's own, kept in the browser; open sets how it starts. text is drawn preformatted in a monospace block, for output lines.",
 		props: `"summary":{"type":"string","description":"The line shown while closed and above the children while open"},"open":{"type":"boolean","description":"Open at first; closed when left out"},` +
 			`"text":{"type":"string","description":"Text drawn as it is, in a monospace block that scrolls (lines of output), before the children"},` + sx,

@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-variant-setStock",
   "name": "store.variant.setStock",
-  "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom (forge 74c-2).",
+  "description": "Sets how many there are of a thing, or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

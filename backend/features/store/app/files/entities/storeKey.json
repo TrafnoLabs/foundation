@@ -2,7 +2,7 @@
   "id": "storeKey",
   "owner": "app:store",
   "name": "Licence key",
-  "description": "A key the shop gives with one thing sold (forge 74c-1): the shop pastes a list of them, each is given to one buyer once, and none twice.",
+  "description": "A key the shop gives with one thing sold: the shop pastes a list of them, each is given to one buyer once, and none twice.",
   "fields": [
     {
       "id": "variant",

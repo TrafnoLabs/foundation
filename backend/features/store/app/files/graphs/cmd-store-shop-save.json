@@ -1,7 +1,7 @@
 {
   "id": "cmd-store-shop-save",
   "name": "store.shop.save",
-  "description": "Makes or changes the shop (forge 74a-1), the target main: its name, address, introduction, email, policies and where it sells to. Only what is given changes. While anything is on sale its returns policy cannot be emptied.",
+  "description": "Makes or changes the shop, the target main: its name, address, introduction, email, policies and where it sells to. Only what is given changes. While anything is on sale its returns policy cannot be emptied.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",

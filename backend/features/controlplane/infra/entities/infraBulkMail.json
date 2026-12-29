@@ -2,7 +2,7 @@
   "id": "infraBulkMail",
   "owner": "app:infrastructure",
   "name": "Bulk mail",
-  "description": "What one tenant may send through Axiom's own bulk mail (forge 62c-3): whether it may, how many emails a month, the domains it has asked to send from, and why it is paused. Its id is t and the tenant's id; the record everyone holds the monthly limit of whoever has none of their own. Written only by Axiom, through the bulkMail.* tools; what is sent is counted beside it, not in it",
+  "description": "What one tenant may send through Axiom's own bulk mail: whether it may, how many emails a month, the domains it has asked to send from, and why it is paused. Its id is t and the tenant's id; the record everyone holds the monthly limit of whoever has none of their own. Written only by Axiom, through the bulkMail.* tools; what is sent is counted beside it, not in it",
   "titleField": "tenantName",
   "fields": [
     {"id": "tenant", "name": "Tenant", "type": "text", "description": "The tenant's id; empty for everyone"},

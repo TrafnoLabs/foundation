@@ -2,7 +2,7 @@
   "id": "crmGroupMember",
   "name": "Person in a group",
   "owner": "app:crm",
-  "description": "One contact in a picked group (forge 7r-3); its id names both, so putting someone in twice is once. Changed only by the group.* commands.",
+  "description": "One contact in a picked group; its id names both, so putting someone in twice is once. Changed only by the group.* commands.",
   "fields": [
     {
       "id": "group",

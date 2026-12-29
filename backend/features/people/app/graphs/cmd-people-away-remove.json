@@ -1,14 +1,14 @@
 {
   "id": "cmd-people-away-remove",
   "name": "people.away.remove",
-  "description": "Removes one of the caller's planned away periods (forge 26l-2a), the target. Time off HR approved is removed only there.",
+  "description": "Removes one of the caller's planned away periods, the target. Time off HR approved is removed only there.",
   "kind": "command",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "command": "away.remove",
     "title": "Cancel time away",
-    "description": "Removes one of the caller's planned away periods (forge 26l-2a), the target. Time off HR approved is removed only there.",
+    "description": "Removes one of the caller's planned away periods, the target. Time off HR approved is removed only there.",
     "args": {
       "type": "object",
       "properties": {}

@@ -1,7 +1,7 @@
 {
   "id": "fn-people-setStatus",
   "name": "Set my status",
-  "description": "Sets the caller's status (people.status.set, forge 26l-2a): kind available, dnd (do not disturb), busy or custom, an emoji, a text and until (RFC 3339) when it ends; kind clear clears it.",
+  "description": "Sets the caller's status (people.status.set): kind available, dnd (do not disturb), busy or custom, an emoji, a text and until (RFC 3339) when it ends; kind clear clears it.",
   "kind": "function",
   "version": 1,
   "owner": "app:people",

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-invoice-remind",
   "name": "billing.invoice.remind",
-  "description": "Counts a reminder sent for an open invoice (forge 55c-2): adds one to its reminders and sets remindedAt to now. billing.sendReminder sends it with the draft it gives; the daily reminder pass skips an invoice reminded in the last seven days.",
+  "description": "Counts a reminder sent for an open invoice: adds one to its reminders and sets remindedAt to now. billing.sendReminder sends it with the draft it gives; the daily reminder pass skips an invoice reminded in the last seven days.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",

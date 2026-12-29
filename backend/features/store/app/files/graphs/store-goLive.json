@@ -1,7 +1,7 @@
 {
   "id": "store-goLive",
   "name": "Carry the sandbox to the live shop",
-  "description": "Goes through the sandbox's products a hundred at a time (forge 74g-2) and has each that is not in the live shop as it is now carried there by itself, so that one that cannot be holds up no other.",
+  "description": "Goes through the sandbox's products a hundred at a time and has each that is not in the live shop as it is now carried there by itself, so that one that cannot be holds up no other.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:store",

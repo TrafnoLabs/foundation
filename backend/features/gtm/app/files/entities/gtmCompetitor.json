@@ -2,7 +2,7 @@
   "id": "gtmCompetitor",
   "name": "Competitor",
   "owner": "app:gtm",
-  "description": "Another product the plan's buyers might choose (forge 62a), with its battlecard.",
+  "description": "Another product the plan's buyers might choose, with its battlecard.",
   "titleField": "name",
   "fields": [
     {

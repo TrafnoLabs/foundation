@@ -1,7 +1,7 @@
 {
   "id": "qry-workflows-templates",
   "name": "templates",
-  "description": "The built-in workflow templates (forge 50b-3) for the app's New from a template list, each with the tool steps the viewer may not run (an app that is not installed, or a tool they may not use) in missing.",
+  "description": "The built-in workflow templates for the app's New from a template list, each with the tool steps the viewer may not run (an app that is not installed, or a tool they may not use) in missing.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:workflows",

@@ -2,7 +2,7 @@
   "id": "msReplace",
   "owner": "app:manuscript",
   "name": "Words replaced",
-  "description": "Words an author replaced over a whole book (forge 81a-2), so that it can be undone in one step: which places by key, and the words that were there, never the text around them. Only who did it reads it.",
+  "description": "Words an author replaced over a whole book, so that it can be undone in one step: which places by key, and the words that were there, never the text around them. Only who did it reads it.",
   "fields": [
     {
       "id": "user",

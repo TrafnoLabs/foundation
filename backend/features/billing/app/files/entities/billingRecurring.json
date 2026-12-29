@@ -2,7 +2,7 @@
   "id": "billingRecurring",
   "name": "Recurring invoice",
   "owner": "app:billing",
-  "description": "A schedule of invoices billed by Axiom itself, not Stripe (forge 55d-2): the same customer and lines on each date of a repeat rule (RFC 5545, such as FREQ=MONTHLY;BYMONTHDAY=1) from its start, each made as invoice rec-<schedule>-<yyyymmdd> once and issued when autoIssue is on. next is the date it bills next, kept by billing.recurring.advance.",
+  "description": "A schedule of invoices billed by Axiom itself, not Stripe: the same customer and lines on each date of a repeat rule (RFC 5545, such as FREQ=MONTHLY;BYMONTHDAY=1) from its start, each made as invoice rec-<schedule>-<yyyymmdd> once and issued when autoIssue is on. next is the date it bills next, kept by billing.recurring.advance.",
   "titleField": "name",
   "fields": [
     {

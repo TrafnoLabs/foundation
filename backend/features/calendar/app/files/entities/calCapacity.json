@@ -2,7 +2,7 @@
   "id": "calCapacity",
   "name": "Capacity",
   "owner": "app:calendar",
-  "description": "A person's load for one week (forge 47d-1), written by the planner with their plan: their working minutes from the plan's start to the week's end, the busy minutes within them, what is available, the minutes their task blocks take, and planned as a percent of available. Its id is <user>_<Monday>. Calendar users read everyone's, as free/busy-level numbers that name no meeting or task; only the app writes it.",
+  "description": "A person's load for one week, written by the planner with their plan: their working minutes from the plan's start to the week's end, the busy minutes within them, what is available, the minutes their task blocks take, and planned as a percent of available. Its id is <user>_<Monday>. Calendar users read everyone's, as free/busy-level numbers that name no meeting or task; only the app writes it.",
   "titleField": "week",
   "fields": [
     {
@@ -48,7 +48,7 @@
       "id": "unplacedMinutes",
       "name": "Unplaced minutes",
       "type": "number",
-      "description": "Work due that week the planner could not place (forge 47d-1), counted in percent"
+      "description": "Work due that week the planner could not place, counted in percent"
     },
     {
       "id": "percent",

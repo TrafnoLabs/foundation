@@ -2,7 +2,7 @@
   "id": "gtmGoal",
   "name": "Goal",
   "owner": "app:gtm",
-  "description": "A measurable target of a plan (forge 62a): a metric counted or summed over records, read as the person asking, so each sees the progress they may read (gtm.metrics).",
+  "description": "A measurable target of a plan: a metric counted or summed over records, read as the person asking, so each sees the progress they may read (gtm.metrics).",
   "titleField": "name",
   "fields": [
     {

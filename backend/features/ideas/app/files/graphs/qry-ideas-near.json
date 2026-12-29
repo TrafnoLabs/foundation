@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-near",
   "name": "near",
-  "description": "Up to five ideas close in meaning to one (forge 73b-2), of those the caller may read, nearest first, found by the search index without asking an AI. Those they joined to it already, or said do not go with it, are left out.",
+  "description": "Up to five ideas close in meaning to one, of those the caller may read, nearest first, found by the search index without asking an AI. Those they joined to it already, or said do not go with it, are left out.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

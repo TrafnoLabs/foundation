@@ -2,7 +2,7 @@
   "id": "ideaImport",
   "owner": "app:ideas",
   "name": "Ideas being brought in",
-  "description": "A list someone brings their ideas in from (forge 73b-3): what they gave, and what it would make, until they said yes or no. Only they read it. The app removes it two days later, or when they start another.",
+  "description": "A list someone brings their ideas in from: what they gave, and what it would make, until they said yes or no. Only they read it. The app removes it two days later, or when they start another.",
   "fields": [
     {
       "id": "owner",

@@ -1,7 +1,7 @@
 {
   "id": "qry-ideas-board",
   "name": "board",
-  "description": "Every shelf the caller may arrange, side by side with the ideas on each (forge 73a-2), the ideas on no shelf first; what dragging an idea from one shelf to another is drawn from.",
+  "description": "Every shelf the caller may arrange, side by side with the ideas on each, the ideas on no shelf first; what dragging an idea from one shelf to another is drawn from.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:ideas",

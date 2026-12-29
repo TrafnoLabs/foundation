@@ -2,7 +2,7 @@
   "name": "Triage proposal",
   "owner": "app:nexus",
   "titleField": "title",
-  "description": "Forge 68n-3: what a space's triage agent proposes for one message, its id the message's: a task's title, kind, priority and summary, and what it looks the same as. A proposal is not work: accepting it opens the panel filled in, and a person makes the task. Written only by the app (triage.*), read only by those whose role in the space holds space.manageFeedback",
+  "description": "What a space's triage agent proposes for one message, its id the message's: a task's title, kind, priority and summary, and what it looks the same as. A proposal is not work: accepting it opens the panel filled in, and a person makes the task. Written only by the app (triage.*), read only by those whose role in the space holds space.manageFeedback",
   "fields": [
     {
       "id": "message",

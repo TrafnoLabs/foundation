@@ -100,7 +100,7 @@ func (c ContinuityCheck) Graph(template cognition.Graph) (cognition.Graph, error
 	cfg["template"] = c.Instructions
 	g.Nodes[i].Config, _ = json.Marshal(cfg)
 	g.ID, g.Name, g.Version = c.ID, c.Name, 0
-	g.Description = "A continuity check (forge 35f-3), " + c.Name + ": " + c.Instructions + " Made from " + CheckTemplateID + "; copy it to make a check of your own."
+	g.Description = "A continuity check, " + c.Name + ": " + c.Instructions + " Made from " + CheckTemplateID + "; copy it to make a check of your own."
 	return g, nil
 }
 
@@ -171,7 +171,7 @@ func contributeContinuity(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: KindCheck, Order: 40, Source: source},
 		Title:      "Continuity check",
 		Events:     []string{cognition.EventCall},
-		Description: "A continuity check of the fiction writer modes (forge 35f-3), run by Check continuity from On call with the chapter's Markdown, the story bible entries it touches and the writing project. " +
+		Description: "A continuity check of the fiction writer modes, run by Check continuity from On call with the chapter's Markdown, the story bible entries it touches and the writing project. " +
 			"Keep it to one kind of fact and one model call; copy a built-in check and choose the copy in the project's checks to make your own",
 		Returns: "findings: [{quote, entry, message, severity}], each quote copied exactly from the chapter",
 	})
@@ -191,7 +191,7 @@ func contributeContinuity(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ContinuityID, Source: source, Order: 485}, Title: "Check continuity", Category: "Docs",
-		Description: "Checks a Docs page (a chapter) against its story bible (forge 35f-3): reads the page as the run's principal, finds the Chronicle entries it touches, runs each continuity check (the writing project's checks, else the built-ins for its kind, sci-fi's or fantasy's; or Checks when given) one after another, and with Comment on adds a comment on each finding's quote that is in the page. " +
+		Description: "Checks a Docs page (a chapter) against its story bible: reads the page as the run's principal, finds the Chronicle entries it touches, runs each continuity check (the writing project's checks, else the built-ins for its kind, sci-fi's or fantasy's; or Checks when given) one after another, and with Comment on adds a comment on each finding's quote that is in the page. " +
 			"Gives the findings [{check, quote, entry, message, severity, found, comment}] and how many comments it added; a check that fails is skipped and named in skipped.",
 		Example: "Check continuity of the open chapter with Comment on, then a toast saying how many comments it added",
 		Tags:    []string{"docs", "writing", "fiction", "continuity", "story bible", "check", "comments"},
@@ -286,7 +286,7 @@ func contributeContinuity(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SimilarNamesID, Source: source, Order: 486}, Title: "Similar names", Category: "Text",
-		Description: "Finds names too alike to tell apart on the page, without a model (forge 35f-3): pairs whose spellings differ by a letter or two for their length, or that share their opening and ending (Corwin and Corwen, Kael and Kaelen), ignoring case and accents. For checking a book's characters and places, or a generated name against them.",
+		Description: "Finds names too alike to tell apart on the page, without a model: pairs whose spellings differ by a letter or two for their length, or that share their opening and ending (Corwin and Corwen, Kael and Kaelen), ignoring case and accents. For checking a book's characters and places, or a generated name against them.",
 		Example:     `Similar names of the story bible's character titles ["Corwin", "Corwen", "Sela"], giving [{a: "Corwin", b: "Corwen", why: "one letter apart"}]`,
 		Tags:        []string{"writing", "fiction", "names", "check", "similarity"},
 		Sample:      cognition.Values{"pairs": []any{}},

@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-map-undo",
   "name": "manuscript.map.undo",
-  "description": "Takes back one change somebody made to a map of a story's world, or makes it again (forge 81b-5), and leaves what others did after it. Refused for another's change.",
+  "description": "Takes back one change somebody made to a map of a story's world, or makes it again, and leaves what others did after it. Refused for another's change.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",

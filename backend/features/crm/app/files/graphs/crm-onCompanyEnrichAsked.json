@@ -1,7 +1,7 @@
 {
   "id": "crm-onCompanyEnrichAsked",
   "name": "Enrichment asked for a company",
-  "description": "When a company's enrichState becomes running (crm.company.enrich, forge 62k-3), enqueues the enrichment job (crm-enrichCompany) as the app, keyed by the company and the change that asked (its sequence, with what the change set and not the record as it is by now, which other changes meanwhile would give too), so it runs once per request and may save with crm.company.saveEnrichment, which only the app may send. The job's id is also the provider lookup's key, so a retried job pays once.",
+  "description": "When a company's enrichState becomes running (crm.company.enrich), enqueues the enrichment job (crm-enrichCompany) as the app, keyed by the company and the change that asked (its sequence, with what the change set and not the record as it is by now, which other changes meanwhile would give too), so it runs once per request and may save with crm.company.saveEnrichment, which only the app may send. The job's id is also the provider lookup's key, so a retried job pays once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",

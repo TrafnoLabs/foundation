@@ -1,7 +1,7 @@
 {
   "id": "assignments-onAssignment",
   "name": "An assignment was given",
-  "description": "Grants a new assignment's asker the Asker role, its followers the Follower role and its agent the Assignee role on it, as the app (forge 49a-1), so each reads it with its plan, journal and calls; granting again changes nothing.",
+  "description": "Grants a new assignment's asker the Asker role, its followers the Follower role and its agent the Assignee role on it, as the app, so each reads it with its plan, journal and calls; granting again changes nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:assignments",

@@ -2,7 +2,7 @@
   "id": "billingExport",
   "name": "Files for the accountant",
   "owner": "app:billing",
-  "description": "The books of a range of days as files for an accountant (forge 55l-2): a zip of CSV files and the receipts. Asked for with billing.export.ask and made by the app in the background; it holds the books as they were when it was made.",
+  "description": "The books of a range of days as files for an accountant: a zip of CSV files and the receipts. Asked for with billing.export.ask and made by the app in the background; it holds the books as they were when it was made.",
   "titleField": "name",
   "fields": [
     {

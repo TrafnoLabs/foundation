@@ -2,7 +2,7 @@
   "id": "msGoal",
   "owner": "app:manuscript",
   "name": "Goal",
-  "description": "How many words a day one person wants to write of one book (forge 81a-2), its id <user>_<book>. Theirs alone: nobody else reads it, nothing reminds them of it, and no days in a row are counted.",
+  "description": "How many words a day one person wants to write of one book, its id <user>_<book>. Theirs alone: nobody else reads it, nothing reminds them of it, and no days in a row are counted.",
   "fields": [
     {
       "id": "user",

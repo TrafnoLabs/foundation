@@ -1,7 +1,7 @@
 {
   "id": "nexus-onInvite",
   "name": "Send a personal invite",
-  "description": "Mails a new personal invite, as the app (forge 68c-1): through the tenant's invite connection (the inviteConnection setting) or the deployment's sender, naming the space, the tenant and who invited. An address of a member of the tenant is added to the space at once with the invite's role instead (the membership names the invite, which vouches for it), and a blocked address gets nothing. The invite's status then says sent, added or failed, with the error.",
+  "description": "Mails a new personal invite, as the app: through the tenant's invite connection (the inviteConnection setting) or the deployment's sender, naming the space, the tenant and who invited. An address of a member of the tenant is added to the space at once with the invite's role instead (the membership names the invite, which vouches for it), and a blocked address gets nothing. The invite's status then says sent, added or failed, with the error.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

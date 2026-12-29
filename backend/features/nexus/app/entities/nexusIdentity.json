@@ -1,6 +1,6 @@
 {
   "name": "Chat identities",
-  "description": "An account on an outside chat service linked to a person of the tenant (forge 26j-3a): the bot obeys only linked people. Made by the app when the person opens the one-time link the bot sent them (identity.link); removed by its person or a Nexus administrator. A Nexus administrator may also link a guest's account on their word (identity.vouch, forge 26j-4b), verifiedBy admin:<their id>. Its id is <connection>-<outside id>, so an outside account links to one person",
+  "description": "An account on an outside chat service linked to a person of the tenant: the bot obeys only linked people. Made by the app when the person opens the one-time link the bot sent them (identity.link); removed by its person or a Nexus administrator. A Nexus administrator may also link a guest's account on their word (identity.vouch), verifiedBy admin:<their id>. Its id is <connection>-<outside id>, so an outside account links to one person",
   "owner": "app:nexus",
   "titleField": "nickname",
   "fields": [
@@ -10,7 +10,7 @@
     {"id": "user", "name": "User", "type": "relation", "relation": {"entity": "user"}, "required": true},
     {"id": "verifiedBy", "name": "Verified by", "type": "text"},
     {"id": "verifiedAt", "name": "Verified at", "type": "text"},
-    {"id": "runsHour", "name": "Requests hour", "type": "text", "description": "The hour (UTC, 2006-01-02T15) runs counts the bot's requests in, for an account an administrator vouched for (forge 26j-4b)"},
+    {"id": "runsHour", "name": "Requests hour", "type": "text", "description": "The hour (UTC, 2006-01-02T15) runs counts the bot's requests in, for an account an administrator vouched for"},
     {"id": "runs", "name": "Requests this hour", "type": "number", "description": "How many requests the bot ran for this account in runsHour; a vouched account stops at the guestRunsPerHour setting"}
   ],
   "access": {

@@ -1,7 +1,7 @@
 {
   "id": "nexus-onChangelogPush",
   "name": "A tag was pushed to a changelog's repository",
-  "description": "Forge 68p-1: each pushed event for refs/tags/\u003cname\u003e of a connection a changelog channel holds enqueues nexus-changelogRelease, as the app, once per connection and tag (the job's id names both), so a redelivered push drafts once.",
+  "description": "Each pushed event for refs/tags/\u003cname\u003e of a connection a changelog channel holds enqueues nexus-changelogRelease, as the app, once per connection and tag (the job's id names both), so a redelivered push drafts once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",

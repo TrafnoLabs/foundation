@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-revenue",
   "name": "Subscription revenue",
-  "description": "Subscription revenue from the MRR the Go to market app keeps of billing's subscriptions (forge 62i-1), as the caller, per currency (none converted): MRR now, trial MRR, paying and trialing subscriptions, paying accounts and the average revenue per account; for the months asked (from to to, yyyy-mm; this month when left out) the movements by kind with their count and sum, net new MRR, logos churned, and trials converted and lost with the conversion rate. Answers {revenue: {from, to, currencies: [...]}}.",
+  "description": "Subscription revenue from the MRR the Go to market app keeps of billing's subscriptions, as the caller, per currency (none converted): MRR now, trial MRR, paying and trialing subscriptions, paying accounts and the average revenue per account; for the months asked (from to to, yyyy-mm; this month when left out) the movements by kind with their count and sum, net new MRR, logos churned, and trials converted and lost with the conversion rate. Answers {revenue: {from, to, currencies: [...]}}.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",

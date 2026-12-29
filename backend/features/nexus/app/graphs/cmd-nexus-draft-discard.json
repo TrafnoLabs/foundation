@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-draft-discard",
   "name": "nexus.draft.discard",
-  "description": "Throws the target draft away (forge 68z-3). The unpublished changes of a published post go and the post stays; a post taken back to a draft is deleted with it. Only its author.",
+  "description": "Throws the target draft away. The unpublished changes of a published post go and the post stays; a post taken back to a draft is deleted with it. Only its author.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "draft.discard",
     "title": "Discard a draft post",
-    "description": "Throws the target draft away (forge 68z-3). The unpublished changes of a published post go and the post stays; a post taken back to a draft is deleted with it. Only its author.",
+    "description": "Throws the target draft away. The unpublished changes of a published post go and the post stays; a post taken back to a draft is deleted with it. Only its author.",
     "args": {
       "type": "object",
       "properties": {}

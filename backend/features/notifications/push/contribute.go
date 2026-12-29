@@ -79,7 +79,7 @@ func Contribute(reg *extensions.Registry, deps func() LiveDeps) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: SectionID, Order: 125, Source: source},
 		Title:       "Web push",
-		Description: "How the server pushes notifications to people's browsers and phones (forge 68l-1): its VAPID key (made on first use and kept as a secret; changing it makes every browser subscribe again), the contact push services may write to, and how long a push waits for an offline browser.",
+		Description: "How the server pushes notifications to people's browsers and phones: its VAPID key (made on first use and kept as a secret; changing it makes every browser subscribe again), the contact push services may write to, and how long a push waits for an offline browser.",
 		Category:    []string{"System", "Guests"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(sectionSchema),
@@ -109,7 +109,7 @@ func Contribute(reg *extensions.Registry, deps func() LiveDeps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: SettingsQuery, Source: source},
 		Title:       "Push settings",
-		Description: "The caller's web push settings, the same in every tenant they are in (forge 68l-1): publicKey (the server's VAPID key, the applicationServerKey to subscribe with), browsers ([{id, label, host, created}], no keys), levels ({\"<tenant>/<scope>\": all|mentions|nothing, \"*\": their default}; mentions when unset) and quiet ({from, to, zone} or null). Kept current.",
+		Description: "The caller's web push settings, the same in every tenant they are in: publicKey (the server's VAPID key, the applicationServerKey to subscribe with), browsers ([{id, label, host, created}], no keys), levels ({\"<tenant>/<scope>\": all|mentions|nothing, \"*\": their default}; mentions when unset) and quiet ({from, to, zone} or null). Kept current.",
 		Guests:      true,
 		Tenantless:  true,
 		Model:       live.ModelNever,

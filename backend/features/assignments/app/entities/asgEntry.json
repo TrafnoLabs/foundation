@@ -2,7 +2,7 @@
   "id": "asgEntry",
   "name": "Journal entry",
   "owner": "app:assignments",
-  "description": "One entry of an assignment's journal (forge 49a), oldest first: a turn and what it did and why, a steer note, an answer, a note, a child's result or the system's word (assigned, paused, budget). A turn's entry links its model and tool calls (asgCall) and its cost. Written by the app and by the steer and answer commands.",
+  "description": "One entry of an assignment's journal, oldest first: a turn and what it did and why, a steer note, an answer, a note, a child's result or the system's word (assigned, paused, budget). A turn's entry links its model and tool calls (asgCall) and its cost. Written by the app and by the steer and answer commands.",
   "titleField": "kind",
   "fields": [
     {
@@ -85,19 +85,19 @@
       "id": "source",
       "name": "Source",
       "type": "text",
-      "description": "A wake's (49f-1): record or connector"
+      "description": "A wake's: record or connector"
     },
     {
       "id": "ref",
       "name": "About",
       "type": "text",
-      "description": "A wake's (49f-1): <entity>/<id> of the record, or <connection>/<event>"
+      "description": "A wake's: <entity>/<id> of the record, or <connection>/<event>"
     },
     {
       "id": "control",
       "name": "Control",
       "type": "text",
-      "description": "A reply in its home thread that controls it (49b-2): pause, stop, resume or status"
+      "description": "A reply in its home thread that controls it: pause, stop, resume or status"
     },
     {
       "id": "decision",
@@ -151,13 +151,13 @@
       "id": "via",
       "name": "Via",
       "type": "text",
-      "description": "board, for a mention in a board's discussion (49e-2)"
+      "description": "board, for a mention in a board's discussion"
     },
     {
       "id": "byAgent",
       "name": "Agent",
       "type": "text",
-      "description": "The posting agent's id, for a mention (49e-2)"
+      "description": "The posting agent's id, for a mention"
     },
     {
       "id": "read",

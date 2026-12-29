@@ -1,7 +1,7 @@
 {
   "id": "qry-billing-moved",
   "name": "moved",
-  "description": "What came in and went out in a month (forge 55g-1), live, read as the viewer from the posted entries: the money that reached or left the business's own accounts, which are the bank and Stripe (accounts 1000 to 1099) and its credit card (2200 to 2299). An invoice counts when it is paid, not when it is sent. Moving money between those accounts counts nowhere, nor does money the owner puts in or takes out, nor an entry reversed in the same month. The totals are added up in exact decimal; the entries behind them come with them, the newest first.",
+  "description": "What came in and went out in a month, live, read as the viewer from the posted entries: the money that reached or left the business's own accounts, which are the bank and Stripe (accounts 1000 to 1099) and its credit card (2200 to 2299). An invoice counts when it is paid, not when it is sent. Moving money between those accounts counts nowhere, nor does money the owner puts in or takes out, nor an entry reversed in the same month. The totals are added up in exact decimal; the entries behind them come with them, the newest first.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:billing",

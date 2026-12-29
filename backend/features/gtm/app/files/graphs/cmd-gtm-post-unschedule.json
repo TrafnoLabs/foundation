@@ -1,7 +1,7 @@
 {
   "id": "cmd-gtm-post-unschedule",
   "name": "gtm.post.unschedule",
-  "description": "Takes the target social post off the schedule (forge 62h-2c): a scheduled, held or failed post becomes approved again, its problem cleared; its publish job finds it no longer scheduled and does nothing.",
+  "description": "Takes the target social post off the schedule: a scheduled, held or failed post becomes approved again, its problem cleared; its publish job finds it no longer scheduled and does nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:gtm",

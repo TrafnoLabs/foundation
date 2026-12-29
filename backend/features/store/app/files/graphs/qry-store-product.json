@@ -1,7 +1,7 @@
 {
   "id": "qry-store-product",
   "name": "product",
-  "description": "One product whole, live, with its variants, files, and what it still needs before it can be sold (forge 74a-1).",
+  "description": "One product whole, live, with its variants, files, and what it still needs before it can be sold.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:store",

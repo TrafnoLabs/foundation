@@ -1,7 +1,7 @@
 {
   "id": "billing-onCheckoutCompleted",
   "name": "A customer paid through Pay now",
-  "description": "Takes payments.stripe@1's checkoutCompleted event (forge 55c-2): a paid one-off Checkout session whose clientReference names an invoice enqueues billing-checkoutPaid as the app, once per session (id billing-cs-\u003csession\u003e), keyed by the invoice so its payments are taken in turn. Subscription sessions and unpaid ones are left alone.",
+  "description": "Takes payments.stripe@1's checkoutCompleted event: a paid one-off Checkout session whose clientReference names an invoice enqueues billing-checkoutPaid as the app, once per session (id billing-cs-\u003csession\u003e), keyed by the invoice so its payments are taken in turn. Subscription sessions and unpaid ones are left alone.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:billing",

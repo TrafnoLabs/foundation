@@ -88,7 +88,7 @@ func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: StateQuery, Source: TypeID}, Title: "Messaging test server workspace",
-		Description: "A Messaging test server connection's workspace as msgtest.control's state gives it, kept current: {channels: [{id, name, messages}], members, cursor, faults, drop}. For the test server's page in Forge (forge 26f-1).",
+		Description: "A Messaging test server connection's workspace as msgtest.control's state gives it, kept current: {channels: [{id, name, messages}], members, cursor, faults, drop}. For the test server's page in Forge.",
 		Params: json.RawMessage(`{"type":"object","properties":{
   "connection":{"type":"string","description":"The msgtest.chat connection's id"}},"required":["connection"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"connection":"120500000000000001"}`)},

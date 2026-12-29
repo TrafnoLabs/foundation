@@ -1,7 +1,7 @@
 {
   "id": "cmd-budget-line-set",
   "name": "budget.line.set",
-  "description": "Adds money that goes out or is put aside to a budget (forge 83a-1), after its other lines, or changes one: a bill on its day, spending spread over the days, or saving. Months typed over stay as they are.",
+  "description": "Adds money that goes out or is put aside to a budget, after its other lines, or changes one: a bill on its day, spending spread over the days, or saving. Months typed over stay as they are.",
   "kind": "command",
   "version": 1,
   "owner": "app:budget",

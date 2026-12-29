@@ -1,7 +1,7 @@
 {
   "id": "qry-assignments-transcript",
   "name": "transcript",
-  "description": "An assignment's transcript (forge 49a-3), live, read as the viewer: every model call and tool call of its turns in order, or of one turn. params {assignment, turn?}.",
+  "description": "An assignment's transcript, live, read as the viewer: every model call and tool call of its turns in order, or of one turn. params {assignment, turn?}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:assignments",

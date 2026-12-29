@@ -1,7 +1,7 @@
 {
   "id": "gtm-onScoreForm",
   "name": "Score a form submission",
-  "description": "When a form is submitted (forge 62b-4), gives the CRM contact the submission made or updated the points of each active scoring rule on form whose Only is empty or the form's id, as the app, once per rule and submission (a score event whose id is the rule's and the submission's).",
+  "description": "When a form is submitted, gives the CRM contact the submission made or updated the points of each active scoring rule on form whose Only is empty or the form's id, as the app, once per rule and submission (a score event whose id is the rule's and the submission's).",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",

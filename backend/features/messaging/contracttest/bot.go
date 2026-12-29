@@ -13,7 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/messaging"
 )
 
-var update = flag.Bool("golden", false, "rewrite the golden files (forge 26j-3d)")
+var update = flag.Bool("golden", false, "rewrite the golden files")
 
 // BotOptions say what the bot suite may use (forge 26j-3d).
 type BotOptions struct {

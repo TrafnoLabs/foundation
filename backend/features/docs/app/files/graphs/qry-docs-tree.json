@@ -1,14 +1,14 @@
 {
   "id": "qry-docs-tree",
   "name": "tree",
-  "description": "The subpages of one page, or the top level of a Volume, in their order, outside the trash: what the page tree shows for one open node (it is read lazily, a query per open node). With volume.read on the Volume every page; otherwise the pages shared with the caller through a page role on them or an ancestor (forge 35a-3).",
+  "description": "The subpages of one page, or the top level of a Volume, in their order, outside the trash: what the page tree shows for one open node (it is read lazily, a query per open node). With volume.read on the Volume every page; otherwise the pages shared with the caller through a page role on them or an ancestor.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",
   "spec": {
     "query": "tree",
     "title": "A level of the page tree",
-    "description": "The pages directly under parent (left out: the Volume's top level) in rank order, outside the trash, or, given open, the top level with the subpages of every open page, each naming its parent (forge 35a-4, for a tree whose open pages show their children): a list of page records {_id, title, icon, parent, childCount, rank, template, …}; each with access (write, comment or read); without volume.read on the Volume only the pages shared with the caller. params {volume, parent?, open?}",
+    "description": "The pages directly under parent (left out: the Volume's top level) in rank order, outside the trash, or, given open, the top level with the subpages of every open page, each naming its parent (for a tree whose open pages show their children): a list of page records {_id, title, icon, parent, childCount, rank, template, …}; each with access (write, comment or read); without volume.read on the Volume only the pages shared with the caller. params {volume, parent?, open?}",
     "params": {
       "type": "object",
       "properties": {
