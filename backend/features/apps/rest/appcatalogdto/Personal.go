@@ -36,6 +36,11 @@ type PersonalPlan struct {
 	Answer       string                `json:"answer"`
 	Pays         int                   `json:"pays"`
 	Finishing    bool                  `json:"finishing"`
+	// FreeUntil, Held and Goes tell how it stands while nobody pays for the
+	// caller (forge 79b-4).
+	FreeUntil *time.Time `json:"freeUntil,omitempty"`
+	Held      bool       `json:"held"`
+	Goes      *time.Time `json:"goes,omitempty"`
 }
 
 type PersonalSubscription struct {
@@ -76,7 +81,7 @@ func PersonalPlansResponseFrom(r appcatalogservice.PersonalPlansResponse) Person
 		out.Items = append(out.Items, PersonalItem{Item: it.Item, Rate: it.Rate, Interval: it.Interval})
 	}
 	for _, t := range r.Tenants {
-		x := PersonalPlan{TenantID: t.TenantID, Covered: t.Covered, By: t.By, Offers: t.Offers, People: []PersonalOnBill{}, Answer: t.Answer, Pays: t.Pays, Finishing: t.Finishing}
+		x := PersonalPlan{TenantID: t.TenantID, Covered: t.Covered, By: t.By, Offers: t.Offers, People: []PersonalOnBill{}, Answer: t.Answer, Pays: t.Pays, Finishing: t.Finishing, FreeUntil: t.FreeUntil, Held: t.Held, Goes: t.Goes}
 		if s := t.Subscription; s != nil {
 			x.Subscription = &PersonalSubscription{Until: some(s.Until), Ends: s.Ends, Unneeded: s.Unneeded, Unpaid: s.Unpaid, People: s.People, Rate: s.Rate, Interval: s.Interval}
 		}

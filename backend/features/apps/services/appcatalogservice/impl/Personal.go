@@ -39,6 +39,7 @@ func PersonalPays(tx *gorm.DB, user uint64, now time.Time) (bool, error) {
 // plans are the subscriptions to people's own plans.
 type plans struct {
 	seller   uint64
+	sold     bool // the plan is sold here, so whoever needs it can have it
 	now      time.Time
 	subs     []catalog.Entitlement
 	business map[uint64]bool // the tenants of theirs that are no personal ones
@@ -52,6 +53,11 @@ func readPlans(tx *gorm.DB, now time.Time, users ...uint64) (p plans, err error)
 		return p, err
 	}
 	p.seller = seller.TenantID
+	var n int64
+	if err := q().Model(&catalog.Sale{}).Where("seller_id = ? AND plan = ?", p.seller, true).Count(&n).Error; err != nil {
+		return p, err
+	}
+	p.sold = n > 0
 	of := q().Where("seller_id = ? AND user_id <> 0 AND tenant_id <> 0 AND item IN (?)", p.seller,
 		q().Model(&catalog.Sale{}).Select("item").Where("seller_id = ? AND plan = ?", p.seller, true))
 	if len(users) > 0 {
@@ -324,6 +330,9 @@ func (s *service) PersonalPlans(args appcatalogservice.PersonalPlansArgs) appcat
 			return refuse(internal(args.ServiceArgs, err))
 		}
 		one.Finishing = slices.Contains(waiting, x.ID)
+		if err := s.stands(gdb, t, me.ID, &one); err != nil {
+			return refuse(internal(args.ServiceArgs, err))
+		}
 		out.Tenants = append(out.Tenants, one)
 	}
 	out.Finishing = slices.Contains(waiting, 0)
@@ -627,7 +636,10 @@ func (s *service) sync(args features.ServiceArgs, p plans, tenant uint64) error 
 		}
 		if len(paid) > 0 {
 			name := cmp.Or(identity.UserName(ctx, s.db, user), "Somebody")
-			s.tell(ctx, slices.DeleteFunc(paid, func(id uint64) bool { return !t.member(id) }), name+" no longer pays for you in "+t.tenant.Name,
+			s.tell(ctx, slices.DeleteFunc(paid, func(id uint64) bool {
+				// whom they did pay for hears of it with the days they have (lapses)
+				return !t.member(id) || t.sold && t.bills[id].Paid == catalog.PaidOther
+			}), name+" no longer pays for you in "+t.tenant.Name,
 				name+" no longer pays for you in the personal tenant "+t.tenant.Name+". You can pay for yourself in "+inAccount+".")
 		}
 		if away {
@@ -704,6 +716,9 @@ func (s *service) sync(args features.ServiceArgs, p plans, tenant uint64) error 
 			}
 		}
 	}
+	if err := s.lapses(ctx, t); err != nil {
+		failed = append(failed, err)
+	}
 	return errors.Join(failed...)
 }
 
@@ -740,12 +755,27 @@ func (s *service) KeepPersonal(args appcatalogservice.KeepPersonalArgs) appcatal
 			tenants = append(tenants, e.TenantID)
 		}
 	}
+	whole := s.wholeLook()
+	if whole && p.sold { // somebody a business paid for has said nothing yet
+		var all []uint64
+		if err := gdb.Model(&identity.Tenant{}).Where("kind = ?", identity.TenantPersonal).Pluck("id", &all).Error; err != nil {
+			return broke(err)
+		}
+		tenants = append(tenants, all...)
+	}
 	slices.Sort(tenants)
 	for _, id := range slices.Compact(tenants) {
 		func() {
 			defer s.lock(id)()
 			if err := s.syncOne(args.ServiceArgs, id); err != nil {
 				log.With("tenantId", id).Warn(ctx, "who a personal subscription is for is not in step; trying again: %v", err)
+				return
+			}
+			if !whole {
+				return
+			}
+			if err := s.ends(args.ServiceArgs, id); err != nil {
+				log.With("tenantId", id).Warn(ctx, "whether a personal tenant nobody pays for goes is not seen to; trying again: %v", err)
 			}
 		}()
 	}

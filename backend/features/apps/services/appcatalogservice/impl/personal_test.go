@@ -33,6 +33,8 @@ type home struct {
 	changed  []string         // what Billing was asked to change
 	mail     map[uint64][]string
 	down     bool
+	noMail   bool
+	ended    []uint64
 }
 
 const plan = "i-mine"
@@ -58,6 +60,19 @@ func newHome(t *testing.T) *home {
 		for _, u := range users {
 			h.mail[u] = append(h.mail[u], subject)
 		}
+	}
+	d.Reach = func(_ context.Context, users []uint64, subject, _ string) int {
+		if h.noMail {
+			return 0
+		}
+		for _, u := range users {
+			h.mail[u] = append(h.mail[u], subject)
+		}
+		return len(users)
+	}
+	d.End = func(_ context.Context, tenant uint64) error {
+		h.ended = append(h.ended, tenant)
+		return h.db.Delete(&identity.Tenant{}, tenant).Error
 	}
 	s.deps = func() Deps { return d }
 	h.ok(h.s.SetSeller(appcatalogservice.SetSellerArgs{ServiceArgs: h.as(1, 5), TenantID: 5}).Common)

@@ -446,6 +446,26 @@ func (k Keeper) TellPrivately(ctx context.Context, users []uint64, subject, body
 	}
 }
 
+// Reach is TellPrivately that waits, and gives how many of them the mail went
+// out to: for what must not go on when nobody can be told.
+func (k Keeper) Reach(ctx context.Context, users []uint64, subject, body string) (reached int) {
+	var rows []identity.PrivateAddress
+	if err := k.DB.WithContext(ctx).Where("user_id IN ? AND address <> ''", users).Find(&rows).Error; err != nil {
+		privateLog.Error(ctx, err, "private addresses were not read, so nobody was told: %s", subject)
+		return 0
+	}
+	for _, row := range rows {
+		ctx, cancel := context.WithTimeout(ctx, time.Minute)
+		if err := k.Send(ctx, Letter{To: row.Address, Subject: subject, Body: body}); err != nil {
+			privateLog.Warn(ctx, "somebody was not told by mail: %s: %v", subject, err)
+		} else {
+			reached++
+		}
+		cancel()
+	}
+	return reached
+}
+
 // TellAccounts mails users at the address of their account, without waiting:
 // for what concerns a tenant's Owners as such.
 func (k Keeper) TellAccounts(ctx context.Context, users []uint64, subject, body string) {

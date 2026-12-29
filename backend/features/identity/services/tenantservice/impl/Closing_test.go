@@ -190,3 +190,34 @@ func TestNotClosed(t *testing.T) {
 		t.Errorf("a business's: %+v", c)
 	}
 }
+
+// One nobody paid for in a long time is deleted by the server alone, once
+// the others in it have what they made, and can be brought back
+// (forge 79b-4).
+func TestUnpaidPersonal(t *testing.T) {
+	t.Cleanup(func() { tenancy.Set(nil) })
+	s := personalFixture(t)
+	s.add(books, ben)
+	s.want("ana's", s.make(ana, books).Common, "")
+	s.want("ben", s.answer(ben, true), "")
+	s.pol.Changed()
+	server := s.as(0)
+	server.Principal = features.ServicePrincipal(features.RootTenantID)
+	end := func(args features.ServiceArgs) features.ServiceResponse {
+		return s.one.Delete(tenantservice.DeleteArgs{ServiceArgs: args, TenantID: books, Unpaid: true}).Common
+	}
+	if r := end(s.as(ana)); r.Code < 300 {
+		t.Fatal("ana can say it is unpaid")
+	}
+	s.want("ben's copy is made first", end(server), "parting")
+	s.want("and once only", end(server), "parting")
+	if c := s.copies(books, identity.ExportWaiting); len(c) != 1 || c[0].UserID != ben || s.tenant(books).ID == 0 {
+		t.Fatalf("ben's copy: %+v", c)
+	}
+	s.made(books)
+	s.want("then it goes", end(server), "")
+	if s.tenant(books).ID != 0 || !tenancy.Closed(books) {
+		t.Fatal("it is not deleted")
+	}
+	s.want("bringing it back", s.one.Restore(tenantservice.RestoreArgs{ServiceArgs: s.as(ana), TenantID: books}).Common, "")
+}

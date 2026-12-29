@@ -202,6 +202,10 @@ type Deps struct {
 // held is what is held, by tenant and app, with why.
 type held map[uint64]map[string]string
 
+// people is what is held for a person alone, by tenant, person and app, with
+// why (forge 79b-4).
+type people map[uint64]map[uint64]map[string]string
+
 // seats are who has one, by tenant and app.
 type seats map[uint64]map[string][]uint64
 
@@ -209,6 +213,7 @@ type seats map[uint64]map[string][]uint64
 type Keeper struct {
 	d     Deps
 	held  atomic.Pointer[held]
+	alone atomic.Pointer[people]
 	seats atomic.Pointer[seats]
 	// personal is held while personal tenants' plans are kept in step, which
 	// may install applications and so take a while, by a second look's side
@@ -226,6 +231,7 @@ func Start(ctx context.Context, d Deps) *Keeper {
 	}
 	k := &Keeper{d: d, following: map[uint64]bool{}}
 	authz.SetHolds(k.Why)
+	authz.SetPersonHolds(k.WhyFor)
 	first, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	k.look(first, ctx)
@@ -240,6 +246,15 @@ func (k *Keeper) Why(tenant uint64, app string) string {
 		return ""
 	}
 	return (*h)[tenant][app]
+}
+
+// WhyFor is authz.PersonHolds.
+func (k *Keeper) WhyFor(tenant, user uint64, app string) string {
+	h := k.alone.Load()
+	if h == nil {
+		return ""
+	}
+	return (*h)[tenant][user][app]
 }
 
 // Seated tells whether a person has a seat of an app in a tenant (forge
@@ -288,8 +303,18 @@ func (k *Keeper) look(ctx, on context.Context) {
 		}
 		return
 	}
-	next := held{}
+	next, alone := held{}, people{}
 	for _, h := range resp.Holds {
+		if h.UserID != 0 {
+			if alone[h.TenantID] == nil {
+				alone[h.TenantID] = map[uint64]map[string]string{}
+			}
+			if alone[h.TenantID][h.UserID] == nil {
+				alone[h.TenantID][h.UserID] = map[string]string{}
+			}
+			alone[h.TenantID][h.UserID][h.App] = Sentence(h)
+			continue
+		}
 		if next[h.TenantID] == nil {
 			next[h.TenantID] = map[string]string{}
 		}
@@ -302,8 +327,8 @@ func (k *Keeper) look(ctx, on context.Context) {
 		}
 		sits[s.TenantID][s.App] = s.Users
 	}
-	was, sat := k.held.Swap(&next), k.seats.Swap(&sits)
-	if was == nil || sat == nil || !reflect.DeepEqual(*was, next) || !reflect.DeepEqual(*sat, sits) {
+	was, apart, sat := k.held.Swap(&next), k.alone.Swap(&alone), k.seats.Swap(&sits)
+	if was == nil || apart == nil || sat == nil || !reflect.DeepEqual(*was, next) || !reflect.DeepEqual(*apart, alone) || !reflect.DeepEqual(*sat, sits) {
 		authz.AppsChanged()
 	}
 	if k.d.Working != nil && !k.d.Working() || !k.ready() {
@@ -334,6 +359,12 @@ func (k *Keeper) look(ctx, on context.Context) {
 
 // Sentence is why an app is held, as whoever meets it reads it.
 func Sentence(h appcatalogservice.Hold) string {
+	switch {
+	case h.Personal && h.UserID != 0:
+		return fmt.Sprintf("You can read and export %s but not change it, because your Personal plan is not paid for. You can pay for it in Account › Tenants.", h.Name)
+	case h.Personal:
+		return fmt.Sprintf("%s can be read and exported but not changed, because nobody pays for this personal tenant. You can pay for your Personal plan in Account › Tenants.", h.Name)
+	}
 	return fmt.Sprintf("%s can be read and exported but not changed, because the %s subscription is not paid. An owner can pay it in Administration › Tenants › Applications.", h.Name, h.With)
 }
 

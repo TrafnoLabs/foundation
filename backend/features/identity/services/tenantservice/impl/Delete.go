@@ -38,7 +38,13 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 	if f := s.stillPaid(args.ServiceArgs, t.ID); f != nil {
 		return fail(f)
 	}
-	if t.Personal() {
+	var parted []uint64
+	if args.Unpaid && t.Personal() && args.Principal.Kind == features.PrincipalService {
+		var err error
+		if parted, err = s.partAll(args.Context(), t); err != nil {
+			return fail(identity.FailPersonal(args.ServiceArgs, err))
+		}
+	} else if t.Personal() {
 		if err := s.alone(s.db.WithContext(args.Context()), t); err != nil {
 			return fail(identity.FailPersonal(args.ServiceArgs, err))
 		}
@@ -55,6 +61,9 @@ func (s *service) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteResp
 		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}
 	s.changed(args.Context())
+	if args.Unpaid {
+		s.private().TellClosed(args.Context(), t, parted)
+	}
 	log.With("tenantId", t.ID).Info(args.Context(), "tenant deleted; its data is kept until %s", removeAt.Format(time.DateOnly))
 	return tenantservice.DeleteResponse{Common: features.OK()}
 }

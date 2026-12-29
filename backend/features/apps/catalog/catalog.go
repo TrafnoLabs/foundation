@@ -145,7 +145,7 @@ func (Mark) TableName() string { return "app_catalog_marks" }
 
 // Models are the catalog's tables, for the application database.
 func Models() []any {
-	return []any{&Offer{}, &OfferTenant{}, &Copy{}, &Mark{}, &Seller{}, &Sale{}, &Entitlement{}, &Seat{}, &Purchase{}, &PersonalBill{}}
+	return []any{&Offer{}, &OfferTenant{}, &Copy{}, &Mark{}, &Seller{}, &Sale{}, &Entitlement{}, &Seat{}, &Purchase{}, &PersonalBill{}, &PersonalEnd{}}
 }
 
 // ChangedSubject is where a change to offers is announced to every process.

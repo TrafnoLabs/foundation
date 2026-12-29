@@ -45,8 +45,15 @@ export function standing(p: PersonalPlan, currency: string, day: (at: string) =>
       return `You pay ${s.rate ? cost(s, s.people, currency) : 'for it'}.${s.until ? ` The next bill is${until}.` : ''}`
     }
     default:
-      return p.covered ? 'You pay nothing: somebody else here is covered, and that is enough for its applications.' : 'Nobody pays for it yet. Its applications come with the Personal plan.'
+      if (p.held) return 'Nobody pays for you, so you can read and export what is in its applications, but not change it. Pay, and everything works again as you left it.'
+      if (p.freeUntil) return `Nobody pays for you. Everything works until ${day(p.freeUntil)}. After that you can read and export what is in its applications, but not change it.`
+      return p.covered ? 'You pay nothing now.' : 'Nobody pays for it yet. Its applications come with the Personal plan.'
   }
+}
+
+// What becomes of it when nobody in it has been paid for in a year
+export function leaving(p: PersonalPlan, day: (at: string) => string): string {
+  return p.goes ? `It is deleted on ${day(p.goes)}, with everything in it, unless somebody in it is paid for before then.` : ''
 }
 
 // What somebody on the caller's offer said

@@ -17,6 +17,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
+	tenantimpl "github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice/impl"
+	tenantproxy "github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice/proxy"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/signup"
@@ -173,6 +176,15 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			}
 		},
 		Always: everyTenants,
+		End: func(ctx context.Context, tenant uint64) error {
+			resp := tenantproxy.Use(env.Services(), func() tenantservice.Service {
+				return tenantimpl.CreateService(tenantimpl.WithDB(env.Identity.DB))
+			}).Delete(tenantservice.DeleteArgs{ServiceArgs: deploymentArgs(ctx), TenantID: tenant, Unpaid: true})
+			if resp.Common.Code >= 300 {
+				return logging.In("apps").Errorf("%s", resp.Common.Message)
+			}
+			return nil
+		},
 		Selling: func(ctx context.Context, seller uint64) (appcatalogservice.Shop, error) {
 			return selling.Shop(ctx, env.RecordDeps(), seller)
 		},
