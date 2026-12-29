@@ -70,6 +70,7 @@
         "y": 0
       },
       "config": {
+        "why": "Judges a lead against an ideal customer described in words",
         "feature": "gtm-fit"
       }
     },

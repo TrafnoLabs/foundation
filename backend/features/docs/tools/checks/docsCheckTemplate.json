@@ -77,6 +77,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads prose for what breaks the check's rule, which is written in words",
         "feature": "docs-continuity",
         "temperature": 0,
         "maxOutputTokens": 2048,

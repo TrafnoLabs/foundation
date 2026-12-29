@@ -145,6 +145,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads when somebody wants to meet, in their own words; finding a free time is logic",
         "feature": "calendar-scheduler"
       }
     },

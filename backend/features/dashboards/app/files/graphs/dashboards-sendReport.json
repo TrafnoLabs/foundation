@@ -738,7 +738,8 @@
         "y": 600
       },
       "config": {
-        "feature": "dashboards-report-summary"
+        "feature": "dashboards-report-summary",
+        "why": "Writes a summary in words; every figure in it is worked out by queries before"
       }
     },
     {

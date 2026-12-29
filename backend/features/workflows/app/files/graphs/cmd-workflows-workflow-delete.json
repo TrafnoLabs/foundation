@@ -1,0 +1,587 @@
+{
+  "id": "cmd-workflows-workflow-delete",
+  "name": "workflows.workflow.delete",
+  "description": "Deletes the target workflow with its trigger, steps and connections, and cancels its runs still going, in one commit. Its finished runs stay until the daily pruning takes them. A sales sequence's workflow is refused: the sequence is what is deleted.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:workflows",
+  "spec": {
+    "command": "workflow.delete",
+    "title": "Delete a workflow",
+    "description": "Deletes the target workflow with its steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. Refused for a sales sequence's workflow.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "wfWorkflow",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: target}, limit: 400}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Its trigger and steps",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "conns",
+      "type": "records.query",
+      "title": "Its connections",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "runQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: target, status: \"running\"}, limit: 100}"
+      }
+    },
+    {
+      "id": "runs",
+      "type": "records.query",
+      "title": "Its runs still going",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no workflow \" + target\n  : any(steps ?? [], string(#.action ?? \"\") == \"trigger.sequence\") ? \"this workflow belongs to a sales sequence: delete the sequence in Go to market\" : \"\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "eachRun",
+      "type": "flow.forEach",
+      "title": "Cancel each run",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "runId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item._id)"
+      }
+    },
+    {
+      "id": "runSet",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{status: \"cancelled\", finishedAt: clock, error: \"its workflow was deleted\"}"
+      }
+    },
+    {
+      "id": "cancel",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "eachConn",
+      "type": "flow.forEach",
+      "title": "Each connection",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "connId",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item._id)"
+      }
+    },
+    {
+      "id": "delConn",
+      "type": "records.delete",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "eachStep",
+      "type": "flow.forEach",
+      "title": "Each step",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "stepId",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item._id)"
+      }
+    },
+    {
+      "id": "delStep",
+      "type": "records.delete",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.delete",
+      "title": "The workflow",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "runQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "runQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "eachRun",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "runs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "eachRun",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "item"
+      },
+      "to": {
+        "node": "runId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "runSet",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "body"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "runId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "runSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachConn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "eachConn",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachConn",
+        "pin": "item"
+      },
+      "to": {
+        "node": "connId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachConn",
+        "pin": "body"
+      },
+      "to": {
+        "node": "delConn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "connId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "delConn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "eachConn",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "eachStep",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachStep",
+        "pin": "item"
+      },
+      "to": {
+        "node": "stepId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachStep",
+        "pin": "body"
+      },
+      "to": {
+        "node": "delStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stepId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "delStep",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "eachStep",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "del",
+        "pin": "id"
+      }
+    }
+  ]
+}
