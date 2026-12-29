@@ -3,11 +3,13 @@
 import type { Look } from './look.ts'
 
 const listeners = new Set<() => void>()
-let now: Look | undefined
+type Drawn = Pick<Look, 'id' | 'tokens'>
+
+let now: Drawn | undefined
 
 export const paintedLook = () => now
 
-export function painted(look: Look) {
+export function painted(look: Drawn) {
   if (now?.id === look.id && now.tokens === look.tokens) return
   now = look
   for (const l of listeners) l()

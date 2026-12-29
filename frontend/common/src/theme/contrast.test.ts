@@ -5,7 +5,8 @@ import { builtin } from './builtin.ts'
 import { contrastRatio, fromHsl, readable, toHsl } from './color.ts'
 import { checkFlow, checkLayout, checkTokens } from './contrast.ts'
 import { flowVars, layoutVars } from './derive.ts'
-import { syntaxColors } from './syntax.ts'
+import { themeFromColor } from './make.ts'
+import { codeGrounds, looksRed, syntaxOf } from './syntax.ts'
 import type { ThemeTokens } from './tokens.ts'
 
 for (const [id, b] of Object.entries(builtin)) {
@@ -20,10 +21,12 @@ for (const [id, b] of Object.entries(builtin)) {
   })
 }
 
-test('code can be read on both papers', () => {
-  for (const mode of ['light', 'dark'] as const) {
-    for (const [name, c] of Object.entries(syntaxColors[mode])) {
-      assert.ok(contrastRatio(c, builtin[mode].tokens.surface) >= 4.5, `${mode} ${name} ${c}`)
+test('code can be read and is never red', () => {
+  const themes = [builtin.light, builtin.dark, ...(['light', 'dark'] as const).flatMap((mode) => ['#c62828', '#ff5a5f', '#85ced1', '#ffd400', '#7a1fa2', '#808080', '#0a3d0a'].map((c) => ({ tokens: { ...themeFromColor(c, mode), second: '#d32f2f' }, syntax: undefined })))]
+  for (const { tokens, syntax } of themes) {
+    for (const [name, c] of Object.entries(syntaxOf(tokens, syntax))) {
+      assert.ok(!looksRed(c), `${tokens.mode} ${tokens.accent}: ${name} ${c} looks red`)
+      for (const on of codeGrounds(tokens)) assert.ok(contrastRatio(c, on) >= 4.5, `${tokens.mode} ${tokens.accent}: ${name} ${c} on ${on}`)
     }
   }
 })
