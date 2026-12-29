@@ -155,6 +155,17 @@ Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
 
 `crmContact` has `notes` (`longText`): what somebody keeps about a person that no other field holds. The Import page puts a lead list's comments there (Forge's `CRMApp.md`). What was said or done on a day is still an activity.
 
+## Changed in forge 099-119: follow-ups
+
+A follow-up is a `crmActivity` with a `due` that is not `done`: the fields were there, and nothing read them. It is planned with `record.create` or the `crm.logActivity` tool, moved and removed with `record.update` and `record.delete`, and shows on the timeline once it is done.
+
+- **The reminder.** The trigger `onFollowUp` reads what the change set (`due` or `done`) and, while the follow-up is open and due no more than 24 hours ago, enqueues `crm-followUpDue` at that time, its id naming the activity and the change. The job reads the activity again and does nothing when it was done, moved or deleted meanwhile. Otherwise it notifies the owner, or whoever planned it, with a link to the contact, else the deal, else the company, and a *Done* button. The notification's key is `crm:followup:<activity>:<due>`, so a retry notifies once, and moving it notifies again. An import of old activities reminds nobody.
+- **`crm.followUp.done {id}`** marks it done and sets `at`, when it happened, to now. Sent twice, it changes nothing.
+- **`crm.followUps {contact?, company?, deal?, everyone?}`** is the open ones, soonest first, each `overdue`, `today` or `later` by the viewer's profile zone, with the names of what it is about, and their counts. It runs again by itself when the next falls due and at midnight. With a contact, company or deal they are everybody's on it, else the caller's own unless `everyone` is set. The `crm.followUps` tool gives a model the same.
+- **Go to market** scored an activity when it was created, so planning a call scored it as made. `gtm-onScoreActivity` now scores one when it is done, once.
+
+Tests: Forge's `TestFollowUps` and `TestFollowUpPages`.
+
 ## Changed in forge 099-120: follow-ups in My day
 
 `crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.

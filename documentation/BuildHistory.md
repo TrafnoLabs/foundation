@@ -3129,5 +3129,8 @@ PostgreSQL's average response time in `monitoring.health` (`answer`, and `more` 
 ### Forge 7t: moving or removing a mail account
 Built 2026-12-29 ([MailMove.md](MailMove.md)): `features/mailmove` moves an account of the Mail app between two tenants of one person, or removes it, as a phased entry in JetStream that any process goes on with; `mail.caution` and `mail.moves` are its page. It added `connections.Carry`, `mailstore.CopyTo`, `filesservice.CopyTo`, `EraseDeletedIf`, `EraseTarget`, `Lagging`, `traces.Forget` and `live.ActorMove`. **Later parts**: 0.7 has to refuse a move where a business forbids copying out (79c-3), which 0.5 does not know.
 
+### forge 099-119: CRM follow-ups
+Built 2026-12-29 (forge `plans/archive/099-119-crm-follow-ups.md`): a planned `crmActivity` (`due`, not `done`) reminds its owner when it is due. **Later parts**: read what is planned from `crm.followUps`, mark it done with `crm.followUp.done`, and never count a planned activity as something that happened: Go to market scores one when it is done.
+
 ### Forge 099-118
 Built 2026-12-29: the plan's numbers taken out of every description, message, command help and tool text, and `features/plainwords`, whose test keeps them out (`Find`, `Clean`, `Check`). **Later slices**: keep a slice's number in comments and documents only.

@@ -1,0 +1,385 @@
+{
+  "id": "qry-crm-followUps",
+  "name": "followUps",
+  "description": "The follow-ups still to do, the earliest first, live: activities with a due time that are not done. params {contact?, company?, deal?, everyone?}: with a contact, company or deal, everybody's on it; without, the caller's own, or everybody's with everyone. Each says whether it is overdue, due today or later, by the clock of the zone in the caller's profile; the answer changes as each comes due and at their midnight.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "followUps",
+    "title": "Follow-ups still to do",
+    "description": "Follow-ups still to do, the earliest first (at most 500), each overdue, today or later in the caller's zone, with how many of each. params {contact?, company?, deal?, everyone?}: with a contact, company or deal, everybody's on it; without, the caller's own, or everybody's with everyone.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "contact": {
+          "type": "string",
+          "description": "A contact's id"
+        },
+        "company": {
+          "type": "string",
+          "description": "A company's id"
+        },
+        "deal": {
+          "type": "string",
+          "description": "A deal's id"
+        },
+        "everyone": {
+          "type": "boolean",
+          "description": "Everybody's, not only the caller's own"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "contact",
+            "name": "contact",
+            "type": "string"
+          },
+          {
+            "id": "company",
+            "name": "company",
+            "type": "string"
+          },
+          {
+            "id": "deal",
+            "name": "deal",
+            "type": "string"
+          },
+          {
+            "id": "everyone",
+            "name": "everyone",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let on = (contact ?? \"\") != \"\" ? [{field: \"contact\", op: \"eq\", value: contact}] : (company ?? \"\") != \"\" ? [{field: \"company\", op: \"eq\", value: company}]\n  : (deal ?? \"\") != \"\" ? [{field: \"deal\", op: \"eq\", value: deal}] : (everyone ?? false) ? [] : [{field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}];\n{filter: {(\"and\"): concat([{field: \"due\", op: \"ne\", value: nil}, {field: \"done\", op: \"eq\", value: false}], on)}, sort: [{field: \"due\"}], limit: 500, expand: [\"contact\", \"company\", \"deal\", \"owner\"]}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "title": "The caller's zone, if People is there",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let today = date(at).In(timezone(zone)).Format(\"2006-01-02\");\nlet rows = map(acts ?? [], ({id: #._id, type: #.type ?? \"note\", subject: string(#.subject ?? \"\"), body: string(#.body ?? \"\"), due: string(#.due), version: #._seq,\n  state: date(string(#.due)) \u003c= date(at) ? \"overdue\" : date(string(#.due)).In(timezone(zone)).Format(\"2006-01-02\") == today ? \"today\" : \"later\",\n  contact: string(#.contact ?? \"\"), contactName: string(#._expanded?.contact?.name ?? \"\"), company: string(#.company ?? \"\"), companyName: string(#._expanded?.company?.name ?? \"\"),\n  deal: string(#.deal ?? \"\"), dealName: string(#._expanded?.deal?.name ?? \"\"), owner: string(#.owner ?? \"\"), ownerName: string(#._expanded?.owner?._title ?? \"\")}));\n{followUps: rows, zone: zone, counts: {overdue: len(filter(rows, #.state == \"overdue\")), today: len(filter(rows, #.state == \"today\")), later: len(filter(rows, #.state == \"later\"))}}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "title": "The next due time, or midnight",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let l = date(at).In(timezone(zone));\nlet midnight = date(l.AddDate(0, 0, 1).Format(\"2006-01-02\"), \"2006-01-02\", zone).UTC();\nlet coming = filter(acts ?? [], date(string(#.due)) \u003e date(at) \u0026\u0026 date(string(#.due)) \u003c midnight);\n(len(coming) \u003e 0 ? date(string(coming[0].due)).UTC() : midnight).Format(\"2006-01-02T15:04:05Z\")"
+      }
+    },
+    {
+      "id": "rerun",
+      "type": "live.rerunAt",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "q",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "company"
+      },
+      "to": {
+        "node": "q",
+        "pin": "company"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "deal"
+      },
+      "to": {
+        "node": "q",
+        "pin": "deal"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "everyone"
+      },
+      "to": {
+        "node": "q",
+        "pin": "everyone"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "out",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "next",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "next",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rerun",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
