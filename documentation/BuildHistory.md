@@ -3076,3 +3076,7 @@ Built 2026-12-28 (`Apps.md` › *Built in forge 88m*, `Billing.md` › *Built in
 
 ### Forge 97g-1
 What the first run of forge's iteration 97 with a real model showed (2026-12-28): merges that follow moves, clashes that name every change bound up with them (`Apps.md`), names for the fields a view shows (`titles`, `Records.md`), the default level for *Ask model* and one tool by its name (`Tools.md`). An extension point is now sorted when something is registered.
+
+### Forge part 88m-3: when a discount begins and ends (2026-12-28)
+
+Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.
