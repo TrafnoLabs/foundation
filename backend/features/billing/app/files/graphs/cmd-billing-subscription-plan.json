@@ -1,0 +1,425 @@
+{
+  "id": "cmd-billing-subscription-plan",
+  "name": "billing.subscription.plan",
+  "description": "Plans a discount that has not begun for a subscription, or plans none any more (forge 88m-3), sent only by billing's own graphs: it is given by the job this enqueues for when the discount begins, which looks again at what is planned then. Stripe knows nothing of it until that moment.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "subscription.plan",
+    "title": "Plan a discount for a subscription",
+    "description": "Plans a discount for the target subscription; args {discount (a billingDiscount's id, empty for none), from? (when it begins, RFC 3339)}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "discount": {
+          "type": "string",
+          "description": "The discount it gets when that begins, empty for none"
+        },
+        "from": {
+          "type": "string",
+          "description": "When the discount begins, RFC 3339"
+        }
+      },
+      "required": [
+        "discount"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingSubscription",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let did = string(args?.discount ?? \"\");\nlet from = string(args?.from ?? \"\");\n{problem: state == nil ? \"there is no such subscription\"\n    : did != \"\" \u0026\u0026 !(did matches \"^[A-Za-z0-9_-]+$\") ? \"that is not a discount\"\n    : did != \"\" \u0026\u0026 !(from matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T\") ? \"say when it begins, RFC 3339\"\n    : \"\",\n later: did != \"\", runAt: from,\n job: \"billing-discount-\" + string(target ?? \"\") + \"-\" + did + \"-start\",\n inputs: {subscription: string(target ?? \"\")},\n set: did == \"\" ? {nextDiscount: \"\"} : {nextDiscount: did}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Keep what is planned",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSubscription"
+      }
+    },
+    {
+      "id": "later",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.later"
+      }
+    },
+    {
+      "id": "laterIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.job"
+      }
+    },
+    {
+      "id": "runAt",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.runAt"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.inputs"
+      }
+    },
+    {
+      "id": "start",
+      "type": "jobs.enqueue",
+      "title": "Give it when it begins",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-discountTurn"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "then"
+      },
+      "to": {
+        "node": "laterIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "later",
+        "pin": "value"
+      },
+      "to": {
+        "node": "laterIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runAt",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "laterIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "start",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "runAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "runAt"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

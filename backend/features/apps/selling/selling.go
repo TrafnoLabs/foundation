@@ -83,7 +83,7 @@ func Shop(ctx context.Context, d data.Deps, seller uint64) (appcatalogservice.Sh
 	// all its fields: a Billing not updated yet has no discount in them
 	if err := all(entitySubscription, nil, func(r data.Record) {
 		out.Bills[text(r, "_id")] = appcatalogservice.Bill{Rate: text(r, "rate"), Interval: text(r, "interval"),
-			Discount: text(r, "discount"), DiscountName: text(r, "discountName"), DiscountOff: number(r, "discountPercent"), DiscountUntil: when(r, "discountUntil")}
+			Discount: text(r, "discount"), DiscountName: text(r, "discountName"), DiscountOff: number(r, "discountPercent"), DiscountUntil: when(r, "discountUntil"), NextDiscount: text(r, "nextDiscount")}
 	}); err != nil {
 		return out, err
 	}
@@ -96,8 +96,11 @@ func Shop(ctx context.Context, d data.Deps, seller uint64) (appcatalogservice.Sh
 	}
 	out.Manages = true
 	return out, all(entityDiscount, nil, func(r data.Record) {
-		x := appcatalogservice.Discount{ID: text(r, "_id"), Name: text(r, "name"), Percent: number(r, "percent"), Months: number(r, "months"),
+		x := appcatalogservice.Discount{ID: text(r, "_id"), Name: text(r, "name"), Percent: number(r, "percent"), Lasts: text(r, "lasts"), Months: number(r, "months"),
 			Items: []string{}, Offered: string(r["offered"]) == "true", From: when(r, "from"), Until: when(r, "until"), Active: string(r["active"]) != "false"}
+		if x.Lasts == "" { // made before a discount said so
+			x.Lasts = appcatalogservice.LastsMonths
+		}
 		_ = json.Unmarshal(r["items"], &x.Items)
 		out.Discounts = append(out.Discounts, x)
 	})

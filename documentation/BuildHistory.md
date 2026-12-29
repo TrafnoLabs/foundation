@@ -3076,3 +3076,15 @@ Built 2026-12-28 (`Apps.md` › *Built in forge 88m*, `Billing.md` › *Built in
 
 ### Forge 97g-1
 What the first run of forge's iteration 97 with a real model showed (2026-12-28): merges that follow moves, clashes that name every change bound up with them (`Apps.md`), names for the fields a view shows (`titles`, `Records.md`), the default level for *Ask model* and one tool by its name (`Tools.md`). An extension point is now sorted when something is registered.
+
+### Forge part 79a-1: A tenant that is a person's own
+
+Built 2026-12-28 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-1*). `identity/Personal.go`, seven operations of `tenantservice`, `authz.SetTenantGuard`, `wiring/personal.go`, and *Account › Tenants*. Later parts: who may have one and who pays goes where `MakePersonal` and `PersonalRoom` decide; a feature that cannot be in a personal tenant says so with `identity.SetPersonalBlocker`; what puts people back into one does it on `identity.Agreed(tx)`.
+
+### Forge part 88k-1: a link fills in a form
+
+Built 2026-12-29 (`Forms.md` › *Changed in forge 88k-1*). On a form's public page a question with a `fromQuery` starts with the link's value, which the visitor can change; before, only hidden fields took one. Later parts: hand somebody to a form with what they already typed in its link, never by submitting for them.
+
+### Forge part 88m-3: when a discount begins and ends (2026-12-28)
+
+Every subscription discount has a first and a last day, and says what happens after it: everybody pays the whole price again, whoever has it keeps it while they subscribe, or has it for some months ([Billing.md](Billing.md) › *Changed in forge 88m-3*, [Payments.md](Payments.md), [Apps.md](Apps.md)). Something that must happen to a subscription at a time is a keyed job enqueued in the commit that says so, which decides by the records as they are when it runs.

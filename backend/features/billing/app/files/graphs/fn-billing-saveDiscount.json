@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-saveDiscount",
   "name": "Make a discount",
-  "description": "Makes a discount on monthly subscriptions (forge 88m-2), as the caller: a Stripe coupon taking the percentage off the bills of some months, keyed by the discount's id so asking again makes one, then the discount itself. Offered ones are taken off by the subscribe link for new subscribers between from and until. Answers {error}, empty when it is made.",
+  "description": "Makes a discount on monthly subscriptions (forge 88m-2), as the caller: a Stripe coupon taking the percentage off, keyed by the discount's id so asking again makes one, then the discount itself. It is given only between from and until, and what happens after that is lasts (forge 88m-3): each subscription has it for its months, or everyone's ends at until, or whoever has it keeps it. Offered ones are taken off by the subscribe link for new subscribers by themselves. Answers {error}, empty when it is made.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -33,7 +33,14 @@
           {
             "id": "months",
             "type": "number",
-            "description": "For how many months, 1 to 36"
+            "optional": true,
+            "description": "For how many months, 1 to 36, when it lasts months"
+          },
+          {
+            "id": "lasts",
+            "type": "string",
+            "optional": true,
+            "description": "months (when left out): each subscription has it for its months; untilEnd: everyone's ends at until; forever: whoever was given it keeps it for as long as they subscribe"
           },
           {
             "id": "items",
@@ -51,13 +58,13 @@
             "id": "from",
             "type": "string",
             "optional": true,
-            "description": "When new subscribers begin to get it, RFC 3339"
+            "description": "When it begins, RFC 3339; none for at once"
           },
           {
             "id": "until",
             "type": "string",
             "optional": true,
-            "description": "When they no longer do, RFC 3339"
+            "description": "When it is over, RFC 3339; none for until it is stopped"
           }
         ]
       }
@@ -87,6 +94,14 @@
       }
     },
     {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -95,7 +110,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = trim(string(name ?? \"\"));\nlet begins = string(from ?? \"\");\nlet stops = string(until ?? \"\");\n{error: !(string(id ?? \"\") matches \"^[A-Za-z0-9_-]+$\") ? \"the discount needs an id\"\n    : n == \"\" || len(n) \u003e 40 ? \"give it a name of at most 40 characters\"\n    : !(int(percent ?? 0) in 1..100) ? \"take off 1 to 100 percent\"\n    : !(int(months ?? 0) in 1..36) ? \"a discount runs 1 to 36 months\"\n    : begins != \"\" \u0026\u0026 stops != \"\" \u0026\u0026 date(stops) \u003c= date(begins) ? \"it ends before it begins\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"), key: \"billing-discount-\" + string(id ?? \"\"), name: n, percent: int(percent ?? 0), months: int(months ?? 0),\n args: {name: n, percent: int(percent ?? 0), months: int(months ?? 0), items: items ?? [], offered: offered == true, from: begins, until: stops}}"
+        "expr": "let n = trim(string(name ?? \"\"));\nlet begins = string(from ?? \"\");\nlet stops = string(until ?? \"\");\nlet how = string(lasts ?? \"\") == \"\" ? \"months\" : string(lasts);\n{error: !(string(id ?? \"\") matches \"^[A-Za-z0-9_-]+$\") ? \"the discount needs an id\"\n    : n == \"\" || len(n) \u003e 40 ? \"give it a name of at most 40 characters\"\n    : !(int(percent ?? 0) in 1..100) ? \"take off 1 to 100 percent\"\n    : !(how in [\"months\", \"untilEnd\", \"forever\"]) ? \"it lasts months, untilEnd or forever\"\n    : how == \"untilEnd\" \u0026\u0026 stops == \"\" ? \"say when it ends\"\n    : stops != \"\" \u0026\u0026 date(stops) \u003c= date(string(clock)) ? \"it is over already\"\n    : how == \"months\" \u0026\u0026 !(int(months ?? 0) in 1..36) ? \"a discount runs 1 to 36 months\"\n    : begins != \"\" \u0026\u0026 stops != \"\" \u0026\u0026 date(stops) \u003c= date(begins) ? \"it ends before it begins\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"), key: \"billing-discount-\" + string(id ?? \"\"), name: n, percent: int(percent ?? 0), months: how == \"months\" ? int(months ?? 0) : 0,\n args: {name: n, percent: int(percent ?? 0), lasts: how, months: how == \"months\" ? int(months ?? 0) : 0, items: items ?? [], offered: offered == true, from: begins, until: stops}}"
       }
     },
     {
@@ -204,7 +219,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "plan.months"
+        "expr": "plan.months \u003e 0 ? plan.months : nil"
       }
     },
     {
@@ -241,7 +256,8 @@
             "id": "months",
             "name": "Months",
             "type": "number",
-            "description": "For how many months"
+            "optional": true,
+            "description": "For how many months; left out, for as long as the subscription lasts"
           }
         ],
         "outputs": [
@@ -267,7 +283,7 @@
             "id": "months",
             "name": "Months",
             "type": "number",
-            "description": "For how many months from when a subscription is given it"
+            "description": "For how many months from when a subscription is given it; 0 is for as long as the subscription lasts"
           }
         ],
         "connection": true,
@@ -356,7 +372,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -480,6 +496,26 @@
       "to": {
         "node": "plan",
         "pin": "until"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "lasts"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "lasts"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
       }
     },
     {

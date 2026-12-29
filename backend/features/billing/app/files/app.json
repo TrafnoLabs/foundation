@@ -289,14 +289,21 @@
       "graph": "cmd-billing-discount-save",
       "action": "entity:billingDiscount.create",
       "title": "Keep a discount",
-      "description": "Keeps a new discount with the Stripe coupon made for it (target its id; args name, percent, months, items, offered, from, until, coupon). Sent by billing's own graph fn-billing-saveDiscount."
+      "description": "Keeps a new discount with the Stripe coupon made for it (target its id; args name, percent, lasts, months, items, offered, from, until, coupon). Sent by billing's own graph fn-billing-saveDiscount."
     },
     {
       "type": "discount.stop",
       "graph": "cmd-billing-discount-stop",
       "action": "entity:billingDiscount.update",
       "title": "Stop a discount",
-      "description": "Stops a discount (target its id; args {}): nobody is given it any more, and subscriptions that have it keep it until it ends."
+      "description": "Stops a discount (target its id; args {}): nobody is given it any more, and subscriptions that have it keep it for as long as it lasts."
+    },
+    {
+      "type": "subscription.plan",
+      "graph": "cmd-billing-subscription-plan",
+      "action": "entity:billingSubscription.update",
+      "title": "Plan a discount for a subscription",
+      "description": "Plans a discount that has not begun for a subscription (target its id; args discount, from), or none with an empty discount. Sent by billing's own graphs; it is given when it begins."
     },
     {
       "type": "creditSale.open",
@@ -571,14 +578,14 @@
       "name": "saveDiscount",
       "graph": "fn-billing-saveDiscount",
       "title": "Make a subscription discount",
-      "description": "Makes a discount on monthly subscriptions, such as half price in the holidays or a free first month: {id (a new id of yours: letters, digits, - and _), name (printed on bills), percent (1 to 100; 100 is free), months (1 to 36), items? (ids of the billingItems it is for; none for every monthly one), offered? (taken off by itself for new subscribers), from?, until? (between which times, RFC 3339)}. Give it to a subscription there is with changeSubscription. It cannot be changed afterwards. Answers {error}, empty when made.",
+      "description": "Makes a discount on monthly subscriptions, such as half price in the holidays or a free first month: {id (a new id of yours: letters, digits, - and _), name (printed on bills), percent (1 to 100; 100 is free), lasts? (months: each subscription has it for months, 1 to 36, from when it is given it; untilEnd: it ends for everyone at until, who then pay the whole price; forever: whoever was given it keeps it for as long as they subscribe), months? (when it lasts months), items? (ids of the billingItems it is for; none for every monthly one), offered? (taken off by itself for new subscribers), from?, until? (when it begins and is over, RFC 3339; it is given only in between)}. Give it to a subscription there is with changeSubscription. It cannot be changed afterwards. Answers {error}, empty when made.",
       "effect": "external"
     },
     {
       "name": "changeSubscription",
       "graph": "fn-billing-changeSubscription",
       "title": "Change a subscription",
-      "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), discount? (a billingDiscount's id, or none to take its discount away)}. It changes what the customer is charged. Answers {changed, error}.",
+      "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), discount? (a billingDiscount's id, or none to take its discount away; one that has not begun is given when it does)}. It changes what the customer is charged. Answers {changed, error}.",
       "effect": "external"
     },
     {

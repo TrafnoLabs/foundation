@@ -429,7 +429,36 @@ func (s *Server) get(c *gin.Context) {
 		notFound(c)
 		return
 	}
-	s.render(c, http.StatusOK, d, p, nil, nil, "")
+	s.render(c, http.StatusOK, d, p, startsWith(p.def, c.Request.URL.Query()), nil, "")
+}
+
+// startsWith is what the link fills in for the visitor to see and change
+// (forge 88k-1): each drawn field with a fromQuery starts with the link's
+// value, as a hidden one is filled by it. Nothing else of the query is
+// shown; a file never comes from a link. nil when the link says nothing.
+func startsWith(def forms.Definition, query url.Values) url.Values {
+	var out url.Values
+	for _, f := range def.Fields {
+		if f.FromQuery == "" || !forms.Holds(f.Kind) || f.Kind == forms.KindHidden || f.Kind == forms.KindFile {
+			continue
+		}
+		vs := query[f.FromQuery]
+		if len(vs) == 0 || vs[0] == "" {
+			continue
+		}
+		if out == nil {
+			out = url.Values{}
+		}
+		if inputOf(f.Kind) != "checkboxes" {
+			vs = vs[:1]
+		}
+		for _, v := range vs {
+			if len(v) <= 500 {
+				out.Add(f.ID, v)
+			}
+		}
+	}
+	return out
 }
 
 // Honeypot is the name of the field people never see or fill.

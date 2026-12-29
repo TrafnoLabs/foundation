@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -722,6 +723,7 @@ func (s *Sim) createCoupon(w http.ResponseWriter, a *Account, f url.Values) {
 	case percent < 1 || percent > 100:
 		invalid(w, "percent_off", "Invalid percent_off: must be greater than 0 and at most 100.")
 		return
+	case f.Get("duration") == "forever" && !f.Has("duration_in_months"):
 	case f.Get("duration") != "repeating" || months < 1:
 		invalid(w, "duration_in_months", "You must pass duration_in_months when the duration is repeating.")
 		return
@@ -729,7 +731,10 @@ func (s *Sim) createCoupon(w http.ResponseWriter, a *Account, f url.Values) {
 		invalid(w, "name", "Invalid string: must be at most 40 characters")
 		return
 	}
-	o := map[string]any{"id": a.id("cpn"), "object": "coupon", "name": f.Get("name"), "percent_off": percent, "duration": "repeating", "duration_in_months": months, "valid": true}
+	o := map[string]any{"id": a.id("cpn"), "object": "coupon", "name": f.Get("name"), "percent_off": percent, "duration": f.Get("duration"), "duration_in_months": nil, "valid": true}
+	if months > 0 {
+		o["duration_in_months"] = months
+	}
 	a.objects[o["id"].(string)] = o
 	reply(w, o)
 }
@@ -746,7 +751,11 @@ func percentOf(amount int64, coupon map[string]any) int64 {
 // place of the one it has. As Stripe does, it names only the discount.
 func (s *Sim) discount(a *Account, sub, coupon map[string]any, start time.Time) {
 	sub["discounts"] = []any{a.id("di")}
-	sub["_coupon"], sub["_couponEnd"] = coupon, start.AddDate(0, int(toInt(coupon["duration_in_months"])), 0).Unix()
+	end := int64(math.MaxInt64) // forever
+	if coupon["duration"] == "repeating" {
+		end = start.AddDate(0, int(toInt(coupon["duration_in_months"])), 0).Unix()
+	}
+	sub["_coupon"], sub["_couponEnd"] = coupon, end
 }
 
 func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f url.Values) {

@@ -88,8 +88,28 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 export const months = (n: number) => count(n, 'month')
 export const people = (n: number) => count(n, 'person', 'people')
 
-// What a discount takes off, such as "50% off for 2 months"
-export const offLine = (d: { percent: number; months: number }) => `${d.percent === 100 ? 'Free' : `${d.percent}% off`} for ${months(d.months)}`
+const offOf = (percent: number) => (percent === 100 ? 'Free' : `${percent}% off`)
+
+// The last moment before one, in which a day ends
+export const before = (at: string) => (at ? new Date(new Date(at).getTime() - 1).toISOString() : '')
+
+type Dated = Pick<AppDiscount, 'percent' | 'lasts' | 'months' | 'until'>
+
+// What a discount takes off and for how long, such as "50% off for 2
+// months"; day writes a time as its day
+export const offLine = (d: Dated, day: (at: string) => string) =>
+  `${offOf(d.percent)} ${d.lasts === 'forever' ? 'while subscribed' : d.lasts === 'untilEnd' ? `until ${day(before(d.until))}` : `for ${months(d.months)}`}`
+
+// The discount a subscription has now
+export const hasLine = (x: Pick<AppSubscription, 'discountOff' | 'discountUntil'>, day: (at: string) => string) =>
+  `${offOf(x.discountOff)} ${x.discountUntil ? `until ${day(before(x.discountUntil))}` : 'while subscribed'}`
+
+// Where a discount is between its two times
+export function phaseOf(d: Pick<AppDiscount, 'active' | 'from' | 'until'>, now = new Date()): 'stopped' | 'over' | 'coming' | 'on' {
+  if (!d.active) return 'stopped'
+  if (d.until && new Date(d.until) <= now) return 'over'
+  return d.from && new Date(d.from) > now ? 'coming' : 'on'
+}
 
 // What a subscription is for, on one line
 export const unitsLine = (x: AppSubscription) => (x.extra ? `${x.quantity} more ${x.quantity === 1 ? 'person' : 'people'}` : x.quantity > 1 ? `${x.item} × ${x.quantity}` : x.item)

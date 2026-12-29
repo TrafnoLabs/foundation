@@ -107,7 +107,7 @@ func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGue
 		return tx.Model(&identity.User{}).Where("id = ?", user).UpdateColumn("policy_version", gorm.Expr("policy_version + 1")).Error
 	})
 	if err != nil {
-		return tenantservice.AddGuestResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return tenantservice.AddGuestResponse{Common: *identity.FailPersonal(args.ServiceArgs, err)}
 	}
 	if refused != nil {
 		return tenantservice.AddGuestResponse{Common: *refused}

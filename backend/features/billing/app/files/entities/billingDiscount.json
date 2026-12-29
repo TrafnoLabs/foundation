@@ -2,7 +2,7 @@
   "id": "billingDiscount",
   "name": "Discount",
   "owner": "app:billing",
-  "description": "A percentage off monthly subscriptions for some months (forge 88m-2), such as half price in the holidays or a free first month: a Stripe coupon given to chosen subscriptions, and, when offered, taken off by itself for new subscribers between two times. Made by billing's own graph with its coupon and never changed afterwards, only stopped.",
+  "description": "A percentage off monthly subscriptions (forge 88m-2), such as half price in the holidays or a free first month: a Stripe coupon given to chosen subscriptions, and, when offered, taken off by itself for new subscribers. It is given between two times, and what happens to those who have it is lasts (forge 88m-3): each has it for its months, everyone's ends with it, or they keep it. Made by billing's own graph with its coupon and never changed afterwards, only stopped.",
   "titleField": "name",
   "fields": [
     {
@@ -24,8 +24,28 @@
       "id": "months",
       "name": "Months",
       "type": "number",
-      "description": "For how many months from when a subscription is given it",
-      "required": true
+      "description": "For how many months from when a subscription is given it, when it lasts months"
+    },
+    {
+      "id": "lasts",
+      "name": "Lasts",
+      "type": "enum",
+      "description": "What happens to those who have it",
+      "default": "months",
+      "options": [
+        {
+          "id": "months",
+          "name": "Its months"
+        },
+        {
+          "id": "untilEnd",
+          "name": "Until it ends"
+        },
+        {
+          "id": "forever",
+          "name": "They keep it"
+        }
+      ]
     },
     {
       "id": "items",
@@ -42,15 +62,15 @@
     },
     {
       "id": "from",
-      "name": "Offered from",
+      "name": "Begins",
       "type": "dateTime",
-      "description": "When new subscribers begin to get it; empty for at once"
+      "description": "When it begins; empty for at once. Nobody has it earlier"
     },
     {
       "id": "until",
-      "name": "Offered until",
+      "name": "Ends",
       "type": "dateTime",
-      "description": "When they no longer do; empty until it is stopped"
+      "description": "When it is over and given to nobody any more; empty until it is stopped"
     },
     {
       "id": "coupon",

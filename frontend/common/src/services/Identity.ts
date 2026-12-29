@@ -24,6 +24,7 @@ export interface User {
 export interface Tenant {
   id: string
   name: string
+  personal?: boolean // a person's own rather than a business's (forge 79a-1)
 }
 
 export interface Account {
@@ -31,6 +32,7 @@ export interface Account {
   tenantId: string // the active tenant
   tenants: Tenant[]
   lostUntil?: string // somebody gets in without the second step then, unless it is stopped (forge 88l-6)
+  asks?: number // questions waiting in Account › Tenants (forge 79a-1)
 }
 
 export interface StatusResponse extends ResponseStatus {

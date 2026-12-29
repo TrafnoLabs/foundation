@@ -1050,4 +1050,6 @@ What is sold by subscription (*Built in forge 88j-2*) is seen and changed from t
 - **REST** `/api/v1/apps/catalog/{subscribe-link,change-subscription,save-discount,stop-discount}`. What Billing refuses comes back as it says it (409 `billing_refused`); anything else only as a failure, since it might name a key.
 - **Browser** (`editors/tenants`): *Subscribers* above the tenants, and *Subscription* on each. `subscribers.ts` groups by tenant, or by customer where a subscription has no tenant yet.
 
-`Billing.md` › *Built in forge 88m-2* has the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.
+Since forge 88m-3 `SaveDiscount` takes `Lasts` (`untilEnd`, `forever`, `months`) with `From` and `Until`, a subscription also says the discount planned for it (`nextDiscount`), and an empty `discountUntil` means it is kept while they subscribe.
+
+`Billing.md` › *Built in forge 88m-2* and *Changed in forge 88m-3* have the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.

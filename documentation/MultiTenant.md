@@ -362,3 +362,39 @@ A person may let a program, such as Claude, work in Axiom as them, with nothing 
 - **What ends it**: *Disconnect* in Account › Security, the program itself (`/oauth/revoke`), and whatever ends the person's sessions (`Sessions.RevokeUser`: a new password, turning two-factor sign-in on or off, a reset, a disabled account, being taken out of the tenant it starts in).
 
 REST, for the signed-in person: `POST /identity/programs/look|approve` (what a program asked with; `approve` gives where to go next), `list`, `disconnect {id}`. For programs, outside `/api/v1`: `POST /oauth/token`, `/oauth/revoke` and the two `/.well-known/` documents. A server behind a proxy must be sent those paths, and told its own address with `--public-url`.
+
+## Built in forge 79a-1: a tenant that is a person's own
+
+A tenant may be **a person's own** (`Tenant.Kind` `personal`, `PersonalOf` whose it is; every other tenant's `Kind` is empty). People see it as a *personal tenant*. It is a tenant like any other, with the same applications, roles and Volumes; what differs is who gets in.
+
+### The rule
+
+- **At most three people** (`identity.MaxPersonalPeople`), each there because they said yes, and at most ten guests. A question that waits takes a place, so a third and a fourth cannot both say yes.
+- **Each person has at most one** of their own, held by a unique index over `personal_of`. They may be in others'.
+- **Every way in asks `identity.Admit`**, inside its transaction: a `Membership`'s own `BeforeCreate` calls it, so a new way to add somebody cannot forget; a guest made a member calls it too. Only `identity.Agreed(tx)` lets a member in, used where a question was answered or where what was there is brought back. `LockTenant` holds the tenant's row, so two servers take turns.
+- **Roles stay with those who are in it**: `authz.SetTenantGuard(identity.PersonalGuard(appDB))` in `serve.go` refuses a role in it to anyone else, and taking *Owner* from the person whose tenant it is. A refusal is 409 with words for a person (`authz.Refused` reads them).
+- Nobody is let in to help (`KindHelper`).
+
+A Super Administrator can still read what is in one: keeping Axiom's own staff out is forge 79a-2.
+
+### Questions
+
+A `PersonalAsk` (application database) is a question to one person: `turn` (a tenant they are in would become somebody's personal one), `join` (to come in) or `own` (to take it over). It waits 14 days, and after a no the same person is not asked again for 30 days.
+
+- Somebody is asked in by their username, and the answer is the same whether or not anybody has it.
+- The person asked sees it in the account menu and in *Account › Tenants* (`Account.asks` counts them). Nothing is mailed, and no notification is written, since the bell belongs to one tenant and a business must not learn of it.
+
+### Making one
+
+`tenantservice.MakePersonal` makes a new one, or turns one the caller owns into one **where it stands**: the same id, with everything in it and every role as it was. If others are in it they are asked first, and it changes when the last says yes. **It cannot be turned back.** What stands in the way is told all at once, in words: more than three people, an open invitation, somebody who holds a role without being in it, a helper, one of the server's own tenants, or having one already; and what other features say through `identity.SetPersonalBlocker` (`wiring/personal.go`: a paid subscription, selling subscriptions to others, an open shop).
+
+A new one needs `tenant.create` for now; who may have one, and who pays, is forge 79b.
+
+### Handing over and leaving
+
+- `HandOver` asks somebody who is in it; when they say yes it is theirs, and both keep the roles they had, the new one as *Owner* too.
+- `Leave` takes the caller out of any tenant, a business's included, with their roles and sessions there. It refuses the person whose personal tenant it is, a tenant's only Owner, and somebody's only tenant. What they made stays.
+
+REST, under `/identity/tenants`: `GET mine`; `POST make-personal {tenantId?, name?}`, `ask {tenantId, username}`, `hand-over {tenantId, userId}`, `answer {questionId, yes}`, `withdraw {questionId}`, `leave {tenantId}`. All need only `account.personal`, an action everybody has. A tenant's DTO carries `personal`.
+
+In the browser: *Account › Tenants* (`editors/account/MyTenants.tsx`) does all of it, and `PersonalMark` marks a personal tenant in the workspace menu, *Switch Tenant…* and Administration › Tenants, which offers no adding of members there.
