@@ -580,3 +580,18 @@ REST: `GET /identity/private-address`, `POST /identity/private-address/give {add
 Going back to 0.5.x keeps the addresses, but that release does not ask for the code.
 
 **Since forge 88k-12** the $5 plan bought alone on the website makes one too, with an account that has only a private address ([SignUp.md](SignUp.md) › *A plan alone*). `identity.HasAccount(tx, address)` tells the server, never a page, whether any account has an address, own or private.
+
+## Built in forge 79c-1: *My day*, over all of a person's tenants
+
+`myday.mine {today, zone}` (`features/myday`) is a live query that gives today's and tomorrow's events, the tasks due by tomorrow and the unread notifications of **every tenant the caller belongs to**, joined for their own connection:
+
+- **Each tenant is asked as the person is there**, on a context of its own (trace, log context, access watch), and only what its own applications answer: `records.find` of `calCalendar` and `calOccurrence`, `tasks.myDay` and `notifications.mine`. A tenant's access rules, app roles and closing decide as ever.
+- **Whose tenants**: `identity.DayTenants`, the person's memberships as a member. One they are let into to help, and one that was deleted, are left out. One that asks for two-factor sign-in they have not set up is named (`asks`) and nothing of it is read.
+- **Which calendars**: the person's own, those shared with them and the team's. Not rooms, not the planner's blocks, and not other people's, though an Owner may read them.
+- **Each part is `ready`, `waiting`, `none`** (the application is not there, or not for them) **or `silent`** (it did not answer within ten seconds, and is asked again). One tenant that is silent does not hold up the rest.
+- **It follows**: a change shows as each query's own does; the list of tenants is read again every ten seconds and whenever the person's access in one of them changes, so a membership that ends takes its part away at once.
+- **Nothing of one tenant is kept in another.** The joined answer is only in memory and on that connection. The query is `Direct` (`Live.md` › *Changed in forge 79c-1*), so no page, graph or tool can read it. The editor reports no subject, so neither the activity history nor a chat hears more than that *My day* is open.
+
+In the browser it is `editors/myday/` (kind `myday`, AgentOS › *My day*, offered to whoever has more than one tenant). A press opens the thing's `workbench:` link: here when this tab is in that tenant, else through `workspaces.switchTenant({tenant, open: {link, read}})`, which asks about unsaved work, leaves the link in the tab's session storage (`workbench/arrival.ts`, once, and only for that tenant) and opens it on arrival. A notification opened that way is read there. `markRead` (`notifications/markRead.ts`) is the one way to mark one read.
+
+Tests: `go test ./features/myday ./features/identity -run 'Day'`, `yarn test` (`day.test.ts`, `arrival.test.ts`); over the real applications, with words looked for in everything the other tenant keeps, Forge's `go test ./features/starter/calendar -run TestMyDay`.
