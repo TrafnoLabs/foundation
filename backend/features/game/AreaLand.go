@@ -329,13 +329,14 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.beginLand"}, Title: "Begin an area's land from the map",
-		Description: "Makes the land under a game's area anew from the game's map: the piece of it about the place the area is of, with its hills and its water, drawn small enough to walk, and finer hills the map does not say. The area must be one of the game's, and lore that names it pinned on a map of the game. Takes the place of the land there is; the same map, place and seed make the same land.",
+		Description: "Makes the land under a game's area anew from the game's map: the piece of it about the place the area is of, with its hills and its water, drawn small enough to walk, and finer hills the map does not say. With ways, also its rivers cut into the land, its roads laid in pieces that meet and come in and go out where they do on the map, and trees where it is wooded, in place of what the map laid there before; whatever else stands in the area stays. The area must be one of the game's, and lore that names it pinned on a map of the game. Takes the place of the land there is; the same map, place and seed make the same land.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "map":{"type":"string","description":"Which of the game's maps; the most local one the area is on when left out"},
   "across":{"type":"number","minimum":0.02,"maximum":1,"description":"How much of the map's width is under the area (0.08 when left out): more shows more of the coast and the hills about, smaller"},
-  "seed":{"type":"integer","minimum":0,"maximum":4294967295,"description":"Of the finer hills; another gives others"}}}`),
-		Examples: []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"across":0.15,"seed":4}`)},
-		Events:   []string{EventLand},
+  "seed":{"type":"integer","minimum":0,"maximum":4294967295,"description":"Of the finer hills and the trees; another gives others"},
+  "ways":{"type":"boolean","description":"Lay the map's rivers, roads and woods too (not when left out)"}}}`),
+		Examples: []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"across":0.15,"seed":4,"ways":true}`)},
+		Events:   []string{EventLand, EventLaid},
 	}, func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem) {
 		if ps := outside(d, a, exists); ps != nil {
 			return nil, ps
@@ -345,6 +346,7 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 			Map    string  `json:"map"`
 			Across float64 `json:"across"`
 			Seed   *uint32 `json:"seed"`
+			Ways   bool    `json:"ways"`
 		}{Across: usualAcross}
 		if err := json.Unmarshal(d.Args, &in); err != nil {
 			return nil, problem("", "args", err.Error(), "")
@@ -375,6 +377,18 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 			stretch = ground.Usual
 		}
 		land := ground.Begin(of, a.Width, a.Depth, set.Cell, stretch, *in.Seed)
+		if in.Ways {
+			now := a
+			now.Land = land
+			now.followMap(set, m, at, in.Across, *in.Seed)
+			now.Land = landOrNone(land)
+			if sameLay(a, now) {
+				d.Undo("")
+				return nil, nil
+			}
+			d.Undo("", live.OpOf("game.layArea", a.ID, layOf(a)))
+			return []live.NewEvent{{Type: EventLaid, Data: areaChange{Area: &now}}}, nil
+		}
 		a.dryLand(land, set)
 		return to(d, a, land, true)
 	})

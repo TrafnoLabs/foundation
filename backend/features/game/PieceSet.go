@@ -44,6 +44,10 @@ type Piece struct {
 	Door bool `json:"door,omitempty"`
 	// Level pieces stand level: the land under them is made so
 	Level bool `json:"level,omitempty"`
+	// Bare pieces are open ground: a road or a wood may take their place
+	Bare bool `json:"bare,omitempty"`
+	// Woods pieces are the trees where a map is wooded
+	Woods bool `json:"woods,omitempty"`
 }
 
 // PieceSet is a set of pieces that fit together.

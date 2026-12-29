@@ -206,6 +206,9 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
     case 'roadT':
       g.add(ground(W, D), strip(0, -D / 2 + road / 2, 0, 0, road), strip(-W / 2 + road / 2, 0, W / 2 - road / 2, 0, road))
       break
+    case 'roadCross':
+      g.add(ground(W, D), strip(0, -D / 2 + road / 2, 0, D / 2 - road / 2, road), strip(-W / 2 + road / 2, 0, W / 2 - road / 2, 0, road))
+      break
     case 'roadEnd': {
       g.add(ground(W, D), strip(0, -D / 2 + road / 2, 0, 0, road))
       const end = new THREE.Mesh(new THREE.CylinderGeometry(road / 2, road / 2, 0.06, 10), material(palette.dirt))

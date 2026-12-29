@@ -84,6 +84,20 @@ An area has **`air`**, a list of entries (`story.Air`, at most 24), and the firs
 
 **Tests**: `game/area_air_test.go`, `area/Air.test.ts`.
 
+### What a map has in an area (forge 394g-6)
+
+`game.beginLand {ways: true}` lays, with the land, the map's rivers, roads and woods in the area, with no model (`AreaWays.go`). All of it is one `laid` event, and one Undo.
+
+- **Rivers** are cut into the land, about 16 m wide, where they cross the piece of the map. All the water of an area stands at one height, so where there is no sea or lake it stands as high as the lowest the river comes to, and the land rises from its banks half a metre in a metre, which is walked.
+- **Roads** come in and go out at the very cell where they do on the map. `layRoads` takes lines, never cells: it finds the cheapest way along each, round what stands there and through water only where it must, joins a road it meets or ends near, and then picks for each cell the piece of the set, and its turn, with a road's end on just the sides it needs. So the pieces always meet, whatever the piece set. Where a road goes through water there is a ford, 0.3 m deep.
+- **Woods** are the set's pieces marked `woods`, where the map is wooded, with gaps to walk through, never in water nor where somebody or something stands. A piece marked `bare` (grass) makes room for a road or a tree.
+- **What it laid has the ids `map1`, `map2`, …**, which it takes away again when it is followed anew. Whatever else stands in the area stays.
+- The farmland set has a piece more, `roadCross`, where two roads cross.
+
+A border is not drawn in an area, and the names of regions lay nothing.
+
+**Tests**: `game/area_ways_test.go`, 300 villages of chance among them, in each of which every piece meets the others and nothing is lost.
+
 ### A game's own models in an area (forge 394g-4)
 
 Besides its pieces and people an area has **things**: models of its game (`model` parts, those with files too) standing anywhere in it, over pieces as well. A thing is `{id, model, x, z}` in metres, `facing` in radians as a person's, `scale` (1 as it was made, from 0.05 to 50), `through` when a player walks through it, and `link`, the area its door leads to.

@@ -1,6 +1,7 @@
 package game_test
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"reflect"
@@ -144,6 +145,19 @@ func TestLandFromMap(t *testing.T) {
 		t.Error("another seed made the same land")
 	}
 
+	// With its ways: a road through the village and a wood
+	before := st.area("mill_mill", res.Seq)
+	res = st.ok("game.putPart", "", obj{"game": "mill", "kind": "map", "id": "world", "value": obj{
+		"title": "The shore", "width": 40, "style": "ink", "speeds": obj{"foot": 25, "horse": 45},
+		"land": base64.StdEncoding.EncodeToString(land), "pins": obj{"the-mill": obj{"at": []any{0.42, 0.3}}},
+		"woods": base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{255}, story.MapW*story.MapH/8)),
+		"lines": []any{obj{"line": "road", "points": []any{[]any{0.42, 0.1}, []any{0.42, 0.29}, []any{0.6, 0.31}}}},
+	}})
+	st.whole("mill", res.Seq, "mill_map_world")
+	res = st.ok("game.beginLand", "mill_mill", obj{"ways": true})
+	if b := st.area("mill_mill", res.Seq); len(b.Pieces) <= len(before.Pieces) || len(b.Npcs) != len(before.Npcs) || b.Pieces["sign"] != before.Pieces["sign"] {
+		t.Errorf("the ways of the map: %+v", b.Pieces)
+	}
 	// As a file, a row of heights to a line, and back again as it was
 	l := game.LayoutOf(a, func(string) string { return "" })
 	raw, _ := json.Marshal(story.Area{ID: "mill", Title: "The mill", Layout: l})
