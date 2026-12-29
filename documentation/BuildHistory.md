@@ -3350,6 +3350,9 @@ Built 2026-12-29 (forge `plans/archive/061a-FollowUpTemplates.md`): the `followu
 ### Forge 099-130
 Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `from` and `list`, `crm.todo.add` plans several things at once, and `record.form` takes `fieldActions`. **Later slices**: a feature that plans CRM work from a text sets `about`, and `from` when the text is an activity.
 
+### forge 61b: what the pages of follow-up plans need
+Built 2026-12-29: a plan's steps come with `says` and `thenSays`, their words filled in for the person; a step with something to do and no message is an activity of the type `todo`; `followups.step.add` takes `own` beside `from`. **Later parts**: show a plan's step by `says`, never by its `title`, which may hold `{{firstName}}`.
+
 ### Forge 099-131
 Built 2026-12-29: `rest.Middleware` gives a changing request made by another origin's page no principal (`rest.FromElsewhere`, by `Sec-Fetch-Site`). **Later slices**: a page that posts to `/api/v1` is served from the app's own origin; a public route that takes posts from other sites acts as its own principal and never reads the request's.
 
