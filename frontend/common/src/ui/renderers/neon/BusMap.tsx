@@ -144,7 +144,7 @@ function Part({ n, at, look, hub, onOpen }: { n: MapNode; at: Rect; look: Look; 
   const lit = state === 'fine' || state === 'slow'
   const cut = hub ? 16 : 10
   return (
-    <ButtonBase disabled={!onOpen} onClick={onOpen} aria-label={[n.label, n.word, n.caption].filter(Boolean).join(', ')} title={state === 'fine' ? undefined : n.caption}
+    <ButtonBase disabled={!onOpen} onClick={onOpen} aria-label={[n.label, n.word, n.caption, n.more].filter(Boolean).join(', ')} title={state === 'fine' ? undefined : n.caption}
       sx={{ position: 'absolute', left: at.x, top: at.y, width: at.w, height: at.h, display: 'block', textAlign: 'left', '&:hover path.edge, &:focus-visible path.edge': { opacity: 1 } }}>
       <svg width={at.w} height={at.h} aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
         <path d={outline(at.w, at.h, cut)} fill={look.ground} />
@@ -162,7 +162,9 @@ function Part({ n, at, look, hub, onOpen }: { n: MapNode; at: Rect; look: Look; 
             {n.label}
             {state !== 'fine' && <Box component="span" sx={{ color, ml: 0.75, fontSize: 12 }}>{n.word}</Box>}
           </Box>
-          <Box sx={{ fontSize: 12, lineHeight: 1.35, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.caption}</Box>
+          {[n.caption, n.more].filter((t, i) => t || !i).map((text, i) => (
+            <Box key={i} sx={{ fontSize: 12, lineHeight: 1.35, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</Box>
+          ))}
         </Box>
       </Box>
     </ButtonBase>
