@@ -46,11 +46,20 @@ func init() {
 								return tellAsked(ctx, env.RecordDeps(), a, account)
 							}
 						}
-						resp := tenantproxy.Use(env.Services(), func() tenantservice.Service {
+						tenants := tenantproxy.Use(env.Services(), func() tenantservice.Service {
 							return tenantimpl.CreateService(tenantimpl.WithDB(env.Identity.DB))
-						}).SweepHelp(args)
+						})
+						resp := tenants.SweepHelp(args)
 						if resp.Common.Code >= 300 && resp.Common.ErrorCode != services.CodeLocal && ctx.Err() == nil {
 							logging.In("identity").Tags("help").Warn(ctx, "cannot take up the help in tenants: %s", resp.Common.Message)
+						}
+						// A server restored from a backup closes nothing before
+						// somebody has looked (forge 79a-4)
+						if env.Work.Held() {
+							continue
+						}
+						if resp := tenants.SweepPersonal(tenantservice.SweepPersonalArgs{ServiceArgs: args.ServiceArgs}); resp.Common.Code >= 300 && resp.Common.ErrorCode != services.CodeLocal && ctx.Err() == nil {
+							logging.In("identity").Tags("personal").Warn(ctx, "cannot close personal tenants: %s", resp.Common.Message)
 						}
 					}
 				}

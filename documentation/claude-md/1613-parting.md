@@ -1,0 +1,1 @@
+**Leaving a personal tenant** (forge 79a-4, `documentation/MultiTenant.md` › *Built in forge 79a-4*): whatever ends somebody's membership of one calls `identity.Part` in the same transaction, with `authz.GrantsIn` read before it, so that they get what they made; what a person held is given back only by `authz.WithKept`, for reading, never by keeping or making a grant.

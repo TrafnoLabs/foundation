@@ -29,10 +29,12 @@ type Export struct {
 	Error    string     `json:"error,omitempty"`
 	AskedAt  time.Time  `json:"askedAt"`
 	Until    *time.Time `json:"until,omitempty"` // when a ready one is dropped
+	// Parting: from a personal tenant they are no longer in (forge 79a-4)
+	Parting bool `json:"parting,omitempty"`
 }
 
 func exportFrom(e tenantservice.Export) Export {
-	out := Export{ID: e.ID, TenantID: e.TenantID, Tenant: e.Tenant, Mine: e.Mine, State: e.State, Step: e.Step, Size: e.Size, Error: e.Error, AskedAt: e.AskedAt}
+	out := Export{ID: e.ID, TenantID: e.TenantID, Tenant: e.Tenant, Mine: e.Mine, State: e.State, Step: e.Step, Size: e.Size, Error: e.Error, AskedAt: e.AskedAt, Parting: e.Parting}
 	if e.ReadyAt != nil {
 		until := e.Until()
 		out.Until = &until

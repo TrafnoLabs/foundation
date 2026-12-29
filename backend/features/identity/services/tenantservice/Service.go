@@ -97,7 +97,19 @@ type Service interface {
 	WithdrawPersonal(args WithdrawPersonalArgs) WithdrawPersonalResponse
 	// Leave takes the caller out of a tenant: not its only Owner, nor the
 	// person whose personal side it is.
+	// Out of a personal side, what they made there is put together for them
+	// (identity.Part), as it is for whoever is taken out of one.
 	Leave(args LeaveArgs) LeaveResponse
+	// ClosePersonal closes the caller's own personal side (forge 79a-4): at
+	// once when nobody else is in it; else the others are told, and it closes
+	// identity.CloseNotice later. Closed, it is as any deleted tenant.
+	ClosePersonal(args ClosePersonalArgs) ClosePersonalResponse
+	// KeepPersonal takes a closing back that is still to come.
+	KeepPersonal(args KeepPersonalArgs) KeepPersonalResponse
+	// SweepPersonal closes those whose day has come, once everybody's copy of
+	// what they made is there; every process asks for it now and then.
+	//svc:local
+	SweepPersonal(args SweepPersonalArgs) SweepPersonalResponse
 }
 
 // Summary is a tenant with its member count.
@@ -545,4 +557,33 @@ type LeaveArgs struct {
 
 type LeaveResponse struct {
 	Common features.ServiceResponse
+}
+
+type ClosePersonalArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type ClosePersonalResponse struct {
+	Common features.ServiceResponse
+	// Closes is when it does; nil once it has.
+	Closes *time.Time
+}
+
+type KeepPersonalArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type KeepPersonalResponse struct {
+	Common features.ServiceResponse
+}
+
+type SweepPersonalArgs struct {
+	features.ServiceArgs
+}
+
+type SweepPersonalResponse struct {
+	Common features.ServiceResponse
+	Closed int
 }
