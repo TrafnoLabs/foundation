@@ -309,6 +309,7 @@ type Handle struct {
 	inst    *instance      // the prefab instance it runs for, if one
 	gone    map[string]any // an unmounted instance's last state, read only
 	depth   int            // events raised on the way here
+	rounds  int            // times it went on by itself (GoOn)
 }
 
 // State reads view state at a dotted path: an instance's own.
@@ -397,12 +398,12 @@ func (h *Handle) Raise(event string, payload map[string]any) error {
 		if fn == nil {
 			return nil
 		}
-		up := &Handle{ServiceArgs: h.ServiceArgs, Payload: all, Params: h.Params, s: h.s, request: h.request, depth: h.depth + 1}
+		up := &Handle{ServiceArgs: h.ServiceArgs, Payload: all, Params: h.Params, s: h.s, request: h.request, depth: h.depth + 1, rounds: h.rounds}
 		err := fn(up)
 		h.actions = append(h.actions, up.actions...)
 		return err
 	}
-	up := &Handle{ServiceArgs: h.ServiceArgs, Payload: all, Params: h.Params, s: h.s, request: h.request, inst: inst.parent, depth: h.depth + 1}
+	up := &Handle{ServiceArgs: h.ServiceArgs, Payload: all, Params: h.Params, s: h.s, request: h.request, inst: inst.parent, depth: h.depth + 1, rounds: h.rounds}
 	err := h.s.runInstanceHandler(up, o.Handler)
 	h.actions = append(h.actions, up.actions...)
 	if errors.Is(err, errNoHandler) {

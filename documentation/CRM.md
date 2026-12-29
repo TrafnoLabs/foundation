@@ -151,6 +151,10 @@ Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMaker
 
 Tests: Forge's `TestDeleteWhatManyName` in `go test ./features/starter/crm`.
 
+## Changed in forge 099-123: notes on a contact
+
+`crmContact` has `notes` (`longText`): what somebody keeps about a person that no other field holds. The Import page puts a lead list's comments there (Forge's `CRMApp.md`). What was said or done on a day is still an activity.
+
 ## Changed in forge 099-119: follow-ups
 
 A follow-up is a `crmActivity` with a `due` that is not `done`: the fields were there, and nothing read them. It is planned with `record.create` or the `crm.logActivity` tool, moved and removed with `record.update` and `record.delete`, and shows on the timeline once it is done.

@@ -164,7 +164,14 @@ func ContributeVerify(reg *extensions.Registry, resolver func() MXResolver) {
 			if r == nil {
 				r = net.DefaultResolver
 			}
-			ctx, cancel := context.WithTimeout(x.Context(), 30*time.Second)
+			// A run with a deadline, such as a page's handler, keeps half of
+			// what is left for its other steps: what is not looked up by then
+			// is unknown, rather than the whole run failing
+			wait := 30 * time.Second
+			if end, ok := x.Context().Deadline(); ok {
+				wait = min(wait, time.Until(end)/2)
+			}
+			ctx, cancel := context.WithTimeout(x.Context(), wait)
 			defer cancel()
 			r = &cached{r: r, seen: map[string]result{}}
 			all := many
@@ -173,7 +180,7 @@ func ContributeVerify(reg *extensions.Registry, resolver func() MXResolver) {
 			}
 			results := make([]Verification, len(all))
 			var wg sync.WaitGroup
-			sem := make(chan struct{}, 8)
+			sem := make(chan struct{}, 32)
 			for i, e := range all {
 				wg.Add(1)
 				sem <- struct{}{}
