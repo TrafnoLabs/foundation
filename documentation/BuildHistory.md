@@ -3228,3 +3228,7 @@ Built 2026-12-29 for 0.7.x (`Usage.md` › *Built in forge 79b-5*). `credits.Dep
 ### Forge part 394g-4: A game's own models stand in its areas
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *A game's own models in an area*). Later parts: what lays an area out writes its models as `things` of the area's file, and whatever walks in an area asks `Things.block` and `Things.floor` beside the pieces' own.
+
+### Forge part 394g-5: Light and weather of an area
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Light and weather of an area*). Later parts: what lays an area out may give its `air` in the same file, and whatever else changes how an area is lit changes the `Look` of `area/Air.ts`, never the lights themselves.
