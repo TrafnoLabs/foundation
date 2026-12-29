@@ -106,7 +106,17 @@ export interface SaleItem {
   seats: number // the people it includes; 0 is as many as there are
   extra: boolean // it only adds people, one for each it is taken for
   interval: string // month or year
+  rate: string // such as 12.00
+  ended: boolean // no longer sold
+  // For the public sign-up page (forge 88k-2)
+  plan: boolean // each person's own plan, charged beside a bundle
+  signUp: boolean // on the page
+  trial: boolean // can be tried there first
+  preset: string // the kind of tenant its workspace starts as
 }
+
+// What is said of an item beside the application it pays for
+export type SaleTerms = Pick<SaleItem, 'seats' | 'extra' | 'plan' | 'signUp' | 'trial' | 'preset'>
 
 export interface AppSubscription {
   subscription: string
@@ -209,9 +219,9 @@ export const AppCatalog = {
   },
 
   // The application or bundle a subscription item pays for, '' for none, and
-  // how many people it includes, or that it only adds people
-  async setSale(item: string, app: string, { seats = 0, extra = false }: { seats?: number; extra?: boolean } = {}): Promise<ResponseStatus> {
-    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra })).data
+  // everything else said of it, since the item is saved whole
+  async setSale(item: string, app: string, { seats, extra, plan, signUp, trial, preset }: SaleTerms): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app, seats, extra, plan, signUp, trial, preset })).data
   },
 
   // Names a member of a tenant for an application, or no longer

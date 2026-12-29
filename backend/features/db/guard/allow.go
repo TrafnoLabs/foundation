@@ -22,6 +22,7 @@ var Allow = []Row{
 	{Package: "features/takeout", Owner: "takeout", Storage: "application DB: exports; EXPORTS_<tenant> (forge 88k-11)", Imports: []string{gormImp, jsImp}},
 	{Package: "features/identity/services/tenantservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/identity/services/userservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
+	{Package: "features/signup", Owner: "signup", Storage: "application DB: sign-ups under way; the trial's places (KV signup_places, services account)", Imports: []string{gormImp, jsImp}},
 	{Package: "features/authz", Owner: "authz", Storage: "application DB: grants, custom roles, access audit", Imports: []string{gormImp}},
 	{Package: "features/authz/services/authzservice/impl", Owner: "authz", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/authz/services/groupservice/impl", Owner: "group", Storage: "application DB: groups", Imports: []string{gormImp}},
