@@ -4,7 +4,8 @@
 // GET /authz/me: a grant on a path covers it and everything under it, the
 // self actions need no grant, a user-owned type under "user:<id>" is
 // theirs, an app's role holds its scoped permissions only on its scope, and
-// a fenced type's records under an app are reached only past the fence.
+// a fenced type's records under an app are reached only past the fence. A
+// grant on the whole server ends at a personal tenant (closed).
 // They are followed over the live connection (authz.me), so being added to
 // a group shows what it gives at once (forge 88f).
 
@@ -90,6 +91,7 @@ export function can(p: MeResponse | undefined, userId: string | undefined, actio
   return p.grants.some((h) => {
     if (h.grant.expiresAt && Date.parse(h.grant.expiresAt) <= Date.now()) return false
     const g = segments(h.grant.resource)
+    if (g.length === 0 && p.closed?.includes(path[0])) return false
     if (!(g.every((s, i) => path[i] === s) && g.length <= path.length && holdsOn(h.permissions, action, path))) return false
     return !fence || h.crossesFences || path.slice(g.length).every((s) => !s.startsWith(`${fence}:`) || s === `${fence}:${h.app}` || namesOn(h.permissions, action, path, s))
   })

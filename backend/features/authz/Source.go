@@ -16,6 +16,8 @@ type Source interface {
 	// Grants is a user's (or, with agent, an agent's) grants by id,
 	// expired ones included, then what their groups give them (forge 88c).
 	Grants(ctx context.Context, agent bool, id uint64) ([]RoleGrant, error)
+	// OwnTenants is the tenants that are a person's own (forge 79a-2).
+	OwnTenants(ctx context.Context) ([]uint64, error)
 }
 
 type dbSource struct{ db *gorm.DB }

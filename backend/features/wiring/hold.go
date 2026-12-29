@@ -36,6 +36,9 @@ func heldTenants(ctx context.Context, env *Env) ([]release.Tenant, error) {
 	if err := env.Identity.DB.WithContext(ctx).Order("id").Find(&rows).Error; err != nil {
 		return nil, err
 	}
+	if err := identity.HidePersonal(ctx, env.Identity.DB, rows, 0); err != nil {
+		return nil, err
+	}
 	out := []release.Tenant{}
 	first := false
 	for _, r := range rows {
