@@ -1,4 +1,5 @@
 import type { Air } from '../area/Air.ts'
+import type { Land } from '../area/Land.ts'
 import type { AreaDef, Npc, PieceSet, Placement, Thing } from '../area/PieceSet.ts'
 import { pieceOf, turned } from '../area/PieceSet.ts'
 import { hearthOf } from '../defence/HearthNight.ts'
@@ -36,6 +37,7 @@ export interface Layout {
   pieces: readonly (Omit<Placement, 'id' | 'rot' | 'link'> & { id?: string; rot?: number; leads?: string })[]
   people?: readonly Omit<Npc, 'id'>[]
   things?: readonly (Omit<Thing, 'id' | 'link'> & { id?: string; leads?: string })[] // the game's own models
+  land?: Land // flat without it
   air?: readonly Air[]
 }
 

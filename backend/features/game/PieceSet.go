@@ -46,6 +46,8 @@ type Piece struct {
 	Level bool `json:"level,omitempty"`
 	// Bare pieces are open ground: a road or a wood may take their place
 	Bare bool `json:"bare,omitempty"`
+	// Solid pieces are not walked through: a house, a table
+	Solid bool `json:"solid,omitempty"`
 	// Woods pieces are the trees where a map is wooded
 	Woods bool `json:"woods,omitempty"`
 }

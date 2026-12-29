@@ -83,6 +83,7 @@ const (
 type Look struct {
 	Game   string                `json:"game"`
 	Lore   string                `json:"lore"`
+	Area   string                `json:"area,omitempty"`  // the area part that is laid out, for a place (places.go)
 	Entry  string                `json:"entry,omitempty"` // of the story bible, whose readers alone get the lines
 	Run    string                `json:"run"`             // each start is another
 	By     uint64                `json:"by,string"`       // whose AI it uses
@@ -94,6 +95,8 @@ type Look struct {
 	Model string   `json:"model"` // the model it is or becomes, by id
 	Lines []string `json:"lines"` // of the look, as they were
 	Note  string   `json:"note,omitempty"`
+	// Unseen is what is heard and smelled in a place, which cannot be laid
+	Unseen []string `json:"unseen,omitempty"`
 	// Picture is the one that was agreed on (forge 394f-3), by its hash
 	Picture string  `json:"picture,omitempty"`
 	Tries   int     `json:"tries"`
@@ -117,7 +120,8 @@ type Look struct {
 // Round is one try: what was made, what it looks like, and what was found.
 type Round struct {
 	N       int             `json:"n"`
-	Value   json.RawMessage `json:"value,omitempty"`   // the model
+	Value   json.RawMessage `json:"value,omitempty"`   // the model, or what was named of a place
+	Laid    json.RawMessage `json:"laid,omitempty"`    // a place's LaidOut
 	Problem string          `json:"problem,omitempty"` // why it is none
 	Picture string          `json:"picture,omitempty"` // of its four sides, by its hash
 	Review  []Said          `json:"review,omitempty"`
@@ -166,6 +170,13 @@ type move struct {
 // IDOf is the record of one of a game's lore.
 func IDOf(game, lore string) string { return game + "_look_" + lore }
 
+func (l *Look) id() string {
+	if l.Area != "" {
+		return PlaceIDOf(l.Game, l.Area)
+	}
+	return IDOf(l.Game, l.Lore)
+}
+
 func fold(f live.Fold) (json.RawMessage, error) {
 	var now Look
 	if f.State != nil {
@@ -189,11 +200,11 @@ func fold(f live.Fold) (json.RawMessage, error) {
 		now.take(m)
 		if i := now.at(m.Used); i >= 0 {
 			r := now.Rounds[i]
-			r.Value = nil
+			r.Value, r.Laid = nil, nil
 			now.Used = &Used{At: e.Time, By: e.UserID, Model: m.Model, Made: now.Made, Lines: now.Lines, Tries: len(now.Rounds), Round: r, Spent: now.Spent, Credits: now.Credits}
 		}
 		if now.Step == StepNone {
-			now.Rounds, now.From, now.Lines, now.Note, now.Best = nil, nil, nil, "", 0
+			now.Rounds, now.From, now.Lines, now.Note, now.Best, now.Unseen = nil, nil, nil, "", 0, nil
 		}
 	default:
 		return f.State, nil
@@ -281,8 +292,12 @@ func (l *Look) on(m move) move {
 
 // job is the next piece of work: making or reviewing round n.
 func (l *Look) job(graph string, n int) live.Job {
-	in, _ := json.Marshal(map[string]any{"look": IDOf(l.Game, l.Lore), "run": l.Run, "round": n})
-	return live.Job{ID: fmt.Sprintf("look-%s-%s-%d", l.Run, map[string]string{MakeGraph: "make", ReviewGraph: "review"}[graph], n), Graph: graph, Inputs: in, WallSeconds: 900,
+	name := map[string]string{MakeGraph: "make", ReviewGraph: "review"}[graph]
+	if l.Area != "" {
+		graph = map[string]string{MakeGraph: PlaceGraph, ReviewGraph: PlaceReviewGraph}[graph]
+	}
+	in, _ := json.Marshal(map[string]any{"look": l.id(), "run": l.Run, "round": n})
+	return live.Job{ID: fmt.Sprintf("look-%s-%s-%d", l.Run, name, n), Graph: graph, Inputs: in, WallSeconds: 900,
 		Key: "look-" + l.Run, As: features.PrincipalRef{Kind: features.PrincipalUser, UserID: l.By}, Workspace: l.In}
 }
 
@@ -341,7 +356,7 @@ func contributeCommands(reg *extensions.Registry, deps func() Deps) {
 		if now.working() {
 			return nil, problem("look_working", "", "a model is being made of it already", "wait for it, or stop it first")
 		}
-		if d.Target.ID != IDOf(a.Look.Game, a.Look.Lore) {
+		if d.Target.ID != a.Look.id() {
 			return nil, problem("", "target", "that is another's", "")
 		}
 		a.Look.By = d.Principal.UserID
@@ -356,14 +371,14 @@ func contributeCommands(reg *extensions.Registry, deps func() Deps) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.look.keep"}, Title: "Keep a step of a model's making", Internal: true,
 		Description: "Keeps what a model call made of a look, or found of a model, and says what follows: another try, a browser to draw it, or a person to look at it. Sent by the graphs' Keep nodes.",
-		Args: json.RawMessage(`{"type":"object","properties":{` + which + `,"value":{"type":"object","description":"The model made"},"problem":{"type":"string","description":"Why what was made is no model"},
+		Args: json.RawMessage(`{"type":"object","properties":{` + which + `,"value":{"type":"object","description":"The model made, or what was named of a place"},"laid":{"type":"object","description":"The place laid out from it"},"problem":{"type":"string","description":"Why what was made is no model"},
   "review":{"type":"array","description":"What was found, line by line","items":{"type":"object"}},"failed":{"type":"string","description":"Why there is nothing: no AI could be asked, or the look may no longer be read"},"spent":{"type":"integer","description":"What the call cost, in millionths"}},"required":["run","round"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"run":"r1","round":1,"value":{"id":"ferry","parts":[{"shape":"box","size":[1,1,1]}]}}`)},
 	}, func(d live.Decision, now Look) ([]live.NewEvent, []live.Problem) {
 		var a struct {
 			Run             string
 			Round           int
-			Value           json.RawMessage
+			Value, Laid     json.RawMessage
 			Problem, Failed string
 			Review          []Said
 			Spent           int64
@@ -399,7 +414,7 @@ func contributeCommands(reg *extensions.Registry, deps func() Deps) {
 		if now.Step != StepMaking || i >= 0 {
 			return nil, nil
 		}
-		r := Round{N: a.Round, Value: a.Value, Problem: a.Problem}
+		r := Round{N: a.Round, Value: a.Value, Laid: a.Laid, Problem: a.Problem}
 		if a.Problem == "" {
 			return moved(move{Round: &r, Spent: a.Spent, Step: StepDrawing}), nil
 		}

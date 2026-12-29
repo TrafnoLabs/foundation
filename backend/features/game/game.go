@@ -116,6 +116,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeAreas(reg, deps)
 	contributeGameAreas(reg, deps)
 	contributeGameFiles(reg, deps)
+	contributePlaceCommand(reg, deps)
 	contributeBringBack(reg, deps)
 	contributeGameBranches(reg, deps)
 	contributeRepo(reg, deps)

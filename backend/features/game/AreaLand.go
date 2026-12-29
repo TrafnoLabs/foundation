@@ -381,7 +381,7 @@ func contributeAreaLand(register func(live.Command, areaDecide), alive func(live
 			now := a
 			now.Land = land
 			now.followMap(set, m, at, in.Across, *in.Seed)
-			now.Land = landOrNone(land)
+			now.Land = landOrNone(now.Land)
 			if sameLay(a, now) {
 				d.Undo("")
 				return nil, nil
