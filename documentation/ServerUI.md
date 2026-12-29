@@ -559,6 +559,7 @@ Forge's starter library builds on them: *Stat tile* (`statTile`, a live aggregat
 - *Focus field* (`ui.focus`, forge 099-051) puts the person's cursor at the start of a record's markdown field once a `doc.markdown` editor of it is on the page, for ten seconds after the handler asked (`src/ui/focusField.ts`); only in the browser that sent the event. Use it after a handler makes the record to write in, never a focus prop, which would take everyone's cursor.
 - *Download* (`ui.download`) takes an optional `url` (a `data:` or `https:` URL of the file, saved in place of the text, such as `data:application/zip;base64,…` for a Teams app package) and `fileName` as inputs. The browser saves a download without a URL from its text (a `Blob`); before, it read only the URL, so the text was never saved.
 - Since forge 66g-4 *Open link* and *Download* also take a path of the site the page is on (`/api/v1/guest/…`, never `//host/…`): a guest's report download and connect page. `AppHost` opens such a path in a new tab; the guest client (`ChannelView`) goes there, since the sign-in it starts comes back to the guest client.
+- Since forge 099-124 *Open link* takes `tel:` and `mailto:` too, for calling or writing to a person; `AppHost` hands those to the device without opening a tab.
 
 ## Changed in forge 26j-1: scrolling a windowed list to a record
 
