@@ -231,6 +231,13 @@ func (l *listener) next(ctx context.Context) (c change, ok bool) {
 	}
 }
 
+// over tells whether the following ended, so that nothing more is heard.
+func (l *listener) over() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.ended
+}
+
 func (l *listener) leave() {
 	l.of.mu.Lock()
 	defer l.of.mu.Unlock()
