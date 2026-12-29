@@ -113,7 +113,7 @@
           {
             "id": "followUps",
             "type": "json",
-            "description": "[{id, type, subject, body, due (UTC), state (overdue, today or later), contact, contactName, company, companyName, deal, dealName, owner, ownerName}]"
+            "description": "[{id, type, subject, body, due (UTC), state (overdue, today or later), todo (what has to be done first), first (whether that is still to do), task, reach {contact, name, phone, email, linkedin}, contact, contactName, company, companyName, deal, dealName, owner, ownerName}]"
           },
           {
             "id": "counts",
