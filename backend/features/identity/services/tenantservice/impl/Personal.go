@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	"gorm.io/gorm"
 )
@@ -148,11 +149,11 @@ func (s *service) asked(ctx context.Context, tenant uint64) (out []tenantservice
 		if a.Kind == identity.AskHelp { // asked of the Owner, not by them
 			continue
 		}
-		if state == "" || state == stateYes && a.Kind != identity.AskTurn || seen[a.Kind+a.Username] {
+		name := cmp.Or(a.Username, a.Email)
+		if state == "" || state == stateYes && a.Kind != identity.AskTurn || seen[a.Kind+name] {
 			continue
 		}
-		seen[a.Kind+a.Username] = true
-		name := a.Username
+		seen[a.Kind+name] = true
 		if a.Kind != identity.AskJoin { // they are in it, so their name is known
 			name = cmp.Or(identity.UserName(ctx, s.db, a.UserID), name)
 		}
@@ -213,6 +214,9 @@ func (s *service) MakePersonal(args tenantservice.MakePersonalArgs) tenantservic
 	}
 	if !identity.PersonalOn(args.Context()) {
 		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("personal_off", "Personal tenants are switched off on this server")))
+	}
+	if err := identity.NeedsAddress(s.db.WithContext(args.Context()), args.Principal.UserID); err != nil {
+		return fail(identity.FailPersonal(args.ServiceArgs, err))
 	}
 	if args.TenantID == 0 {
 		return s.newPersonal(args)
@@ -381,6 +385,9 @@ func (s *service) AskPersonal(args tenantservice.AskPersonalArgs) tenantservice.
 	if f := s.person(args.ServiceArgs); f != nil {
 		return fail(f)
 	}
+	if strings.TrimSpace(args.Email) != "" {
+		return s.askByEmail(args)
+	}
 	username, err := identity.Username(args.Username)
 	if err != nil {
 		return fail(invalid(args.ServiceArgs, err))
@@ -407,23 +414,91 @@ func (s *service) AskPersonal(args tenantservice.AskPersonalArgs) tenantservice.
 		if slices.ContainsFunc(people, func(p identity.User) bool { return p.Username == username }) {
 			return identity.Refuse("already_member", "%s is in it already", username)
 		}
-		var last []identity.PersonalAsk
-		if err := tx.Where("tenant_id = ? AND username = ? AND kind = ?", t.ID, username, identity.AskJoin).Order("id DESC").Limit(1).Find(&last).Error; err != nil {
+		if err := notAsked(tx.Where("tenant_id = ? AND username = ? AND kind = ?", t.ID, username, identity.AskJoin), username); err != nil {
 			return err
-		}
-		if len(last) > 0 {
-			switch stateOf(last[0]) {
-			case stateWaiting:
-				return identity.Refuse("already_asked", "%s has been asked and has not answered", username)
-			case stateNo:
-				return identity.Refuse("said_no", "%s said no. You can ask again after %s", username, last[0].AnsweredAt.Add(identity.PersonalNoStands).Format("2 January 2006"))
-			}
 		}
 		if err := identity.PersonalRoom(tx, t.ID); err != nil {
 			return err
 		}
 		return tx.Create(&identity.PersonalAsk{TenantID: t.ID, UserID: u.ID, Username: username, Kind: identity.AskJoin, AskedBy: args.Principal.UserID, ExpiresAt: time.Now().Add(identity.PersonalAskLifetime).UTC()}).Error
 	})}
+}
+
+// notAsked refuses to ask who, whose questions asked finds, while one waits
+// or a no stands.
+func notAsked(asked *gorm.DB, who string) error {
+	var last []identity.PersonalAsk
+	if err := asked.Order("id DESC").Limit(1).Find(&last).Error; err != nil || len(last) == 0 {
+		return err
+	}
+	switch stateOf(last[0]) {
+	case stateWaiting:
+		return identity.Refuse("already_asked", "%s has been asked and has not answered", who)
+	case stateNo:
+		return identity.Refuse("said_no", "%s said no. You can ask again after %s", who, last[0].AnsweredAt.Add(identity.PersonalNoStands).Format("2 January 2006"))
+	}
+	return nil
+}
+
+// askByEmail mails somebody a link into the caller's personal side. The
+// answer is the same whether or not the address has an account.
+func (s *service) askByEmail(args tenantservice.AskPersonalArgs) tenantservice.AskPersonalResponse {
+	fail := func(f *features.ServiceResponse) tenantservice.AskPersonalResponse {
+		return tenantservice.AskPersonalResponse{Common: *f}
+	}
+	email, err := identity.Email(args.Email)
+	if err != nil {
+		return fail(invalid(args.ServiceArgs, err))
+	}
+	email = strings.ToLower(email)
+	if _, f := s.owned(args.ServiceArgs, args.TenantID); f != nil {
+		return fail(f)
+	}
+	token, hash, err := identity.NewRefreshToken()
+	if err != nil {
+		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+	}
+	ctx, me := args.Context(), args.Principal.UserID
+	ask := identity.PersonalAsk{TenantID: args.TenantID, Email: email, LinkHash: hash, Kind: identity.AskJoin, AskedBy: me}
+	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
+		t, err := identity.LockTenant(tx, args.TenantID)
+		if err != nil {
+			return err
+		}
+		if !t.Personal() {
+			return identity.Refuse("not_personal", "This is not a personal tenant: add members in Administration › Tenants")
+		}
+		if err := notAsked(tx.Where("tenant_id = ? AND email = ? AND kind = ?", t.ID, email, identity.AskJoin), email); err != nil {
+			return err
+		}
+		var day int64
+		if err := tx.Model(&identity.PersonalAsk{}).Where("asked_by = ? AND email <> '' AND created_at > ?", me, time.Now().UTC().Add(-24*time.Hour)).Count(&day).Error; err != nil {
+			return err
+		}
+		if day >= identity.PersonalMailsPerDay {
+			return identity.Refuse("too_many_mails", "You have asked %d people by email today. Try again tomorrow", day)
+		}
+		if err := identity.PersonalRoom(tx, t.ID); err != nil {
+			return err
+		}
+		ask.ExpiresAt = time.Now().Add(identity.PersonalAskLifetime).UTC()
+		return tx.Create(&ask).Error
+	})
+	if resp.Code >= 300 {
+		return tenantservice.AskPersonalResponse{Common: resp}
+	}
+	from := identity.UserName(ctx, s.db, me)
+	err = s.private().Send(ctx, factors.Letter{To: email, Subject: from + " asks you into their personal tenant on Axiom",
+		Body: from + " asks you to come into their personal tenant on Axiom, a private place for at most three people that no business can open.\n\nThe link works once, until " + ask.ExpiresAt.Format("2 January 2006") + ". If you do not know who this is, ignore this email.",
+		Path: "/invite#" + identity.PersonalLink + token})
+	if err != nil {
+		log.With("tenantId", args.TenantID).Error(ctx, err, "somebody asked into a personal tenant was not mailed")
+		if err := s.db.WithContext(ctx).Delete(&ask).Error; err != nil {
+			return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+		}
+		return fail(identity.FailPersonal(args.ServiceArgs, identity.Refuse("no_mail", "This server could not send the mail, so nobody was asked. Ask them by their username")))
+	}
+	return tenantservice.AskPersonalResponse{Common: resp}
 }
 
 // HandOver asks somebody in the caller's personal side to take it over.
@@ -481,6 +556,11 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 	if a.ID == 0 {
 		return fail(noQuestion(args.ServiceArgs))
 	}
+	if args.Yes && a.Kind != identity.AskHelp { // they come into a personal side
+		if err := identity.NeedsAddress(s.db.WithContext(ctx), me); err != nil {
+			return fail(identity.FailPersonal(args.ServiceArgs, err))
+		}
+	}
 	// What other features and the grants say is read outside the transaction
 	stands := !args.Yes || ownerOf(a.TenantID, a.AskedBy)
 	gone := "Whoever asked is no longer its Owner"
@@ -522,7 +602,7 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 			if !t.Personal() {
 				return errNoQuestion
 			}
-			return join(args.ServiceArgs, identity.Agreed(tx), t.ID, me)
+			return identity.JoinTenant(ctx, identity.Agreed(tx), t.ID, me, me)
 		case identity.AskHelp:
 			if !t.Personal() || t.PersonalOf != me {
 				return errNoQuestion
@@ -539,6 +619,9 @@ func (s *service) AnswerPersonal(args tenantservice.AnswerPersonalArgs) tenantse
 		if a.Kind == identity.AskOwn {
 			resp = *s.oneEach(args.ServiceArgs, &resp, me, a.TenantID)
 		}
+	}
+	if resp.Code < 300 && args.Yes && a.Kind == identity.AskJoin {
+		s.private().TellJoined(ctx, a.TenantID, me)
 	}
 	return tenantservice.AnswerPersonalResponse{Common: resp}
 }
@@ -575,7 +658,14 @@ func (s *service) WithdrawPersonal(args tenantservice.WithdrawPersonalArgs) tena
 	if f := s.person(args.ServiceArgs); f != nil {
 		return tenantservice.WithdrawPersonalResponse{Common: *f}
 	}
-	took := s.db.WithContext(args.Context()).Where("id = ? AND asked_by = ? AND (answered_at IS NULL OR yes = ?)", args.QuestionID, args.Principal.UserID, true).Delete(&identity.PersonalAsk{})
+	mine := func() *gorm.DB {
+		return s.db.WithContext(args.Context()).Where("id = ? AND asked_by = ? AND (answered_at IS NULL OR yes = ?)", args.QuestionID, args.Principal.UserID, true)
+	}
+	// One that was mailed is ended, not forgotten: it counts for the day's limit
+	took := mine().Where("email <> '' AND expires_at > ?", time.Now().UTC()).Model(&identity.PersonalAsk{}).Update("expires_at", time.Now().UTC())
+	if took.Error == nil && took.RowsAffected == 0 {
+		took = mine().Where("email = ''").Delete(&identity.PersonalAsk{})
+	}
 	if took.Error != nil {
 		return tenantservice.WithdrawPersonalResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(took.Error))}
 	}
@@ -622,7 +712,7 @@ func (s *service) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveRespons
 	if !identity.IsMember(ctx, s.db, args.TenantID, me) {
 		return fail(args.Fail(http.StatusNotFound, log.Code("tenant_not_found").New("you are not in this tenant")))
 	}
-	return tenantservice.LeaveResponse{Common: s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
+	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
 		t, err := identity.LockTenant(tx, args.TenantID)
 		if err != nil {
 			return err
@@ -643,8 +733,15 @@ func (s *service) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveRespons
 			return err
 		}
 		return leave(args.ServiceArgs, tx, t.ID, me)
-	})}
+	})
+	if resp.Code < 300 {
+		s.private().TellLeft(ctx, args.TenantID, me)
+	}
+	return tenantservice.LeaveResponse{Common: resp}
 }
+
+// private tells people things where no business reads them.
+func (s *service) private() factors.Keeper { return factors.Keeper{DB: s.db} }
 
 // with is the service reading through tx.
 func (s *service) with(tx *gorm.DB) *service { return &service{db: tx, maxGuests: s.maxGuests} }

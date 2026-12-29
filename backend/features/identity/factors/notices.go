@@ -36,6 +36,8 @@ const (
 	LostWaiting = "lostWaiting" // somebody gets back in without the second step
 	LostDone    = "lostDone"    // and did
 	TenantAsks  = "tenantAsks"  // a tenant asks for it
+	// forge 79a-3
+	PasswordSet = "passwordSet" // by the link mailed to the private address
 )
 
 // Text is the notice in words.
@@ -68,6 +70,8 @@ func (n Notice) Text() (subject, body string) {
 		then = "If it was you, there is nothing to do but wait. If it was not, stop it in Account › Security and change your password."
 	case LostDone:
 		subject, said = "You are back in without your second step", "The wait is over: the second steps of your account were taken away, and it was signed out everywhere. Signing in sets up a new one."
+	case PasswordSet:
+		subject, said = "Your password was changed", "A new password was chosen for your account with the link mailed to your private address, and the account was signed out everywhere."
 	case TenantAsks:
 		subject, said = "Set up two-factor sign-in", fmt.Sprintf("%s asks for two-factor sign-in. From %s you need it to open %s.", n.Tenant, n.By, n.Tenant)
 		then = "You can set it up now, in Account › Security: it takes about a minute."

@@ -25,6 +25,10 @@ const (
 	ConfirmedFor = 10 * time.Minute
 )
 
+// StepAddress is the method of a step that asks for a code mailed to the
+// private address (forge 79a-3).
+const StepAddress = "address"
+
 // Step is what a right password gives in place of a session when the
 // account has a second step, or must set one up.
 type Step struct {
@@ -55,7 +59,7 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 		if err != nil {
 			return err
 		}
-		if len(methods) == 0 && !u.MustSetUp && !must && !asks {
+		if len(methods) == 0 && !u.MustSetUp && !must && !asks && !u.ProveAddress {
 			now := s.now()
 			out, err = s.issue(tx, u, tenant, features.NewTSID(), &now)
 			return err
@@ -64,7 +68,11 @@ func (s Sessions) Begin(ctx context.Context, u User, tenant uint64) (out Session
 		if err != nil {
 			return err
 		}
-		row := SignInStep{Hash: hash, UserID: u.ID, TenantID: tenant, SetUp: len(methods) == 0, ExpiresAt: s.now().Add(StepLifetime)}
+		prove := len(methods) == 0 && u.ProveAddress
+		if prove { // before anything is set up
+			methods = []string{StepAddress}
+		}
+		row := SignInStep{Hash: hash, UserID: u.ID, TenantID: tenant, SetUp: len(methods) == 0, Address: prove, ExpiresAt: s.now().Add(StepLifetime)}
 		if err := tx.Where("expires_at < ?", s.now()).Delete(&SignInStep{}).Error; err != nil {
 			return err
 		}
@@ -130,6 +138,11 @@ func (s Sessions) TryStep(ctx context.Context, row SignInStep) error {
 		return ErrStepEnded
 	}
 	return r.Error
+}
+
+// EndStep takes the step without a session.
+func (s Sessions) EndStep(ctx context.Context, row SignInStep) error {
+	return s.DB.WithContext(ctx).Where("id = ?", row.ID).Delete(&SignInStep{}).Error
 }
 
 // Passed takes the step, once, and begins its session. first, when given,
