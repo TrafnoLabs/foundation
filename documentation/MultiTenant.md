@@ -71,7 +71,7 @@ What was decided while building, beyond the answers to questions 2 to 5.
 - **Sign-in failures**: a wrong username and a wrong password fail alike (`401 bad_credentials`), and an unknown username still spends a password check.
 - **Changing what a user may do** ends their sessions (`Sessions.RevokeUser`) and raises their `PolicyVersion`. That covers removing a membership, deleting a tenant, changing `Admin` or `Disabled`, and a new password. Their access token lives on for at most 15 minutes.
 - **Users are disabled, never deleted.** An administrator cannot take away their own flag or disable themselves, and one enabled administrator always remains (`409 last_admin`).
-- **Deleting a tenant** removes its memberships and sessions. Tenant 1 cannot be deleted.
+- **Deleting a tenant** removes its memberships and sessions. Tenant 1 cannot be deleted. (Superseded by forge 88k-10, [below](#deleting-a-tenant).)
 
 **Per-tenant LanceDB directories** (seam 7)
 - `db.TenantDir(root, tenant)` is `<data-dir>/lancedb/<tenantId>`. At start, `db.MoveToTenantDir` moves the single-tenant layout's tables into tenant 1's directory, once.
@@ -97,7 +97,7 @@ What was decided while building, beyond the answers to questions 2 to 5.
 - Volumes, their index and collaboration were the default tenant's only (every tenant has its own since forge 68s-1).
 - Switching tenants reloads the page.
 - The Account page is a workbench editor, not a route.
-- Users are disabled, never deleted. A deleted tenant's content is kept, unreachable.
+- Users are disabled, never deleted. A deleted tenant's content is removed since forge 88k-10 ([below](#deleting-a-tenant)).
 - Passwords need at least 8 characters, and usernames are 3 to 64 of `a-z 0-9 . _ -`.
 - `logs.readAll` and app-scope `config.write` are admin-only too (see [RBAC.md › Built in slice 10](RBAC.md#built-in-slice-10)).
 
@@ -398,3 +398,53 @@ A new one needs `tenant.create` for now; who may have one, and who pays, is forg
 REST, under `/identity/tenants`: `GET mine`; `POST make-personal {tenantId?, name?}`, `ask {tenantId, username}`, `hand-over {tenantId, userId}`, `answer {questionId, yes}`, `withdraw {questionId}`, `leave {tenantId}`. All need only `account.personal`, an action everybody has. A tenant's DTO carries `personal`.
 
 In the browser: *Account › Tenants* (`editors/account/MyTenants.tsx`) does all of it, and `PersonalMark` marks a personal tenant in the workspace menu, *Switch Tenant…* and Administration › Tenants, which offers no adding of members there.
+
+## Deleting a tenant
+
+Built in forge 88k-10. Until then a deleted tenant's content was kept, unreachable, for good.
+
+| When | What |
+|---|---|
+| At once | It is **closed**. Nobody can open it, nothing runs in it, its public pages answer 404. All of it is still there |
+| For 60 days (`identity.KeepDeleted`) | Whoever owned it, or deleted it, can bring it back as it was, with the same people and roles. A Super Administrator can too |
+| Then | Its data is **removed for good**, once a Super Administrator says so, or by itself if they switched that on (Settings › System › Tenants, `identity.removal`, off at first). Its owner may also choose *Remove now* |
+| Afterwards | One row is left: its number and the two dates. Backups hold it until they run out |
+
+### Closing
+- `tenantservice.Delete` needs `tenant.delete` (the *Owner*, or a *Super Administrator*). It refuses tenants 1 to 3, the tenant that sells the deployment's applications (`tenant_sells`), and one whose subscription would be charged again (`tenant_paid`).
+- In one transaction its row, members, grants and groups go into an `identity.Removal` (table `removals`, application database), whose `Snapshot` is what bringing back writes again. Helpers and open questions of a personal tenant are not kept.
+- `features/tenancy` is what a process knows about deleted tenants: `Closed`, `Gone` (its data is being removed) and `OpenSince`. The process that deletes hears at once, every other within 5 seconds.
+- A closed tenant is refused by `authz.Check` whoever asks, a service too; its jobs, triggers and event sources wait; its public addresses answer 404 (`wiring.RoutesAll` looks for a closed tenant's number in the path), hooks 503, so the service outside sends them again; its mailboxes and bulk mail stop.
+- Work that came due while it was closed runs when it is back; times that repeat go on from then.
+
+### Bringing back
+`Restore` puts the snapshot's rows back, but for people who are no longer there. It is refused once removing has begun (`removal_begun`).
+
+**A personal tenant is its person's alone**: only they bring it back, and not beside another of theirs (`has_one`). A Super Administrator sees that one waits and until when, never its name or whose it is, and may remove it only once its time is over.
+
+### Removing
+`identity/removal` does it. Each process sweeps every 5 seconds; one at a time works on a tenant, under a lease, and every step can be run again, so a stopped server goes on where it was.
+
+1. The row becomes `running` and its snapshot is cleared: from here there is no way back. `Gone` stops anything from making a stream or bucket of the tenant again.
+2. Every **part** removes what it keeps, then every part is asked what is left. Two looks in a row must find nothing.
+3. What is left or failed is tried again, later each time, and shown to a Super Administrator in words.
+
+Most of what a tenant has is found by its id, so **a new table with a `tenant_id`, a stream, bucket or object store named after a tenant, and a shared bucket's key with a tenant in it need nothing more**. What is elsewhere contributes a `removal.Part` (`identity.removal`):
+
+| Part | What |
+|---|---|
+| `database` | Every row with its `tenant_id` in both databases, tables of its own (`rec_<id>_…`), and grants, groups, tokens and settings, which are found by scope |
+| `streams` | Its streams, buckets and object stores, in its own NATS account too |
+| `shared` | Its keys in buckets all tenants share |
+| `folders` | Its Volumes and LanceDB folders; each process removes its own |
+| `workers`, `mail`, `bulkmail`, `account` | The containers its agents work in, its mail and its identities at the bulk mail provider, its NATS account's record |
+| `secrets` | Its secrets in Vault, every version (`metadata` delete, which `scripts/secrets/init.sh` now allows) |
+
+Stays on purpose: `app_entitlements` and the AI credits' accounts, which are the seller's bookkeeping, and the numbers of its containers in the root tenant's history.
+
+Tenants deleted **before** this was built are looked for once at each start (`removal.Leftovers`) and listed as *Deleted before*: they have no snapshot, so they cannot come back, and are only removed when somebody says so, never by themselves.
+
+A server restored from a backup (`serve --hold-work`) removes nothing until its work is released.
+
+### REST and browser
+`POST /identity/removals/list|restore|now`; `now` asks for the caller's password again, or a second step. Administration › Tenants has *Delete tenant…*, where its name is typed, and *Deleted tenants*, with how far each is; the people who owned one find it in *Account › Tenants* as well (`editors/tenants/DeletedTenants.tsx`).

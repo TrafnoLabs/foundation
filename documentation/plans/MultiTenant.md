@@ -10,7 +10,6 @@ Local accounts, sessions, tenants, the application database, per-tenant LanceDB 
 ## Storage
 - **The tenant database resolver**: services reach the tenant database through `db.ForTenant(tenantID)`, never a global handle, so a tenant can later move to its own database by changing only the resolver. Today services get one handle to `foundation.db`.
 - **App-scope configuration** moves into the application database with it ([Configuration.md](Configuration.md)).
-- **Purging a deleted tenant**: its rows, its LanceDB directory and its grants' audit. Today a deleted tenant's content is kept, unreachable.
 
 ## Accounts and sessions
 - Rate limiting sign-in.
@@ -32,7 +31,7 @@ Local accounts, sessions, tenants, the application database, per-tenant LanceDB 
 ### Not built yet
 - OIDC.
 - The `db.ForTenant` resolver, and app-scope settings in the application database.
-- Purging a deleted tenant's data.
+- Closing a NATS account that is empty after its tenant was removed, and ending hooks registered at outside services ([MultiTenant.md › Deleting a tenant](../MultiTenant.md#deleting-a-tenant)).
 - Rate limiting sign-in; invitations and password reset by email; refreshing from the streaming clients on a 401; `PolicyVersion` checks.
 - **Sharing**: flagged segments in the moderation queue; updating a global copy when its entry changes; sharing an entry's children ([Chronicle.md](Chronicle.md)).
 - **Seen while verifying**: the tenant rename dialog's button says *Create* (it reuses `NameDialog`).
