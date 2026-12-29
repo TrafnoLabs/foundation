@@ -25,6 +25,12 @@ type Look struct {
 	Problem  string  `json:"problem,omitempty"`
 	Tenants  []Place `json:"tenants"`
 	Messages int     `json:"messages"`
+	// Alone tells that Axiom may hold the only copy of its mail: a POP3
+	// service forgets what was fetched, and a mailbox kept here has no
+	// other.
+	Alone bool `json:"alone,omitempty"`
+	// Stays is why it cannot be removed now.
+	Stays string `json:"stays,omitempty"`
 	// Others are how many other people use the account and will lose it.
 	Others int `json:"others"`
 }
@@ -50,6 +56,7 @@ type subject struct {
 	id     string
 	record data.Record
 	conns  []connections.Connection
+	gone   bool // it names a connection that is not there any more
 }
 
 func (s subject) address() string { return text(s.record, "address") }
@@ -88,7 +95,8 @@ func (d Deps) subject(args features.ServiceArgs, id string) (subject, error) {
 			return s, err
 		}
 		if !ok {
-			return s, why("One of its connections is gone. Choose another in the account's settings first.")
+			s.gone = true
+			continue
 		}
 		s.conns = append(s.conns, c)
 	}
@@ -100,6 +108,9 @@ func (d Deps) blocked(args features.ServiceArgs, s subject) error {
 	ctx, tenant := args.Context(), args.Principal.TenantID
 	if yes(s.record, "support") {
 		return why("Its mail makes support tickets, which stay here. Switch that off in the account's settings first.")
+	}
+	if s.gone {
+		return why("One of its connections is gone. Choose another in the account's settings first.")
 	}
 	for _, c := range s.conns {
 		if c.Type == axiomMailType {
@@ -118,6 +129,28 @@ func (d Deps) blocked(args features.ServiceArgs, s subject) error {
 		return why("%s uses one of its connections too. Give that one of its own first.", what)
 	}
 	return d.waiting(ctx, tenant, s.id)
+}
+
+// stays is why the account cannot be removed now. One that does not work
+// any more may be: that is when people want it gone.
+func (d Deps) stays(args features.ServiceArgs, s subject) error {
+	if yes(s.record, "support") {
+		return why("Its mail makes support tickets. Switch that off in the account's settings first.")
+	}
+	return d.waiting(args.Context(), args.Principal.TenantID, s.id)
+}
+
+// alone tells whether Axiom may hold the only copy of the account's mail.
+func (s subject) alone() bool {
+	if text(s.record, "pop3") != "" || yes(s.record, "pop3Store") {
+		return true
+	}
+	for _, c := range s.conns {
+		if v, _ := c.Settings["security"].(string); v == "local" {
+			return true
+		}
+	}
+	return false
 }
 
 // waiting is why the account cannot be taken away at this moment.
@@ -238,6 +271,14 @@ func Inspect(args features.ServiceArgs, d Deps, account string) (Look, error) {
 		}
 		out.Problem = msg
 	}
+	if err := d.stays(args, s); err != nil {
+		msg, ok := isWhy(err)
+		if !ok {
+			return out, err
+		}
+		out.Stays = msg
+	}
+	out.Alone = s.alone()
 	if out.Messages, err = d.count(ctx, tenant, messageType, account); err != nil {
 		return out, err
 	}
@@ -305,6 +346,43 @@ func Start(args features.ServiceArgs, d Deps, account string, to uint64, address
 	if err := d.fits(args, s, to); err != nil {
 		return err
 	}
+	return d.begin(ctx, s, Move{Account: account, Address: s.address(), User: p.UserID, From: p.TenantID, To: to, Phase: PhasePrepare}, s.conns)
+}
+
+// Remove begins to take the account out of Axiom with everything in it,
+// for good; address is what the person typed to confirm it. A connection
+// that something else uses too, or that the person may not manage, stays.
+func Remove(args features.ServiceArgs, d Deps, account, address string) error {
+	ctx, p := args.Context(), args.Principal
+	s, err := d.subject(args, account)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(strings.TrimSpace(address), s.address()) {
+		return log.Code("not_confirmed").With("status", http.StatusBadRequest).New("type the account's address to confirm that it is removed")
+	}
+	if d.held() {
+		return why("This server was restored from a backup and its work is on hold. Try again once an administrator has let it go on.")
+	}
+	if err := d.stays(args, s); err != nil {
+		return err
+	}
+	var own []connections.Connection
+	for _, c := range s.conns {
+		what, err := d.alsoUsed(ctx, p.TenantID, subject{id: s.id, conns: []connections.Connection{c}})
+		if err != nil {
+			return err
+		}
+		if what == "" && connections.CheckAccess(args, c, "manage") == nil {
+			own = append(own, c)
+		}
+	}
+	return d.begin(ctx, s, Move{Account: account, Address: s.address(), User: p.UserID, From: p.TenantID, Phase: PhaseStop}, own)
+}
+
+// begin writes down a move or a removal, for whichever process works on
+// them.
+func (d Deps) begin(ctx context.Context, s subject, next Move, conns []connections.Connection) error {
 	kv, err := open(ctx, d.JetStream)
 	if err != nil {
 		return err
@@ -315,17 +393,18 @@ func Start(args features.ServiceArgs, d Deps, account string, to uint64, address
 		return err
 	}
 	for _, m := range moves {
-		if m.Account == account && m.Phase != PhaseDone && (m.From == p.TenantID || m.To == p.TenantID) {
+		if m.Account == s.id && m.Phase != PhaseDone && (m.From == next.From || m.To == next.From) {
 			return busy(m)
 		}
 	}
-	_, err = change(ctx, kv, key(p.UserID, account), func(m *Move) error {
+	_, err = change(ctx, kv, key(next.User, s.id), func(m *Move) error {
 		if !m.Started.IsZero() && m.Phase != PhaseDone {
 			return busy(*m)
 		}
-		*m = Move{Account: account, Address: s.address(), User: p.UserID, From: p.TenantID, To: to, Phase: PhasePrepare, Started: now()}
-		for _, c := range s.conns {
-			m.Conns = append(m.Conns, Conn{ID: c.ID, Type: c.Type, Paused: c.Options.Paused})
+		*m = next
+		m.Started = now()
+		for _, c := range conns {
+			m.Conns = append(m.Conns, Conn{ID: c.ID, Type: c.Type, Paused: c.Options.Paused, Off: c.Status == connections.StatusDisabled})
 		}
 		return nil
 	})
@@ -335,6 +414,9 @@ func Start(args features.ServiceArgs, d Deps, account string, to uint64, address
 func busy(m Move) error {
 	if m.Outcome != "" {
 		return why("What an earlier move left behind is still being removed. Try again in a few minutes.")
+	}
+	if m.To == 0 {
+		return why("It is being removed already.")
 	}
 	return why("It is being moved already.")
 }
@@ -357,6 +439,9 @@ func Stop(args features.ServiceArgs, d Deps, account string) error {
 			return nil
 		}
 		if !m.Stoppable() {
+			if m.To == 0 {
+				return why("It is too late to stop it.")
+			}
 			return why("It is too late to stop it: the account is in the other tenant already.")
 		}
 		m.Cancel = true

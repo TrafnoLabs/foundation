@@ -27,6 +27,8 @@ const (
 	CallLook  = "mailMove.look"
 	CallStart = "mailMove.start"
 	CallStop  = "mailMove.stop"
+	// CallRemove takes an account out of Axiom (forge 7t-5)
+	CallRemove = "mailMove.remove"
 )
 
 // Watching is a process's one watch of the moves.
@@ -37,9 +39,10 @@ type Shown struct {
 	Account string `json:"account"`
 	Address string `json:"address"`
 	From    string `json:"from"`
-	To      string `json:"to"`
+	To      string `json:"to,omitempty"` // empty for a removal
 	ToName  string `json:"toName"`
-	// State is moving, back (being put back), moved, stopped or failed.
+	// State is moving, removing, back (being put back), moved, removed,
+	// stopped or failed.
 	State string `json:"state"`
 	// Step is copy, finish or remove while it is moving.
 	Step    string    `json:"step,omitempty"`
@@ -51,8 +54,11 @@ type Shown struct {
 }
 
 func (d Deps) shown(ctx context.Context, m Move, names map[uint64]string) Shown {
-	s := Shown{Account: m.Account, Address: m.Address, From: strconv.FormatUint(m.From, 10), To: strconv.FormatUint(m.To, 10), ToName: names[m.To],
+	s := Shown{Account: m.Account, Address: m.Address, From: strconv.FormatUint(m.From, 10), ToName: names[m.To],
 		State: m.Outcome, Done: m.Done, Total: m.Total, CanStop: m.Stoppable(), Problem: m.Problem, Ended: m.Ended}
+	if m.To != 0 {
+		s.To = strconv.FormatUint(m.To, 10)
+	}
 	if m.Outcome != "" {
 		return s
 	}
@@ -66,8 +72,11 @@ func (d Deps) shown(ctx context.Context, m Move, names map[uint64]string) Shown 
 	default:
 		s.State, s.Step = "moving", "remove"
 	}
+	if m.To == 0 && s.State == "moving" {
+		s.State, s.Step = "removing", ""
+	}
 	if m.Cancel {
-		s.State = "back"
+		s.State, s.Step = "back", ""
 	}
 	return s
 }
@@ -158,7 +167,7 @@ func failed(c live.CallRun, err error) *features.ServiceResponse {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: source}, Title: "Mail accounts being moved",
-		Description: "The caller's own moves of a mail account out of this tenant or into it, the newest first, each for a week after it ended: {moves: [{account, address, from, to, toName, state (moving, back, moved, stopped, failed), step (copy, finish, remove), done, total, canStop, problem, ended}]}. Nobody else's are given.",
+		Description: "The caller's own moves of a mail account out of this tenant or into it, the newest first, each for a week after it ended: {moves: [{account, address, from, to, toName, state (moving, removing, back, moved, removed, stopped, failed), step (copy, finish, remove), done, total, canStop, problem, ended}]}. Nobody else's are given.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Model:       live.ModelNever,
@@ -182,7 +191,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		})
 	}
 	ok := map[string]bool{"ok": true}
-	call(CallLook, "Look at moving a mail account", "Looks at whether the caller may move the mail account {account} to another of their tenants, and which. Ends with one result event: {address, problem (why it cannot be moved now), tenants: [{id, name, problem (why it cannot go there)}], messages, others (how many other people use it and lose it)}.",
+	call(CallLook, "Look at moving a mail account", "Looks at whether the caller may move the mail account {account} to another of their tenants, and which. Ends with one result event: {address, problem (why it cannot be moved now), tenants: [{id, name, problem (why it cannot go there)}], messages, others (how many other people use it and lose it), alone (Axiom may hold the only copy of its mail), stays (why it cannot be removed now)}.",
 		func(c live.CallRun, account, _, _ string) (any, error) {
 			return Inspect(c.ServiceArgs, deps(), account)
 		})
@@ -190,6 +199,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		func(c live.CallRun, account, to, address string) (any, error) {
 			n, _ := strconv.ParseUint(to, 10, 64)
 			return ok, Start(c.ServiceArgs, deps(), account, n, address)
+		})
+	call(CallRemove, "Remove a mail account", "Takes the mail account {account} out of Axiom for good with everything in it, and its connections; the mailbox at the mail service stays as it is. {address} is its address, typed to confirm. mailMove.moves tells how far it is. Ends with one result event.",
+		func(c live.CallRun, account, _, address string) (any, error) {
+			return ok, Remove(c.ServiceArgs, deps(), account, address)
 		})
 	call(CallStop, "Stop moving a mail account", "Stops the caller's move of the mail account {account} while it can still be stopped (canStop), and puts everything back. Ends with one result event.",
 		func(c live.CallRun, account, _, _ string) (any, error) {

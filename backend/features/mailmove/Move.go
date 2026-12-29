@@ -116,11 +116,15 @@ const (
 	PhaseUndo    Phase = "undo"    // it goes on here, and what was made there is deleted
 	PhaseForget  Phase = "forget"  // and what that leaves behind
 	PhaseDone    Phase = "done"
+	// PhaseStop is a removal's first (forge 7t-5): it stops fetching and
+	// waits for what is under way, and is deleted next.
+	PhaseStop Phase = "stop"
 )
 
 // The outcomes, set once the person has nothing left to wait for.
 const (
 	OutcomeMoved   = "moved"
+	OutcomeRemoved = "removed"
 	OutcomeStopped = "stopped" // the person stopped it
 	OutcomeFailed  = "failed"  // it could not go on, and was put back
 )
@@ -130,6 +134,7 @@ type Conn struct {
 	ID     string `json:"id"`
 	Type   string `json:"type"`
 	Paused bool   `json:"paused,omitempty"`
+	Off    bool   `json:"off,omitempty"`
 }
 
 // Move is a move as it is kept.
@@ -138,7 +143,7 @@ type Move struct {
 	Address string    `json:"address"`
 	User    uint64    `json:"user,string"`
 	From    uint64    `json:"from,string"`
-	To      uint64    `json:"to,string"`
+	To      uint64    `json:"to,string"` // 0 when it is only removed (forge 7t-5)
 	Phase   Phase     `json:"phase"`
 	Outcome string    `json:"outcome,omitempty"`
 	Problem string    `json:"problem,omitempty"` // why it was put back, for the person
@@ -159,7 +164,7 @@ const keepFor = 7 * 24 * time.Hour
 
 // Stoppable tells whether it can still be stopped.
 func (m Move) Stoppable() bool {
-	return !m.Cancel && (m.Phase == PhasePrepare || m.Phase == PhaseCopy || m.Phase == PhaseFinish)
+	return !m.Cancel && (m.Phase == PhasePrepare || m.Phase == PhaseCopy || m.Phase == PhaseFinish || m.Phase == PhaseStop)
 }
 
 func key(user uint64, account string) string {

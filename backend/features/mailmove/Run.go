@@ -138,7 +138,7 @@ func (w *work) run() {
 		if w.ctx.Err() != nil || errors.Is(err, context.Canceled) {
 			return // goes on where it stopped, here or in another process
 		}
-		early := phase == PhasePrepare || phase == PhaseCopy || phase == PhaseFinish
+		early := phase == PhasePrepare || phase == PhaseCopy || phase == PhaseFinish || phase == PhaseStop
 		msg, refused := isWhy(err)
 		var no connections.Refused
 		if errors.As(err, &no) {
@@ -190,14 +190,19 @@ func (w *work) step(p Phase) (Phase, error) {
 		return PhaseSwitch, w.finish()
 	case PhaseSwitch:
 		return PhaseRemove, w.arrive()
+	case PhaseStop:
+		return PhaseRemove, w.stop()
 	case PhaseRemove:
-		if err := w.late(); err != nil {
+		outcome := OutcomeMoved
+		if w.m.To == 0 {
+			outcome = OutcomeRemoved
+		} else if err := w.late(); err != nil {
 			return p, err
 		}
 		if err := w.remove(w.m.From); err != nil {
 			return p, err
 		}
-		return PhaseErase, w.change(func(m *Move) { m.Outcome, m.Ended, m.Done = OutcomeMoved, now(), m.Total })
+		return PhaseErase, w.change(func(m *Move) { m.Outcome, m.Ended, m.Done = outcome, now(), m.Total })
 	case PhaseUndo:
 		if err := w.undo(); err != nil {
 			return p, err
@@ -210,6 +215,9 @@ func (w *work) step(p Phase) (Phase, error) {
 		})
 	case PhaseErase, PhaseForget:
 		tenant := w.m.From
+		if p == PhaseForget && w.m.To == 0 {
+			return PhaseDone, nil // nothing was made anywhere
+		}
 		if p == PhaseForget {
 			tenant = w.m.To
 		}
@@ -402,6 +410,26 @@ func (w *work) settle() error {
 	}
 }
 
+// stop lets a removal begin: nothing new is fetched, and what is under way
+// ends.
+func (w *work) stop() error {
+	here := server(w.ctx, w.m.From)
+	for _, c := range w.m.Conns {
+		if err := connections.SetPaused(w.d.Connections, here, c.ID, true); err != nil {
+			return err
+		}
+	}
+	if err := w.settle(); err != nil {
+		return err
+	}
+	for _, c := range w.m.Conns {
+		if err := connections.Switch(w.d.Connections, here, c.ID, false); err != nil {
+			return err
+		}
+	}
+	return w.d.waiting(w.ctx, w.m.From, w.m.Account)
+}
+
 // jobsOf are the jobs of a tenant that were given the account or one of its
 // connections, or a record of its.
 func (d Deps) jobsOf(ctx context.Context, tenant uint64, m Move) ([]jobs.Job, error) {
@@ -551,7 +579,7 @@ func (w *work) remove(tenant uint64) error {
 		return log.Wrap(err)
 	}
 	for _, c := range w.m.Conns {
-		if err := connections.Remove(w.d.Connections, args, c.ID, true); err != nil {
+		if err := connections.Remove(w.d.Connections, args, c.ID, w.m.To != 0); err != nil {
 			return err
 		}
 		if err := cursors.Purge(w.ctx, connectors.SourceKey(tenant, c.ID)); err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
@@ -586,15 +614,20 @@ func (w *work) remove(tenant uint64) error {
 func (w *work) undo() error {
 	here := server(w.ctx, w.m.From)
 	for _, c := range w.m.Conns {
-		if err := connections.CarrySignIn(w.ctx, w.d.Connections, w.m.To, here, c.ID); err != nil {
-			return err
+		if w.m.To != 0 {
+			if err := connections.CarrySignIn(w.ctx, w.d.Connections, w.m.To, here, c.ID); err != nil {
+				return err
+			}
 		}
-		if err := connections.Switch(w.d.Connections, here, c.ID, true); err != nil {
+		if err := connections.Switch(w.d.Connections, here, c.ID, !c.Off); err != nil {
 			return err
 		}
 		if err := connections.SetPaused(w.d.Connections, here, c.ID, c.Paused); err != nil {
 			return err
 		}
+	}
+	if w.m.To == 0 {
+		return nil
 	}
 	if err := w.remove(w.m.To); err != nil {
 		return err
