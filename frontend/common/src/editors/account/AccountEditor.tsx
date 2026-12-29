@@ -10,8 +10,8 @@ import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
 import MyTenants from './MyTenants.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
+import { onShowAccountTab, type AccountTab } from './showTab.ts'
 import SecondStep from './SecondStep.tsx'
-import { onShowAccount } from './showAccount.ts'
 import { NextHolidays, TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
 type Notice = { severity: 'success' | 'error'; text: string } | undefined
@@ -86,7 +86,6 @@ function Password() {
   )
 }
 
-type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 
 // The account page, in tabs (forge 250b-2): the user's profile, where and
 // when they work and their time away (forge 26l-3a, with the People app),
@@ -95,7 +94,7 @@ type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
 function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const s = useSession()
   const [tab, setTab] = useState<AccountTab>(s.account?.asks ? 'tenants' : 'profile') // what waits for an answer comes first
-  useEffect(() => onShowAccount((id) => setTab(id as AccountTab)), []) // one that is not there shows the profile
+  useEffect(() => onShowAccountTab(setTab), [])
   const { missing } = useMyProfile() // no People app here
   const navigate = useNavigate()
 

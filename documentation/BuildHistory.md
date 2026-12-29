@@ -3100,3 +3100,7 @@ Built 2026-12-28 for 0.7.x (`MultiTenant.md` and `RBAC.md` › *Changed in forge
 ### Forge part 88k-10: Deleting a tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features/tenancy`, `identity/Removals.go`, `identity/removal`, `wiring/removal.go` and `wiring/closed.go`, `natsd/Erase.go`, `db/Erase.go`, `project/Forget.go`; `tenantservice` gains `Removals`, `Restore` and `RemoveNow`. Later parts: a feature that keeps something of a tenant outside the databases, its streams and its folders contributes a `removal.Part`; deleting a person's account (88k-9) uses the same removal for a tenant that goes with them. Not run: Vault's `metadata` delete against a real Vault, and removing with the control plane's real hosts.
+
+### Forge part 88k-11: Taking your things with you
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Taking your things with you*). `features/takeout` and `takeout/parts`, `identity/Exports.go`, `tenantservice` `Export`, `Exports` and `OpenExport`, `wiring/takeout.go`, `records/data/Walk.go`, `natsd.GetObject`. Stored files (records' files, game files, packages, mail) were cut off when reading one took more than 5 seconds; they are now read to their end. Later parts: *Delete my account…* (88k-9) and closing a personal tenant (79a-4) offer it, and call `tenantservice.Export`, never an export of their own.

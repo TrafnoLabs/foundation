@@ -2,6 +2,7 @@ package tenantservice
 
 import (
 	"context"
+	"io"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -29,6 +30,16 @@ type Service interface {
 	// RemoveNow removes a deleted tenant's data for good without waiting.
 	// The caller has just confirmed who they are.
 	RemoveNow(args RemoveNowArgs) RemoveNowResponse
+	// Export asks for the caller's own copy of what is in one of their
+	// tenants (forge 88k-11): what they made or, for its Owner, everything
+	// they may read. It is made in the background. The caller has just
+	// confirmed who they are.
+	Export(args ExportArgs) ExportResponse
+	// Exports lists the copies the caller asked for, the last first.
+	Exports(args ExportsArgs) ExportsResponse
+	// OpenExport opens one's file, which only who asked for it gets.
+	//svc:local
+	OpenExport(args OpenExportArgs) OpenExportResponse
 	Members(args MembersArgs) MembersResponse
 	// SecondFactor reads whom the tenant asks for two-factor sign-in, and sets
 	// it for its Owner, who must have it themselves (forge 88l-6).
@@ -171,6 +182,49 @@ type RemoveNowArgs struct {
 
 type RemoveNowResponse struct {
 	Common features.ServiceResponse
+}
+
+type ExportArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	// Mine is what the caller made; without it, everything they may read.
+	Mine bool
+	// Session is the caller's refresh token, in whose session they confirmed
+	// who they are.
+	Session string
+}
+
+type ExportResponse struct {
+	Common features.ServiceResponse
+	Export identity.Export
+}
+
+type ExportsArgs struct {
+	features.ServiceArgs
+}
+
+// Export is one with its tenant's name.
+type Export struct {
+	identity.Export
+	Tenant string
+}
+
+type ExportsResponse struct {
+	Common  features.ServiceResponse
+	Exports []Export
+}
+
+type OpenExportArgs struct {
+	features.ServiceArgs
+	ID uint64
+}
+
+type OpenExportResponse struct {
+	Common features.ServiceResponse
+	Name   string // the file's
+	Size   int64
+	// Content is the caller's to close.
+	Content io.ReadCloser
 }
 
 type MembersArgs struct {
