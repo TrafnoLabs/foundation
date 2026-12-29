@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/gin-gonic/gin"
 )
 
@@ -168,7 +169,7 @@ func Snippet(scriptURL string) string {
 // tenantOf checks a site key and gives its tenant.
 func (d Deps) tenantOf(ctx context.Context, key string) (uint64, bool) {
 	tenant, ok := TenantOfKey(key)
-	if !ok {
+	if !ok || tenancy.Closed(tenant) {
 		return 0, false
 	}
 	k, err := gtmprefs.Key(ctx, d.JetStream, tenant)

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -163,6 +164,9 @@ func (r *Runner) forgetTicks(t *tenant, key string) error {
 // checkSchedules looks at the triggers whose next tick should have come,
 // and mends those that stopped.
 func (r *Runner) checkSchedules(t *tenant) {
+	if tenancy.Closed(t.id) {
+		return // a deleted tenant misses nothing (forge 88k-10)
+	}
 	now := time.Now()
 	t.mu.Lock()
 	due := map[string]scheduled{}

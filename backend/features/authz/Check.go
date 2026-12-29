@@ -18,6 +18,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 )
 
 var log = logging.In("authz")
@@ -59,7 +60,13 @@ func Installed() *Policy { return installed.Load() }
 // What it allows is refused all the same when it would change something of
 // an app that is held in the tenant (Holds), or is only for the named users
 // of an app and they are none (Seats).
+//
+// Nothing is allowed in a deleted tenant, to its apps and agents either
+// (tenancy.Closed, forge 88k-10).
 func Check(ctx context.Context, p features.Principal, action, resource string) Decision {
+	if tenancy.Closed(p.TenantID) {
+		return Decision{Reason: "the tenant was deleted"}
+	}
 	d := decided(ctx, p, action, resource)
 	if d.Allowed {
 		if why := heldBack(ctx, p, action, resource); why != "" {

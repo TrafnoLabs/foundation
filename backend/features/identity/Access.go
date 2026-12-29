@@ -16,6 +16,7 @@ func ContributeAccess(reg *extensions.Registry) {
 			{Name: "read", Title: "See the tenant and its members", Class: authz.ClassRead},
 			{Name: "update", Title: "Rename the tenant", Class: authz.ClassAdmin},
 			{Name: "delete", Title: "Delete the tenant", Class: authz.ClassDelete},
+			{Name: "purge", Title: "See every deleted tenant, bring one back and remove its data for good", Class: authz.ClassAdmin, On: authz.OnApp},
 			{Name: "addMember", Title: "Add members", Class: authz.ClassAdmin},
 			{Name: "removeMember", Title: "Remove members", Class: authz.ClassAdmin},
 			{Name: "manageGroups", Title: "Make groups, choose their members and what they give", Class: authz.ClassAdmin},

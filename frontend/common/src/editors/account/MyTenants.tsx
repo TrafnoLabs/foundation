@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemText, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side } from '../../services/Tenants.ts'
+import { ServiceError, Tenants, type MySidesResponse, type PersonalPerson, type Side, type TenantRemoval } from '../../services/Tenants.ts'
 import { PersonalMark } from '../../session/PersonalMark.tsx'
 import { session, useSession } from '../../session/session.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
+import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import { asked, listed, mayTurn, room, whyStay } from './personal.ts'
 
 const states = { waiting: 'has not answered yet', yes: 'said yes', no: 'said no' }
@@ -151,17 +152,21 @@ function SideCard({ side, most, current, act, confirm }: {
   )
 }
 
-// Account › Tenants: what the person is asked, and the tenants they are in,
-// their personal one among them (forge 79a-1).
+// Account › Tenants: what the person is asked, the tenants they are in,
+// their personal one among them (forge 79a-1), and those they deleted that
+// can be brought back (forge 88k-10).
 function MyTenants() {
   const { account } = useSession()
   const [mine, setMine] = useState<MySidesResponse>()
+  const [removals, setRemovals] = useState<TenantRemoval[]>([])
   const [error, setError] = useState<string>()
   const [done, setDone] = useState<string>()
   const [confirming, setConfirming] = useState<Confirm>()
   const load = useCallback(async () => {
     try {
-      setMine(await Tenants.mine())
+      const [sides, deleted] = await Promise.all([Tenants.mine(), Tenants.removals()])
+      setMine(sides)
+      setRemovals(deleted.removals.filter((r) => r.own))
     } catch (err) {
       setError((err as Error).message)
     }
@@ -220,6 +225,7 @@ function MyTenants() {
           </Button>
         </Box>
       )}
+      {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => void Promise.all([load(), session.look()])} />}
       <Dialog open={!!confirming} onClose={() => setConfirming(undefined)} maxWidth="xs" fullWidth>
         <DialogTitle>{confirming?.title}</DialogTitle>
         <DialogContent>

@@ -27,7 +27,7 @@ path "$mount/data/server/*"     { capabilities = ["create", "read", "update", "d
 path "$mount/metadata/server"   { capabilities = ["list"] }
 path "$mount/metadata/server/*" { capabilities = ["read", "list", "update"] }
 path "$mount/data/config/*"     { capabilities = ["create", "read", "update", "delete"] }
-path "$mount/metadata/config/*" { capabilities = ["read", "list", "update"] }
+path "$mount/metadata/config/*" { capabilities = ["read", "list", "update", "delete"] }
 path "$mount/data/nats/*"       { capabilities = ["create", "read", "update"] }
 path "$mount/metadata/nats/*"   { capabilities = ["read", "list"] }
 HCL
