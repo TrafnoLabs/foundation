@@ -2,12 +2,11 @@ import { IconButton, Stack, Tooltip } from '@mui/material'
 import BlockIcon from '@mui/icons-material/Block'
 import ThumbDownIcon from '@mui/icons-material/ThumbDown'
 import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined'
-import ThumbUpIcon from '@mui/icons-material/ThumbUp'
-import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined'
+import type { ChatRound } from './useChatStream.ts'
 import type { RoundFeedback } from '../../services/Conversation.ts'
+import { pressed } from './verdict.ts'
 
-const choices: { value: RoundFeedback; label: string; hint: string; on: typeof ThumbUpIcon; off: typeof ThumbUpIcon }[] = [
-  { value: 'up', label: 'Correct', hint: 'The answer was grounded: its sources rank higher next time', on: ThumbUpIcon, off: ThumbUpOutlinedIcon },
+const choices: { value: 'down' | 'ignore'; label: string; hint: string; on: typeof BlockIcon; off: typeof BlockIcon }[] = [
   {
     value: 'down',
     label: 'Incorrect',
@@ -18,12 +17,13 @@ const choices: { value: RoundFeedback; label: string; hint: string; on: typeof T
   { value: 'ignore', label: 'Ignore', hint: 'Leave this exchange out of the rest of the conversation', on: BlockIcon, off: BlockIcon },
 ]
 
-// 👍 Correct / 👎 Incorrect / 🚫 Ignore; clicking the chosen one returns to neutral
-function FeedbackButtons({ value, onChange }: { value?: RoundFeedback; onChange: (value: RoundFeedback | undefined) => void }) {
+// 👎 Incorrect / 🚫 Ignore. With neither chosen a finished reply counts as 👍,
+// which has no button (forge 15o); clicking the chosen one returns to that
+function FeedbackButtons({ round, onChange }: { round: ChatRound; onChange: (value: RoundFeedback | undefined) => void }) {
   return (
     <Stack direction="row" role="group" aria-label="Feedback on this reply">
       {choices.map((c) => {
-        const chosen = value === c.value
+        const chosen = round.feedback === c.value
         const Icon = chosen ? c.on : c.off
         return (
           <Tooltip key={c.value} title={`${c.label}: ${c.hint}`}>
@@ -31,8 +31,8 @@ function FeedbackButtons({ value, onChange }: { value?: RoundFeedback; onChange:
               size="small"
               aria-label={c.label}
               aria-pressed={chosen}
-              color={chosen ? (c.value === 'down' ? 'error' : c.value === 'up' ? 'success' : 'default') : 'default'}
-              onClick={() => onChange(chosen ? undefined : c.value)}
+              color={chosen && c.value === 'down' ? 'error' : 'default'}
+              onClick={() => onChange(pressed(round, c.value))}
               sx={{ opacity: chosen ? 1 : 0.6 }}
             >
               <Icon sx={{ fontSize: 16 }} />

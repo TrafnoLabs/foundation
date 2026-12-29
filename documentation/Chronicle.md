@@ -15,8 +15,8 @@ This document records the design and what was built: entries, the Chronicles sid
 - Each turn sees a **window** of the last N rounds (user message + assistant reply). It defaults to **15** and the user can configure it. The window is used to read immediate intent without dragging in the whole history.
 - Editing a past prompt and deleting a whole round are planned ([plans/Chronicle.md](plans/Chronicle.md)).
 - Every round carries **feedback**. This was refined by the follow-up article, "Deterministic Context Control"; see [ContextRetrieval.md](ContextRetrieval.md).
-  - **Neutral** (default): recorded normally.
-  - 👍 **Correct**: the reply was grounded. The segments it used gain weight in future retrieval.
+  - **Neutral**: recorded normally, with no verdict.
+  - 👍 **Correct** (a finished reply's verdict until its person gives another, since forge 15o; it has no button): the reply was grounded. The segments it used gain weight in future retrieval.
   - 👎 **Incorrect**: a retrieval or generation failure. The segments it used lose weight and are flagged for review. The round stays in the window, so the user can correct it in the next turn.
   - 🚫 **Ignore**: the pipeline **drops both its user message and its reply** from the sliding window and from the memory-update queue.
 

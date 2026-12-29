@@ -214,7 +214,7 @@ function RoundView({
             <Stack
               direction="row"
               className="round-feedback"
-              sx={{ alignItems: 'center', opacity: round.feedback ? 1 : 0, transition: 'opacity 120ms', '&:focus-within': { opacity: 1 } }}
+              sx={{ alignItems: 'center', opacity: round.feedback === 'down' || ignored ? 1 : 0, transition: 'opacity 120ms', '&:focus-within': { opacity: 1 } }}
             >
               {round.reply && (
                 <Tooltip title="Copy the reply">
@@ -238,7 +238,7 @@ function RoundView({
                   </IconButton>
                 </Tooltip>
               )}
-              {judgeable && onFeedback && <FeedbackButtons value={round.feedback} onChange={(f) => onFeedback(round, f)} />}
+              {judgeable && onFeedback && <FeedbackButtons round={round} onChange={(f) => onFeedback(round, f)} />}
             </Stack>
           )}
           {changedSomething(round) && <RoundUndo round={round} />}
