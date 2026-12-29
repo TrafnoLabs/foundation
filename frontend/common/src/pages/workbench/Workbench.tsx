@@ -16,6 +16,9 @@ import { extensions, useContributions } from '../../workbench/extensions/index.t
 import { editors, overlays } from '../../workbench/points.ts'
 import { renderTabLabel } from '../../workbench/renderTabLabel.tsx'
 import { session } from '../../session/session.ts'
+import { takeArrival } from '../../workbench/arrival.ts'
+import { openLinkWhenKnown } from '../../workbench/links.ts'
+import { markRead } from '../../notifications/markRead.ts'
 import type { AppEditorObject } from '../../ui/AppEditorObject.ts'
 import { onKindsRemoved, openDeepLink, withoutRetired } from '../../ui/editorKinds.ts'
 import { layoutFromTabs, layoutToSave, readLayout, rowToShow, sameLayout, tabsOf, type LayoutNode, type SavedLayout, type SavedTabs } from '../../workspace/layout.ts'
@@ -145,6 +148,14 @@ function openLinks(registry: ReturnType<typeof getWorkbench>['registry']) {
   openDeepLink(registry, location.search)
 }
 
+// Opens what this tab switched tenants for, such as an event on My day
+// (forge 79c-1); a notification opened so is read
+function openArrival(registry: ReturnType<typeof getWorkbench>['registry']) {
+  const a = takeArrival(sessionStorage, session.get().account?.tenantId)
+  if (a?.link) openLinkWhenKnown(registry, a.link)
+  if (a?.read) markRead(a.read)
+}
+
 function Workbench() {
   const { registry, factory } = getWorkbench()
   const [model, setModel] = useState(() => getWorkbench().model)
@@ -209,7 +220,10 @@ function Workbench() {
       show(rowToShow(layout?.layout, first ? editorTabs(getWorkbench().model) : []))
       // a deep link opened before the layout came: its tab is focused again
       // in the layout shown (editing an open tab focuses it)
-      if (first) openLinks(registry)
+      if (first) {
+        openLinks(registry)
+        openArrival(registry)
+      }
       shown.current = current.id
       base.current = current.version
       saver.current = saverFor(current.id)
@@ -312,7 +326,7 @@ function Workbench() {
 
   // A phone draws one editor at a time (forge 87a-3)
   const phone = useFormFactor() === 'phone'
-  const target = asking && (asking.elsewhere ? `${asking.elsewhere.tenant.name}/${asking.elsewhere.workspace.name}` : workspaces.get().workspaces.find((w) => w.id === asking.to)?.name)
+  const target = asking && (asking.elsewhere ? [asking.elsewhere.tenant.name, asking.elsewhere.workspace?.name].filter(Boolean).join('/') : workspaces.get().workspaces.find((w) => w.id === asking.to)?.name)
   const switchAnyway = () => {
     if (!asking) return
     const { to, elsewhere } = asking
