@@ -173,6 +173,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 // storyOf is the story of a project, of the one a page is in, or of an
 // entry's; nil when there is none the caller may read.
 func storyOf(args features.ServiceArgs, d Deps, project, page, entry string) (*Story, error) {
+	return storyIn(args, d, project, page, entry, Load)
+}
+
+func storyIn(args features.ServiceArgs, d Deps, project, page, entry string, load func(features.ServiceArgs, Deps, string) (*Story, error)) (*Story, error) {
 	if project == "" && page != "" {
 		of, err := ProjectOf(args, d, page)
 		if err != nil {
@@ -186,7 +190,7 @@ func storyOf(args features.ServiceArgs, d Deps, project, page, entry string) (*S
 	if project == "" {
 		return nil, nil
 	}
-	s, err := Load(args, d, project)
+	s, err := load(args, d, project)
 	if errors.Is(err, ErrNone) {
 		return nil, nil
 	}
@@ -222,6 +226,9 @@ func followIn(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps)
 				ring()
 			}
 		})()
+	}
+	if err := chronicle.OnSwitched(args, ring); err != nil {
+		return err
 	}
 	for _, entity := range append([]string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, manuscript.EntityMap, manuscript.EntityMapChange, docs.EntityProject}, more...) {
 		also = append(also, watched{args.Principal.TenantID, entity})

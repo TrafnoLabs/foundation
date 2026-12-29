@@ -129,7 +129,7 @@ func (s *Story) canon(i int, here map[string]bool, tied []string) []CanonFact {
 			continue
 		}
 		for at, f := range o.Check.Facts {
-			if f.State == Struck || f.ID == "" {
+			if f.State == Struck || f.ID == "" || s.speaksOfOff(f) {
 				continue
 			}
 			c := CanonFact{Scene: o.ID, Fact: f.ID, Book: s.Books[o.Book].Title, Title: o.Title, Later: o.When > s.Scenes[i].When, Kind: f.Kind, Says: f.Says, Past: f.Past, Text: f.Said(), Quote: f.Quote}

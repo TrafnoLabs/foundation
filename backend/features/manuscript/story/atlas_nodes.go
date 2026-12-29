@@ -22,9 +22,10 @@ const (
 	CheckMapID = "manuscript.checkMapEdits"
 )
 
-// withMaps is the story a page is in, with its maps.
-func withMaps(args features.ServiceArgs, d Deps, page string) (*Story, error) {
-	s, err := storyOf(args, d, "", page, "")
+// withMaps is the story a page is in, with its maps, read with Load for a
+// person and ForAI for a model.
+func withMaps(args features.ServiceArgs, d Deps, page string, load func(features.ServiceArgs, Deps, string) (*Story, error)) (*Story, error) {
+	s, err := storyIn(args, d, "", page, "", load)
 	if s == nil || err != nil {
 		return nil, err
 	}

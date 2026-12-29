@@ -178,7 +178,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "f == true \u0026\u0026 string(b?.project ?? \"\") == project"
+        "expr": "f == true && string(b?.project ?? \"\") == project"
       }
     },
     {
@@ -261,7 +261,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ns = filter(map(names ?? [], ({name: trim(string(#.name ?? \"\")), why: trim(string(#.why ?? \"\"))})), #.name != \"\" \u0026\u0026 len(#.name) \u003c= 120);\nlet firsts = len(ns) == 0 ? [] : map(values(groupBy(map(0..len(ns) - 1, ({i: #, n: lower(ns[#].name)})), #.n)), #[0].i);\nlet kept = map(sort(firsts), ns[#]);\n{run: run, names: kept[:min(len(kept), 12)], error: len(kept) == 0 ? \"The AI gave no names.\" : \"\"}"
+        "expr": "let ns = filter(map(names ?? [], ({name: trim(string(#.name ?? \"\")), why: trim(string(#.why ?? \"\"))})), #.name != \"\" && len(#.name) <= 120 && !(lower(#.name) in map(off ?? [], lower(string(#)))));\nlet firsts = len(ns) == 0 ? [] : map(values(groupBy(map(0..len(ns) - 1, ({i: #, n: lower(ns[#].name)})), #.n)), #[0].i);\nlet kept = map(sort(firsts), ns[#]);\n{run: run, names: kept[:min(len(kept), 12)], error: len(kept) == 0 ? \"The AI gave no names.\" : \"\"}"
       }
     },
     {
@@ -285,7 +285,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{run: run, error: ours != true ? \"It is not in the story bible any more.\" : \"The AI could not be asked: \" + string(e ?? \"it stopped\") + \".\"}"
+        "expr": "{run: run, error: \"The AI could not be asked: \" + string(e ?? \"it stopped\") + \".\"}"
       }
     },
     {
@@ -295,6 +295,30 @@
       "position": {
         "x": 2380,
         "y": 200
+      },
+      "config": {
+        "command": "manuscript.naming.answered"
+      }
+    },
+    {
+      "id": "goneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1040
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, error: (why ?? \"\") != \"\" ? string(why) : \"It is not in the story bible any more.\"}"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "live.sendCommand",
+      "title": "Say why there is nothing to ask",
+      "position": {
+        "x": 1360,
+        "y": 1040
       },
       "config": {
         "command": "manuscript.naming.answered"
@@ -695,16 +719,6 @@
     },
     {
       "from": {
-        "node": "ours",
-        "pin": "value"
-      },
-      "to": {
-        "node": "failArgs",
-        "pin": "ours"
-      }
-    },
-    {
-      "from": {
         "node": "ask",
         "pin": "failed"
       },
@@ -729,7 +743,7 @@
         "pin": "false"
       },
       "to": {
-        "node": "failed",
+        "node": "gone",
         "pin": "then"
       }
     },
@@ -826,6 +840,76 @@
     {
       "from": {
         "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "brief",
+        "pin": "off"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "off"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "goneArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "brief",
+        "pin": "message"
+      },
+      "to": {
+        "node": "goneArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "record"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
         "pin": "rejected"
       },
       "to": {

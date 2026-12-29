@@ -58,7 +58,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "(r?.look?.state ?? \"\") == \"working\" \u0026\u0026 string(r?.look?.run ?? \"\") == run"
+        "expr": "(r?.look?.state ?? \"\") == \"working\" && string(r?.look?.run ?? \"\") == run"
       }
     },
     {
@@ -155,7 +155,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let have = map(flatten(map(known ?? [], #.names ?? [])), lower(string(#))); let kinds = map(types ?? [], #.id); let said = lower(text ?? \"\");\nlet real = filter(entries ?? [], {let n = lower(trim(string(#.name ?? \"\"))); n != \"\" \u0026\u0026 len(n) \u003c= 120 \u0026\u0026 said contains n \u0026\u0026 !(n in have) \u0026\u0026 !any(#.also ?? [], lower(trim(string(#))) in have) \u0026\u0026 #.type in kinds});\nlet firsts = sortBy(map(values(groupBy(real, lower(trim(string(#.name))))), #[0]), string(#.name));\nmap(firsts[:min(len(firsts), 60)], ({name: trim(string(#.name)), type: #.type, summary: string(#.summary ?? \"\"), fields: {also_called: join(filter(map(#.also ?? [], trim(string(#))), said contains lower(#) \u0026\u0026 # != \"\"), \", \")}}))"
+        "expr": "let have = map(concat(flatten(map(known ?? [], #.names ?? [])), off ?? []), lower(string(#))); let kinds = map(types ?? [], #.id); let said = lower(text ?? \"\");\nlet real = filter(entries ?? [], {let n = lower(trim(string(#.name ?? \"\"))); n != \"\" && len(n) <= 120 && said contains n && !(n in have) && !any(#.also ?? [], lower(trim(string(#))) in have) && #.type in kinds});\nlet firsts = sortBy(map(values(groupBy(real, lower(trim(string(#.name))))), #[0]), string(#.name));\nmap(firsts[:min(len(firsts), 60)], ({name: trim(string(#.name)), type: #.type, summary: string(#.summary ?? \"\"), fields: {also_called: join(filter(map(#.also ?? [], trim(string(#))), said contains lower(#) && # != \"\"), \", \")}}))"
       }
     },
     {
@@ -288,7 +288,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "int(at) + 1 \u003c int(of ?? 0)"
+        "expr": "int(at) + 1 < int(of ?? 0)"
       }
     },
     {
@@ -1135,6 +1135,16 @@
       "to": {
         "node": "end",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "off"
+      },
+      "to": {
+        "node": "new",
+        "pin": "off"
       }
     }
   ]

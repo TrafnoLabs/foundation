@@ -435,7 +435,7 @@ func contributeNaming(reg *extensions.Registry, deps func() Deps) {
 		Description: "Gathers what a model needs to suggest names for one entry of a story bible, as the run's principal: what the bible says of it, the first sentences that speak of it, the people or region whose names it should sound like with how the author says they sound and names they have, the names already taken, and the rules of the world.",
 		Example:     "Name brief of the place the harbour, for a model that is asked for a dozen names",
 		Tags:        []string{"book", "names", "world building", "story bible", "places", "characters"},
-		Sample:      cognition.Values{"found": true, "brief": map[string]any{"project": "0N3K", "kind": "Places", "called": "the harbour", "about": "Where the boats come in.", "said": []any{"Ada came to the harbour."}, "near": "", "sounds": "", "like": []any{"Tolland"}, "taken": []any{"Tolland"}, "world": []any{}}},
+		Sample:      cognition.Values{"found": true, "brief": map[string]any{"project": "0N3K", "kind": "Places", "called": "the harbour", "about": "Where the boats come in.", "said": []any{"Ada came to the harbour."}, "near": "", "sounds": "", "like": []any{"Tolland"}, "taken": []any{"Tolland"}, "world": []any{}}, "off": []any{}, "message": ""},
 		External:    true,
 		Pins: cognition.Pins{In: []cognition.Pin{
 			cognition.DataPin("entry", "Entry", "string", "The entry, by id"),
@@ -444,20 +444,26 @@ func contributeNaming(reg *extensions.Registry, deps func() Deps) {
 		}, Out: []cognition.Pin{
 			cognition.DataPin("found", "Found", "bool", "Whether there is such an entry they may read"),
 			cognition.DataPin("brief", "Brief", "json", "{project, kind, called, about, said: [sentence], near, sounds, like: [name], taken: [name], world: [rule]}"),
+			cognition.DataPin("off", "Switched off", "json", "Names taken by entries that are switched off for AI in the workspace this was asked for in: [name]. Leave them out of the answer, and never tell them to the model"),
+			cognition.DataPin("message", "Message", "string", "Why there is no brief, when the entry itself is switched off there"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			str := func(pin string) string { s, _ := cognition.Get[string](in, pin); return s }
 			entry := str("entry")
-			s, err := storyOf(x.ServiceArgs, deps(), "", "", entry)
+			s, err := storyIn(x.ServiceArgs, deps(), "", "", entry, ForAI)
 			if err != nil {
 				return nil, "", err
 			}
 			if s == nil {
-				return cognition.Values{"found": false, "brief": nil}, "", nil
+				return cognition.Values{"found": false, "brief": nil, "off": []any{}, "message": ""}, "", nil
 			}
 			b, ok := s.brief(NamesArgs{Entry: entry, From: str("from"), Like: str("like")})
+			message := ""
+			if s.off[entry] {
+				message = "It is switched off for AI in this workspace. Check it in the Context view to ask about it here."
+			}
 			brief, err := asJSON(b)
-			return cognition.Values{"found": ok, "brief": brief}, "", err
+			return cognition.Values{"found": ok, "brief": brief, "off": s.names(), "message": message}, "", err
 		},
 	})
 }

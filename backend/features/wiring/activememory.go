@@ -18,6 +18,13 @@ func init() {
 		Contribute: func(_ *extensions.Registry, env *Env) error {
 			if env != nil {
 				chronicle.SetSwitched(func(args foundation.ServiceArgs) (map[uint64]bool, error) { return switchedOff(env, args) })
+				chronicle.SetWatchSwitches(func(args foundation.ServiceArgs, changed func()) error {
+					projections := env.Connections().Projections
+					if projections == nil {
+						return nil
+					}
+					return workspace.WatchSwitches(args.Context(), projections, args.Principal.TenantID, args.Meta.Workspace, changed)
+				})
 			}
 			return nil
 		},

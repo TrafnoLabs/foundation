@@ -23,7 +23,8 @@ const requestSchema = `{"type":"object","properties":{
   "key":{"type":"string","description":"Jobs with one key run one at a time, in order"},
   "runAt":{"type":"string","description":"When it may run, RFC 3339; now when left out"},
   "maxAttempts":{"type":"integer","description":"How many times it runs before it is dead, in place of the jobs section's"},
-  "request":{"type":"string","description":"The request that enqueued it"}},"required":["id","graph","as"]}`
+  "request":{"type":"string","description":"The request that enqueued it"},
+  "workspace":{"type":"object","description":"The workspace of the person who started it: {userId, id}"}},"required":["id","graph","as"]}`
 
 type startArgs struct {
 	Runner string `json:"runner"`

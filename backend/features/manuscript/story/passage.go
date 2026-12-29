@@ -37,7 +37,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 		Example:     "Story passage 0 of a book, to ask a model who is in it that the story bible does not know",
 		Tags:        []string{"book", "chapter", "text", "read", "story bible", "characters"},
 		Sample: cognition.Values{"found": true, "project": "0N3K", "text": "## The harbour\n\nAda came down to the water.", "passages": 1,
-			"known": []any{}, "types": []any{map[string]any{"id": "character", "title": "People", "description": "a person of the story"}}},
+			"known": []any{}, "types": []any{map[string]any{"id": "character", "title": "People", "description": "a person of the story"}}, "off": []any{}},
 		External: true,
 		Pins: cognition.Pins{In: []cognition.Pin{
 			cognition.DataPin("page", "Page", "string", "The page to read, with those under it"),
@@ -49,11 +49,12 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("passages", "Passages", "number", "How many there are"),
 			cognition.DataPin("known", "Known", "json", "What the story bible has: [{title, names, type}]"),
 			cognition.DataPin("types", "Types", "json", "The kinds of entry one meets in a scene: [{id, title, description}]"),
+			cognition.DataPin("off", "Switched off", "json", "Names of entries the story bible has that are switched off for AI in the workspace this was asked for in: [name]. What is found under one is not new; never tell them to the model"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := cognition.Get[string](in, "page")
 			at, _ := cognition.Get[float64](in, "passage")
-			none := cognition.Values{"found": false, "project": "", "text": "", "passages": 0, "known": []any{}, "types": []any{}}
+			none := cognition.Values{"found": false, "project": "", "text": "", "passages": 0, "known": []any{}, "types": []any{}, "off": []any{}}
 			d := deps()
 			project, err := ProjectOf(x.ServiceArgs, d, page)
 			if err != nil {
@@ -62,7 +63,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 			if project == "" {
 				return none, "", nil
 			}
-			s, err := Load(x.ServiceArgs, d, project)
+			s, err := ForAI(x.ServiceArgs, d, project)
 			if errors.Is(err, ErrNone) {
 				return none, "", nil
 			}
@@ -70,7 +71,7 @@ func contributePassage(reg *extensions.Registry, deps func() Deps) {
 				return nil, "", err
 			}
 			passages := s.passages(page)
-			out := cognition.Values{"found": true, "project": project, "text": "", "passages": len(passages)}
+			out := cognition.Values{"found": true, "project": project, "text": "", "passages": len(passages), "off": s.names()}
 			if i := int(at); i >= 0 && i < len(passages) {
 				out["text"] = passages[i]
 			}
@@ -174,4 +175,13 @@ func plain(path string) string {
 		return ""
 	}
 	return prosemirror.PlainText(doc)
+}
+
+// names are the names of what is switched off, for a node's pin.
+func (s *Story) names() []any {
+	out := make([]any, len(s.Off))
+	for i, n := range s.Off {
+		out[i] = n
+	}
+	return out
 }

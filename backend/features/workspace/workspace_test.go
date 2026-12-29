@@ -418,8 +418,29 @@ func TestSwitches(t *testing.T) {
 	if s := of(0, ""); !s.AllOn() {
 		t.Errorf("no workspace: %+v", s)
 	}
+
+	// Whoever shows what AI is given there is told of a change (forge 16e-3),
+	// and not of the workspace being saved for something else
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	changed := make(chan struct{}, 8)
+	if err := workspace.WatchSwitches(ctx, pr.p, ana.Principal.TenantID, features.WorkspaceRef{UserID: me, ID: "w1"}, func() { changed <- struct{}{} }); err != nil {
+		t.Fatal(err)
+	}
+	ok(t, cmd(pr, ana, "workspace.rename", "w1", map[string]any{"name": "Autumn"}))
+	settle(t, pr)
+	select {
+	case <-changed:
+		t.Error("a new name was told as new switches")
+	case <-time.After(300 * time.Millisecond):
+	}
 	ok(t, cmd(pr, ana, "workspace.delete", "w1", map[string]any{}))
 	settle(t, pr)
+	select {
+	case <-changed:
+	case <-time.After(5 * time.Second):
+		t.Error("nobody was told that the switches are Default's now")
+	}
 	if s := of(me, "w1"); !has(s, 5) {
 		t.Errorf("once deleted: %+v", s)
 	}
