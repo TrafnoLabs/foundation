@@ -86,20 +86,29 @@ func (s *service) trial(ctx context.Context, tenant uint64, prices bool) (*appca
 	}
 	for _, e := range on {
 		b := shop.Bills[e.Subscription]
-		rate, err := decimal.Parse(b.Rate)
-		if err != nil || b.Rate == "" {
+		rate, ok := billed(b, e.Quantity, s.now())
+		if !ok {
 			return out, nil // half a price is worse than none
 		}
-		off := 0
-		if b.Discount != "" && (b.DiscountUntil.IsZero() || s.now().Before(b.DiscountUntil)) {
-			off = b.DiscountOff
-		}
-		rate = decimal.Round(rate.Mul(rate, big.NewRat(int64(max(e.Quantity, 1))*int64(100-off), 100)), 2, decimal.HalfUp)
 		total.Add(total, rate)
 		charges = append(charges, appcatalogservice.Charge{Name: named(e.Item), Amount: decimal.String(rate, 2), Interval: b.Interval})
 	}
 	out.Charges, out.Total, out.Currency = charges, decimal.String(total, 2), cmp.Or(shop.Currency, "usd")
 	return out, nil
+}
+
+// billed is what a subscription is billed for a quantity at a time, false
+// when it cannot be read.
+func billed(b appcatalogservice.Bill, quantity int, at time.Time) (*big.Rat, bool) {
+	rate, err := decimal.Parse(b.Rate)
+	if err != nil || b.Rate == "" {
+		return nil, false
+	}
+	off := 0
+	if b.Discount != "" && (b.DiscountUntil.IsZero() || at.Before(b.DiscountUntil)) {
+		off = b.DiscountOff
+	}
+	return decimal.Round(rate.Mul(rate, big.NewRat(int64(max(quantity, 1))*int64(100-off), 100)), 2, decimal.HalfUp), true
 }
 
 // CancelTrial has a tenant's trial end without a charge, or go on after all.
@@ -155,12 +164,15 @@ var SettleFor = 8 * time.Second
 // so that whoever changes their mind at once is not told that nothing is to
 // be changed.
 func (s *service) settle(ctx context.Context, tenant uint64, ends bool) {
-	until := time.Now().Add(SettleFor)
-	for time.Now().Before(until) {
+	s.wait(ctx, func() bool {
 		_, subs, err := s.trying(ctx, tenant)
-		if err != nil || !slices.ContainsFunc(subs, func(e catalog.Entitlement) bool { return e.Ends != ends }) {
-			return
-		}
+		return err != nil || !slices.ContainsFunc(subs, func(e catalog.Entitlement) bool { return e.Ends != ends })
+	})
+}
+
+// wait waits a while until what was changed in Stripe is known here.
+func (s *service) wait(ctx context.Context, known func() bool) {
+	for until := time.Now().Add(SettleFor); time.Now().Before(until) && !known(); {
 		select {
 		case <-ctx.Done():
 			return

@@ -135,7 +135,9 @@ func (s *service) offerAgain(args features.ServiceArgs, sales map[string]catalog
 // items by item, and any operation of payments.stripe@1.
 type Till struct {
 	Prices func(ctx context.Context, items []appcatalogservice.SaleItem) (connection string, prices map[string]string, err error)
-	Stripe func(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error)
+	// Connection is the seller's Stripe, asked with an item sold there.
+	Connection func(ctx context.Context, item string) (string, error)
+	Stripe     func(ctx context.Context, seller uint64, connection, operation string, args any) (json.RawMessage, *connectors.Error)
 }
 
 func (t Till) subscription(ctx context.Context, seller uint64, connection, operation string, args any) (out payments.Subscription, no *connectors.Error) {

@@ -205,6 +205,7 @@ var paths = map[string][2]string{
 	"payment.invoice": {"GET", "/v1/invoice_payments"}, "invoice.payment": {"GET", "/v1/invoice_payments"}, "subscription.create": {"POST", "/v1/subscriptions"}, "balance.list": {"GET", "/v1/balance_transactions"},
 	"payment.get": {"GET", "/v1/payment_intents/"}, "refund.create": {"POST", "/v1/refunds"}, "invoice.get": {"GET", "/v1/invoices/"},
 	"subscription.get": {"GET", "/v1/subscriptions/"}, "subscription.update": {"POST", "/v1/subscriptions/"},
+	"subscription.preview": {"POST", "/v1/invoices/create_preview"}, "subscription.plan": {"POST", "/v1/subscription_schedules"},
 	"subscription.cancel": {"DELETE", "/v1/subscriptions/"}, "portal.create": {"POST", "/v1/billing_portal/sessions"},
 }
 
