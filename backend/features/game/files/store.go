@@ -103,7 +103,7 @@ func (s Store) Open(ctx context.Context, tenant uint64, hash string) (_ io.ReadC
 	if err != nil {
 		return nil, Kept{}, false, err
 	}
-	o, err := b.Get(ctx, hash)
+	o, err := natsd.GetObject(ctx, b, hash)
 	if errors.Is(err, jetstream.ErrObjectNotFound) {
 		return nil, Kept{}, false, nil
 	}
