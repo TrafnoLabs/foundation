@@ -3250,6 +3250,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-4*). `authz
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Pictures first*). Later parts: what is made from a look asks `Pictures.Chosen` for the picture it is to be like, and never touches one that is `reference only`. *Generate image* takes `count` and `aspectRatio` as inputs too, and `ai/quote`'s `Images` says about what pictures cost, by the tokens they usually take: unlike a chat call, no most is known before.
 
+### Forge 099-111
+
+Handwriting as a heading font: room between its words, for headings alone, and the fonts a theme's `tweak` uses are loaded (2026-12-29; `Themes.md` › *A theme is tokens*).
+
 ### Forge part 79b-5: the month's AI in a personal tenant
 
 Built 2026-12-29 for 0.7.x (`Usage.md` › *Built in forge 79b-5*). `credits.Deps.Monthly`, `Month`, `Forget`, `held.Month`, `View.Mine`; `appcatalogservice.Covers`; the setting `identity.personal.monthlyCredits`.
