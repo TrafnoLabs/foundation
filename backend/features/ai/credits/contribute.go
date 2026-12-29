@@ -41,6 +41,16 @@ type View struct {
 	Left   float64 `json:"left"`
 	Month  float64 `json:"month"`
 	Grants []Added `json:"grants"`
+	// Mine is what the caller has for themselves each month, in a personal
+	// tenant where they are paid for (forge 79b-5).
+	Mine *Mine `json:"mine,omitempty"`
+}
+
+// Mine is a person's AI of the month, in credits.
+type Mine struct {
+	Each int64     `json:"each"` // each month
+	Left float64   `json:"left"`
+	Next time.Time `json:"next"` // when it begins anew
 }
 
 // Added is a grant as the tenant sees it.
@@ -102,6 +112,13 @@ func Look(args features.ServiceArgs, d Deps) (View, error) {
 	if err != nil {
 		return v, err
 	}
+	m, err := d.Month(ctx, args.Principal)
+	if err != nil {
+		return v, err
+	}
+	if m.Limit > 0 && !a.Free {
+		v.Mine = &Mine{Each: m.Limit / Micros, Left: credits(m.Left + m.Held), Next: m.Next}
+	}
 	// What calls under way hold is not used yet: shown, it would come back
 	v.Given, v.Left, v.Month = a.Credits, credits(max(0, b.Left+b.Held)), spent(b.Month)
 	for _, g := range slices.Backward(a.Grants) {
@@ -119,7 +136,7 @@ func Look(args features.ServiceArgs, d Deps) (View, error) {
 // a credit buys.
 func (d Deps) InCredits(ctx context.Context, p features.Principal) bool {
 	v, err := Look(features.ServiceArgs{Ctx: ctx, Principal: p}, d)
-	return err == nil && v.Metered && !v.Free && (v.Left > 0 || len(v.Own) == 0)
+	return err == nil && v.Metered && !v.Free && (v.Left > 0 || v.Mine != nil && v.Mine.Left > 0 || len(v.Own) == 0)
 }
 
 func (d Deps) shown(ctx context.Context, t Named) (Shown, error) {
@@ -161,8 +178,8 @@ func Accounts(args features.ServiceArgs, d Deps) ([]Shown, error) {
 }
 
 // changes tells that what tenants were given or used changed: tenant's
-// alone, or everybody's for 0.
-func (d Deps) changes(ctx context.Context, tenant uint64) (<-chan struct{}, error) {
+// alone with what the user used, or everybody's for 0.
+func (d Deps) changes(ctx context.Context, tenant, user uint64) (<-chan struct{}, error) {
 	out := make(chan struct{}, 1)
 	tell := func() {
 		select {
@@ -198,7 +215,7 @@ func (d Deps) changes(ctx context.Context, tenant uint64) (<-chan struct{}, erro
 					records = nil
 				}
 			case k := <-counted:
-				if tenant != 0 && k != key && k != keywatch.All {
+				if tenant != 0 && k != key && k != personKey(user) && k != keywatch.All {
 					continue
 				}
 			case <-tenants:
@@ -210,10 +227,11 @@ func (d Deps) changes(ctx context.Context, tenant uint64) (<-chan struct{}, erro
 }
 
 // follow sends what compute gives, and again when it may have changed, at
-// most once a second.
-func follow(f live.Feed, d Deps, tenant uint64, compute func() (any, error)) error {
+// most once a second. Of a person's month it looks each minute too, since it
+// ends, and they may be paid for or not any more, with nothing told here.
+func follow(f live.Feed, d Deps, tenant, user uint64, compute func() (any, error)) error {
 	ctx := f.Context()
-	changed, err := d.changes(ctx, tenant)
+	changed, err := d.changes(ctx, tenant, user)
 	if err != nil {
 		return err
 	}
@@ -227,10 +245,15 @@ func follow(f live.Feed, d Deps, tenant uint64, compute func() (any, error)) err
 			last = string(raw)
 			f.Snapshot(v, nil)
 		}
+		var minute <-chan time.Time
+		if user != 0 && d.Monthly != nil {
+			minute = time.After(time.Minute)
+		}
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-changed:
+		case <-minute:
 		}
 		select {
 		case <-ctx.Done():
@@ -245,7 +268,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	ContributeAccess(reg)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: source}, Title: "AI credits",
-		Description: "What the caller's tenant has of AI credits, which its calls on Axiom's own AI keys use: {metered (false where nothing is counted), own (the AI providers the caller uses with a key of their own, which use no credits), free (no limit), given, left, month (used this month), grants: [{id, credits, at}] newest first}.",
+		Description: "What the caller's tenant has of AI credits, which its calls on Axiom's own AI keys use: {metered (false where nothing is counted), own (the AI providers the caller uses with a key of their own, which use no credits), free (no limit), given, left, month (used this month), grants: [{id, credits, at}] newest first, mine: {each, left, next} (what the caller has for themselves every month, used first, and when it begins anew; only in a personal tenant)}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Run: func(f live.Feed) error {
@@ -255,7 +278,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				<-f.Context().Done()
 				return nil
 			}
-			return follow(f, d, args.Principal.TenantID, func() (any, error) { return Look(args, d) })
+			return follow(f, d, args.Principal.TenantID, personOf(args.Principal), func() (any, error) { return Look(args, d) })
 		},
 	})
 	live.Queries.Register(reg, live.Query{
@@ -270,7 +293,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				<-f.Context().Done()
 				return nil
 			}
-			return follow(f, d, 0, func() (any, error) {
+			return follow(f, d, 0, 0, func() (any, error) {
 				l, err := Accounts(args, d)
 				return map[string]any{"metered": true, "accounts": l}, err
 			})

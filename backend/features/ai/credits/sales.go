@@ -160,6 +160,9 @@ func (d Deps) Changes(ctx context.Context) (<-chan string, error) {
 					continue
 				}
 			case k := <-counted:
+				if len(k) > 1 && k[0] == 'p' {
+					continue // a person's month, which is no tenant's
+				}
 				if len(k) > 1 && k[0] == 't' {
 					t = k[1:]
 				}

@@ -1,11 +1,14 @@
 package credits
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +37,8 @@ const (
 )
 
 // used is what a tenant spent and what its calls under way may, in
-// millionths of the currency it pays in.
+// millionths of the currency it pays in. A person's, of the month's credits,
+// has holds that name their month.
 type used struct {
 	Spent  int64            `json:"spent"`
 	Months map[string]int64 `json:"months,omitempty"` // by 2026-12, in UTC
@@ -44,6 +48,9 @@ type used struct {
 type held struct {
 	Price int64 `json:"price"`
 	At    int64 `json:"at"` // unix seconds
+	// Month is the month whose credits it is of, for a person's: a call begun
+	// on the 31st and done on the 1st uses the month it began in.
+	Month string `json:"month,omitempty"`
 }
 
 func (u *used) held() (sum int64) {
@@ -53,7 +60,7 @@ func (u *used) held() (sum int64) {
 	return sum
 }
 
-func (u *used) spend(now time.Time, price int64) {
+func (u *used) spend(month string, price int64) {
 	if price <= 0 {
 		return
 	}
@@ -61,23 +68,33 @@ func (u *used) spend(now time.Time, price int64) {
 	if u.Months == nil {
 		u.Months = map[string]int64{}
 	}
-	u.Months[now.Format("2006-01")] += price
-	for len(u.Months) > months {
-		oldest := ""
-		for m := range u.Months {
-			if oldest == "" || m < oldest {
-				oldest = m
-			}
-		}
-		delete(u.Months, oldest)
+	u.Months[month] += price
+	for _, m := range oldest(slices.Collect(maps.Keys(u.Months)), months) {
+		delete(u.Months, m)
 	}
+}
+
+// settle replaces a hold with what was used. One that was given up was
+// counted whole.
+func (u *used) settle(now time.Time, id string, price int64) {
+	if h, ok := u.Holds[id]; ok {
+		delete(u.Holds, id)
+		month, _ := thisMonth(now)
+		u.spend(cmp.Or(h.Month, month), price)
+	}
+}
+
+func (u *used) hold(id string, h held) {
+	if u.Holds == nil {
+		u.Holds = map[string]held{}
+	}
+	u.Holds[id] = h
 }
 
 func (u *used) prune(now time.Time) {
 	for id, h := range u.Holds {
 		if now.Sub(time.Unix(h.At, 0)) > abandoned {
-			delete(u.Holds, id)
-			u.spend(now, h.Price)
+			u.settle(now, id, h.Price)
 		}
 	}
 }
@@ -98,9 +115,9 @@ func (d Deps) bucket(ctx context.Context) (jetstream.KeyValue, error) {
 	return kv, err
 }
 
-func look(ctx context.Context, kv jetstream.KeyValue, tenant uint64) (used, uint64, error) {
+func look(ctx context.Context, kv jetstream.KeyValue, key string) (used, uint64, error) {
 	var u used
-	e, err := kv.Get(ctx, idOf(tenant))
+	e, err := kv.Get(ctx, key)
 	if errors.Is(err, jetstream.ErrKeyNotFound) {
 		return u, 0, nil
 	}
@@ -110,14 +127,14 @@ func look(ctx context.Context, kv jetstream.KeyValue, tenant uint64) (used, uint
 	return u, e.Revision(), json.Unmarshal(e.Value(), &u)
 }
 
-// count changes what a tenant used, by compare-and-set.
-func (d Deps) count(ctx context.Context, tenant uint64, set func(*used) error) error {
+// count changes what a tenant or a person used, by compare-and-set.
+func (d Deps) count(ctx context.Context, key string, set func(*used) error) error {
 	kv, err := d.bucket(ctx)
 	if err != nil {
 		return err
 	}
 	for range 100 {
-		u, rev, err := look(ctx, kv, tenant)
+		u, rev, err := look(ctx, kv, key)
 		if err != nil {
 			return err
 		}
@@ -130,9 +147,9 @@ func (d Deps) count(ctx context.Context, tenant uint64, set func(*used) error) e
 			return err
 		}
 		if rev == 0 {
-			_, err = kv.Create(ctx, idOf(tenant), raw)
+			_, err = kv.Create(ctx, key, raw)
 		} else {
-			_, err = kv.Update(ctx, idOf(tenant), raw, rev)
+			_, err = kv.Update(ctx, key, raw, rev)
 		}
 		var ae *jetstream.APIError
 		if err == nil || !errors.Is(err, jetstream.ErrKeyExists) && !(errors.As(err, &ae) && ae.ErrorCode == jetstream.JSErrCodeStreamWrongLastSequence) && !strings.Contains(err.Error(), "wrong last sequence") {
@@ -157,7 +174,7 @@ func (d Deps) Balance(ctx context.Context, a Account, tenant uint64) (Balance, e
 	if err != nil {
 		return Balance{}, log.Wrap(err)
 	}
-	u, _, err := look(ctx, kv, tenant)
+	u, _, err := look(ctx, kv, idOf(tenant))
 	if err != nil {
 		return Balance{}, log.Wrap(err)
 	}
@@ -250,54 +267,108 @@ func (m Meter) Reserve(ctx context.Context, c usage.Call) (usage.Hold, error) {
 	if !known || most(1_000_000) == 0 || c.Output > 0 && cost(aisettings.Tokens{Output: 1_000_000}) == 0 {
 		return as, refusal("model_not_priced", "%s has no price in the model catalog, so it cannot be paid with AI credits. Choose another model, or use an AI key of your own (Account, AI).", c.Model)
 	}
-	if a.Credits <= 0 {
+	user, limit, err := d.monthly(ctx, p)
+	if err != nil {
+		return as, log.Wrap(err)
+	}
+	if a.Credits <= 0 && limit == 0 {
 		return as, refusal("ai_credits_needed", "Your tenant has no AI credits. %s", d.Instead(ctx))
 	}
-	id := strconv.FormatUint(features.NewTSID(), 10)
-	err = d.count(ctx, p.TenantID, func(u *used) error {
-		left := a.Credits*Micros - u.Spent - u.held()
+	// fit shortens the answer to what left pays for, held being what calls
+	// under way may leave of theirs
+	fit := func(left, held int64) error {
 		fits := func(within int64) int { return room(c.Output, within, most) }
 		as.Output = fits(left)
 		if most(as.Output) > left || as.Output < c.Least {
-			if most(c.Least) <= left+u.held() {
-				return &providers.Error{Code: http.StatusTooManyRequests, Busy: true, Message: "Other AI calls under way may use the rest of your tenant's AI credits: try again when they are done."}
+			if most(c.Least) <= left+held {
+				return busy
+			}
+			if limit > 0 {
+				_, next := thisMonth(d.now())
+				return refusal("ai_credits_used_up", "Your AI credits for this month are used up, or too few are left for this. You get %d more on %s. %s", limit/Micros, next.Format("January 2"), d.Instead(ctx))
 			}
 			return refusal("ai_credits_used_up", "Your tenant's AI credits are used up, or too few are left for this. %s", d.Instead(ctx))
 		}
 		if half := max(fits(left/2), min(ample, as.Output)); half < as.Output {
 			as.Output = half
 		}
-		if u.Holds == nil {
-			u.Holds = map[string]held{}
-		}
-		u.Holds[id] = held{Price: most(as.Output), At: d.now().Unix()}
 		return nil
-	})
-	if err != nil {
+	}
+	id := strconv.FormatUint(features.NewTSID(), 10)
+	theirs, own := idOf(p.TenantID), personKey(user)
+	settle := func(key string, price int64) {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		if err := d.count(ctx, key, func(u *used) error { u.settle(d.now(), id, price); return nil }); err != nil {
+			// The hold stays, and counts as used in an hour
+			log.Error(ctx, err, "cannot count what an AI call used of the credits of tenant %d", p.TenantID)
+		}
+	}
+	refused := func(err error) (usage.Hold, error) {
 		if _, ok := errors.AsType[*providers.Error](err); !ok {
 			err = log.Wrapf(err, "cannot count AI credits")
 		}
 		return as, err
 	}
-	as.Settle = func(t aisettings.Tokens) int64 {
-		price := cost(t)
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
-		defer cancel()
-		err := d.count(ctx, p.TenantID, func(u *used) error {
-			if _, ok := u.Holds[id]; ok { // else it was given up, and counted whole
-				delete(u.Holds, id)
-				u.spend(d.now(), price)
+	var mine, rest int64 // what is held of the person's month, and of the tenant's credits
+	if limit > 0 {
+		b, err := d.Balance(ctx, a, p.TenantID)
+		if err != nil {
+			return as, err
+		}
+		err = d.count(ctx, own, func(u *used) error {
+			month := u.month(d.now(), limit)
+			if err := fit(month.Left+max(0, b.Left), month.Held+b.Held); err != nil {
+				return err
+			}
+			mine = min(most(as.Output), month.Left)
+			if mine > 0 {
+				name, _ := thisMonth(d.now())
+				u.hold(id, held{Price: mine, At: d.now().Unix(), Month: name})
 			}
 			return nil
 		})
 		if err != nil {
-			// The hold stays, and counts as used in an hour
-			log.Error(ctx, err, "cannot count what an AI call used of the credits of tenant %d", p.TenantID)
+			return refused(err)
+		}
+	}
+	if rest = most(as.Output) - mine; limit == 0 || rest > 0 {
+		err = d.count(ctx, theirs, func(u *used) error {
+			left := a.Credits*Micros - u.Spent - u.held()
+			if limit == 0 {
+				if err := fit(left, u.held()); err != nil {
+					return err
+				}
+				rest = most(as.Output)
+			} else if rest > left { // taken by another call since
+				return busy
+			}
+			u.hold(id, held{Price: rest, At: d.now().Unix()})
+			return nil
+		})
+		if err != nil {
+			if mine > 0 {
+				settle(own, 0)
+			}
+			return refused(err)
+		}
+	}
+	as.Settle = func(t aisettings.Tokens) int64 {
+		price := cost(t)
+		of := price // of the person's month
+		if rest > 0 {
+			of = min(price, mine)
+			settle(theirs, price-of)
+		}
+		if mine > 0 {
+			settle(own, of)
 		}
 		return price
 	}
 	return as, nil
 }
+
+var busy = &providers.Error{Code: http.StatusTooManyRequests, Busy: true, Message: "Other AI calls under way may use the rest of your AI credits: try again when they are done."}
 
 // room is the most output, up to want, whose price is within.
 func room(want int, within int64, price func(int) int64) int {

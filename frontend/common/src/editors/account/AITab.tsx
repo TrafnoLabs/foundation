@@ -1,4 +1,4 @@
-// The Account editor's AI tab (forge 250b-2): the tenant's prepaid AI
+// The Account editor's AI tab (forge 250b-2): a person's own of the month (forge 79b-5), the tenant's prepaid AI
 // credits, in credits only, buying more of them (forge 250b-4), and keys of one's own.
 
 import { Alert, Box, Button, CircularProgress, LinearProgress, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
@@ -15,6 +15,27 @@ import BuyCredits from './BuyCredits.tsx'
 
 const count = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 })
 
+// The months are UTC's
+const dayOf = (at: string) => new Date(at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' })
+
+// A person's own AI of the month in a personal tenant (forge 79b-5)
+function Mine({ mine, more }: { mine: NonNullable<AICreditsView['mine']>; more: boolean }) {
+  const next = dayOf(mine.next)
+  return (
+    <Stack spacing={1.5}>
+      <Box>
+        <Typography variant="h4" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>{count(mine.left)}</Typography>
+        <Typography variant="body2" color="text.secondary">credits left of this month's {count(mine.each)} · {count(mine.each)} new ones on {next}</Typography>
+      </Box>
+      <LinearProgress variant="determinate" value={Math.min(100, (100 * mine.left) / mine.each)} color={mine.left <= mine.each / 5 ? 'warning' : 'primary'} aria-label="Your credits left this month" sx={{ height: 8, borderRadius: 1 }} />
+      {mine.left <= 0 && !more && <Alert severity="warning">You used this month's credits. Until {next}, AI works only with credits that were bought or a key of your own.</Alert>}
+      <Typography variant="body2" color="text.secondary">
+        They are yours alone, and used before any that were bought. What is left when the month ends does not carry over.
+      </Typography>
+    </Stack>
+  )
+}
+
 function Credits({ view, tenant, shop }: { view: AICreditsView; tenant: string; shop?: AICreditShop }) {
   if (view.free) return <Typography variant="body2">{tenant} uses this Axiom's AI without a limit.</Typography>
   // Few are left at a fifth of what was added last, as the notice says it
@@ -28,7 +49,7 @@ function Credits({ view, tenant, shop }: { view: AICreditsView; tenant: string; 
         <Typography variant="body2" color="text.secondary">credits left of {count(view.given)} · {count(view.month)} used this month</Typography>
       </Box>
       {view.given > 0 && <LinearProgress variant="determinate" value={Math.min(100, (100 * view.left) / view.given)} color={low ? 'warning' : 'primary'} aria-label="Credits left" sx={{ height: 8, borderRadius: 1 }} />}
-      {view.left <= 0 ? (
+      {view.left <= 0 && view.mine ? null : view.left <= 0 ? (
         <Alert severity="warning">Without credits, AI works only with a key of your own. {more}, or add a key below.</Alert>
       ) : low ? (
         <Alert severity="info">Few credits are left. When they are used up, AI stops. {more}, or add a key of your own below.</Alert>
@@ -68,8 +89,20 @@ export default function AITab({ registry }: { registry: EditorRegistry }) {
     <Stack spacing={4} sx={{ maxWidth: 560 }}>
       {error ? <Alert severity="error">{error.message}</Alert> : !data ? <CircularProgress size={24} /> : data.metered && (
         <Stack spacing={1.5}>
-          <Typography variant="h6" component="h2">AI credits of {tenant}</Typography>
-          <Credits view={data} tenant={tenant} shop={shop} />
+          {data.mine && (
+            <>
+              <Typography variant="h6" component="h2">Your AI this month</Typography>
+              <Mine mine={data.mine} more={data.left > 0} />
+            </>
+          )}
+          {(!data.mine || data.given > 0 || shop?.offer) && (
+            <>
+              <Typography variant="h6" component="h2" sx={{ pt: data.mine ? 2 : 0 }}>{data.mine ? `Credits bought for ${tenant}` : `AI credits of ${tenant}`}</Typography>
+              {data.mine && data.given <= 0
+                ? <><Typography variant="body2" color="text.secondary">None yet. Everyone in {tenant} may use them once their own of the month are used up.</Typography>{shop?.offer && shop.may && <BuyCredits offer={shop.offer} />}</>
+                : <Credits view={data} tenant={tenant} shop={shop} />}
+            </>
+          )}
         </Stack>
       )}
       <Stack spacing={1.5}>

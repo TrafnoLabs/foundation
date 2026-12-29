@@ -155,6 +155,10 @@ func (p *Proxy) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.HoldsR
 	return services.Call[appcatalogservice.HoldsResponse](p.C, Service, "Holds", args, services.Idempotent())
 }
 
+func (p *Proxy) Covers(args appcatalogservice.CoversArgs) appcatalogservice.CoversResponse {
+	return services.Call[appcatalogservice.CoversResponse](p.C, Service, "Covers", args, services.Idempotent())
+}
+
 func (p *Proxy) Told(args appcatalogservice.ToldArgs) appcatalogservice.ToldResponse {
 	return services.Call[appcatalogservice.ToldResponse](p.C, Service, "Told", args, services.Idempotent())
 }

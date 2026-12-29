@@ -12,6 +12,9 @@ export interface AICreditsView {
   left: number
   month: number // used this month
   grants: { id: string; credits: number; at: string }[] // newest first
+  // What the caller has for themselves every month, used first, in a
+  // personal tenant where they are paid for (forge 79b-5)
+  mine?: { each: number; left: number; next: string } // next: when it begins anew
 }
 
 export interface AICreditGrant {
