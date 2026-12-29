@@ -81,7 +81,7 @@ func (h *AppCatalogHandler) PayLink(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.PayLink(appcatalogservice.PayLinkArgs{ServiceArgs: args, TenantID: req.TenantID, Subscription: req.Subscription})
+	resp := h.service.PayLink(appcatalogservice.PayLinkArgs{ServiceArgs: args, TenantID: req.TenantID, Subscription: req.Subscription, Card: req.Card})
 	c.JSON(int(resp.Common.Code), appcatalogdto.PayLinkResponse{Status: rest.StatusFrom(resp.Common), URL: resp.URL})
 }
 
@@ -149,4 +149,26 @@ func (h *AppCatalogHandler) StopDiscount(c *gin.Context) {
 	}
 	resp := h.service.StopDiscount(appcatalogservice.StopDiscountArgs{ServiceArgs: args, ID: req.ID})
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
+// Again handles POST /api/v1/apps/catalog/again.
+func (h *AppCatalogHandler) Again(c *gin.Context) {
+	var req appcatalogdto.AgainRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.Again(appcatalogservice.AgainArgs{ServiceArgs: args, TenantID: req.TenantID, Subscription: req.Subscription})
+	c.JSON(int(resp.Common.Code), appcatalogdto.AgainFrom(resp))
+}
+
+// StartAgain handles POST /api/v1/apps/catalog/start-again.
+func (h *AppCatalogHandler) StartAgain(c *gin.Context) {
+	var req appcatalogdto.StartAgainRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.StartAgain(appcatalogservice.StartAgainArgs{ServiceArgs: args, TenantID: req.TenantID, Subscription: req.Subscription, Total: req.Total})
+	c.JSON(int(resp.Common.Code), appcatalogdto.StartAgainResponse{Status: rest.StatusFrom(resp.Common)})
 }

@@ -158,3 +158,11 @@ func (p *Proxy) CancelTrial(args appcatalogservice.CancelTrialArgs) appcatalogse
 func (p *Proxy) StartNow(args appcatalogservice.StartNowArgs) appcatalogservice.StartNowResponse {
 	return services.Call[appcatalogservice.StartNowResponse](p.C, Service, "StartNow", args)
 }
+
+func (p *Proxy) Again(args appcatalogservice.AgainArgs) appcatalogservice.AgainResponse {
+	return services.Call[appcatalogservice.AgainResponse](p.C, Service, "Again", args)
+}
+
+func (p *Proxy) StartAgain(args appcatalogservice.StartAgainArgs) appcatalogservice.StartAgainResponse {
+	return services.Call[appcatalogservice.StartAgainResponse](p.C, Service, "StartAgain", args)
+}

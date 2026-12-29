@@ -599,8 +599,10 @@ func (c *sPayer) UnmarshalJSON(b []byte) error {
 
 func (s sSubscription) ours() payments.Subscription {
 	method := s.Method
-	if method.ID == "" {
-		method = s.Customer.Settings.Method
+	// one that is canceled is charged nothing any more: what its customer
+	// would be charged with is the card they gave since
+	if payer := s.Customer.Settings.Method; method.ID == "" || s.Status == "canceled" && payer.ID != "" {
+		method = payer
 	}
 	out := payments.Subscription{ID: s.ID, Status: Camel(s.Status), Customer: s.Customer.ID, Items: []payments.Item{},
 		CancelAtPeriodEnd: s.CancelAtPeriodEnd, TrialEnd: When(s.TrialEnd), Metadata: nonEmpty(s.Metadata), PaymentMethod: method.ID, Invoice: string(s.LatestInvoice)}
@@ -1203,6 +1205,9 @@ func (x *Session) subscriptionCreate(ctx adapter.Context, args json.RawMessage) 
 			return nil, connectors.Errorf(connectors.CodeInvalid, "trialEnd cannot be read: %v", err)
 		}
 		f.num("trial_end", at.Unix())
+	}
+	if in.OrNothing {
+		f.set("payment_behavior", "error_if_incomplete")
 	}
 	f.metadata("metadata", in.Metadata)
 	f.set("expand[0]", withCard)

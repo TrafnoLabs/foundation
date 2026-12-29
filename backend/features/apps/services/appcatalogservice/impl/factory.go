@@ -43,6 +43,10 @@ type Deps struct {
 	// PayLink makes a link in the seller's Billing where the subscription
 	// is paid, or, where it ended, a new one for the same item is begun.
 	PayLink func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error)
+	// Goes is the day a tenant is deleted for its trial's end, zero for none.
+	Goes func(ctx context.Context, tenant uint64) (time.Time, error)
+	// Till reaches the seller's Stripe (forge 88k-4b).
+	Till Till
 	// Left keeps why a tenant's trial was canceled; nil keeps nothing.
 	Left func(ctx context.Context, tenant uint64, reason, text string) error
 	// Now is the clock; nil is the real one.
