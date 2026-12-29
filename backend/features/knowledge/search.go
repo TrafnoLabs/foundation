@@ -65,6 +65,17 @@ type Passage struct {
 
 // Search looks for a.Query in what args' principal may read.
 func Search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchArgs) (Found, error) {
+	return search(args, d, reg, a, narrowing{})
+}
+
+// narrowing is what a search nobody asked for leaves out more.
+type narrowing struct {
+	noGuides bool
+	keep     func(retrieval.Scored) bool // nil keeps every one
+	most     int                         // passages; 0 is as many as were found
+}
+
+func search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchArgs, n narrowing) (Found, error) {
 	if d.Retrieval == nil || d.Config == nil {
 		return Found{}, errors.New("knowledge cannot be searched here")
 	}
@@ -107,7 +118,7 @@ func Search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Searc
 	if d.Unchecked != nil {
 		req.ExceptVolumeIDs = d.Unchecked(args)
 	}
-	names, err := look(args, d, reg, a, on, &req)
+	names, err := look(args, d, reg, a, on, n.noGuides, &req)
 	if err != nil {
 		return Found{}, err
 	}
@@ -127,6 +138,12 @@ func Search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Searc
 	kept, ruled := segmentsLetOut(resp.Segments, rules.KeptFromPrograms)
 	if ruled > 0 {
 		out.Notes = append(out.Notes, fmt.Sprintf("%d of what was found is left out: a rule of this tenant keeps data of its class from AI outside the business.", ruled))
+	}
+	if n.keep != nil {
+		kept = slices.DeleteFunc(kept, func(s retrieval.Scored) bool { return !n.keep(s) })
+	}
+	if n.most > 0 && len(kept) > n.most {
+		kept = kept[:n.most]
 	}
 	size := 0
 	for i, s := range kept {
@@ -204,7 +221,7 @@ func presetsFor(args features.ServiceArgs, d Deps, dials *retrieval.Dials, name 
 }
 
 // look decides what req searches, and gives its names for a person.
-func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchArgs, on []string, req *retrievalservice.RetrieveArgs) ([]string, error) {
+func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchArgs, on []string, noGuides bool, req *retrievalservice.RetrieveArgs) ([]string, error) {
 	const library, chronicle, records = "library", "chronicle", "records"
 	if req.Book != "" { // the book alone, wherever the workspace has its Volume
 		req.ExceptVolumeIDs = nil
@@ -246,7 +263,7 @@ func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchA
 	if len(a.In) == 0 {
 		// The guides are always looked in, since "how do I" must be answered
 		// for who has no files, or keeps their own out of chat
-		volumes, withGuides = slices.Contains(on, library), true
+		volumes, withGuides = slices.Contains(on, library), !noGuides
 		req.Sources = slices.DeleteFunc(slices.Clone(on), func(id string) bool { return id == library })
 	} else {
 		if slices.Contains(a.In, InChronicles) {

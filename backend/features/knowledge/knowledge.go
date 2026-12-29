@@ -12,6 +12,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -24,6 +25,8 @@ import (
 const (
 	SearchID = "knowledge.search"
 	ReadID   = "knowledge.read"
+	AboutID  = "knowledge.about"
+	RecallID = "knowledge.recall"
 )
 
 // Feature is what the calls' model use is counted under in Usage.
@@ -45,6 +48,8 @@ type Deps struct {
 	// Unchecked are the Volumes the person's Default workspace leaves out,
 	// which a search does not look in unless it names them; may be nil.
 	Unchecked func(args features.ServiceArgs) []uint64
+	Person    func(args features.ServiceArgs) Person // who asks; for knowledge.about
+	Entries   func() chronicleservice.Service
 }
 
 // Contribute registers knowledge.search and knowledge.read. What they give
@@ -67,6 +72,24 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a ReadArgs
 			return run(c, &a, func(args features.ServiceArgs) (any, error) { return Read(args, deps(), reg, a) })
+		},
+	})
+	live.Calls.Register(reg, live.Call{
+		Descriptor: extensions.Descriptor{ID: AboutID, Source: source}, Title: "Who the person is",
+		Description: "Says who the caller is to their chat: {knowledge?}. Ends with one result event: {callMe, tone, zone, now, apps} and, with knowledge, {checked: [{title, text, read}], others: [{type, count, titles}], volumes}: the Chronicles ticked in their Default workspace, the titles of the rest, and their Volumes' names.",
+		Model:       live.ModelMay,
+		Run: func(c live.CallRun) *features.ServiceResponse {
+			var a AboutArgs
+			return run(c, &a, func(args features.ServiceArgs) (any, error) { return AboutPerson(args, deps(), a) })
+		},
+	})
+	live.Calls.Register(reg, live.Call{
+		Descriptor: extensions.Descriptor{ID: RecallID, Source: source}, Title: "Find what bears on a message",
+		Description: "Finds at most five passages that bear on what the caller wrote to a program, and none rather than some that may not fit: {message}. Ends with one result event, as knowledge.search.",
+		Model:       live.ModelMay,
+		Run: func(c live.CallRun) *features.ServiceResponse {
+			var a RecallArgs
+			return run(c, &a, func(args features.ServiceArgs) (any, error) { return Recall(args, deps(), reg, a) })
 		},
 	})
 }

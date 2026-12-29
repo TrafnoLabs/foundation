@@ -3,9 +3,11 @@ package knowledge
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -16,6 +18,7 @@ import (
 	chronicleimpl "github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice/impl"
 	chronicletools "github.com/SgtFlame/foundation/backend/features/chronicle/tools"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
+	conversationsettings "github.com/SgtFlame/foundation/backend/features/conversation/settings"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -65,6 +68,8 @@ type desk struct {
 	asked     *asked
 	unchecked []uint64
 	entry     string // a Chronicle's id
+	entries   chronicleservice.Service
+	ticked    []uint64
 }
 
 // newDesk is a person with two Volumes, a Chronicle and Axiom's guides, the
@@ -91,6 +96,7 @@ func newDesk(t *testing.T) *desk {
 		t.Fatal(err)
 	}
 	entries := chronicleimpl.New(chronicleimpl.WithDB(gdb))
+	d.entries = entries
 	kbtools.Contribute(d.reg, func() kbtools.Deps { return kbtools.Deps{Root: d.base, Retrieval: d.asked} })
 	chronicletools.Contribute(d.reg, func() chronicletools.Deps { return chronicletools.Deps{Retrieval: d.asked, Entries: entries} })
 	Contribute(d.reg, d.deps)
@@ -119,7 +125,11 @@ func (d *desk) args() features.ServiceArgs {
 }
 
 func (d *desk) deps() Deps {
-	return Deps{Root: d.base, Retrieval: d.asked, Config: d.conf, Unchecked: func(features.ServiceArgs) []uint64 { return d.unchecked }}
+	return Deps{Root: d.base, Retrieval: d.asked, Config: d.conf, Unchecked: func(features.ServiceArgs) []uint64 { return d.unchecked },
+		Entries: func() chronicleservice.Service { return d.entries },
+		Person: func(features.ServiceArgs) Person {
+			return Person{Name: "Maya Patel", Zone: "Pacific/Auckland", Apps: []string{"CRM"}, Checked: d.ticked}
+		}}
 }
 
 func mark(t *testing.T, dir string, m volumeservice.Marker) {
@@ -382,4 +392,71 @@ func (many) Retrieve(retrievalservice.RetrieveArgs) retrievalservice.RetrieveRes
 		resp.Segments = append(resp.Segments, retrieval.Scored{Segment: retrieval.Segment{Text: strings.Repeat("x", 10_000)}})
 	}
 	return resp
+}
+
+// Who the person is, as their chat knows them: what is ticked comes with
+// its text, the rest by title; none of it unless it is asked for, and
+// nothing a book invents.
+func TestAbout(t *testing.T) {
+	d := newDesk(t)
+	d.conf[conversationsettings.YouID] = `{"callMe": "May", "tone": "relaxed"}`
+	parent, _ := strconv.ParseUint(d.entry, 10, 64)
+	made := func(in chronicleservice.EntryInput) uint64 {
+		t.Helper()
+		in.Fields = json.RawMessage(`{}`)
+		got := d.entries.Create(chronicleservice.CreateArgs{ServiceArgs: d.args(), EntryInput: in})
+		if got.Common.Code >= 300 {
+			t.Fatal(got.Common.Message)
+		}
+		return got.Entry.ID
+	}
+	d.ticked = []uint64{made(chronicleservice.EntryInput{Type: "note", Title: "Discounts", ShortSummary: "Ten percent for schools", ParentID: parent})}
+	for i := range 40 {
+		made(chronicleservice.EntryInput{Type: "note", Title: fmt.Sprint("Idea ", i), ShortSummary: "Untold"})
+	}
+	bare, failed := ask[About](d, AboutID, AboutArgs{})
+	if failed != "" || bare.CallMe != "May" || bare.Tone != "relaxed" || bare.Zone != "Pacific/Auckland" || bare.Now == "" || len(bare.Apps) != 1 || bare.Checked != nil || bare.Others != nil || bare.Volumes != nil {
+		t.Errorf("without knowledge: %s %+v", failed, bare)
+	}
+	got, failed := ask[About](d, AboutID, AboutArgs{Knowledge: true})
+	if failed != "" || len(got.Checked) != 2 || !slices.Equal(got.Volumes, []string{"notes", "plans"}) {
+		t.Fatalf("%s %+v", failed, got)
+	}
+	for _, c := range got.Checked {
+		if c.Title == "Pricing" && c.Text != "Pricing is per person" || c.Title == "Discounts" && c.Text != "Ten percent for schools" || !strings.HasPrefix(c.Read, "chronicle:") {
+			t.Errorf("ticked: %+v", c)
+		}
+	}
+	if len(got.Others) != 1 || got.Others[0].Count != 40 || len(got.Others[0].Titles) != maxTitles || got.Others[0].Titles[0] != "Idea 39" {
+		t.Errorf("the rest: %+v", got.Others)
+	}
+	if raw, _ := json.Marshal(got); strings.Contains(string(raw), "Untold") || strings.Contains(string(raw), "doubts") {
+		t.Errorf("said too much: %s", raw)
+	}
+}
+
+// What a message is about comes back by itself; thanks and orders to the
+// program bring nothing, nor do the guides unless Axiom is named.
+func TestRecall(t *testing.T) {
+	d := newDesk(t)
+	d.write("notes/guide.md", guides, "Buttons", "Press the button to add a booking form.")
+	for message, want := range map[string]string{
+		"what did we decide about our pricing?": "notes/pricing",
+		"thanks":                                "",
+		"ok, go ahead and fix the tests":        "",
+		"/compact":                              "",
+		"":                                      "",
+		"rewrite the parser so that unicode launch angles are escaped": "",
+		"the booking form button does not press":                       "",
+		"how do I add a booking form in Axiom":                         "Buttons",
+	} {
+		got, failed := ask[Found](d, RecallID, RecallArgs{Message: message})
+		if failed != "" || want == "" && len(got.Passages) > 0 || want != "" && !strings.Contains(titles(got), want) || len(got.Notes) > 0 || len(got.Passages) > recallMost {
+			t.Errorf("%q: %s %q %v", message, failed, titles(got), got.Notes)
+		}
+	}
+	d.conf[aisettings.PolicyID] = `not json`
+	if got, failed := ask[Found](d, RecallID, RecallArgs{Message: "our pricing decision"}); failed == "" {
+		t.Errorf("recalled without the tenant's rules: %+v", got)
+	}
 }

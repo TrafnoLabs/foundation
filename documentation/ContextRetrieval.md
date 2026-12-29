@@ -296,3 +296,12 @@ A connected program, such as Claude, that its person allowed it (`MultiTenant.md
 - The embedding of each question is counted under the feature `claude-connector`.
 - **Whether a program may** is decided where programs are served (`Programs.MaySearch`), at each call. A person using these calls in a browser session needs no leave: they read only what the person may.
 - Tests: `features/knowledge`, over `retrieval/retrievaltest`: the same passages in the same order as RAG Search in a chat, settings and presets, everything left out, reading in parts.
+
+## Changed in forge 77g-4: who the person is, and what bears on a message
+
+Two more live calls of `features/knowledge`, for the same programs:
+
+- **`knowledge.about {knowledge?}`** says who the caller is to their chat: what to call them and the tone (`chat.you`), their zone from the People app and the time there, and the tenant's applications that have a page of their own. With `knowledge` it adds the Chronicles ticked in their Default workspace with their parents and texts (12 at most, 500 bytes each), the titles of the rest by type, the latest first (25 a type), and the names of their Volumes. Entries of a writing project are left out: they are of its book.
+- **`knowledge.recall {message}`** finds what bears on a message its person wrote to a program, without being asked to. So it gives nothing rather than something that may not fit: it looks at the message's telling words (without the little words of English, and those people steer a program with, such as *go ahead and fix it*), and keeps a passage found both by words and by meaning that shares one of them, or one that shares half of them, five at most. The guides are left out unless the message names Axiom. It has no notes.
+- **Known limits**: the little words are English's. Something that means the same and shares no word at all with the message is left to a search.
+- Tests: `TestAbout`, `TestRecall`.
