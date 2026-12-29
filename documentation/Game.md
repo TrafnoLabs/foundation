@@ -480,6 +480,24 @@ An id with dashes is written `handedIn['first-job']`. `story.CompileGoal` and th
 
 Tests: `story` `TestWorldGoals` and the tests of conditions; the engine's `objectives/Goals.test.ts` and `story/Condition.test.ts`.
 
+## Lore, and the story bible beside it (forge 394b-1)
+A game's world has people, places, societies and rules. Where it comes from a story, these are already the entries of that story's bible ([Chronicle.md](Chronicle.md), `Manuscript.md`), and stay there. The game keeps only its own side of one, as a part, `lore/<id>.json`, so that it is whole without Axiom:
+
+| Field | What it is |
+|---|---|
+| `title`, `kind` | Its name in the game; `person`, `creature`, `place`, `society`, `object`, `rule`, `event` or `other` |
+| `text`, `known` | What a player may read of it, and the condition from which (from the start without one) |
+| `differs` | How it is otherwise here than in the story, for who makes the game |
+| `dialogues`, `companions`, `creatures`, `areas`, `places`, `items`, `models` | Which of the game's parts it is |
+| `entry`, `seen` | The bible's entry, by id, and the mark it had when somebody last held the two against each other |
+
+- **Checks** (`story/Lore.go`): a part of the game or a step that is not there, `known` without a `text`, and two parts for one entry are refused, naming the file.
+- **What a player gets** is `Package.Played`, which `game.package` answers with: only lore with a `text`, and of it neither `differs`, `entry` nor `seen`. Whatever is added to a game for its makers alone is taken out there too, since a browser can be looked inside.
+- **The link** (`features/game/lore`): `game.lore.link {project}` and `game.lore.unlink`, ops on the target type `gameLore` with the game's id. It is no part of the game, since another tenant has another bible. Linking asks for `game.write` and that the caller may read the bible.
+- **`game.lore {game, branch?}`** is live over the game's parts, the link and the bible: `{story: {project, title, read, write}, types, entries, lore}`. Each of `lore` has a `state`: `own` (only the game has it), `same`, `changed`, `gone` or `hidden`. The bible is read as whoever asks, so a maker who may not read it sees the game's side alone.
+- **An entry's `mark`** is a digest of its own words and fields; a link between entries is not in it. A game's files therefore hold no word of a story but what a person wrote there, and nothing is changed on either side by the other.
+- **Tests**: `story/Lore_test.go`, `features/game/lore` (two people, one of whom may not read the story; changed, gone, a branch, taken apart and joined again), `TestEveryOpUndoes`.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
