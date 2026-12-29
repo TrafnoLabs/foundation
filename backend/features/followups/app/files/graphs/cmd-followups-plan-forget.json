@@ -1,0 +1,485 @@
+{
+  "id": "cmd-followups-plan-forget",
+  "name": "followups.plan.forget",
+  "description": "Lets go of what is not there any more, sent by the Follow-ups app only: args {entity}. For a deleted contact, company or deal (the target) its plans are deleted, those with a contact left only stop naming the company or deal, at most 150 at once, so it is sent again for the rest. For a deleted plan (entity fuPlan, followUps their ids) its open follow-ups are deleted.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "command": "plan.forget",
+    "title": "Let go of what was deleted",
+    "description": "Lets go of what is not there any more, sent by the Follow-ups app only: args {entity}. For a deleted contact, company or deal (the target) its plans are deleted, those with a contact left only stop naming the company or deal, at most 150 at once, so it is sent again for the rest. For a deleted plan (entity fuPlan, followUps their ids) its open follow-ups are deleted.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "description": "crmContact, crmCompany, crmDeal or fuPlan"
+        },
+        "followUps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "With fuPlan, the ids of the plan's follow-ups"
+        }
+      },
+      "required": [
+        "entity"
+      ]
+    },
+    "area": "rec",
+    "targetType": "fuPlan",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "field",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "args.entity == \"crmContact\" ? \"contact\" : args.entity == \"crmCompany\" ? \"company\" : \"deal\""
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: field, op: \"eq\", value: args.entity == \"fuPlan\" ? \"none\" : target}, limit: 150}"
+      }
+    },
+    {
+      "id": "of",
+      "type": "records.query",
+      "title": "Its plans",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "actQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: args.entity != \"fuPlan\" || len(args.followUps ?? []) == 0 ? [\"none\"] : args.followUps}, limit: 200}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "title": "Its follow-ups",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "records.get",
+      "title": "Is it gone?",
+      "position": {
+        "x": 680,
+        "y": 400
+      }
+    },
+    {
+      "id": "theEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "args.entity in [\"crmContact\", \"crmCompany\", \"crmDeal\"] ? args.entity : \"fuPlan\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the Follow-ups app does this\" : rec != nil ? string(target) + \" is not deleted\" : \"\""
+      }
+    },
+    {
+      "id": "plans",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(ps ?? [], (let p = #; let left = field != \"contact\" \u0026\u0026 len(filter([\"contact\", \"company\", \"deal\"], # != field \u0026\u0026 string(p[#] ?? \"\") != \"\")) \u003e 0;\n  left ? {id: string(p._id), set: fromPairs([[field, nil]])} : {id: string(p._id), delete: true}))"
+      }
+    },
+    {
+      "id": "drops",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(rows ?? [], !(#.done ?? true)), ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "code": "app_only"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "title": "The plans",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.writeMany",
+      "title": "The follow-ups",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "field",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "field",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "field"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "actQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "actQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "theEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "theEntity",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "of",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "field",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "field"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "drops",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plans",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "drops",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "then"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    }
+  ]
+}
