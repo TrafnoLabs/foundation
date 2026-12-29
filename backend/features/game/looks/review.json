@@ -63,7 +63,7 @@
    },
    "title": "What is asked",
    "config": {
-    "template": "## What it is\n{{.brief.title}} ({{.brief.kind}}){{if .brief.summary}}: {{.brief.summary}}{{end}}\n{{if .brief.differs}}In the game it is otherwise than in the books: {{.brief.differs}}\n{{end}}\n## How it looks\n{{range .brief.lines}}{{.n}}. {{.line}}\n{{end}}{{with .brief.style}}{{if .summary}}\n## How this game looks\n{{.summary}}\n{{if .palette}}Colors: {{range $i, $c := .palette}}{{if $i}}, {{end}}{{$c.color}}{{if $c.for}} for {{$c.for}}{{end}}{{end}}.\n{{end}}{{if .proportions}}Proportions: {{.proportions}}\n{{end}}{{if .detail}}Detail: {{.detail}}\n{{end}}{{if .materials}}Materials: {{.materials}}\n{{end}}{{if .words}}Keep to: {{join \", \" .words}}.\n{{end}}{{if .never}}Never: {{join \", \" .never}}.\n{{end}}{{end}}{{end}}\nHold the picture against each of the {{len .brief.lines}} lines."
+    "template": "## What it is\n{{.brief.title}} ({{.brief.kind}}){{if .brief.summary}}: {{.brief.summary}}{{end}}\n{{if .brief.differs}}In the game it is otherwise than in the books: {{.brief.differs}}\n{{end}}\n## How it looks\n{{range .brief.lines}}{{.n}}. {{.line}}\n{{end}}{{with .brief.style}}{{if .summary}}\n## How this game looks\n{{.summary}}\n{{if .palette}}Colors: {{range $i, $c := .palette}}{{if $i}}, {{end}}{{$c.color}}{{if $c.for}} for {{$c.for}}{{end}}{{end}}.\n{{end}}{{if .proportions}}Proportions: {{.proportions}}\n{{end}}{{if .detail}}Detail: {{.detail}}\n{{end}}{{if .materials}}Materials: {{.materials}}\n{{end}}{{if .words}}Keep to: {{join \", \" .words}}.\n{{end}}{{if .never}}Never: {{join \", \" .never}}.\n{{end}}{{end}}{{end}}{{if .agreed}}\nThere are two pictures. The first is the one that was agreed on: it only shows what a line means. The model is on the last, with its four views, and only what is seen there counts.\n{{end}}\nHold the {{if .agreed}}last {{end}}picture against each of the {{len .brief.lines}} lines."
    }
   },
   {
@@ -365,6 +365,16 @@
    "to": {
     "node": "done",
     "pin": "problem"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "agreed"
+   },
+   "to": {
+    "node": "prompt",
+    "pin": "agreed"
    }
   }
  ]

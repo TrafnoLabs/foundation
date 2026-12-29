@@ -59,7 +59,9 @@ func ContributeNodes(reg *extensions.Registry, deps func() connectors.Deps) {
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("prompt", "Prompt", "string", "What the image shows"),
 				{ID: "style", Name: "Style", Type: "string", Optional: true, Description: "A style to draw in; the config's when unconnected"},
-				{ID: "reference", Name: "Reference", Type: "json", Optional: true, Description: "Images to match or edit: [{id}] of files the principal uploaded or may read"}},
+				{ID: "reference", Name: "Reference", Type: "json", Optional: true, Description: "Images to match or edit: [{id}] of files the principal uploaded or may read"},
+				{ID: "count", Name: "Count", Type: "number", Optional: true, Description: "How many variants, 1 to 4; the config's when unconnected"},
+				{ID: "aspectRatio", Name: "Aspect ratio", Type: "string", Optional: true, Description: "Width to height, such as 3:4; the config's when unconnected"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "Done"), cognition.ExecPin("error", "Error"),
 				cognition.DataPin("images", "Images", "json", "[{file: {id, name, size, contentType}, prompt, model}]"),
 				cognition.DataPin("files", "Files", "json", "The images' files, [{id, name, size, contentType}], for a file field"),
@@ -79,6 +81,12 @@ func ContributeNodes(reg *extensions.Registry, deps func() connectors.Deps) {
 			a.Prompt, _ = cognition.Get[string](in, "prompt")
 			if s, _ := cognition.Get[string](in, "style"); s != "" {
 				a.Style = s
+			}
+			if n, _ := cognition.Get[float64](in, "count"); n >= 1 {
+				a.Count = int(n)
+			}
+			if r, _ := cognition.Get[string](in, "aspectRatio"); r != "" {
+				a.AspectRatio = r
 			}
 			if ref := in["reference"]; ref != nil {
 				b, _ := json.Marshal(ref)

@@ -264,13 +264,22 @@ type imageProvider struct {
 	recorder *Recorder
 }
 
+// ImageModel is the model of a call that names none, for what it costs to be
+// said before it is made; empty when the provider does not say.
+func (i *imageProvider) ImageModel() string {
+	if d, ok := i.Images.(interface{ ImageModel() string }); ok {
+		return d.ImageModel()
+	}
+	return ""
+}
+
 func (i *imageProvider) GenerateImages(ctx context.Context, in providers.ImageInput) (providers.ImageOutput, error) {
 	if dataclass.Held(ctx).Has(dataclass.Closed) {
 		return providers.ImageOutput{}, &providers.Error{Code: http.StatusForbidden, Message: dataclass.ErrClosed.Error(), Reason: "model_not_allowed"}
 	}
 	asked := in.Model
-	if d, ok := i.Images.(interface{ ImageModel() string }); ok && asked == "" {
-		asked = d.ImageModel()
+	if asked == "" {
+		asked = i.ImageModel()
 	}
 	hold, err := i.recorder.reserveImages(ctx, i.name, asked, in)
 	if err != nil {
