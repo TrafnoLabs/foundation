@@ -3153,6 +3153,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). The engine's `story/Lore.ts`, `PeopleAndPlaces.ts` and `PeoplePage.ts`, in areas and in worlds; `knows` of `game.reachStory`, `game.standAt`, `game.story` and `game.player` (`features/game/Knows.go`); lore in the sample and in the salt moon. Later parts: whatever shows a player something of the lore (a map's places, a portrait) asks `Lore.get`, which answers only for what they learned; an event that gains an optional field leaves it out when it is empty, or the recorded plays (`TestPlays`) differ. A test that counts a game's lore begins with `bare()`, since the sample has some.
 
+### Forge part 394g-1: A story's map in the game
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Maps*, `Manuscript.md` and `Chronicle.md` › *Changed in forge 394g-1*). Later parts: a feature that wants something of its own among the Chronicles keeps it with `chronicleservice.Keep` and a type `chronicle.Kept` names, and never lets it be edited in two places; the land of a map for other uses comes from `landOf` (engine) or the `map` part's grids; whatever goes from one area to another asks `journey`. Work of a feature's `Start` that reads records waits for its `Seed`, since the records are not there yet when `StartAll` runs: `manuscript`'s crashed the server at its start until a walk showed it.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
