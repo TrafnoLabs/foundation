@@ -25,6 +25,7 @@ import (
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
@@ -126,6 +127,17 @@ var graphs = []cognition.Graph{
 		Edges: edges("event.then -> many.then", "end.value -> ranks.after", "end.value -> ranks.before", "event.n -> ranks.count", "event.writes -> w.writes", "ranks.ranks -> w.ranks", "w.value -> many.writes"),
 		Spec: spec(livenodes.CommandSpec{Command: "task.pile", Title: "Pile", Description: "Writes many tasks at once.",
 			Area: "rec", TargetType: "plan", Projection: data.Projector, Action: "record.create", Events: []string{"created", "updated", "deleted"}}),
+	},
+	{
+		// Many cards put in another column at once, at its end (forge 099-129)
+		ID: "cmd-card-sweep", Name: "card.sweep", Kind: livenodes.KindCommand,
+		Nodes: []cognition.Node{
+			node("event", livenodes.OnCommand, map[string]any{"outputs": []any{map[string]any{"id": "writes", "type": "json"}}}),
+			node("many", "records.writeMany", map[string]any{"entity": "card"}),
+		},
+		Edges: edges("event.then -> many.then", "event.writes -> many.writes"),
+		Spec: spec(livenodes.CommandSpec{Command: "card.sweep", Title: "Sweep", Description: "Puts cards in another column.",
+			Area: "rec", TargetType: "plan", Projection: data.Projector, Action: "record.update", Events: []string{"updated"}}),
 	},
 	{
 		// The same list sent twice makes each record once (forge 55l-1)
@@ -325,7 +337,7 @@ func TestWriteManyCommitsAsOneBatch(t *testing.T) {
 		t.Errorf("want the missing record refused and nothing made, got %d %+v", bad.Common.Code, bad.Problems)
 	}
 	bad = f.on("task.pile", "p3", map[string]any{"n": 1, "writes": []any{map[string]any{"id": "e1", "set": map[string]any{}, "delete": true}}})
-	if bad.Common.Code < 400 || !strings.Contains(bad.Common.Message+fmt.Sprint(bad.Problems), "one of values, set and delete") {
+	if bad.Common.Code < 400 || !strings.Contains(bad.Common.Message+fmt.Sprint(bad.Problems), "one of values, set, place and delete") {
 		t.Errorf("want an unclear write refused, got %d %+v", bad.Common.Code, bad)
 	}
 }
@@ -409,6 +421,38 @@ func TestMoveNodeMovesWithTheCommand(t *testing.T) {
 	}
 	if f.tasks()["dropped in doing"] == nil {
 		t.Errorf("the log task was not created with the move")
+	}
+	// Many put in another column by one command, at the end and in the order given (forge 099-129)
+	raw := func(r data.Record, field string) (s string) { _ = json.Unmarshal(r[field], &s); return }
+	ranks, err := records.RanksAmong(raw(cards.Records[2], "pos"), "", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mk("x", "X", "todo", "")
+	mk("y", "Y", "todo", "x")
+	sweep := func(kind string) bus.Result {
+		return f.on("card.sweep", "s-"+kind, map[string]any{"writes": []any{
+			map[string]any{"id": "y", kind: map[string]any{"status": "doing", "pos": ranks[0]}}, map[string]any{"id": "x", kind: map[string]any{"status": "doing", "pos": ranks[1]}}}})
+	}
+	if refused := sweep("set"); refused.Common.Code != 422 || !strings.Contains(fmt.Sprint(refused.Problems), "set by moving the record") {
+		t.Errorf("want a position in set refused, got %d %+v", refused.Common.Code, refused.Problems)
+	}
+	if swept := sweep("place"); swept.Common.Code != 200 {
+		t.Fatalf("the cards were not placed: %+v", swept)
+	}
+	if err := f.p.Settle(context.Background(), features.LocalTenantID, data.Projector); err != nil {
+		t.Fatal(err)
+	}
+	cards, err = data.Find(args(), f.deps, data.Query{Entity: "card", Filter: &data.Filter{Field: "status", Value: json.RawMessage(`"doing"`)}, Sort: []data.Sort{{Field: "pos"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	order = nil
+	for _, r := range cards.Records {
+		order = append(order, raw(r, "title"))
+	}
+	if strings.Join(order, ",") != "B,A,C,Y,X" {
+		t.Errorf("want Y and X after the others in doing, got %v", order)
 	}
 	// A move the record command refuses refuses the whole command
 	bad := f.on("card.drop", "a", map[string]any{"after": "a", "status": "doing"})

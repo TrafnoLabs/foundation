@@ -28,13 +28,8 @@ var Writes = []string{"record.create", "record.update", "record.delete", "record
 // id gets a new one. Without d.Read (a test run) the record is read from
 // the projection.
 func Write(d live.Decision, deps Deps, typ, id string, args json.RawMessage) ([]live.NewEvent, string, []live.Problem) {
-	var s *spec
-	for _, x := range commandSpecs() {
-		if x.id == typ && !x.internal {
-			s = &x
-		}
-	}
-	if s == nil {
+	s, ok := written(typ)
+	if !ok {
 		return nil, "", problem("", fmt.Sprintf("%q is not a record command", typ), "use one of record.create, update, delete, addTo or removeFrom")
 	}
 	var a struct{ Entity string }
@@ -78,7 +73,7 @@ func Write(d live.Decision, deps Deps, typ, id string, args json.RawMessage) ([]
 	}
 	sub := d
 	sub.Target, sub.State, sub.Args = t, state, args
-	events, problems := decideRecord(*s, sub, deps)
+	events, problems := decideRecord(s, sub, deps)
 	if problems != nil {
 		return nil, id, problems
 	}
