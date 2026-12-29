@@ -5,7 +5,7 @@ import { axis, say, sayTick, ticksOf, type Unit } from './say.ts'
 test('figures are said as the server says them', () => {
   const said: [number, Unit, string][] = [
     [1234, 'count', '1,234'], [12345, 'count', '12.3K'], [2.5e6, 'count', '2.5M'], [0.04, 'rate', '<0.1/s'], [14.25, 'rate', '14.3/s'],
-    [0.0004, 'seconds', '<1 ms'], [0.0421, 'seconds', '42 ms'], [1.5, 'seconds', '1.5 s'], [3600 * 5.4, 'seconds', '5 hours'],
+    [0.00004, 'seconds', '<0.1 ms'], [0.0004, 'seconds', '0.4 ms'], [0.0023, 'seconds', '2.3 ms'], [0.0421, 'seconds', '42 ms'], [1.5, 'seconds', '1.5 s'], [3600 * 5.4, 'seconds', '5 hours'],
     [3 * 1024 ** 3, 'bytes', '3 GB'], [1536, 'bytesRate', '1.5 KB/s'], [0.034, 'share', '3.4%'], [0.62, 'share', '62%'], [0.004, 'usd', '<$0.01'], [1234.5, 'usd', '$1,234.50'], [-3, 'seconds', '-3 s'],
   ]
   for (const [v, unit, want] of said) assert.equal(say(v, unit), want)

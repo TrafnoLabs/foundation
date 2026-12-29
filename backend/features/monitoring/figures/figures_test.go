@@ -141,7 +141,7 @@ func TestSay(t *testing.T) {
 		v    float64
 		unit string
 		want string
-	}{{1234, Count, "1,234"}, {12900, Count, "12.9K"}, {0.03, Count, "<0.1"}, {0, Count, "0"}, {2.44, Rate, "2.4/s"}, {0.32, Seconds, "320 ms"}, {1.24, Seconds, "1.2 s"},
+	}{{1234, Count, "1,234"}, {12900, Count, "12.9K"}, {0.03, Count, "<0.1"}, {0, Count, "0"}, {2.44, Rate, "2.4/s"}, {0.32, Seconds, "320 ms"}, {0.00002, Seconds, "<0.1 ms"}, {0.0004, Seconds, "0.4 ms"}, {0.0023, Seconds, "2.3 ms"}, {1.24, Seconds, "1.2 s"},
 		{3 * 3600, Seconds, "3 hours"}, {1.5 * (1 << 30), Bytes, "1.5 GB"}, {0.0123, Share, "1.2%"}, {0.87, Share, "87%"}, {1234.5, Dollars, "$1,234.50"}, {0.001, Dollars, "<$0.01"}, {-3, Seconds, "-3 s"}} {
 		must.Equal(t, c.want, Say(c.v, c.unit))
 	}
@@ -217,6 +217,23 @@ func TestHealth(t *testing.T) {
 	must.Equal(t, "1,234 messages/s", find(h, "nats").RateText)
 	must.Equal(t, "nats", h.Bus.ID)
 	must.Equal(t, 1, len(h.Nodes))
+
+	// How long PostgreSQL takes to answer, beside what it holds (099-116)
+	h = at(func(expr string, from, to, step int64) []Series {
+		switch {
+		case strings.HasPrefix(expr, `max(last_over_time(axiom_up{unit=~"postgresql.*"}`):
+			return []Series{line(from, to, step, nil, always(1))}
+		case expr == `sum(rate(axiom_postgres_transactions_total[1m]))`:
+			return []Series{line(from, to, step, nil, always(5.1))}
+		case expr == queryTimes:
+			return []Series{line(from, to, step, nil, always(0.0023))}
+		}
+		return nil
+	})
+	must.Equal(t, "5.1 transactions/s", find(h, "postgres").RateText)
+	must.Equal(t, "2.3 ms average response", find(h, "postgres").Detail)
+	must.Equal(t, "2.3 ms average response", h.Nodes[1].More)
+	must.Equal(t, "", h.Nodes[0].More)
 
 	// Behind for the last ten minutes
 	h = at(func(expr string, from, to, step int64) []Series {
@@ -325,6 +342,7 @@ func TestRealStore(t *testing.T) {
 	for _, s := range h.Services {
 		must.True(t, s.RateText != "" || s.Detail != "", s.ID)
 	}
+	must.True(t, regexp.MustCompile(`^\d.* ms average response · .* GB stored$`).MatchString(find(h, "postgres").Detail), find(h, "postgres").Detail)
 	for _, s := range services { // each expression is one the store takes
 		for _, e := range append([]string{s.beat, s.up, s.rate, s.detail}, func() (all []string) {
 			for _, r := range s.rules {
