@@ -1,0 +1,90 @@
+{
+  "id": "followups-onPlan",
+  "name": "A plan was begun or changed",
+  "description": "When somebody begins or changes a plan, brings it in step with the CRM as the app. It is sent again when somebody changed the same thing at that moment.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.plan.keep"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "followups-onPlanDeleted",
+  "name": "A plan was deleted",
+  "description": "When a plan is deleted, deletes its open follow-up in the CRM as the app. What was done stays on the contact's timeline. It is sent again when somebody changed the same thing at that moment.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan",
+        "events": [
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"fuPlan\", followUps: uniq(filter(concat(map(filter(old?.steps ?? [], #.open == true), string(#.followUp ?? \"\")), old?.dropped ?? []), # != \"\"))}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(args.followUps) \u003e 0"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Has it any?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.plan.forget"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "args",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}

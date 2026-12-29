@@ -1,0 +1,1 @@
+| [FollowUps.md](FollowUps.md) › *Built in forge 61a* | The `followups` library app (forge 61a): follow-up templates (`fuTemplate`) and each person's plan (`fuPlan`), whose steps are CRM follow-ups; `followups.plan.keep`, worked out by the pure `followups.Keep`; the *Change follow-up steps* and *Keep follow-up plan* nodes |

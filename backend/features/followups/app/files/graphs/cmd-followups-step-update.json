@@ -1,0 +1,350 @@
+{
+  "id": "cmd-followups-step-update",
+  "name": "followups.step.update",
+  "description": "Changes what is given of a step of the target plan: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?}. The template and other people's plans stay as they are. A step that is over cannot be changed. One the plan is at changes its follow-up in the CRM too.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "command": "step.update",
+    "title": "Change a step",
+    "description": "Changes what is given of a step of the target plan: args {step, kind?, title?, message?, text?, channel?, who?, after?, unit?}. The template and other people's plans stay as they are. A step that is over cannot be changed. One the plan is at changes its follow-up in the CRM too.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "description": "The step's id"
+        },
+        "kind": {
+          "type": "string",
+          "description": "do (something to do, then a message or none), tell (a message to them), wait, or ask (how it went)"
+        },
+        "title": {
+          "type": "string",
+          "description": "What the step is, in a few words; may hold {{firstName}}, {{name}}, {{company}}, {{about}} and {{me}}"
+        },
+        "message": {
+          "type": "string",
+          "description": "Of something to do: what to write to them afterwards, in a few words; empty for no message"
+        },
+        "text": {
+          "type": "string",
+          "description": "The message itself, in Markdown, with the same fields"
+        },
+        "channel": {
+          "type": "string",
+          "description": "How: call, email, linkedin, message or meeting; empty for the way this person is reached"
+        },
+        "who": {
+          "type": "string",
+          "description": "The user id of who does it; empty for the plan's owner"
+        },
+        "after": {
+          "type": "integer",
+          "description": "How long after the step before; 0 at once"
+        },
+        "unit": {
+          "type": "string",
+          "description": "hours, days (the default), workdays or weeks"
+        }
+      },
+      "required": [
+        "step"
+      ]
+    },
+    "area": "rec",
+    "targetType": "fuPlan",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "change",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"update\", step: a.step, set: fromPairs(filter(toPairs({kind: a.kind, title: a.title, message: a.message, text: a.text, channel: a.channel, who: a.who, after: a.after, unit: a.unit}), #[1] != nil))}), #[1] != nil))"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "followups.steps",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "of": "plan"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args;\nr == nil ? \"this plan is not there any more\" : problem"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args;\nfromPairs(concat(toPairs(done), toPairs({})))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "title": "The plan",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "change",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "why",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "set"
+      },
+      "to": {
+        "node": "set",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}
