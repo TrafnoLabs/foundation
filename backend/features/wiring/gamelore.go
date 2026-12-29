@@ -67,6 +67,7 @@ func gameLoreDeps(reg *extensions.Registry, env *Env) gamelore.Deps {
 		Bible: func(args foundation.ServiceArgs, project string) chronicleservice.BibleResponse {
 			return env.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 		},
+		Look: story.LookInWords,
 		Maps: func(args foundation.ServiceArgs, project string) ([]gamelore.StoryMap, error) {
 			maps, err := story.ReaderMaps(args, storyDepsOf(env)(), project)
 			if err != nil {
