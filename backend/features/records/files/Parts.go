@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"strconv"
 	"time"
@@ -74,6 +75,9 @@ func (s *Store) Delete(ctx context.Context, tenant uint64, id string) error {
 // id, so the parts may reach any process of the service; sending a part
 // again replaces it.
 func (s *Store) PutPart(ctx context.Context, tenant uint64, upload string, index int, content []byte) error {
+	if err := trial.Room(ctx, tenant, int64(len(content))); err != nil {
+		return err
+	}
 	b, err := s.uploads(ctx, tenant)
 	if err != nil {
 		return err

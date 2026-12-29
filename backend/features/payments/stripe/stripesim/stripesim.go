@@ -889,6 +889,16 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 		}
 	}
 	sub["metadata"] = meta
+	if f.Get("trial_end") == "now" && sub["status"] == "trialing" {
+		now := s.now().Unix()
+		for _, it := range items {
+			it["current_period_end"] = now
+		}
+		sub["trial_end"] = now
+		method, _ := sub["default_payment_method"].(string)
+		pm := a.objects[method]
+		s.next(a, sub, pm == nil || pm["_refuses"] != true)
+	}
 	s.event(a, "customer.subscription.updated", public(sub))
 	reply(w, public(sub))
 }

@@ -291,12 +291,19 @@ func (s *Sim) renew(key, id string, paid bool) error {
 	if err != nil {
 		return err
 	}
-	items := sub["items"].(map[string]any)["data"].([]map[string]any)
 	if sub["cancel_at_period_end"] == true {
 		sub["status"] = "canceled"
 		s.event(a, "customer.subscription.deleted", public(sub))
 		return nil
 	}
+	s.next(a, sub, paid)
+	s.event(a, "customer.subscription.updated", public(sub))
+	return nil
+}
+
+// next begins a subscription's next period, with its invoice.
+func (s *Sim) next(a *Account, sub map[string]any, paid bool) {
+	items := sub["items"].(map[string]any)["data"].([]map[string]any)
 	var amount int64
 	cur := ""
 	var start, end time.Time
@@ -335,8 +342,6 @@ func (s *Sim) renew(key, id string, paid bool) error {
 		sub["status"] = "past_due"
 		s.event(a, "invoice.payment_failed", inv)
 	}
-	s.event(a, "customer.subscription.updated", public(sub))
-	return nil
 }
 
 // Renew starts a subscription's next period with its invoice paid (or

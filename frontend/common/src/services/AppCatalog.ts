@@ -164,6 +164,17 @@ export interface AppSubscription {
 export interface AppStanding {
   stopped: { subscription: string; paid: Paid; apps: string[] }[]
   mayPay: boolean
+  trial?: AppTrial // while it is trying Axiom (forge 88k-5b)
+}
+
+// A free trial: what it will charge, to who may pay it, and what it limits
+export interface AppTrial {
+  until: string
+  ends: boolean // canceled: nothing is charged when it is over
+  charges: { name: string; amount: string; interval: string }[] // empty for who may not pay
+  total: string
+  currency: string
+  limits?: { members: number; guests: number; invites: number; storageMB: number; assignments: number; jobs: number } // 0 is none
 }
 
 // What changed in one part of an application, in words
@@ -264,6 +275,11 @@ export const AppCatalog = {
   // A page of the payment provider where a tenant's subscription is paid
   async payLink(tenantId: string, subscription: string): Promise<ResponseStatus & { url: string }> {
     return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
+  },
+
+  // Ends the tenant's free trial and charges its first period at once
+  async startNow(tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/start-now', { tenantId })).data
   },
 
   // A page where the tenant's customer subscribes to another item, and what

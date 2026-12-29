@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -133,6 +134,9 @@ func (m Mirrors) Write(args features.ServiceArgs, name, path string, data []byte
 	}
 	if old, err := os.ReadFile(file); err == nil && string(old) == string(data) {
 		return nil
+	}
+	if err := trial.Room(args.Context(), args.Principal.TenantID, int64(len(data))); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err

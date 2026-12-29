@@ -36,6 +36,14 @@ type Settings struct {
 	Subscribe     bool    `json:"subscribe"`
 	TenantsPerDay int     `json:"tenantsPerDay"`
 	List          string  `json:"list"` // the trial waiting list's form
+	// What a trial may have until its first payment; 0 is no limit
+	// (forge 88k-5b).
+	Members     int `json:"members"`
+	Guests      int `json:"guests"`
+	Invites     int `json:"invites"`
+	StorageGB   int `json:"storageGB"`
+	Assignments int `json:"assignments"`
+	Jobs        int `json:"jobs"`
 }
 
 // TrialsOpen tells whether a trial can be had at all, at once or by the list.
@@ -52,7 +60,13 @@ const schema = `{
     "aiDollars": {"type": "number", "title": "AI in a trial, in dollars", "description": "Given once, as credits; it costs you at most half, at the usual margin", "min": 0, "max": 100},
     "subscribe": {"type": "boolean", "title": "Subscribe without a trial", "description": "Lets anybody subscribe on the page, paying at once"},
     "tenantsPerDay": {"type": "integer", "title": "New workspaces a day", "description": "The most the page makes in a day, trials and subscriptions together", "min": 0, "max": 1000},
-    "list": {"type": "string", "title": "Trial waiting list", "description": "The address of the trial list's form, where whoever finds no place is sent"}
+    "list": {"type": "string", "title": "Trial waiting list", "description": "The address of the trial list's form, where whoever finds no place is sent"},
+    "members": {"type": "integer", "title": "Members in a trial", "description": "Until the first payment, as the limits below. 0: no limit", "min": 0, "max": 1000},
+    "guests": {"type": "integer", "title": "Guests in a trial", "description": "0: no limit", "min": 0, "max": 10000},
+    "invites": {"type": "integer", "title": "Invitations a day in a trial", "description": "Those mailed from Axiom's own servers. 0: no limit", "min": 0, "max": 10000},
+    "storageGB": {"type": "integer", "title": "Files and Volumes in a trial, in GB", "description": "0: no limit", "min": 0, "max": 1000},
+    "assignments": {"type": "integer", "title": "Agent assignments at work at once in a trial", "description": "The next wait their turn. 0: no limit", "min": 0, "max": 100},
+    "jobs": {"type": "integer", "title": "Background jobs at once in a trial", "description": "The next wait their turn. 0: no limit", "min": 0, "max": 100}
   }
 }`
 
@@ -65,7 +79,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Category:    []string{"System", "Sign-up"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(schema),
-		Defaults:    json.RawMessage(`{"stopped": false, "trials": "closed", "places": 0, "offerDays": 7, "trialDays": 30, "aiDollars": 10, "subscribe": false, "tenantsPerDay": 20, "list": ""}`),
+		Defaults:    json.RawMessage(`{"stopped": false, "trials": "closed", "places": 0, "offerDays": 7, "trialDays": 30, "aiDollars": 10, "subscribe": false, "tenantsPerDay": 20, "list": "", "members": 3, "guests": 20, "invites": 20, "storageGB": 1, "assignments": 2, "jobs": 5}`),
 		Version:     1,
 	})
 	authz.ResourceTypes.Register(reg, authz.ResourceType{

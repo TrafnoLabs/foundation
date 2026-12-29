@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"os"
 	"regexp"
@@ -85,6 +86,9 @@ func (s Store) Put(ctx context.Context, tenant uint64, r io.Reader) (Kept, error
 		return kept, nil
 	} else if !errors.Is(err, jetstream.ErrObjectNotFound) {
 		return kept, log.Wrap(err)
+	}
+	if err := trial.Room(ctx, tenant, size); err != nil {
+		return kept, err
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return kept, log.Wrap(err)
