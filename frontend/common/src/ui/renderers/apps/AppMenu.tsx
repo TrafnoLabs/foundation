@@ -1,18 +1,20 @@
 // app.menu (forge 97c-1): an application's ⋮ menu, in its frame's header.
-// Its items are the tab's own, not the app's: Change this app, for those
-// who may. It shows nothing when there is none.
+// Its items are the tab's own, not the app's: Copy to…, for something that
+// can go into another tenant of the person's (forge 79c-3), and Change this
+// app, for those who may. It shows nothing when there is none.
 
 import { useState } from 'react'
 import { IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from '@mui/material'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import HistoryIcon from '@mui/icons-material/History'
 import TouchAppIcon from '@mui/icons-material/TouchApp'
 import { useUiHost } from '../../UiHostContext.ts'
 
 export function AppMenu() {
-  const { changing } = useUiHost()
+  const { changing, copy } = useUiHost()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  if (!changing) return null
+  if (!changing && !copy) return null
   return (
     <>
       <Tooltip title="More">
@@ -21,7 +23,20 @@ export function AppMenu() {
         </IconButton>
       </Tooltip>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-        <MenuItem
+        {copy && (
+          <MenuItem
+            onClick={() => {
+              setAnchor(null)
+              copy()
+            }}
+          >
+            <ListItemIcon>
+              <ContentCopyIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="Copy to…" secondary="Into another tenant of yours" />
+          </MenuItem>
+        )}
+        {changing && <MenuItem
           onClick={() => {
             setAnchor(null)
             changing.set(!changing.on)
@@ -31,8 +46,8 @@ export function AppMenu() {
             <TouchAppIcon fontSize="small" />
           </ListItemIcon>
           <ListItemText primary="Change this app" secondary="Press a thing to see what it is for" />
-        </MenuItem>
-        {changing.list && (
+        </MenuItem>}
+        {changing?.list && (
           <MenuItem
             onClick={() => {
               setAnchor(null)

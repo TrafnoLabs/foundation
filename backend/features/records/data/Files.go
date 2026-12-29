@@ -270,20 +270,27 @@ func openHeld(args features.ServiceArgs, d Deps, entity, record, field, file str
 // entity type they go to. A file that cannot be copied is left out, with why.
 // One is as large as the type it goes to takes, and is never held in memory.
 func CopyFiles(args features.ServiceArgs, d Deps, from HeldBy, ids []string, entity string) (copied []records.FileRef, problems []string, err error) {
-	max := d.maxFile(args, entity)
+	return CopyFilesTo(args, args, d, from, ids, entity)
+}
+
+// CopyFilesTo is CopyFiles into another tenant of the same person's (forge
+// 79c-3): read as args, kept as to. What was copied before an error is given
+// with it, for the caller to drop.
+func CopyFilesTo(args, to features.ServiceArgs, d Deps, from HeldBy, ids []string, entity string) (copied []records.FileRef, problems []string, err error) {
+	max := d.maxFile(to, entity)
 	for _, id := range ids {
 		ref, r, problem, err := openHeld(args, d, from.Entity, from.Record, from.Field, id, max)
 		if err != nil {
-			return nil, nil, err
+			return copied, nil, err
 		}
 		if problem != "" {
 			problems = append(problems, problem)
 			continue
 		}
-		ref, err = Upload(args, d, entity, ref.Name, ref.ContentType, r)
+		ref, err = Upload(to, d, entity, ref.Name, ref.ContentType, r)
 		r.Close()
 		if err != nil {
-			return nil, nil, err
+			return copied, nil, err
 		}
 		copied = append(copied, ref)
 	}

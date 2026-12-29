@@ -54,6 +54,7 @@ import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
 import UserDialog from '../users/UserDialog.tsx'
 import SomebodysOwn from './SomebodysOwn.tsx'
+import CopyingOut from './CopyingOut.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
 import HelpDialog from './HelpDialog.tsx'
 import SeatDialog from './SeatDialog.tsx'
@@ -220,6 +221,7 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
         />
       )}
       {can('tenant.update', resource) && <TenantSecondStep tenant={tenant} members={members} fail={fail} />}
+      {!tenant.personal && can('tenant.update', resource) && <CopyingOut key={tenant.id} tenant={tenant} fail={fail} />}
       {needed && <ListSearchBox {...box} label="Search members" />}
       <List dense disablePadding>
         {shown.map((m) => (
