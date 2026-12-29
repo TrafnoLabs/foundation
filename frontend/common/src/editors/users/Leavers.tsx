@@ -3,10 +3,13 @@ import { List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
 import type { Leaver } from '../../services/Users.ts'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
+// due tells whether somebody's days are over: the server takes it up within seconds
+const due = (l: Leaver) => l.state === 'closed' && Date.parse(l.removeAt) <= Date.now()
+
 function Standing({ l }: { l: Leaver }) {
   const day = (value: string | undefined) => <TimeStamp value={value} format="date" variant="body2" />
   if (l.state === 'asked') return <>Asked by mail {day(l.askedAt)}. Nothing happens unless they say so there; the link works until {day(l.removeAt)}.</>
-  if (l.state === 'closed') return <>Deleted {day(l.askedAt)}{l.onAsk ? ', after being asked' : ''}. They can bring it back until {day(l.removeAt)}; then it is removed by itself.</>
+  if (l.state === 'closed' && !due(l)) return <>Deleted {day(l.askedAt)}{l.onAsk ? ', after being asked' : ''}. They can bring it back until {day(l.removeAt)}; then it is removed by itself.</>
   if (l.state === 'done') return <>Removed {day(l.doneAt)}. Backups keep it until they run out.</>
   if (l.error) return <>Not all of it is removed yet: {l.error} It is tried again by itself.</>
   return <>Being removed{l.step ? `: ${l.step}` : ''}</>
@@ -15,7 +18,7 @@ function Standing({ l }: { l: Leaver }) {
 // Whose account is deleted, or who was asked (forge 88k-9). Only they can
 // bring it back.
 function Leavers({ leavers, onLook }: { leavers: Leaver[]; onLook: () => void }) {
-  const moving = leavers.some((l) => l.state === 'running')
+  const moving = leavers.some((l) => l.state === 'running' || due(l))
   useEffect(() => {
     if (!moving) return
     const t = setInterval(onLook, 3000)
