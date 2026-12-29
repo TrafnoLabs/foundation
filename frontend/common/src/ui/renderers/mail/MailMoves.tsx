@@ -31,7 +31,7 @@ export function MailCaution(p: RendererProps) {
   const account = typeof p.props.account === 'string' ? p.props.account : ''
   const address = typeof p.props.address === 'string' ? p.props.address : ''
   const { account: me } = useSession()
-  const { can } = useCan()
+  const can = useCan()
   const [asking, setAsking] = useState<'move' | 'remove'>()
   const move = useMoves().find((m) => m.account === account && !isOver(m))
   // The server decides; this only leaves out what it would refuse
@@ -146,8 +146,9 @@ export function MailMoves() {
       moveLog.fromError(err).warn('cannot open the other tenant')
       setError(said(err))
     })
+  // As wide as what it stands under, and never what makes that wider
   return (
-    <Stack spacing={1} data-mail-moves>
+    <Stack spacing={1} data-mail-moves sx={{ width: 0, minWidth: '100%', overflowWrap: 'anywhere' }}>
       {shown.map((m) =>
         isOver(m) ? (
           <Alert key={name(m)} severity={m.state === 'failed' ? 'warning' : m.state === 'stopped' ? 'info' : 'success'} onClose={() => dismiss(m)} data-mail-move={m.state}>
