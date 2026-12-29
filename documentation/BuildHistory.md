@@ -3105,6 +3105,11 @@ Built 2026-12-28 for 0.7.x (`MultiTenant.md` and `RBAC.md` › *Changed in forge
 
 `features/signup` ([SignUp.md](SignUp.md)): the public pages at `/start` up to the card, and the places that limit how many free trials run. A sold item says whether it is on the page, has a trial, and which preset sets its workspace up, and `SignUpOffers` reads that with Billing's prices. `guest.Deps.Purpose` keeps codes for different uses apart. The next part takes the card from `/start/pay`, moves a place from `card` to `running`, and counts `tenantsPerDay`.
 
+
+### Forge part 77g-1: programs that read for a model (2026-12-29)
+
+A program connected to Axiom, such as Claude, is held to the AI switch as Axiom's chat is (`Live.md` › *Changed in forge 77g-1*): the serving side marks the context with `dataclass.ForModel`, record reads leave out what is closed, one gate in `live/subscribe` refuses an answer that read any of it, and previews, applied changes and jobs follow. **Later features**: every `live.Query` says `Model: live.ModelMay` or `live.ModelNever`; one that reads things a person may close in a way of its own notes them.
+
 ### Forge part 88k-10: Deleting a tenant
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features/tenancy`, `identity/Removals.go`, `identity/removal`, `wiring/removal.go` and `wiring/closed.go`, `natsd/Erase.go`, `db/Erase.go`, `project/Forget.go`; `tenantservice` gains `Removals`, `Restore` and `RemoveNow`. Later parts: a feature that keeps something of a tenant outside the databases, its streams and its folders contributes a `removal.Part`; deleting a person's account (88k-9) uses the same removal for a tenant that goes with them. Not run: Vault's `metadata` delete against a real Vault, and removing with the control plane's real hosts.
@@ -3112,6 +3117,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Deleting a tenant*). `features
 ### Forge part 79a-3: A private address, and asking in by email
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-3*). `identity/PrivateAddress.go`, `identity/factors/private.go`, `identity.JoinTenant`, and in the browser `session/PrivateAddress.tsx`, `session/secondStep/AddressStep.tsx` and `pages/InvitePersonal.tsx`. Later parts: a feature that makes an account for somebody whose mailbox is proven keeps it with `factors.SetAddress`; a new way to change how somebody else signs in calls `identity.ProveAddress`; anything a personal tenant has to tell goes through `TellSide`. Fixed with it: the invitation page of 88g filled in an email address as the username, which was then refused.
+
+### Forge part 77g-2: connecting a program as yourself (2026-12-29)
+
+A connected program's connection says whether it may search the person's Volumes and Chronicles, beside a switch of the tenant's, and whether it uses their roles on the whole server (`MultiTenant.md` › *Changed in forge 77g-2*). **Later features**: one that searches for a program asks `programs.Deps.MaySearch` at every call; one that reads a person's grants uses `Policy.userGrants`; a principal rebuilt from stored fields keeps `WithinTenant` (`Principal.Ref`, `PrincipalRef.In`).
 
 ### Forge part 88k-11: Taking your things with you
 
@@ -3124,6 +3133,10 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79c-1*, `Live.m
 ### Forge part 88k-3: from a card to a workspace (2026-12-29)
 
 `features/signup` takes a card and makes a workspace ([SignUp.md](SignUp.md) › *From a card to a workspace*): `work.go` (the steps, each done again safely, by any process), `pay.go` (Stripe's form), `wiring/signupshop.go` (what it uses of Billing, Stripe, the catalog, invitations and credits). New: `appcatalogservice.Reserve` and `JoinPurchase`, by which code joins a subscription to a tenant; `invitationservice.SignUp`; on `payments.stripe@1` `subscription.create`, `invoice.payment`, `cardOnly` and a card's fingerprint; Billing's tool `signUpCustomer` (press *Update* on Billing in the tenant that sells). **Later parts**: 79b joins seats and personal plans by the same two calls; 88k-5 asks what a trial may not do.
+
+### Forge part 77g-8: fact and fiction (2026-12-29)
+
+`features/fiction` says which writing is invented and decides, in one place, what a search for a model leaves out (`ContextRetrieval.md` › *Changed in forge 77g-8*). **Later features**: a new search a model may make reads its rule with `retrieval.FictionFrom(ctx)`; a run that is about one book adds its scope to `Scope.Inside`; a passage read directly goes through `retrieval.MarkFiction`.
 
 ### Forge part 88k-12: a sign-up told to Go to market, and the plan alone (2026-12-29)
 
@@ -3157,6 +3170,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Maps*, `Manuscript.md` and `Chronicle.md` › *Changed in forge 394g-1*). Later parts: a feature that wants something of its own among the Chronicles keeps it with `chronicleservice.Keep` and a type `chronicle.Kept` names, and never lets it be edited in two places; the land of a map for other uses comes from `landOf` (engine) or the `map` part's grids; whatever goes from one area to another asks `journey`. Work of a feature's `Start` that reads records waits for its `Seed`, since the records are not there yet when `StartAll` runs: `manuscript`'s crashed the server at its start until a walk showed it.
 
+### Forge part 77g-3: programs that search as a person (2026-12-29)
+
+`features/knowledge`: the live calls `knowledge.search` and `knowledge.read`, by which a connected program searches and reads what its person knows, with the person's own settings (`ContextRetrieval.md` › *Changed in forge 77g-3*). **Later features**: a new retrieval source is searched by them once `in` can name it (`places` in `knowledge/search.go`); a new kind of passage needs a link that opens it, and a way for `knowledge.read` to read it (`parse` in `read.go`).
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
@@ -3187,6 +3204,10 @@ Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-tria
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
 
+### Forge part 77g-4: who the person is, and what bears on a message (2026-12-29)
+
+`knowledge.about` and `knowledge.recall` (`ContextRetrieval.md` › *Changed in forge 77g-4*), beside `knowledge.search`. **Later features**: what else a program should know of its person from the start goes into `knowledge.About`; `recall` must stay silent when unsure, since nobody asked for it.
+
 ### Forge part 79b-2: a personal tenant while a business pays
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-2*). `identity/Sponsor.go`, `Tenant.Sponsors`, `User.PersonalOfferedAt`, `tenantservice`'s `Sponsor` and `LaterPersonal`, `catalog.PersonalPlan` with `appcatalogservice.Deps.Covered`, and Account › Tenants. Later parts: paying oneself (79b-3) is another way for `PersonalCovered` to say yes.
@@ -3196,6 +3217,10 @@ Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-3](Workspaces.md#chang
 
 ### Forge 16e-4: agents keep to the workspace they were started in
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-4](Workspaces.md#changed-in-forge-16e-4)). The header `Axiom-Workspace` on event messages, `inWorkspace` on *On record changed* and *Call graph*, `workspace` from *Current user*, and `asgAssignment.workspace`. Later work: a trigger that answers a person sets `inWorkspace`; work that goes on in later runs keeps the workspace in its record and passes it to *Call graph*; new code that reads memory entries is named in `TestEveryRoadAsks`, which fails until it is.
+
+### Forge part 77g-5: a connection's own search settings (2026-12-29)
+
+`knowledge.Settings` on a connected program, the call `knowledge.settings`, and *Search settings* in Account › Security over the shared `SearchDials` (`ContextRetrieval.md` and `MultiTenant.md` › *Changed in forge 77g-5*). **Later features**: show search dials only with `SearchDials`; a new source with a control in chat is a connection's only once `Settings.Check` names it.
 
 ### Forge part 79b-3: paying for a personal tenant
 
@@ -3212,6 +3237,10 @@ Built 2026-12-29 for 0.7.x (`Manuscript.md` › *Built in forge 394f-1*, `Game.m
 ### Forge part 394f-2: Models made from a look, and checked against it
 
 Built 2026-12-29 for 0.7.x (`Game.md` › *Models from a look*). Later parts: whatever is made from a look takes its words from `gamelore.BriefOf`, says its price first with `ai/quote`, and is drawn for a model by `modelSheet`; a picture given to a model is at most `chatservice.MaxImageBytes`. A tick's `line` counts from 0. A list a model writes gives a shape its lengths alone, so the engine must have a default for all the rest.
+
+### Forge part 77g-6: Chronicles by command (2026-12-29)
+
+`chronicle.entry.create|update` on the new area `mem`, carried out by the follower `chronicle.entries`, and `changes.Deps.Areas` for state kept outside the projections (`Chronicle.md` and `Live.md` › *Changed in forge 77g-6*). **Later features**: change a person's own entries for a program only through these commands; a new field of an entry a program may set goes into the snapshot in `chronicle/entries`, or taking a change back would lose it.
 
 ### Forge part 79b-4: when nobody pays for a personal tenant any more
 
