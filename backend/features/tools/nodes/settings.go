@@ -116,10 +116,10 @@ func (m ModelSettings) Apply(a *chatservice.CompleteArgs) {
 const RetrievalProps = `"rag":{"type":"object","title":"Retrieval","description":"How kb.search searches during this call: a preset, or the dials. Empty searches as the tenant's chat does by default","properties":{
 "preset":{"type":"string","title":"Preset","ref":"chat.context.presets#presets","description":"The preset the dials start from; empty is Custom"},
 "lexicalSemantic":{"type":"integer","title":"Lexical ↔ Semantic","min":-5,"max":5,"widget":"slider","description":"−5 favours exact keywords (names, codes); +5 favours meaning. Empty keeps the preset's"},
-"chronicleLibrary":{"type":"integer","title":"Chronicles ↔ Library","min":-5,"max":5,"widget":"slider","description":"−5 favours Chronicle memory; +5 favours Volumes. Empty keeps the preset's"},
+"chronicleLibrary":{"type":"integer","title":"Chronicles ↔ Library","min":-5,"max":5,"widget":"slider","description":"−5 favours Chronicle memory; +5 favours Libraries. Empty keeps the preset's"},
 "topK":{"type":"integer","title":"Top-K","min":1,"max":20,"widget":"slider","description":"How many passages a search gives at most. Empty keeps the preset's"},
 "sources":{"type":"object","title":"Sources","description":"What it searches; empty keeps the tenant's chat default","properties":{
-"library":{"type":"boolean","title":"Volumes"},
+"library":{"type":"boolean","title":"Libraries"},
 "chronicle":{"type":"boolean","title":"Chronicles"},
 "records":{"type":"boolean","title":"Records","description":"Applications' records, by their searchable fields"},
 "web":{"type":"boolean","title":"Web","description":"The public web, through the tenant's search provider: whoever the call runs as needs web.search, and each search counts against the day's"}}}}}`

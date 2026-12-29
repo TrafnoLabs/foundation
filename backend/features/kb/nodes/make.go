@@ -23,9 +23,9 @@ const MakeVolumeID = "kb.makeVolume"
 // ContributeMakeVolume registers Make Volume over the Volume service.
 func ContributeMakeVolume(reg *extensions.Registry, volumes func() volumeservice.Service) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: MakeVolumeID, Source: source, Order: 477}, Title: "Make Volume", Category: "Knowledge",
-		Description: "Makes a new Volume as the run's principal, for what an app keeps apart: a folder named for Name under Folder (made when it is not there), or with a number after it when there is one of that name already. Closed to AI makes it one no model is ever given a word of. Failed carries why not, for someone who may not make Volumes.",
-		Example:     "Make Volume The Salt Road in Books, for a new book",
+		Descriptor: extensions.Descriptor{ID: MakeVolumeID, Source: source, Order: 477}, Title: "Make Library", Category: "Files and Notes",
+		Description: "Makes a new Library as the run's principal, for what an app keeps apart: a folder named for Name under Folder (made when it is not there), or with a number after it when there is one of that name already. Closed to AI makes it one no model is ever given a word of. Failed carries why not, for someone who may not make Libraries.",
+		Example:     "Make Library The Salt Road in Books, for a new book",
 		Tags:        []string{"knowledge", "volume", "folder", "create", "kb"},
 		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction},
 		Effects:     true, External: true,
@@ -38,7 +38,7 @@ func ContributeMakeVolume(reg *extensions.Registry, volumes func() volumeservice
 		}, Out: []cognition.Pin{
 			cognition.ExecPin(cognition.Then, "Then"),
 			cognition.ExecPin("failed", "Failed"),
-			cognition.DataPin("volume", "Volume", "string", "Its id"),
+			cognition.DataPin("volume", "Library", "string", "Its id"),
 			cognition.DataPin("path", "Path", "string", "Where it is"),
 			cognition.DataPin("message", "Message", "string", "Why it was not made"),
 		}},
@@ -59,7 +59,7 @@ func ContributeMakeVolume(reg *extensions.Registry, volumes func() volumeservice
 // knowledge base, closed to AI from the start or not.
 func MakeVolume(args features.ServiceArgs, volumes volumeservice.Service, folder, name string, closed bool) (uint64, string, error) {
 	if volumes == nil {
-		return 0, "", errors.New("there are no Volumes here")
+		return 0, "", errors.New("there are no Libraries here")
 	}
 	var base []string
 	if folder = FolderName(folder); folder != "" {

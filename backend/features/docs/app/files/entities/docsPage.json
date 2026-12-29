@@ -2,7 +2,7 @@
   "id": "docsPage",
   "name": "Page",
   "owner": "app:docs",
-  "description": "A page of the docs library app: one document file in a Volume (pages/<id>.doc.json) with its place in the Volume's page tree, its icon and cover, and its trash. The tree is held here, never in folders: moving a page changes parent, ancestors and rank and never renames its file. Change pages through the docs.page.* commands and the createPage tool, which keep the tree whole; a Volume's grants are the floor of who may read and change its pages.",
+  "description": "A page of the docs library app: one document file in a Library (pages/<id>.doc.json) with its place in the Library's page tree, its icon and cover, and its trash. The tree is held here, never in folders: moving a page changes parent, ancestors and rank and never renames its file. Change pages through the docs.page.* commands and the createPage tool, which keep the tree whole; a Library's grants are the floor of who may read and change its pages.",
   "titleField": "title",
   "storage": {
     "projection": "sql"
@@ -35,22 +35,22 @@
     },
     {
       "id": "volume",
-      "name": "Volume",
+      "name": "Library",
       "type": "text",
-      "description": "The id of the Volume holding the page's document (kb.volumes)",
+      "description": "The id of the Library holding the page's document (kb.volumes)",
       "required": true
     },
     {
       "id": "file",
       "name": "File",
       "type": "volumeFile",
-      "description": "The page's document, pages/<id>.doc.json in its Volume"
+      "description": "The page's document, pages/<id>.doc.json in its Library"
     },
     {
       "id": "parent",
       "name": "Parent",
       "type": "text",
-      "description": "The id of the page it sits under; empty at the top of its Volume"
+      "description": "The id of the page it sits under; empty at the top of its Library"
     },
     {
       "id": "ancestors",

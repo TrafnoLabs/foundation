@@ -87,10 +87,10 @@ func (in SyncInput) local(path string) (string, bool) {
 func (d Deps) Sync(args features.ServiceArgs, in SyncInput) (SyncResult, *connectors.Error) {
 	var res SyncResult
 	if d.Mirrors == nil {
-		return res, connectors.Errorf(connectors.CodeUnavailable, "there are no mirrored Volumes here")
+		return res, connectors.Errorf(connectors.CodeUnavailable, "there are no mirrored Libraries here")
 	}
 	if in.Connection == "" || in.Volume == "" {
-		return res, connectors.Errorf(connectors.CodeInvalid, "a mirror needs a connection and a Volume name")
+		return res, connectors.Errorf(connectors.CodeInvalid, "a mirror needs a connection and a Library name")
 	}
 	dir, err := git.CleanDir(in.Path)
 	if err != nil {

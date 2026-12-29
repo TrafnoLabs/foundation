@@ -83,7 +83,7 @@ var permissions = []permission{
 	{name: "manageChannels", title: "Rename, order and archive channels and change their style", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageRoles", title: "Give roles that manage the space, and change what roles may do in it", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageAudiences", title: "Set which of the tenant's roles are in the space", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
-	{name: "manageLibrary", title: "Attach Volumes", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
+	{name: "manageLibrary", title: "Attach Libraries", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 }
 
 // ranks orders the built-in roles, each holding what those before it do.
@@ -96,7 +96,7 @@ var builtins = map[string]struct {
 	Viewer:    {RoleViewer, "Space viewer", "Reads a space, reacts and replies in threads"},
 	Writer:    {RoleWriter, "Space writer", "Also posts and attaches files"},
 	Moderator: {RoleModerator, "Space moderator", "Also invites and manages people, makes channels and moderates"},
-	Owner:     {RoleOwner, "Space owner", "Also makes owners, gives roles that manage the space, renames, orders and archives channels, sets its audiences and attaches Volumes"},
+	Owner:     {RoleOwner, "Space owner", "Also makes owners, gives roles that manage the space, renames, orders and archives channels, sets its audiences and attaches Libraries"},
 }
 
 // ResourceType is the space resource type.

@@ -60,7 +60,7 @@ func setup(t *testing.T) *fixture {
 	conversation.ContextProviders.Register(reg, conversation.ContextProvider{Descriptor: extensions.Descriptor{ID: "tools"}, Title: "Tools"})
 	conversation.Modes.Register(reg, conversation.ModeEntry{Descriptor: extensions.Descriptor{ID: "appBuilder"}, Label: "App Builder", Icon: "🛠️", GraphRef: made.TemplateID,
 		Focus: &conversation.Focus{Kinds: []string{"prefab", "blueprint"}}})
-	tools.Tools.Register(reg, tools.Tool{Descriptor: extensions.Descriptor{ID: "kb.search"}, Title: "Search", Description: "Searches the Volumes", Effect: tools.EffectRead})
+	tools.Tools.Register(reg, tools.Tool{Descriptor: extensions.Descriptor{ID: "kb.search"}, Title: "Search", Description: "Searches the Libraries", Effect: tools.EffectRead})
 	tools.Tools.Register(reg, tools.Tool{Descriptor: extensions.Descriptor{ID: "mail.label"}, Title: "Label", Description: "Labels a thread", Effect: tools.EffectWrite})
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "t.db")))
 	if err != nil {
@@ -145,7 +145,7 @@ func labels(m conversationsettings.Modes) string {
 }
 
 var support = map[string]any{
-	"label": "Support answers", "icon": "🎧", "purpose": "Answers customers' support questions briefly from the Support Volume.",
+	"label": "Support answers", "icon": "🎧", "purpose": "Answers customers' support questions briefly from the Support Library.",
 	"instructions": "Answer support questions in two or three sentences, from the passages given. Say {{so}} when they do not answer it.",
 	"context":      []string{"rag"}, "tools": []string{"kb.search"},
 	"focus": map[string]any{"kinds": []string{"app:mail:*"}},
@@ -309,7 +309,7 @@ func TestOptions(t *testing.T) {
 		t.Errorf("the options are %d bytes, with descriptions", len(raw))
 	}
 	res, err = f.tool(ana, "chat.mode.options", map[string]any{"group": "kb"})
-	if raw, _ = json.Marshal(res.Content); err != nil || !strings.Contains(string(raw), `"description":"Searches the Volumes"`) || strings.Contains(string(raw), "mail.label") {
+	if raw, _ = json.Marshal(res.Content); err != nil || !strings.Contains(string(raw), `"description":"Searches the Libraries"`) || strings.Contains(string(raw), "mail.label") {
 		t.Errorf("the kb group: %s %v", raw, err)
 	}
 }

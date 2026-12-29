@@ -8,9 +8,9 @@
   "variables": [
     {
       "id": "made",
-      "name": "Its Volume",
+      "name": "Its Library",
       "type": "string",
-      "description": "The Volume made for it, when it gets its own"
+      "description": "The Library made for it, when it gets its own"
     }
   ],
   "nodes": [
@@ -31,7 +31,7 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume it goes in (kb.volumes); its series' when a series is given, and best left out otherwise, for one of its own",
+            "description": "The Library it goes in (kb.volumes); its series' when a series is given, and best left out otherwise, for one of its own",
             "optional": true
           },
           {
@@ -100,7 +100,7 @@
     {
       "id": "own",
       "type": "data.expression",
-      "title": "It gets a Volume of its own",
+      "title": "It gets a Library of its own",
       "position": {
         "x": 680,
         "y": 0
@@ -119,7 +119,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "!((ai ?? \"\") in [\"\", \"off\", \"advise\", \"draft\"]) ? \"what an AI may do with it is off, advise or draft\" : ai == \"off\" \u0026\u0026 !own \u0026\u0026 under == \"\" ? \"AI can be off from the start only for a book in a Volume of its own: leave the Volume out\" : \"\""
+        "expr": "!((ai ?? \"\") in [\"\", \"off\", \"advise\", \"draft\"]) ? \"what an AI may do with it is off, advise or draft\" : ai == \"off\" \u0026\u0026 !own \u0026\u0026 under == \"\" ? \"AI can be off from the start only for a book in a Library of its own: leave the Library out\" : \"\""
       }
     },
     {
@@ -161,7 +161,7 @@
     {
       "id": "ifOwn",
       "type": "flow.branch",
-      "title": "A Volume of its own",
+      "title": "A Library of its own",
       "position": {
         "x": 2040,
         "y": 200

@@ -166,18 +166,18 @@ func TestSpaceLibrary(t *testing.T) {
 		return authz.Check(t.Context(), who.Principal, "volume.read", fmt.Sprintf("tenant:1/volume:%d", volume)).Allowed
 	}
 	if reads(guest, 9001) || reads(user(bo), 9001) {
-		t.Fatal("a Volume was read before the space attached it")
+		t.Fatal("a Library was read before the space attached it")
 	}
 
 	// Who attaches: the owner, with Volumes they read; never a moderator,
 	// a writer, or a Volume they cannot read
 	attach := map[string]any{"volumes": []any{map[string]any{"id": "9001", "title": "Handbook"}}}
-	s.refused(bo, "space.setVolumes", "lib", attach, "only those the space lets attach Volumes")
-	s.refused(cy, "space.setVolumes", "lib", attach, "only those the space lets attach Volumes")
-	s.refused(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{map[string]any{"id": "9002"}}}, "you may not read Volume 9002")
+	s.refused(bo, "space.setVolumes", "lib", attach, "only those the space lets attach Libraries")
+	s.refused(cy, "space.setVolumes", "lib", attach, "only those the space lets attach Libraries")
+	s.refused(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{map[string]any{"id": "9002"}}}, "you may not read Library 9002")
 	s.refused(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{map[string]any{"id": "9001"}, map[string]any{"id": "9001"}}}, "listed twice")
 	makeVolume(t, kbservice.TenantRoot(s.kb, 5), "elsewhere", 9003, map[string]string{"x.md": "x"})
-	s.refused(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{map[string]any{"id": "9003"}}}, "you may not read Volume 9003")
+	s.refused(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{map[string]any{"id": "9003"}}}, "you may not read Library 9003")
 	s.ok(ana, "space.setVolumes", "lib", attach)
 	until(t, "the space attaching the handbook", func() bool {
 		return strings.Contains(string(s.get(ana, nexus.EntitySpace, "lib")["volumes"]), "9001")
@@ -185,13 +185,13 @@ func TestSpaceLibrary(t *testing.T) {
 
 	// Readers of the space read it, guests included; never write it
 	if !reads(guest, 9001) || !reads(user(bo), 9001) || !reads(user(cy), 9001) {
-		t.Fatal("the space's readers do not read the attached Volume")
+		t.Fatal("the space's readers do not read the attached Library")
 	}
 	if reads(user(dee), 9001) || reads(guest, 9002) {
-		t.Fatal("a Volume was vouched beyond the space or its Volumes")
+		t.Fatal("a Library was vouched beyond the space or its Libraries")
 	}
 	if authz.Check(t.Context(), guest.Principal, "volume.write", "tenant:1/volume:9001").Allowed {
-		t.Fatal("a space's reader may write its Volume")
+		t.Fatal("a space's reader may write its Library")
 	}
 
 	lib := func(as features.ServiceArgs, params map[string]any) map[string]any {
@@ -224,13 +224,13 @@ func TestSpaceLibrary(t *testing.T) {
 		t.Fatalf("the library's top: %s", b)
 	}
 	if top["attach"] != nil {
-		t.Fatalf("a guest may not attach Volumes: %v", top)
+		t.Fatalf("a guest may not attach Libraries: %v", top)
 	}
 	if o := lib(user(ana), map[string]any{"space": "lib"}); o["attach"] != true {
-		t.Fatalf("the space's owner attaches Volumes: %v", o)
+		t.Fatalf("the space's owner attaches Libraries: %v", o)
 	}
 	if m := lib(user(cy), map[string]any{"space": "lib"}); m["attach"] != nil {
-		t.Fatalf("a moderator does not attach Volumes: %v", m)
+		t.Fatalf("a moderator does not attach Libraries: %v", m)
 	}
 	if g := lib(guest, map[string]any{"space": "lib", "volume": "9001", "path": "guides"}); len(g["files"].([]any)) != 1 {
 		t.Fatalf("guides: %v", g)
@@ -368,14 +368,14 @@ func TestSpaceLibrary(t *testing.T) {
 	fmt.Sscan(res.Target, &agent)
 	until(t, "the agent in the space's channel", func() bool { return s.agentReads(agent, "lib-general") })
 	if !authz.Check(t.Context(), features.AgentPrincipal(1, agent, bo), "volume.read", "tenant:1/volume:9001").Allowed {
-		t.Fatal("the space's agent does not read its Volume")
+		t.Fatal("the space's agent does not read its Library")
 	}
 
 	// A guest raised to moderator still attaches nothing
 	s.ok(ana, "space.setRole", "lib", map[string]any{"user": fmt.Sprint(gil), "role": "moderator"})
 	until(t, "Gil a moderator", func() bool { return authz.HasRole(t.Context(), guest.Principal, "spaceModerator", "lib") })
 	if res := s.bus.Execute(bus.Request{ServiceArgs: guest, ID: "gil-attach", Type: "nexus.space.setVolumes", Target: "lib", Args: mustJSON(attach)}); res.Common.Code < 300 && len(res.Problems) == 0 {
-		t.Fatal("a guest moderator attached a Volume")
+		t.Fatal("a guest moderator attached a Library")
 	}
 
 	// Leaving the space, or detaching, ends it at once
@@ -389,7 +389,7 @@ func TestSpaceLibrary(t *testing.T) {
 		}
 	}
 	if lib(guest, map[string]any{"space": "lib", "volume": "9001"})["refused"] == nil {
-		t.Fatal("a detached Volume was still listed")
+		t.Fatal("a detached Library was still listed")
 	}
 	if !reads(user(ana), 9001) {
 		t.Fatal("the owner lost their own grant")

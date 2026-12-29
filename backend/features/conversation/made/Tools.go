@@ -39,7 +39,7 @@ var ClientTools = []string{"chat.askChoice", "chat.askForm", "workbench.open", "
 var contextWords = map[string]string{
 	"workbench": "what the person has open in the workbench (the editors, their subjects and selections)",
 	"activity":  "what the person just did by hand, since their last message",
-	"rag":       "passages from the person's Volumes and Chronicles, searched for each message and cited",
+	"rag":       "passages from the person's Libraries and Chronicles, searched for each message and cited",
 }
 
 // CreateArgs are chat.mode.create's.

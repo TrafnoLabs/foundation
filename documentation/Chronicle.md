@@ -1,7 +1,7 @@
 # Chronicle memory system
 
 ## Context
-**AgentOS › Chat** ([ChatCompletion.md](ChatCompletion.md)) needs memory that outlives one context window. Feeding the model the whole chat history drifts and does not scale. Searching every past message by similarity alone is unpredictable, and the user cannot steer it.
+**AI Assistant › Chat** ([ChatCompletion.md](ChatCompletion.md)) needs memory that outlives one context window. Feeding the model the whole chat history drifts and does not scale. Searching every past message by similarity alone is unpredictable, and the user cannot steer it.
 
 Chronicle, the **Categorized Context Graph Memory (CCGM)** described in [Architecting the Chronicle Memory System](../../code-and-castles/www/content/code/20260908-chronicle-memory/index.md), replaces both with two things:
 - structured memory entries, connected in a graph;

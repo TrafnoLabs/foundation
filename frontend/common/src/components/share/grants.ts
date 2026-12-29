@@ -64,7 +64,7 @@ export function describeResource(resource: string): string {
   if (resource === 'app') return 'the application'
   const last = resource.split('/').pop() ?? resource
   const [kind, id] = last.split(':')
-  return { tenant: 'the tenant', volume: `Volume ${id}`, kb: 'the knowledge base folders', record: `record ${id}` }[kind] ?? last
+  return { tenant: 'the tenant', volume: `Library ${id}`, kb: 'the knowledge base folders', record: `record ${id}` }[kind] ?? last
 }
 
 // A key for a grant in a list: one a group gives has no id of its own

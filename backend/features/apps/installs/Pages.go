@@ -129,7 +129,7 @@ func appsOf(installed map[string]apps.Install) ([]ui.App, []ui.EditorKind) {
 	for _, id := range slices.Sorted(maps.Keys(installed)) {
 		m := installed[id].Version.Manifest
 		out = append(out, ui.App{Descriptor: extensions.Descriptor{ID: id, Source: "apps"}, Title: m.Name, Description: m.Description, Icon: m.Icon,
-			Reach: reachOf(installed[id].Version, installed)})
+			Reach: reachOf(installed[id].Version, installed), Version: installed[id].Version.Version, InstalledAt: installed[id].InstalledAt, UpdatedAt: installed[id].UpdatedAt})
 		if m.HomeRoute() != "" {
 			kinds = append(kinds, ui.EditorKind{Descriptor: extensions.Descriptor{ID: ui.KindID(id, "main"), Source: "apps"}, App: id, Kind: "main",
 				Title: m.Name, Icon: m.Icon, Page: id + "/main"})

@@ -49,7 +49,7 @@ function writerFor(id: string): ContextWriter {
         }
       },
       failed: (err) => {
-        ctxLog.fromError(err).With('workspace', id).warn('cannot save the active Volumes and entries')
+        ctxLog.fromError(err).With('workspace', id).warn('cannot save the active Libraries and entries')
         error = err instanceof Error ? err.message : String(err)
         notify()
       },

@@ -60,7 +60,7 @@ func (s Scanner) Quote(args features.ServiceArgs, class dataclass.Class, picture
 	case quote.NoModel:
 		q.Refused = "No AI model is set up to read scans with: an administrator chooses one under AI in Settings."
 	case quote.NotAllowed:
-		return volumeservice.ScanQuote{Code: p.Refused, Refused: "Your organization's AI rules do not let " + p.Model + " read what this Volume holds."}, nil
+		return volumeservice.ScanQuote{Code: p.Refused, Refused: "Your organization's AI rules do not let " + p.Model + " read what this Library holds."}, nil
 	case quote.NoPictures:
 		q.Refused = q.Model + " cannot look at pictures: an administrator can choose another model for reading scans."
 	}

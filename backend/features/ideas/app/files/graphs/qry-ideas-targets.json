@@ -257,7 +257,7 @@
     {
       "id": "vols",
       "type": "live.runQuery",
-      "title": "The Volumes they may add to",
+      "title": "The Libraries they may add to",
       "position": {
         "x": 340,
         "y": 1200

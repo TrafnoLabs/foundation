@@ -14,7 +14,7 @@ import (
 // Volume, such as Docs' pages (forge 84a-1).
 var Files = extensions.NewPoint[FileOwner](
 	"library.file",
-	"Volume files that are a feature's own things, such as Docs pages: how a passage of one is cited, which are not to be found, and which someone may read without the Volume",
+	"Library files that are a feature's own things, such as Docs pages: how a passage of one is cited, which are not to be found, and which someone may read without the Library",
 )
 
 // FileOwner is a feature that keeps things of its own in Volume files.

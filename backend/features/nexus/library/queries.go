@@ -39,8 +39,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	ContributeQuotes(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.space.library", Source: "nexus"}, Title: "A space's library",
-		Description: "The Volumes a Nexus space attaches, read only, for whoever reads the space, guests included: {space, volumes: [{id, title, name}], volume, path, folders: [{name, path}], files: [{name, path, type}], left, refused}. Given volume (one the space attaches) and path (a folder in it, empty for its top), that folder's subfolders and markdown and document files, by name. Of the Axiom Documentation, the guides of applications the reader has not installed in any tenant of theirs are left out unless all is true, and left is how many those are in all the space's Volumes. refused says why there is nothing, such as a space the caller does not read or a Volume it no longer attaches.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Volume's id, to list one of its folders"},"path":{"type":"string","description":"A folder in the Volume, with '/', empty for its top"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed"}},"required":["space"]}`),
+		Description: "The Libraries a Nexus space attaches, read only, for whoever reads the space, guests included: {space, volumes: [{id, title, name}], volume, path, folders: [{name, path}], files: [{name, path, type}], left, refused}. Given volume (one the space attaches) and path (a folder in it, empty for its top), that folder's subfolders and markdown and document files, by name. Of the Axiom Documentation, the guides of applications the reader has not installed in any tenant of theirs are left out unless all is true, and left is how many those are in all the space's Libraries. refused says why there is nothing, such as a space the caller does not read or a Library it no longer attaches.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Library's id, to list one of its folders"},"path":{"type":"string","description":"A folder in the Library, with '/', empty for its top"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed"}},"required":["space"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","volume":"1797000000000000002","path":"guides"}`)},
 		Guests:      true,
 		Model:       live.ModelMay,
@@ -57,8 +57,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.space.file", Source: "nexus"}, Title: "A file in a space's library",
-		Description: "A saved file of a Volume a Nexus space attaches, read only, for whoever reads the space, guests included: {space, volume, path, name, type, text, outline: [{level, title, line}], modifiedAt, source, refused}. text is the file's Markdown (a document's derived Markdown), never the live room's; line counts from 1. The Axiom Documentation's list of guides leaves out those of applications the reader has not installed, unless all is true. refused says why there is no file.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Volume's id"},"path":{"type":"string","description":"The file in the Volume, with '/', e.g. guides/welcome.md"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed"}},"required":["space","volume","path"]}`),
+		Description: "A saved file of a Library a Nexus space attaches, read only, for whoever reads the space, guests included: {space, volume, path, name, type, text, outline: [{level, title, line}], modifiedAt, source, refused}. text is the file's Markdown (a document's derived Markdown), never the live room's; line counts from 1. The Axiom Documentation's list of guides leaves out those of applications the reader has not installed, unless all is true. refused says why there is no file.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"volume":{"type":"string","description":"An attached Library's id"},"path":{"type":"string","description":"The file in the Library, with '/', e.g. guides/welcome.md"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed"}},"required":["space","volume","path"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","volume":"1797000000000000002","path":"guides/welcome.md"}`)},
 		Guests:      true,
 		Model:       live.ModelMay,
@@ -244,7 +244,7 @@ func Library(ctx context.Context, d Deps, p features.Principal, space, volume, f
 	out.Volume = volume
 	dir, ok := o.dirs[volume]
 	if !ok {
-		out.Refused = "the space does not hold this Volume"
+		out.Refused = "the space does not hold this Library"
 		return out
 	}
 	at, ok := inside(dir, folder)
@@ -320,7 +320,7 @@ func File(ctx context.Context, d Deps, p features.Principal, space, volume, file
 	}
 	dir, ok := o.dirs[volume]
 	if !ok {
-		out.Refused = "the space does not hold this Volume"
+		out.Refused = "the space does not hold this Library"
 		return out
 	}
 	at, ok := inside(dir, file)

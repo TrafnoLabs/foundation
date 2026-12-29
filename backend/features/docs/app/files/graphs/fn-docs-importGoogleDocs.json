@@ -28,13 +28,13 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume's id the pages go in (kb.volumes)"
+            "description": "The Library's id the pages go in (kb.volumes)"
           },
           {
             "id": "parent",
             "type": "string",
             "optional": true,
-            "description": "The page they go under; the Volume's top level when left out"
+            "description": "The page they go under; the Library's top level when left out"
           }
         ]
       }
@@ -67,14 +67,14 @@
             "id": "volume",
             "name": "volume",
             "type": "string",
-            "description": "The Volume's id the pages go in (kb.volumes)"
+            "description": "The Library's id the pages go in (kb.volumes)"
           },
           {
             "id": "parent",
             "name": "parent",
             "type": "string",
             "optional": true,
-            "description": "The page they go under; the Volume's top level when left out"
+            "description": "The page they go under; the Library's top level when left out"
           }
         ],
         "outputs": [

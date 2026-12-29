@@ -41,7 +41,7 @@ func TestDeployManagedVolume(t *testing.T) {
 		t.Fatalf("dry run: %+v", r)
 	}
 	if _, err := os.Stat(dir); err == nil {
-		t.Fatal("a dry run made the Volume")
+		t.Fatal("a dry run made the Library")
 	}
 
 	first := deploy(false, "Docs.md", "# Docs", "apps/Tasks.md", "# Tasks")
@@ -100,7 +100,7 @@ func TestDeployManagedVolume(t *testing.T) {
 		t.Fatalf("tenant deploy: %+v", r.Common)
 	}
 	if _, ok := volumeservice.ManagedOf(kbservice.TenantRoot(base, 3), "handbook"); !ok {
-		t.Fatal("the tenant's managed Volume is missing")
+		t.Fatal("the tenant's managed Library is missing")
 	}
 }
 
@@ -243,7 +243,7 @@ func TestGlobalVolumeListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	if done, _ := volumeservice.RetireManaged(base, 3, events, own.Name); done {
-		t.Fatal("a Volume deployed by hand was removed")
+		t.Fatal("a Library deployed by hand was removed")
 	}
 }
 

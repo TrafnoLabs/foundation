@@ -118,7 +118,7 @@ func ManagedVersion(files []ManagedFile) string {
 // picture), a picture that is none, a file twice, or too much.
 func CheckDeploy(d Deploy) error {
 	if !mirrorName.MatchString(d.Name) {
-		return fmt.Errorf("a managed Volume's name is lower-case letters, digits, - and _: %q", d.Name)
+		return fmt.Errorf("a managed Library's name is lower-case letters, digits, - and _: %q", d.Name)
 	}
 	if len(d.Files) > MaxManagedFiles {
 		return fmt.Errorf("a deploy holds at most %d files, not %d", MaxManagedFiles, len(d.Files))
@@ -127,7 +127,7 @@ func CheckDeploy(d Deploy) error {
 	for _, f := range d.Files {
 		picture := IsPicture(f.Path)
 		if !Mirrorable(f.Path) || (!picture && !strings.HasSuffix(f.Path, ".md")) || strings.Contains(f.Path, "\\") {
-			return fmt.Errorf("%q cannot be deployed: a managed Volume holds markdown files (.md) and pictures (.jpg, .png, .gif, .webp) in folders without '.'", f.Path)
+			return fmt.Errorf("%q cannot be deployed: a managed Library holds markdown files (.md) and pictures (.jpg, .png, .gif, .webp) in folders without '.'", f.Path)
 		}
 		if picture && (len(f.Data) == 0) == (f.Hash == "") {
 			return fmt.Errorf("the picture %q is given by its bytes or by its hash", f.Path)
@@ -158,7 +158,7 @@ func CheckDeploy(d Deploy) error {
 
 // ErrPicturesMissing is a deploy naming pictures by a hash the Volume does
 // not hold.
-var ErrPicturesMissing = errors.New("these pictures were not sent and are not in the Volume")
+var ErrPicturesMissing = errors.New("these pictures were not sent and are not in the Library")
 
 // DeployManaged makes the managed Volume d.Name in root hold exactly
 // d.Files: changed files written atomically, unchanged ones skipped, the
@@ -175,12 +175,12 @@ func DeployManaged(root string, events FileEvents, d Deploy) (Deployed, error) {
 	marker, err := ReadMarker(dir)
 	switch {
 	case err == nil && (marker.Managed == nil || marker.Managed.Name != d.Name):
-		return out, fmt.Errorf("the Volume %s/%s already holds something else", ManagedFolder, d.Name)
+		return out, fmt.Errorf("the Library %s/%s already holds something else", ManagedFolder, d.Name)
 	case err == nil:
 		out.VolumeID = marker.ID
 	case errors.Is(err, fs.ErrNotExist):
 		if _, serr := os.Stat(dir); serr == nil {
-			return out, fmt.Errorf("the folder %s/%s is not a managed Volume", ManagedFolder, d.Name)
+			return out, fmt.Errorf("the folder %s/%s is not a managed Library", ManagedFolder, d.Name)
 		}
 		marker = Marker{ID: features.NewTSID(), Created: time.Now().UTC()}
 	default:
@@ -448,7 +448,7 @@ func contains(list []string, s string) bool {
 func SetManagedClass(root, name string, class dataclass.Class) error {
 	marker, ok := ManagedOf(root, name)
 	if !ok {
-		return fmt.Errorf("there is no managed Volume %s/%s", ManagedFolder, name)
+		return fmt.Errorf("there is no managed Library %s/%s", ManagedFolder, name)
 	}
 	if marker.Class == class {
 		return nil

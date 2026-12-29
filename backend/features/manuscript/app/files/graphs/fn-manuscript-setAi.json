@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-setAi",
   "name": "Say what an AI may do with a book",
-  "description": "Says what an AI may do with a book, or with every book of its series, as the caller, who must be a person: off closes the Volume it is kept in, so no model is given a word of it from then on; advise has an AI read and suggest when asked and draft nothing new; draft lets it draft new text too, as suggestions. It is no tool: whether a model may read a book is never a model's to say.",
+  "description": "Says what an AI may do with a book, or with every book of its series, as the caller, who must be a person: off closes the Library it is kept in, so no model is given a word of it from then on; advise has an AI read and suggest when asked and draft nothing new; draft lets it draft new text too, as suggestions. It is no tool: whether a model may read a book is never a model's to say.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",

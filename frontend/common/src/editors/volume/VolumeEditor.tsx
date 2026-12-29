@@ -90,7 +90,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
   const path = [...object.path, ...subfolders]
   const listing = useFolderListing(path)
   const mayChange = listing.writes && !listing.readOnly
-  const why = listing.readOnly ? ': this Volume is read only' : listing.writes ? '' : ': you may only read this Volume'
+  const why = listing.readOnly ? ': this Library is read only' : listing.writes ? '' : ': you may only read this Library'
 
   const adding = useAddingFiles(listing.refresh)
   const [menu, setMenu] = useState<MenuAt>()
@@ -245,7 +245,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                   </ListItemIcon>
                   <ListItemText
                     primary={entry.name}
-                    secondary={entry.isVolume ? 'Volume' : undefined}
+                    secondary={entry.isVolume ? 'Library' : undefined}
                   />
                 </ListItemButton>
               ) : (
@@ -296,7 +296,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
 
       {space && space.files > 0 && (
         <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 0.5, borderTop: 1, borderColor: 'divider' }}>
-          {`PDF and Word files in all your Volumes: ${space.files}, ${sizeText(space.bytes)}`}
+          {`PDF and Word files in all your Libraries: ${space.files}, ${sizeText(space.bytes)}`}
         </Typography>
       )}
       <AddingFiles adding={adding} />
