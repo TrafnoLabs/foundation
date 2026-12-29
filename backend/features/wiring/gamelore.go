@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/docs"
@@ -55,7 +56,12 @@ func gameLoreDeps(reg *extensions.Registry, env *Env) gamelore.Deps {
 		_ = json.Unmarshal(r[field], &s)
 		return s
 	}
+	var store ops.Store
+	if p := env.RecordDeps().Projections; p != nil {
+		store, _ = p.(ops.Store)
+	}
 	return gamelore.Deps{
+		Store:   store,
 		Changes: env.ChronicleChanges,
 		Bible: func(args foundation.ServiceArgs, project string) chronicleservice.BibleResponse {
 			return env.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
