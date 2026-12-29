@@ -572,3 +572,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Text people read** (forge 099-118): a description, label, message, error or tool text says what the thing does and never names the plan or slice that built it, which belongs in a comment; `go test ./features/plainwords` fails on one, and `-fix` takes out the plain ones.
+
+
+**My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool.

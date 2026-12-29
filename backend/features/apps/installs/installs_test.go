@@ -487,6 +487,57 @@ func TestPublishInstallUpgradeUninstall(t *testing.T) {
 	}
 }
 
+// An installed app's queries marked for My day are its sections, as its
+// installed version has them (099-120).
+func TestFollowDaySections(t *testing.T) {
+	f := setup(t)
+	f.tasks(true)
+	ctx, cancel := context.WithCancel(t.Context())
+	got := make(chan []installs.DaySection, 64)
+	ended := make(chan error, 1)
+	go func() {
+		ended <- installs.FollowDaySections(ctx, f.p, features.LocalTenantID, func(s []installs.DaySection) { got <- s })
+	}()
+	until := func(what string, ok func([]installs.DaySection) bool) {
+		t.Helper()
+		last := []installs.DaySection(nil)
+		for deadline := time.After(5 * time.Second); ; {
+			select {
+			case last = <-got:
+				if ok(last) {
+					return
+				}
+			case <-deadline:
+				t.Fatalf("%s: %+v", what, last)
+			}
+		}
+	}
+	none := func(s []installs.DaySection) bool { return len(s) == 0 }
+	until("none at first", none)
+	g := myTasks(1)
+	spec := g["spec"].(livenodes.QuerySpec)
+	spec.Params = json.RawMessage(`{"type":"object","properties":{"zone":{"type":"string"},"tomorrow":{"type":"string"},"mine":{"type":"boolean"}}}`)
+	g["spec"] = spec
+	f.publishGraph("qry-tasks-myTasks", g)
+	seq := f.ok("app.updateQuery", "tasks", map[string]any{"name": "myTasks", "day": map[string]any{"title": "My tasks"}}).Seq
+	f.publish(seq)
+	f.lifecycle("app.install", "tasks", map[string]any{})
+	until("the installed app's", func(s []installs.DaySection) bool {
+		return len(s) == 1 && s[0].App == "tasks" && s[0].Query == "tasks.myTasks" && s[0].Title == "My tasks" && strings.Join(s[0].Params, " ") == "tomorrow zone"
+	})
+	f.publish(f.ok("app.updateQuery", "tasks", map[string]any{"name": "myTasks", "day": map[string]any{"title": "Mine"}}).Seq)
+	f.lifecycle("app.upgrade", "tasks", map[string]any{})
+	until("its new title", func(s []installs.DaySection) bool { return len(s) == 1 && s[0].Title == "Mine" })
+	f.lifecycle("app.uninstall", "tasks", map[string]any{})
+	until("none once uninstalled", none)
+	cancel()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Error("it did not end")
+	}
+}
+
 func TestPublishAtTheRevSeen(t *testing.T) {
 	f := setup(t)
 	seq := f.tasks(true)

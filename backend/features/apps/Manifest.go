@@ -141,6 +141,8 @@ type Query struct {
 	// Guests may subscribe to it (forge 68d-1); its graph must then read
 	// only what a guest's row rules allow.
 	Guests bool `json:"guests,omitempty"`
+	// Day makes the query a section of My day (099-120).
+	Day *DaySection `json:"day,omitempty"`
 }
 
 // Role becomes a custom role in a tenant the app is installed in (forge

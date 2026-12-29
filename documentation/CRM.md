@@ -161,3 +161,7 @@ A follow-up is a `crmActivity` with a `due` that is not `done`: the fields were 
 - **Go to market** scored an activity when it was created, so planning a call scored it as made. `gtm-onScoreActivity` now scores one when it is done, once.
 
 Tests: Forge's `TestFollowUps` and `TestFollowUpPages`.
+
+## Changed in forge 099-120: follow-ups in My day
+
+`crm.myDay {tomorrow, zone?}` is the CRM's section of *My day*, *Follow-ups*: the caller's own activities with a due time by the end of tomorrow that are not done, late ones first, each opening its contact, else its company, else its deal. Forge's `TestMyDaySection` tests it.
