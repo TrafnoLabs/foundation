@@ -119,6 +119,12 @@ type Purchase struct {
 	// Subscription is the one it joined, at JoinedAt.
 	Subscription string `gorm:"index;not null;default:''"`
 	JoinedAt     *time.Time
+	// Session is Stripe's page where it is paid, on the seller's Connection,
+	// for a purchase the catalog itself sees to (forge 79b-3), until
+	// SettledAt: joined, given back, or never paid.
+	Session    string `gorm:"index;not null;default:''"`
+	Connection string `gorm:"not null;default:''"`
+	SettledAt  *time.Time
 }
 
 // TableName names the table after the feature.

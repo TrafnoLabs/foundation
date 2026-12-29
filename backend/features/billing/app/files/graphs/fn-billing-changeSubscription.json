@@ -43,6 +43,12 @@
             "type": "bool",
             "optional": true,
             "description": "true ends its free trial now: the card is charged and the first period begins (forge 88k-5b)"
+          },
+          {
+            "id": "once",
+            "type": "string",
+            "optional": true,
+            "description": "An id of the caller's for this change alone: the quantity and ends it gives then go to Stripe even when the record here says the same, since the record hears of an earlier change only from Stripe (forge 79b-3)"
           }
         ]
       }
@@ -136,7 +142,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let q = int(qty ?? 0);\nlet e = string(ends ?? \"\");\nlet want = string(did ?? \"\");\nlet today = date(string(clock));\nlet has = string(b?.discount ?? \"\") != \"\" && (string(b?.discountUntil ?? \"\") == \"\" || today < date(string(b.discountUntil))) ? string(b.discount) : \"\";\nlet newQ = q > 0 && q != int(b?.quantity ?? 1) ? q : 0;\nlet newE = e == \"yes\" && b?.cancelAtPeriodEnd != true ? \"yes\" : e == \"no\" && b?.cancelAtPeriodEnd == true ? \"no\" : \"\";\nlet newS = start == true && string(b?.status ?? \"\") == \"trialing\";\nlet next = string(b?.nextDiscount ?? \"\");\nlet wants = !(want in [\"\", \"none\", \"over\"]) && want != has;\nlet later = wants && string(d?.from ?? \"\") != \"\" && today < date(string(d.from));\nlet gives = wants && !later;\nlet lasts = string(d?.lasts ?? \"months\");\nlet planned = later && next != want ? want : (want == \"none\" && next != \"\") || (gives && next == want) ? \"none\" : \"\";\nlet takes = want in [\"none\", \"over\"] && string(b?.discount ?? \"\") != \"\";\nlet error = b == nil ? \"there is no subscription \" + string(id ?? \"\")\n    : !(string(b?.status ?? \"\") in [\"active\", \"trialing\", \"pastDue\"]) ? \"the subscription has ended or never began\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : q < 0 || q > 10000 ? \"say how many it is for, 1 to 10000\"\n    : !(e in [\"\", \"yes\", \"no\"]) ? \"ends is yes, no or empty\"\n    : wants && (d == nil || d?.active != true || string(d?.coupon ?? \"\") == \"\") ? \"there is no such discount, or it was stopped\"\n    : wants && string(d?.until ?? \"\") != \"\" && date(string(d.until)) <= today ? \"the discount is over\"\n    : wants && string(b?.interval ?? \"\") != \"month\" ? \"a discount is for a subscription billed monthly\"\n    : wants && len(d?.items ?? []) > 0 && !(string(b?.item ?? \"\") in d.items) ? \"the discount is not for what it subscribes to\"\n    : \"\";\n{error: error, change: error == \"\" && (newQ > 0 || newE != \"\" || newS || gives || takes || planned != \"\"),\n stripe: newQ > 0 || newE != \"\" || newS || gives || takes, plans: planned != \"\", next: {discount: planned == \"none\" ? \"\" : planned, from: planned == \"\" || planned == \"none\" ? \"\" : string(d?.from ?? \"\")},\n connection: string(s?.stripeConnection ?? \"\"), id: string(id ?? \"\"), quantity: newQ, ends: newE, start: newS,\n coupon: gives ? string(d?.coupon ?? \"\") : \"\", remove: takes,\n metadata: gives && d != nil ? {discount: want, discountName: string(d.name), discountPercent: string(int(d.percent)), discountMonths: \"\", discountLasts: lasts == \"months\" ? \"\" : lasts,\n     discountUntil: lasts == \"forever\" ? \"\" : lasts == \"untilEnd\" ? string(d.until) : today.AddDate(0, int(d.months), 0).UTC().Format(\"2006-01-02T15:04:05Z07:00\")}\n   : takes ? {discount: \"\", discountName: \"\", discountPercent: \"\", discountMonths: \"\", discountLasts: \"\", discountUntil: \"\"} : nil,\n key: \"billing-chg-\" + string(id ?? \"\") + \"-\" + replace(string(b?.lastEventAt ?? \"\"), \":\", \"\") + \"-\" + string(newQ) + \"-\" + newE + \"-\" + (gives ? want : takes ? \"none\" : \"\") + (newS ? \"-start\" : \"\")}"
+        "expr": "let q = int(qty ?? 0);\nlet e = string(ends ?? \"\");\nlet want = string(did ?? \"\");\nlet today = date(string(clock));\nlet has = string(b?.discount ?? \"\") != \"\" && (string(b?.discountUntil ?? \"\") == \"\" || today < date(string(b.discountUntil))) ? string(b.discount) : \"\";\nlet press = string(once ?? \"\");\nlet newQ = q > 0 && (press != \"\" || q != int(b?.quantity ?? 1)) ? q : 0;\nlet newE = e == \"yes\" && (press != \"\" || b?.cancelAtPeriodEnd != true) ? \"yes\" : e == \"no\" && (press != \"\" || b?.cancelAtPeriodEnd == true) ? \"no\" : \"\";\nlet newS = start == true && string(b?.status ?? \"\") == \"trialing\";\nlet next = string(b?.nextDiscount ?? \"\");\nlet wants = !(want in [\"\", \"none\", \"over\"]) && want != has;\nlet later = wants && string(d?.from ?? \"\") != \"\" && today < date(string(d.from));\nlet gives = wants && !later;\nlet lasts = string(d?.lasts ?? \"months\");\nlet planned = later && next != want ? want : (want == \"none\" && next != \"\") || (gives && next == want) ? \"none\" : \"\";\nlet takes = want in [\"none\", \"over\"] && string(b?.discount ?? \"\") != \"\";\nlet error = b == nil ? \"there is no subscription \" + string(id ?? \"\")\n    : !(string(b?.status ?? \"\") in [\"active\", \"trialing\", \"pastDue\"]) ? \"the subscription has ended or never began\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : q < 0 || q > 10000 ? \"say how many it is for, 1 to 10000\"\n    : !(e in [\"\", \"yes\", \"no\"]) ? \"ends is yes, no or empty\"\n    : wants && (d == nil || d?.active != true || string(d?.coupon ?? \"\") == \"\") ? \"there is no such discount, or it was stopped\"\n    : wants && string(d?.until ?? \"\") != \"\" && date(string(d.until)) <= today ? \"the discount is over\"\n    : wants && string(b?.interval ?? \"\") != \"month\" ? \"a discount is for a subscription billed monthly\"\n    : wants && len(d?.items ?? []) > 0 && !(string(b?.item ?? \"\") in d.items) ? \"the discount is not for what it subscribes to\"\n    : \"\";\n{error: error, change: error == \"\" && (newQ > 0 || newE != \"\" || newS || gives || takes || planned != \"\"),\n stripe: newQ > 0 || newE != \"\" || newS || gives || takes, plans: planned != \"\", next: {discount: planned == \"none\" ? \"\" : planned, from: planned == \"\" || planned == \"none\" ? \"\" : string(d?.from ?? \"\")},\n connection: string(s?.stripeConnection ?? \"\"), id: string(id ?? \"\"), quantity: newQ, ends: newE, start: newS,\n coupon: gives ? string(d?.coupon ?? \"\") : \"\", remove: takes,\n metadata: gives && d != nil ? {discount: want, discountName: string(d.name), discountPercent: string(int(d.percent)), discountMonths: \"\", discountLasts: lasts == \"months\" ? \"\" : lasts,\n     discountUntil: lasts == \"forever\" ? \"\" : lasts == \"untilEnd\" ? string(d.until) : today.AddDate(0, int(d.months), 0).UTC().Format(\"2006-01-02T15:04:05Z07:00\")}\n   : takes ? {discount: \"\", discountName: \"\", discountPercent: \"\", discountMonths: \"\", discountLasts: \"\", discountUntil: \"\"} : nil,\n key: \"billing-chg-\" + string(id ?? \"\") + \"-\" + replace(string(b?.lastEventAt ?? \"\"), \":\", \"\") + \"-\" + string(newQ) + \"-\" + newE + \"-\" + (gives ? want : takes ? \"none\" : \"\") + (newS ? \"-start\" : \"\") + (press != \"\" ? \"-\" + press : \"\")}"
       }
     },
     {
@@ -792,6 +798,16 @@
       "to": {
         "node": "plan",
         "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "once"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "once"
       }
     },
     {

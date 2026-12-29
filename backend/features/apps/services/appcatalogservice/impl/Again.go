@@ -53,7 +53,15 @@ func (s *service) ended(args features.ServiceArgs, tenant uint64, subscription s
 	if err != nil {
 		return a, internal(args, err)
 	}
-	all = slices.DeleteFunc(all, func(e catalog.Entitlement) bool { return e.TenantID != tenant || tenant == 0 })
+	// what somebody pays for themselves in a personal tenant is for them
+	// alone to begin again, by paying anew (forge 79b-3)
+	theirs, err := s.personalTenants(ctx, all)
+	if err != nil {
+		return a, internal(args, err)
+	}
+	all = slices.DeleteFunc(all, func(e catalog.Entitlement) bool {
+		return e.TenantID != tenant || tenant == 0 || e.UserID != 0 && theirs[tenant]
+	})
 	i := slices.IndexFunc(all, func(e catalog.Entitlement) bool { return e.Subscription == subscription })
 	if i < 0 {
 		return a, fail(args, http.StatusNotFound, "subscription_not_found", "there is no such subscription")

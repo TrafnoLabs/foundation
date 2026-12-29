@@ -95,6 +95,22 @@ func (p *Proxy) StopDiscount(args appcatalogservice.StopDiscountArgs) appcatalog
 	return services.Call[appcatalogservice.StopDiscountResponse](p.C, Service, "StopDiscount", args, services.Idempotent())
 }
 
+func (p *Proxy) PersonalPlans(args appcatalogservice.PersonalPlansArgs) appcatalogservice.PersonalPlansResponse {
+	return services.Call[appcatalogservice.PersonalPlansResponse](p.C, Service, "PersonalPlans", args)
+}
+
+func (p *Proxy) PayPersonal(args appcatalogservice.PayPersonalArgs) appcatalogservice.PayPersonalResponse {
+	return services.Call[appcatalogservice.PayPersonalResponse](p.C, Service, "PayPersonal", args)
+}
+
+func (p *Proxy) SetPersonalBill(args appcatalogservice.SetPersonalBillArgs) appcatalogservice.SetPersonalBillResponse {
+	return services.Call[appcatalogservice.SetPersonalBillResponse](p.C, Service, "SetPersonalBill", args)
+}
+
+func (p *Proxy) KeepPersonal(args appcatalogservice.KeepPersonalArgs) appcatalogservice.KeepPersonalResponse {
+	return services.Call[appcatalogservice.KeepPersonalResponse](p.C, Service, "KeepPersonal", args, services.Idempotent())
+}
+
 func (p *Proxy) SetSeller(args appcatalogservice.SetSellerArgs) appcatalogservice.SetSellerResponse {
 	return services.Call[appcatalogservice.SetSellerResponse](p.C, Service, "SetSeller", args)
 }
