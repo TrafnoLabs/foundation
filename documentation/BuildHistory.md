@@ -3181,6 +3181,9 @@ Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-tria
 ### Forge 88k-4b: after a trial
 `signup/removals.go`, `appcatalogservice.Again`/`StartAgain`, `tenantservice.DeleteArgs.RemoveAt` and `payments.stripe@1`'s `orNothing` ([SignUp.md](SignUp.md) › *After it ended unpaid*). A deployment's own work deletes a tenant only with a day its people were told of.
 
+### Forge 88k-4c: another bundle, or the year
+`appcatalogservice.Changes`/`PreviewChange`/`ChangeBundle`/`EndSubscription`, `catalog.Left`, and `payments.stripe@1`'s `subscription.preview` and `subscription.plan` ([SignUp.md](SignUp.md) › *Changing it, and canceling what is paid*). A tenant's bundle is changed only with `ChangeBundle`: what an application's hold says comes from the catalog, never from a rule of its own.
+
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
 
