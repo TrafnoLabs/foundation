@@ -563,3 +563,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Changes a program may make to state a service keeps** (forge 77g-6, `documentation/Live.md` › *Changed in forge 77g-6*): give it commands that decide through the service with a dry run, events that carry what was and what becomes, a follower that writes them through the service, and an entry in `changes.Deps.Areas`, so that it is previewed, applied and taken back like anything else; `features/chronicle/entries` is the model.
+
+
+**Everything a person can create has a way out** (Tony, 2026-12-29): a feature that adds a command to create something also adds, in the same change, the commands to rename or change it and to delete, archive or cancel it, and says in its document what deleting does to what belongs to it or points at it. Where one is not allowed (a posted journal entry is reversed, never deleted), the document says why and what is done instead.
