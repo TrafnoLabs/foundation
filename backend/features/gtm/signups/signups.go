@@ -228,6 +228,12 @@ func Rows(in Input, now time.Time) []*Row {
 			taken[r.Subscription] = true
 		}
 		r.stand(sub, now)
+		if plan := subs[s.str("planSubscription")]; plan != nil { // one person's two bills are one sign-up
+			taken[plan.id()] = true
+			if sub != nil {
+				r.add(plan)
+			}
+		}
 		if sub == nil {
 			r.State = StateWaiting
 			if at := s.at("cardAt"); !at.IsZero() && now.Sub(at) >= cardWait {
@@ -341,6 +347,15 @@ func (r *Row) stand(sub Rec, now time.Time) {
 	case r.Trial == TrialCardFailed:
 		r.Why = "Card failed"
 	}
+}
+
+// add counts another subscription's money in the row.
+func (r *Row) add(sub Rec) {
+	if first(sub.str("currency"), "usd") != r.Currency {
+		return
+	}
+	mrr := first(sub.str("mrr"), "0.00")
+	r.MRR, r.Monthly, r.Paid = add(r.MRR, mrr), add(r.Monthly, first(sub.str("monthly"), mrr)), add(r.Paid, first(sub.str("paidTotal"), "0.00"))
 }
 
 func byID(rs []Rec) map[string]Rec {

@@ -1,18 +1,21 @@
 package impl
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
 	"gorm.io/gorm"
 )
@@ -64,6 +67,7 @@ func checkPlan(p invitationservice.Plan, apps []invitationservice.App) (invitati
 var (
 	errNoAccounts = errors.New("no user exists yet")
 	errDisabled   = errors.New("the person's account is disabled")
+	errHasAccount = errors.New("somebody has an account with this address")
 )
 
 // Create makes the tenant, the person's account in it as its Owner, and the
@@ -159,6 +163,10 @@ func (s *service) make(args features.ServiceArgs, inv *identity.Invitation) erro
 			return err
 		}
 		t := identity.Tenant{Name: inv.TenantName}
+		if inv.Personal { // theirs alone, and they asked for it
+			t = identity.Tenant{Name: identity.PersonalName(u), Kind: identity.TenantPersonal, PersonalOf: u.ID}
+			tx = identity.Agreed(tx)
+		}
 		if err := tx.Create(&t).Error; err != nil {
 			return err
 		}
@@ -176,6 +184,9 @@ func (s *service) make(args features.ServiceArgs, inv *identity.Invitation) erro
 // person is the account with the invitation's email, made when there is
 // none. A member's comes before a guest's.
 func (s *service) person(tx *gorm.DB, inv *identity.Invitation) (identity.User, error) {
+	if inv.Personal {
+		return s.stranger(tx, inv)
+	}
 	var found []identity.User
 	if err := tx.Where("LOWER(email) = ? OR username = ?", inv.Email, inv.Email).Order("id").Find(&found).Error; err != nil {
 		return identity.User{}, err
@@ -206,4 +217,20 @@ func (s *service) person(tx *gorm.DB, inv *identity.Invitation) (identity.User, 
 	}
 	inv.Guest = !identity.HasPassword(u)
 	return u, nil
+}
+
+// stranger is a new account for who signed up for a personal tenant alone.
+// Their address is their private one, and the account says nothing of it.
+// Who has an account makes their personal tenant there: an address that a
+// business may read opens none (forge 79a-3).
+func (s *service) stranger(tx *gorm.DB, inv *identity.Invitation) (u identity.User, err error) {
+	if has, err := identity.HasAccount(tx, inv.Email); err != nil || has {
+		return u, cmp.Or(err, errHasAccount)
+	}
+	inv.NewUser = true
+	u = identity.User{Username: "new-" + strconv.FormatUint(features.NewTSID(), 10), DisplayName: inv.Name, PasswordHash: identity.NoPasswordInvited}
+	if err := tx.Create(&u).Error; err != nil {
+		return u, err
+	}
+	return u, factors.SetAddress(tx, u.ID, inv.Email, s.now())
 }

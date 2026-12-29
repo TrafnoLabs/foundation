@@ -131,6 +131,23 @@ func TestWork(t *testing.T) {
 	}
 }
 
+// A bundle and the plan of the person who signed up are two subscriptions of
+// one sign-up: one row, both amounts (forge 88k-3).
+func TestPlanBesideABundle(t *testing.T) {
+	paid := Rec{"firstPaidAt": day("2027-05-31")}
+	bundle, plan := sub("s1", "c1", "active", paid), sub("s2", "c1", "active", paid)
+	bundle["mrr"], bundle["paidTotal"], plan["mrr"], plan["monthly"], plan["paidTotal"] = "12.00", "12.00", "5.00", "5.00", "5.00"
+	in := Input{Subscriptions: []Rec{plan, bundle},
+		Signups: []Rec{{"_id": "u1", "company": "c1", "email": "ana@example.com", "item": "shop", "subscription": "s1", "planSubscription": "s2", "confirmedAt": day("2027-05-01"), "cardAt": day("2027-05-01")}}}
+	rep := Work(in, Filter{}, now)
+	if f := rep.Figures; len(rep.Rows) != 1 || f.TrialsStarted != 1 || f.Paying != 1 || f.MRR != "17.00" || f.Paid != "17.00" {
+		t.Errorf("%d rows, %+v", len(rep.Rows), f)
+	}
+	if r := rowOf(t, in, "u1"); r.Monthly != "44.00" || r.Subscription != "s1" {
+		t.Errorf("%+v", r)
+	}
+}
+
 // A share is said from ten on, and a group is named from five people on.
 func TestQuietGroups(t *testing.T) {
 	in := Input{}

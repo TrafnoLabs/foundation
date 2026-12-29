@@ -73,6 +73,7 @@ export interface Invitation {
   mailedAt?: string
   mailError?: string
   acceptedAt?: string
+  personal?: boolean // the tenant is their own: its name and link are theirs alone
 }
 
 export interface LookResponse extends ResponseStatus {

@@ -213,6 +213,7 @@ type SignUpArgs struct {
 	TenantName string
 	Preset     string // the kind of tenant, "" for none
 	App        string // the bundle that was paid for, "" for none
+	Personal   bool   // the tenant is their own, and TenantName is not asked for
 	Note       string // what is charged and when, in the email
 	Base       string
 	Ready      bool

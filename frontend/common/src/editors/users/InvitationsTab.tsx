@@ -131,7 +131,7 @@ export default function InvitationsTab({ onChanged }: { onChanged: () => void })
                     <TableCell>{day(i.createdAt)}{i.invitedBy && ` by ${i.invitedBy}`}</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       {i.status === 'failed' && <Button size="small" disabled={busy} onClick={() => void run(async () => void (await Invitations.retry(i.id)))}>Try again</Button>}
-                      {i.status === 'invited' && (
+                      {i.status === 'invited' && !i.personal && (
                         <Button size="small" disabled={busy} onClick={() => void run(async () => void setLink({ of: i, url: (await Invitations.link(i.id)).url }))}>Copy link</Button>
                       )}
                       {open && (

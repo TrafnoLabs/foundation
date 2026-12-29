@@ -1,6 +1,7 @@
 package signup
 
 import (
+	"cmp"
 	"errors"
 	"html/template"
 	"net/http"
@@ -81,6 +82,15 @@ func (v *visit) order(s *identity.SignUp) *order {
 	} else if shut {
 		v.say(http.StatusConflict, "This account is closed", "The Axiom account with this address cannot be used, so nothing can be added to it. Please write to us, or sign up with another address.")
 		return nil
+	}
+	if s.App == PlanOnly {
+		if has, err := identity.HasAccount(v.d.DB.WithContext(v.ctx), s.Email); err != nil {
+			v.trouble(err)
+			return nil
+		} else if has {
+			v.say(http.StatusConflict, "You have an account already", "There is an Axiom account with this address. Sign in to it and open Account › Tenants, where you get your personal tenant. If you never signed in, use the link in our last email. Nothing was charged.")
+			return nil
+		}
 	}
 	if n, err := v.d.today(v.ctx); err != nil {
 		v.trouble(err)
@@ -163,6 +173,7 @@ func (v *visit) showPay(status int, s *identity.SignUp, o *order, problem string
 	for _, it := range o.items {
 		page.Lines = append(page.Lines, line{What: it.Name, Price: v.amount(it)})
 	}
+	page.Alone = s.App == PlanOnly
 	n, err := v.accounts(s.Email)
 	if err != nil {
 		v.trouble(err)
@@ -213,7 +224,7 @@ func pay(v *visit) {
 	for _, it := range o.items {
 		items = append(items, it.Item)
 	}
-	who, err := v.d.Shop.Customer(v.ctx, Customer{ID: "signup-" + id, Name: s.Workspace, Person: s.Name, Email: s.Email, Items: items})
+	who, err := v.d.Shop.Customer(v.ctx, Customer{ID: "signup-" + id, Name: cmp.Or(s.Workspace, s.Name), Person: s.Name, Email: s.Email, Items: items})
 	if err != nil {
 		v.trouble(err)
 		return
