@@ -3217,6 +3217,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Models from a look*). Later parts: wh
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-4*). `authz.SetPersonHolds`, `Hold.UserID`, dates on `app_personal_bills`, the table `app_personal_ends`, `Deps.Reach` and `End` of `appcatalogservice`, `DeleteArgs.Unpaid` of `tenantservice`, `factors.Keeper.Reach`. Later parts: the month's AI (79b-5) is a person's while `paidBy` names somebody or their free days last.
 
+### Forge part 394f-3: A picture agreed on before the model
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Pictures first*). Later parts: what is made from a look asks `Pictures.Chosen` for the picture it is to be like, and never touches one that is `reference only`. *Generate image* takes `count` and `aspectRatio` as inputs too, and `ai/quote`'s `Images` says about what pictures cost, by the tokens they usually take: unlike a chat call, no most is known before.
+
 ### Forge part 79b-5: the month's AI in a personal tenant
 
 Built 2026-12-29 for 0.7.x (`Usage.md` › *Built in forge 79b-5*). `credits.Deps.Monthly`, `Month`, `Forget`, `held.Month`, `View.Mine`; `appcatalogservice.Covers`; the setting `identity.personal.monthlyCredits`.
