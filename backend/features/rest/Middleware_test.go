@@ -72,3 +72,41 @@ func TestBindFailure(t *testing.T) {
 		t.Error("the trace must not be in the body")
 	}
 }
+
+// A request that changes something speaks for the person signed in only
+// when one of the app's own pages made it.
+func TestFromElsewhere(t *testing.T) {
+	var got features.Principal
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(Middleware())
+	h := func(c *gin.Context) {
+		got = Args(c).Principal
+		c.Status(http.StatusNoContent)
+	}
+	r.POST("/x", h)
+	r.GET("/x", h)
+	for _, tc := range []struct {
+		method, site string
+		own          bool
+	}{
+		{http.MethodPost, "", true}, // a program, or a browser that does not say
+		{http.MethodPost, "same-origin", true},
+		{http.MethodPost, "none", true},
+		{http.MethodPost, "cross-site", false},
+		{http.MethodPost, "same-site", false}, // another host of the same domain
+		{http.MethodGet, "cross-site", true},  // a link followed from elsewhere reads as before
+	} {
+		req := httptest.NewRequest(tc.method, "/x", nil)
+		if tc.site != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+		}
+		r.ServeHTTP(httptest.NewRecorder(), req)
+		if own := got == features.LocalPrincipal(); own != tc.own {
+			t.Errorf("%s with Sec-Fetch-Site %q: principal %+v, own = %v, want %v", tc.method, tc.site, got, own, tc.own)
+		}
+		if !tc.own && got != features.AnonymousPrincipal() {
+			t.Errorf("%s with Sec-Fetch-Site %q: principal %+v, want nobody", tc.method, tc.site, got)
+		}
+	}
+}
