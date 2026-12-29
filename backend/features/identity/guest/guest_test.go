@@ -370,7 +370,7 @@ func TestGuestPassword(t *testing.T) {
 
 	// With two-factor sign-in the password is changed in Axiom, not here
 	var gil identity.User
-	if err := f.deps.DB.Where("email LIKE ?", "gil@%").First(&gil).Error; err != nil {
+	if err := f.deps.DB.Where("LOWER(email) LIKE ?", "gil@%").First(&gil).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := f.deps.DB.Create(&identity.Factor{UserID: gil.ID, Kind: identity.FactorApp, Name: "Phone", ConfirmedAt: &now}).Error; err != nil {

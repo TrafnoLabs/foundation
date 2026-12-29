@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Axiom</title>
+<style>
+:root { color-scheme: light dark; --fg: #1b1b1f; --muted: #5d5d66; --bg: #f6f6f9; --card: #fff; --line: #c7c7d0; --accent: #3b5bdb; --on-accent: #fff; --err: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e6e6ea; --muted: #a8a8b3; --bg: #121216; --card: #1b1b21; --line: #45454f; --accent: #8ea2ff; --on-accent: #0b0b2a; --err: #ffb4ab; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 34rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+main.wide { max-width: 64rem; }
+.brand { font-weight: 700; letter-spacing: .02em; color: var(--muted); margin: 0 0 1.5rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 0; }
+a { color: var(--accent); }
+.lead, .help { color: var(--muted); }
+.lead { margin: 0 0 1.5rem; }
+.help { font-size: .9rem; margin: .25rem 0 0; }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; gap: .6rem; }
+.card p, .card ul { margin: 0; }
+.card ul, .holds { padding-left: 1.2rem; }
+.price { font-size: 1.1rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.card .actions { margin-top: auto; padding-top: .6rem; }
+.card .btn { padding: .65rem 1rem; }
+.cards + .help { margin-top: 1rem; }
+label, legend { display: block; font-weight: 600; }
+fieldset { border: 0; padding: 0; margin: 1.25rem 0; }
+.field { margin: 1.25rem 0; }
+input[type=text], input[type=email] { display: block; width: 100%; margin-top: .35rem; padding: .7rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+input[aria-invalid=true] { border-color: var(--err); }
+input[readonly] { color: var(--muted); }
+.choice { display: flex; gap: .6rem; align-items: baseline; font-weight: 400; margin-top: .5rem; padding: .7rem; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.choice b { display: block; }
+.btn, button { display: inline-block; min-height: 44px; padding: .65rem 1.3rem; font: inherit; font-weight: 600; text-decoration: none; color: var(--on-accent); background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+.ghost { color: var(--fg); background: transparent; border-color: var(--line); }
+.link { min-height: 44px; padding: 0; color: var(--accent); background: none; border: 0; text-decoration: underline; font-weight: 400; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.error { color: var(--err); font-weight: 600; margin: .35rem 0 0; }
+.code { font-size: 1.5rem !important; letter-spacing: .3em; max-width: 12rem; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+td { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.sum td { font-weight: 700; border-bottom: 0; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<main{{if eq .Page "list"}} class="wide"{{end}}>
+<p class="brand">Axiom</p>
+<h1>{{.Title}}</h1>
+{{with .Lead}}<p class="lead">{{.}}</p>{{end}}
+
+{{if eq .Page "list"}}
+<div class="cards">
+{{range .Bundles}}<section class="card">
+<h2>{{.Name}}</h2>
+{{with .About}}<p>{{.}}</p>{{end}}
+{{if .Holds}}<ul>{{range .Holds}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<p class="price">{{.Price}}</p>
+<p class="actions">{{if .Trial}}<a class="btn" href="/start/{{.ID}}?plan=trial&amp;from={{$.Campaign}}">Start free trial</a>{{end}}{{if .Subscribe}}<a class="btn{{if .Trial}} ghost{{end}}" href="/start/{{.ID}}?plan=subscribe&amp;from={{$.Campaign}}">Subscribe</a>{{end}}</p>
+</section>
+{{end}}</div>
+{{with .Plan}}<p class="help">Each bundle is one price for your whole company. Your own plan is added to it, {{.}}.</p>{{end}}
+
+{{else if eq .Page "form"}}
+{{with .Wrong.way}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .Holds}}<ul class="holds">{{range .Holds}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<form method="post" action="{{.Action}}">
+<input type="hidden" name="from" value="{{.Campaign}}">
+<div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+{{if .Pick}}<fieldset><legend>What you want to try</legend>
+{{range .Pick}}<label class="choice"><input type="radio" name="bundle" value="{{.ID}}"{{if .On}} checked{{end}}><span><b>{{.Name}}</b>{{with .About}}{{.}} {{end}}{{.Price}} after the trial.</span></label>{{end}}
+{{with .Wrong.bundle}}<p class="error">{{.}}</p>{{end}}</fieldset>{{end}}
+<div class="field"><label for="name">Your name</label>
+<input type="text" id="name" name="name" value="{{.Name}}" autocomplete="name" maxlength="80" required{{if .Wrong.name}} aria-invalid="true" aria-describedby="e-name"{{end}}>
+{{with .Wrong.name}}<p class="error" id="e-name">{{.}}</p>{{end}}</div>
+<div class="field"><label for="email">Your email</label>
+<input type="email" id="email" name="email" value="{{.Email}}" autocomplete="email" maxlength="254" required{{if .FixedEmail}} readonly{{end}}{{if .Wrong.email}} aria-invalid="true" aria-describedby="e-email"{{end}}>
+{{with .Wrong.email}}<p class="error" id="e-email">{{.}}</p>{{end}}
+{{if not .FixedEmail}}<p class="help">We send a code there next.</p>{{end}}</div>
+<div class="field"><label for="workspace">A name for your workspace</label>
+<input type="text" id="workspace" name="workspace" value="{{.Work}}" autocomplete="organization" maxlength="80" required{{if .Wrong.workspace}} aria-invalid="true" aria-describedby="e-workspace"{{end}}>
+{{with .Wrong.workspace}}<p class="error" id="e-workspace">{{.}}</p>{{end}}
+<p class="help">Your business's name, or your own.</p></div>
+{{if gt (len .Prices) 1}}<fieldset><legend>How you pay</legend>
+{{range .Prices}}<label class="choice"><input type="radio" name="every" value="{{.Every}}"{{if .On}} checked{{end}}><span>{{.Label}}{{with .Price}}: {{.}}{{end}}</span></label>{{end}}</fieldset>
+{{else}}{{range .Prices}}<input type="hidden" name="every" value="{{.Every}}"><p class="price">{{.Price}}</p>{{end}}{{end}}
+{{with .Plan}}<p class="help">One price for your whole company. Your own plan is added, {{.}}.</p>{{end}}
+{{if .Trial}}<p class="help">Nothing is charged for {{.TrialDays}} days. The next page shows what you pay after that, and the day.</p>{{end}}
+<p><button type="submit">Continue</button></p>
+</form>
+
+{{else if eq .Page "code"}}
+<p>We sent a code of six digits to <b>{{.Email}}</b>. It works for ten minutes.</p>
+{{with .Problem}}<p class="error" role="alert" id="e-code">{{.}}</p>{{end}}
+<form method="post" action="/start/code">
+<div class="field"><label for="code">Code</label>
+<input class="code" type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required autofocus{{if .Problem}} aria-invalid="true" aria-describedby="e-code"{{end}}></div>
+<p><button type="submit">Continue</button></p>
+</form>
+<form method="post" action="/start/again"><p><button class="link" type="submit">Send another code</button></p></form>
+<p class="help">Is the address wrong? <a href="{{.Back}}">Go back and change it</a>.</p>
+
+{{else if eq .Page "pay"}}
+<table>
+{{range .Lines}}<tr><td>{{.What}}</td><td>{{.Price}}</td></tr>{{end}}
+{{with .Total}}<tr class="sum"><td>Together</td><td>{{.}}</td></tr>{{end}}
+</table>
+{{if .Trial}}<p><b>You pay nothing today.</b> Your trial lasts {{.TrialDays}} days. Your card is first charged on {{.First}}, unless you cancel before.</p>
+{{else}}<p><b>You pay for the first time today.</b></p>{{end}}
+<p>It renews by itself until you cancel, which you can do online at any time.</p>
+<p>Your workspace will be called <b>{{.Work}}</b>. {{if .HaveAnAcct}}You have an Axiom account with {{.Email}}, so it will be one more workspace there.{{else}}You sign in to it with {{.Email}}.{{end}}</p>
+<p class="error" role="status">Cards cannot be taken here just yet, and nothing was charged. We will write to {{.Email}} as soon as they can.</p>
+<p class="help"><a href="{{.Back}}">Choose something else</a></p>
+
+{{else if eq .Page "full"}}
+<p class="actions">{{with .List}}<a class="btn" href="{{.}}">Join the waiting list</a>{{end}}{{with .Back}}<a class="btn ghost" href="{{.}}">Subscribe without a trial</a>{{end}}</p>
+{{with .Held}}<p class="help">Were you offered a place? Use the link in our email, or <a href="{{.}}">go on with the address we wrote to</a>.</p>{{end}}
+
+{{else}}<p><a class="btn" href="/start">Start again</a></p>{{end}}
+</main>
+</body>
+</html>
