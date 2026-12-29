@@ -209,7 +209,7 @@
     {
       "name": "template",
       "graph": "qry-followups-template",
-      "description": "One template with its steps: params {id}. {template: {id, name, description, for, shared, archived, owner, ownerName, steps, begins, beginsTags, beginsOwner, mayChange}, going (how many plans begun from it are going on), tickets (whether there are support tickets the caller may read), mayBegin (whether they may set begins)}; template is null when it is not there or not for the caller."
+      "description": "One template with its steps: params {id}. {template: {id, seq (rises with each change), name, description, for, shared, archived, owner, ownerName, steps, begins, beginsTags, beginsOwner, mayChange}, going (how many plans begun from it are going on), tickets (whether there are support tickets the caller may read), mayBegin (whether they may set begins)}; template is null when it is not there or not for the caller."
     },
     {
       "name": "plans",
