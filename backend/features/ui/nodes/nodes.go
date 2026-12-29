@@ -659,17 +659,17 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(ui.Action{Type: "close"})
 			return nil
 		})
-	effect(312, "ui.openLink", "Open link", "Opens a workbench: link in the browser through its subject openers, as a click on one in a chat reply does: workbench:graph/<id> opens a graph in the Blueprint Editor, workbench:file/<volumeId>/<path>?lines=3-9 a Volume file at its lines, workbench:chronicle/<id> a Chronicle entry. A link the browser cannot open shows why. An https: or http: link opens in a new browser tab (a bot's install page, a page company research read), and a path of this site (/api/v1/guest/…) goes there", "Open link workbench:graph/agent-42 after customizing an agent's blueprint",
-		`{"type":"object","properties":{"link":{"type":"string","title":"Link","description":"A workbench:, https: or http: link, or a path of this site (/…); used when the input is unconnected"}}}`,
-		[]cognition.Pin{{ID: "link", Name: "Link", Type: "string", Optional: true, Description: "The link, workbench:<type>/<id>?<where>, https://… or http://…; the config's when unconnected"}},
+	effect(312, "ui.openLink", "Open link", "Opens a workbench: link in the browser through its subject openers, as a click on one in a chat reply does: workbench:graph/<id> opens a graph in the Blueprint Editor, workbench:file/<volumeId>/<path>?lines=3-9 a Volume file at its lines, workbench:chronicle/<id> a Chronicle entry. A link the browser cannot open shows why. An https: or http: link opens in a new browser tab (a bot's install page, a page company research read), and a path of this site (/api/v1/guest/…) goes there; a tel: or mailto: link is handed to what the person calls or mails with", "Open link workbench:graph/agent-42 after customizing an agent's blueprint",
+		`{"type":"object","properties":{"link":{"type":"string","title":"Link","description":"A workbench:, https:, http:, tel: or mailto: link, or a path of this site (/…); used when the input is unconnected"}}}`,
+		[]cognition.Pin{{ID: "link", Name: "Link", Type: "string", Optional: true, Description: "The link, workbench:<type>/<id>?<where>, https://…, http://…, tel:… or mailto:…; the config's when unconnected"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
 			var c struct{ Link string }
 			if err := x.Config(&c); err != nil {
 				return err
 			}
 			link := str(in, "link", c.Link)
-			if !strings.HasPrefix(link, "workbench:") && !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, "http://") && !sameSite(link) {
-				return fmt.Errorf("%q is not a workbench: or web link", link)
+			if !strings.HasPrefix(link, "workbench:") && !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, "http://") && !strings.HasPrefix(link, "tel:") && !strings.HasPrefix(link, "mailto:") && !sameSite(link) {
+				return fmt.Errorf("%q is not a workbench: or web link, a phone number or an address", link)
 			}
 			h.Do(ui.Action{Type: "openLink", URL: link})
 			return nil

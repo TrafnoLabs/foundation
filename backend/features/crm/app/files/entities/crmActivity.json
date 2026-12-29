@@ -2,7 +2,7 @@
   "id": "crmActivity",
   "name": "Activity",
   "owner": "app:crm",
-  "description": "Something done or to do with a contact, company or deal: a call, email, meeting, note or message, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
+  "description": "Something done or to do with a contact, company or deal: a call, email, meeting, note, message or LinkedIn message, shown newest first on their timelines. Logged by hand, by crm.logActivity, by deal.moveStage and by Mail and the Nexus.",
   "titleField": "subject",
   "storage": {
     "projection": "sql"
@@ -33,6 +33,10 @@
         {
           "id": "message",
           "name": "Message"
+        },
+        {
+          "id": "linkedin",
+          "name": "LinkedIn message"
         }
       ],
       "default": "note"
@@ -63,6 +67,30 @@
       "type": "bool",
       "description": "Whether it has happened",
       "default": true
+    },
+    {
+      "id": "todo",
+      "name": "To do first",
+      "type": "text",
+      "description": "What has to be done before a planned activity, such as writing the price list before messaging them; empty when nothing has"
+    },
+    {
+      "id": "todoAt",
+      "name": "First part done",
+      "type": "dateTime",
+      "description": "When what had to be done first was done; empty while it is still to do"
+    },
+    {
+      "id": "task",
+      "name": "Task",
+      "type": "text",
+      "description": "The id of the task in the Tasks app that is what has to be done first; empty when it is only here"
+    },
+    {
+      "id": "taskProject",
+      "name": "Task's project",
+      "type": "text",
+      "description": "The project in the Tasks app that task was put in"
     },
     {
       "id": "contact",
@@ -130,6 +158,12 @@
       "fields": [
         "deal",
         "at"
+      ]
+    },
+    {
+      "id": "by_task",
+      "fields": [
+        "task"
       ]
     }
   ],
