@@ -349,7 +349,7 @@ func request[T any](x *cognition.Exec, in cognition.Values, pin string) (T, erro
 }
 
 const queryProps = `"where":{"type":"object","title":"Where","description":"Field id → value the records must have"},
-  "filter":{"type":"object","title":"Filter","description":"{field, op, value}, or {and: [filters]} or {or: [filters]}"}`
+  "filter":{"type":"object","title":"Filter","description":"{field, op, value}, or {and: [filters]}, {or: [filters]} or {not: filter}; in takes its values from other records with among {entity, field?, filter?, saved?, about?} in place of value"}`
 
 // mayRead checks record.read on an entity type for the run's principal, as
 // the records.get, records.find and records.aggregate queries do when they
@@ -528,6 +528,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 				return nil, "", err
 			}
 			d := deps().For(x.ServiceArgs)
+			watch(x, d, data.FilterReads(x.ServiceArgs, d, q.Filter)...) // of these every change concerns it
 			from := reads(x)
 			watch(x, d, related(x, d, q.Entity, q.Expand)...)
 			res, err := data.Find(x.ServiceArgs, d, q)
@@ -571,7 +572,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 				return nil, "", err
 			}
 			d := deps().For(x.ServiceArgs)
-			watch(x, d, a.Entity)
+			watch(x, d, append(data.FilterReads(x.ServiceArgs, d, a.Filter), a.Entity)...)
 			s, err := data.Summarize(x.ServiceArgs, d, a)
 			if err != nil {
 				return nil, "", err
