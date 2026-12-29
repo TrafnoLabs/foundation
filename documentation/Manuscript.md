@@ -548,3 +548,6 @@ The AI of Story Desk leaves out what is switched off in the workspace it is used
 - The Check page's estimate is of the check as this workspace would make it. What was found stays on its scene in every workspace.
 - An entry that is gone ends a request for names with its reason; before, the job died and the page waited for ever.
 - Tested by `TestPagesKeepToTheWorkspace` and forge's walk `walks/16e-3.cjs`.
+
+## Changed in forge 16e-6
+A book switched off in a workspace is given to no AI there (2026-12-29, [Workspaces.md](Workspaces.md#changed-in-forge-16e-6)). `story.ForAI` answers `ErrNone` for it; *Story passage* and *Scene to check* say why in `why`, which a check and a look for new people show on their page; names and looks say it too, and the companion is told only that the page is switched off. Its pages, its bible and what an earlier check found are shown to its readers as before. `story.works` lists the writing projects a person may read, for the Context view; no model gets it, since it names what is closed to AI.

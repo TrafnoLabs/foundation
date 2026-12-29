@@ -278,6 +278,9 @@ PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](Volume
 ## Changed in forge 16e-1
 The `chronicle` source leaves out what is switched off in the workspace the call was asked for in (`features.Meta.Workspace`), for a person, their agent with their memory, and the entries shared with every tenant alike. When that cannot be told the source fails, and is skipped as any failing source is ([Chronicle.md](Chronicle.md#changed-in-forge-16e-1)).
 
+## Changed in forge 16e-6
+`Retrieve` adds what the caller's workspace says of whole books to the rule on fiction (`chronicle.SaidIn(args).Rule`), from `features.Meta.Workspace`: a book switched on is searched beside the rest, one switched off never, and `fiction.Rule.Never` now holds for any writing project and above `Only`. A search that names a book switched off carries the note `fiction.SwitchedOff`. When the switches cannot be read, writing projects are left out (`WorksUnknown`). A person's own search (`Closed`) is as before.
+
 ## Changed in forge 77g-8: fact and fiction
 
 A novel says that a harbour burned in the same plain sentences in which a note says that rent is due. So text of an invented work is marked where a model reads it, and is left out of a search that is not about it.

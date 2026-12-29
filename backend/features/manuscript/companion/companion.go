@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
@@ -136,6 +137,9 @@ func gather(args features.ServiceArgs, d Deps, page string) ([]conversation.Cont
 	if closed, err := d.Story.Docs.Closed(args.Context(), args.Principal.TenantID, page); err == nil && closed {
 		return []conversation.ContextItem{docstools.ClosedItem()}, nil
 	}
+	if err := chronicle.PageOff(args, page); err != nil {
+		return []conversation.ContextItem{docstools.OffItem(err)}, nil
+	}
 	s, err := load(args, d, page)
 	if errors.Is(err, dataclass.ErrClosed) {
 		return []conversation.ContextItem{docstools.ClosedItem()}, nil
@@ -197,6 +201,9 @@ func load(args features.ServiceArgs, d Deps, page string) (*story.Story, error) 
 	}
 	if project == "" {
 		return nil, story.ErrNone
+	}
+	if err := chronicle.PageOff(args, project); err != nil {
+		return nil, err
 	}
 	s, err := story.ForAI(args, d.Story, project)
 	if err != nil {

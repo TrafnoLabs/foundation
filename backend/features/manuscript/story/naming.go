@@ -455,7 +455,13 @@ func contributeNaming(reg *extensions.Registry, deps func() Deps) {
 				return nil, "", err
 			}
 			if s == nil {
-				return cognition.Values{"found": false, "brief": nil, "off": []any{}, "message": ""}, "", nil
+				message := ""
+				if of := projectOfEntry(x.ServiceArgs, deps(), entry); of != "" {
+					if err := chronicle.PageOff(x.ServiceArgs, of); err != nil {
+						message = "No names were made: " + err.Error() + "."
+					}
+				}
+				return cognition.Values{"found": false, "brief": nil, "off": []any{}, "message": message}, "", nil
 			}
 			b, ok := s.brief(NamesArgs{Entry: entry, From: str("from"), Like: str("like")})
 			message := ""

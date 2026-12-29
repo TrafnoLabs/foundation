@@ -139,7 +139,16 @@ func (s Steps) Candidates(in CandidatesIn) (Candidates, error) {
 			}
 		}
 		slices.SortFunc(linked, func(a, b uint64) int { return cmp.Compare(a, b) }) // a stable order for the prompt
+		// A tie carries nothing out of a novel that nobody chose, but to
+		// what is of it itself (forge 16e-6)
+		unchosen, of := chronicle.Unchosen(in.ServiceArgs, retrieval.FictionFrom(in.Context())), map[string]bool{}
+		for id := range hub {
+			of[byID[id].Scope] = true
+		}
 		for _, id := range linked {
+			if e := byID[id]; !of[e.Scope] && unchosen(e) {
+				continue
+			}
 			add(&out.Others, id, WhyLinked, nil)
 		}
 	}
