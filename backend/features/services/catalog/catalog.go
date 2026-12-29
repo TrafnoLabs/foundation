@@ -241,6 +241,7 @@ var Services = []services.Spec{
 			{Name: "MemoryActive", Idempotent: true},
 			{Name: "MemoryApply"},
 			{Name: "MemoryFlag", Idempotent: true},
+			{Name: "MemoryOff"},
 		},
 		Proxy: func(c *services.Client) any { return chronicleproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

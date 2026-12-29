@@ -271,7 +271,7 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 	// when nobody is left to tell. The reply itself stops with the browser.
 	call := args.ServiceArgs
 	call.Ctx = context.WithoutCancel(args.Context())
-	call.Meta = features.Meta{Feature: "chat", Level: r.level.ID, ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug}
+	call.Meta = features.Meta{Feature: "chat", Level: r.level.ID, ConversationID: r.conversation.ID, RoundID: r.round.ID, Debug: r.debug, Workspace: r.workspaceRef(call.Principal)}
 	all := map[string]json.RawMessage{}
 	for _, p := range conversation.ContextProviders.All(s.registry) {
 		all[p.ID] = s.settingsOf(args, r, p.ID, p.Defaults)
@@ -413,6 +413,15 @@ func clip(s string, n int) string {
 		n--
 	}
 	return s[:n]
+}
+
+// workspaceRef names the workspace the round was sent from on its calls, so
+// that what is switched off there reaches no model (forge 16e).
+func (r *round) workspaceRef(p features.Principal) features.WorkspaceRef {
+	if r.workspace == nil {
+		return features.WorkspaceRef{}
+	}
+	return features.WorkspaceRef{UserID: p.UserID, ID: r.workspace.ID}
 }
 
 // workspaceOf reads the workspace the message was sent from (forge 16c):

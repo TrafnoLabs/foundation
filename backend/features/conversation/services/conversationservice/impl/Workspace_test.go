@@ -62,6 +62,7 @@ func TestRoundsFollowTheirWorkspace(t *testing.T) {
 	stores.Library.Add(hr, "hr/leave.md", "Vacation leave needs a manager's approval.")
 
 	var checked [][]string
+	var refs []features.WorkspaceRef // the workspace the round's calls name (forge 16e)
 	conversation.ContextProviders.Register(s.registry, conversation.ContextProvider{
 		Descriptor: extensions.Descriptor{ID: conversation.ChronicleID}, Defaults: json.RawMessage(`{"enabled": true}`),
 		Gather: func(args conversation.GatherArgs) ([]conversation.ContextItem, error) {
@@ -70,6 +71,7 @@ func TestRoundsFollowTheirWorkspace(t *testing.T) {
 			}
 			_ = json.Unmarshal(args.Settings, &v)
 			checked = append(checked, v.Checked)
+			refs = append(refs, args.Meta.Workspace)
 			return nil, nil
 		},
 	})
@@ -134,6 +136,10 @@ func TestRoundsFollowTheirWorkspace(t *testing.T) {
 	excepted([]uint64{hr})
 	if len(checked) != 1 || !slices.Equal(checked[0], []string{"7"}) {
 		t.Errorf("Support's checked entries %v", checked)
+	}
+
+	if want := (features.WorkspaceRef{UserID: features.LocalPrincipal().UserID, ID: "support"}); len(refs) != 1 || refs[0] != want {
+		t.Errorf("Support's calls name %+v", refs)
 	}
 
 	// HR: the other way round, and nothing checked

@@ -63,6 +63,15 @@ func TestStore(t *testing.T) {
 		t.Fatalf("a project's reader: %+v", got)
 	}
 
+	// What is switched off is left out of both searches (forge 16e)
+	some := chronicle.Owner{TenantID: 1, UserID: 1, Except: []uint64{bigID, 3, 5}}
+	if got, err := s.VectorSearch(ctx, some, []float32{0.9, 0.1, 0}, 5); err != nil || len(got) != 1 || got[0].EntryID != 2 {
+		t.Fatalf("vector search with some left out: %+v, %v", got, err)
+	}
+	if got, err := s.KeywordSearch(ctx, some, "zebras", 5); err != nil || len(got) != 1 || got[0].EntryID != 2 {
+		t.Fatalf("keyword search with some left out: %+v, %v", got, err)
+	}
+
 	// Put replaces; Delete removes
 	if err := s.Put(ctx, chronicle.Row{EntryID: 2, TenantID: 1, OwnerID: 1, Hash: "h2b", Title: "Engines", Text: "difference engines", Vector: []float32{0, 1, 0}}); err != nil {
 		t.Fatal(err)

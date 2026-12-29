@@ -264,3 +264,6 @@ PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](Volume
 - Retrieval joins passages that overlap, and joins their pages. Passages of a PDF that only follow each other stay apart, so that each is cited with its own page.
 - A passage's title is the file with its extension and page (`legal/Lease.pdf, page 14`), or a Word file's heading (`legal/Lease.docx › Lease › Term`).
 - The browser's *Sources* shows no line numbers for these files (`components/chat/segmentLines.ts`), since a reader sees none.
+
+## Changed in forge 16e-1
+The `chronicle` source leaves out what is switched off in the workspace the call was asked for in (`features.Meta.Workspace`), for a person, their agent with their memory, and the entries shared with every tenant alike. When that cannot be told the source fails, and is skipped as any failing source is ([Chronicle.md](Chronicle.md#changed-in-forge-16e-1)).

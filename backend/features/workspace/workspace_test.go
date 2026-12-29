@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -374,6 +375,53 @@ func TestContextForRounds(t *testing.T) {
 	c := workspace.ParseContext(json.RawMessage(`{"volume": {"41": false}, "chronicle": {"7": true}}`))
 	if c.Checked("volume", "41") || !c.Checked("volume", "99") || !c.Checked("chronicle", "7") || c.Checked("chronicle", "8") || c.Checked("channel", "c1") {
 		t.Errorf("checks %+v", c)
+	}
+}
+
+// The switches of the memory a workspace's AI may use (forge 16e), on ones
+// kept too since a switch covers what is under it; a deleted workspace's are
+// Default's.
+func TestSwitches(t *testing.T) {
+	pr := setup(t, 1)[0]
+	list(t, pr, ana)
+	ok(t, cmd(pr, ana, "workspace.create", "w1", map[string]any{"name": "Spring"}))
+	settle(t, pr)
+	for _, w := range list(t, pr, ana) {
+		id := "5"
+		if w.ID == "w1" {
+			id = "41"
+		}
+		ok(t, cmd(pr, ana, "workspace.update", w.ID, map[string]any{"version": w.Version, "context": map[string]any{
+			workspace.KindChronicleActive: map[string]bool{id: false, "42": true, "project:novel": false, "x": false}}}))
+	}
+	settle(t, pr)
+	of := func(user uint64, id string) chronicle.Switches {
+		t.Helper()
+		s, err := workspace.SwitchesOf(context.Background(), pr.p, ana.Principal.TenantID, features.WorkspaceRef{UserID: user, ID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	has := func(s chronicle.Switches, id uint64) bool {
+		on, said := s.Entries[id]
+		novel, saidNovel := s.Projects["project:novel"]
+		return said && !on && s.Entries[42] && saidNovel && !novel && len(s.Entries) == 2 && len(s.Projects) == 1 && !s.AllOn()
+	}
+	me := ana.Principal.UserID
+	if s := of(me, "w1"); !has(s, 41) {
+		t.Errorf("w1: %+v", s)
+	}
+	if s := of(bo.Principal.UserID, "w1"); !s.AllOn() {
+		t.Errorf("Bo's own: %+v", s)
+	}
+	if s := of(0, ""); !s.AllOn() {
+		t.Errorf("no workspace: %+v", s)
+	}
+	ok(t, cmd(pr, ana, "workspace.delete", "w1", map[string]any{}))
+	settle(t, pr)
+	if s := of(me, "w1"); !has(s, 5) {
+		t.Errorf("once deleted: %+v", s)
 	}
 }
 

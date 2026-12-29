@@ -3,10 +3,12 @@ package manuscriptapp_test
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
@@ -179,4 +181,42 @@ func TestTheCompanion(t *testing.T) {
 			t.Errorf("%s of a book that is off: %s %v", tool, got, err)
 		}
 	}
+}
+
+// What the author switched off in the workspace the companion is asked in
+// (forge 16e) is neither told to it nor found by it; the bible's readers
+// still see it, and in another workspace it is there.
+func TestTheCompanionKeepsToTheWorkspace(t *testing.T) {
+	s := newStack(t)
+	book := s.made("createBook", cognition.Values{"title": "The Salt Road"})
+	scene := s.made("createSection", cognition.Values{"parent": book, "title": "Morning", "markdown": "Ada counted gulls. Will did not."})
+	ada := s.entry(book, "character", "Ada", `{}`)
+	will := s.entry(book, "character", "Will", `{}`)
+	s.tie(ada, "loves", will, chronicleservice.LinkDetails{Begins: scene})
+	off, err := strconv.ParseUint(will, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chronicle.SetSwitched(func(args features.ServiceArgs) (map[uint64]bool, error) {
+		if args.Meta.Workspace.ID == "spring" {
+			return map[uint64]bool{off: true}, nil
+		}
+		return nil, nil
+	})
+	defer chronicle.SetSwitched(nil)
+	in := func(workspace string) features.ServiceArgs {
+		as := s.args()
+		as.Meta.Workspace = features.WorkspaceRef{UserID: as.Principal.UserID, ID: workspace}
+		return as
+	}
+	wants(t, "elsewhere", s.told(in("autumn"), book, scene), []string{"Ada loves Will"}, nil)
+	wants(t, "in the workspace", s.told(in("spring"), book, scene), []string{"- Ada", "Will did not"}, []string{"loves Will", "- Will"})
+	if got, _, err := s.use(in("spring"), companion.EntryID, map[string]any{"name": "Will", "at": scene}); err == nil {
+		t.Errorf("it read one switched off: %s", got)
+	}
+	got, _, err := s.use(in("spring"), companion.EntryID, map[string]any{"name": "Ada", "at": scene})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wants(t, "Ada", got, nil, []string{"loves Will"})
 }
