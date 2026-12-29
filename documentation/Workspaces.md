@@ -313,3 +313,19 @@ Work an agent goes on with keeps to the workspace of the person who started it (
 - **Nexus** answers a mention in the mentioner's workspace, and does what was approved in the approver's.
 - **Every road from memory to a model is on a list**: `TestEveryRoadAsks` (`features/chronicle`) finds the files that read memory entries, and fails for one that is not named there or no longer asks what is switched off.
 - Tested by `TestATriggerInItsPersonsWorkspace`, `TestCallGraphInAWorkspace`, `TestAssignmentsKeepTheirWorkspace`, `TestAMentionKeepsItsWorkspace` and `TestEveryRoadAsks`.
+
+## Changed in forge 16e-6
+A switch of a whole book (`chronicleActive` `project:<page>`) holds for its text as well as its story bible, and a novel nobody chose is used only where it is named or worked in (2026-12-29; forge's [016e-6-Novels.md](../../forge/documentation/plans/archive/016e-6-Novels.md)).
+
+| The workspace says | What AI there gets of the book |
+|---|---|
+| On | Its text and bible like anything else, marked as fiction when it is |
+| Off | Nothing, even when it is named |
+| Nothing, and it is fiction | Nothing, unless it is named or the work is done inside it |
+| Nothing, and it is not | Its text and bible like anything else |
+
+- **Read once, for every search**: `chronicle.SaidIn(args)` gives the switches (`chronicle.SetSaid`, joined in `wiring/activememory.go`), `Switches.Rule` turns them into the `fiction.Rule`, and `retrievalservice` applies it ([ContextRetrieval.md](ContextRetrieval.md#changed-in-forge-16e-6)).
+- **What is read without a search** asks `chronicle.PageOff(args, page)` or `FileOff(args, volume, path)`, which refuse with `ErrBookOff`, words a reply can pass on.
+- **One entry on in a book that is not** is used alone, with what is under it (`SwitchedOnIn`); entries found by no search, by a link or for their titles, leave out an unchosen novel's (`Unchosen`).
+- **In the browser** `Switches` takes the novels' scopes from the live query `story.works` (every writing project the person may read, `{scope, title, fiction, closed}`), and a novel's box goes from empty to checked to crossed out (`Switches.next`). `withSwitch` keeps a book's switch as set, and forgets it for `on: undefined`.
+- Tested by `TestBooksFollowTheWorkspace`, `TestNovelsStayInTheirBooks`, `switches.test.ts` and forge's walk `walks/16e.json`.

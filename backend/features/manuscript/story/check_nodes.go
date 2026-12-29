@@ -37,7 +37,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 		Description: "Gives the next scene of a book that a check has to read, as the run's principal, with all it is held to: its text, the story bible's entries of who and what is in it and those they are tied to at that point, the rules of the world, who has died by then, what was noted of the scenes that happen before it, and what the story's other settled books say of them, before it and after it. A settled book is held only to itself and to others settled. When Page is a book, the scenes of the other settled books come first, those whose text was not read as it is now, for what they say. Scenes come in the order things happen, and one is passed over while it and all it is held to are as they were when it was last checked, unless Again is on. Page is a book, or a part, chapter or scene of one, read with everything under it.",
 		Example:     "Scene to check from 0 of a book, to ask a model what contradicts the story bible or an earlier scene",
 		Tags:        []string{"book", "scene", "continuity", "contradictions", "story bible", "check"},
-		Sample: cognition.Values{"found": true, "scene": "0N3M", "at": 0, "of": 1, "passed": 0,
+		Sample: cognition.Values{"found": true, "why": "", "scene": "0N3M", "at": 0, "of": 1, "passed": 0,
 			"input": map[string]any{"title": "The harbour", "text": "Ada came down to the water.", "entries": []any{}, "ties": []any{}, "rules": []any{}, "societies": []any{}, "dead": []any{}, "before": []any{}, "canon": []any{}, "years": "", "checks": []any{}, "meant": []any{}, "stayDead": true}},
 		External: true,
 		Pins: cognition.Pins{In: []cognition.Pin{
@@ -46,6 +46,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			{ID: "again", Name: "Again", Type: "bool", Optional: true, Description: "Read scenes again that are as they were"},
 		}, Out: []cognition.Pin{
 			cognition.DataPin("found", "Found", "bool", "Whether there is such a page of a story they read"),
+			cognition.DataPin("why", "Why", "string", "Why it is not given to a model, in a sentence for the person, when its book is switched off in the workspace this was asked for in; else empty"),
 			cognition.DataPin("scene", "Scene", "string", "The scene's page id; empty when none is left"),
 			cognition.DataPin("at", "At", "number", "Which it is, from 0; how many there are when none is left"),
 			cognition.DataPin("of", "Of", "number", "How many scenes with a text there are"),
@@ -56,8 +57,12 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			page, _ := cognition.Get[string](in, "page")
 			from, _ := cognition.Get[float64](in, "from")
 			again, _ := cognition.Get[bool](in, "again")
-			out := cognition.Values{"found": false, "scene": "", "at": 0, "of": 0, "passed": 0, "input": nil}
+			out := cognition.Values{"found": false, "why": "", "scene": "", "at": 0, "of": 0, "passed": 0, "input": nil}
 			d := deps()
+			if err := chronicle.PageOff(x.ServiceArgs, page); err != nil { // forge 16e-6
+				out["why"] = "It stopped: " + err.Error() + "."
+				return out, "", nil
+			}
 			s, err := withMaps(x.ServiceArgs, d, page, ForAI)
 			if s == nil || err != nil {
 				return out, "", err
@@ -178,8 +183,10 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 				if off, err := chronicle.SwitchedOff(args); err != nil {
 					return nil, err
 				} else if len(off) > 0 {
-					if given, err = withMaps(args, d, cmp.Or(p.Page, p.Project), ForAI); given == nil || err != nil {
+					if given, err = withMaps(args, d, cmp.Or(p.Page, p.Project), ForAI); err != nil {
 						return nil, err
+					} else if given == nil {
+						given = s // the book is off here: a check says so
 					}
 				}
 				together, alone, _ := checksOf(args, d, s.Project)

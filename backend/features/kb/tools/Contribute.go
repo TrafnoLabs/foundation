@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/fiction"
@@ -111,6 +113,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			class := volumeservice.ClassOf(root, filepath.Dir(file))
 			if class == dataclass.Closed {
 				return tools.Result{}, volumeservice.ErrClosed
+			}
+			if err := fileOff(call.ServiceArgs, root, rel, file); err != nil {
+				return tools.Result{}, err
 			}
 			content, err := volumeservice.ReadSource(file)
 			if errors.Is(err, fs.ErrNotExist) {
@@ -247,6 +252,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			if volumeservice.ClosedToAI(root, filepath.Dir(file)) {
 				return tools.Result{}, volumeservice.ErrClosed
+			}
+			if err := fileOff(call.ServiceArgs, root, rel, file); err != nil {
+				return tools.Result{}, err
 			}
 			resp := d.Collab.EditFile(collabservice.EditFileArgs{ServiceArgs: call.ServiceArgs, Path: path, Type: "markdown", Edits: args.Edits})
 			if resp.Common.Code >= 300 {
@@ -389,4 +397,14 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+// fileOff refuses a file of a book switched off in the workspace (forge
+// 16e-6): a page of it, or what else is kept in a Volume of its own.
+func fileOff(args features.ServiceArgs, root, rel, file string) error {
+	volume := uint64(0)
+	if marker, ok := volumeservice.VolumeOf(root, filepath.Dir(file)); ok {
+		volume = marker.ID
+	}
+	return chronicle.FileOff(args, volume, rel)
 }

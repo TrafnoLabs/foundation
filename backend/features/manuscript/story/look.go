@@ -403,6 +403,11 @@ func contributeLook(reg *extensions.Registry, deps func() Deps) {
 			return nil, c.Fail(http.StatusInternalServerError, log.Wrap(err))
 		}
 		if s == nil {
+			if of := projectOfEntry(c.ServiceArgs, deps(), entry); of != "" {
+				if err := chronicle.PageOff(c.ServiceArgs, of); err != nil { // forge 16e-6
+					return nil, c.Fail(http.StatusConflict, log.Code("switched_off").Wrap(err))
+				}
+			}
 			return nil, c.Fail(http.StatusNotFound, log.Code("entry_not_found").New("there is nobody and nothing like that in a story you may read"))
 		}
 		if i, is := s.entry[entry]; !is && s.off[entry] {

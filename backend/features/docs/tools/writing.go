@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/docs"
@@ -107,6 +108,14 @@ func ClosedItem() conversation.ContextItem {
 		Text: "The page the person has open is closed to AI: the people who write there have turned AI off for it, so you can neither read nor change it, and you know nothing it says. If they ask about it, say so in a sentence, and that they can turn AI on again where they turned it off (a book's Setup, under AI)."}
 }
 
+// OffItem is what a round about a page of a book switched off in the
+// workspace is told in place of it (forge 16e-6), why from
+// chronicle.PageOff.
+func OffItem(why error) conversation.ContextItem {
+	return conversation.ContextItem{Kind: ProjectContextID, Title: "Switched off in this workspace", Score: 1000,
+		Text: "You can neither read nor change the page the person has open, and you know nothing it says: " + why.Error() + ". If they ask about it, say so in a sentence."}
+}
+
 func validID(id string) bool {
 	if id == "" || len(id) > 40 {
 		return false
@@ -157,6 +166,9 @@ func contributeWriting(reg *extensions.Registry, deps func() Deps) {
 			d := deps()
 			if closed, err := (docs.Deps{Root: d.Root, Records: d.Records}).Closed(a.Context(), a.Principal.TenantID, page); err == nil && closed {
 				return []conversation.ContextItem{ClosedItem()}, nil
+			}
+			if err := chronicle.PageOff(a.ServiceArgs, page); err != nil {
+				return []conversation.ContextItem{OffItem(err)}, nil
 			}
 			return ProjectItems(a.ServiceArgs, d, page, nil)
 		},

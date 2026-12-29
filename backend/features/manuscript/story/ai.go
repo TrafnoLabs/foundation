@@ -1,9 +1,11 @@
 package story
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -16,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/fiction"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -34,6 +37,8 @@ const (
 )
 
 const (
+	// WorksQuery lists a reader's writing projects, for the Context view.
+	WorksQuery = "story.works"
 	// AIQuery tells what an AI may do with a book.
 	AIQuery = "story.ai"
 	// SetAIID is Set AI for a book.
@@ -186,7 +191,60 @@ func setAI(args features.ServiceArgs, d Deps, page, ai string) (project string, 
 	return project, nil
 }
 
+// WorkView is a writing project as the Context view lists it: its switch
+// covers its text and its story bible (forge 16e-6).
+type WorkView struct {
+	Scope   string `json:"scope"`
+	Title   string `json:"title"`
+	Fiction bool   `json:"fiction"`
+	Closed  bool   `json:"closed"` // to AI, by those who may change it
+}
+
+func worksFor(args features.ServiceArgs, d Deps) ([]WorkView, error) {
+	all, err := works(args.Context(), d, args.Principal.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	of := map[string]fiction.Work{}
+	for _, w := range all {
+		if w.Page == w.Project {
+			of[w.Page] = w
+		}
+	}
+	out := []WorkView{}
+	if len(of) == 0 {
+		return out, nil
+	}
+	pages, err := find(args, d.Docs.Records, data.Query{Entity: docs.EntityPage, Filter: oneOf("_id", slices.Sorted(maps.Keys(of))), Fields: []string{"volume", "ancestors", "trashedAt"}})
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pages {
+		if w := of[str(p["_id"])]; p["trashedAt"] == nil && docs.MayPage(args.Context(), args.Principal, str(p["volume"]), p, "read") {
+			out = append(out, WorkView{Scope: w.Scope(), Title: w.Title, Fiction: w.Fiction, Closed: d.Docs.VolumeClosed(args.Principal, str(p["volume"]))})
+		}
+	}
+	slices.SortFunc(out, func(a, b WorkView) int {
+		return cmp.Or(strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)), strings.Compare(a.Scope, b.Scope))
+	})
+	return out, nil
+}
+
 func contributeAI(reg *extensions.Registry, deps func() Deps) {
+	live.Queries.Register(reg, live.Query{
+		Descriptor:  extensions.Descriptor{ID: WorksQuery, Source: manuscript.AppID},
+		Title:       "Writing projects",
+		Description: "The writing projects the reader may read, books and series among them, by title: {works: [{scope (project:<page>, the switch of its text and story bible in a workspace's context), title, fiction (whether it is invented: an AI is given such a one only where it is named, worked in or switched on), closed (whether it is closed to AI everywhere)}]}. For the Context view.",
+		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Model:       live.ModelNever, // it names what is closed to AI
+		Run: func(f live.Feed) error {
+			return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
+				got, err := worksFor(args, d)
+				return map[string]any{"works": got}, err
+			}, manuscript.EntitySeries)
+		},
+	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: AIQuery, Source: manuscript.AppID},
 		Title:       "What an AI may do with a book",

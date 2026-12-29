@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
@@ -175,6 +176,9 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 func (s *service) fiction(args retrievalservice.RetrieveArgs, resp *retrievalservice.RetrieveResponse) (retrieval.Filter, error) {
 	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, ExceptPaths: args.ExceptPaths, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed, Fiction: args.Fiction}
 	ctx := args.CallContext()
+	// What the workspace this is asked for in says of a work (forge 16e-6)
+	said, unsaid := chronicle.SaidIn(args.ServiceArgs)
+	filter.Fiction = said.Rule(filter.Fiction)
 	if strings.TrimSpace(args.Book) != "" {
 		w, err := fiction.Named(ctx, args.Principal, args.Book)
 		if err != nil {
@@ -187,12 +191,19 @@ func (s *service) fiction(args retrievalservice.RetrieveArgs, resp *retrievalser
 		log.Warn(args.Context(), "it cannot be told what is fiction, so writing projects are left out: %v", err)
 		filter.WorksUnknown = true
 	}
+	if unsaid != nil && !args.Closed {
+		log.Warn(args.Context(), "it cannot be told what is switched off in the workspace, so writing projects are left out: %v", unsaid)
+		filter.WorksUnknown = true
+	}
 	if args.Closed && filter.Fiction.Only == "" {
 		filter.Fiction = fiction.Rule{All: true}
 	}
-	if len(filter.VolumeIDs) == 0 {
-		for _, w := range filter.Works {
-			if w.Page == filter.Fiction.Only {
+	for _, w := range filter.Works {
+		if w.Page == filter.Fiction.Only {
+			if !filter.Fiction.All && slices.Contains(filter.Fiction.Never, w.Scope()) {
+				resp.Notes = append(resp.Notes, fiction.SwitchedOff)
+			}
+			if len(filter.VolumeIDs) == 0 {
 				filter.VolumeIDs = []uint64{w.Volume}
 			}
 		}

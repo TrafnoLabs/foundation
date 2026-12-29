@@ -294,7 +294,8 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 }
 
 // ForAI is Load for a model: without the entries switched off in the
-// workspace it was asked for in (forge 16e-3), whose names are Off. Whatever
+// workspace it was asked for in (forge 16e-3), whose names are Off, and
+// ErrNone when the whole of it is off there (forge 16e-6). Whatever
 // puts a story before a model reads it with this.
 func ForAI(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 	return load(args, d, project, true)
@@ -303,6 +304,11 @@ func ForAI(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 func load(args features.ServiceArgs, d Deps, project string, ai bool) (*Story, error) {
 	if closedToModel(args, d, project) {
 		return nil, ErrNone
+	}
+	if ai { // forge 16e-6
+		if err := chronicle.PageOff(args, project); err != nil {
+			return nil, fmt.Errorf("%w for a model: %w", ErrNone, err)
+		}
 	}
 	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}, abouts: map[string][]string{}, off: map[string]bool{}}
 	s.Bible = d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
