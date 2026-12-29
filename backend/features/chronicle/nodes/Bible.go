@@ -82,6 +82,11 @@ func ContributeBible(reg *extensions.Registry, service func() chronicleservice.S
 			if resp.Common.Code >= http.StatusInternalServerError {
 				return nil, "", fmt.Errorf("the story bible: %s", resp.Common.Message)
 			}
+			entries, err := chronicle.ActiveOnly(x.ServiceArgs, resp.Entries) // forge 16e
+			if err != nil {
+				return nil, "", fmt.Errorf("the story bible: %w", err)
+			}
+			resp.Entries = entries
 			if chronicle.ClosedToAI(x.Context(), x.Principal.TenantID, chronicle.ScopeProject+project) {
 				dataclass.Note(x.Context(), dataclass.Closed) // forge 81c-1
 			}

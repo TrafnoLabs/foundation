@@ -35,6 +35,7 @@ func Ops(svc chronicleservice.Service) map[string]services.Handler {
 		"MemoryActive":  services.Unary(svc.MemoryActive),
 		"MemoryApply":   services.Unary(svc.MemoryApply),
 		"MemoryFlag":    services.Unary(svc.MemoryFlag),
+		"MemoryOff":     services.Unary(svc.MemoryOff),
 	}
 }
 

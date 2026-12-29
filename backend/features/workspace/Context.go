@@ -1,11 +1,14 @@
 package workspace
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"sort"
 	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -13,8 +16,16 @@ import (
 // Kinds of item a workspace's context lists (forge 16c). Kinds are open:
 // a later source (Blackboards, channels, Docs folders) adds its own.
 const (
-	KindVolume    = "volume"
+	KindVolume = "volume"
+	// KindChronicle are the entries a workspace always uses, whatever a
+	// message is about.
 	KindChronicle = "chronicle"
+	// KindChronicleActive are the switches of the entries and story bibles
+	// its AI may use at all (forge 16e): an entry's id or a project's
+	// scope, "project:<page>". A switch covers what is under it, so one is
+	// kept as it was set, on too; what has none is on. Off beats always
+	// used.
+	KindChronicleActive = "chronicleActive"
 )
 
 // Context is a workspace's active knowledge (forge 16c question 10): per
@@ -25,9 +36,9 @@ const (
 type Context map[string]map[string]bool
 
 // CheckedByDefault says whether a kind's items are checked when a
-// workspace says nothing of them: Volumes are, entries and unknown kinds
-// are not.
-func CheckedByDefault(kind string) bool { return kind == KindVolume }
+// workspace says nothing of them: Volumes are and memory may be used, no
+// entry is always used, and unknown kinds are not checked.
+func CheckedByDefault(kind string) bool { return kind == KindVolume || kind == KindChronicleActive }
 
 // ParseContext reads a workspace's stored context; nothing, or something
 // that is not one, is the defaults.
@@ -72,6 +83,37 @@ func (c Context) IDs(kind string) []uint64 {
 	return out
 }
 
+// Switches are what the context says of the memory AI may use (forge 16e).
+func (c Context) Switches() chronicle.Switches {
+	s := chronicle.Switches{Entries: map[uint64]bool{}, Projects: map[string]bool{}}
+	for id, on := range c[KindChronicleActive] {
+		if chronicle.IsProject(id) {
+			s.Projects[id] = on
+		} else if n, err := strconv.ParseUint(id, 10, 64); err == nil && n != 0 {
+			s.Entries[n] = on
+		}
+	}
+	return s
+}
+
+// SwitchesOf reads the switches of the workspace work was asked for in, as
+// they are now: a deleted one's are its person's Default's, where its chats
+// are too, and a Default never made has none.
+func SwitchesOf(ctx context.Context, store live.Store, tenant uint64, ref features.WorkspaceRef) (chronicle.Switches, error) {
+	if ref.UserID == 0 || ref.ID == "" {
+		return chronicle.Switches{}, nil
+	}
+	if store == nil {
+		return chronicle.Switches{}, errors.New("the workspaces cannot be read yet")
+	}
+	for _, id := range []string{ref.ID, DefaultID} {
+		if w, ok, err := read(ctx, store, tenant, ref.UserID, id); err != nil || ok {
+			return ParseContext(w.Context).Switches(), err
+		}
+	}
+	return chronicle.Switches{}, nil
+}
+
 // Get reads one of args' principal's workspaces, from their own only:
 // false when they have none by that id (another person's id is none).
 func Get(args features.ServiceArgs, store live.Store, id string) (Workspace, bool) {
@@ -79,15 +121,23 @@ func Get(args features.ServiceArgs, store live.Store, id string) (Workspace, boo
 	if store == nil || p.Kind != features.PrincipalUser || p.UserID == 0 || !live.ValidToken(id) {
 		return Workspace{}, false
 	}
-	v, ok, err := store.Get(args.Context(), p.TenantID, Projector, TypeOf(p.UserID)+"."+id)
-	if err != nil || !ok {
-		return Workspace{}, false
-	}
+	w, ok, err := read(args.Context(), store, p.TenantID, p.UserID, id)
+	return w, ok && err == nil
+}
+
+func read(ctx context.Context, store live.Store, tenant, user uint64, id string) (Workspace, bool, error) {
 	var w Workspace
-	if json.Unmarshal(v.Value, &w) != nil || w.ID == "" {
-		return Workspace{}, false
+	if !live.ValidToken(id) {
+		return w, false, nil
 	}
-	return w, true
+	v, ok, err := store.Get(ctx, tenant, Projector, TypeOf(user)+"."+id)
+	if err != nil || !ok {
+		return w, false, err
+	}
+	if err := json.Unmarshal(v.Value, &w); err != nil || w.ID == "" {
+		return Workspace{}, false, err
+	}
+	return w, true, nil
 }
 
 // KnowledgeReader is how a chat round reads the workspace it was sent from

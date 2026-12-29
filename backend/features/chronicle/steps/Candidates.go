@@ -113,8 +113,8 @@ func (s Steps) Candidates(in CandidatesIn) (Candidates, error) {
 	}
 
 	// One hop from what is checked or active: parents, children and related links
-	hubs := slices.Clone(in.Checked)
-	for _, id := range active {
+	var hubs []uint64
+	for _, id := range slices.Concat(in.Checked, active) {
 		if _, ok := byID[id]; ok {
 			hubs = append(hubs, id)
 		}

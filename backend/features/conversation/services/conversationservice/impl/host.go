@@ -196,7 +196,7 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 		settings.MaxSteps = a.MaxSteps
 	}
 	call := args.ServiceArgs
-	call.Meta = features.Meta{Feature: "chat", Level: level.ID, ConversationID: r.conversation.ID, RoundID: r.round.ID, RunID: a.RunID, NodeID: a.NodeID, Debug: r.debug}
+	call.Meta = features.Meta{Feature: "chat", Level: level.ID, ConversationID: r.conversation.ID, RoundID: r.round.ID, RunID: a.RunID, NodeID: a.NodeID, Debug: r.debug, Workspace: r.workspaceRef(call.Principal)}
 	// kb.search searches as the round's RAG Search does (forge 15a)
 	call.Ctx = retrieval.WithOptions(call.Context(), retrievalcontext.OptionsOf(h.Settings(retrievalcontext.ID)))
 	// A tool the conversation has used is sent again without being found
