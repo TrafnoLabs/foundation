@@ -379,7 +379,7 @@ export class AreaViewport {
     this.hint = document.createElement('div')
     this.hint.style.cssText =
       'position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:4px;z-index:2;' +
-      'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;white-space:nowrap'
+      'font:13px system-ui,sans-serif;color:#eee;background:rgba(0,0,0,0.55);pointer-events:none;width:max-content;max-width:calc(100% - 40px);text-align:center'
     container.appendChild(this.hint)
     this.people = new PeoplePage(container, wordsOf('people', () => this.book?.pack.scenes.people?.texts), { model: (id) => this.book?.pack.models[id], item: (id) => this.book?.pack.items[id], files: this.files, forceWebGL: opts.forceWebGL, closed: () => this.savePlace(true) })
     this.map = new MapPage(container, { words: wordsOf('map', () => this.book?.pack.scenes.map?.texts), open: (id) => this.people.open(id), picture: (id) => this.files.address(id) })

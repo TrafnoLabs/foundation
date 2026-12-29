@@ -23,6 +23,12 @@ type Projector struct {
 	// draft on main (forge 19a): a branched event copies the base's state
 	// in, and a branch draft folded to nil is kept as a tombstone.
 	Branchable bool
+	// Format numbers what a value holds; raise it when values gain
+	// something. An older release leaves out of the values it folds what it
+	// does not know, so after going back to one and forward again those are
+	// folded once more from their events, which nothing is left out of (forge
+	// 394i-1). Only for projectors without KeyOf and Keep.
+	Format int
 	// Fold is the key's next value after the event, from its current one
 	// (nil when there is none). A nil result deletes the key.
 	Fold func(f Fold) (json.RawMessage, error)
@@ -64,7 +70,8 @@ type Projected struct {
 	Stream string          `json:"stream"`
 	Seq    uint64          `json:"seq"`
 	Value  json.RawMessage `json:"value"`
-	Kept   []string        `json:"kept,omitempty"` // the keys the projector's Keep keeps for it
+	Kept   []string        `json:"kept,omitempty"`   // the keys the projector's Keep keeps for it
+	Format int             `json:"format,omitempty"` // the projector's Format all of it was folded with
 
 	memo *memo // of a value the store holds in memory
 }

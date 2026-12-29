@@ -244,6 +244,7 @@ func (p *Projections) Bucket(ctx context.Context, tenant uint64, projector strin
 	if err := p.allowAtomic(ctx, js, "KV_"+name); err != nil {
 		return nil, err
 	}
+	p.refold(ctx, tenant, pr, kv)
 	if err := p.run(ctx, tenant, pr, stream, kv); err != nil {
 		return nil, err
 	}
@@ -567,7 +568,11 @@ func (p *Projections) fold(pr live.Projector, kv jetstream.KeyValue, msg jetstre
 		}
 		// A deleted key keeps its sequence, so a redelivered event is not
 		// folded again
-		c.new = live.Projected{Stream: e.Stream, Seq: e.Seq, Value: value}
+		format := pr.Format
+		if c.new.Value != nil {
+			format = min(format, c.new.Format) // what an older release folded first
+		}
+		c.new = live.Projected{Stream: e.Stream, Seq: e.Seq, Value: value, Format: format}
 	}
 	writes := make([]kvWrite, len(changes))
 	for i, c := range changes {
