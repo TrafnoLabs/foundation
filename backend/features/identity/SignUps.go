@@ -60,6 +60,11 @@ type SignUp struct {
 	EndedAt     *time.Time
 	Reason      string `gorm:"not null;default:''"`
 	ReasonText  string `gorm:"not null;default:''"`
+	// RemoveOn is the day its payers were told that the workspace of a trial
+	// that ended unpaid is deleted, and Warned how many of the two warnings
+	// went out (forge 88k-4b).
+	RemoveOn *time.Time
+	Warned   int `gorm:"not null;default:0"`
 
 	// The payment (forge 88k-3). Seller is the tenant whose Billing charges,
 	// Connection its Stripe, Customer its CRM company, and Price and

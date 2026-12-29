@@ -246,7 +246,7 @@ func pay(v *visit) {
 	kept := *s
 	kept.Customer = who.Customer
 	for i, it := range o.items {
-		p := who.price(it)
+		p := who.Price(it)
 		if p == "" {
 			v.trouble(errors.New("Stripe's price of " + it.Name + " is not the one on the page"))
 			return

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { AppTrial, Paid } from '../../services/AppCatalog.ts'
-import { chargeLines, limitsLine, paidLine, stoppedLine, trialSoon, trialLine, trialPrice } from './subscriptionText.ts'
+import { chargeLines, goesLine, limitsLine, paidLine, stoppedLine, trialSoon, trialLine, trialPrice } from './subscriptionText.ts'
 
 const trial: AppTrial = {
   subscription: 'sub_1',
@@ -48,4 +48,7 @@ test('a trial is never called paid, nor one that is over unpaid', () => {
     assert.doesNotMatch(line, /paid/)
   }
   assert.match(stoppedLine({ ...over, trial: false }), /not paid/)
+  assert.match(stoppedLine({ ...over, trial: false }, undefined, true), /has ended.*until you subscribe again/)
+  assert.equal(goesLine(undefined), '')
+  assert.match(goesLine('2027-05-03T12:00:00Z'), /^ This workspace is deleted on .*May 3.*unless you subscribe\.$/)
 })

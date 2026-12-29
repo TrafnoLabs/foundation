@@ -44,6 +44,8 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"PayLink":            services.Unary(svc.PayLink),
 		"CancelTrial":        services.Unary(svc.CancelTrial),
 		"StartNow":           services.Unary(svc.StartNow),
+		"Again":              services.Unary(svc.Again),
+		"StartAgain":         services.Unary(svc.StartAgain),
 	}
 }
 

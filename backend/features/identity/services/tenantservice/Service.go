@@ -188,6 +188,9 @@ type RenameResponse struct {
 type DeleteArgs struct {
 	features.ServiceArgs
 	TenantID uint64
+	// RemoveAt is from when its data may be removed, for one that has had
+	// its time already; only the server says so. Zero is 60 days from now.
+	RemoveAt time.Time
 }
 
 type DeleteResponse struct {

@@ -167,9 +167,25 @@ export interface AppSubscription {
 // The tenant's subscriptions that are not paid, and the applications they
 // alone include: useQuery<AppStanding>('apps.standing')
 export interface AppStanding {
-  stopped: { subscription: string; paid: Paid; apps: string[] }[]
+  stopped: StoppedSubscription[]
   mayPay: boolean
   trial?: AppTrial // while it is trying Axiom (forge 88k-5b)
+  goes?: string // the day the workspace is deleted, since its trial ended unpaid (forge 88k-4b)
+}
+
+export interface StoppedSubscription {
+  subscription: string
+  paid: Paid
+  apps: string[]
+  ended: boolean // it is over: subscribed to again (AppCatalog.again) rather than paid
+}
+
+// What subscribing again to what ended costs, all of it on one card
+export interface AppAgain {
+  charges: { name: string; amount: string; interval: string }[]
+  total: string
+  currency: string
+  card?: { brand: string; last4: string } // none: one has to be given first
 }
 
 // A free trial: what it will charge, to who may pay it, and what it limits
@@ -280,8 +296,19 @@ export const AppCatalog = {
   },
 
   // A page of the payment provider where a tenant's subscription is paid
-  async payLink(tenantId: string, subscription: string): Promise<ResponseStatus & { url: string }> {
-    return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
+  // or, with card, where its customer gives another card though it is over
+  async payLink(tenantId: string, subscription: string, card = false): Promise<ResponseStatus & { url: string }> {
+    return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription, card })).data
+  },
+
+  async again(tenantId: string, subscription: string): Promise<ResponseStatus & AppAgain> {
+    return (await http.post<ResponseStatus & AppAgain>('/apps/catalog/again', { tenantId, subscription })).data
+  },
+
+  // Charges the card; refused (409 offer_changed) when it costs another total
+  // now. Pressed again after no answer it charges once.
+  async startAgain(tenantId: string, subscription: string, total: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/start-again', { tenantId, subscription, total })).data
   },
 
   // Has the free trial end without a charge, or with keep go on after all
