@@ -277,7 +277,7 @@ Each workspace may have a theme of its own (2026-12-28), so that a person sees w
 - Tested by `TestTheme`, `resolve.test.ts` and forge's walk `walks/082j.cjs`.
 
 ## Changed in forge 16e-1
-A workspace says which Chronicles its AI may use at all (2026-12-29; forge's [016e-ActiveChronicles.md](../../forge/documentation/plans/016e-ActiveChronicles.md)). 16c's checkbox says *always use this*; this is the switch for *never use it here*. The Context view shows it from 16e-2.
+A workspace says which Chronicles its AI may use at all (2026-12-29; forge's [016e-ActiveChronicles.md](../../forge/documentation/plans/archive/016e-ActiveChronicles.md)). 16c's checkbox says *always use this*; this is the switch for *never use it here*. The Context view shows it from 16e-2.
 
 - **`chronicleActive`** is a kind of `context` beside `volume` and `chronicle`: `{"<entry id>": false, "project:<page>": false}`. What has no switch is on, unless something above it is off. A switch covers what is under it, so `true` is kept as well as `false`. An older release ignores the kind and keeps it.
 - **The nearest switch wins**: an entry's own, else its closest parent's with one, else its story bible's, else on. Links between entries carry nothing. Off beats *always use*.
