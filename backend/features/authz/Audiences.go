@@ -25,7 +25,7 @@ func TenantRoles(ctx context.Context, p features.Principal) []string {
 	if pol == nil || p.Kind != features.PrincipalUser || p.Guest || p.UserID == 0 {
 		return nil
 	}
-	grants, err := pol.GrantsOf(p.UserID)
+	grants, err := pol.userGrants(p)
 	if err != nil {
 		return nil
 	}

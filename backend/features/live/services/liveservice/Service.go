@@ -192,7 +192,7 @@ func MemberArgs(args features.ServiceArgs, tenant string) (features.ServiceArgs,
 	if err != nil || id != features.GlobalTenantID || p.TenantID == id || p.Kind != features.PrincipalUser {
 		return args, nil
 	}
-	if g := GlobalReach(); g != nil {
+	if g := GlobalReach(); g != nil && !p.WithinTenant {
 		guest, admin := g.Reach(args.Context(), p.UserID)
 		if admin || guest {
 			out := args

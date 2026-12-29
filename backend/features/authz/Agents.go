@@ -136,6 +136,7 @@ func AsAgent(ctx context.Context, p features.Principal, id uint64) (features.Pri
 		by = a.CreatedBy
 	}
 	as := features.AgentPrincipal(p.TenantID, a.ID, by)
+	as.WithinTenant = p.WithinTenant // what is asked of the person stays held (forge 77g-2)
 	if p.Kind == features.PrincipalAgent {
 		// An agent's run keeps its reach (forge 7p-3) and whose memory it
 		// may search (forge 15a) in whatever it starts
@@ -209,7 +210,7 @@ func appRoleGrants(ctx context.Context, p features.Principal, names []string, vi
 		}
 		grants, err = pol.GrantsOfAgent(p.AgentID)
 	case features.PrincipalUser:
-		grants, err = pol.GrantsOf(p.UserID)
+		grants, err = pol.userGrants(p)
 	default:
 		return
 	}
@@ -304,7 +305,7 @@ func IsOwner(ctx context.Context, p features.Principal) bool {
 	if pol == nil || p.Kind != features.PrincipalUser {
 		return false
 	}
-	grants, err := pol.GrantsOf(p.UserID)
+	grants, err := pol.userGrants(p)
 	if err != nil {
 		return false
 	}

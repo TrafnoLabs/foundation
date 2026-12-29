@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -70,9 +72,10 @@ func TestConnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	on := true
+	on, search := true, false
 	deps := func() Deps {
-		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on }}
+		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on },
+			Knowledge: func(_ context.Context, tenant uint64) bool { return search && tenant == 5 }}
 	}
 	Offer(Resource{Path: "/mcp", Name: "Axiom"})
 	t.Cleanup(func() { offered.Store(nil) })
@@ -201,6 +204,51 @@ func TestConnect(t *testing.T) {
 		t.Fatalf("%v", list)
 	}
 	id := rows[0].(map[string]any)["id"]
+	if row := rows[0].(map[string]any); row["knowledge"] != false || row["knowledgeOff"] != true || row["withinTenant"] != true {
+		t.Errorf("%v", row)
+	}
+
+	// It searches when both its tenant and the person say so (forge 77g-2)
+	may := func() error {
+		t.Helper()
+		p, _, err := deps().Programs.Verify(t.Context(), access, srv.URL+"/mcp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return deps().MaySearch(t.Context(), p, 5)
+	}
+	allow := func(v bool) (int, any) {
+		t.Helper()
+		status, out := post("/api/v1/identity/programs/update", map[string]any{"id": id, "knowledge": v}, true)
+		return status, out["errorCode"]
+	}
+	if err := may(); !errors.Is(err, ErrSearchOff) {
+		t.Errorf("before the tenant allows it: %v", err)
+	}
+	search = true
+	if err := may(); !errors.Is(err, ErrSearchNotAllowed) {
+		t.Errorf("before the person does: %v", err)
+	}
+	if status, _ := allow(true); status != 200 || may() != nil {
+		t.Errorf("allowed: %d", status)
+	}
+	if status, _ := allow(false); status != 200 || !errors.Is(may(), ErrSearchNotAllowed) {
+		t.Errorf("stopped: %d", status)
+	}
+	if status, _ := post("/api/v1/identity/programs/update", map[string]any{"id": "99", "knowledge": true}, true); status != 404 {
+		t.Errorf("another's: %d", status)
+	}
+	// With a second step, allowing it asks who they are, stopping it does not
+	now := time.Now()
+	if err := gdb.Create(&identity.Factor{UserID: 7, Kind: identity.FactorApp, ConfirmedAt: &now}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if status, code := allow(true); status != 403 || code != "confirm_needed" || may() == nil {
+		t.Errorf("unconfirmed: %d %v", status, code)
+	}
+	if status, _ := allow(false); status != 200 {
+		t.Errorf("stopped, unconfirmed: %d", status)
+	}
 
 	// Turned off, nothing works; turned on again, it does
 	on = false

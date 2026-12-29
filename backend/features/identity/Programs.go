@@ -30,6 +30,15 @@ type ConnectedProgram struct {
 	Resource string `gorm:"not null"` // the address its tokens are good for
 	// Changes says whether it may change things, or only look.
 	Changes bool `gorm:"not null"`
+	// WithinTenant leaves out what the person was granted outside the
+	// tenant it works in, such as Super Administrator (forge 77g-2). False
+	// for connections from before there was the choice.
+	WithinTenant bool `gorm:"not null;default:false"`
+	// Knowledge says whether it may search the person's Volumes and
+	// Chronicles, where the tenant lets programs (programs.Deps.MaySearch).
+	Knowledge bool `gorm:"not null;default:false"`
+	// Search is how it searches, as JSON; "" is as anywhere.
+	Search string `gorm:"not null;default:''"`
 	// The code it was approved with, as a hash, and what must come with it.
 	CodeHash    string    `gorm:"uniqueIndex;not null"`
 	CodeExpires time.Time `gorm:"not null"`
@@ -93,6 +102,8 @@ type ProgramGrant struct {
 	Client, Name     string
 	Resource         string
 	Changes          bool
+	WithinTenant     bool
+	Knowledge        bool
 	Challenge        string
 	RedirectURI      string
 	// Since is when the approving session's token was made (Principal.Since).
@@ -147,7 +158,7 @@ func (p Programs) Approve(ctx context.Context, g ProgramGrant) (string, error) {
 			return ErrTenantNotForPrograms
 		}
 		return tx.Create(&ConnectedProgram{UserID: g.UserID, TenantID: g.TenantID, Client: g.Client, Name: g.Name, Resource: g.Resource,
-			Changes: g.Changes, CodeHash: hash, CodeExpires: p.now().Add(ProgramCodeLifetime), Challenge: g.Challenge, RedirectURI: g.RedirectURI}).Error
+			Changes: g.Changes, WithinTenant: g.WithinTenant, Knowledge: g.Knowledge, CodeHash: hash, CodeExpires: p.now().Add(ProgramCodeLifetime), Challenge: g.Challenge, RedirectURI: g.RedirectURI}).Error
 	})
 }
 
@@ -305,13 +316,13 @@ func (p Programs) Tenants(ctx context.Context, user uint64) ([]Tenant, error) {
 
 // Access is a member's access token for the server itself to work with on a
 // connection's behalf, in one of the person's tenants. It is never given to
-// the program.
+// the program. It reaches no further than the person let the program.
 func (p Programs) Access(ctx context.Context, row ConnectedProgram, tenant uint64) (string, error) {
 	u, err := p.mayWork(ctx, row.UserID, tenant)
 	if err != nil {
 		return "", err
 	}
-	token, _, err := p.Signer.Issue(u, tenant)
+	token, _, err := p.Signer.issueAt(p.Signer.now(), u, tenant, row.WithinTenant)
 	return token, err
 }
 
@@ -324,6 +335,13 @@ func (p Programs) List(ctx context.Context, user uint64) ([]ConnectedProgram, er
 		p.DB.Model(&ConnectedProgramToken{}).Select("program_id").Where("replaced_at IS NULL AND expires_at > ?", p.now())).
 		Order("id DESC").Find(&out).Error
 	return out, err
+}
+
+// AllowKnowledge sets whether one of a person's connections may search their
+// Volumes and Chronicles; false when it is not theirs.
+func (p Programs) AllowKnowledge(ctx context.Context, user, id uint64, allow bool) (bool, error) {
+	res := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user).Update("knowledge", allow)
+	return res.RowsAffected > 0, res.Error
 }
 
 // Disconnect ends one of a person's connections; false when it is not
