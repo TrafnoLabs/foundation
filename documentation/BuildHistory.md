@@ -3322,6 +3322,9 @@ Built 2026-12-29: the plan's numbers taken out of every description, message, co
 ### Forge 099-123: importing a lead list
 Built 2026-12-29 (`ServerUI.md`, `Records.md`, `Enrichment.md`, `CRM.md`): *Go on* (`ui.goOn`), *Prepare rows* taking titles with spaces, *Verify email* within a handler's time, a message for workbooks, and `notes` on a CRM contact. **Later slices**: long work a person watches on a page goes on in steps with *Go on*; long work that must be finished is a job.
 
+### Forge 099-124
+Built 2026-12-29: a `crmActivity` that is planned may have something to do first (`todo`, `todoAt`, and `task` when it is a task in Tasks too), and the type `linkedin`; `crm.followUp.ready` ticks the first part off; *Open link* takes `tel:` and `mailto:`. **Later slices**: whether both parts are finished is `done`; read what is still first from `crm.followUps`' `first`, and how to reach them from its `reach`.
+
 ### Forge 099-121: a person's own CRM choices
 Built 2026-12-29 (`CRM.md`, `RBAC.md`): `crmPreference`, one record per person with their id, and *Has role* in prefab logic graphs. **Later slices**: a page decides once on mount what its viewer's role allows; another choice a person makes in the CRM is a field there.
 
