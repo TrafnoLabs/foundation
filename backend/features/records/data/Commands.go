@@ -31,6 +31,9 @@ type Projections interface {
 	Rekeep(ctx context.Context, tenant uint64, projector, key string, fn func(value json.RawMessage, kept []string) ([]string, error)) error
 	Settle(ctx context.Context, tenant uint64, projector string) error
 	EraseDeleted(ctx context.Context, tenant uint64, projector, typ, deleted string) (int, error)
+	EraseDeletedIf(ctx context.Context, tenant uint64, projector, typ, deleted string, pick func(live.Event) (bool, error)) (int, error)
+	EraseTarget(ctx context.Context, tenant uint64, projector string, t live.Target) error
+	Lagging(ctx context.Context, tenant uint64, area live.Area, typ string) ([]string, error)
 	Folded(ctx context.Context, tenant uint64, projector string) (live.Position, error)
 	WaitFor(ctx context.Context, tenant uint64, projector, key string, seq uint64, timeout time.Duration) (live.Projected, error)
 	CatchUp(ctx context.Context, tenant uint64, projector, pattern string) (live.Projected, bool)

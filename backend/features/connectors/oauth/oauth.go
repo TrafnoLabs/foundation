@@ -180,6 +180,31 @@ func registration(args features.ServiceArgs, cd connections.Deps, p connectors.O
 	return r, nil
 }
 
+// SameApp tells whether a connection's sign-in, made with the app its
+// tenant uses, goes on in another tenant (forge 7t-1): tokens belong to the
+// app they were given to, so both must use the same one. A connection that
+// signs in without OAuth goes on anywhere. When it does not, provider is
+// whose app differs.
+func SameApp(args features.ServiceArgs, cd connections.Deps, id string, to features.ServiceArgs) (same bool, provider string, err error) {
+	c, ok, err := connections.Get(args.Context(), cd.Projections, args.Principal.TenantID, id)
+	if err != nil {
+		return false, "", log.Wrap(err)
+	}
+	if _, signed := c.Secrets[connections.OAuthSecret]; !ok || !signed {
+		return true, "", nil
+	}
+	s, err := lookupAs(args, cd, id, true)
+	if err != nil {
+		return false, "", err
+	}
+	from, err := registration(args, cd, s.provider)
+	if err != nil {
+		return false, s.provider.Title, nil
+	}
+	there, err := registration(to, cd, s.provider)
+	return err == nil && from.ClientID == there.ClientID, s.provider.Title, nil
+}
+
 // Start begins a sign-in for a connection the principal manages: a
 // single-use state, and the provider's authorize URL to open.
 func Start(args features.ServiceArgs, d Deps, id, returnTo string) (string, error) {

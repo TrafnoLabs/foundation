@@ -403,7 +403,8 @@ func (r *Runner) stopTrigger(t *tenant, key string) {
 // the job's id is the event's, so an event delivered twice is one job.
 // A trigger does not start on events its own app committed, so a trigger
 // that changes what it watches does not run forever, unless its event node
-// asks for them (own: On record changed's ownChanges).
+// asks for them (own: On record changed's ownChanges). None starts on what
+// is moved between tenants (live.Event.Moved).
 func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own bool, accept func(live.Event) bool, msg jetstream.Msg) {
 	md, err := msg.Metadata()
 	var e live.Event
@@ -415,7 +416,7 @@ func (r *Runner) onEvent(t *tenant, app, trigger, graph, node, queue string, own
 		_ = msg.Term()
 		return
 	}
-	if (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
+	if e.Moved() || (e.Actor == "app:"+app && !own) || (accept != nil && !accept(e)) {
 		_ = msg.Ack()
 		return
 	}
