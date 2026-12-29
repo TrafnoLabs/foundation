@@ -1,0 +1,1 @@
+- **What people do and own is theirs**: never give a person's activity (*Recent activity*, [documentation/FrontendRules.md](documentation/FrontendRules.md)), ideas, budget, private address or personal tenant to an administrator, a model or another tenant.

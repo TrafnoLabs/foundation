@@ -1,0 +1,1 @@
+| [LiveRules.md](LiveRules.md) | Rules to read before changing the live core, jobs and several processes: a command, a query, a projection, a subscription, presence or a job; anything that must hold with several processes |

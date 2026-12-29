@@ -1,0 +1,1 @@
+- **A new definition command is an op**: it calls `d.Undo` or `d.NoUndo` in `Decide`, and gets a step in `TestEveryOpUndoes`. A command decides the same way twice: no random choice, ids from `features.NewTSID`. Everything registered describes itself for a model (`TestMetadata`).

@@ -1,0 +1,1 @@
+- **A new table** embeds `db.Model`, and `db.Tenanted` (and `db.Owned`) when it is a tenant's (or a person's); its SQL runs on SQLite and PostgreSQL. Only a storage's data service holds its handle: write another feature's tables through its owner's interface.

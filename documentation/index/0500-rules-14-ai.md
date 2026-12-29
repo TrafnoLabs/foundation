@@ -1,0 +1,1 @@
+| [AIRules.md](AIRules.md) | Rules to read before changing models, chat, tools, retrieval, Chronicle, Cognition and agents: model calls, chat and its modes, tools, retrieval, Chronicle, Cognition graphs, agents' assignments, workflows, AI credits |

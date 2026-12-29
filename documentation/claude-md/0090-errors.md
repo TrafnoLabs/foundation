@@ -1,0 +1,1 @@
+- **Errors and logs go through `features/logging`** (the browser's through `log`), never `slog.*`, `fmt.Errorf` in a service or `console.*`. A log never holds a prompt, a reply, a query's values or a secret, and a 4xx's text names nothing private.
