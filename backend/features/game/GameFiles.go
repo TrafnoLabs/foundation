@@ -31,10 +31,10 @@ const (
 // is ("" for an area outside the game). Nil when nothing is placed in it and
 // it is flat.
 func LayoutOf(a GameArea, leads func(area string) string) *story.Layout {
-	if len(a.Pieces)+len(a.Things) == 0 && a.Land == nil {
+	if len(a.Pieces)+len(a.Things)+len(a.Air) == 0 && a.Land == nil {
 		return nil
 	}
-	l := &story.Layout{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Land: a.landWhole()}
+	l := &story.Layout{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Land: a.landWhole(), Air: a.Air}
 	for _, p := range a.Pieces {
 		l.Pieces = append(l.Pieces, story.LaidPiece{ID: p.ID, Piece: p.Piece, X: p.X, Z: p.Z, Rot: p.Rot, Leads: leads(p.Link)})
 	}
@@ -90,10 +90,11 @@ type layArgs struct {
 	Npcs     []Npc        `json:"npcs,omitempty"`
 	Things   []Thing      `json:"things,omitempty"`
 	Land     *ground.Land `json:"land,omitempty"`
+	Air      []story.Air  `json:"air,omitempty"`
 }
 
 func layOf(a GameArea) layArgs {
-	out := layArgs{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Pieces: []Placement{}, Land: a.landWhole()}
+	out := layArgs{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Pieces: []Placement{}, Land: a.landWhole(), Air: a.Air}
 	for _, id := range slices.Sorted(maps.Keys(a.Pieces)) {
 		out.Pieces = append(out.Pieces, a.Pieces[id])
 	}
@@ -183,7 +184,7 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 
 	lay := live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.layArea", Source: source}, Title: "Lay an area out anew",
-		Description: "Replaces everything in an area at once: its piece set, its size, all its pieces, everybody standing in it, the things in it and its land (flat without any). To change one thing, use game.placePiece, game.movePiece or game.placeNpc.",
+		Description: "Replaces everything in an area at once: its piece set, its size, all its pieces, everybody standing in it, the things in it, its land (flat without any) and its light and weather. To change one thing, use game.placePiece, game.movePiece or game.placeNpc.",
 		Area:        live.AreaDefinitions, TargetType: AreaType, Projection: AreasProjector,
 		Args: json.RawMessage(`{"type":"object","properties":{
   "pieceSet":{"type":"string","description":"The piece set it is laid out from (game.pieceSets lists them)"},
@@ -192,7 +193,8 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
   "pieces":{"type":"array","description":"Every piece, each with an id of its own","items":{"type":"object","properties":{"id":{"type":"string","description":"The piece's id, unique in the area"},` + placementSchema + `},"required":["id","piece","x","z"]}},
   "npcs":{"type":"array","description":"Everybody standing in it","items":{"type":"object","properties":{"id":{"type":"string","description":"Their id, unique in the area"},"name":{"type":"string","description":"Their name"},"kind":{"type":"string","description":"How they look, e.g. farmer"},"x":{"type":"number","description":"Metres from the west edge"},"z":{"type":"number","description":"Metres from the north edge"},"facing":{"type":"number","description":"Radians, 0 facing north, clockwise"},"dialogue":{"type":"string","description":"What they say"}},"required":["id","name","x","z"]}},
   "things":{"type":"array","description":"Every one of the game's models standing in it","items":{"type":"object","properties":{"id":{"type":"string","description":"The thing's id, unique in the area"},` + thingSchema + `,"link":{"type":"string","description":"The area its door leads to"}},"required":["id","model","x","z"]}},
-  "land":{"type":"object","description":"The land under it, as game.setLand takes it; flat when left out","properties":{"water":{"type":"integer","description":"How high the water stands, in tenths of a metre"},"heights":{"type":"array","description":"The height of each corner of the cells in tenths of a metre, a row for each line between cells","items":{"type":"array","items":{"type":"integer"}}}},"required":["heights"]}},"required":["pieceSet","width","depth","pieces"]}`),
+  "land":{"type":"object","description":"The land under it, as game.setLand takes it; flat when left out","properties":{"water":{"type":"integer","description":"How high the water stands, in tenths of a metre"},"heights":{"type":"array","description":"The height of each corner of the cells in tenths of a metre, a row for each line between cells","items":{"type":"array","items":{"type":"integer"}}}},"required":["heights"]},
+  "air":{` + airSchema + `,"description":"Its light and weather, as game.setAir takes it"}},"required":["pieceSet","width","depth","pieces"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"pieceSet":"farmland","width":6,"depth":6,"pieces":[{"id":"oak","piece":"tree","x":2,"z":3,"rot":0}]}`)},
 		Events:   []string{EventLaid},
 		Action:   "game.write",
@@ -207,7 +209,7 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 		if err := json.Unmarshal(d.Args, &a); err != nil {
 			return nil, problem("", "args", err.Error(), "")
 		}
-		l := &story.Layout{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Land: a.Land}
+		l := &story.Layout{PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Land: a.Land, Air: a.Air}
 		links := map[string]string{}
 		for _, p := range a.Pieces {
 			l.Pieces = append(l.Pieces, story.LaidPiece{ID: p.ID, Piece: p.Piece, X: p.X, Z: p.Z, Rot: p.Rot})

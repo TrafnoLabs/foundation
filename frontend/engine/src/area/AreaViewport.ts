@@ -24,7 +24,7 @@ import { showHerbal } from '../story/Herbal.ts'
 import { howl } from '../story/Howl.ts'
 import { wordsOf, type Say, type WordScene } from '../story/Words.ts'
 import { dialogueNow, fill, holds, Story, type StoryPackage } from '../story/Package.ts'
-import type { StoryState } from '../story/Condition.ts'
+import { condition, type StoryState } from '../story/Condition.ts'
 import { aching, cookWith, drawCard, showCard, spendWith, together, type Effect } from '../story/DayCard.ts'
 import { showDream } from '../story/Remember.ts'
 import { companionStep } from '../story/Companion.ts'
@@ -39,6 +39,7 @@ import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCook
 import { levelled } from './Ground.ts'
 import { fitted, LandGround, MOST_DABS, shape, type Brush, type Land, type Stroke } from './Land.ts'
 import { drawLand, putOnLand, type LandLook } from './LandMesh.ts'
+import { airAt, between, Falling, fogReach, lookOf, usual, type Look } from './Air.ts'
 import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
 import { Things } from './Things.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
@@ -147,6 +148,7 @@ export interface AreaStats {
   triangles: number
   pieces: number
   things: number
+  air: { shown: number; haze: number; falling: number; bright: number } // which entry of its air is seen, and what it does
   lights: number
   heapMB: number | null
   // Playing: the character on the area
@@ -169,6 +171,7 @@ const GOOD = 0x4caf50
 const BAD = 0xe53935
 const SELECT = 0xffd54f
 const EDGE_COLORS: Record<string, number> = { road: 0xff9800, grass: 0x8bc34a }
+const AIR_TURNS = 4 // seconds one light takes to become the next in play
 
 // A viewport onto a story game area: the renderer, the
 // loop, a top-down orbit camera, the grid and the placed pieces, a piece
@@ -224,6 +227,17 @@ export class AreaViewport {
   private readonly hemi = new THREE.HemisphereLight(0xbcd2ff, 0x3a3020, 0.7)
   private readonly greaterMoon = new THREE.DirectionalLight(0xe8e2d4, 0.0)
   private readonly lesserMoon = new THREE.DirectionalLight(0xb8c8ff, 0.0)
+  // The light and weather as they are drawn, what they are changing from and
+  // how much of that is done, and the entry shown for whoever edits it
+  private readonly falling = new Falling()
+  private lit: Look = usual(false)
+  private lookWas: Look | null = null
+  private turned = 1
+  private airNow = ''
+  private airTick = 0
+  private airShown: number | null = null
+  private readonly fog = new THREE.Fog(0x9fb6cf, 100, 1000)
+  private fogUsual: [number, number] = [100, 1000]
   private pointLights = 0
   // the last frame's draw calls and triangles (the renderer resets them each frame)
   private lastInfo = { drawCalls: 0, triangles: 0 }
@@ -345,7 +359,7 @@ export class AreaViewport {
       l.shadow.bias = -0.0005
       this.scene.add(l, l.target)
     }
-    this.scene.add(this.hemi, this.ghost)
+    this.scene.add(this.hemi, this.ghost, this.falling.group)
 
     this.selection = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicNodeMaterial({ color: SELECT }))
     this.selection.visible = false
@@ -428,6 +442,7 @@ export class AreaViewport {
     if (resized || other) this.layout(false)
     this.syncPieces()
     this.syncNpcs()
+    if (this.airOf().key !== this.airNow) this.applyLighting()
     this.previewKey = ''
     if (this.selected && !area.pieces[this.selected]) this.select(null)
     if (this.selectedNpc && !area.npcs?.[this.selectedNpc]) this.selectNpc(null)
@@ -997,6 +1012,8 @@ export class AreaViewport {
       this.grid.visible = true
       canvas.style.cursor = ''
     }
+    this.airNow = '' // seen at once, not turned into
+    this.applyLighting()
     this.previewKey = ''
     this.updateHint()
   }
@@ -1090,6 +1107,7 @@ export class AreaViewport {
       pieces: this.pieces.size,
       things: this.stood.size,
       lights: this.pointLights,
+      air: { shown: this.airOf().at, haze: this.lit.haze, falling: this.falling.count, bright: this.lit.bright },
       heapMB: mem ? mem.usedJSHeapSize / 1048576 : null,
       playing: this.playing,
       navMs: this.navMs,
@@ -1143,6 +1161,7 @@ export class AreaViewport {
     this.map.dispose()
     this.hud.dispose()
     this.nightHud.dispose()
+    this.falling.dispose()
     this.storyPanel.dispose()
     this.caption.remove()
     this.hint.remove()
@@ -1226,13 +1245,64 @@ export class AreaViewport {
     this.lesserMoon.intensity = night ? 0.4 * moonLight(m.lesser) : 0
     this.lesserMoon.castShadow = night
     this.lesserMoon.position.set(cx + far * 0.3, far * 0.9, cz - far * 0.7)
-    this.hemi.color.set(night ? 0x26324d : 0xbcd2ff)
-    this.hemi.groundColor.set(night ? 0x0b0c10 : 0x3a3020)
-    this.hemi.intensity = night ? 0.35 : 1.1
-    this.scene.background = new THREE.Color(night ? 0x070a14 : 0x9fb6cf)
-    this.scene.fog = night ? new THREE.Fog(0x0a0e1a, far * 0.35, far * 1.4) : new THREE.Fog(0x9fb6cf, far * 0.6, far * 2.5)
+    // What the area's own light and weather make of it
+    const now = this.airOf()
+    const [area, was] = [this.area.id, this.airNow.split(' ')[0]]
+    if (this.airNow && this.airNow !== now.key && this.playing && area === was) {
+      this.lookWas = this.lit
+      this.turned = 0
+    } else if (area !== was || !this.playing) this.lookWas = null
+    this.airNow = now.key
+    const to = lookOf(this.area.air?.[now.at], night)
+    const look = (this.lit = this.lookWas ? between(this.lookWas, to, this.turned) : to)
+    this.sun.color.copy(look.light)
+    this.hemi.color.copy(look.above)
+    this.hemi.groundColor.copy(look.below)
+    this.hemi.intensity = (night ? 0.35 : 1.1) * look.bright
+    for (const l of [this.sun, this.greaterMoon, this.lesserMoon]) l.intensity *= look.bright
+    this.scene.background = look.sky
+    this.fog.color.copy(look.fog)
+    this.fogUsual = night ? [far * 0.35, far * 1.4] : [far * 0.6, far * 2.5]
+    this.scene.fog = this.fog
     this.lightsGroup.visible = night || !!this.set.interior // a room's hearth burns by day too
     this.drawMoonHud(night ? m : null)
+  }
+
+  // Which entry of the area's air is seen now. Whoever edits an area sees it
+  // as it is at noon or at midnight before anything has happened, or the
+  // entry they look at.
+  private airOf(): { at: number; key: string } {
+    const { air } = this.area
+    let at = this.airShown ?? -1
+    if (this.story) {
+      const state = this.storyState()!
+      at = airAt(air, state.hour, (when) => condition(when)(state))
+    } else if (this.playing || this.airShown === null) at = airAt(air, this.lighting === 'night' ? 0 : 12, () => false)
+    return { at, key: `${this.area.id} ${JSON.stringify(air?.[at] ?? null)}` }
+  }
+
+  // An entry of the area's air to look at while it is edited; null as the
+  // hour has it
+  showAir(at: number | null): void {
+    this.airShown = at
+    this.applyLighting()
+  }
+
+  // Each frame: one light turns into the next over a few seconds, the fog
+  // keeps to what the camera looks at, and what falls falls
+  private stepAir(dt: number): void {
+    if (this.area.air?.length && this.playing && this.loopTime >= this.airTick) {
+      this.airTick = this.loopTime + 0.25
+      if (this.airOf().key !== this.airNow) this.applyLighting()
+    }
+    if (this.lookWas) {
+      this.turned = Math.min(1, this.turned + dt / AIR_TURNS)
+      this.applyLighting()
+      if (this.turned === 1) this.lookWas = null
+    }
+    const { distance, target } = this.orbit
+    ;[this.fog.near, this.fog.far] = fogReach(this.lit.haze, distance, ...this.fogUsual)
+    this.falling.step(dt, this.lit, target, distance, this.lighting === 'night' ? 0.35 : 1, this.orbit.camera.position)
   }
 
   // The two moons' phases in a corner at night: the top-down camera never
@@ -2959,6 +3029,7 @@ export class AreaViewport {
     this.stepCompanion(dt)
     this.stand(dt)
     this.orbit.step(dt, this.input)
+    this.stepAir(dt)
     this.stepBrush()
     this.stepThing()
     if (this.playing && this.walk) {
