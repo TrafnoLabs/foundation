@@ -1,0 +1,289 @@
+{
+  "id": "cmd-billing-creditSale-step",
+  "name": "billing.creditSale.step",
+  "description": "Keeps what Stripe says of a sale of AI credits (forge 250b-4). A refund's share of the credits is worked out from all that was given back, so that parts add up to the whole. What is there already is refused, so that the journal entry sent with it is never posted twice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "creditSale.step",
+    "title": "Move a sale of AI credits on",
+    "description": "Moves the target sale on; args {do: paying {session} | paid {session, payment} | closed | refunded {refund, amount} | cameBack {refund} | lost {dispute}}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "do": {
+          "type": "string",
+          "description": "What happened",
+          "enum": [
+            "paying",
+            "paid",
+            "closed",
+            "refunded",
+            "cameBack",
+            "lost"
+          ]
+        },
+        "session": {
+          "type": "string",
+          "description": "The Checkout session"
+        },
+        "payment": {
+          "type": "string",
+          "description": "The payment, pi_..."
+        },
+        "refund": {
+          "type": "string",
+          "description": "The refund, re_..."
+        },
+        "amount": {
+          "type": "string",
+          "description": "How much went back, such as 5.00"
+        },
+        "dispute": {
+          "type": "string",
+          "description": "The dispute, dp_..."
+        }
+      },
+      "required": [
+        "do"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingCreditSale",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = state ?? {}; let do = string(args.do); let st = string(s?.status ?? \"\"); let had = s?.refunds ?? []; let re = string(args?.refund ?? \"\"); let kept = find(had, #.id == re);\nlet amount = dec(string(args?.amount ?? \"0\"), 2); let live = filter(had, #?.back != true); let sofar = decAdd(decSum(live, \"amount\"), amount); let taken = sum(map(live, int(#.credits)));\nlet share = decCmp(sofar, string(s?.amount ?? \"0\")) \u003e= 0 ? int(s?.credits ?? 0) : int(floor(float(decDiv(decMul(sofar, string(int(s?.credits ?? 0))), string(s?.amount ?? \"1\"), 4))));\nlet marked = map(had, #.id == re ? {id: #.id, amount: #.amount, credits: #.credits, back: true} : #);\n{problem: state == nil ? \"there is no such sale\"\n   : do == \"paying\" \u0026\u0026 (st != \"open\" || string(s?.session ?? \"\") != \"\") ? \"it has its payment page\"\n   : do == \"paid\" \u0026\u0026 !(st in [\"open\", \"closed\"]) ? \"it is paid already\"\n   : do == \"paid\" \u0026\u0026 string(args?.payment ?? \"\") == \"\" ? \"say which payment it was\"\n   : do == \"closed\" \u0026\u0026 st != \"open\" ? \"it is over already\"\n   : do in [\"refunded\", \"cameBack\", \"lost\"] \u0026\u0026 st != \"paid\" ? \"it was never paid\"\n   : do == \"refunded\" \u0026\u0026 (re == \"\" || decCmp(amount, 0) \u003c= 0) ? \"say which refund it is and of how much\"\n   : do == \"refunded\" \u0026\u0026 kept != nil ? \"that refund is kept already\"\n   : do == \"cameBack\" \u0026\u0026 (kept == nil || kept?.back == true) ? \"there is no such refund to take back\"\n   : do == \"lost\" \u0026\u0026 string(s?.dispute ?? \"\") != \"\" ? \"it is lost already\" : \"\",\n set: do == \"paying\" ? {session: string(args?.session ?? \"\")}\n   : do == \"paid\" ? {status: \"paid\", session: string(args?.session ?? \"\"), payment: string(args?.payment ?? \"\"), paidAt: time}\n   : do == \"closed\" ? {status: \"closed\"}\n   : do == \"refunded\" ? {givenBack: dec(sofar, 2), refunds: concat(had, [{id: re, amount: amount, credits: max(0, share - taken)}])}\n   : do == \"cameBack\" ? {givenBack: dec(decSum(filter(marked, #?.back != true), \"amount\"), 2), refunds: marked}\n   : {dispute: string(args?.dispute ?? \"\")}}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Keep it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingCreditSale"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}
