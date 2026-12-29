@@ -120,3 +120,17 @@ test('a failed write shows the saved checks again', async () => {
   assert.ok(failed)
   assert.equal(isChecked(w.effective(), 'volume', '41'), true)
 })
+
+test('a switch sent again on a newer version keeps the other window’s', async () => {
+  const s = server()
+  const w = new ContextWriter({ seen: () => s.seen, send: s.send })
+  s.ws.version = 2 // the other window switched 3, under 1, and 9 off
+  s.ws.context = { chronicleActive: { '3': false, '9': false } }
+  w.setSwitch({ id: '1', on: false, above: [], beneath: ['2', '3'] })
+  assert.deepEqual(w.effective(), { chronicleActive: { '1': false } })
+  await flush()
+  s.arrive()
+  w.versionSeen()
+  await flush()
+  assert.deepEqual(s.ws.context, { chronicleActive: { '1': false, '9': false } })
+})

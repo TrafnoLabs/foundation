@@ -17,8 +17,11 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import FlagIcon from '@mui/icons-material/Flag'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { log } from '../logging/index.ts'
+import { useQuery } from '../live/index.ts'
 import { Chronicle, type Entry } from '../services/Chronicle.ts'
 import type { WorkbenchContext } from '../workbench/points.ts'
 import { userIdOf } from '../session/permissions.ts'
@@ -26,10 +29,11 @@ import { useSession } from '../session/session.ts'
 import { ChronicleObject } from '../editors/chronicle/ChronicleObject.ts'
 import { VolumeObject } from '../editors/volume/VolumeObject.ts'
 import { useVolumes, type VolumeItem } from '../workspace/volumes.ts'
-import { kindChronicle, kindVolume } from '../workspace/context.ts'
+import { kindChronicle, kindChronicleActive, kindVolume } from '../workspace/context.ts'
 import { useActiveKnowledge, type ActiveKnowledge } from '../workspace/contextStore.ts'
 import { useChatFocus, type ChatFocus } from './chatFocus.ts'
 import { ancestorsOf, inputOf, refreshChronicles, typeOf, useChronicles } from './chronicleStore.ts'
+import { isProject, Switches } from './switches.ts'
 import ListSearchBox from '../search/ListSearchBox.tsx'
 import { useListSearch } from '../search/useListSearch.ts'
 
@@ -42,16 +46,41 @@ interface TreeProps {
   shown: Set<string> // what the filter keeps
   focus?: ChatFocus
   active: ActiveKnowledge
-  implied: Set<string> // parents of checked entries: checked through them
+  switches: Switches
+  implied: Set<string> // parents of pinned entries: used through them
   onOpen: (entry: Entry) => void
 }
 
+// Whether the AI may use an entry or a whole story bible here: a dash when
+// something beneath differs, which a click switches on
+function SwitchBox({ id, label, switches, active }: { id: string; label: string; switches: Switches; active: ActiveKnowledge }) {
+  const on = switches.isOn(id)
+  const mixed = switches.isMixed(id)
+  const what = mixed ? 'Partly on: some of what is under it differs' : on ? 'On: AI may use it in this workspace' : 'Off: no AI uses it in this workspace'
+  return (
+    <Tooltip title={what} placement="right">
+      <span>
+        <Checkbox
+          size="small"
+          sx={{ p: 0.25 }}
+          checked={on}
+          indeterminate={mixed}
+          disabled={!active.workspace}
+          onChange={() => active.setSwitch(switches.change(id, mixed || !on))}
+          slotProps={{ input: { 'aria-label': label } }}
+        />
+      </span>
+    </Tooltip>
+  )
+}
+
 // One entry and, when expanded, its children
-function EntryNode({ entry, depth, childrenOf, shown, focus, active, implied, onOpen }: TreeProps) {
+function EntryNode({ entry, depth, childrenOf, shown, focus, active, switches, implied, onOpen }: TreeProps) {
   const [open, setOpen] = useState(true)
   const kids = (childrenOf.get(entry.id) ?? []).filter((e) => shown.has(e.id))
-  const checked = active.checked(kindChronicle, entry.id)
-  const viaChild = !checked && implied.has(entry.id)
+  const on = switches.isOn(entry.id)
+  const pinned = active.checked(kindChronicle, entry.id)
+  const viaChild = !pinned && implied.has(entry.id)
   const chosen = focus?.chosen.includes(entry.id)
   const changed = focus?.changed.includes(entry.id)
   return (
@@ -60,24 +89,13 @@ function EntryNode({ entry, depth, childrenOf, shown, focus, active, implied, on
         <IconButton size="small" sx={{ visibility: kids.length ? 'visible' : 'hidden', p: 0.25 }} onClick={() => setOpen((o) => !o)} aria-label={open ? 'Collapse' : 'Expand'}>
           {open ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
         </IconButton>
-        <Tooltip title={viaChild ? 'Included because a child is checked' : 'Always use in this workspace'} placement="right">
-          <span>
-            <Checkbox
-              size="small"
-              sx={{ p: 0.25 }}
-              checked={checked || viaChild}
-              disabled={!active.workspace || viaChild}
-              onChange={(_, on) => active.setChecked(kindChronicle, entry.id, on)}
-              slotProps={{ input: { 'aria-label': `Always use ${entry.title}` } }}
-            />
-          </span>
-        </Tooltip>
+        <SwitchBox id={entry.id} label={`Use ${entry.title}`} switches={switches} active={active} />
         <Box
           component="button"
           onClick={() => onOpen(entry)}
           title={entry.shortSummary || entry.title}
           sx={{
-            flex: 1, minWidth: 0, textAlign: 'left', border: 0, bgcolor: 'transparent', color: 'text.primary', cursor: 'pointer', p: 0.25,
+            flex: 1, minWidth: 0, textAlign: 'left', border: 0, bgcolor: 'transparent', color: on ? 'text.primary' : 'text.disabled', cursor: 'pointer', p: 0.25,
             font: 'inherit', fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}
         >
@@ -100,10 +118,25 @@ function EntryNode({ entry, depth, childrenOf, shown, focus, active, implied, on
             <FlagIcon fontSize="small" color="warning" aria-label="Flagged for review" />
           </Tooltip>
         )}
+        <Tooltip title={!on ? 'Off here, so it is not used' : viaChild ? 'Always used, because a Chronicle under it is' : pinned ? 'Always used in this workspace' : 'Always use in this workspace'}>
+          <span>
+            <IconButton
+              size="small"
+              sx={{ p: 0.25 }}
+              color={pinned ? 'primary' : 'default'}
+              disabled={!active.workspace || !on || viaChild}
+              aria-pressed={pinned || viaChild}
+              aria-label={`Always use ${entry.title}`}
+              onClick={() => active.setChecked(kindChronicle, entry.id, !pinned)}
+            >
+              {pinned || viaChild ? <PushPinIcon sx={{ fontSize: 16 }} /> : <PushPinOutlinedIcon sx={{ fontSize: 16, opacity: 0.5 }} />}
+            </IconButton>
+          </span>
+        </Tooltip>
       </Stack>
       <Collapse in={open} unmountOnExit>
         {kids.map((k) => (
-          <EntryNode key={k.id} entry={k} depth={depth + 1} childrenOf={childrenOf} shown={shown} focus={focus} active={active} implied={implied} onOpen={onOpen} />
+          <EntryNode key={k.id} entry={k} depth={depth + 1} childrenOf={childrenOf} shown={shown} focus={focus} active={active} switches={switches} implied={implied} onOpen={onOpen} />
         ))}
       </Collapse>
     </>
@@ -122,20 +155,37 @@ function GoneRow({ label }: { label: string }) {
   )
 }
 
-function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function Group({ title, count, control, children }: { title: string; count: number; control?: React.ReactNode; children: React.ReactNode }) {
   const [open, setOpen] = useState(true)
   return (
     <Box>
-      <Stack direction="row" component="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        sx={{ width: '100%', alignItems: 'center', border: 0, bgcolor: 'transparent', cursor: 'pointer', px: 0.5, py: 0.25, color: 'text.secondary', font: 'inherit' }}
-      >
-        {open ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-        <Typography variant="caption" sx={{ fontWeight: 600 }}>
-          {title} ({count})
-        </Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', px: 0.5 }}>
+        <IconButton size="small" sx={{ p: 0 }} onClick={() => setOpen((o) => !o)} aria-label={open ? `Collapse ${title}` : `Expand ${title}`} aria-expanded={open}>
+          {open ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+        </IconButton>
+        {control}
+        <Box component="button" onClick={() => setOpen((o) => !o)} tabIndex={-1}
+          sx={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, bgcolor: 'transparent', cursor: 'pointer', px: 0, py: 0.25, color: 'text.secondary', font: 'inherit' }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+            {title} ({count})
+          </Typography>
+        </Box>
       </Stack>
       <Collapse in={open}>{children}</Collapse>
     </Box>
+  )
+}
+
+// A book's story bible: its Chronicles, whoever wrote them, with a checkbox
+// for the whole
+function StoryBible({ scope, count, switches, active, children }: { scope: string; count: number; switches: Switches; active: ActiveKnowledge; children: React.ReactNode }) {
+  const { data } = useQuery<{ project?: { name?: string } }>('docs.project', { page: scope.slice('project:'.length) })
+  const name = data?.project?.name || 'Story bible'
+  return (
+    <Group title={`📖 ${name}`} count={count} control={<SwitchBox id={scope} label={`Use the story bible of ${name}`} switches={switches} active={active} />}>
+      {children}
+    </Group>
   )
 }
 
@@ -144,8 +194,9 @@ const noChildren = new Map<string, Entry[]>()
 // The Context side view (forge 16c, once the Chronicles view): the
 // workspace's active knowledge. A Volumes group with a checkbox per Volume
 // (checked: chat searches it here), then the memory entries as a tree per
-// type with a checkbox per entry (checked: always used here; checking an
-// entry includes its parents). The checks are the workspace's, so the view
+// type and per story bible (forge 16e). An entry's checkbox says whether AI
+// may use it here, with all under it; its pin that chat always uses it,
+// whatever the message, with its parents. Both are the workspace's, so the view
 // works with no chat open and every window follows them. The dot and ✎
 // still show what the focused chat's last reply used and changed.
 function ContextView({ registry }: WorkbenchContext) {
@@ -159,11 +210,13 @@ function ContextView({ registry }: WorkbenchContext) {
   const session = useSession()
   const me = userIdOf(session)
   const tenant = session.account?.tenantId ?? '1'
-  // Your entries make the tree; those others shared with you are listed apart
-  const isMine = useCallback((e: Entry) => e.ownerId === me && e.tenantId === tenant, [me, tenant])
+  // Your entries make the tree; those others shared with you are listed apart,
+  // but for a story bible's, which are its writers' together
+  const isMine = useCallback((e: Entry) => (e.ownerId === me || isProject(e.scope)) && e.tenantId === tenant, [me, tenant])
   const activeEntries = useMemo(() => entries.filter((e) => e.status === 'active' && isMine(e)), [entries, isMine])
   const sharedWithMe = useMemo(() => entries.filter((e) => e.status === 'active' && !isMine(e)), [entries, isMine])
   const proposed = useMemo(() => entries.filter((e) => e.status === 'proposed'), [entries])
+  const switches = useMemo(() => new Switches(entries, active.context[kindChronicleActive]), [entries, active.context])
   const checkedIds = useMemo(() => Object.entries(active.context[kindChronicle] ?? {}).filter(([, on]) => on).map(([id]) => id), [active.context])
   const implied = useMemo(() => new Set(checkedIds.flatMap((id) => ancestorsOf(activeEntries, id))), [checkedIds, activeEntries])
   // One search over the Volumes and the entries, which keep their places:
@@ -176,12 +229,12 @@ function ContextView({ registry }: WorkbenchContext) {
 
   // What the search and the in-use toggle keep, with the parents of what they keep
   const shown = useMemo(() => {
-    const inUse = new Set([...checkedIds, ...(focus?.chosen ?? []), ...implied])
+    const inUse = new Set([...[...checkedIds, ...implied].filter((id) => switches.isOn(id)), ...(focus?.chosen ?? [])])
     const keep = activeEntries.filter(
       (e) => (!q || found.has(`e:${e.id}`)) && (!onlyActive || inUse.has(e.id)),
     )
     return new Set(keep.flatMap((e) => [e.id, ...ancestorsOf(activeEntries, e.id)]))
-  }, [activeEntries, q, found, onlyActive, focus, implied, checkedIds])
+  }, [activeEntries, q, found, onlyActive, focus, implied, checkedIds, switches])
 
   const { roots, children } = useMemo(() => {
     const ids = new Set(activeEntries.map((e) => e.id))
@@ -219,6 +272,11 @@ function ContextView({ registry }: WorkbenchContext) {
       if (entry) await Chronicle.update({ ...inputOf(entry), id: entry.id, accept: true })
     })
   const dismiss = (e: Entry) => run('dismiss a proposed entry', () => Chronicle.delete(e.id))
+  const shownRoots = roots.filter((e) => shown.has(e.id))
+  const bibles = [...new Set(shownRoots.filter((e) => isProject(e.scope)).map((e) => e.scope as string))].sort()
+  const node = (e: Entry) => (
+    <EntryNode key={e.id} entry={e} depth={0} childrenOf={children} shown={shown} focus={focus} active={active} switches={switches} implied={implied} onOpen={open} />
+  )
   const problem = failure ?? active.error ?? error
 
   return (
@@ -238,7 +296,7 @@ function ContextView({ registry }: WorkbenchContext) {
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ px: 1.5 }}>
         {active.workspace
-          ? `Active in “${active.workspace.name}”: chat searches the checked Volumes and always uses the checked entries.`
+          ? `Active in “${active.workspace.name}”: AI uses the checked Volumes and Chronicles only, and chat always uses the pinned ones.`
           : 'Loading your workspace…'}
       </Typography>
       <FormControlLabel
@@ -301,15 +359,21 @@ function ContextView({ registry }: WorkbenchContext) {
           ))}
         </Group>
       )}
-      {types.map((t) => {
-        const own = roots.filter((e) => e.type === t.id && shown.has(e.id))
+      {[...types, undefined].map((t) => {
+        const own = shownRoots.filter((e) => !isProject(e.scope) && (t ? e.type === t.id : !typeOf(types, e.type)))
         if (own.length === 0) return null
         return (
-          <Group key={t.id} title={`${t.icon} ${t.title}`} count={own.length}>
-            {own.map((e) => (
-              <EntryNode key={e.id} entry={e} depth={0} childrenOf={children} shown={shown} focus={focus} active={active} implied={implied} onOpen={open} />
-            ))}
+          <Group key={t?.id ?? ''} title={t ? `${t.icon} ${t.title}` : 'Other'} count={own.length}>
+            {own.map(node)}
           </Group>
+        )
+      })}
+      {bibles.map((scope) => {
+        const own = shownRoots.filter((e) => e.scope === scope)
+        return (
+          <StoryBible key={scope} scope={scope} count={own.length} switches={switches} active={active}>
+            {own.map(node)}
+          </StoryBible>
         )
       })}
       {sharedWithMe.length > 0 && (
@@ -317,7 +381,7 @@ function ContextView({ registry }: WorkbenchContext) {
           {sharedWithMe
             .filter((e) => !q || found.has(`e:${e.id}`))
             .map((e) => (
-              <EntryNode key={e.id} entry={e} depth={0} childrenOf={noChildren} shown={new Set([e.id])} focus={focus} active={active} implied={implied} onOpen={open} />
+              <EntryNode key={e.id} entry={e} depth={0} childrenOf={noChildren} shown={new Set([e.id])} focus={focus} active={active} switches={switches} implied={implied} onOpen={open} />
             ))}
         </Group>
       )}
