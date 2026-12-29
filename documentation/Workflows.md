@@ -131,3 +131,14 @@ The primitive `mui.variableInput` (`ServerUI.md` › *Changed in forge 50b-1*) i
 ## Changed in forge 099-021
 
 - `workflows.publish` (`fn-workflows-publish`), after the roles, adds the workflow's agent to each channel its *Post a message* (`nexus.post`) steps name, by `nexus.channel.addAgent` as the publisher, who must be a member of the channel (or own it). A channel it cannot join, and a step whose channel is an expression (chosen when it runs, so joined nowhere), are named in `problems`. Taking a step out or changing its channel leaves the old membership; a person removes it in the channel.
+
+## Built in forge 099-132: a workflow made at once, and deleted
+
+What an automation decides by rules needs no model, so a chat can make it as a workflow in one call, and a workflow can be deleted.
+
+- **`workflows.make`** (`fn-workflows-make`, a write, so the person approves it): `{name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?}], roles?}` makes a draft workflow with its trigger, steps, branches and roles in one commit, or nothing at all. `after` is the name of the step it follows (the one before it when left out), `output` 1 the false side of an IF. It gives `{workflow, link, fill, problems}`: `fill` names the required settings left empty, for a person to fill in, and `problems` everything that was wrong.
+- **What it checks** (`workflows.PlanDraft`, `draft.go`, the node *Plan workflow draft*, `workflows.draft`): the trigger and each step against what the caller may run (`workflows.steps`), setting names and choices against the step's input, that every `{{ expression }}` can be read and reads by name only steps before it, one step per output, at most 50 steps, and that the roles exist. All of it before anything is written. A sales sequence's workflow is refused: its sequence makes it.
+- **`workflows-makeDraft`** (`server.action`) sends what the plan gives, by *Send commands together*: `workflows.workflow.create`, a `record.update` of the trigger, a `workflows.step.insert` per step (ids `<workflow>-1`, `-2`, …) and the roles.
+- **`workflows.steps`** also gives `roles`: the installed apps' roles a workflow may be given, each `{id: <app>:<role>, title, description, warning}`, without those an app grants by itself.
+- **Deleting**: `workflows.workflow.delete` (`{}`; the tool `workflows.delete {workflow}`) deletes the workflow, its trigger, steps and connections and cancels its runs still going, in one commit. Finished runs stay until the daily pruning. A sales sequence's workflow is refused, since the sequence is what is deleted. Its agent's roles stay on an agent nothing runs any more.
+- **Verified** by `go test ./features/workflows` (`TestPlanDraft`) and Forge's `TestWorkflowsMakeAndDelete` (`features/starter/crm`).

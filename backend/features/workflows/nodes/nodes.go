@@ -6,8 +6,11 @@ package workflowsnodes
 
 import (
 	"encoding/json"
+	"sort"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -27,6 +30,7 @@ const (
 	TestInputID  = "workflows.testInput"
 	ParamValueID = "workflows.paramValue"
 	TemplatesID  = "workflows.templates"
+	DraftID      = "workflows.draft"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, cognition.KindFunction, cognition.KindAgent, uinodes.KindHandler}
@@ -40,6 +44,7 @@ func Contribute(reg *extensions.Registry) {
 	contributeTestInput(reg)
 	contributeParamValue(reg)
 	contributeTemplates(reg)
+	contributeDraft(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ExpandID, Source: "workflows", Order: 980}, Title: "Expand parameters", Category: "Workflows",
 		Description: "Fills a workflow step's parameters for one item: every {{ expression }} in its strings is evaluated over $json (the item), $trigger (the run's trigger data), $node[\"Name\"].json (an earlier step's output), $now, $today and $vars, with the expression language's functions and addDays, addHours, formatDate, slug, firstName, pluck and default. A string that is one expression keeps the value's type (a number, a list). An expression that fails keeps its text and is listed in problems, so the step can fail with a reason rather than run with a guess.",
@@ -78,7 +83,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: StepsID, Source: "workflows", Order: 981}, Title: "Step catalog", Category: "Workflows",
-		Description: "What a workflow's steps may run, as the run's principal may: the built-in steps (Set fields, Filter, IF, Delay, Stop and fail, Do nothing), then each installed app's tools and the record writes, by app; and the triggers a workflow may start from. Each has its id, title, description, app, effect, the input schema its parameters fill, its outputs (IF's true and false) and whether it runs per item.",
+		Description: "What a workflow's steps may run, as the run's principal may: the built-in steps (Set fields, Filter, IF, Delay, Stop and fail, Do nothing), then each installed app's tools and the record writes, by app; the triggers a workflow may start from; and the installed apps' roles a workflow may be given. Each step has its id, title, description, app, effect, the input schema its parameters fill, its outputs (IF's true and false) and whether it runs per item.",
 		Example:     "Step catalog into the step picker's list, grouped by app",
 		Tags:        []string{"workflows", "tools", "catalog"},
 		Kinds:       kinds,
@@ -87,10 +92,12 @@ func Contribute(reg *extensions.Registry) {
 				cognition.DataPin("steps", "Steps", "json", "The steps, built-ins first"),
 				cognition.DataPin("triggers", "Triggers", "json", "The triggers"),
 				cognition.DataPin("functions", "Functions", "json", "The functions expressions may call beyond the language's own, each {name, signature, description, example}"),
+				cognition.DataPin("roles", "Roles", "json", "The app roles a workflow may be given when it is published, each {id (<app>:<role>), title, description, warning}"),
 			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			return cognition.Values{
+				"roles":     plain(rolesOf(x.Principal)),
 				"steps":     plain(workflows.Catalog(tools.Available(reg, x.ServiceArgs))),
 				"triggers":  plain(workflows.Triggers),
 				"functions": plain(workflows.Functions),
@@ -372,6 +379,66 @@ func contributeTemplates(reg *extensions.Registry) {
 				}
 			}
 			return cognition.Values{"templates": list, "template": one}, "", nil
+		},
+	})
+}
+
+// rolesOf are the roles of the apps installed in p's tenant that a person
+// may give an agent: not those an app holds or grants itself.
+func rolesOf(p features.Principal) []workflows.Role {
+	out := []workflows.Role{}
+	pol := authz.Installed()
+	if pol == nil {
+		return out
+	}
+	all, err := pol.Roles()
+	if err != nil {
+		return out
+	}
+	for _, r := range all {
+		if r.App == "" || r.TenantID != p.TenantID || r.ByApp {
+			continue
+		}
+		out = append(out, workflows.Role{ID: r.App + ":" + r.AppRole, Title: r.Name, Description: r.Description, Warning: r.AgentWarning})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+func contributeDraft(reg *extensions.Registry) {
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: DraftID, Source: "workflows", Order: 989}, Title: "Plan workflow draft",
+		Category:    "Workflows",
+		Description: "Checks a whole workflow described at once and gives the commands that make it, for Send commands together. It holds each step to what the run's principal may run and to its settings (names, choices, expressions that can be read, steps read by name that come before), the order of the steps, and the roles. Problems names everything wrong, and then there are no commands; Fill names the required settings left empty, which a person fills in. It makes nothing itself.",
+		Example:     "Plan workflow draft of {name: \"Welcome\", trigger: {action: \"trigger.form\"}, steps: [{name: \"Make the task\", action: \"tasks.create\"}]}, then Send commands together",
+		Tags:        []string{"workflows", "check", "automation"},
+		Kinds:       kinds,
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				cognition.DataPin("id", "Id", "string", "The new workflow's id (New id)"),
+				{ID: "draft", Name: "Draft", Type: "json", Description: "{name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?}], roles?}"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("ok", "OK", "bool", "Whether it can be made"),
+				cognition.DataPin("problems", "Problems", "json", "Everything wrong with it, each a sentence"),
+				cognition.DataPin("fill", "Fill", "json", "The required settings left empty, each \"<step>: <field>\""),
+				cognition.DataPin("commands", "Commands", "json", "What makes it, in order: [{command, target, args}]; none when it has problems"),
+			},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			id, _ := in["id"].(string)
+			var d workflows.Draft
+			raw, err := json.Marshal(in["draft"])
+			if err == nil {
+				err = json.Unmarshal(raw, &d)
+			}
+			var p workflows.DraftPlan
+			if err != nil {
+				p = workflows.DraftPlan{Problems: []string{"the workflow cannot be read: " + err.Error()}, Fill: []string{}, Commands: []workflows.DraftCommand{}}
+			} else {
+				p = workflows.PlanDraft(d, id, workflows.Catalog(tools.Available(reg, x.ServiceArgs)), rolesOf(x.Principal))
+			}
+			return cognition.Values{"ok": len(p.Problems) == 0, "problems": plain(p.Problems), "fill": plain(p.Fill), "commands": plain(p.Commands)}, "", nil
 		},
 	})
 }

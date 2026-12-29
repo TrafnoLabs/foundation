@@ -56,6 +56,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads prose for what contradicts the story's facts",
         "feature": "manuscript-check",
         "temperature": 0,
         "jsonSchema": "{\"type\": \"object\", \"properties\": {\"happens\": {\"type\": \"string\"}, \"facts\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"fact\": {\"type\": \"string\"}, \"quote\": {\"type\": \"string\"}, \"about\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"kind\": {\"type\": \"string\", \"enum\": [\"always\", \"by_then\", \"first\"]}, \"says\": {\"type\": \"string\"}, \"past\": {\"type\": \"boolean\"}}, \"required\": [\"fact\", \"quote\", \"about\", \"kind\", \"says\", \"past\"]}}, \"alive\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"shows\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"dies\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"kind\": {\"type\": \"string\"}, \"quote\": {\"type\": \"string\"}, \"against\": {\"type\": \"string\"}, \"other\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"sure\": {\"type\": \"string\", \"enum\": [\"plain\", \"likely\", \"ask\"]}, \"dead\": {\"type\": \"string\"}, \"now\": {\"type\": \"string\"}}, \"required\": [\"kind\", \"quote\", \"against\", \"message\", \"sure\"]}}}, \"required\": [\"happens\", \"facts\", \"alive\", \"shows\", \"dies\", \"findings\"]}"

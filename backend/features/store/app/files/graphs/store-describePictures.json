@@ -134,7 +134,8 @@
       "config": {
         "level": "standard",
         "feature": "store-pictures",
-        "temperature": 0
+        "temperature": 0,
+        "why": "Looks at pictures and describes them in words"
       }
     },
     {

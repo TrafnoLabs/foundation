@@ -79,7 +79,9 @@
         "x": 680,
         "y": 0
       },
-      "config": {}
+      "config": {
+        "why": "Reads logs and measures of any kind and explains what probably went wrong"
+      }
     },
     {
       "id": "passages",

@@ -87,6 +87,7 @@
         "y": 0
       },
       "config": {
+        "why": "Reads free text for who is named and what they do",
         "feature": "crm-discover",
         "level": "fast"
       }

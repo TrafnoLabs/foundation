@@ -167,6 +167,7 @@
         "y": 200
       },
       "config": {
+        "why": "Reads what a person wrote back and judges what they meant",
         "feature": "gtm-reply"
       }
     },
