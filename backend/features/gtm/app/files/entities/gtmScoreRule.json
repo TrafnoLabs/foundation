@@ -43,7 +43,7 @@
       "id": "match",
       "name": "Only",
       "type": "text",
-      "description": "Only this form's id, activity type (call, email, meeting, message, note), stage (subscriber, lead, qualified, opportunity, customer, churned) or topic's id; empty for any"
+      "description": "Only this form's id, activity type (call, email, meeting, message, linkedin, note), stage (subscriber, lead, qualified, opportunity, customer, churned) or topic's id; empty for any"
     },
     {
       "id": "points",

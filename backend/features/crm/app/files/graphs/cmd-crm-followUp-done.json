@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-followUp-done",
   "name": "crm.followUp.done",
-  "description": "Ticks off the target follow-up, an activity with a due time that was not done: it is done, now, so it leaves the list of follow-ups, stands on its timeline where it was done, and reminds nobody. Its owner, a manager, or anybody when it has no owner. One already done stays as it is, so ticking it off twice (in its notification and on the page) is no mistake.",
+  "description": "Ticks off the target follow-up, an activity with a due time that was not done: it is done, now, so it leaves the list of follow-ups, stands on its timeline where it was done, and reminds nobody; anything that had to be done first is done with it. Its owner, a manager, or anybody when it has no owner. One already done stays as it is, so ticking it off twice (in its notification and on the page) is no mistake.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
@@ -91,7 +91,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "(act?.done ?? true) ? {done: true} : {done: true, at: at}"
+        "expr": "let ahead = trim(string(act?.todo ?? \"\")) != \"\" \u0026\u0026 act?.todoAt == nil;\n(act?.done ?? true) ? {done: true} : ahead ? {done: true, at: at, todoAt: at} : {done: true, at: at}"
       }
     },
     {

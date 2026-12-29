@@ -89,7 +89,7 @@ Every node type has a description, an example and its pins described. `hello_tes
 2. Tree overlays as the bridge to prefabs: added nodes go under an existing node by key path, and are kept per page, not per app version.
 3. *Send command* reports `problems` and `message` but no sequence: `ui.Handle.Command` does not return one.
 4. *Confirm* does not wait for the answer; it names the handler graph the answer runs.
-5. Command and query graphs run under tight limits (200 steps, 2 s; handlers 500, 3 s).
+5. Command and query graphs run under tight limits (200 steps; handlers 500). Their time is for a busy server, not for longer graphs (forge 97h-1): 10 s, and 15 s for a handler, so that it hears what became of the command it sent. They were 2 s and 3 s, which on a busy computer cut a press off before it had done anything.
 6. The demo app's built-in graphs are editable defaults rather than seeded drafts, so a tenant that never edits them has no rows.
 
 ## Changed in slice 23

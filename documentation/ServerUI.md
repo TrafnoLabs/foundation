@@ -559,6 +559,7 @@ Forge's starter library builds on them: *Stat tile* (`statTile`, a live aggregat
 - *Focus field* (`ui.focus`, forge 099-051) puts the person's cursor at the start of a record's markdown field once a `doc.markdown` editor of it is on the page, for ten seconds after the handler asked (`src/ui/focusField.ts`); only in the browser that sent the event. Use it after a handler makes the record to write in, never a focus prop, which would take everyone's cursor.
 - *Download* (`ui.download`) takes an optional `url` (a `data:` or `https:` URL of the file, saved in place of the text, such as `data:application/zip;base64,…` for a Teams app package) and `fileName` as inputs. The browser saves a download without a URL from its text (a `Blob`); before, it read only the URL, so the text was never saved.
 - Since forge 66g-4 *Open link* and *Download* also take a path of the site the page is on (`/api/v1/guest/…`, never `//host/…`): a guest's report download and connect page. `AppHost` opens such a path in a new tab; the guest client (`ChannelView`) goes there, since the sign-in it starts comes back to the guest client.
+- Since forge 099-124 *Open link* takes `tel:` and `mailto:` too, for calling or writing to a person; `AppHost` hands those to the device without opening a tab.
 
 ## Changed in forge 26j-1: scrolling a windowed list to a record
 
@@ -984,6 +985,11 @@ The app menu (`app.menu`) gains *Your changes*, which opens the inspector with n
 ## Changed in forge 84c-3
 
 - **`doc.file`** `{file: {space, volume, path}, highlight: {text, line}, height}` shows a PDF or Word file of a space's Library as the file viewer does, with contents, find and zoom, opened at `highlight` and marking it. It asks the Library's own routes, which check the reader's access each time. Event `select {text, context}` when words are selected, for a quote ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).
+
+## Changed in forge 97h-1: dates in a list, and a field while it is typed in
+
+- A `mui.list` item takes `date`, a day or an instant, and `dateLabel`, the word before it. The browser writes it as its reader writes dates, before `secondary`, or as the title when `primary` is left out. Never put a stored date into an item's text.
+- A text field with a `debounce` keeps what is being typed when a value comes from the server meanwhile. What was typed goes up as before.
 
 ## Changed in forge 099-113: whether a page is seen
 A session goes on while its tab is behind another, so logic that marks something read did so with nobody there. The browser now says so: `client.away` (`ui.open` and `ui.client`) is true while the page is out of sight or its window hidden or minimized (`useSeen(session, element)`, called by `AppHost`; a client that draws a session itself calls it too). A window covered by another program's still counts as seen.
