@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/quote"
 	apptools "github.com/SgtFlame/foundation/backend/features/apps/tools"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
@@ -22,6 +23,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
+	"github.com/SgtFlame/foundation/backend/features/text/picture"
 )
 
 // Deps are what models are made with, once the registry is there.
@@ -30,6 +33,13 @@ type Deps struct {
 	Bus    func() *bus.Bus
 	Quoter quote.Quoter
 	Files  func() gamefiles.Store
+	// ImageModel is the image model that is asked, as its provider names it.
+	ImageModel func() string
+	// Records holds the files an image model makes and is shown.
+	Records func() recordsfiles.Files
+	Engine  func() *engine.Engine
+	// Resize makes a picture small enough to go before a model.
+	Resize picture.Resizer
 	// Outbox makes sure the game area's jobs are followed before a command
 	// enqueues one (jobs.Runner.Outbox).
 	Outbox func(args features.ServiceArgs, area live.Area) error
@@ -53,7 +63,7 @@ type Quote struct {
 func (d Deps) quoteOf(args features.ServiceArgs, b gamelore.Brief, tries int) (Quote, error) {
 	var out Quote
 	words, _ := json.Marshal(briefFor(b, nil, "", ""))
-	one := []quote.Call{{Text: len(words) + aModel, Pictures: 1}}
+	one := []quote.Call{{Text: len(words) + aModel, Pictures: 2}}
 	var err error
 	// What is written of a story in its bible is its writers' own
 	if out.review, err = d.Quoter.Of(args, ReviewGraph, dataclass.Internal, one); err != nil {
@@ -96,6 +106,10 @@ func (d Deps) quoteOf(args features.ServiceArgs, b gamelore.Brief, tries int) (Q
 type asked struct {
 	Game, Branch, Lore, Model, Note string
 	Tries, Round                    int
+
+	// Of pictures (forge 394f-3)
+	Prompt, Said, From, Ratio, File, Whose string
+	Count                                  int
 }
 
 // read is one of the calls' beginning: who asks may change the game.
@@ -196,9 +210,11 @@ func holdsFile(parts []story.Part) bool {
 	return slices.ContainsFunc(parts, func(p story.Part) bool { return p.Asset != "" || p.Picture != "" || holdsFile(p.Parts) })
 }
 
-func contributeCalls(reg *extensions.Registry, deps func() Deps) {
-	const which = "game, branch? (the lore and the style as it has them; main when left out), lore (the game's lore part)"
-	call := func(id, title, description string, run func(c live.CallRun, d Deps, a asked, now Look) *features.ServiceResponse) {
+const which = "game, branch? (the lore and the style as it has them; main when left out), lore (the game's lore part)"
+
+// callsOf registers the page's calls, each by a person who may change the game.
+func callsOf(reg *extensions.Registry, deps func() Deps) func(id, title, description string, run func(c live.CallRun, d Deps, a asked, now Look) *features.ServiceResponse) {
+	return func(id, title, description string, run func(c live.CallRun, d Deps, a asked, now Look) *features.ServiceResponse) {
 		live.Calls.Register(reg, live.Call{
 			Descriptor: extensions.Descriptor{ID: id, Source: source}, Title: title, Description: description,
 			Run: func(c live.CallRun) *features.ServiceResponse {
@@ -217,6 +233,10 @@ func contributeCalls(reg *extensions.Registry, deps func() Deps) {
 			},
 		})
 	}
+}
+
+func contributeCalls(reg *extensions.Registry, deps func() Deps) {
+	call := callsOf(reg, deps)
 	call("game.look.quote", "What a model of a look may cost", "Says what making a model of how something of a game's story looks may cost at most, with which AI model: {"+which+", tries? (1 to 4), model? (of the game: what checking it alone may cost)}. Ends with a result event {model, most, refused?, short?}.",
 		func(c live.CallRun, d Deps, a asked, _ Look) *features.ServiceResponse {
 			b, err := gamelore.BriefOf(c.ServiceArgs, d.Lore, a.Game, a.Branch, a.Lore)
@@ -253,6 +273,9 @@ func contributeCalls(reg *extensions.Registry, deps func() Deps) {
 			}
 			l := Look{Game: a.Game, Lore: a.Lore, Entry: b.Part.Entry, Run: newRun(), In: c.Meta.Workspace, Branch: a.Branch, Made: MadeByAI, Model: id, Lines: b.Look,
 				Note: cut(a.Note, maxNote), Tries: a.Tries, Rounds: []Round{}, MakeMost: q.make.Most, ReviewMost: q.review.Most, Credits: q.review.Credits, Step: StepMaking}
+			if l.Picture, err = d.agreed(c.ServiceArgs, a); err != nil {
+				return c.Fail(http.StatusInternalServerError, err)
+			}
 			l.Limit = (l.MakeMost + l.ReviewMost) * int64(l.Tries)
 			if a.Round > 0 {
 				i := now.at(a.Round)
@@ -281,7 +304,11 @@ func contributeCalls(reg *extensions.Registry, deps func() Deps) {
 			if q.Refused != "" {
 				return failOf(c, errors.New(q.Refused))
 			}
-			return begin(c, d, Look{Game: a.Game, Lore: a.Lore, Entry: b.Part.Entry, Run: newRun(), In: c.Meta.Workspace, Branch: a.Branch, Made: MadeAlone, Model: a.Model, Lines: b.Look, Tries: 1,
+			agreed, err := d.agreed(c.ServiceArgs, a)
+			if err != nil {
+				return c.Fail(http.StatusInternalServerError, err)
+			}
+			return begin(c, d, Look{Game: a.Game, Lore: a.Lore, Entry: b.Part.Entry, Picture: agreed, Run: newRun(), In: c.Meta.Workspace, Branch: a.Branch, Made: MadeAlone, Model: a.Model, Lines: b.Look, Tries: 1,
 				Rounds: []Round{{N: 1, Value: p.Value}}, ReviewMost: q.review.Most, Limit: q.review.Most, Credits: q.review.Credits, Step: StepDrawing})
 		})
 	call("game.look.use", "Use a model made of a look", "Takes what was made of a look into the game, on the branch the caller works on, and names it in the lore: {game, branch?, lore, round (the try to take)}. Both are one change, undone as one. Ends with a result event {model}.",
@@ -338,6 +365,15 @@ func contributeCalls(reg *extensions.Registry, deps func() Deps) {
 			c.Emit("result", map[string]string{"model": id})
 			return nil
 		})
+}
+
+// agreed is the picture it is to look like, if one was chosen.
+func (d Deps) agreed(args features.ServiceArgs, a asked) (string, error) {
+	p, err := d.pictures(args, PicturesOf(a.Game, a.Lore))
+	if c := p.Chosen(); err == nil && c != nil && c.Whose != WhoseReference {
+		return c.File, nil
+	}
+	return "", err
 }
 
 func begin(c live.CallRun, d Deps, l Look) *features.ServiceResponse {
@@ -433,18 +469,24 @@ func show(l Look, may bool) shown {
 }
 
 func follow(f live.Feed, d Deps) error {
+	return followOf(f, d, Projector, Type, func(g string) string { return IDOf(g, "") }, func(l Look) string { return l.Entry }, show)
+}
+
+// followOf gives a game's records of a kind by lore part, each as whoever
+// asks may see it: whether they may read the entry of the story it is of.
+func followOf[T, S any](f live.Feed, d Deps, projector, typ string, idOf func(game string) string, entryOf func(T) string, show func(T, bool) S) error {
 	var p struct{ Game string }
 	_ = json.Unmarshal(f.Params(), &p)
 	args := f.Args()
 	if !live.ValidToken(p.Game) {
 		return fmt.Errorf("%q is not a game's id", p.Game)
 	}
-	entries, err := f.Store().Watch(f.Context(), args.Principal.TenantID, Projector, Type+".*")
+	entries, err := f.Store().Watch(f.Context(), args.Principal.TenantID, projector, typ+".*")
 	if err != nil {
 		return err
 	}
-	prefix := Type + "." + IDOf(p.Game, "")
-	all := map[string]shown{}
+	prefix := typ + "." + idOf(p.Game)
+	all := map[string]S{}
 	may := func(entry string) (bool, error) {
 		if entry == "" {
 			return true, nil
@@ -468,9 +510,9 @@ func follow(f live.Feed, d Deps) error {
 			}
 			continue
 		}
-		var l Look
+		var l T
 		if !e.Deleted && json.Unmarshal(e.Value.Value, &l) == nil {
-			ok, err := may(l.Entry)
+			ok, err := may(entryOf(l))
 			if err != nil {
 				log.Error(f.Context(), err, "whether a story may be read cannot be told")
 			}

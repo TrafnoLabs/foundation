@@ -27,6 +27,12 @@ var makeGraph []byte
 //go:embed review.json
 var reviewGraph []byte
 
+//go:embed prompt.json
+var promptGraph []byte
+
+//go:embed picture.json
+var pictureGraph []byte
+
 const (
 	attempts   = 3
 	maxPicture = chatservice.MaxImageBytes
@@ -35,9 +41,9 @@ const (
 )
 
 // Contribute registers the record's projector, commands, calls and query,
-// the two graphs and the nodes only they need.
+// the graphs and the nodes only they need.
 func Contribute(reg *extensions.Registry, deps func() Deps) error {
-	for i, raw := range [][]byte{makeGraph, reviewGraph} {
+	for i, raw := range [][]byte{makeGraph, reviewGraph, promptGraph, pictureGraph} {
 		var g cognition.Graph
 		if err := json.Unmarshal(raw, &g); err != nil {
 			return fmt.Errorf("a graph of game/looks: %w", err)
@@ -48,6 +54,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) error {
 	contributeCalls(reg, deps)
 	contributeQuery(reg, deps)
 	contributeNodes(reg, deps)
+	contributePictureCommands(reg, deps)
+	contributePictureCalls(reg, deps)
+	contributePictureNodes(reg, deps)
 	return nil
 }
 
@@ -115,15 +124,17 @@ func contributeNodes(reg *extensions.Registry, deps func() Deps) {
 		Example:     "Take look after On call, its Brief in a template and its Pictures joined to Ask model",
 		Tags:        []string{"game", "model", "look", "brief"},
 		Kinds:       []string{livenodes.KindAction}, External: true, Effects: true,
-		Sample: cognition.Values{"brief": map[string]any{"title": "The ferry", "lines": []any{map[string]any{"n": 1, "line": "flat-bottomed"}}}, "pictures": chatservice.Pictures{}},
+		Sample: cognition.Values{"brief": map[string]any{"title": "The ferry", "lines": []any{map[string]any{"n": 1, "line": "flat-bottomed"}}}, "pictures": chatservice.Pictures{}, "agreed": false, "drawn": false},
 		Pins: cognition.Pins{In: append([]cognition.Pin{then}, which...),
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "Then"), cognition.ExecPin("done", "Nothing to do"),
 				cognition.DataPin("brief", "Brief", "json", "{title, kind, summary, differs, unsaid, note, lines: [{n, line}], style: {summary, palette: [{color, for}], …}, samples: [{id, model}], now (the model as it is, as JSON), was (what that lacks)}"),
-				cognition.DataPin("pictures", "Pictures", toolsnodes.TypePictures, "Its four sides on one picture: front, side, back and above; none before a first try")}},
+				cognition.DataPin("pictures", "Pictures", toolsnodes.TypePictures, "The picture it is to look like, if one was agreed on, then its four sides on one picture: front, side, back and above; none of these before a first try"),
+				cognition.DataPin("agreed", "Agreed on", "bool", "Whether the first picture is what it is to look like"),
+				cognition.DataPin("drawn", "Drawn", "bool", "Whether the last picture is of its four sides")}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			d := deps()
 			l, id, n, err := d.of(x.ServiceArgs, in)
-			none := cognition.Values{"brief": map[string]any{}, "pictures": chatservice.Pictures{}}
+			none := cognition.Values{"brief": map[string]any{}, "pictures": chatservice.Pictures{}, "agreed": false, "drawn": false}
 			if err != nil {
 				return nil, "", err
 			}
@@ -159,13 +170,14 @@ func contributeNodes(reg *extensions.Registry, deps func() Deps) {
 				_, value = modelFor(b)
 			}
 			out := cognition.Values{"brief": briefFor(b, value, l.Note, was), "pictures": chatservice.Pictures{}}
-			if of != nil && of.Picture != "" {
-				p, err := d.picture(x.ServiceArgs, of.Picture)
-				if err != nil {
-					return nil, "", err
-				}
-				out["pictures"] = chatservice.Pictures{p}
+			sheet := ""
+			if of != nil {
+				sheet = of.Picture
 			}
+			if out["pictures"], err = d.before(x.ServiceArgs, l.Picture, sheet); err != nil {
+				return nil, "", err
+			}
+			out["agreed"], out["drawn"] = l.Picture != "", sheet != ""
 			return out, cognition.Then, nil
 		},
 	})

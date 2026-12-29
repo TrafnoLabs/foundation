@@ -90,13 +90,15 @@ type Look struct {
 	Branch string                `json:"branch,omitempty"`
 	At     time.Time             `json:"at"`
 
-	Made   string   `json:"made"`
-	Model  string   `json:"model"` // the model it is or becomes, by id
-	Lines  []string `json:"lines"` // of the look, as they were
-	Note   string   `json:"note,omitempty"`
-	Tries  int      `json:"tries"`
-	Rounds []Round  `json:"rounds"`
-	From   *Round   `json:"from,omitempty"` // what it goes on from
+	Made  string   `json:"made"`
+	Model string   `json:"model"` // the model it is or becomes, by id
+	Lines []string `json:"lines"` // of the look, as they were
+	Note  string   `json:"note,omitempty"`
+	// Picture is the one that was agreed on (forge 394f-3), by its hash
+	Picture string  `json:"picture,omitempty"`
+	Tries   int     `json:"tries"`
+	Rounds  []Round `json:"rounds"`
+	From    *Round  `json:"from,omitempty"` // what it goes on from
 
 	// What it may cost at most and has cost, in millionths as they are
 	// charged; a step is only paid for when it can be brought to its end.

@@ -1,0 +1,104 @@
+{
+ "id": "gameLookPrompt",
+ "name": "Write what a picture is asked for with",
+ "description": "Writes what is asked of the image model for a picture of how something in a game's story looks, or for a change of one (forge 394f-3). A template alone: no model is asked, nothing is made up, and whoever asked reads it and may change it before a picture is made. Edit it to have every picture drawn another way.",
+ "kind": "function",
+ "private": true,
+ "version": 1,
+ "nodes": [
+  {
+   "id": "call",
+   "type": "event.call",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "config": {
+    "outputs": [
+     {
+      "id": "brief",
+      "type": "json",
+      "description": "How it looks: {title, kind, summary, differs, lines: [{n, line}], style}"
+     },
+     {
+      "id": "said",
+      "type": "string",
+      "description": "What is to be otherwise on a picture there is; empty for a new one"
+     }
+    ]
+   }
+  },
+  {
+   "id": "prompt",
+   "type": "text.template",
+   "position": {
+    "x": 340,
+    "y": 120
+   },
+   "title": "What the picture is to show",
+   "config": {
+    "template": "{{if .said}}Change the picture that is given: {{.said}}\n\nKeep everything else about it as it is. It is still {{.brief.title}}, and this holds:\n{{else}}One picture of {{.brief.title}}{{if .brief.kind}} ({{.brief.kind}}){{end}} for a game, for whoever makes its 3D model. Show the whole of it, from the front and a little to one side, in even light on a plain pale background, with nothing else in the picture and no words on it.\n{{if .brief.summary}}\nWhat it is: {{.brief.summary}}\n{{end}}{{if .brief.differs}}\nIn the game it is otherwise than in the books: {{.brief.differs}}\n{{end}}\nHow it looks:\n{{end}}{{range .brief.lines}}- {{.line}}\n{{end}}{{with .brief.style}}{{if .summary}}\nHow this game looks:\n{{.summary}}\n{{if .palette}}Colors: {{range $i, $c := .palette}}{{if $i}}, {{end}}{{$c.color}}{{if $c.for}} for {{$c.for}}{{end}}{{end}}.\n{{end}}{{if .proportions}}Proportions: {{.proportions}}\n{{end}}{{if .detail}}Detail: {{.detail}}\n{{end}}{{if .materials}}Materials: {{.materials}}\n{{end}}{{if .words}}Keep to: {{join \", \" .words}}.\n{{end}}{{if .never}}Never: {{join \", \" .never}}.\n{{end}}{{end}}{{end}}"
+   }
+  },
+  {
+   "id": "ok",
+   "type": "flow.return",
+   "position": {
+    "x": 700,
+    "y": 0
+   },
+   "config": {
+    "outputs": [
+     {
+      "id": "prompt",
+      "name": "prompt",
+      "type": "string",
+      "description": "What the image model is asked"
+     }
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": {
+    "node": "call",
+    "pin": "then"
+   },
+   "to": {
+    "node": "ok",
+    "pin": "then"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "brief"
+   },
+   "to": {
+    "node": "prompt",
+    "pin": "brief"
+   }
+  },
+  {
+   "from": {
+    "node": "call",
+    "pin": "said"
+   },
+   "to": {
+    "node": "prompt",
+    "pin": "said"
+   }
+  },
+  {
+   "from": {
+    "node": "prompt",
+    "pin": "text"
+   },
+   "to": {
+    "node": "ok",
+    "pin": "prompt"
+   }
+  }
+ ]
+}

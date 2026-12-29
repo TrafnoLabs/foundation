@@ -63,7 +63,7 @@
    },
    "title": "What is asked",
    "config": {
-    "template": "## What it is\n{{.brief.title}} ({{.brief.kind}}){{if .brief.summary}}: {{.brief.summary}}{{end}}\n{{if .brief.differs}}In the game it is otherwise than in the books: {{.brief.differs}}\n{{end}}\n## How it looks\n{{range .brief.lines}}{{.n}}. {{.line}}\n{{end}}{{if .brief.unsaid}}\n## What nobody says, and is yours to choose\n{{.brief.unsaid}}\n{{end}}{{with .brief.style}}{{if .summary}}\n## How this game looks\n{{.summary}}\n{{if .palette}}Colors: {{range $i, $c := .palette}}{{if $i}}, {{end}}{{$c.color}}{{if $c.for}} for {{$c.for}}{{end}}{{end}}.\n{{end}}{{if .proportions}}Proportions: {{.proportions}}\n{{end}}{{if .detail}}Detail: {{.detail}}\n{{end}}{{if .materials}}Materials: {{.materials}}\n{{end}}{{if .words}}Keep to: {{join \", \" .words}}.\n{{end}}{{if .never}}Never: {{join \", \" .never}}.\n{{end}}{{end}}{{end}}{{if .brief.samples}}\n## Models this game has, to be like in the size of their parts and in how much there is of them\n{{range .brief.samples}}{{.id}}: {{.model}}\n{{end}}{{end}}{{if .brief.note}}\n## What the person asks for\n{{.brief.note}}\n{{end}}{{if .brief.now}}{{if ne .brief.now \"null\"}}\n## The model as it is\n{{.brief.now}}\n{{end}}{{end}}{{if .brief.was}}\n## What it lacks\n{{.brief.was}}{{end}}{{if .brief.now}}\nGive the whole list of shapes again, changed so that it has all of this. Keep what is right as it is.{{if .pictures}} The picture shows it as it is: front and left side in the upper row, back and above in the lower.{{end}}{{else}}\nGive the list of shapes.{{end}}"
+    "template": "## What it is\n{{.brief.title}} ({{.brief.kind}}){{if .brief.summary}}: {{.brief.summary}}{{end}}\n{{if .brief.differs}}In the game it is otherwise than in the books: {{.brief.differs}}\n{{end}}\n## How it looks\n{{range .brief.lines}}{{.n}}. {{.line}}\n{{end}}{{if .brief.unsaid}}\n## What nobody says, and is yours to choose\n{{.brief.unsaid}}\n{{end}}{{with .brief.style}}{{if .summary}}\n## How this game looks\n{{.summary}}\n{{if .palette}}Colors: {{range $i, $c := .palette}}{{if $i}}, {{end}}{{$c.color}}{{if $c.for}} for {{$c.for}}{{end}}{{end}}.\n{{end}}{{if .proportions}}Proportions: {{.proportions}}\n{{end}}{{if .detail}}Detail: {{.detail}}\n{{end}}{{if .materials}}Materials: {{.materials}}\n{{end}}{{if .words}}Keep to: {{join \", \" .words}}.\n{{end}}{{if .never}}Never: {{join \", \" .never}}.\n{{end}}{{end}}{{end}}{{if .brief.samples}}\n## Models this game has, to be like in the size of their parts and in how much there is of them\n{{range .brief.samples}}{{.id}}: {{.model}}\n{{end}}{{end}}{{if .brief.note}}\n## What the person asks for\n{{.brief.note}}\n{{end}}{{if .brief.now}}{{if ne .brief.now \"null\"}}\n## The model as it is\n{{.brief.now}}\n{{end}}{{end}}{{if .agreed}}\n## The picture that was agreed on\nThe first picture is how it is to look. Take its shape, its proportions and its colors from it, as far as plain shapes can. Where it shows something else than a numbered line says, the line holds.\n{{end}}{{if .brief.was}}\n## What it lacks\n{{.brief.was}}{{end}}{{if .brief.now}}\nGive the whole list of shapes again, changed so that it has all of this. Keep what is right as it is.{{if .drawn}} The {{if .agreed}}last {{end}}picture shows it as it is: front and left side in the upper row, back and above in the lower.{{end}}{{else}}\nGive the list of shapes.{{end}}"
    }
   },
   {
@@ -370,11 +370,21 @@
   {
    "from": {
     "node": "take",
-    "pin": "pictures"
+    "pin": "agreed"
    },
    "to": {
     "node": "prompt",
-    "pin": "pictures"
+    "pin": "agreed"
+   }
+  },
+  {
+   "from": {
+    "node": "take",
+    "pin": "drawn"
+   },
+   "to": {
+    "node": "prompt",
+    "pin": "drawn"
    }
   }
  ]
