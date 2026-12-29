@@ -9,6 +9,7 @@ package cognitionnodes
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"strconv"
 	"strings"
@@ -38,13 +39,15 @@ const (
 	// of its config's, with the same signature (forge 15b: an agent's own
 	// blueprint).
 	GraphOverridePin = "graphOverride"
-	GetVariable      = "data.getVariable"
-	SetVariable      = "data.setVariable"
-	Reroute          = "flow.reroute"
-	Comment          = "note.comment"
-	Wait             = "flow.wait"
+	// WorkspacePin is Call graph's input naming the workspace the graph
+	// works in (forge 16e-4), as features.WorkspaceRef's text.
+	WorkspacePin = "inWorkspace"
+	GetVariable  = "data.getVariable"
+	SetVariable  = "data.setVariable"
+	Reroute      = "flow.reroute"
+	Comment      = "note.comment"
+	Wait         = "flow.wait"
 )
-
 
 // Contribute registers the core node and data types, conversions and kinds.
 func Contribute(reg *extensions.Registry) {
@@ -343,7 +346,9 @@ func contributeFlow(reg *extensions.Registry) {
 				cognition.Pin{ID: ReachPin, Name: "Reach", Type: "json", Optional: true,
 					Description: "With As agent: what the agent's run is about, the subjects {entity, id} (one, or a list) its host's tools confine its writes to (forge 7p-3); Current user gives it as reach. An agent's own reach is kept, never widened"},
 				cognition.Pin{ID: MemoryOfPin, Name: "Memory of", Type: "string", Optional: true,
-					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search (forge 15a); empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"})
+					Description: "With As agent: the user id whose Chronicle memory the agent's run may search with kb.search (forge 15a); empty searches none. A person may name only themselves, an agent's run keeps its own, and an app (a host's trigger) may name its subject's owner"},
+				cognition.Pin{ID: WorkspacePin, Name: "Workspace", Type: "string", Optional: true,
+					Description: "The workspace the graph works in, as Current user gives it (forge 16e-4): its models are given only the Chronicles switched on there. For work that goes on after its person asked, whose workspace a record keeps. Empty keeps the run's own; a person may name only a workspace of theirs"})
 			out := append([]cognition.Pin{cognition.ExecPin(cognition.Then, "")}, c.Outputs...)
 			for i := 1; i < len(out); i++ {
 				out[i].Exec, out[i].Optional = false, false
@@ -385,6 +390,10 @@ func contributeFlow(reg *extensions.Registry) {
 				c.Graph = strings.TrimSpace(o)
 			}
 			delete(in, GraphOverridePin)
+			call, err := inWorkspace(x, in)
+			if err != nil {
+				return caught(c, nil, err)
+			}
 			if s, _ := in[AsAgentPin].(string); s != "" {
 				id, ok := authz.ParseAgent(s)
 				if !ok {
@@ -420,13 +429,13 @@ func contributeFlow(reg *extensions.Registry) {
 						inputs[k] = v
 					}
 				}
-				out, err := x.CallAs(c.Graph, inputs, as)
+				out, err := call(c.Graph, inputs, &as)
 				return caught(c, out, err)
 			}
 			delete(in, AsAgentPin)
 			delete(in, ReachPin)
 			delete(in, MemoryOfPin)
-			out, err := x.Call(c.Graph, in)
+			out, err := call(c.Graph, in, nil)
 			return caught(c, out, err)
 		},
 	})
@@ -613,6 +622,32 @@ func wait(x *cognition.Exec, secs float64) error {
 	case <-x.Context().Done():
 		return fmt.Errorf("the run ended during a wait of %s: %w", d, x.Context().Err())
 	}
+}
+
+// inWorkspace takes the workspace a Call graph names out of its inputs, and
+// gives what calls the graph there: as another principal when as is given. It
+// only says what the called run's models are not given, so a run of the
+// system's may name the one its work was asked for in; a person names only
+// their own.
+func inWorkspace(x *cognition.Exec, in cognition.Values) (func(graph string, inputs cognition.Values, as *features.Principal) (cognition.Values, error), error) {
+	named, _ := in[WorkspacePin].(string)
+	delete(in, WorkspacePin)
+	ref, err := features.ParseWorkspace(strings.TrimSpace(named))
+	if err != nil {
+		return nil, err
+	}
+	if x.Principal.Kind == features.PrincipalUser && ref.ID != "" && ref.UserID != x.Principal.UserID {
+		return nil, fmt.Errorf("a person works only in a workspace of their own")
+	}
+	return func(graph string, inputs cognition.Values, as *features.Principal) (cognition.Values, error) {
+		switch {
+		case ref.ID != "":
+			return x.CallIn(graph, inputs, as, ref)
+		case as != nil:
+			return x.CallAs(graph, inputs, *as)
+		}
+		return x.Call(graph, inputs)
+	}, nil
 }
 
 // caught is a Call graph's outcome: a failure leaves by Failed when the

@@ -47,6 +47,11 @@ type Shop struct {
 	Cancel func(args appcatalogservice.CancelTrialArgs) appcatalogservice.CancelTrialResponse
 	// Owners are the users who may pay for a workspace.
 	Owners func(ctx context.Context, tenant uint64) ([]uint64, error)
+	// Over tells whether the bundle's subscription of a workspace's trial has
+	// stopped and nothing else gives what it gave (forge 88k-4b).
+	Over func(ctx context.Context, tenant uint64, subscription string) (bool, error)
+	// Delete deletes a workspace, whose data may go from removeAt on.
+	Delete func(ctx context.Context, tenant uint64, removeAt time.Time) error
 	// Alarm tells the administrators of something only they can see to.
 	Alarm func(ctx context.Context, key, title, body string)
 }
@@ -70,7 +75,8 @@ type Account struct {
 	} `json:"shop"`
 }
 
-func (a Account) price(it appcatalogservice.SaleItem) string {
+// Price is Stripe's price of an item at its rate, or "".
+func (a Account) Price(it appcatalogservice.SaleItem) string {
 	for _, p := range a.Shop.Prices {
 		if p.Item == it.Item && p.Rate == it.Rate {
 			return p.Price

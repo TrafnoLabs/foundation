@@ -74,7 +74,7 @@ func (d Deps) ending(ctx context.Context, s identity.SignUp, e catalog.Entitleme
 		if err := d.Shop.GiveBack(ctx, s.TenantID, key); err != nil {
 			return err
 		}
-		return keep("ended_at", nil)
+		return d.DB.WithContext(ctx).Model(&identity.SignUp{}).Where("id = ?", s.ID).UpdateColumns(map[string]any{"ended_at": nil, "remove_on": nil, "warned": 0}).Error
 	case standing == catalog.StandingStopped && s.EndedAt == nil:
 		if err := d.Shop.TakeBack(ctx, s.TenantID, key); err != nil {
 			return err

@@ -3174,6 +3174,9 @@ Built 2026-12-29 ([SignUp.md › A trial's public pages](SignUp.md#a-trials-publ
 ### Forge 88k-4a: the end of a trial
 Built 2026-12-29 ([SignUp.md › The end of a trial](SignUp.md#the-end-of-a-trial)). `signup.Trials` and `/start/trial/<token>`, `appcatalogservice.CancelTrial`, `Entitlement.TrialOver`, `credits.TakeBack`/`GiveBack`, Stripe's portal read rightly (`Payments.md` › *Changed in forge 88k-4a*). Later work: what is said of a stopped subscription asks `Paid.trial` first, since a trial that is over was never unpaid; and open Stripe's portal only through `portal.create`, which puts the customer's subscriptions on one card first.
 
+### Forge 88k-4b: after a trial
+`signup/removals.go`, `appcatalogservice.Again`/`StartAgain`, `tenantservice.DeleteArgs.RemoveAt` and `payments.stripe@1`'s `orNothing` ([SignUp.md](SignUp.md) › *After it ended unpaid*). A deployment's own work deletes a tenant only with a day its people were told of.
+
 ### Forge 16e-2: the Chronicle switches in the Context view
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-2](Workspaces.md#changed-in-forge-16e-2)). `chronicle/switches.ts`, `withSwitch` and `setSwitch` of the active knowledge, a checkbox per Chronicle and story bible, *Always use* as a pin. Later work: a change to which switch wins is made in Go and in the browser, with the cases both pass (`chronicle/testdata/switches.json`).
 
@@ -3183,3 +3186,6 @@ Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-2*). `ident
 
 ### Forge 16e-3: what a page starts keeps to its workspace
 Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-3](Workspaces.md#changed-in-forge-16e-3), [Manuscript.md](Manuscript.md#changed-in-forge-16e-3)). `ui.Client.Workspace`, `Workspace` on `live.Job` and `jobs.Request`, `workspace.WatchSwitches` behind `chronicle.OnSwitched`, and `story.ForAI` beside `story.Load`. Later work: code that starts a job itself gets the workspace from its `ServiceArgs.Meta`, so pass those on; a node that gives a model anything of a story reads it with `ForAI`.
+
+### Forge 16e-4: agents keep to the workspace they were started in
+Built 2026-12-29 ([Workspaces.md › Changed in forge 16e-4](Workspaces.md#changed-in-forge-16e-4)). The header `Axiom-Workspace` on event messages, `inWorkspace` on *On record changed* and *Call graph*, `workspace` from *Current user*, and `asgAssignment.workspace`. Later work: a trigger that answers a person sets `inWorkspace`; work that goes on in later runs keeps the workspace in its record and passes it to *Call graph*; new code that reads memory entries is named in `TestEveryRoadAsks`, which fails until it is.

@@ -25,6 +25,8 @@ type onChangedConfig struct {
 	Events []string `json:"events,omitempty"`
 	// OwnChanges starts it on the app's own changes too (forge 07i)
 	OwnChanges bool `json:"ownChanges,omitempty"`
+	// InWorkspace runs it in the workspace its person was in (forge 16e-4)
+	InWorkspace bool `json:"inWorkspace,omitempty"`
 }
 
 // changeEvents are the record events each change On record changed names
@@ -82,6 +84,11 @@ func contributeTrigger(reg *extensions.Registry, deps func() data.Deps) {
 			var c onChangedConfig
 			_ = json.Unmarshal(config, &c)
 			return c.OwnChanges
+		},
+		InWorkspace: func(config json.RawMessage) bool {
+			var c onChangedConfig
+			_ = json.Unmarshal(config, &c)
+			return c.InWorkspace
 		},
 		// The record as the job's principal reads it when the job runs, once
 		// the projection holds the change:

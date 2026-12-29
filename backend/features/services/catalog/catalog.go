@@ -161,6 +161,8 @@ var Services = []services.Spec{
 			{Name: "PayLink"},
 			{Name: "CancelTrial"},
 			{Name: "StartNow"},
+			{Name: "Again"},
+			{Name: "StartAgain"},
 		},
 		Proxy: func(c *services.Client) any { return appcatalogproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

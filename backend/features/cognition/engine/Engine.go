@@ -352,7 +352,7 @@ func (e *Engine) Run(args RunArgs) (Result, error) {
 }
 
 // call runs another graph from its On call event, for Call graph.
-func (e *Engine) call(parent *run, graphID string, inputs cognition.Values, as *features.Principal) (cognition.Values, error) {
+func (e *Engine) call(parent *run, graphID string, inputs cognition.Values, as *features.Principal, in *features.WorkspaceRef) (cognition.Values, error) {
 	if parent.args.depth+1 >= parent.settings.MaxCallDepth {
 		return nil, log.Code("call_depth").Errorf("graphs called graphs more than %d deep", parent.settings.MaxCallDepth)
 	}
@@ -360,6 +360,9 @@ func (e *Engine) call(parent *run, graphID string, inputs cognition.Values, as *
 		Trigger: "graph:" + strconv.FormatUint(parent.record.ID, 10), Host: parent.args.Host, Trace: parent.args.Trace, Stub: parent.args.Stub, Real: parent.args.Real, Wall: parent.args.Wall, depth: parent.args.depth + 1}
 	if as != nil {
 		args.Principal = *as
+	}
+	if in != nil {
+		args.Meta.Workspace = *in
 	}
 	res, err := e.Run(args)
 	return res.Outputs, err

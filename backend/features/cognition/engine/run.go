@@ -188,10 +188,13 @@ func (r *run) exec(id string, node cognition.Node) *cognition.Exec {
 			return v, err
 		},
 		Call: func(graphID string, inputs cognition.Values) (cognition.Values, error) {
-			return r.engine.call(r, graphID, inputs, nil)
+			return r.engine.call(r, graphID, inputs, nil, nil)
 		},
 		CallAs: func(graphID string, inputs cognition.Values, as features.Principal) (cognition.Values, error) {
-			return r.engine.call(r, graphID, inputs, &as)
+			return r.engine.call(r, graphID, inputs, &as, nil)
+		},
+		CallIn: func(graphID string, inputs cognition.Values, as *features.Principal, in features.WorkspaceRef) (cognition.Values, error) {
+			return r.engine.call(r, graphID, inputs, as, &in)
 		},
 		Setting: func(section, path string) (any, error) {
 			return r.engine.setting(r.args.ServiceArgs, section, path)
