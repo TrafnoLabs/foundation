@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-comment-add",
   "name": "docs.comment.add",
-  "description": "Adds a comment on a page as its author: a thread's first comment (anchored to a range, or on the whole page, optionally assigned) or a reply in a thread. Refused unless the sender may comment on the page (a Commenter or Member on it or an ancestor, or the Volume's read), when the page is in the trash, or when the thread is not one of the page's.",
+  "description": "Adds a comment on a page as its author: a thread's first comment (anchored to a range, or on the whole page, optionally assigned) or a reply in a thread. Refused unless the sender may comment on the page (a Commenter or Member on it or an ancestor, or the Library's read), when the page is in the trash, or when the thread is not one of the page's.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",

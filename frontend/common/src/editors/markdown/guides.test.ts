@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { guideLines, guidesIn, inGuide } from './guides.ts'
 
-test('the guides left out of a Volume, by their path in it', () => {
+test('the guides left out of a Library, by their path in it', () => {
   const left = ['managed/axiom-docs/crm', 'managed/axiom-docs-old/mail', 'managed/other/tasks']
   assert.deepEqual(guidesIn(left, ['managed', 'axiom-docs']), ['crm'])
   assert.deepEqual(guidesIn(left, ['notes']), [])

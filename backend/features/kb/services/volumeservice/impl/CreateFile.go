@@ -26,7 +26,7 @@ func (s *service) CreateFile(args volumeservice.CreateFileArgs) volumeservice.Cr
 		failed = s.statFolder(sa, parent)
 	}
 	if failed == nil && !s.insideVolume(parent) {
-		failed = sa.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a volume", s.rel(parent)))
+		failed = sa.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a Library", s.rel(parent)))
 	}
 	if failed == nil {
 		failed = volumeservice.Check(sa, s.rootOf(parent), parent, "write")

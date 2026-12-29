@@ -39,7 +39,7 @@ func Single(store indexservice.Store) Stores {
 func Contribute(reg *extensions.Registry, stores Stores, base string, guides *volumeservice.Guides) {
 	retrieval.Sources.Register(reg, retrieval.Source{
 		Descriptor: extensions.Descriptor{ID: ID, Order: 200, Source: "index"},
-		Title:      "Volumes",
+		Title:      "Libraries",
 		Axis:       retrieval.AxisLibrary,
 		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
 			return search(ctx, reg, stores, base, guides, k, f, func(store indexservice.Store, k int, filter indexservice.Filter) ([]indexservice.Match, error) {

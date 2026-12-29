@@ -30,7 +30,7 @@ type Mirrors struct {
 }
 
 // ErrMirrorAccess is what a person's (or an agent's) principal gets.
-var ErrMirrorAccess = errors.New("only a repository mirror's sync writes its Volume")
+var ErrMirrorAccess = errors.New("only a repository mirror's sync writes its Library")
 
 func (m Mirrors) allowed(p features.Principal) error {
 	if p.Kind != features.PrincipalService && p.Kind != features.PrincipalApp {
@@ -55,12 +55,12 @@ func (m Mirrors) Ensure(args features.ServiceArgs, name string, mirror Mirror) (
 		return 0, err
 	}
 	if !mirrorName.MatchString(name) {
-		return 0, fmt.Errorf("a mirror's Volume name is lower-case letters, digits, - and _: %q", name)
+		return 0, fmt.Errorf("a mirror's Library name is lower-case letters, digits, - and _: %q", name)
 	}
 	dir := m.Dir(name)
 	if marker, err := ReadMarker(dir); err == nil {
 		if marker.Mirror == nil || *marker.Mirror != mirror {
-			return 0, fmt.Errorf("the Volume %s/%s already holds something else", MirrorsFolder, name)
+			return 0, fmt.Errorf("the Library %s/%s already holds something else", MirrorsFolder, name)
 		}
 		return marker.ID, nil
 	}
@@ -98,12 +98,12 @@ func (m Mirrors) MirrorOf(name string) (Marker, bool) {
 // path can never reach the marker, a sidecar or outside the folder.
 func (m Mirrors) target(name, path string) (string, error) {
 	if _, ok := m.MirrorOf(name); !ok {
-		return "", fmt.Errorf("there is no mirrored Volume %s/%s", MirrorsFolder, name)
+		return "", fmt.Errorf("there is no mirrored Library %s/%s", MirrorsFolder, name)
 	}
 	segs := strings.Split(path, "/")
 	for i, s := range segs {
 		if s == "" || strings.HasPrefix(s, ".") || (i < len(segs)-1 && strings.Contains(s, ".")) {
-			return "", fmt.Errorf("%q cannot be mirrored: folders cannot hold '.', and dotted names are the Volume's own", path)
+			return "", fmt.Errorf("%q cannot be mirrored: folders cannot hold '.', and dotted names are the Library's own", path)
 		}
 	}
 	return filepath.Join(m.Dir(name), filepath.FromSlash(path)), nil
@@ -196,7 +196,7 @@ func (m Mirrors) Files(args features.ServiceArgs, name string) ([]string, error)
 		return nil, err
 	}
 	if _, ok := m.MirrorOf(name); !ok {
-		return nil, fmt.Errorf("there is no mirrored Volume %s/%s", MirrorsFolder, name)
+		return nil, fmt.Errorf("there is no mirrored Library %s/%s", MirrorsFolder, name)
 	}
 	root := m.Dir(name)
 	var out []string

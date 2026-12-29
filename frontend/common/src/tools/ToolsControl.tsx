@@ -11,7 +11,7 @@ function ToolsControl({ value, onChange }: ContextControlProps) {
         label="Let the model use tools"
       />
       <Typography variant="caption" color="text.secondary">
-        Search and read your Volumes and Chronicles, ask you to choose, and open editors. Changes to your files and Chronicles always ask you first.
+        Search and read your Libraries and Chronicles, ask you to choose, and open editors. Changes to your files and Chronicles always ask you first.
       </Typography>
     </Stack>
   )

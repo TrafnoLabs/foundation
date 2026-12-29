@@ -24,7 +24,7 @@ function server(context: WorkspaceContext = {}) {
   return { ws, seen, sends, send, arrive }
 }
 
-test('Volumes are checked and entries unchecked unless the workspace says otherwise', () => {
+test('Libraries are checked and entries unchecked unless the workspace says otherwise', () => {
   const ctx = parseContext({ volume: { '41': false, '42': true }, chronicle: { '7': true }, bad: [1], channel: { c: 'yes' } })
   assert.equal(isChecked(ctx, 'volume', '41'), false)
   assert.equal(isChecked(ctx, 'volume', '99'), true)

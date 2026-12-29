@@ -128,7 +128,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let mark = {trashedAt: clock, trashedWith: target};\nlet p = string(state?.parent ?? \"\");\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is already in the trash\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\") : len(desc ?? []) > 990 ? \"it has \" + string(len(desc)) + \" pages under it, and at most 990 go at a time: put the pages in it in the trash first\" : \"\",\n updates: concat([{id: target, set: mark}], map(desc ?? [], ({id: string(#._id), set: mark})),\n   p != \"\" && parent != nil && parent.trashedAt == nil ? [{id: p, set: {childCount: max(int(parent.childCount ?? 0) - 1, 0)}, expect: parent._seq}] : [])}",
+        "expr": "let mark = {trashedAt: clock, trashedWith: target};\nlet p = string(state?.parent ?? \"\");\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is already in the trash\"\n  : !may ? \"you may not change the pages of Library \" + string(state.volume ?? \"\") : len(desc ?? []) > 990 ? \"it has \" + string(len(desc)) + \" pages under it, and at most 990 go at a time: put the pages in it in the trash first\" : \"\",\n updates: concat([{id: target, set: mark}], map(desc ?? [], ({id: string(#._id), set: mark})),\n   p != \"\" && parent != nil && parent.trashedAt == nil ? [{id: p, set: {childCount: max(int(parent.childCount ?? 0) - 1, 0)}, expect: parent._seq}] : [])}",
         "type": "json"
       }
     },

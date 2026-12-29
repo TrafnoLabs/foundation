@@ -26,9 +26,9 @@
     },
     {
       "id": "volume",
-      "name": "Volume",
+      "name": "Library",
       "type": "text",
-      "description": "The Volume the book is kept in, so what is closed to AI stays so"
+      "description": "The Library the book is kept in, so what is closed to AI stays so"
     },
     {
       "id": "chapters",

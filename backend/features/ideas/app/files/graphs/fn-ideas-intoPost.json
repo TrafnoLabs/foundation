@@ -30,7 +30,7 @@
             "id": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ]
       }

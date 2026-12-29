@@ -359,7 +359,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
             <ListItemButton key={t.id} selected={t.id === tenant?.id} onClick={() => setSelected(t.id)}>
               <ListItemText
                 primary={t.name + (t.id === s.account?.tenantId ? ' (current)' : '')}
-                secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}${paysFor(t.id)}`}
+                secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Libraries' : ''}${paysFor(t.id)}`}
               />
             </ListItemButton>
           ))}

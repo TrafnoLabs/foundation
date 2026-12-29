@@ -18,6 +18,6 @@ extensions.contribute(commands, {
   order: 95,
   title: 'My day',
   icon: TodayIcon,
-  section: 'AgentOS',
+  section: 'Top of the menu', // topId: always in sight, above Favorites
   run: ({ registry }) => registry.edit(new MyDayObject()),
 })

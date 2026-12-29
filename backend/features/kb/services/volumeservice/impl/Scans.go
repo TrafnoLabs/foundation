@@ -165,7 +165,7 @@ func (s *service) SetScanRule(args volumeservice.SetScanRuleArgs) volumeservice.
 	}
 	marker, err := volumeservice.ReadMarker(dir)
 	if err != nil {
-		return fail(sa.Fail(http.StatusBadRequest, log.Code("not_volume").Errorf("folder %q is not a Volume", s.rel(dir))))
+		return fail(sa.Fail(http.StatusBadRequest, log.Code("not_volume").Errorf("folder %q is not a Library", s.rel(dir))))
 	}
 	switch {
 	case !args.On:
@@ -227,9 +227,9 @@ func (s *service) TakeScan(args volumeservice.TakeScanArgs) volumeservice.TakeSc
 	why := ""
 	switch {
 	case class == dataclass.Closed:
-		why = "its Volume was closed to AI"
+		why = "its Library was closed to AI"
 	case !volumeservice.May(sa, root, dir, "write"):
-		why = "the person who asked may no longer change this Volume"
+		why = "the person who asked may no longer change this Library"
 	}
 	if why != "" {
 		_ = s.stopScan(file, scans.Hash, args.Ask, why)

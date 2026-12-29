@@ -32,7 +32,7 @@ func Contribute(reg *extensions.Registry, volumes func() volumeservice.Service) 
 	}
 	cognition.Graphs.Register(reg, cognition.BuiltIn{Descriptor: extensions.Descriptor{ID: g.ID, Order: 780, Source: source}, Graph: g, Editable: true})
 	which := []cognition.Pin{
-		cognition.DataPin("volume", "Volume", "string", "The Volume the file is in, by its id"),
+		cognition.DataPin("volume", "Library", "string", "The Library the file is in, by its id"),
 		cognition.DataPin("ask", "Ask", "string", "The person's yes this page is part of, by its id"),
 		cognition.DataPin("page", "Page", "number", "The page, counted from 1")}
 	then := cognition.ExecPin(cognition.Then, "")
@@ -40,8 +40,8 @@ func Contribute(reg *extensions.Registry, volumes func() volumeservice.Service) 
 		return cognition.Pin{ID: id, Name: name, Type: typ, Optional: true, Description: description}
 	}
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: "kb.takeScan", Order: 1120, Source: source}, Title: "Read scan page", Category: "Knowledge",
-		Description: "Draws one scanned page of a PDF in a Volume for a model to read, as the person who asked for the file to be read: whole, or in up to three overlapping parts when it is large. Continues by Nothing to do when the page was read already, the person stopped it, the file is gone or changed, or the Volume was closed to AI.",
+		Descriptor: extensions.Descriptor{ID: "kb.takeScan", Order: 1120, Source: source}, Title: "Read scan page", Category: "Files and Notes",
+		Description: "Draws one scanned page of a PDF in a Library for a model to read, as the person who asked for the file to be read: whole, or in up to three overlapping parts when it is large. Continues by Nothing to do when the page was read already, the person stopped it, the file is gone or changed, or the Library was closed to AI.",
 		Example:     "Read scan page after On call, its Pictures joined to Ask model",
 		Tags:        []string{"pdf", "scan", "volume", "ocr"},
 		Kinds:       []string{livenodes.KindAction}, External: true,
@@ -81,7 +81,7 @@ func Contribute(reg *extensions.Registry, volumes func() volumeservice.Service) 
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: "kb.keepScan", Order: 1121, Source: source}, Title: "Keep scan page", Category: "Knowledge",
+		Descriptor: extensions.Descriptor{ID: "kb.keepScan", Order: 1121, Source: source}, Title: "Keep scan page", Category: "Files and Notes",
 		Description: "Keeps what a model read on a scanned page as the page's text, so that the file can be searched, asked about and cited there. An answer that cannot be a page's text (empty, a refusal, or going round in circles) leaves the page unread, with why; [blank] is a page with nothing on it. Given an Error in place of the text, the job tries again and gives the page up after its last try; three pages given up in a row stop the file.",
 		Example:     "Keep scan page after Ask model, joined by Then and by Failed",
 		Tags:        []string{"pdf", "scan", "volume", "ocr"},
@@ -123,7 +123,7 @@ func of(in cognition.Values) (volume uint64, ask string, page int, err error) {
 	ask, _ = cognition.Get[string](in, "ask")
 	n, _ := cognition.Get[float64](in, "page")
 	if volume, err = strconv.ParseUint(v, 10, 64); err != nil || ask == "" || n < 1 {
-		return 0, "", 0, errors.New("a scanned page is named by its Volume, its ask and its number")
+		return 0, "", 0, errors.New("a scanned page is named by its Library, its ask and its number")
 	}
 	return volume, ask, int(n), nil
 }

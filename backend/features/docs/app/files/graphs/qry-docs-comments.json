@@ -1,7 +1,7 @@
 {
   "id": "qry-docs-comments",
   "name": "comments",
-  "description": "A page's comments, threads in the order they were started with their replies, for whoever may read the page: nothing when the caller may not (row rules alone do not hold the Volume's floor), and with the caller's access to the page, so the editor knows whether they may comment.",
+  "description": "A page's comments, threads in the order they were started with their replies, for whoever may read the page: nothing when the caller may not (row rules alone do not hold the Library's floor), and with the caller's access to the page, so the editor knows whether they may comment.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:docs",

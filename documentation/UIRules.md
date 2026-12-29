@@ -33,3 +33,5 @@ The rules and the map of this part of Foundation. Read it before you change anyt
 
 
 **Long work on a page** (forge 099-123, `documentation/ServerUI.md` › *Built in forge 099-123*): a handler has 3 seconds, so what a person watches being done is done in steps with *Go on* (`ui.goOn`), what is left kept in the page's state and a *Stop* beside it; what must be finished when the page is closed is a job.
+
+**The words people read** (Tony, 2026-12-29; forge 89l, `documentation/Contributors.md` › *Changed in forge 89l*): a volume is a **Library** wherever a person or a model reads it (labels, messages, descriptions, prompts, guides), and *volume* only in code, ids, permissions and these documents. The menu's sections are *Files and Notes* (once Knowledge) and *AI Assistant* (once AgentOS). A space shows the Libraries it attaches on its *Libraries* page.

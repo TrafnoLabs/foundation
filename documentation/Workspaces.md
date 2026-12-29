@@ -266,6 +266,15 @@ One menu switches tenant and workspace (2026-12-25). The button at the foot of t
 
 ![Switch Tenant… with a tenant's workspaces pulled out](../../forge/documentation/images/workspaces-switch-tenant.png)
 
+## Changed in forge 89k
+The main menu starts folded and shows what is new (2026-12-29; forge `MainMenu.md`).
+
+- **`workspace.menu`** takes `release`, the version of Axiom the page runs (`<meta name="axiom-version">`), kept with the open sections: from another release, what was open before is forgotten. Without one, as outside a release, all of it is kept.
+- **`workspace.seen {apps: {<id>: <version>}}`** keeps the version of each app a person has seen, on their *Default* workspace for all of theirs (`seen`, at most `MaxSeen`, 500). An older version than the one kept changes nothing. Like the menu's state, it needs no version, raises none and is not a tool, an op or activity.
+- **`ui.editorKinds`** gives an installed app's `version`, `installedAt` and `updatedAt`.
+- **In the browser**: `workspace/menuModel.ts` holds the rules (`isOpen`, `changed`, `newsOf`), `menuStore.ts` the state and `whatsNew.ts` (`useWhatsNew`) the apps to show.
+- Tested by `TestMenuAfterAnUpgradeAndSeenApps`, `menuModel.test.ts` and forge's walk `walks/089k.cjs`.
+
 ## Changed in forge 15m
 A workspace's chats are listed by their latest round, so a switch opens the chat used last there, not the newest. The *Chat history* side view lists the tab's workspace's chats, or every workspace's with *All workspaces*; a chat of another workspace opened from it stays where it belongs, and a branch belongs to the tab's workspace ([ChatCompletion.md](ChatCompletion.md#changed-in-forge-15m)).
 

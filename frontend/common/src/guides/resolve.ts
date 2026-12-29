@@ -30,6 +30,10 @@ export interface Resolved {
 // detail {anchor, node?, edge?}.
 export const REVEAL = 'guides:reveal'
 
+// SHOW_ENTRY asks the main menu to open the sections an anchor of it is in:
+// detail {anchor}. Every section starts closed (forge 89k).
+export const SHOW_ENTRY = 'guides:showEntry'
+
 const missing = (anchor: string, reason: string): Resolved => ({ anchor, found: false, visible: false, reason })
 
 function rectOf(el: Element): Rect | undefined {

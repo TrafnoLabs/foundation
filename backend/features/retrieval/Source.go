@@ -16,7 +16,7 @@ import (
 // Sources is the retrieval.source point: every place retrieval searches.
 var Sources = extensions.NewPoint[Source](
 	"retrieval.source",
-	"Where retrieval searches for a chat round's context: Volumes (library), Chronicle memory (chronicle) and searchable records (records, when switched on)",
+	"Where retrieval searches for a chat round's context: Libraries (library), Chronicle memory (chronicle) and searchable records (records, when switched on)",
 )
 
 // Axis is the side of the Chronicle ↔ Library dial a source is on.

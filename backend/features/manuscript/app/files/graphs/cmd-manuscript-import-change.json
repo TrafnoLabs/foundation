@@ -18,7 +18,7 @@
         },
         "ai": {
           "type": "string",
-          "description": "What an AI may do with the books: off (no model ever reads a word of them, the files included; only for books in a Volume of their own), advise (reads and suggests, and drafts nothing new; when left out) or draft (drafts new text too, as suggestions). A series there is keeps its own. For the person to say, never for you",
+          "description": "What an AI may do with the books: off (no model ever reads a word of them, the files included; only for books in a Library of their own), advise (reads and suggests, and drafts nothing new; when left out) or draft (drafts new text too, as suggestions). A series there is keeps its own. For the person to say, never for you",
           "enum": [
             "off",
             "advise",
@@ -27,7 +27,7 @@
         },
         "volume": {
           "type": "string",
-          "description": "The Volume the books go in; the series' own when series is given. Best left out: the books then get a Volume of their own"
+          "description": "The Library the books go in; the series' own when series is given. Best left out: the books then get a Library of their own"
         },
         "series": {
           "type": "string",
@@ -157,7 +157,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = string(state?.state ?? \"\");\n{problem: state == nil ? \"there is no import \" + target : !(s in [\"ready\", \"failed\"]) || state.layout == nil ? \"the import is not ready to change\" : args.layout != nil \u0026\u0026 len(args.layout.books ?? []) == 0 ? \"there is no book in the layout\"\n   : (state.started ?? false) ? \"some of its pages may be made already: make the rest, or discard it and start again\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Volume of their own, or in one it is off for already\" : \"\",\n values: fromPairs(concat([[\"volume\", volume], [\"ai\", ai], [\"closedToAi\", ai == \"off\"], [\"series\", series == \"none\" ? \"\" : series], [\"state\", \"ready\"], [\"error\", \"\"]], \"seriesTitle\" in args ? [[\"seriesTitle\", string(args.seriesTitle ?? \"\")]] : [], args.layout == nil ? [] : [[\"layout\", args.layout]], (state.helper?.state ?? \"\") == \"working\" ? [[\"helper\", fromPairs(concat(toPairs(state.helper), [[\"state\", \"stopped\"]]))]] : []))}"
+        "expr": "let s = string(state?.state ?? \"\");\n{problem: state == nil ? \"there is no import \" + target : !(s in [\"ready\", \"failed\"]) || state.layout == nil ? \"the import is not ready to change\" : args.layout != nil \u0026\u0026 len(args.layout.books ?? []) == 0 ? \"there is no book in the layout\"\n   : (state.started ?? false) ? \"some of its pages may be made already: make the rest, or discard it and start again\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Library of their own, or in one it is off for already\" : \"\",\n values: fromPairs(concat([[\"volume\", volume], [\"ai\", ai], [\"closedToAi\", ai == \"off\"], [\"series\", series == \"none\" ? \"\" : series], [\"state\", \"ready\"], [\"error\", \"\"]], \"seriesTitle\" in args ? [[\"seriesTitle\", string(args.seriesTitle ?? \"\")]] : [], args.layout == nil ? [] : [[\"layout\", args.layout]], (state.helper?.state ?? \"\") == \"working\" ? [[\"helper\", fromPairs(concat(toPairs(state.helper), [[\"state\", \"stopped\"]]))]] : []))}"
       }
     },
     {

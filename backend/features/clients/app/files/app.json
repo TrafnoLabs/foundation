@@ -127,7 +127,7 @@
       "graph": "fn-clients-makeSpace",
       "title": "Make a client space",
       "effect": "write",
-      "description": "Makes a CRM company a client with its client space, as the caller, each part once (args {company, name?, retainer?: [{kind, perMonth}], approvers?, volume?, skipSpace?}): the client and its retainer, a Tasks project with the onboarding tasks, a Docs page with Brand voice, Strategy and Reports in the Volume named, and a private Nexus space from the client template (general, approvals, reports and the team's own channel) that its approvers can be invited into (inviteToSpace); what is not installed, or already made, is skipped. Takes a proposed client too. Gives what it made and skipped"
+      "description": "Makes a CRM company a client with its client space, as the caller, each part once (args {company, name?, retainer?: [{kind, perMonth}], approvers?, volume?, skipSpace?}): the client and its retainer, a Tasks project with the onboarding tasks, a Docs page with Brand voice, Strategy and Reports in the Library named, and a private Nexus space from the client template (general, approvals, reports and the team's own channel) that its approvers can be invited into (inviteToSpace); what is not installed, or already made, is skipped. Takes a proposed client too. Gives what it made and skipped"
     },
     {
       "name": "inviteApprover",
