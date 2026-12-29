@@ -154,6 +154,18 @@ func (p Policy) Check(model Model, held dataclass.Set) *Refusal {
 	return refused
 }
 
+// KeptFromPrograms tells whether data of a class may not be given to a
+// program a person connected, such as Claude (forge 77g-3): closed data
+// never, and any a rule keeps from a model that runs in its maker's cloud,
+// keeps what it reads and may learn from it, since nobody here can tell
+// that it does not. The allowed models are of Axiom's own calls and say
+// nothing of it.
+func (p Policy) KeptFromPrograms(c dataclass.Class) bool {
+	c = c.Or(dataclass.Default)
+	outside := Model{Terms: Terms{RunsIn: RunsInVendorCloud, Retains: true, Trains: true}}
+	return c == dataclass.Closed || slices.ContainsFunc(p.Rules, func(r Rule) bool { return r.Class == c && !r.Allows(outside) })
+}
+
 // SearchesWith tells whether work that has read c may search the web: always
 // below confidential, else only when a rule says so.
 func (p Policy) SearchesWith(c dataclass.Class) bool {

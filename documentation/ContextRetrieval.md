@@ -278,3 +278,21 @@ A novel says that a harbour burned in the same plain sentences in which a note s
 - `kb.search`, `docs.search` and `chronicle.search` take `book`. The memory update keeps nothing of a story outside that story's own entries.
 - The `entries` table is searched for a project's entries alone with `chronicle.Owner.ProjectsOnly`.
 - Tests: `fiction`, `entrystore` `TestStore`, `manuscriptapp` `TestFictionIsNoFact`.
+
+## Changed in forge 77g-3: programs that search as a person
+
+A connected program, such as Claude, that its person allowed it (`MultiTenant.md` › *Connected programs*) searches and reads what the person knows as their own chat would. `features/knowledge` holds two live calls, each with one `result` event:
+
+| Call | Arguments | Gives |
+|---|---|---|
+| `knowledge.search` | `query`; `in` (`volumes`, `chronicles`, `guides`, `records`), `preset`, `words_or_meaning` and `memory_or_files` (−5 to 5), `count` (to 20), `volume`, `book` | `how` it searched in a sentence, `passages` (`number`, `title`, `where`, `text`, `read`, `link`) and `notes` |
+| `knowledge.read` | `what` (a passage's `read` or `link`, or a path), `from`, `pages` | `title`, `where`, `text`, `link`, `more` (where the next part begins) and `notes` |
+
+- **It is the same retrieval**: `retrievalservice.Retrieve`, over the person's own defaults (`chat.context.defaults.rag`) and presets (`chat.context.presets`). What the call names wins. The guides are always searched unless `in` says otherwise, and the web never is.
+- **`links`** are `workbench:` links, which a program turns into `https://<server>/workbench?open=<link>`. A Chronicle entry has an opener now (`workbench:chronicle/<id>`).
+- **Reading** runs the tools a chat has (`kb.read`, `docs.read`, `chronicle.getEntry`), at most 400 lines or 70,000 bytes at once. A search's answer has the same limit in bytes, and drops whole passages from the end, saying how many.
+- **Left out**: what is closed to AI, what the caller may not read, fiction unless its book is named (77g-8), a Volume unchecked in the person's Default workspace unless it is named, and what the tenant's model policy keeps from a program outside (`aisettings.Policy.KeptFromPrograms`: a class that no cloud model that keeps what it reads may have). The answer says how many a rule left out, never what. When the policy cannot be read, nothing is given.
+- **When meaning could not be searched** (no AI key), it says so, since a program would else say that there is nothing.
+- The embedding of each question is counted under the feature `claude-connector`.
+- **Whether a program may** is decided where programs are served (`Programs.MaySearch`), at each call. A person using these calls in a browser session needs no leave: they read only what the person may.
+- Tests: `features/knowledge`, over `retrieval/retrievaltest`: the same passages in the same order as RAG Search in a chat, settings and presets, everything left out, reading in parts.
