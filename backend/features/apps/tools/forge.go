@@ -382,7 +382,7 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "forge.app", Source: "apps"}, Title: "Read an app", Effect: tools.EffectRead,
-		Description: "Reads an application's draft: its manifest (pages with their titles and descriptions, nav, editor kinds, entity types, commands, queries, roles, settings, triggers), its rev, and a summary of each part (the prefabs, graphs and entity types it names or owns: name, description, kind, rev, published version, missing); its current problems, each at a path with a fix; who else has it open; the position (stream → sequence) it was read at, and after, the sequence of the app's last op, to pass to forge.apply and forge.changes. Read a part in full with forge.read.",
+		Description: "Reads an application's draft: its manifest (pages with their titles and descriptions, nav, editor kinds, entity types, commands, queries, roles, settings, triggers), its rev, and a summary of each part (the prefabs, graphs and entity types it names or owns: name, description, kind, rev, published version, missing); its current problems, each at a path with a fix; who else has it open; the position (stream → sequence) it was read at, and after, the sequence it is read up to, to pass to forge.apply and forge.changes. Read a part in full with forge.read.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"appId":{"type":"string","description":"The app's id (app.list)"},"branch":{"type":"string","description":"The app's branch to read (app.branches), its parts as the branch has them; main when left out"}},"required":["appId"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[struct{ AppID, Branch string }](call)
@@ -392,6 +392,22 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 			params := map[string]any{"id": a.AppID}
 			if b := branchName(a.Branch); b != "" {
 				params["branch"] = a.AppID + ":" + b
+			}
+			// Where the reading began, for forge.apply's and forge.changes'
+			// after (forge 06e): the drafts have every op up to it, so only
+			// later ones are news. The operation log would name the app's
+			// last op, but its first reading in a tenant folds the whole
+			// history while the model waits (forge 97h-1).
+			var after uint64
+			if store := deps().Store; store != nil {
+				last, err := store.Last(call.Context(), call.Principal.TenantID, live.AreaDefinitions)
+				if err != nil {
+					return tools.Result{}, err
+				}
+				if err := Settle(call.ServiceArgs, store); err != nil {
+					return tools.Result{}, err
+				}
+				after = last
 			}
 			data, pos, err := once(call, "app.describe", params)
 			if err != nil {
@@ -420,18 +436,8 @@ func ContributeForge(reg *extensions.Registry, deps func() ForgeDeps) {
 				}
 			}
 			content := map[string]any{"app": v, "problems": problems, "here": here, "position": pos}
-			// The app's last op, for forge.apply's and forge.changes' after
-			// (forge 06e): the position holds only what the query read
-			if store := deps().Store; store != nil {
-				if entries, err := ops.Entries(call.ServiceArgs, store, a.AppID); err == nil {
-					var after uint64
-					for _, e := range entries {
-						if e.Branch == branchName(a.Branch) {
-							after = e.Seq
-						}
-					}
-					content["after"] = after
-				}
+			if after > 0 {
+				content["after"] = after
 			}
 			summary := fmt.Sprintf("Read the app %s: %d parts, %d problems", v.Manifest.Name, len(v.Parts), len(problems))
 			if b := branchName(a.Branch); b != "" {
