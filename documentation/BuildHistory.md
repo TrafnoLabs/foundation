@@ -3146,5 +3146,9 @@ Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspen
 
 - **Forge 15o** (2026-12-29): a finished chat reply is 👍 until its person marks it 👎 or 🚫, so its sources get the vote without a press; the 👍 button is gone (`ContextRetrieval.md` › *Changed in forge 15o*).
 
+### Forge part 79a-4: leaving a personal tenant with one's things, and closing one
+
+Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79a-4*). `identity/Parting.go`, `authz/Kept.go`, `tenantservice`'s `ClosePersonal`, `KeepPersonal` and `SweepPersonal`, `Export.Parting` in `takeout`, and Account › Tenants. Later parts: a personal tenant that is no longer paid (79b-4) closes through the same steps.
+
 ### Forge 88k-5b: what a trial may do, and Start now
 Built 2026-12-29 ([SignUp.md › What a trial may do](SignUp.md#what-a-trial-may-do)). `tenancy/trial` (`Limits`, `Refuse`, `Room`, `Mail`, `JobsOf`), `signup.Limit`/`KeepLimits`/`Invite`, six settings of `signup`, `SignUp.LiftedAt`; `appcatalogservice.StartNow` and `Standing.Trial`; `subscription.update`'s `endTrial` in `payments.stripe@1`. Later work: whatever sends, stores or runs something for a tenant by a new road asks `tenancy/trial` first; a new store of files is added to `wiring`'s `stored`.
