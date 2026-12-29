@@ -73,7 +73,7 @@ func TestSearchOptions(t *testing.T) {
 	// goes on as its own principal, which the library source scopes
 	other := features.Principal{Kind: features.PrincipalAgent, AgentID: 5, TenantID: 9}
 	if err := run(context.Background(), other, `{"query":"refunds"}`); err != nil {
-		t.Errorf("Volumes in another tenant: %v", err)
+		t.Errorf("Libraries in another tenant: %v", err)
 	}
 }
 

@@ -1,7 +1,7 @@
 {
   "id": "cmd-docs-page-restore",
   "name": "docs.page.restore",
-  "description": "Brings a page back from the trash with the subpages that went with it, as one batch. When its parent is still there it goes back where it was and is counted on its parent again; when its parent is in the trash or gone it goes to the top of its Volume, and its subpages' ancestors follow.",
+  "description": "Brings a page back from the trash with the subpages that went with it, as one batch. When its parent is still there it goes back where it was and is counted on its parent again; when its parent is in the trash or gone it goes to the top of its Library, and its subpages' ancestors follow.",
   "kind": "command",
   "version": 1,
   "owner": "app:docs",
@@ -120,7 +120,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let back = {trashedAt: nil, trashedWith: nil};\nlet p = string(state?.parent ?? \"\");\nlet home = p != \"\" && parent != nil && parent.trashedAt == nil;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt == nil ? \"the page is not in the trash\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\") : \"\",\n home: home,\n top: {parent: nil, ancestors: [], trashedAt: nil, trashedWith: nil},\n updates: concat(home ? [{id: target, set: back}] : [],\n   map(group ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#));\n     ({id: string(d._id), set: home ? back : {trashedAt: nil, trashedWith: nil, ancestors: a[findIndex(a, # == target):]}}) }),\n   home ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
+        "expr": "let back = {trashedAt: nil, trashedWith: nil};\nlet p = string(state?.parent ?? \"\");\nlet home = p != \"\" && parent != nil && parent.trashedAt == nil;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt == nil ? \"the page is not in the trash\"\n  : !may ? \"you may not change the pages of Library \" + string(state.volume ?? \"\") : \"\",\n home: home,\n top: {parent: nil, ancestors: [], trashedAt: nil, trashedWith: nil},\n updates: concat(home ? [{id: target, set: back}] : [],\n   map(group ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#));\n     ({id: string(d._id), set: home ? back : {trashedAt: nil, trashedWith: nil, ancestors: a[findIndex(a, # == target):]}}) }),\n   home ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
         "type": "json"
       }
     },
@@ -200,7 +200,7 @@
     {
       "id": "mv",
       "type": "records.move",
-      "title": "To the top of its Volume",
+      "title": "To the top of its Library",
       "position": {
         "x": 2380,
         "y": 0

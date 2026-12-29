@@ -35,7 +35,7 @@ func TestVolumeClass(t *testing.T) {
 		t.Fatalf("unknown class: %+v", r.Common)
 	}
 	if r := s.SetClass(volumeservice.SetClassArgs{ServiceArgs: args, Path: path("deals", "acme"), Class: dataclass.MNPI}); r.Common.Code != 400 {
-		t.Fatalf("a folder is no Volume: %+v", r.Common)
+		t.Fatalf("a folder is no Library: %+v", r.Common)
 	}
 	if r := s.SetClass(volumeservice.SetClassArgs{ServiceArgs: args, Path: path("deals"), Class: dataclass.MNPI}); r.Common.Code != 200 {
 		t.Fatalf("set: %+v", r.Common)
@@ -96,7 +96,7 @@ func TestSetClosed(t *testing.T) {
 		t.Fatalf("class %q", c)
 	}
 	if ids := volumeservice.ClosedVolumes(root); !ids[made.VolumeID] || len(ids) != 1 {
-		t.Fatalf("closed Volumes %v", ids)
+		t.Fatalf("closed Libraries %v", ids)
 	}
 	if l := s.ListFolder(volumeservice.ListFolderArgs{ServiceArgs: args}); !l.Folders[0].Closed || l.Folders[0].Class != dataclass.Confidential {
 		t.Fatalf("listing %+v", l.Folders)
@@ -111,6 +111,6 @@ func TestSetClosed(t *testing.T) {
 		t.Fatalf("open: %+v, %q", r, volumeservice.ClassOf(root, inner))
 	}
 	if r := s.SetClosed(volumeservice.SetClosedArgs{ServiceArgs: args, VolumeID: 5, Closed: true}); r.Common.Code != 404 {
-		t.Fatalf("no such Volume: %+v", r.Common)
+		t.Fatalf("no such Library: %+v", r.Common)
 	}
 }

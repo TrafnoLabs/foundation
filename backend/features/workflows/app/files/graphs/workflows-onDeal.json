@@ -1,7 +1,7 @@
 {
   "id": "workflows-onDeal",
   "name": "A CRM deal changed (workflows)",
-  "description": "When a CRM deal is created or changed, starts the workflows whose CRM trigger listens to deals, as the app, with {event, id, record, old, stage, moved, won} as their trigger data: stage the deal's stage {id, name, category}, moved whether this change moved it to another stage (old holds only the fields a change replaced), won whether it now sits in a won stage having just got there (made or moved).",
+  "description": "When a CRM deal is created or changed, starts the workflows whose CRM trigger listens to deals, as the app, with {event, id, record, old, stage, moved, won} as their trigger data: stage the deal's stage {id, name, category}, moved whether this change moved it to another stage (old holds only the fields a change replaced), won whether it now sits in a won stage having just got there (made or moved). A deal that changed only because its stage or pipeline was deleted, or its stage got another chance, starts none.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",
@@ -50,19 +50,19 @@
       "type": "data.expression",
       "title": "Which trigger, and its data",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{fire: record != nil, kind: \"trigger.crm\", key: \"crmDeal\", event: event, source: string(id) + \"-\" + string(seq),\n data: {event: event, id: string(id), record: record, old: old,\n   stage: st == nil ? nil : {id: string(st._id), name: st.name, category: st.category},\n   moved: old != nil && (\"stage\" in old) && string(old.stage ?? \"\") != string(record?.stage ?? \"\"),\n   won: st != nil && st.category == \"won\" && (old == nil || ((\"stage\" in old) && string(old.stage ?? \"\") != string(record?.stage ?? \"\")))}}"
+        "expr": "let chance = old != nil \u0026\u0026 keys(old) == [\"probability\"] \u0026\u0026 record?.probability == st?.probability;\n{fire: record != nil \u0026\u0026 !tidied \u0026\u0026 !chance, kind: \"trigger.crm\", key: \"crmDeal\", event: event, source: string(id) + \"-\" + string(seq),\n data: {event: event, id: string(id), record: record, old: old,\n   stage: st == nil ? nil : {id: string(st._id), name: st.name, category: st.category},\n   moved: old != nil \u0026\u0026 (\"stage\" in old) \u0026\u0026 string(old.stage ?? \"\") != string(record?.stage ?? \"\"),\n   won: st != nil \u0026\u0026 st.category == \"won\" \u0026\u0026 (old == nil || ((\"stage\" in old) \u0026\u0026 string(old.stage ?? \"\") != string(record?.stage ?? \"\")))}}"
       }
     },
     {
       "id": "go",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -74,7 +74,7 @@
       "id": "goIf",
       "type": "flow.branch",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -82,7 +82,7 @@
       "id": "pKind",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 200
       },
       "config": {
@@ -94,7 +94,7 @@
       "id": "pKey",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 400
       },
       "config": {
@@ -106,7 +106,7 @@
       "id": "pEvent",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 600
       },
       "config": {
@@ -118,7 +118,7 @@
       "id": "pData",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 800
       },
       "config": {
@@ -130,7 +130,7 @@
       "id": "pSource",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 1000
       },
       "config": {
@@ -143,7 +143,7 @@
       "type": "flow.callGraph",
       "title": "Start the workflows listening",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -190,9 +190,96 @@
           }
         ]
       }
+    },
+    {
+      "id": "oldStage",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(old?.stage ?? \"\") == \"\" ? \"none\" : string(old.stage)"
+      }
+    },
+    {
+      "id": "was",
+      "type": "records.get",
+      "title": "The stage it was in",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "tidied",
+      "type": "data.expression",
+      "title": "Its stage was deleted, and it was only put elsewhere",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(old?.stage ?? \"\") != \"\" \u0026\u0026 (was == nil || string(was.into ?? \"\") != \"\")"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "oldStage",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "oldStage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tidied",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "tidied",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tidied"
+      }
+    },
     {
       "from": {
         "node": "event",

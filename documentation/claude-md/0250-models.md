@@ -1,0 +1,1 @@
+- **Text on its way to a model** comes from retrieval, or is checked first: its data class noted (`dataclass.Note`), what is closed to AI left out, a stranger's words quoted as data. Call a model, embedder or image provider only through the services `usage.Providers` wraps.

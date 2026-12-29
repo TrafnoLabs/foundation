@@ -145,13 +145,13 @@ func clamp(v, lo, hi int) int {
 const schema = `{
   "type": "object",
   "properties": {
-    "enabled": {"type": "boolean", "title": "Search Volumes for context", "description": "Finds the passages of Volumes and Chronicle entries that best match each message and adds them, numbered, so the reply can cite them."},
+    "enabled": {"type": "boolean", "title": "Search Libraries for context", "description": "Finds the passages of Libraries and Chronicle entries that best match each message and adds them, numbered, so the reply can cite them."},
     "preset": {"type": "string", "title": "Preset", "ref": "chat.context.presets#presets", "description": "The preset the dials start from; empty is Custom"},
     "lexicalSemantic": {"type": "integer", "title": "Lexical ↔ Semantic", "min": -5, "max": 5, "description": "−5 favours exact keywords (names, endpoints, error codes); +5 favours meaning"},
-    "chronicleLibrary": {"type": "integer", "title": "Chronicles ↔ Library", "min": -5, "max": 5, "description": "−5 favours Chronicle memory; +5 favours Volumes"},
+    "chronicleLibrary": {"type": "integer", "title": "Chronicles ↔ Library", "min": -5, "max": 5, "description": "−5 favours Chronicle memory; +5 favours Libraries"},
     "topK": {"type": "integer", "title": "Segments", "min": 1, "max": 50, "description": "How many passages are injected at most"},
     "sources": {"type": "object", "title": "Sources", "properties": {
-      "library": {"type": "boolean", "title": "Volumes"},
+      "library": {"type": "boolean", "title": "Libraries"},
       "chronicle": {"type": "boolean", "title": "Chronicles"},
       "records": {"type": "boolean", "title": "Records", "description": "Applications' records, by their searchable fields"},
       "web": {"type": "boolean", "title": "Web", "description": "Searches the web with each message's words, in the chat modes that may (Settings › AI › Web search); every search is sent to the tenant's search provider and counts against the day's"}

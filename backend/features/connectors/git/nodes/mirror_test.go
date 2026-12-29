@@ -109,7 +109,7 @@ func TestMirror(t *testing.T) {
 	dir := filepath.Join(w.root, "mirrors", "site", "code")
 	user := features.ServiceArgs{Ctx: context.Background(), Principal: features.LocalPrincipal()}
 	if volumeservice.May(user, w.root, dir, "write") || volumeservice.Check(user, w.root, dir, "write") == nil {
-		t.Fatal("a person may write a mirrored Volume")
+		t.Fatal("a person may write a mirrored Library")
 	}
 	if err := (volumeservice.Mirrors{Root: w.root}).Write(user, "site", "x.md", []byte("x")); err == nil {
 		t.Fatal("a person wrote through Mirrors")
@@ -148,7 +148,7 @@ func TestMirror(t *testing.T) {
 	}
 	// A Volume name used for another mirror is refused
 	if _, e := w.deps.Sync(appArgs(), gitnodes.SyncInput{Connection: "site", Ref: "main", Volume: "site"}); e == nil || e.Code != connectors.CodeInvalid {
-		t.Fatalf("a second mirror into one Volume: %v", e)
+		t.Fatalf("a second mirror into one Library: %v", e)
 	}
 	_ = kbservice.RootFor
 }

@@ -32,11 +32,11 @@ function RagControl({ value, onChange, mode }: ContextControlProps) {
     <Stack spacing={1}>
       <FormControlLabel
         control={<Switch size="small" checked={enabled} onChange={(_, on) => onChange({ ...value, enabled: on })} />}
-        label="Search Volumes and Chronicles"
+        label="Search Libraries and Chronicles"
       />
       <SearchDials value={value as SearchDialsValue} onChange={(v) => onChange({ ...v })} disabled={!enabled} web={web} />
       <Typography variant="caption" color="text.secondary">
-        Volumes and memory: from the workspace{workspace ? ` “${workspace.name}”` : ''}.{' '}
+        Libraries and memory: from the workspace{workspace ? ` “${workspace.name}”` : ''}.{' '}
         <Link component="button" variant="caption" onClick={() => openSideView(contextViewId)} sx={{ verticalAlign: 'baseline' }}>
           Choose them in the Context view
         </Link>

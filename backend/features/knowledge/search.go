@@ -245,13 +245,13 @@ func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchA
 			req.Sources = append(req.Sources, chronicle)
 		}
 		if len(req.Sources) == 0 {
-			return nil, errors.New("a book is looked for in volumes and chronicles")
+			return nil, errors.New("a book is looked for in Libraries and Chronicles")
 		}
 		return []string{"the book “" + req.Book + "”"}, nil
 	}
 	if strings.TrimSpace(a.Volume) != "" {
 		if len(a.In) > 0 && !slices.Contains(a.In, InVolumes) && !slices.Contains(a.In, InGuides) {
-			return nil, errors.New("a volume is looked in with in: volumes")
+			return nil, errors.New("a Library is looked in with in: volumes")
 		}
 		v, err := volumeNamed(args, d, a.Volume)
 		if err != nil {
@@ -259,7 +259,7 @@ func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchA
 		}
 		id, _ := strconv.ParseUint(v.ID, 10, 64)
 		req.Sources, req.VolumeIDs, req.ExceptVolumeIDs = []string{library}, []uint64{id}, nil
-		names := []string{"the Volume " + v.Name}
+		names := []string{"the Library " + v.Name}
 		if slices.Contains(a.In, InChronicles) {
 			req.Sources, names = append(req.Sources, chronicle), append(names, "Chronicles")
 		}
@@ -289,7 +289,7 @@ func look(args features.ServiceArgs, d Deps, reg *extensions.Registry, a SearchA
 	withGuides = withGuides && len(guides) > 0
 	var names []string
 	if volumes {
-		names = append(names, "Volumes")
+		names = append(names, "Libraries")
 	}
 	for _, id := range req.Sources {
 		names = append(names, titleOf(reg, id))
@@ -347,15 +347,15 @@ func volumeNamed(args features.ServiceArgs, d Deps, name string) (kblive.Volume,
 		for i, v := range match {
 			paths[i] = v.Path
 		}
-		return kblive.Volume{}, fmt.Errorf("several Volumes are called %q: name one by its path, %s", name, strings.Join(paths, " or "))
+		return kblive.Volume{}, fmt.Errorf("several Libraries are called %q: name one by its path, %s", name, strings.Join(paths, " or "))
 	case len(there) == 0:
-		return kblive.Volume{}, fmt.Errorf("there is no Volume %q: none here may be searched", name)
+		return kblive.Volume{}, fmt.Errorf("there is no Library %q: none here may be searched", name)
 	}
 	more := ""
 	if len(there) > 40 {
 		there, more = there[:40], " and others"
 	}
-	return kblive.Volume{}, fmt.Errorf("there is no Volume %q that may be searched: there are %s%s", name, strings.Join(there, ", "), more)
+	return kblive.Volume{}, fmt.Errorf("there is no Library %q that may be searched: there are %s%s", name, strings.Join(there, ", "), more)
 }
 
 // how says how a search was made, for the person as much as the model.

@@ -2,7 +2,7 @@
   "id": "crmPipeline",
   "name": "Pipeline",
   "owner": "app:crm",
-  "description": "A sales pipeline of the CRM library app: its stages are crmStage records in order. Made with pipeline.create; only Sales managers change pipelines.",
+  "description": "A sales pipeline of the CRM library app: its stages are crmStage records in order. Made with pipeline.create, changed with pipeline.update and deleted, its deals kept, with pipeline.delete; only Sales managers may.",
   "titleField": "name",
   "fields": [
     {
@@ -18,6 +18,15 @@
       "type": "bool",
       "description": "The pipeline new deals go to when none is named",
       "default": false
+    },
+    {
+      "id": "into",
+      "name": "Going into",
+      "type": "relation",
+      "description": "While it is being deleted, the pipeline its deals go to; set by crm.pipeline.delete only",
+      "relation": {
+        "entity": "crmPipeline"
+      }
     }
   ],
   "access": {

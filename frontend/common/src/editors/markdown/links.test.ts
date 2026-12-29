@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addressOf, headingLine, linkedFile, linkedPicture } from './links.ts'
 
-test('a relative link leads to a file of the Volume', () => {
+test('a relative link leads to a file of the Library', () => {
   const at = ['managed', 'axiom-docs', 'crm', 'getting-started']
   assert.equal(linkedFile(at, 'mail.md'), 'managed/axiom-docs/crm/mail.md')
   assert.equal(linkedFile(at, '../crm.md#stages'), 'managed/axiom-docs/crm.md')

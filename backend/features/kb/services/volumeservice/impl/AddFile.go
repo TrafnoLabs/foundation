@@ -47,7 +47,7 @@ func (s *service) maxFile(args features.ServiceArgs) int64 {
 }
 
 func (s *service) tooLarge(args features.ServiceArgs) *features.ServiceResponse {
-	return args.Fail(http.StatusRequestEntityTooLarge, log.Code("file_too_large").Errorf("the file is larger than the %d MB a Volume takes", s.maxFile(args)>>20))
+	return args.Fail(http.StatusRequestEntityTooLarge, log.Code("file_too_large").Errorf("the file is larger than the %d MB a Library takes", s.maxFile(args)>>20))
 }
 
 func (s *service) uploadStore(args features.ServiceArgs) (volumeservice.Uploads, *features.ServiceResponse) {
@@ -64,7 +64,7 @@ func (s *service) writable(args features.ServiceArgs, path kbservice.VolumePath)
 		failed = s.statFolder(args, dir)
 	}
 	if failed == nil && !s.insideVolume(dir) {
-		failed = args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a volume", s.rel(dir)))
+		failed = args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a Library", s.rel(dir)))
 	}
 	if failed == nil {
 		failed = volumeservice.Check(args, s.rootOf(dir), dir, "write")
@@ -329,7 +329,7 @@ func (s *service) added(args features.ServiceArgs, path kbservice.VolumePath, ty
 	}
 	dir := filepath.Dir(file)
 	if !s.insideVolume(dir) {
-		return "", args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a volume", s.rel(dir)))
+		return "", args.Fail(http.StatusBadRequest, log.Code("not_in_volume").Errorf("folder %q is not inside a Library", s.rel(dir)))
 	}
 	if failed := volumeservice.Check(args, s.rootOf(dir), dir, access); failed != nil {
 		return "", failed

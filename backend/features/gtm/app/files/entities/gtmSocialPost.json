@@ -2,7 +2,7 @@
   "id": "gtmSocialPost",
   "name": "Social post",
   "owner": "app:gtm",
-  "description": "A content item's text for one social network, with its images from Volumes and its schedule; published at its time through its connection by a keyed job, held when it needs approval and its latest approval does not cover it, its likes, reposts, replies, impressions and clicks read back every hour.",
+  "description": "A content item's text for one social network, with its images from Libraries and its schedule; published at its time through its connection by a keyed job, held when it needs approval and its latest approval does not cover it, its likes, reposts, replies, impressions and clicks read back every hour.",
   "titleField": "text",
   "fields": [
     {
@@ -63,7 +63,7 @@
       "id": "images",
       "name": "Images",
       "type": "list",
-      "description": "Images from Volumes, in order",
+      "description": "Images from Libraries, in order",
       "items": {
         "type": "volumeFile"
       }

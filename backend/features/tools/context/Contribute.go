@@ -17,7 +17,7 @@ func Contribute(reg *extensions.Registry) {
 	conversation.ContextProviders.Register(reg, conversation.ContextProvider{
 		Descriptor: extensions.Descriptor{ID: tools.ContextID, Order: 400, Source: "tools"},
 		Title:      "Tools",
-		Schema:     json.RawMessage(`{"type": "object", "properties": {"enabled": {"type": "boolean", "title": "Let the model call tools", "description": "Search and read Volumes and Chronicles, ask you to choose, open editors, and propose changes for you to approve"}}}`),
+		Schema:     json.RawMessage(`{"type": "object", "properties": {"enabled": {"type": "boolean", "title": "Let the model call tools", "description": "Search and read Libraries and Chronicles, ask you to choose, open editors, and propose changes for you to approve"}}}`),
 		Defaults:   json.RawMessage(`{"enabled": true}`),
 	})
 }

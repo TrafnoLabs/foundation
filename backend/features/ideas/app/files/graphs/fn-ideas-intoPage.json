@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-intoPage",
   "name": "A page from an idea",
-  "description": "Makes a Docs page from an idea as its owner, in the Volume named: its words and links, and the way back to the idea. The file is removed again when the page is refused.",
+  "description": "Makes a Docs page from an idea as its owner, in the Library named: its words and links, and the way back to the idea. The file is removed again when the page is refused.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",
@@ -30,7 +30,7 @@
             "id": "place",
             "type": "string",
             "optional": true,
-            "description": "The Volume or plan it goes in"
+            "description": "The Library or plan it goes in"
           }
         ]
       }

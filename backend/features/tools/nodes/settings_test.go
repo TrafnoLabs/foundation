@@ -147,7 +147,7 @@ func TestAgentRetrievalGroup(t *testing.T) {
 	}
 	o = run(`{"tools":["kb.search"]}`, cognition.Values{"retrieval": map[string]any{"volumeIds": []any{"7"}}})
 	if o.LexicalSemantic != 1 || o.ChronicleLibrary != 2 || o.TopK != 8 || len(o.VolumeIDs) != 1 || o.VolumeIDs[0] != 7 {
-		t.Fatalf("an empty group with the run's Volumes: %+v", o)
+		t.Fatalf("an empty group with the run's Libraries: %+v", o)
 	}
 	o = run(`{"tools":["kb.search"],"rag":{"sources":{"chronicle":false}}}`, cognition.Values{"retrieval": map[string]any{"sources": []any{"library", "chronicle", "records"}}})
 	if len(o.Sources) != 2 || o.Sources[0] != "none" || o.Sources[1] != "library" {

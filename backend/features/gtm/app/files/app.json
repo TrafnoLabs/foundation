@@ -640,7 +640,7 @@
       "graph": "fn-gtm-planPage",
       "title": "Make a plan's living page",
       "effect": "write",
-      "description": "Makes a plan's living plan page in a Docs Volume (args {plan, volume}): Where it stands from the plan's summary, live tables of its campaigns and decisions, Links and Still open, kept current daily by a Plan keeper that reads only that plan; gives the page's id, or the page the plan has already"
+      "description": "Makes a plan's living plan page in a Docs Library (args {plan, volume}): Where it stands from the plan's summary, live tables of its campaigns and decisions, Links and Still open, kept current daily by a Plan keeper that reads only that plan; gives the page's id, or the page the plan has already"
     },
     {
       "name": "contentCalendar",
@@ -985,6 +985,12 @@
       "graph": "gtm-onSequenceDeal",
       "title": "A deal reached a sequence's stage",
       "description": "Takes the deal's contacts out of the sequences that exit at that stage"
+    },
+    {
+      "id": "onStageDeleted",
+      "graph": "gtm-onStageDeleted",
+      "title": "A stage of the CRM was deleted",
+      "description": "When a stage of the CRM is deleted, the sequences that take people out at it (exitStage) do so at the stage its deals went to instead, else at the first one of its kind in the same pipeline, as the app; with none, at no stage."
     },
     {
       "id": "onSdrAgent",
