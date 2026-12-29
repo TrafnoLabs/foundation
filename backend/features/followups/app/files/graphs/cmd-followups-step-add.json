@@ -51,6 +51,10 @@
         "from": {
           "type": "string",
           "description": "When a removed step is put back: the template's step it is"
+        },
+        "own": {
+          "type": "boolean",
+          "description": "With from: whether it had been changed since, for this plan alone; so unless false"
         }
       },
       "required": [
@@ -110,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"add\", after: a.behind, set: fromPairs(filter(toPairs({\"from\": a[\"from\"], kind: a.kind, title: a.title, message: a.message, text: a.text, channel: a.channel, who: a.who, after: a.after, unit: a.unit}), #[1] != nil)), id: id, now: string(at), by: string(by ?? \"\")}), #[1] != nil))"
+        "expr": "let a = args;\nfromPairs(filter(toPairs({op: \"add\", after: a.behind, set: fromPairs(filter(toPairs({\"from\": a[\"from\"], own: a.own, kind: a.kind, title: a.title, message: a.message, text: a.text, channel: a.channel, who: a.who, after: a.after, unit: a.unit}), #[1] != nil)), id: id, now: string(at), by: string(by ?? \"\")}), #[1] != nil))"
       }
     },
     {
