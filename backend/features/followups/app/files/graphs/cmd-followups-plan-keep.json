@@ -1,0 +1,841 @@
+{
+  "id": "cmd-followups-plan-keep",
+  "name": "followups.plan.keep",
+  "description": "Brings the target plan in step with its follow-ups in the CRM and the clock, in one commit: a step whose follow-up is ticked off is done, the next begins with a follow-up of its own, and one no step wants goes away. It goes by how things are, so sending it twice changes nothing more. Sent by the Follow-ups app only.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "command": "plan.keep",
+    "title": "Bring a plan in step",
+    "description": "Brings the target plan in step with its follow-ups in the CRM and the clock, in one commit: a step whose follow-up is ticked off is done, the next begins with a follow-up of its own, and one no step wants goes away. It goes by how things are, so sending it twice changes nothing more. Sent by the Follow-ups app only.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "fuPlan",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated",
+      "created",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the Follow-ups app does this\" : \"\""
+      }
+    },
+    {
+      "id": "namesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: target}, limit: 1, expand: [\"contact\", \"company\", \"deal\", \"owner\"]}"
+      }
+    },
+    {
+      "id": "named",
+      "type": "records.query",
+      "title": "The names it needs",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(filter(concat(map(r?.steps ?? [], string(#.followUp ?? \"\")), r?.dropped ?? [], r?.ticked ?? []), # != \"\"))"
+      }
+    },
+    {
+      "id": "actQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 200}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "title": "Its follow-ups as they are",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(filter(concat([string(r?.owner ?? \"\")], map(r?.steps ?? [], string(#.who ?? \"\"))), # != \"\"))"
+      }
+    },
+    {
+      "id": "profileQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"in\", value: len(who) == 0 ? [\"none\"] : who}, limit: 200}"
+      }
+    },
+    {
+      "id": "profiles",
+      "type": "records.query",
+      "title": "When they work",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "peopleProfile",
+        "quiet": true
+      }
+    },
+    {
+      "id": "awayQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"user\", op: \"in\", value: len(who) == 0 ? [\"none\"] : who}, {field: \"end\", op: \"gt\", value: at}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "away",
+      "type": "records.query",
+      "title": "When they are away",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "peopleAway",
+        "quiet": true
+      }
+    },
+    {
+      "id": "holidays",
+      "type": "records.query",
+      "title": "Days nobody works",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "entity": "peopleHoliday",
+        "quiet": true,
+        "limit": 500
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let e = first(rows ?? [])?._expanded;\nlet name = trim(string(e?.contact?.name ?? \"\"));\n{firstName: string(first(split(name, \" \")) ?? \"\"), name: name != \"\" ? name : string(e?.company?.name ?? \"\"), company: string(e?.company?.name ?? \"\"), about: string(r?.aboutTitle ?? e?.deal?.name ?? \"\"), me: string(e?.owner?._title ?? \"\")}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "followups.keep",
+      "title": "What it does next",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let e = first(rows ?? [])?._expanded;\nr != nil \u0026\u0026 changed \u0026\u0026 (string(r.contact ?? \"\") == \"\" || e?.contact != nil)"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Anything to do?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "set"
+      }
+    },
+    {
+      "id": "sleeps",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "wake != \"\""
+      }
+    },
+    {
+      "id": "sleepsIf",
+      "type": "flow.branch",
+      "title": "Waits for a time?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"followups-\" + target + \"-\" + string(date(wake == \"\" ? \"2000-01-01T00:00:00Z\" : wake).Unix())"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{plan: target}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 800
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "code": "app_only"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "title": "Its follow-ups",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "title": "The plan",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuPlan"
+      }
+    },
+    {
+      "id": "wake",
+      "type": "jobs.enqueue",
+      "title": "Look again then",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "graph": "followups-wake"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "namesQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "namesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "named",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "actQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "actQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "who",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profileQ",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "profileQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profiles",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "awayQ",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "awayQ",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "awayQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "away",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "named",
+        "pin": "records"
+      },
+      "to": {
+        "node": "values",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "values",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "followUps"
+      }
+    },
+    {
+      "from": {
+        "node": "profiles",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "profiles"
+      }
+    },
+    {
+      "from": {
+        "node": "away",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "away"
+      }
+    },
+    {
+      "from": {
+        "node": "holidays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "now"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "go",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "named",
+        "pin": "records"
+      },
+      "to": {
+        "node": "go",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "changed"
+      },
+      "to": {
+        "node": "go",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "set"
+      },
+      "to": {
+        "node": "set",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "wake"
+      },
+      "to": {
+        "node": "sleeps",
+        "pin": "wake"
+      }
+    },
+    {
+      "from": {
+        "node": "sleeps",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sleepsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "wake"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "wake"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "writes"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wake",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wake",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "wake"
+      },
+      "to": {
+        "node": "wake",
+        "pin": "runAt"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "then"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "sleepsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sleepsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "wake",
+        "pin": "then"
+      }
+    }
+  ]
+}
