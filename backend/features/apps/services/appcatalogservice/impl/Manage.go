@@ -118,13 +118,24 @@ func (s *service) SaveDiscount(args appcatalogservice.SaveDiscountArgs) appcatal
 	if items == nil {
 		items = []string{}
 	}
-	if _, _, f := s.ask(args.ServiceArgs, "fn-billing-saveDiscount", map[string]any{"id": id, "name": args.Name, "percent": args.Percent, "months": args.Months,
+	if _, _, f := s.ask(args.ServiceArgs, "fn-billing-saveDiscount", map[string]any{"id": id, "name": args.Name, "percent": args.Percent, "lasts": args.Lasts, "months": args.Months,
 		"items": items, "offered": args.Offered, "from": at(args.From), "until": at(args.Until)}); f != nil {
 		return appcatalogservice.SaveDiscountResponse{Common: *f}
 	}
-	s.audit(args.ServiceArgs, "discount", 0, "sales", strconv.Itoa(args.Percent)+"% off for "+strconv.Itoa(args.Months)+" months: "+args.Name)
+	s.audit(args.ServiceArgs, "discount", 0, "sales", strconv.Itoa(args.Percent)+"% off, "+lasting(args)+": "+args.Name)
 	s.changed()
 	return appcatalogservice.SaveDiscountResponse{Common: features.OK(), ID: id}
+}
+
+// lasting says how long a discount lasts, for the audit.
+func lasting(args appcatalogservice.SaveDiscountArgs) string {
+	switch args.Lasts {
+	case appcatalogservice.LastsUntilEnd:
+		return "until it ends"
+	case appcatalogservice.LastsForever:
+		return "kept while subscribed"
+	}
+	return "for " + strconv.Itoa(args.Months) + " months"
 }
 
 // StopDiscount stops a discount from being given.

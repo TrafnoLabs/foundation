@@ -273,4 +273,20 @@ A `billingDiscount` takes a percentage (1 to 100, 100 being free) off monthly bi
 - **The books** need nothing: an invoice is for what Stripe took, and a free month makes none.
 - **MRR in the Go to market app** stays at the price without the discount. A free month counted as nothing would read as a customer lost, and start what is meant for one.
 
+### Changed in forge 88m-3: when a discount begins and ends
+
+Every discount has `from` (when it begins; empty is at once) and `until` (when it is over; empty is until it is stopped), and is given only in between, to chosen tenants as to new subscribers. What happens to those who have it at `until` is `lasts`:
+
+| `lasts` | Who has it at `until` | The coupon |
+|---|---|---|
+| `untilEnd` | pays the whole price again; needs `until` | forever, taken away by a job |
+| `forever` | keeps it for as long as they subscribe | forever |
+| `months` (also a discount from before this) | keeps it for `months` months from when they got it | those months |
+
+- **The end** is the job `billing-discountTurn`, keyed by the subscription, the discount and the turn, which `billing.subscription.apply` enqueues for `until` in the commit that takes the discount in. The time comes back from Stripe in the subscription's metadata (`discountLasts`, `discountUntil`), so somebody who opens a payment link during the special and pays after it has it taken away at once.
+- **One that has not begun**, given to a subscription there is, is planned: `billing.subscription.plan` keeps it as `nextDiscount` and enqueues the same job for `from`. What the subscription has until then stays. Giving another one, or taking the discount away, drops what was planned.
+- The job decides by the records as they are when it runs, so running twice, a stopped discount or a subscription that ended does nothing wrong, and it tries again while Stripe does not answer.
+- `fn-billing-changeSubscription` takes `discount: over`, which takes away the one there is and leaves the planned one; `none` takes away both.
+- A subscription with a `discount` and no `discountUntil` keeps it while it lasts.
+
 **A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.

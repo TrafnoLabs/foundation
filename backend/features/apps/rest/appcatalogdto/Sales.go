@@ -42,7 +42,8 @@ type Subscription struct {
 	Discount      string `json:"discount"`
 	DiscountName  string `json:"discountName"`
 	DiscountOff   int    `json:"discountOff"`
-	DiscountUntil string `json:"discountUntil"` // RFC 3339, "" for none
+	DiscountUntil string `json:"discountUntil"` // RFC 3339, "" for none or for as long as it is subscribed
+	NextDiscount  string `json:"nextDiscount"`  // one that has not begun, given when it does
 }
 
 // Discount is a percentage off monthly bills (forge 88m-2).
@@ -50,6 +51,7 @@ type Discount struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
 	Percent int      `json:"percent"`
+	Lasts   string   `json:"lasts"` // months, untilEnd or forever
 	Months  int      `json:"months"`
 	Items   []string `json:"items"`
 	Offered bool     `json:"offered"`
@@ -102,14 +104,14 @@ func SalesFrom(r appcatalogservice.SalesResponse) Sales {
 	for _, x := range r.Subscriptions {
 		out.Subscriptions = append(out.Subscriptions, Subscription{Subscription: x.Subscription, Customer: x.Customer, Item: x.Item, App: x.App, TenantID: idOf(x.TenantID), Status: x.Status, Paid: PaidFrom(x.Paid),
 			ItemID: x.ItemID, CustomerID: x.CustomerID, Quantity: x.Quantity, Extra: x.Extra, People: x.People, Rate: x.Rate, Interval: x.Interval, Monthly: x.Monthly,
-			Discount: x.Discount, DiscountName: x.DiscountName, DiscountOff: x.DiscountOff, DiscountUntil: timeOf(x.DiscountUntil)})
+			Discount: x.Discount, DiscountName: x.DiscountName, DiscountOff: x.DiscountOff, DiscountUntil: timeOf(x.DiscountUntil), NextDiscount: x.NextDiscount})
 	}
 	for _, d := range r.Discounts {
 		items := d.Items
 		if items == nil {
 			items = []string{}
 		}
-		out.Discounts = append(out.Discounts, Discount{ID: d.ID, Name: d.Name, Percent: d.Percent, Months: d.Months, Items: items, Offered: d.Offered, From: timeOf(d.From), Until: timeOf(d.Until), Active: d.Active})
+		out.Discounts = append(out.Discounts, Discount{ID: d.ID, Name: d.Name, Percent: d.Percent, Lasts: d.Lasts, Months: d.Months, Items: items, Offered: d.Offered, From: timeOf(d.From), Until: timeOf(d.Until), Active: d.Active})
 	}
 	for _, n := range r.Named {
 		out.Named = append(out.Named, NamedOf{TenantID: idOf(n.TenantID), App: n.App, Name: n.Name, Named: n.Named, Limit: n.Limit})
@@ -200,6 +202,7 @@ type ChangeSubscriptionResponse struct {
 type SaveDiscountRequest struct {
 	Name    string     `json:"name"`
 	Percent int        `json:"percent"`
+	Lasts   string     `json:"lasts"`
 	Months  int        `json:"months"`
 	Items   []string   `json:"items"`
 	Offered bool       `json:"offered"`
@@ -208,7 +211,7 @@ type SaveDiscountRequest struct {
 }
 
 func (r SaveDiscountRequest) ToArgs(args features.ServiceArgs) appcatalogservice.SaveDiscountArgs {
-	a := appcatalogservice.SaveDiscountArgs{ServiceArgs: args, Name: r.Name, Percent: r.Percent, Months: r.Months, Items: r.Items, Offered: r.Offered}
+	a := appcatalogservice.SaveDiscountArgs{ServiceArgs: args, Name: r.Name, Percent: r.Percent, Lasts: r.Lasts, Months: r.Months, Items: r.Items, Offered: r.Offered}
 	if r.From != nil {
 		a.From = *r.From
 	}
