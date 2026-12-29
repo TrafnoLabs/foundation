@@ -122,3 +122,7 @@ func (p *Proxy) MemoryApply(args chronicleservice.MemoryApplyArgs) chronicleserv
 func (p *Proxy) MemoryFlag(args chronicleservice.MemoryFlagArgs) chronicleservice.MemoryFlagResponse {
 	return services.Call[chronicleservice.MemoryFlagResponse](p.C, Service, "MemoryFlag", args, services.Idempotent())
 }
+
+func (p *Proxy) MemoryOff(args chronicleservice.MemoryOffArgs) chronicleservice.MemoryOffResponse {
+	return services.Call[chronicleservice.MemoryOffResponse](p.C, Service, "MemoryOff", args)
+}

@@ -98,3 +98,55 @@ func TestProjectMemory(t *testing.T) {
 		t.Errorf("who made the entries, but reads the project no more, found %v", got)
 	}
 }
+
+// What is switched off in the workspace a search is made in (forge 16e) is
+// not found there, for an agent working for its person neither; when that
+// cannot be told, nothing is.
+func TestSwitchedOffMemory(t *testing.T) {
+	reg := extensions.NewRegistry()
+	reg.Declare(retrieval.Sources)
+	stores := retrievaltest.Contribute(reg, t.TempDir())
+	ctx := context.Background()
+	for _, r := range []chronicle.Row{
+		{EntryID: 1, TenantID: 1, OwnerID: 2, Title: "Refunds", Text: "refund within ten days"},
+		{EntryID: 2, TenantID: 1, OwnerID: 2, Title: "Refunds in May", Text: "refund within a month"},
+		{EntryID: 4, TenantID: features.GlobalTenantID, OwnerID: 9, Shared: true, Title: "Everyone's", Text: "refund notes"},
+	} {
+		stores.Memory.Put(ctx, r)
+	}
+	var failed error
+	chronicle.SetSwitched(func(args features.ServiceArgs) (map[uint64]bool, error) {
+		if args.Meta.Workspace.ID == "spring" {
+			return map[uint64]bool{1: true, 4: true}, failed
+		}
+		return nil, failed
+	})
+	defer chronicle.SetSwitched(nil)
+	service := retrievaltest.Service(reg, nil)
+	found := func(p features.Principal, workspace string) []string {
+		resp := service.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: p, Meta: features.Meta{Workspace: features.WorkspaceRef{UserID: 2, ID: workspace}}},
+			Query: "refund", Sources: []string{"chronicle"}, LexicalSemantic: -5, TopK: 10})
+		var out []string
+		for _, s := range resp.Segments {
+			out = append(out, s.Key)
+		}
+		slices.Sort(out)
+		return out
+	}
+	ana := features.Principal{Kind: features.PrincipalUser, UserID: 2, TenantID: 1}
+	agent := features.AgentPrincipal(1, 50, 2)
+	agent.MemoryOf = 2
+	if got := found(ana, "spring"); !slices.Equal(got, []string{"2"}) {
+		t.Errorf("in the workspace: %v", got)
+	}
+	if got := found(agent, "spring"); !slices.Equal(got, []string{"2"}) {
+		t.Errorf("an agent there: %v", got)
+	}
+	if got := found(ana, "other"); !slices.Equal(got, []string{"1", "2", "4"}) {
+		t.Errorf("in another: %v", got)
+	}
+	failed = context.DeadlineExceeded
+	if got := found(ana, "spring"); len(got) != 0 {
+		t.Errorf("when it cannot be told: %v", got)
+	}
+}

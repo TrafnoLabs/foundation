@@ -56,29 +56,28 @@ func (s Steps) level(args features.ServiceArgs, stage func(aisettings.Stages) st
 	return ""
 }
 
-// entries loads the principal's own entries of the given statuses (all
-// when none are given) by ID: what the memory update may change.
-func (s Steps) entries(args features.ServiceArgs, statuses ...string) (map[uint64]chronicle.Entry, error) {
-	return s.load(args, false, statuses)
-}
-
 // visible loads the entries the principal may use, shared ones included,
 // of the given statuses by ID: what stage 1 may choose.
 func (s Steps) visible(args features.ServiceArgs, statuses ...string) (map[uint64]chronicle.Entry, error) {
-	return s.load(args, true, statuses)
-}
-
-func (s Steps) load(args features.ServiceArgs, visible bool, statuses []string) (map[uint64]chronicle.Entry, error) {
-	list, err := s.Memory.Entries(args, visible, statuses)
+	list, err := s.Memory.Entries(args, true, statuses)
 	if err != nil {
 		return nil, err
 	}
 	list = chronicle.OpenToAI(args.Context(), list) // forge 81c-1
+	// Those switched off in the workspace are neither read nor changed
+	// (forge 16e)
+	if list, err = chronicle.ActiveOnly(args, list); err != nil {
+		return nil, err
+	}
+	return byID(list), nil
+}
+
+func byID(list []chronicle.Entry) map[uint64]chronicle.Entry {
 	out := make(map[uint64]chronicle.Entry, len(list))
 	for _, e := range list {
 		out[e.ID] = e
 	}
-	return out, nil
+	return out
 }
 
 // decode reads a model's JSON reply into v, tolerating a markdown fence

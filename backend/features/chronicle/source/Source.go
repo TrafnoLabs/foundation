@@ -27,16 +27,16 @@ func Contribute(reg *extensions.Registry, store chronicle.Store) {
 		Title:      "Chronicles",
 		Axis:       retrieval.AxisChronicle,
 		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx, f.Closed)
-			if !ok {
-				return nil, nil
+			owner, global, ok, err := ownerOf(ctx, f.Closed)
+			if !ok || err != nil {
+				return nil, err
 			}
 			return search(owner, global, k, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.VectorSearch(ctx, o, vector, k) })
 		},
 		KeywordSearch: func(ctx context.Context, query string, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx, f.Closed)
-			if !ok {
-				return nil, nil
+			owner, global, ok, err := ownerOf(ctx, f.Closed)
+			if !ok || err != nil {
+				return nil, err
 			}
 			return search(owner, global, k, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.KeywordSearch(ctx, o, query, k) })
 		},
@@ -51,7 +51,7 @@ func search(owner chronicle.Owner, global bool, k int, run func(chronicle.Owner)
 	if err != nil || !global || owner.TenantID == features.GlobalTenantID {
 		return segments(mine), err
 	}
-	shared, err := run(chronicle.Owner{TenantID: features.GlobalTenantID, UserID: owner.UserID, OthersOnly: true})
+	shared, err := run(chronicle.Owner{TenantID: features.GlobalTenantID, UserID: owner.UserID, OthersOnly: true, Except: owner.Except})
 	if err != nil {
 		return segments(mine), nil // the global tenant's table is optional
 	}
@@ -71,12 +71,26 @@ func search(owner chronicle.Owner, global bool, k int, run func(chronicle.Owner)
 // global tenant's shared entries are searched too: a user's own, with the
 // global ones; an agent's run's MemoryOf, without (forge 15a). A call by
 // anyone else searches none. Projects closed to AI are left out unless
-// closed asks for them too (forge 81c-1).
-func ownerOf(ctx context.Context, closed bool) (chronicle.Owner, bool, bool) {
-	p, _, ok := features.CallFrom(ctx)
+// closed asks for them too (forge 81c-1), and entries switched off in the
+// workspace the call was asked for in always are (forge 16e).
+func ownerOf(ctx context.Context, closed bool) (owner chronicle.Owner, global, ok bool, err error) {
+	p, meta, ok := features.CallFrom(ctx)
+	if !ok {
+		return chronicle.Owner{}, false, false, nil
+	}
+	if owner, global, ok = reachOf(ctx, p, closed); !ok {
+		return owner, false, false, nil
+	}
+	off, err := chronicle.SwitchedOff(features.ServiceArgs{Ctx: ctx, Principal: p, Meta: meta})
+	for id := range off {
+		owner.Except = append(owner.Except, id)
+	}
+	slices.Sort(owner.Except)
+	return owner, global, true, err
+}
+
+func reachOf(ctx context.Context, p features.Principal, closed bool) (chronicle.Owner, bool, bool) {
 	switch {
-	case !ok:
-		return chronicle.Owner{}, false, false
 	case p.Kind == features.PrincipalUser:
 		projects := chronicle.ReadableProjects(ctx, p)
 		if !closed {

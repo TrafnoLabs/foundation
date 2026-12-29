@@ -223,3 +223,46 @@ func TestUpdate(t *testing.T) {
 func (f *fakeRetriever) VoteOnce(retrievalservice.VoteOnceArgs) retrievalservice.VoteOnceResponse {
 	return retrievalservice.VoteOnceResponse{}
 }
+
+// What is switched off in the workspace (forge 16e) is no candidate, however
+// it would become one, always used ones too; the memory update neither reads
+// nor changes it, and does not propose it a second time.
+func TestSwitchedOff(t *testing.T) {
+	f := newFixture(t)
+	p := features.LocalPrincipal()
+	chronicle.SetSwitched(func(features.ServiceArgs) (map[uint64]bool, error) {
+		return map[uint64]bool{f.id("Family"): true, f.id("Babbage"): true, f.id("Byron"): true}, nil
+	})
+	defer chronicle.SetSwitched(nil)
+	args := f.args()
+	args.Meta.Workspace = features.WorkspaceRef{UserID: p.UserID, ID: "w"}
+	f.db.Create(&retrieval.RoundSegment{Tenanted: db.TenantOf(p), RoundID: 41, SourceID: SourceID, SegmentKey: strconv.FormatUint(f.id("Engine"), 10), Pinned: true})
+	f.retriever.ids = []uint64{f.id("Byron")}
+	got, err := f.steps.Candidates(CandidatesIn{ServiceArgs: args, Text: "who?", Window: []conversation.Round{{Model: db.Model{ID: 41}}},
+		Checked: []uint64{f.id("Ada"), f.id("Babbage")}, Retrieve: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := titles(got.Checked); s != "Ada:checked" {
+		t.Errorf("always used: %s", s)
+	}
+	if s := titles(got.Others); s != "Engine:active" {
+		t.Errorf("others: %s", s)
+	}
+
+	babbage := strconv.FormatUint(f.id("Babbage"), 10)
+	f.chat.replies["chronicle-memory"] = `{"updates": [{"id": "` + babbage + `", "shortSummary": "x", "fullSummary": "Must not change."}],
+	  "proposals": [{"type": "note", "title": "Babbage", "shortSummary": "s", "fullSummary": "f"}, {"type": "note", "title": "Looms", "shortSummary": "s", "fullSummary": "f"}]}`
+	changes, err := f.steps.Update(UpdateIn{ServiceArgs: args, Round: conversation.Round{Model: db.Model{ID: 99}, Text: "Babbage?", Reply: "Yes."},
+		Used: []uint64{f.id("Ada"), f.id("Babbage")}, MaxProposals: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes.Updated) != 0 || len(changes.Proposed) != 1 || changes.Proposed[0].Title != "Looms" {
+		t.Errorf("changes %+v", changes)
+	}
+	said := f.chat.got[len(f.chat.got)-1]
+	if prompt := said.Messages[0].Content; strings.Contains(prompt, "Babbage facts") || strings.Contains(prompt, "Byron") || !strings.Contains(prompt, "Engine") {
+		t.Errorf("the memory update was told:\n%s", prompt)
+	}
+}

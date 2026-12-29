@@ -271,3 +271,19 @@ func TestCreateProposed(t *testing.T) {
 		t.Fatalf("proposed %+v %+v, rows %+v", resp.Common, resp.Entry, store.rows)
 	}
 }
+
+// What a workspace's switches put off is told whoever the entries belong
+// to, so only the server may ask (forge 16e).
+func TestMemoryOff(t *testing.T) {
+	s, _, _ := newTestService(t)
+	top := create(t, s, chronicleservice.EntryInput{Type: "note", Title: "Spring"})
+	under := create(t, s, chronicleservice.EntryInput{Type: "note", Title: "Spring 2025", ParentID: top.ID})
+	ask := chronicleservice.MemoryOffArgs{ServiceArgs: me(), Switches: chronicle.Switches{Entries: map[uint64]bool{top.ID: false}}}
+	if r := s.MemoryOff(ask); r.Common.Code != http.StatusForbidden || len(r.Entries) != 0 {
+		t.Errorf("a person asked: %+v", r)
+	}
+	ask.Principal = features.ServicePrincipalFor(ask.Principal.TenantID, "chronicle")
+	if r := s.MemoryOff(ask); r.Common.Code != http.StatusOK || len(r.Entries) != 2 || !slices.Contains(r.Entries, under.ID) {
+		t.Errorf("the server asked: %+v", r)
+	}
+}
