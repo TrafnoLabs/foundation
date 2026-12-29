@@ -152,3 +152,18 @@ func (p *Proxy) WithdrawPersonal(args tenantservice.WithdrawPersonalArgs) tenant
 func (p *Proxy) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveResponse {
 	return services.Call[tenantservice.LeaveResponse](p.C, Service, "Leave", args)
 }
+
+func (p *Proxy) ClosePersonal(args tenantservice.ClosePersonalArgs) tenantservice.ClosePersonalResponse {
+	return services.Call[tenantservice.ClosePersonalResponse](p.C, Service, "ClosePersonal", args)
+}
+
+func (p *Proxy) KeepPersonal(args tenantservice.KeepPersonalArgs) tenantservice.KeepPersonalResponse {
+	return services.Call[tenantservice.KeepPersonalResponse](p.C, Service, "KeepPersonal", args)
+}
+
+func (p *Proxy) SweepPersonal(args tenantservice.SweepPersonalArgs) tenantservice.SweepPersonalResponse {
+	if p.Local != nil {
+		return p.Local.SweepPersonal(args)
+	}
+	return services.NotServed[tenantservice.SweepPersonalResponse](Service, "SweepPersonal", services.CodeLocal)
+}

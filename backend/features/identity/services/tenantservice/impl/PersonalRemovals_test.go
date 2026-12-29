@@ -27,7 +27,8 @@ func TestDeletePersonal(t *testing.T) {
 	}
 	s.want("asking cal in", s.ask(ana, books, "cal"), "")
 
-	s.want("deleting it", s.one.Delete(tenantservice.DeleteArgs{ServiceArgs: s.as(ana), TenantID: books}).Common, "")
+	s.want("deleting it over ben's head", s.one.Delete(tenantservice.DeleteArgs{ServiceArgs: s.as(ana), TenantID: books}).Common, "personal_people")
+	s.close(ana, books)
 	var asks int64
 	s.db.Model(&identity.PersonalAsk{}).Where("tenant_id = ?", books).Count(&asks)
 	if asks != 0 || s.people(books) != 0 {
@@ -72,7 +73,9 @@ func TestDeletePersonal(t *testing.T) {
 	}
 
 	s.pol.Changed()
-	s.want("deleting it again", s.one.Delete(tenantservice.DeleteArgs{ServiceArgs: s.as(ana), TenantID: books}).Common, "")
+	s.close(ana, books)
+	s.want("removing it while ben fetches his", now(ana).Common, "parting")
+	s.db.Model(&identity.Export{}).Where("tenant_id = ?", books).Update("ready_at", time.Now().Add(-identity.KeepParting))
 	s.db.Model(&identity.Removal{}).Where("subject = ?", books).Update("remove_at", time.Now().Add(-time.Hour))
 	s.want("removing it after its time, once confirmed", now(tony).Common, "confirm_needed")
 }

@@ -5,6 +5,7 @@ import type { HeldTenant, LeavingResponse } from '../services/Identity.ts'
 
 // Why a tenant cannot go with the account; undefined when it can
 export function inTheWay(t: HeldTenant): string | undefined {
+  if (t.stays && t.personal) return `Others are in ${t.name}. Close it in Account › Tenants, or hand it over there, first.`
   if (t.stays) return `${t.name} cannot be deleted, and nobody else owns it. Make somebody else its Owner first.`
   if (t.paid) return `${t.name} has a subscription. End it first, or make somebody else its Owner.`
   return undefined

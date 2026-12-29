@@ -403,6 +403,9 @@ func (s *service) AskPersonal(args tenantservice.AskPersonalArgs) tenantservice.
 		if !t.Personal() {
 			return identity.Refuse("not_personal", "This is not a personal tenant: add members in Administration › Tenants")
 		}
+		if t.ClosesAt != nil {
+			return errCloses
+		}
 		var u identity.User
 		if err := tx.Where("username = ? AND disabled = ?", username, false).Limit(1).Find(&u).Error; err != nil {
 			return err
@@ -467,6 +470,9 @@ func (s *service) askByEmail(args tenantservice.AskPersonalArgs) tenantservice.A
 		}
 		if !t.Personal() {
 			return identity.Refuse("not_personal", "This is not a personal tenant: add members in Administration › Tenants")
+		}
+		if t.ClosesAt != nil {
+			return errCloses
 		}
 		if err := notAsked(tx.Where("tenant_id = ? AND email = ? AND kind = ?", t.ID, email, identity.AskJoin), email); err != nil {
 			return err
@@ -642,7 +648,7 @@ func (s *service) takeOver(args features.ServiceArgs, tx *gorm.DB, t identity.Te
 	if err := hasOne(tx, me, t.ID); err != nil {
 		return err
 	}
-	if err := tx.Model(&identity.Tenant{}).Where("id = ?", t.ID).Update("personal_of", me).Error; err != nil {
+	if err := tx.Model(&identity.Tenant{}).Where("id = ?", t.ID).Updates(map[string]any{"personal_of": me, "closes_at": nil}).Error; err != nil {
 		return err
 	}
 	// What waited for whose it was is asked of nobody else
@@ -712,6 +718,10 @@ func (s *service) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveRespons
 	if !identity.IsMember(ctx, s.db, args.TenantID, me) {
 		return fail(args.Fail(http.StatusNotFound, log.Code("tenant_not_found").New("you are not in this tenant")))
 	}
+	held, err := authz.GrantsIn(me, args.TenantID)
+	if err != nil {
+		return fail(args.Fail(http.StatusInternalServerError, log.Wrap(err)))
+	}
 	resp := s.transact(args.ServiceArgs, func(tx *gorm.DB) error {
 		t, err := identity.LockTenant(tx, args.TenantID)
 		if err != nil {
@@ -730,6 +740,9 @@ func (s *service) Leave(args tenantservice.LeaveArgs) tenantservice.LeaveRespons
 		}
 		// Nothing asked by them or of them stays open
 		if err := tx.Where("tenant_id = ? AND (user_id = ? OR asked_by = ?)", t.ID, me, me).Delete(&identity.PersonalAsk{}).Error; err != nil {
+			return err
+		}
+		if err := s.part(tx, t, me, held); err != nil {
 			return err
 		}
 		return leave(args.ServiceArgs, tx, t.ID, me)

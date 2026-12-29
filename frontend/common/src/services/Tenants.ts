@@ -140,6 +140,7 @@ export interface TenantExport {
   error?: string
   askedAt: string
   until?: string // when a ready one is dropped
+  parting?: boolean // made when the caller left a personal tenant (forge 79a-4)
 }
 
 export interface TenantExportResponse extends ResponseStatus {
@@ -189,6 +190,7 @@ export interface Side extends Tenant {
   helps: PersonalHelp[]
   problems: { code: string; text: string }[] // what stops it from becoming personal
   cannotLeave?: string // why, when the caller may not leave it
+  closesAt?: string // when a personal one closes, unless its person keeps it (forge 79a-4)
 }
 
 // A question the caller is asked
@@ -339,5 +341,15 @@ export const Tenants = {
 
   async leave(tenantId: string): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/tenants/leave', { tenantId })).data
+  },
+
+  // Closes the caller's personal tenant: at once when they are alone in it,
+  // else on `closesAt`, which the others are told (forge 79a-4)
+  async closePersonal(tenantId: string): Promise<ResponseStatus & { closesAt?: string }> {
+    return (await http.post<ResponseStatus & { closesAt?: string }>('/identity/tenants/close-personal', { tenantId })).data
+  },
+
+  async keepPersonal(tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/tenants/keep-personal', { tenantId })).data
   },
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	"github.com/SgtFlame/foundation/backend/features/takeout"
@@ -72,6 +73,10 @@ func init() {
 
 // tellExport puts a copy that is ready, or that failed, in the person's bell.
 func tellExport(ctx context.Context, env *Env, e identity.Export, ok bool) {
+	if e.Parting { // they are in no bell of that tenant any more
+		factors.Keeper{DB: env.Identity.DB}.TellParting(ctx, e, ok)
+		return
+	}
 	n := notifications.Notification{
 		Recipients: []string{strconv.FormatUint(e.UserID, 10)}, App: "account", Kind: "export", Key: "account:export-" + strconv.FormatUint(e.ID, 10) + ":done",
 		Title: "Your download is ready", Body: "You have 7 days to fetch it.", Link: "workbench:account/tenants",

@@ -54,12 +54,25 @@ export function mayTurn(side: Side): boolean {
 
 // How many more people may be asked into a personal tenant
 export function room(side: Side, most: number): number {
+  if (side.closesAt) return 0
   return Math.max(0, most - side.people.length - side.questions.filter((q) => q.kind === 'join' && q.state === 'waiting').length)
 }
 
 // Whom what was typed names: an address has an @, which no username has
 export function whom(typed: string): { username: string } | { email: string } {
   return typed.includes('@') ? { email: typed } : { username: typed }
+}
+
+// What closing a personal tenant does, before it is pressed (forge 79a-4)
+export function closing(side: Side, others: readonly string[]): { title: string; text: string; action: string } {
+  const after = 'You can bring it back for 60 days after that; then everything in it is removed for good.'
+  if (!others.length) return { title: `Close ${side.name}?`, action: 'Close it', text: `It closes at once. ${after}` }
+  const many = others.length > 1
+  return {
+    title: `Close ${side.name} in 14 days?`,
+    action: `Close it and tell ${listed(others)}`,
+    text: `${listed(others)} ${many ? 'are' : 'is'} in it too and ${many ? 'are' : 'is'} told now. Until then they can take their things or leave, you can still hand it over, and you can change your mind. On that day ${many ? 'each of them gets' : 'they get'} a copy of what they made, and it closes. ${after}`,
+  }
 }
 
 // Why the caller cannot leave a tenant now, or undefined
