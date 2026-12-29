@@ -161,6 +161,7 @@ import (
 	extensionsimpl "github.com/SgtFlame/foundation/backend/features/extensions/services/extensionsservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/identity/rest/identityhandlers"
 	"github.com/SgtFlame/foundation/backend/features/identity/rest/invitationhandlers"
 	"github.com/SgtFlame/foundation/backend/features/identity/rest/tenanthandlers"
@@ -1203,6 +1204,15 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		wiringEnv.Work = held                                                                              // features' own work waits
 		wiringEnv.Identity = &wiring.Identity{DB: appDB, Signer: signer, JetStream: projections.JetStream} // guests' sign-in (forge 68b-1)
 		projections.SetAccounts(natsAccounts)
+		// Where removing a deleted tenant looks (forge 88k-10)
+		stores := &removal.Stores{App: appDB, Tenant: gdb, JetStream: nats.JS(), Accounts: natsAccounts,
+			Dirs:  func(t uint64) []string { return []string{db.TenantDir(lanceRoot, t), kbservice.TenantRoot(kbRoot, t)} },
+			Roots: func() ([]uint64, error) { return db.TenantDirs(lanceRoot) }}
+		if boot.Vault() {
+			kv := boot.KV()
+			stores.Vault = &kv
+		}
+		wiringEnv.Storage, wiringEnv.Forget = stores, projections.Forget
 		// Installed apps' projectors are read as app.<appId>.<name> (forge 26d-1)
 		projections.SetResolver(installs.ProjectorResolver(func() installs.Deps { return installDeps }))
 		defer projections.Close()

@@ -18,6 +18,7 @@ var Allow = []Row{
 	{Package: "features/identity", Owner: "identity", Storage: "application DB: users, tenants, memberships, refresh tokens, signing keys", Imports: []string{gormImp}},
 	{Package: "features/identity/services/identityservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/identity/services/invitationservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
+	{Package: "features/identity/removal", Owner: "removal", Storage: "removes a deleted tenant from every store, by its id (forge 88k-10)", Imports: []string{gormImp, jsImp}},
 	{Package: "features/identity/services/tenantservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/identity/services/userservice/impl", Owner: "identity", Storage: "application DB", Imports: []string{gormImp}},
 	{Package: "features/authz", Owner: "authz", Storage: "application DB: grants, custom roles, access audit", Imports: []string{gormImp}},

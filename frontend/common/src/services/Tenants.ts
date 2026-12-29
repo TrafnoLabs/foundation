@@ -78,6 +78,27 @@ export interface SecondFactorResponse extends ResponseStatus {
   without?: string[] // user ids without a second step, for the Owner
 }
 
+// A deleted tenant (forge 88k-10): closed at once, it can be brought back
+// until its data is removed
+export interface TenantRemoval {
+  tenantId: string
+  name?: string // empty once its data is gone, or where it was never kept
+  state: 'closed' | 'running' | 'done'
+  people?: number
+  deletedAt: string
+  removeAt?: string // until when it is kept, while it is closed
+  ordered?: boolean // somebody asked for its data to go now
+  canRestore?: boolean
+  step?: string // what is being removed, and what is in the way: for a Super Administrator
+  problem?: string
+  doneAt?: string
+}
+
+export interface TenantRemovalsResponse extends ResponseStatus {
+  removals: TenantRemoval[]
+  all?: boolean // everybody's, for a Super Administrator; else the caller's own
+}
+
 export const Tenants = {
   async list(): Promise<ListResponse> {
     return (await http.post<ListResponse>('/identity/tenants/list', {})).data
@@ -91,9 +112,24 @@ export const Tenants = {
     return (await http.post<TenantResponse>('/identity/tenants/rename', { tenantId, name })).data
   },
 
-  // The default tenant cannot be deleted; a tenant's content stays for now
+  // Closes a tenant at once and signs everybody out of it; it can be
+  // brought back for 60 days. The default tenant cannot be deleted.
   async delete(tenantId: string): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/tenants/delete', { tenantId })).data
+  },
+
+  async removals(): Promise<TenantRemovalsResponse> {
+    return (await http.post<TenantRemovalsResponse>('/identity/removals/list', {})).data
+  },
+
+  async restore(tenantId: string): Promise<TenantResponse> {
+    return (await http.post<TenantResponse>('/identity/removals/restore', { tenantId })).data
+  },
+
+  // Removes a deleted tenant's data without waiting; 403 confirm_needed
+  // until the caller confirmed who they are
+  async removeNow(tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/removals/now', { tenantId })).data
   },
 
   async members(tenantId: string): Promise<MembersResponse> {

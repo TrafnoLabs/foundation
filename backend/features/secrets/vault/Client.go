@@ -258,6 +258,16 @@ func (kv KV) Delete(ctx context.Context, path string) error {
 	return err
 }
 
+// Destroy removes a secret for good, with its earlier versions and
+// metadata.
+func (kv KV) Destroy(ctx context.Context, path string) error {
+	err := kv.c.do(ctx, http.MethodDelete, kv.mount+"/metadata/"+path, "", nil, nil)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return err
+}
+
 // Metadata reads a secret's metadata.
 func (kv KV) Metadata(ctx context.Context, path string) (Metadata, error) {
 	var out struct{ Data Metadata }

@@ -59,7 +59,7 @@ func eventNode(e *engine.Engine, g cognition.Graph) (started, bool) {
 // each install, upgrade and uninstall, seen by every runner, makes the
 // same consumers and schedules, so it does not matter which runs first.
 func (r *Runner) watchInstalls(t *tenant) {
-	entries, err := r.d.Projections.Watch(r.ctx, t.id, installs.Projector, installs.TargetType+".*")
+	entries, err := r.d.Projections.Watch(t.ctx, t.id, installs.Projector, installs.TargetType+".*")
 	if err != nil {
 		log.Error(r.ctx, err, "jobs: cannot watch the installs of tenant %d", t.id)
 		return

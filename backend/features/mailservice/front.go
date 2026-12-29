@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/mailfront/wire"
 	"github.com/SgtFlame/foundation/backend/features/mailstore"
 	"github.com/SgtFlame/foundation/backend/features/mailstore/pop3store"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -73,6 +74,11 @@ func (d Deps) route(ctx context.Context, address string) (Service, Mailbox, erro
 	}
 	if !ok || !s.Receiving || s.Domain != domain || local == "" {
 		return s, Mailbox{}, wire.Refuse(wire.Unknown, "%s does not receive mail here", or(domain, "this address"))
+	}
+	if tenancy.Closed(s.tenant()) {
+		// Its tenant was deleted, which may be undone (forge 88k-10):
+		// the sender's server tries for some days, then tells them
+		return s, Mailbox{}, wire.Refuse(wire.Later, "%s takes no mail now", domain)
 	}
 	base, _, _ := strings.Cut(local, "+")
 	for _, a := range []string{address, base + "@" + domain} {
@@ -256,7 +262,7 @@ func (d Deps) lookup(ctx context.Context, name string) (Service, Mailbox, bool, 
 // usable says whether a mailbox may be signed in to at all: it is on, and
 // the person it is for is still here.
 func (d Deps) usable(ctx context.Context, s Service, m Mailbox) bool {
-	if !m.On {
+	if !m.On || tenancy.Closed(s.tenant()) {
 		return false
 	}
 	if m.Person == "" || d.Member == nil {

@@ -1,12 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Alert, Box, Button, Chip, List, ListItem, ListItemText, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Identity } from '../../services/Identity.ts'
+import { Tenants, type TenantRemoval } from '../../services/Tenants.ts'
 import { session, useSession } from '../../session/session.ts'
 import { useMyProfile } from '../../people/usePeople.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
 import type { EditorProps } from '../../workbench/points.ts'
 import type { AccountObject } from './AccountObject.ts'
+import DeletedTenants from '../tenants/DeletedTenants.tsx'
 import AITab from './AITab.tsx'
 import ConnectedPrograms from './ConnectedPrograms.tsx'
 import SecondStep from './SecondStep.tsx'
@@ -87,9 +89,14 @@ function Password() {
 function MyTenants() {
   const { account } = useSession()
   const [error, setError] = useState<string>()
+  const [removals, setRemovals] = useState<TenantRemoval[]>([])
+  const load = useCallback(() => {
+    Tenants.removals().then((r) => setRemovals(r.all ? [] : r.removals), () => {}) // everybody's are in Administration › Tenants
+  }, [])
+  useEffect(load, [load])
   if (!account) return null
   return (
-    <Stack spacing={1} sx={{ maxWidth: 420 }}>
+    <Stack spacing={1} sx={{ maxWidth: 520 }}>
       <Typography variant="h6" component="h2">Tenants</Typography>
       <List dense disablePadding>
         {account.tenants.map((t) => (
@@ -110,6 +117,7 @@ function MyTenants() {
         ))}
       </List>
       {error && <Alert severity="error">{error}</Alert>}
+      {removals.length > 0 && <DeletedTenants removals={removals} onChange={() => { load(); void session.load() }} />}
     </Stack>
   )
 }
