@@ -18,7 +18,8 @@
         "events": [
           "created"
         ],
-        "ownChanges": true
+        "ownChanges": true,
+        "inWorkspace": true
       }
     },
     {

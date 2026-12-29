@@ -49,6 +49,13 @@ func (t *toy) register(reg *extensions.Registry) {
 		Pins: cognition.Pins{Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("n", "N", "number", ""), cognition.DataPin("s", "S", "string", "")}},
 	})
 	described(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "test.where"}, Title: "Where",
+		Pins: cognition.Pins{Out: []cognition.Pin{cognition.DataPin("out", "Out", "string", "")}},
+		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
+			return cognition.Values{"out": x.Meta.Workspace.String()}, "", nil
+		},
+	})
+	described(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "test.append"}, Title: "Append",
 		Pins: cognition.Pins{
 			In:  []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("s", "S", "string", ""), {ID: "n", Name: "N", Type: "number", Optional: true}},
@@ -373,6 +380,40 @@ func TestCallGraphRunsTheCalleeAndTracesOnlyFailures(t *testing.T) {
 	var run cognition.Run
 	if gdb.First(&run, res.RunID).Error != nil || run.FailedNode != "a" {
 		t.Errorf("failed run = %+v", run)
+	}
+}
+
+// Forge 16e-4: a Call graph's workspace is the one the called run works in; a
+// person names only their own.
+func TestCallGraphInAWorkspace(t *testing.T) {
+	callee := cognition.Graph{Kind: cognition.KindFunction,
+		Nodes: []cognition.Node{{ID: "on", Type: "event.call", Config: json.RawMessage(`{"outputs": []}`)}, {ID: "where", Type: "test.where"}, {ID: "ret", Type: "flow.return", Config: returns("string")}},
+		Edges: []cognition.Edge{edge("on", "then", "ret", "then"), edge("where", "out", "ret", "out")},
+	}
+	e, _, _ := newEngine(t, map[string]cognition.Graph{"callee": callee})
+	in, out := cognition.SignatureOf(callee, e.NodeTypes())
+	cfg, _ := json.Marshal(map[string]any{"graph": "callee", "inputs": in, "outputs": out})
+	caller := cognition.Graph{ID: "caller",
+		Nodes: []cognition.Node{{ID: "start", Type: "test.start"}, {ID: "call", Type: "flow.callGraph", Config: cfg}, {ID: "ret", Type: "flow.return", Config: returns("string")}},
+		Edges: []cognition.Edge{edge("start", "then", "call", "then"), edge("start", "s", "call", "inWorkspace"), edge("call", "then", "ret", "then"), edge("call", "out", "ret", "out")},
+	}
+	person := args()
+	person.Principal = features.Principal{Kind: features.PrincipalUser, UserID: 7, TenantID: 1}
+	person.Meta.Workspace = features.WorkspaceRef{UserID: 7, ID: "work"}
+	app := person
+	app.Principal = features.AppPrincipal(1, "docs")
+	for _, c := range []struct {
+		as          features.ServiceArgs
+		named, want string
+	}{{person, "", "7/work"}, {person, "7/novel", "7/novel"}, {person, "8/novel", "refused"}, {person, "novel", "refused"}, {app, "8/novel", "8/novel"}, {app, "", "7/work"}} {
+		res, err := e.Run(RunArgs{ServiceArgs: c.as, Graph: &caller, Event: "test.start", Inputs: cognition.Values{"s": c.named}, Trace: TraceFailures})
+		got := res.Outputs["out"]
+		if err != nil {
+			got = "refused"
+		}
+		if got != c.want {
+			t.Errorf("%s naming %q worked in %v (%v), want %s", c.as.Principal.Kind, c.named, got, err, c.want)
+		}
 	}
 }
 
