@@ -193,6 +193,13 @@
       "action": "entity:crmDeal.update",
       "title": "Let go of a deleted record",
       "description": "Takes the deleted company, contact or deal (the target, of type entity) out of the records that name it; sent by the CRM app after a deletion only"
+    },
+    {
+      "type": "followUp.done",
+      "graph": "cmd-crm-followUp-done",
+      "action": "entity:crmActivity.update",
+      "title": "Tick off a follow-up",
+      "description": "Marks the target follow-up, an activity with a due time, as done, now; one already done stays as it is"
     }
   ],
   "queries": [
@@ -220,6 +227,11 @@
       "name": "groupPeople",
       "graph": "qry-crm-groupPeople",
       "description": "Who is in a group now and which of them an email to it would reach: params {group}"
+    },
+    {
+      "name": "followUps",
+      "graph": "qry-crm-followUps",
+      "description": "The follow-ups still to do, the earliest first, each overdue, due today or later: params {contact?, company?, deal?, everyone?}; with none, the person's own"
     }
   ],
   "roles": [
@@ -278,7 +290,7 @@
       "graph": "fn-crm-logActivity",
       "title": "Log an activity",
       "effect": "write",
-      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller"
+      "description": "Logs a call, email, meeting, note or message on a contact, company or deal, owned by the caller. With due it is a follow-up still to do, such as \"remind me to call Mandy on Friday\": its owner is notified when it is due"
     },
     {
       "name": "createDeal",
@@ -370,6 +382,13 @@
       "title": "Put people in a group",
       "effect": "write",
       "description": "Puts contacts, or people by name and address, in one of the CRM's groups, making the group when asked"
+    },
+    {
+      "name": "followUps",
+      "graph": "fn-crm-followUps",
+      "title": "Follow-ups",
+      "effect": "read",
+      "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later"
     }
   ],
   "settings": {
@@ -487,6 +506,12 @@
       "title": "A deal was deleted",
       "description": "Takes it off its activities (forge 099-085)",
       "graph": "crm-onDealDeleted"
+    },
+    {
+      "id": "onFollowUp",
+      "title": "A follow-up was planned",
+      "description": "Reminds its owner when an activity that is not done comes due",
+      "graph": "crm-onFollowUp"
     }
   ]
 }
