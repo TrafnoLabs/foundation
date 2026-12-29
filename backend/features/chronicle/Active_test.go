@@ -1,9 +1,13 @@
 package chronicle
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -20,49 +24,47 @@ func TestOffIn(t *testing.T) {
 	if err := db.Migrate(gdb, Models()...); err != nil {
 		t.Fatal(err)
 	}
-	add := func(id, parent, tenant uint64, scope string) {
-		if err := gdb.Create(&Entry{Model: db.Model{ID: id}, Tenanted: db.Tenanted{TenantID: tenant}, Title: "e", Fields: "{}", ParentID: parent, Scope: scope, Status: StatusActive}).Error; err != nil {
+	raw, err := os.ReadFile("testdata/switches.json") // the browser's isOn passes the same cases
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct {
+		Entries []struct {
+			ID     uint64 `json:"id,string"`
+			Parent uint64 `json:"parent,string"`
+			Tenant uint64 `json:"tenant"`
+			Scope  string `json:"scope"`
+		} `json:"entries"`
+		Cases []struct {
+			Name     string          `json:"name"`
+			Switches map[string]bool `json:"switches"`
+			Off      []string        `json:"off"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &table); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range table.Entries {
+		if err := gdb.Create(&Entry{Model: db.Model{ID: e.ID}, Tenanted: db.Tenanted{TenantID: cmp.Or(e.Tenant, 1)}, Title: "e", Fields: "{}", ParentID: e.Parent, Scope: e.Scope, Status: StatusActive}).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	const novel = "project:novel"
-	add(1, 0, 1, "")
-	add(2, 1, 1, "")
-	add(3, 2, 1, "")
-	add(4, 2, 1, "")
-	add(5, 0, 1, "")
-	add(10, 0, 1, novel)
-	add(11, 10, 1, novel)
-	add(12, 0, 1, novel)
-	add(13, 0, 1, "project:other")
-	add(20, 0, features.GlobalTenantID, "")
-	add(21, 20, features.GlobalTenantID, "")
-	add(30, 0, 9, "") // another tenant's
-	add(31, 1, 9, "")
-	add(40, 41, 1, "") // a circle, which nothing should make
-	add(41, 40, 1, "")
-
-	on, off := true, false
-	for name, c := range map[string]struct {
-		entries  map[uint64]bool
-		projects map[string]bool
-		want     []uint64
-	}{
-		"nothing said":                     {},
-		"only on":                          {entries: map[uint64]bool{1: on}, projects: map[string]bool{novel: on}},
-		"an entry and all under it":        {entries: map[uint64]bool{1: off}, want: []uint64{1, 2, 3, 4}},
-		"but what is on again":             {entries: map[uint64]bool{1: off, 2: on, 4: off}, want: []uint64{1, 4}},
-		"a story bible":                    {projects: map[string]bool{novel: off}, want: []uint64{10, 11, 12}},
-		"one branch of it on":              {projects: map[string]bool{novel: off}, entries: map[uint64]bool{10: on}, want: []uint64{12}},
-		"one of it off, the bible on":      {projects: map[string]bool{novel: on}, entries: map[uint64]bool{11: off}, want: []uint64{11}},
-		"what is shared with every tenant": {entries: map[uint64]bool{20: off}, want: []uint64{20, 21}},
-		"another tenant's":                 {entries: map[uint64]bool{30: off}},
-		"one that is gone":                 {entries: map[uint64]bool{99: off}},
-		"a circle":                         {entries: map[uint64]bool{40: off}, want: []uint64{40, 41}},
-	} {
-		got, err := OffIn(t.Context(), gdb, 1, Switches{Entries: c.entries, Projects: c.projects})
-		if err != nil || !slices.Equal(got, c.want) {
-			t.Errorf("%s: %v %v, want %v", name, got, err, c.want)
+	for _, c := range table.Cases {
+		s := Switches{Entries: map[uint64]bool{}, Projects: map[string]bool{}}
+		for id, on := range c.Switches {
+			if n, err := strconv.ParseUint(id, 10, 64); err == nil {
+				s.Entries[n] = on
+			} else {
+				s.Projects[id] = on
+			}
+		}
+		got, err := OffIn(t.Context(), gdb, 1, s)
+		var ids []string
+		for _, id := range got {
+			ids = append(ids, strconv.FormatUint(id, 10))
+		}
+		if err != nil || !slices.Equal(ids, c.Off) {
+			t.Errorf("%s: %v %v, want %v", c.Name, ids, err, c.Off)
 		}
 	}
 }
