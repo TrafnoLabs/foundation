@@ -1,5 +1,6 @@
 import type { ContractList, Progress } from '../outpost/Outpost.ts'
-import type { LineDef, SceneDef, StoryStepDef } from './Package.ts'
+import type { LineDef, LoreDef, SceneDef, StoryStepDef } from './Package.ts'
+import type { AssetDef, ModelDef } from './Props.ts'
 
 // A world of a game (backend/features/game/story/World.go): what its ships
 // and buildings are made of and can do, and the jobs its outpost gives, as
@@ -17,6 +18,10 @@ export interface WorldPackage {
   scenes?: Readonly<Record<string, SceneDef>>
   lines?: Readonly<Record<string, LineDef>>
   steps?: Readonly<Record<string, StoryStepDef>>
+  // what a player may learn of it, and what that looks like
+  lore?: Readonly<Record<string, LoreDef>>
+  models?: Readonly<Record<string, ModelDef>>
+  assets?: Readonly<Record<string, AssetDef>>
 }
 
 // How the world is made beside its moon, and what there is in it (the server's

@@ -98,6 +98,8 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("steps", "Steps", "json", "The steps' ids, the main line's in order and then the other lines'; none when there is no such game"),
 			cognition.DataPin("items", "Items", "json", "The ids of the items that can be gathered"),
 			cognition.DataPin("tells", "Tells", "json", "The ids of what may be told of a reading"),
+			cognition.DataPin("lore", "Lore", "json", "The ids of what a player may learn of the world: its lore that has a text"),
+			cognition.DataPin("areas", "Areas", "json", "The ids of the story's areas"),
 			cognition.DataPin("gives", "Gives", "json", "What each step gives the first time, {<step>: {<item>: n}}, a step that gives nothing left out"),
 			cognition.DataPin("spends", "Spends", "json", "What each step spends the first time, the same way"),
 			cognition.DataPin("designs", "Designs", "json", "The ships and buildings, {<id>: {name, count (of its blocks), types (each one's), static, chip, needsBay, launchesFrom, ground, crew, lift, opens? ({with, skill, level, says}), seat (the block's index, -1 for none), holds and refines (the indices of the blocks that do), powered (it has a battery), can: {<use>: {at (the indices of the blocks it is done at), power (of those it needs one of), alone, and a forge's load, rate and fed}}}}"),
@@ -161,7 +163,7 @@ func playable(p *story.Package) cognition.Values {
 		contracts[id] = map[string]any{"title": c.Title, "skill": c.Skill, "xp": c.XP, "design": c.Design, "unlocks": c.Unlocks, "job": c.Job, "level": c.Level,
 			"needs": map[string]any{"complete": needs.Complete, "jump": needs.Jump, "hold": plainAmounts(needs.Hold), "pack": plainAmounts(needs.Pack)}}
 	}
-	return cognition.Values{"steps": plainList(p.StepIDs()), "items": plainList(p.GatheredItems()), "tells": plainList(p.ToldIDs()), "gives": gives, "spends": spends,
+	return cognition.Values{"steps": plainList(p.StepIDs()), "items": plainList(p.GatheredItems()), "tells": plainList(p.ToldIDs()), "lore": plainList(p.ToldLore()), "areas": plainList(p.AreaIDs()), "gives": gives, "spends": spends,
 		"designs": designs, "blocks": blocks, "contracts": contracts, "materials": plainMaterials(p.Materials), "recipes": plainRecipes(p.Recipes), "tools": plainTools(p.Tools), "land": plainLand(p.World)}
 }
 

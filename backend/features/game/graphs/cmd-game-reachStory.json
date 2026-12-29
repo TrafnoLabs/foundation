@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.reachStory",
     "title": "Save my place in the story",
-    "description": "Saves the sender's place in a story: the target is the story's starting area (<area>__b_game_<game>_<branch> to play a branch of its game, whose places are its own), step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered; use spends one, cooking; body saves the Hum, Chill and Hunger; clock the story's day and hour; told what the player told somebody. Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
+    "description": "Saves the sender's place in a story: the target is the story's starting area (<area>__b_game_<game>_<branch> to play a branch of its game, whose places are its own), step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered; use spends one, cooking; body saves the Hum, Chill and Hunger; clock the story's day and hour; told what the player told somebody; knows what they learned of the world, which they never forget. Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
     "args": {
       "type": "object",
       "properties": {
@@ -74,6 +74,33 @@
         "z": {
           "type": "number",
           "description": "Where they stand, metres south of its corner"
+        },
+        "knows": {
+          "type": "object",
+          "description": "What the player learned of the world since the last save, by the ids of the game's lore and areas; what the game does not have is left out",
+          "properties": {
+            "lore": {
+              "type": "array",
+              "description": "The ids of lore learned since the last save",
+              "items": {
+                "type": "string"
+              }
+            },
+            "read": {
+              "type": "array",
+              "description": "The ids of what of it they have looked at",
+              "items": {
+                "type": "string"
+              }
+            },
+            "areas": {
+              "type": "array",
+              "description": "The ids of the story's areas they have been in",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
       "required": [
@@ -149,6 +176,11 @@
             "id": "z",
             "type": "number",
             "description": "Metres south of the area's corner"
+          },
+          {
+            "id": "knows",
+            "type": "json",
+            "description": "What the player learned of the world, or nothing"
           }
         ]
       }
@@ -269,7 +301,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{step: step ?? \"\", item: item ?? \"\", spot: spot ?? \"\", use: use ?? \"\", told: told ?? \"\", gives: gives[step ?? \"\"] ?? {}, spends: spends[step ?? \"\"] ?? {}, area: area, x: round(x * 100) / 100, z: round(z * 100) / 100, body: body == nil ? nil : {hum: max(0, min(10, round(body.hum ?? 0))), chill: max(0, min(100, round(body.chill ?? 0))), hunger: max(0, min(100, round(body.hunger ?? 0)))}, clock: clock == nil ? nil : {day: max(0, int(clock.day ?? 0)), hour: max(0, min(23.9, round((clock.hour ?? 0) * 10) / 10))}}",
+        "expr": "{step: step ?? \"\", item: item ?? \"\", spot: spot ?? \"\", use: use ?? \"\", told: told ?? \"\", knows: knows, gives: gives[step ?? \"\"] ?? {}, spends: spends[step ?? \"\"] ?? {}, area: area, x: round(x * 100) / 100, z: round(z * 100) / 100, body: body == nil ? nil : {hum: max(0, min(10, round(body.hum ?? 0))), chill: max(0, min(100, round(body.chill ?? 0))), hunger: max(0, min(100, round(body.hunger ?? 0)))}, clock: clock == nil ? nil : {day: max(0, int(clock.day ?? 0)), hour: max(0, min(23.9, round((clock.hour ?? 0) * 10) / 10))}}",
         "type": "json"
       }
     },
@@ -294,6 +326,19 @@
       "config": {
         "path": "args",
         "fix": "send a step of the story and a point in an existing area"
+      }
+    },
+    {
+      "id": "knows",
+      "type": "data.expression",
+      "title": "What they learned",
+      "position": {
+        "x": 1000,
+        "y": 700
+      },
+      "config": {
+        "expr": "knows == nil ? nil : {lore: filter(knows.lore ?? [], # in lore), read: filter(knows.read ?? [], # in lore), areas: filter(knows.areas ?? [], # in areas)}",
+        "type": "json"
       }
     }
   ],
@@ -736,6 +781,46 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "knows"
+      },
+      "to": {
+        "node": "knows",
+        "pin": "knows"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "lore"
+      },
+      "to": {
+        "node": "knows",
+        "pin": "lore"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "areas"
+      },
+      "to": {
+        "node": "knows",
+        "pin": "areas"
+      }
+    },
+    {
+      "from": {
+        "node": "knows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reached",
+        "pin": "knows"
       }
     }
   ]

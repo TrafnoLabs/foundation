@@ -48,6 +48,12 @@ export interface LoreDef {
   kind: 'person' | 'creature' | 'place' | 'society' | 'object' | 'rule' | 'event' | 'other'
   text: string
   known?: string
+  // what it is in the game
+  dialogues?: readonly string[]
+  areas?: readonly string[]
+  places?: readonly string[]
+  items?: readonly string[]
+  models?: readonly string[]
 }
 
 export interface LineDef {

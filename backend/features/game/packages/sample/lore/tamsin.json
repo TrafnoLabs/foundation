@@ -1,0 +1,10 @@
+{
+  "dialogues": [
+    "miller"
+  ],
+  "id": "tamsin",
+  "kind": "person",
+  "known": "done.miller",
+  "text": "She keeps the mill by herself, and has not slept since the scraping began in the shed.",
+  "title": "Tamsin Reed"
+}

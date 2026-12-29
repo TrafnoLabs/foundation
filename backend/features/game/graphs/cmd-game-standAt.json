@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.standAt",
     "title": "Save where I stand",
-    "description": "Saves where the sender stands in a world, so they come back there next time; the target is the world's id. The first one is their landing: until then game.player has no at, and the World tab brings them down in a landing pod. needs saves their body's air, food and health with it. Refused when the world does not exist or the point is far from its bodies.",
+    "description": "Saves where the sender stands in a world, so they come back there next time; the target is the world's id. The first one is their landing: until then game.player has no at, and the World tab brings them down in a landing pod. needs saves their body's air, food and health with it, and knows what they learned of the world, which they never forget. Refused when the world does not exist or the point is far from its bodies.",
     "args": {
       "type": "object",
       "properties": {
@@ -38,6 +38,26 @@
             "health": {
               "type": "number",
               "description": "Health, 0 to 100"
+            }
+          }
+        },
+        "knows": {
+          "type": "object",
+          "description": "What the player learned of the world since the last save, by the ids of the game's lore; what the game does not have is left out",
+          "properties": {
+            "lore": {
+              "type": "array",
+              "description": "The ids of lore learned since the last save",
+              "items": {
+                "type": "string"
+              }
+            },
+            "read": {
+              "type": "array",
+              "description": "The ids of what of it they have looked at",
+              "items": {
+                "type": "string"
+              }
             }
           }
         }
@@ -85,6 +105,11 @@
             "id": "needs",
             "type": "json",
             "description": "The body's needs, or nothing"
+          },
+          {
+            "id": "knows",
+            "type": "json",
+            "description": "What the player learned of the world, or nothing"
           }
         ]
       }
@@ -157,7 +182,7 @@
         "y": 350
       },
       "config": {
-        "expr": "needs == nil ? {x: round(x * 100) / 100, y: round(y * 100) / 100, z: round(z * 100) / 100} : {x: round(x * 100) / 100, y: round(y * 100) / 100, z: round(z * 100) / 100, needs: {air: max(0, min(100, round(needs.air ?? 0))), fed: max(0, min(100, round(needs.fed ?? 0))), health: max(0, min(100, round(needs.health ?? 0)))}}",
+        "expr": "fromPairs(filter([[\"x\", round(x * 100) / 100], [\"y\", round(y * 100) / 100], [\"z\", round(z * 100) / 100], [\"knows\", knows], [\"needs\", needs == nil ? nil : {air: max(0, min(100, round(needs.air ?? 0))), fed: max(0, min(100, round(needs.fed ?? 0))), health: max(0, min(100, round(needs.health ?? 0)))}]], #[1] != nil))",
         "type": "json"
       }
     },
@@ -200,6 +225,19 @@
       "position": {
         "x": 560,
         "y": 1100
+      }
+    },
+    {
+      "id": "knows",
+      "type": "data.expression",
+      "title": "What they learned",
+      "position": {
+        "x": 1000,
+        "y": 700
+      },
+      "config": {
+        "expr": "knows == nil ? nil : {lore: filter(knows.lore ?? [], # in lore), read: filter(knows.read ?? [], # in lore)}",
+        "type": "json"
       }
     }
   ],
@@ -432,6 +470,36 @@
       "to": {
         "node": "check",
         "pin": "near"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "knows"
+      },
+      "to": {
+        "node": "knows",
+        "pin": "knows"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "lore"
+      },
+      "to": {
+        "node": "knows",
+        "pin": "lore"
+      }
+    },
+    {
+      "from": {
+        "node": "knows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stood",
+        "pin": "knows"
       }
     }
   ]

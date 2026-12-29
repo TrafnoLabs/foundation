@@ -146,7 +146,16 @@ func TestWorldsOfGames(t *testing.T) {
 	if !st.read(game.PlayersProjector, game.PackKey(lake, 1), torn.Seq, &who) || !who.Manuals["gaff"] {
 		t.Errorf("no drawing: %+v", who)
 	}
-	st.ok("game.standAt", lake, obj{"x": 0, "y": 62, "z": -1500})
+	st.ok("game.putPart", "", obj{"game": "boats", "kind": "lore", "id": "reeds", "value": obj{"id": "reeds", "title": "The reeds", "kind": "object", "text": "They grow back."}})
+	for _, args := range []obj{{"knows": obj{"lore": []string{"reeds", "heron"}}}, {"knows": obj{"read": []string{"reeds"}}, "needs": obj{"air": 90, "fed": 80, "health": 100}}, {}} {
+		args["x"], args["y"], args["z"] = 0, 62, -1500
+		stood := st.ok("game.standAt", lake, args)
+		who = game.Player{}
+		st.read(game.PlayersProjector, game.PackKey(lake, 1), stood.Seq, &who)
+	}
+	if who.Knows == nil || len(who.Knows.Lore) != 1 || !who.Knows.Lore["reeds"] || !who.Knows.Read["reeds"] || who.Needs.Air != 90 || !who.Tools["hook"] {
+		t.Errorf("what they know: %+v, %+v", who.Knows, who)
+	}
 	st.ok("game.forage", lake, obj{"kind": "hunt", "animal": "g01", "x": 0, "y": 62, "z": -1500})
 	st.ok("game.plant", lake, obj{"x": 0, "y": 61, "z": -1500})
 	time.Sleep(1100 * time.Millisecond) // reeds are quick

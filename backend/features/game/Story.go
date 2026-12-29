@@ -50,6 +50,8 @@ type StoryPlace struct {
 	Clock *StoryClock `json:"clock,omitempty"`
 	// What the player told of a reading, one of its tells
 	Told string `json:"told,omitempty"`
+	// What they learned of the world
+	Knows *Knows `json:"knows,omitempty"`
 }
 
 // StoryClock is the story's day (since its start) and hour.
@@ -88,6 +90,7 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 		// story's package (393c-2)
 		Gives  map[string]int `json:"gives"`
 		Spends map[string]int `json:"spends"`
+		Knows  *Learned       `json:"knows"`
 	}
 	if err := json.Unmarshal(f.Event.Data, &d); err != nil {
 		return nil, err
@@ -138,6 +141,7 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 	if d.Clock != nil {
 		p.Clock = d.Clock
 	}
+	p.Knows = p.Knows.with(d.Knows)
 	p.Area = d.Area
 	p.At = &[2]float64{d.X, d.Z}
 	return json.Marshal(p)
@@ -226,7 +230,7 @@ func contributeStories(reg *extensions.Registry) {
 	})
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: StoriesProjector, Source: source}, Title: "Players' places in stories",
-		Description: "Each player's place in each story, keyed <areaId>.<userId>: {done: {<step>: true}, last, area, at: [x, z], items: {<item>: n}, picked: {<spot>: true}, body: {hum, chill, hunger}, clock: {day, hour}, told}, folded from the steps they reach and the places they save",
+		Description: "Each player's place in each story, keyed <areaId>.<userId>: {done: {<step>: true}, last, area, at: [x, z], items: {<item>: n}, picked: {<spot>: true}, body: {hum, chill, hunger}, clock: {day, hour}, told, knows}, folded from the steps they reach and the places they save",
 		Area:        Area, Types: []string{StoryType},
 		KeyOf: func(e live.Event) string {
 			if e.UserID == 0 || e.Type != EventReached {
@@ -238,7 +242,7 @@ func contributeStories(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
-		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, less what they cooked), body: {hum, chill, hunger}, clock: {day, hour}, told (what the player told somebody of a reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
+		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, less what they cooked), body: {hum, chill, hunger}, clock: {day, hour}, told (what the player told somebody of a reading), knows: {lore, read, areas} (what they learned of the world, each {<id>: true}: the lore they may read of, what of it they have looked at, and the story's areas they have been in)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
 		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id; <area>__b_game_<game>_<branch> for the caller's place on a branch of its game"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",

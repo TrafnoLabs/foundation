@@ -1,0 +1,7 @@
+{
+  "id": "full-moon",
+  "kind": "rule",
+  "known": "done.miller && dark && greater > 0.9",
+  "text": "When the greater moon is full, whatever is made of straw lies still.",
+  "title": "The still night"
+}

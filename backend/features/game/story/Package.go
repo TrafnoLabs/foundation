@@ -558,17 +558,22 @@ func (p *Package) condition(file, src string) (*Condition, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
+	return c, p.reads(file, src, c, func(id string) bool { return p.storyStep(id) != nil })
+}
+
+// reads reports a step or an item a condition reads that does not exist.
+func (p *Package) reads(file, src string, c *Condition, step func(string) bool) error {
 	for _, s := range slices.Concat(c.Steps, c.not) {
-		if p.storyStep(s) == nil {
-			return nil, fmt.Errorf("%s: %q reads a step %q that does not exist", file, src, s)
+		if !step(s) {
+			return fmt.Errorf("%s: %q reads a step %q that does not exist", file, src, s)
 		}
 	}
 	for _, i := range c.Items {
 		if p.Items[i] == nil {
-			return nil, fmt.Errorf("%s: %q reads an item %q that does not exist", file, src, i)
+			return fmt.Errorf("%s: %q reads an item %q that does not exist", file, src, i)
 		}
 	}
-	return c, nil
+	return nil
 }
 
 // circle refuses a step that waits, through others or not, for itself.

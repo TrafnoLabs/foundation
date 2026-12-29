@@ -65,6 +65,12 @@ func TestStorySaves(t *testing.T) {
 	if p := place(obj{"clock": obj{"day": 2, "hour": 26.37}}); p.Clock == nil || *p.Clock != (game.StoryClock{Day: 2, Hour: 23.9}) {
 		t.Fatalf("clock %+v", p.Clock)
 	}
+	// what was learned is never forgotten, and only what the game has is kept
+	place(obj{"knows": obj{"lore": []string{"tamsin", "dragon"}, "areas": []string{"mill", "moon"}}})
+	place(obj{"knows": obj{"lore": []string{"pin"}, "read": []string{"tamsin", "dragon"}}})
+	if p := place(obj{"step": "rest"}); p.Knows == nil || len(p.Knows.Lore) != 2 || !p.Knows.Lore["tamsin"] || !p.Knows.Lore["pin"] || len(p.Knows.Read) != 1 || !p.Knows.Read["tamsin"] || len(p.Knows.Areas) != 1 || !p.Knows.Areas["mill"] {
+		t.Fatalf("knows %+v", p.Knows)
+	}
 	// what a step gives is given once, and used up as anything is
 	place(obj{"step": "fight"})
 	if p := place(obj{"step": "fight"}); p.Items["scratch"] != 1 {

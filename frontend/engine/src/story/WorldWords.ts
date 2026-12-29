@@ -8,6 +8,7 @@ export const WORLD_WORDS = {
   },
   // on foot, and in the camera
   world: {
+    people: 'I: people and places',
     clickWalk: 'Click to walk · G to fly the camera instead',
     clickFly: 'Click to fly · WASD to move · mouse to look · G to walk',
     fly: 'Left: dig · Right: fill · Wheel: brush {brush} m · WASD, Space, C, Shift · Esc: release',

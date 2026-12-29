@@ -3,6 +3,7 @@ package gamelore_test
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -52,10 +53,28 @@ func (st *stack) says(what, said string, has []string, not []string) {
 	}
 }
 
+// The sample as a game, without the lore it comes with: each test gives it its own
+func (st *stack) mill() {
+	st.t.Helper()
+	st.ok(1, "", "game.create", "mill", obj{"title": "The mill", "from": "sample"})
+	st.bare()
+}
+
+func (st *stack) bare() {
+	st.t.Helper()
+	files, err := filepath.Glob("../packages/sample/lore/*.json")
+	if err != nil || len(files) == 0 {
+		st.t.Fatalf("the sample's lore: %v %v", files, err)
+	}
+	for _, f := range files {
+		st.ok(1, "", "game.removePart", "mill_lore_"+strings.TrimSuffix(filepath.Base(f), ".json"), obj{"game": "mill", "kind": "lore", "id": strings.TrimSuffix(filepath.Base(f), ".json")})
+	}
+}
+
 func (st *stack) linked() {
 	st.t.Helper()
 	st.links = []chronicle.EntryLink{{FromID: 11, ToID: 12, Kind: "keeps", Note: "since the flood", Secret: true}}
-	st.ok(1, "", "game.create", "mill", obj{"title": "The mill", "from": "sample"})
+	st.mill()
 	st.ok(1, "", "game.lore.link", "mill", obj{"project": "harbour"})
 	st.ok(1, "", "game.putPart", "mill_lore_mara", part("mara", obj{"title": "The ferrywoman", "kind": "person", "dialogues": []string{"miller"}, "differs": "She is deaf here.", "entry": "11"}))
 	st.ok(1, "", "game.putPart", "mill_lore_wind", part("wind", obj{"title": "The wind", "kind": "rule", "text": "It never blows from the north."}))
@@ -170,6 +189,8 @@ func TestCheckLore(t *testing.T) {
 			}
 		}
 	}
+	found("the sample as it comes")
+	st.bare()
 	found("a game with no lore")
 
 	// Nothing of somebody; a society needs nothing, and one who is read of is there
