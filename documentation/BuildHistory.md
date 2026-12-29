@@ -3141,6 +3141,10 @@ Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*)
 
 Built 2026-12-29 for 0.7.x (`MultiTenant.md` › *Built in forge 79b-1*). `catalog.Sale.Members`, `appcatalogservice`'s `SeatPrice` and `AddSeat`, the `apps.seats` query, `identity/Seats.go`, and *Members* in Administration › Tenants. Later parts: free while a business pays (79b-2) asks `identity.HasPaidSeat`.
 
+### Forge part 394b-2: The Lore page, and games in Story Desk
+
+Built 2026-12-29 for 0.7.x (`Game.md` › *Lore, and the story bible beside it*). `features/game/lore/stories.go` (`game.stories`, `game.loreOf`, `game.lore.start`), and `byMeaning` in `useListSearch` (`ListSearch.md`): set it to `false` for a list whose words may be closed to AI. A search by meaning sends them to an embedding model.
+
 ### Forge 88k-5a: suspending a tenant, and stopping sign-ups
 Built 2026-12-29 ([MultiTenant.md › Suspending a tenant](MultiTenant.md#suspending-a-tenant), [SignUp.md › Stopping sign-ups](SignUp.md#stopping-sign-ups)). `identity.Suspension`, `tenantservice.Suspend`/`Lift`, `tenancy.Suspended`, the action `tenant.suspend`, the setting `signup.stopped`. Later work: `tenancy.Closed` now also means suspended, so nothing may be removed because of it alone (`Gone` says that); a new app-wide action goes on the list of `apps/tools`' `TestPersonalTenantsStayClosed` once it is known what it shows of a personal tenant.
 
