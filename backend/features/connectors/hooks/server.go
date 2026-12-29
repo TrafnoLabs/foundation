@@ -14,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -126,6 +127,12 @@ func (s *Server) serve(w *answered, r *http.Request) {
 		return
 	}
 	w.typ = h.Type
+	// A deleted tenant takes nothing in; whoever sends tries again for a
+	// while, in case it is brought back (forge 88k-10)
+	if tenancy.Closed(h.Tenant) {
+		answer(w, http.StatusServiceUnavailable, "try again later")
+		return
+	}
 	b := log.With("tenant", h.Tenant, "connection", h.Connection, "type", h.Type)
 	rates, err := kvOf(ctx, s.JS, RatesBucket, "Connector hooks' token buckets (forge 26b-1)", time.Hour)
 	if err == nil {

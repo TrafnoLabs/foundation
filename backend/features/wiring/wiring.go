@@ -51,6 +51,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/hold"
+	"github.com/SgtFlame/foundation/backend/features/identity/removal"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
@@ -176,6 +177,12 @@ type Env struct {
 	// Identity is the application database, token signer and services
 	// JetStream (forge 68b-1: guests' sign-in), set once they are made.
 	Identity *Identity
+	// Storage is where the server keeps what tenants have (forge 88k-10:
+	// removing a deleted tenant), set once the projections are made.
+	Storage *removal.Stores
+	// Forget lets go of a removed tenant's streams and followers in this
+	// process (project.Projections.Forget), set with Storage.
+	Forget func(tenant uint64)
 	// Subscriptions opens queries (forge 68d-2: guest.home runs each
 	// tenant's queries as the guest), set once they are made.
 	Subscriptions *subscribe.Subscriptions
@@ -507,7 +514,9 @@ func GrantChanges(nc *nats.Conn) func(ctx context.Context) (<-chan struct{}, err
 }
 
 // RoutesAll adds every feature's public routes to router, in name order.
+// None of them answers for a deleted tenant (notClosed).
 func RoutesAll(router gin.IRouter, env *Env) {
+	router = router.Group("", notClosed)
 	for _, f := range Features() {
 		if f.Routes != nil {
 			f.Routes(router, env)

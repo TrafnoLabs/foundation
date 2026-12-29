@@ -51,6 +51,18 @@ func (p *Proxy) Delete(args tenantservice.DeleteArgs) tenantservice.DeleteRespon
 	return services.Call[tenantservice.DeleteResponse](p.C, Service, "Delete", args)
 }
 
+func (p *Proxy) Removals(args tenantservice.RemovalsArgs) tenantservice.RemovalsResponse {
+	return services.Call[tenantservice.RemovalsResponse](p.C, Service, "Removals", args)
+}
+
+func (p *Proxy) Restore(args tenantservice.RestoreArgs) tenantservice.RestoreResponse {
+	return services.Call[tenantservice.RestoreResponse](p.C, Service, "Restore", args)
+}
+
+func (p *Proxy) RemoveNow(args tenantservice.RemoveNowArgs) tenantservice.RemoveNowResponse {
+	return services.Call[tenantservice.RemoveNowResponse](p.C, Service, "RemoveNow", args)
+}
+
 func (p *Proxy) Members(args tenantservice.MembersArgs) tenantservice.MembersResponse {
 	return services.Call[tenantservice.MembersResponse](p.C, Service, "Members", args)
 }

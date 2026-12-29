@@ -14,10 +14,21 @@ type Service interface {
 	List(args ListArgs) ListResponse
 	Create(args CreateArgs) CreateResponse
 	Rename(args RenameArgs) RenameResponse
-	// Delete removes a tenant and its memberships, ending its sessions. The
-	// default tenant cannot be deleted. The tenant's content stays in the
-	// tenant database and its LanceDB directory for now.
+	// Delete closes a tenant at once: nobody is in it, nothing of it runs or
+	// can be read (forge 88k-10). All of it is still there, and Restore
+	// brings it back, for identity.KeepDeleted; then its data may be removed
+	// for good. The deployment's own tenants cannot be deleted, nor one that
+	// is still paid for.
 	Delete(args DeleteArgs) DeleteResponse
+	// Removals lists the deleted tenants: a Super Administrator's all of
+	// them, anybody else's those they owned or deleted.
+	Removals(args RemovalsArgs) RemovalsResponse
+	// Restore brings a deleted tenant back as it was, for one of those who
+	// may see it in Removals.
+	Restore(args RestoreArgs) RestoreResponse
+	// RemoveNow removes a deleted tenant's data for good without waiting.
+	// The caller has just confirmed who they are.
+	RemoveNow(args RemoveNowArgs) RemoveNowResponse
 	Members(args MembersArgs) MembersResponse
 	// SecondFactor reads whom the tenant asks for two-factor sign-in, and sets
 	// it for its Owner, who must have it themselves (forge 88l-6).
@@ -111,6 +122,52 @@ type DeleteArgs struct {
 }
 
 type DeleteResponse struct {
+	Common features.ServiceResponse
+}
+
+type RemovalsArgs struct {
+	features.ServiceArgs
+}
+
+// Removal is a deleted tenant as listed.
+type Removal struct {
+	identity.Removal
+	// People is how many were in it; -1 is not known.
+	People int
+	// CanRestore and CanRemove say that the caller may bring it back, and
+	// have its data removed now.
+	CanRestore, CanRemove bool
+	// Own says that the caller owned or deleted it, and Personal that it is
+	// a person's own (forge 79a-1): only they bring it back.
+	Own, Personal bool
+}
+
+type RemovalsResponse struct {
+	Common   features.ServiceResponse
+	Removals []Removal
+	// All says that the caller sees everybody's.
+	All bool
+}
+
+type RestoreArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type RestoreResponse struct {
+	Common features.ServiceResponse
+	Tenant identity.Tenant
+}
+
+type RemoveNowArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	// Session is the caller's refresh token, in whose session they confirmed
+	// who they are.
+	Session string
+}
+
+type RemoveNowResponse struct {
 	Common features.ServiceResponse
 }
 

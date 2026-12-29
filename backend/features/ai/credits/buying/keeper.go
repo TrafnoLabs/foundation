@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 )
 
 // Link opens Account › AI, where credits are seen and bought.
@@ -174,7 +175,7 @@ func (k *keeper) watch(ctx context.Context) {
 }
 
 func (k *keeper) tell(ctx context.Context, d Deps, tenant uint64) error {
-	if credits.Exempt(tenant) {
+	if credits.Exempt(tenant) || tenancy.Closed(tenant) {
 		return nil
 	}
 	l, err := d.Credits.LevelOf(ctx, tenant)

@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 )
 
 // WorkerDeps are what placing workers needs (forge 49i-2): every tenant's
@@ -139,7 +140,9 @@ func sweepWaiting(ctx context.Context, d WorkerDeps, tenant uint64) {
 			State string `json:"state"`
 		}
 		_ = json.Unmarshal(r["worker"], &w)
-		if w.State != WorkerWaiting {
+		// One of a tenant that was brought back lost its worker when it
+		// was deleted (StopWorkers)
+		if w.State != WorkerWaiting && (w.State == WorkerRemoved || tenancy.OpenSince(tenant).IsZero()) {
 			continue
 		}
 		if err := PlaceWorker(ctx, d, tenant, str(r[data.MetaID])); err != nil {
@@ -257,6 +260,41 @@ func PlaceWorker(ctx context.Context, d WorkerDeps, tenant uint64, id string) er
 		}
 	}
 	return report(ctx, d, tenant, a, map[string]any{"state": WorkerStarting, "instance": instID, "host": host, "pool": str(pool["name"])})
+}
+
+// StopWorkers takes the workers of a tenant that was deleted off their
+// hosts (forge 88k-10). It may run again; one brought back gets them anew.
+func StopWorkers(ctx context.Context, d WorkerDeps, tenant uint64) error {
+	prefix := WorkerInstance(tenant, "")
+	args := controlplane.RootArgs(features.ServiceArgs{Ctx: ctx})
+	for _, entity := range []string{controlplane.EntityUnit, controlplane.EntityInstance} {
+		if _, ps := data.Entity(args, d.Data.Projections, entity); ps != nil {
+			return nil // no infrastructure here
+		}
+		for cursor := ""; ; {
+			res, err := data.Find(args, d.Data, data.Query{Entity: entity, Limit: 500, Cursor: cursor})
+			if err != nil {
+				return log.Wrap(err)
+			}
+			for _, r := range res.Records {
+				id := str(r[data.MetaID])
+				switch {
+				case !strings.HasPrefix(id, prefix):
+				case entity == controlplane.EntityUnit:
+					err = rootSend(ctx, d, "record.delete", id, map[string]any{"entity": entity})
+				case str(r["status"]) != "absent":
+					err = rootSend(ctx, d, "record.update", id, map[string]any{"entity": entity, "set": map[string]any{"status": "absent"}})
+				}
+				if err != nil {
+					return err
+				}
+			}
+			if cursor = res.Next; cursor == "" {
+				break
+			}
+		}
+	}
+	return nil
 }
 
 // choosePool is the first active pool by name that serves the tenant and

@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/mailbulk"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 )
@@ -207,4 +210,35 @@ func (d Deps) Of(ctx context.Context, tenant uint64) ([]Domain, error) {
 	}
 	slices.SortFunc(out, func(a, b Domain) int { return strings.Compare(a.Domain, b.Domain) })
 	return out, nil
+}
+
+// End ends bulk mail of a tenant that was deleted: its domains, what it
+// asked for, and what was kept about it (forge 88k-10). It may run again.
+func (d Deps) End(ctx context.Context, tenant uint64) error {
+	a, err := d.Read(ctx, tenant)
+	if err != nil {
+		return err
+	}
+	of, err := d.Of(ctx, tenant)
+	if err != nil {
+		return err
+	}
+	names := slices.Clone(a.Asked)
+	for _, o := range of {
+		names = append(names, o.Domain)
+	}
+	for _, name := range names {
+		if err := d.Drop(ctx, tenant, name); err != nil {
+			return err
+		}
+	}
+	if a, err = d.Read(ctx, tenant); err != nil || a.Seq == 0 {
+		return err
+	}
+	raw, _ := json.Marshal(map[string]any{"entity": Entity, "expect": a.Seq})
+	res := d.Records.Bus.Execute(bus.Request{ServiceArgs: rootArgs(ctx), ID: "bulk-mail-" + strconv.FormatUint(features.NewTSID(), 10), Type: "record.delete", Target: idOf(tenant), Args: raw, Actor: source})
+	if res.Common.Code >= 300 && res.Common.Code != http.StatusNotFound {
+		return refuse("bulk_mail_refused", "cannot remove %s: %s", idOf(tenant), res.Common.Message)
+	}
+	return d.Records.Projections.Settle(ctx, features.RootTenantID, data.Projector)
 }

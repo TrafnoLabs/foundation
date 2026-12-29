@@ -15,6 +15,7 @@ package mailservice
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -36,6 +37,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/mailhosting"
 	"github.com/SgtFlame/foundation/backend/features/mailstore"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/tenancy"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/samber/oops"
 )
@@ -496,6 +498,22 @@ func Remove(args features.ServiceArgs, d Deps, domain string) error {
 	if n := len(cur.Mailboxes); n > 0 {
 		return refuse("mailboxes_left", "%s still has %d mailboxes: they are removed first, by the tenant's mail administrator. To stop its mail now, turn sending off", cur.Domain, n)
 	}
+	return d.end(args, cur)
+}
+
+// End ends mail for every domain of a tenant that was deleted, with the
+// mailboxes there still are (forge 88k-10). It may run again.
+func End(args features.ServiceArgs, d Deps, tenant uint64) error {
+	all, err := Of(args, d, tenant)
+	for _, s := range all {
+		if e := d.end(args, s); e != nil {
+			err = errors.Join(err, e)
+		}
+	}
+	return err
+}
+
+func (d Deps) end(args features.ServiceArgs, cur Service) error {
 	if d.OwnDomain == nil || clean(d.OwnDomain(args.Context())) != cur.Domain {
 		if _, err := d.hosting(args, cur, "domain.stop", nil); err != nil && codeOf(err) != "notFound" {
 			return refuse("mail_service_refused", "the sending service does not stop sending for %s: %s", cur.Domain, err.Error())
@@ -754,6 +772,8 @@ func Sender(args features.ServiceArgs, d Deps, tenant uint64, id, from string) (
 		return s, m, err
 	case !ok:
 		return s, m, refuse("mailbox_not_found", "this mailbox is no longer there: ask your mail administrator")
+	case tenancy.Closed(tenant):
+		return s, m, refuse("sending_off", "sending from %s has stopped: its tenant was deleted", s.Domain)
 	case !m.On:
 		return s, m, refuse("mailbox_off", "%s is turned off: ask your mail administrator", m.Address)
 	case !s.Sending:
