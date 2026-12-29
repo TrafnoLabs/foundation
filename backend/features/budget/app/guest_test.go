@@ -45,7 +45,7 @@ func (s *stack) shareDeps() budgetshare.Deps {
 		},
 		UserName: func(context.Context, uint64) string { return "Ana" },
 		Hosts:    func(context.Context) []string { return []string{"chat.example.com"} },
-		Send: func(_ context.Context, m budgetshare.Mail) error {
+		Send: func(_ context.Context, _ uint64, m budgetshare.Mail) error {
 			select {
 			case s.mails <- m:
 				return nil

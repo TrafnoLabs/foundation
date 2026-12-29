@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net"
 	"strings"
 	"sync"
@@ -384,6 +385,14 @@ func TestAccess(t *testing.T) {
 	}
 	f.set(7, shared.Change{Access: shared.Always})
 	f.own(7, "free.test")
+	trial.Set(map[uint64]trial.Limits{7: {}}) // none in a free trial, whatever was given (forge 88k-5b)
+	t.Cleanup(func() { trial.Set(nil) })
+	_, err = f.send(7, "a@free.test", good)
+	refused(t, err, "when the free trial ends")
+	if f.look(7).Allowed {
+		t.Error("shown as allowed in a trial")
+	}
+	trial.Set(nil)
 	f.set(5, shared.Change{Access: shared.Never})
 	_, err = f.call(5, "check", map[string]any{})
 	refused(t, err, "your plan")

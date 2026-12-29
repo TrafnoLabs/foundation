@@ -86,7 +86,7 @@ func inviteDeps(env *Env) invites.Deps {
 		Hosts:    func(ctx context.Context) []string { return guestSettings(ctx, env).Hosts },
 		Send: func(ctx context.Context, tenant uint64, connection string, m invites.Mail) error {
 			if connection == "" {
-				return sendDeploymentMail(ctx, env, guest.Message{To: m.To, Subject: m.Subject, Body: m.Body})
+				return sendForTenant(ctx, env, tenant, guest.Message{To: m.To, Subject: m.Subject, Body: m.Body})
 			}
 			return sendTenantMail(ctx, env, tenant, connection, m)
 		},

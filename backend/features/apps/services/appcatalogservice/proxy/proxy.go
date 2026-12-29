@@ -150,3 +150,7 @@ func (p *Proxy) Standing(args appcatalogservice.StandingArgs) appcatalogservice.
 func (p *Proxy) PayLink(args appcatalogservice.PayLinkArgs) appcatalogservice.PayLinkResponse {
 	return services.Call[appcatalogservice.PayLinkResponse](p.C, Service, "PayLink", args)
 }
+
+func (p *Proxy) StartNow(args appcatalogservice.StartNowArgs) appcatalogservice.StartNowResponse {
+	return services.Call[appcatalogservice.StartNowResponse](p.C, Service, "StartNow", args)
+}

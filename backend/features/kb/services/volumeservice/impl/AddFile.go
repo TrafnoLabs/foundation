@@ -3,6 +3,7 @@ package impl
 import (
 	"errors"
 	"fmt"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"io"
 	"io/fs"
 	"net/http"
@@ -100,6 +101,9 @@ func (s *service) UploadPiece(args volumeservice.UploadPieceArgs) volumeservice.
 				return fail(sa.Fail(http.StatusBadRequest, log.Code("bad_piece").Errorf("a piece is at most %d bytes", volumeservice.PieceSize)))
 			}
 			if err := store.PutPart(sa.Context(), sa.Principal.TenantID, id, args.Index*partsPerPiece+i, append([]byte(nil), buf[:n]...)); err != nil {
+				if trial.Refused(err) {
+					return fail(sa.Fail(http.StatusConflict, err))
+				}
 				return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 			}
 		}

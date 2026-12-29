@@ -22,6 +22,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/SgtFlame/foundation/backend/features/tenancy/trial"
 	"net/http"
 	"slices"
 	"strconv"
@@ -331,7 +332,7 @@ func (d Deps) monthly(ctx context.Context, a Account) (int64, error) {
 // allowed says whether a tenant may use Axiom's bulk mail at all.
 func (d Deps) allowed(ctx context.Context, tenant uint64, a Account) (bool, error) {
 	switch {
-	case exempt(tenant), a.Access == Never:
+	case exempt(tenant), a.Access == Never, trial.In(tenant):
 		return false, nil
 	case a.Access == Always || d.Included == nil:
 		return true, nil
