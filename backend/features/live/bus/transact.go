@@ -420,7 +420,7 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 				m.Data = raw
 				m.Header.Set(jetstream.MsgIDHeader, fmt.Sprintf("%s#%d", r.ID, len(msgs)))
 				m.Header.Set(jetstream.ExpectedStreamHeader, streamName)
-				traced(ctx, m)
+				traced(ctx, r.Meta.Workspace, m)
 				if !checked[t.Key()] {
 					checked[t.Key()] = true
 					seq, ok := read[t.Key()]

@@ -48,6 +48,11 @@ type TriggerEvent struct {
 	// events its own app committed too; by default it does not, so a
 	// trigger that changes what it watches does not run forever (forge 07i).
 	Own func(config json.RawMessage) bool
+	// InWorkspace, when set, reports whether a trigger with this config
+	// works in the workspace of the person who made the change, so that its
+	// AI is given only the memory switched on there (forge 16e-4). By default
+	// it works in none, since what a trigger makes is mostly for everybody.
+	InWorkspace func(config json.RawMessage) bool
 }
 
 // TriggerEvents are the event nodes that start triggers from events.

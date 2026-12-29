@@ -17,7 +17,8 @@
         "entity": "nexusApproval",
         "events": [
           "created"
-        ]
+        ],
+        "inWorkspace": true
       }
     },
     {

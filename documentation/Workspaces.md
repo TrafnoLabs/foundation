@@ -303,3 +303,13 @@ What a person starts from a page of an app keeps to the workspace their tab show
 - **Jobs carry it** (`Workspace` of `jobs.Request` and of a command's `live.Job`): filled from the call that enqueues them, given back to each run, a retry in another process included, and passed on to what that run enqueues. A job from before, and one of a schedule or a trigger, has none and is unchanged.
 - **`chronicle.OnSwitched(args, changed)`** tells a live query that the switches of its caller's workspace changed (`workspace.WatchSwitches`, joined in `wiring/activememory.go`), and not that it was saved for something else.
 - Tested by `TestAPageStartsInItsWorkspace`, `TestJobsKeepTheirWorkspace`, `TestSwitches` and [Manuscript.md](Manuscript.md#changed-in-forge-16e-3)'s.
+
+## Changed in forge 16e-4
+Work an agent goes on with keeps to the workspace of the person who started it (2026-12-29; forge's [016e-4-AgentsAndBuilders.md](../../forge/documentation/plans/archive/016e-4-AgentsAndBuilders.md)).
+
+- **A message on an event stream says where its command was sent from**, in its header `Axiom-Workspace` (`live.HeaderWorkspace`, `<user>/<workspace>`). It is not part of the event: no projection, history or export holds it, and an older release does not see it.
+- **A trigger works in that workspace only when it says so**: *On record changed*'s *In the person's workspace* (`inWorkspace`, off by default). Set it where the run answers the person who made the change. Work shared by many (a page's keeper, triage, syncing mail, the summary of a commit) is nobody's, and must come out the same whoever caused it.
+- **Work that goes on later keeps its workspace in its record**: *Current user* gives `workspace` when it is started, and *Call graph*'s `inWorkspace` runs the called graph there ([Cognition.md](Cognition.md#changed-in-forge-16e-4)). An assignment does this for its turns and its sub-assignments ([Assignments.md](Assignments.md#changed-in-forge-16e-4)).
+- **Nexus** answers a mention in the mentioner's workspace, and does what was approved in the approver's.
+- **Every road from memory to a model is on a list**: `TestEveryRoadAsks` (`features/chronicle`) finds the files that read memory entries, and fails for one that is not named there or no longer asks what is switched off.
+- Tested by `TestATriggerInItsPersonsWorkspace`, `TestCallGraphInAWorkspace`, `TestAssignmentsKeepTheirWorkspace`, `TestAMentionKeepsItsWorkspace` and `TestEveryRoadAsks`.

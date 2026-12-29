@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
@@ -40,9 +41,13 @@ func commitOutcome(conflict bool, err error) string {
 	return "ok"
 }
 
-// traced names on an event's message the request it is part of, for what
-// follows it (forge 72e-1).
-func traced(ctx context.Context, m *nats.Msg) {
+// traced names on an event's message the request it is part of (forge
+// 72e-1) and the workspace it was asked for in (forge 16e-4), for what
+// follows it.
+func traced(ctx context.Context, in features.WorkspaceRef, m *nats.Msg) {
+	if in.ID != "" {
+		m.Header.Set(live.HeaderWorkspace, in.String())
+	}
 	if t := logging.TraceFrom(ctx); t != "" {
 		m.Header.Set(live.HeaderTrace, t)
 		if s := metrics.StepOf(ctx); s != "" {
