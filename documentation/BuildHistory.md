@@ -3165,3 +3165,6 @@ Built 2026-12-29 (forge `plans/archive/099-126-contact-conditions.md`): a record
 
 ### Forge 099-130
 Built 2026-12-29: `crmActivity` gains the type `todo` and the fields `about`, `from` and `list`, `crm.todo.add` plans several things at once, and `record.form` takes `fieldActions`. **Later slices**: a feature that plans CRM work from a text sets `about`, and `from` when the text is an activity.
+
+### Forge 099-131
+Built 2026-12-29: `rest.Middleware` gives a changing request made by another origin's page no principal (`rest.FromElsewhere`, by `Sec-Fetch-Site`). **Later slices**: a page that posts to `/api/v1` is served from the app's own origin; a public route that takes posts from other sites acts as its own principal and never reads the request's.
