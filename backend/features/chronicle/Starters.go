@@ -66,8 +66,15 @@ const TypeLook = "looksLike"
 // What some lines of a look in words begin with: how somebody sounds, which
 // nothing drawn can show, and what nobody says.
 const (
-	LookVoice  = "Voice"
-	LookUnsaid = "Nobody says, so whoever makes it may choose: "
+	LookVoice = "Voice"
+	// Of a place (forge 394g-3): when it is lit how, and what is there that
+	// is no shape.
+	LookLight   = "Light"
+	LookWeather = "Weather"
+	LookSounds  = "Sounds"
+	LookSmells  = "Smells"
+	LookPeople  = "Who is there"
+	LookUnsaid  = "Nobody says, so whoever makes it may choose: "
 )
 
 // Look is its definition, given to a project with its first look.

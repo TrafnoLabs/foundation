@@ -61,18 +61,22 @@ type Quote struct {
 
 // quoteOf prices tries of making and reviewing; none is a review alone.
 func (d Deps) quoteOf(args features.ServiceArgs, b gamelore.Brief, tries int) (Quote, error) {
-	var out Quote
 	words, _ := json.Marshal(briefFor(b, nil, "", ""))
-	one := []quote.Call{{Text: len(words) + aModel, Pictures: 2}}
+	return d.priced(args, MakeGraph, ReviewGraph, len(words)+aModel, tries)
+}
+
+func (d Deps) priced(args features.ServiceArgs, making, reviewing string, text, tries int) (Quote, error) {
+	var out Quote
+	one := []quote.Call{{Text: text, Pictures: 2}}
 	var err error
 	// What is written of a story in its bible is its writers' own
-	if out.review, err = d.Quoter.Of(args, ReviewGraph, dataclass.Internal, one); err != nil {
+	if out.review, err = d.Quoter.Of(args, reviewing, dataclass.Internal, one); err != nil {
 		return out, err
 	}
 	all := []quote.Quote{out.review}
 	most, least := out.review.Most, out.review.Most
 	if tries > 0 {
-		if out.make, err = d.Quoter.Of(args, MakeGraph, dataclass.Internal, one); err != nil {
+		if out.make, err = d.Quoter.Of(args, making, dataclass.Internal, one); err != nil {
 			return out, err
 		}
 		all = []quote.Quote{out.make, out.review}
@@ -104,8 +108,8 @@ func (d Deps) quoteOf(args features.ServiceArgs, b gamelore.Brief, tries int) (Q
 
 // asked is what the calls are told.
 type asked struct {
-	Game, Branch, Lore, Model, Note string
-	Tries, Round                    int
+	Game, Branch, Lore, Area, Model, Note string
+	Tries, Round                          int
 
 	// Of pictures (forge 394f-3)
 	Prompt, Said, From, Ratio, File, Whose string
@@ -124,10 +128,14 @@ func read(c live.CallRun, d Deps) (a asked, now Look, fail *features.ServiceResp
 	if may := authz.Check(c.Context(), c.Principal, "game.write", where); !may.Allowed {
 		return a, now, c.Fail(authz.Status, may.Err("game.write", where))
 	}
-	if !live.ValidToken(a.Game) || !live.ValidToken(a.Lore) {
+	id := IDOf(a.Game, a.Lore)
+	if a.Area != "" {
+		id = PlaceIDOf(a.Game, a.Area)
+	}
+	if !live.ValidToken(id) || !live.ValidToken(a.Game) || a.Lore == "" && a.Area == "" {
 		return a, now, c.Fail(http.StatusBadRequest, log.Code("invalid_args").New("say which of the game's lore it is of"))
 	}
-	now, err := d.now(c.ServiceArgs, IDOf(a.Game, a.Lore))
+	now, err := d.now(c.ServiceArgs, id)
 	if err != nil {
 		return a, now, c.Fail(http.StatusInternalServerError, err)
 	}
@@ -377,7 +385,7 @@ func (d Deps) agreed(args features.ServiceArgs, a asked) (string, error) {
 }
 
 func begin(c live.CallRun, d Deps, l Look) *features.ServiceResponse {
-	if err := d.send(c.ServiceArgs, "game.look.start", IDOf(l.Game, l.Lore), "", "", map[string]any{"look": l}); err != nil {
+	if err := d.send(c.ServiceArgs, "game.look.start", l.id(), "", "", map[string]any{"look": l}); err != nil {
 		return failOf(c, err)
 	}
 	c.Emit("result", map[string]string{"run": l.Run})
@@ -448,10 +456,13 @@ func show(l Look, may bool) shown {
 		return r
 	}
 	if !may {
-		out.Look.Lines, out.Look.Note = make([]string, len(l.Lines)), ""
+		out.Look.Lines, out.Look.Note, out.Look.Unseen = make([]string, len(l.Lines)), "", nil
 		out.Look.Rounds = slices.Clone(l.Rounds)
 		for i, r := range l.Rounds {
 			out.Look.Rounds[i] = hide(r)
+			if l.Area != "" { // names, and what is said of them
+				out.Look.Rounds[i].Value, out.Look.Rounds[i].Laid = nil, nil
+			}
 		}
 	}
 	out.Look.From = nil
