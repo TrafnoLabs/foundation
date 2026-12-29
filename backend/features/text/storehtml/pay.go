@@ -16,19 +16,19 @@ type Pay struct {
 	Key, Secret     string // what opens the form: Stripe's public key, and this session's secret
 }
 
-// stripeJS is Stripe's script, which must come from Stripe and be of the
+// StripeJS is Stripe's script, which must come from Stripe and be of the
 // API version the session was made with.
-const stripeJS = "https://js.stripe.com/endive/stripe.js"
+const StripeJS = "https://js.stripe.com/endive/stripe.js"
 
-// payScript opens the form. It is the same for every order, so that the
+// PayScript opens the form. It is the same for every order, so that the
 // page's policy can name it by its hash; what differs is in the page.
-const payScript = `(function(){var b=document.getElementById("pay"),w=document.getElementById("wait"),no=function(){w.textContent="Stripe's form did not open here. Use the button below: it takes you to Stripe's own page."};` +
+const PayScript = `(function(){var b=document.getElementById("pay"),w=document.getElementById("wait"),no=function(){w.textContent="Stripe's form did not open here. Use the button below: it takes you to Stripe's own page."};` +
 	`if(!window.Stripe){no();return}` +
 	`try{window.Stripe(b.getAttribute("data-key")).createEmbeddedCheckoutPage({fetchClientSecret:function(){return Promise.resolve(b.getAttribute("data-secret"))}}).then(function(c){c.mount("#pay");w.remove()}).catch(no)}catch(e){no()}})();`
 
-// PayScriptHash is payScript's SHA-256, for a Content-Security-Policy.
+// PayScriptHash is PayScript's SHA-256, for a Content-Security-Policy.
 var PayScriptHash = func() string {
-	h := sha256.Sum256([]byte(payScript))
+	h := sha256.Sum256([]byte(PayScript))
 	return base64.StdEncoding.EncodeToString(h[:])
 }()
 
@@ -39,7 +39,7 @@ var PayScriptHash = func() string {
 func PayForm(key, secret string) (form, scripts string) {
 	return `<p id="wait" role="status">Opening the payment form…</p><noscript><p>The form needs JavaScript. The button below takes you to Stripe's own page.</p></noscript>` +
 			`<div id="pay" style="margin:24px 0;min-height:120px" data-key="` + esc(key) + `" data-secret="` + esc(secret) + `"></div>`,
-		`<script src="` + stripeJS + `"></script>` + "\n<script>" + payScript + "</script>\n"
+		`<script src="` + StripeJS + `"></script>` + "\n<script>" + PayScript + "</script>\n"
 }
 
 // PayPage draws it. It works again after a reload, and a browser that does

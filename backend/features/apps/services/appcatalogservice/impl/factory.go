@@ -21,6 +21,9 @@ type Deps struct {
 	Policy      *authz.Policy
 	// Tenant tells whether there is such a tenant.
 	Tenant func(ctx context.Context, tenant uint64) (bool, error)
+	// TenantMade is when a tenant was made; a purchase for a tenant still to
+	// be made joins no other.
+	TenantMade func(ctx context.Context, tenant uint64) (time.Time, error)
 	// Member tells whether the user is a member of the tenant, not a guest.
 	Member func(ctx context.Context, tenant, user uint64) (bool, error)
 	// Changed announces a change to offers; nil tells nobody.

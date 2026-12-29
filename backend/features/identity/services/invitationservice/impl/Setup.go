@@ -108,7 +108,11 @@ func (s *service) steps(ctx context.Context, inv *identity.Invitation) error {
 	person := inviter
 	person.Principal = features.Principal{Kind: features.PrincipalUser, UserID: inv.UserID, TenantID: inv.TenantID}
 
-	for _, app := range append(append([]string{}, plan.Install...), plan.Offer...) {
+	give := append(append([]string{}, plan.Install...), plan.Offer...)
+	if inv.SignUpID != nil {
+		give = nil // it has what it paid for
+	}
+	for _, app := range give {
 		if !s.step(ctx, inv, "Offering applications") {
 			return nil
 		}
@@ -178,7 +182,13 @@ func (s *service) mail(ctx context.Context, inv identity.Invitation) error {
 // message is the invitation's email.
 func message(inv identity.Invitation, by, link, first string) guest.Message {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Hello %s,\n\n%s invited you to Axiom. Your workspace, %s, is ready.\n\n", inv.Name, by, inv.TenantName)
+	subject := by + " invited you to Axiom"
+	if inv.SignUpID != nil {
+		subject = "Your Axiom workspace is ready"
+		fmt.Fprintf(&b, "Hello %s,\n\nYour workspace, %s, is ready.\n\n", inv.Name, inv.TenantName)
+	} else {
+		fmt.Fprintf(&b, "Hello %s,\n\n%s invited you to Axiom. Your workspace, %s, is ready.\n\n", inv.Name, by, inv.TenantName)
+	}
 	if inv.Note != "" {
 		fmt.Fprintf(&b, "%s\n\n", inv.Note)
 	}
@@ -187,5 +197,5 @@ func message(inv identity.Invitation, by, link, first string) guest.Message {
 		fmt.Fprintf(&b, "%s\n\n", first)
 	}
 	fmt.Fprintf(&b, "The link is yours alone and works until %s. If you did not expect this email, you can ignore it.", inv.ExpiresAt.UTC().Format("January 2, 2006"))
-	return guest.Message{To: inv.Email, Subject: by + " invited you to Axiom", Body: b.String()}
+	return guest.Message{To: inv.Email, Subject: subject, Body: b.String()}
 }

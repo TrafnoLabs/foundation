@@ -111,6 +111,19 @@ export default function SignUpsEditor() {
       </Stack>
       <Typography variant="body2" color="text.secondary">{said(data)} Change this in Settings › Sign-up.</Typography>
       {!data.mail && <Alert severity="warning">This server has no mail sender, so no place can be given: set one in Settings › Deployment mail.</Alert>}
+      {data.problem && <Alert severity="warning">The sign-up page says it is closed, because no card can be taken: {data.problem}</Alert>}
+      {!!data.stuck?.length && (
+        <Alert severity="error">
+          {data.stuck.length === 1 ? 'Somebody gave a card and waits for their workspace.' : `${data.stuck.length} people gave a card and wait for their workspaces.`} Axiom keeps trying for an hour, then cancels the subscription, gives the money back and tells them.
+          <Stack component="ul" spacing={0.5} sx={{ m: 0, mt: 1, pl: 2.5 }}>
+            {data.stuck.map((p) => (
+              <li key={p.email}>
+                {p.email}, since <TimeStamp value={p.since} variant="body2" />: {p.back ? 'being taken back. ' : ''}{p.problem}
+              </li>
+            ))}
+          </Stack>
+        </Alert>
+      )}
       {data.bundles.length === 0 && <Alert severity="info">Nothing on sale has a trial yet. Choose what has one in Administration › Application catalog › Subscriptions.</Alert>}
       {notice && <Alert severity={notice.severity} onClose={() => setNotice(undefined)}>{notice.text}</Alert>}
       {data.held.length === 0 ? (

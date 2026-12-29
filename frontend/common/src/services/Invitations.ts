@@ -82,6 +82,7 @@ export interface LookResponse extends ResponseStatus {
   invitedBy?: string
   firstStep?: string
   ready: boolean
+  signUp?: boolean // they signed up and paid for it themselves
   username?: string // they have an account: ask for its password
   // A link into somebody's personal tenant (forge 79a-3)
   personal?: boolean

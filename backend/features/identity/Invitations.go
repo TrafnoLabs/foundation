@@ -20,6 +20,7 @@ const InviteLifetime = 14 * 24 * time.Hour
 
 // How far the setup of an invitation's tenant is.
 const (
+	InviteSetupWaiting = "waiting" // a sign-up's, until what was paid for is the tenant's (forge 88k-3)
 	InviteSetupPending = "pending" // due at NextAt
 	InviteSetupRunning = "running" // held until LeaseUntil
 	InviteSetupReady   = "ready"
@@ -68,6 +69,9 @@ type Invitation struct {
 	Error      string
 	MailedAt   *time.Time
 	MailError  string
+	// SignUpID is the public sign-up it was made for, which nobody invited
+	// (forge 88k-3).
+	SignUpID *uint64 `gorm:"uniqueIndex"`
 }
 
 // NewNonce is a random value for a link's signature.

@@ -3,6 +3,7 @@ package wiring
 import (
 	"context"
 	"fmt"
+	"time"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
@@ -130,6 +131,11 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			var n int64
 			err := env.Identity.DB.WithContext(ctx).Model(&identity.Tenant{}).Where("id = ?", tenant).Count(&n).Error
 			return n > 0, err
+		},
+		TenantMade: func(ctx context.Context, tenant uint64) (time.Time, error) {
+			var t identity.Tenant
+			err := env.Identity.DB.WithContext(ctx).Select("created_at").Where("id = ?", tenant).Limit(1).Find(&t).Error
+			return t.CreatedAt, err
 		},
 		Member: func(ctx context.Context, tenant, user uint64) (bool, error) {
 			var n int64

@@ -64,7 +64,13 @@ func (s *service) apply(args appcatalogservice.SubscribedArgs) (done bool, err e
 			return false, err
 		}
 		if len(tenants) == 1 && was.JoinedBy == 0 { // one a person joined to none stays so
-			e.TenantID = tenants[0]
+			waits, err := s.reserved(gdb, e)
+			if err != nil {
+				return false, err
+			}
+			if !waits {
+				e.TenantID = tenants[0]
+			}
 		}
 	}
 	if e.ID == 0 {

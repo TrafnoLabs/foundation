@@ -1,1 +1,1 @@
-| [SignUp.md](SignUp.md) | Signing up (forge 88k-2): the public pages at `/start`, what is sold there, the emailed code, the places that limit free trials, giving one by hand, the `signup` settings |
+| [SignUp.md](SignUp.md) | Signing up (forge 88k-2, 88k-3): the public pages at `/start`, what is sold there, the emailed code, the places that limit free trials, giving one by hand, from a card to a workspace, what happens when a step fails, the `signup` settings |
