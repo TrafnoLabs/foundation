@@ -98,6 +98,10 @@ func ContributeShipped(reg *extensions.Registry) {
 		Goes("crmGroup", unshared), members, Goes("crmPreference", Of("person")), Goes("crmSavedView", unshared))...)
 	Add(reg, "dashboards", Stay(Work, "dashDashboard", "dashReport", "dashWidget")...)
 	Add(reg, "docs", append(Stay(Work, "docsComment"), Goes("docsFavourite", Of("user")))...)
+	// A follow-up plan is the tenant's work with a customer; a template nobody
+	// else may use is its owner's
+	Add(reg, "followups", append(Stay(Work, "fuPlan"),
+		Goes("fuTemplate", func(r Record) bool { return r.Is("owner") && string(r.Values["shared"]) == "false" }))...)
 	Add(reg, "forms", Stay(Work, "formsForm", "formsSubmission")...)
 	Add(reg, "gtm", append(Stay(Work, "gtmCampaign", "gtmChannel", "gtmContentItem", "gtmEnrollment", "gtmMailbox", "gtmPlan", "gtmSequenceReply", "gtmSequenceSend"),
 		Stay(Proof, "gtmConsent", "gtmJoin")...)...)
