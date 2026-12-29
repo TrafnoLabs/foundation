@@ -42,6 +42,8 @@ type Piece struct {
 	Boundary bool `json:"boundary,omitempty"`
 	// Door pieces lead to another area once game.linkDoor links them
 	Door bool `json:"door,omitempty"`
+	// Level pieces stand level: the land under them is made so
+	Level bool `json:"level,omitempty"`
 }
 
 // PieceSet is a set of pieces that fit together.

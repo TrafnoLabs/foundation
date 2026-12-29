@@ -8,6 +8,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/game/ground"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -60,6 +61,7 @@ type GameArea struct {
 	Depth     int                  `json:"depth"`
 	Pieces    map[string]Placement `json:"pieces"`
 	Npcs      map[string]Npc       `json:"npcs,omitempty"`
+	Land      *ground.Land         `json:"land,omitempty"` // none is flat (394g-2)
 	Game      string               `json:"game,omitempty"` // the game it belongs to (393c-2), none for the built-in story's
 	Part      string               `json:"part,omitempty"` // which of the game's areas it is
 	Deleted   bool                 `json:"deleted,omitempty"`
@@ -68,7 +70,7 @@ type GameArea struct {
 	UpdatedAt time.Time            `json:"updatedAt"`
 }
 
-const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
+const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, land ({water, heights} in tenths of a metre, a row of corners for each line between cells; none is flat), game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
 
 type areaChange struct {
 	Area      *GameArea  `json:"area,omitempty"`
@@ -81,6 +83,7 @@ type areaChange struct {
 	Npc       *Npc       `json:"npc,omitempty"`
 	Game      *string    `json:"game,omitempty"`
 	Part      *string    `json:"part,omitempty"`
+	landChange
 }
 
 func foldArea(f live.Fold) (json.RawMessage, error) {
@@ -145,11 +148,13 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		a.Npcs[c.Npc.ID] = *c.Npc
 	case EventNpcRemoved:
 		delete(a.Npcs, c.ID)
+	case EventLand:
+		a.Land = a.shaped(c.landChange)
 	case EventLaid:
 		if c.Area == nil {
 			return f.State, nil
 		}
-		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs, a.Land = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs, c.Area.Land
 		if a.Pieces == nil {
 			a.Pieces = map[string]Placement{}
 		}
@@ -177,7 +182,7 @@ const placementSchema = `"piece":{"type":"string","description":"The piece's id 
   "rot":{"type":"integer","minimum":0,"maximum":3,"description":"Turns of 90° clockwise seen from above (0 to 3)"},
   "link":{"type":"string","description":"For a door piece: the area it leads to (game.linkDoor sets it later)"}`
 
-func contributeAreas(reg *extensions.Registry) {
+func contributeAreas(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: AreasProjector, Source: source}, Title: "Game areas",
 		Description: "Each game area definition, keyed gameArea.<id>: " + areaFields,
@@ -520,5 +525,6 @@ func contributeAreas(reg *extensions.Registry) {
 	})
 
 	contributeAreaPeople(register, alive, missing)
+	contributeAreaLand(register, alive, deps)
 	areaQueries(reg)
 }
