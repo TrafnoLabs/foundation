@@ -139,6 +139,34 @@
       "action": "entity:taskItem.update",
       "title": "Unlink a post from a task",
       "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task."
+    },
+    {
+      "type": "task.markOut",
+      "graph": "cmd-tasks-task-markOut",
+      "action": "entity:taskItem.update",
+      "title": "Mark a task as out",
+      "description": "Says that a done task (the target) has reached the people it is for: args {version?}, what it went out in. Done is not out: a fix may be finished and not released yet. Marking it again says it went out again, now. Whoever waits for it to be out, such as a follow-up plan, goes on. Opening the task again takes the mark off."
+    },
+    {
+      "type": "task.markNotOut",
+      "graph": "cmd-tasks-task-markNotOut",
+      "action": "entity:taskItem.update",
+      "title": "Take a task's out mark off",
+      "description": "Takes back that a task (the target) is out. It stays done. A follow-up plan that went on because of it stays where it is."
+    },
+    {
+      "type": "project.markOut",
+      "graph": "cmd-tasks-project-markOut",
+      "action": "entity:taskItem.update",
+      "title": "Mark a project's finished tasks as out",
+      "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once."
+    },
+    {
+      "type": "project.markNotOut",
+      "graph": "cmd-tasks-project-markNotOut",
+      "action": "entity:taskItem.update",
+      "title": "Take the out marks off",
+      "description": "Takes back that tasks of a project (the target) are out: args {tasks}, their ids, at most 500. They stay done, and those that are not out are left alone."
     }
   ],
   "queries": [
@@ -268,7 +296,7 @@
       ],
       "rowRules": {
         "tasksStatus": "principal.hasRole('guest', record.project)",
-        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(record._changed ?? [], # in ['status', 'rank', 'completedAt'])",
+        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(record._changed ?? [], # in ['status', 'rank', 'completedAt', 'outAt', 'outIn']) \u0026\u0026 (!('outAt' in (record._changed ?? [])) || 'completedAt' in record._changed)",
         "taskCheck": "principal.hasRole('guest', record.project)",
         "taskComment": "principal.hasRole('guest', record.project)",
         "taskLabel": "principal.hasRole('guest', record.project)",

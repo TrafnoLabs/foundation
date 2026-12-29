@@ -20,8 +20,8 @@ const (
 type Work struct {
 	// Stage is how far it has got, empty for nowhere yet
 	Stage string
-	// At is when it was done, when known
-	At string
+	// At is when it was done, when known, and OutAt when it was marked as out
+	At, OutAt string
 	// Gone tells that it will not get further: it was deleted, dismissed or
 	// put away before it was done
 	Gone bool
@@ -37,6 +37,7 @@ type Watched struct {
 		State       string `json:"state"`
 		Assignees   []any  `json:"assignees"`
 		CompletedAt string `json:"completedAt"`
+		OutAt       string `json:"outAt"`
 		Status      string `json:"status"`
 		Assignee    any    `json:"assignee"`
 		SolvedAt    string `json:"solvedAt"`
@@ -71,6 +72,8 @@ func (w Watched) Work() Work {
 		return Work{}
 	}
 	switch {
+	case w.Category == "done" && r.OutAt != "":
+		return Work{Stage: Out, At: r.CompletedAt, OutAt: r.OutAt}
 	case w.Category == "done":
 		return Work{Stage: WorkDone, At: r.CompletedAt} // put away afterwards or not
 	case r.State == "archived":
@@ -99,15 +102,19 @@ func (k *keeper) reached(s Step) bool {
 	if w == nil || slices.Index(stages, w.Stage) < slices.Index(stages, s.Stage) {
 		return false
 	}
-	if s.Since == "" || w.Stage != WorkDone {
+	if s.Since == "" || w.Stage != WorkDone && w.Stage != Out {
 		return true
 	}
 	// The plan went back: work done before that is what was not good enough
+	got := w.At
+	if s.Stage == Out {
+		got = w.OutAt
+	}
 	since, err := when.ParseInstant(s.Since)
 	if err != nil {
 		return true
 	}
-	at, err := when.ParseInstant(w.At)
+	at, err := when.ParseInstant(got)
 	return err == nil && at.After(since)
 }
 
