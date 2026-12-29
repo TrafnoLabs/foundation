@@ -90,7 +90,7 @@ type SignUp struct {
 }
 
 // SignUpClaim is a card or a mailbox that has had its free trial, as a keyed
-// hash that tells nothing of either (forge 88k-3).
+// hash that tells nothing of either (forge 88k-3), for 24 months (signup.KeepClaims).
 type SignUpClaim struct {
 	db.Model
 	Key      string `gorm:"uniqueIndex;not null"`

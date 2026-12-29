@@ -45,8 +45,11 @@ const (
 	Keep = 7 * 24 * time.Hour
 	// KeepYes is how long a person's yes to being charged is kept once their
 	// workspace was deleted for good.
-	KeepYes   = 3 * 365 * 24 * time.Hour
-	bodyLimit = 16 << 10
+	KeepYes = 3 * 365 * 24 * time.Hour
+	// KeepClaims is for how many months a card or mailbox that had its free
+	// trial is remembered; the privacy policy says so too.
+	KeepClaims = 24
+	bodyLimit  = 16 << 10
 )
 
 // Deps are what signing up needs of the server.
@@ -822,8 +825,12 @@ func takeOffer(v *visit) {
 
 // Purge deletes the sign-ups that came to nothing, and those whose workspace
 // was deleted for good long ago; of one deleted lately only the yes to being
-// charged is kept, with who gave it.
+// charged is kept, with who gave it. A card or mailbox that had its trial is
+// forgotten after KeepClaims months, and may have another.
 func Purge(ctx context.Context, d Deps) error {
+	if err := d.DB.WithContext(ctx).Where("created_at < ?", d.now().AddDate(0, -KeepClaims, 0)).Delete(&identity.SignUpClaim{}).Error; err != nil {
+		return err
+	}
 	gone := func(q *gorm.DB) *gorm.DB {
 		return q.Model(&identity.Removal{}).Select("subject").Where("kind = ? AND state = ?", identity.RemovalTenant, identity.RemovalDone)
 	}
