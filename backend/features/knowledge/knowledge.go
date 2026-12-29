@@ -27,6 +27,8 @@ const (
 	ReadID   = "knowledge.read"
 	AboutID  = "knowledge.about"
 	RecallID = "knowledge.recall"
+	// SettingsID gives what a connection may be set to
+	SettingsID = "knowledge.settings"
 )
 
 // Feature is what the calls' model use is counted under in Usage.
@@ -58,7 +60,7 @@ type Deps struct {
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: SearchID, Source: source}, Title: "Search what a person knows",
-		Description: "Searches the caller's Volumes, Chronicles, Axiom's guides and, when asked, records, as their chat's RAG Search is set unless the call says otherwise: {query, in?: [volumes|chronicles|guides|records], preset?, words_or_meaning?: -5..5, memory_or_files?: -5..5, count?: 1..20, volume?, book?}. What is closed to AI, and what a rule of the tenant keeps from a model outside, is left out. Ends with one result event: {how, passages: [{number, title, where, text, read, link}], notes}.",
+		Description: "Searches the caller's Volumes, Chronicles, Axiom's guides and, when asked, records, as their chat's RAG Search is set unless the call says otherwise: {query, in?: [volumes|chronicles|guides|records], preset?, words_or_meaning?: -5..5, memory_or_files?: -5..5, count?: 1..20, volume?, book?, settings?}, settings being a connection's own in place of the chat's. What is closed to AI, and what a rule of the tenant keeps from a model outside, is left out. Ends with one result event: {how, passages: [{number, title, where, text, read, link}], notes}.",
 		Model:       live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a SearchArgs
@@ -85,11 +87,19 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: RecallID, Source: source}, Title: "Find what bears on a message",
-		Description: "Finds at most five passages that bear on what the caller wrote to a program, and none rather than some that may not fit: {message}. Ends with one result event, as knowledge.search.",
+		Description: "Finds at most five passages that bear on what the caller wrote to a program, and none rather than some that may not fit: {message, settings?}. Ends with one result event, as knowledge.search.",
 		Model:       live.ModelMay,
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a RecallArgs
 			return run(c, &a, func(args features.ServiceArgs) (any, error) { return Recall(args, deps(), reg, a) })
+		},
+	})
+	live.Calls.Register(reg, live.Call{
+		Descriptor: extensions.Descriptor{ID: SettingsID, Source: source}, Title: "How a search may be set",
+		Description: "Says how the caller's chat searches and their named settings, which a connected program's own settings start from: {}. Ends with one result event: {chat: {preset, lexicalSemantic, chronicleLibrary, topK, sources}, presets}.",
+		Model:       live.ModelMay,
+		Run: func(c live.CallRun) *features.ServiceResponse {
+			return run(c, &struct{}{}, func(args features.ServiceArgs) (any, error) { return ChoicesOf(args, deps(), reg) })
 		},
 	})
 }

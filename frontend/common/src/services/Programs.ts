@@ -32,6 +32,15 @@ export interface ApproveRequest extends ProgramAsk {
   wideRoles: boolean // it may use their roles over the whole deployment
 }
 
+// How one connection searches: the chat's RAG Search settings, for it alone
+export interface ProgramSearch {
+  preset: string
+  lexicalSemantic: number
+  chronicleLibrary: number
+  topK: number // at most 20
+  sources: Record<string, boolean> // library, chronicle, records
+}
+
 export interface ConnectedProgram {
   id: string
   name: string
@@ -39,6 +48,7 @@ export interface ConnectedProgram {
   changes: boolean
   knowledge: boolean
   knowledgeOff: boolean // its tenant lets no program search
+  search: ProgramSearch | null // null is as the person's chat
   withinTenant: boolean // without the person's roles over the whole deployment
   connectedAt: string // RFC 3339
   lastUsedAt?: string
@@ -68,6 +78,11 @@ export const Programs = {
   // Allowing it may be answered with confirm_needed (useConfirmIdentity)
   async update(request: { id: string; knowledge: boolean }): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/identity/programs/update', request)).data
+  },
+
+  // How it searches; null is as the person's chat
+  async search(request: { id: string; search: ProgramSearch | null }): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/programs/search', request)).data
   },
 
   async disconnect(id: string): Promise<ResponseStatus> {

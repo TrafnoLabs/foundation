@@ -17,6 +17,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/knowledge"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 )
@@ -238,6 +239,40 @@ func TestConnect(t *testing.T) {
 	if status, _ := post("/api/v1/identity/programs/update", map[string]any{"id": "99", "knowledge": true}, true); status != 404 {
 		t.Errorf("another's: %d", status)
 	}
+	// How it searches (forge 77g-5) is this connection's alone
+	set := func(id any, v any) int {
+		t.Helper()
+		status, _ := post("/api/v1/identity/programs/search", map[string]any{"id": id, "search": v}, true)
+		return status
+	}
+	searches := func() *knowledge.Settings {
+		t.Helper()
+		p, _, err := deps().Programs.Verify(t.Context(), access, srv.URL+"/mcp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return knowledge.ParseSettings(p.Search)
+	}
+	other := identity.ConnectedProgram{UserID: 7, TenantID: 5, Name: "Claude", CodeHash: "another"}
+	if err := gdb.Create(&other).Error; err != nil {
+		t.Fatal(err)
+	}
+	if status := set(id, map[string]any{"lexicalSemantic": 3, "topK": 5}); status != 200 || searches() == nil || searches().LexicalSemantic != 3 {
+		t.Errorf("kept: %d %+v", status, searches())
+	}
+	if gdb.First(&other, other.ID); other.Search != "" {
+		t.Errorf("another connection searches by %s", other.Search)
+	}
+	if status := set(id, map[string]any{"lexicalSemantic": 9, "topK": 5}); status != 400 || searches().LexicalSemantic != 3 {
+		t.Errorf("out of range: %d %+v", status, searches())
+	}
+	if status := set("99", nil); status != 404 {
+		t.Errorf("another's: %d", status)
+	}
+	if status := set(id, nil); status != 200 || searches() != nil {
+		t.Errorf("as the chat again: %d %+v", status, searches())
+	}
+
 	// With a second step, allowing it asks who they are, stopping it does not
 	now := time.Now()
 	if err := gdb.Create(&identity.Factor{UserID: 7, Kind: identity.FactorApp, ConfirmedAt: &now}).Error; err != nil {

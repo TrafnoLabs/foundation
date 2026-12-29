@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -278,6 +279,46 @@ func TestSettings(t *testing.T) {
 		a.Query = "pricing"
 		if _, failed := ask[Found](d, SearchID, a); !strings.Contains(failed, says) {
 			t.Errorf("%+v: %q", a, failed)
+		}
+	}
+}
+
+// A connection's own settings (forge 77g-5) stand in for the chat's, under
+// what a search names; without any it follows the chat.
+func TestConnectionSettings(t *testing.T) {
+	d := newDesk(t)
+	d.conf[DefaultsID] = `{"lexicalSemantic": 2, "chronicleLibrary": -1, "topK": 50, "sources": {"library": false, "chronicle": true, "web": true}}`
+	c, failed := ask[Choices](d, SettingsID, map[string]any{})
+	if want := (Settings{LexicalSemantic: 2, ChronicleLibrary: -1, TopK: 20, Sources: map[string]bool{"library": false, "chronicle": true, "records": false}}); failed != "" || !reflect.DeepEqual(c.Chat, want) || len(c.Presets) != 1 {
+		t.Errorf("%+v %s", c, failed)
+	}
+	own := &Settings{LexicalSemantic: 5, ChronicleLibrary: 1, TopK: 3, Sources: map[string]bool{"chronicle": false}}
+	sent := func(words, memory, count int, sources string) {
+		t.Helper()
+		q := d.asked.got
+		slices.Sort(q.Sources)
+		if q.LexicalSemantic != words || q.ChronicleLibrary != memory || q.TopK != count || strings.Join(q.Sources, " ") != sources {
+			t.Errorf("searched with %d %d %d %v", q.LexicalSemantic, q.ChronicleLibrary, q.TopK, q.Sources)
+		}
+	}
+	d.search(SearchArgs{Query: "pricing", Settings: own})
+	sent(5, 1, 3, "library")
+	d.search(SearchArgs{Query: "pricing", Settings: own, Preset: "code", In: []string{"records"}})
+	sent(-4, 3, 5, "records")
+	if _, failed := ask[Found](d, RecallID, RecallArgs{Message: "what did we decide about pricing", Settings: own}); failed != "" {
+		t.Error(failed)
+	}
+	sent(5, 1, 3, "library")
+	for says, s := range map[string]Settings{
+		"lexicalSemantic is from":       {LexicalSemantic: 6, TopK: 8},
+		"passages is from 1 to 20":      {TopK: 21},
+		`cannot be set to search "web"`: {TopK: 8, Sources: map[string]bool{"web": true}},
+	} {
+		if err := s.Check(); err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("%+v: %v", s, err)
+		}
+		if raw, _ := json.Marshal(s); ParseSettings(string(raw)) != nil {
+			t.Errorf("%s is followed", raw)
 		}
 	}
 }

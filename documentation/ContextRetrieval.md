@@ -305,3 +305,13 @@ Two more live calls of `features/knowledge`, for the same programs:
 - **`knowledge.recall {message}`** finds what bears on a message its person wrote to a program, without being asked to. So it gives nothing rather than something that may not fit: it looks at the message's telling words (without the little words of English, and those people steer a program with, such as *go ahead and fix it*), and keeps a passage found both by words and by meaning that shares one of them, or one that shares half of them, five at most. The guides are left out unless the message names Axiom. It has no notes.
 - **Known limits**: the little words are English's. Something that means the same and shares no word at all with the message is left to a search.
 - Tests: `TestAbout`, `TestRecall`.
+
+## Changed in forge 77g-5: settings of a connection's own
+
+A program a person connected may search by settings of its own in place of their chat's.
+
+- **`knowledge.Settings`** `{preset, lexicalSemantic, chronicleLibrary, topK, sources}` are kept as JSON on the connection (`ConnectedProgram.Search`, `MultiTenant.md` › *Changed in forge 77g-5*). `Check` refuses what is out of range (a dial past 5 either way, more than `MostKept`, 20 passages, a source other than `library`, `chronicle` and `records`: the web is chat's). `ParseSettings` gives nil for none and for what it cannot read, and nil follows the person's chat.
+- `knowledge.search` and `knowledge.recall` take them as `settings`; whoever serves the program passes them. What a call names still wins. A source no control names, such as an app's boards, and the guides are searched as in chat.
+- The live call **`knowledge.settings`** gives the person's own chat settings and presets, for a program to show beside its own.
+- **`SearchDials`** (`src/retrieval/SearchDials.tsx`) is the one set of controls (presets, the two dials, how many, sources) for RAG Search and for a connection's settings.
+- Test: `TestConnectionSettings`.

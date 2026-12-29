@@ -7,6 +7,7 @@ package programs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/knowledge"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
@@ -151,6 +153,7 @@ func Register(router gin.IRouter, deps func() Deps) {
 	own.POST("/approve", s.approve)
 	own.POST("/list", s.list)
 	own.POST("/update", s.update)
+	own.POST("/search", s.search)
 	own.POST("/disconnect", s.disconnect)
 }
 
@@ -406,10 +409,12 @@ type programDTO struct {
 	Changes   bool   `json:"changes"`
 	Knowledge bool   `json:"knowledge"`
 	// KnowledgeOff says that its tenant lets no program search
-	KnowledgeOff bool       `json:"knowledgeOff"`
-	WithinTenant bool       `json:"withinTenant"`
-	ConnectedAt  time.Time  `json:"connectedAt"`
-	LastUsedAt   *time.Time `json:"lastUsedAt,omitempty"`
+	KnowledgeOff bool `json:"knowledgeOff"`
+	// Search is how it searches; nil is as the person's chat
+	Search       *knowledge.Settings `json:"search"`
+	WithinTenant bool                `json:"withinTenant"`
+	ConnectedAt  time.Time           `json:"connectedAt"`
+	LastUsedAt   *time.Time          `json:"lastUsedAt,omitempty"`
 }
 
 func (s server) list(c *gin.Context) {
@@ -422,7 +427,7 @@ func (s server) list(c *gin.Context) {
 	out := []programDTO{}
 	for _, p := range rows {
 		out = append(out, programDTO{ID: strconv.FormatUint(p.ID, 10), Name: p.Name, TenantID: strconv.FormatUint(p.TenantID, 10), Changes: p.Changes,
-			Knowledge: p.Knowledge, KnowledgeOff: !d.knowledge(c.Request.Context(), p.TenantID), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
+			Knowledge: p.Knowledge, KnowledgeOff: !d.knowledge(c.Request.Context(), p.TenantID), Search: knowledge.ParseSettings(p.Search), WithinTenant: p.WithinTenant, ConnectedAt: p.CreatedAt, LastUsedAt: p.LastUsedAt})
 	}
 	o := offered.Load()
 	resp := gin.H{"programs": out, "enabled": o != nil && d.Enabled(c.Request.Context())}
@@ -467,6 +472,57 @@ func (s server) update(c *gin.Context) {
 	}
 	log.With("userId", args.Principal.UserID, "programId", req.ID, "knowledge", req.Knowledge).Info(ctx, "what a program may search was changed")
 	c.JSON(http.StatusOK, rest.Status{})
+}
+
+// search keeps how a connection searches (forge 77g-5): poorer or better,
+// never wider than what it may read, so nobody is asked who they are.
+func (s server) search(c *gin.Context) {
+	var req struct {
+		ID     uint64              `json:"id,string"`
+		Search *knowledge.Settings `json:"search"` // null is as the chat
+	}
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	err := s.deps().KeepSearch(c.Request.Context(), args.Principal.UserID, req.ID, req.Search)
+	if errors.Is(err, ErrNotConnected) {
+		refuse(c, http.StatusNotFound, "program_not_found", "That program is not connected any more.")
+		return
+	}
+	if err != nil {
+		refuse(c, http.StatusBadRequest, "bad_search_settings", err.Error())
+		return
+	}
+	c.JSON(http.StatusOK, rest.Status{})
+}
+
+// ErrNotConnected is a connection that is not the person's, or was ended.
+var ErrNotConnected = errors.New("that program is not connected any more")
+
+// KeepSearch keeps how one of a person's connections searches; nil is as
+// their chat does.
+func (d Deps) KeepSearch(ctx context.Context, user, id uint64, s *knowledge.Settings) error {
+	raw := ""
+	if s != nil {
+		if err := s.Check(); err != nil {
+			return err
+		}
+		b, err := json.Marshal(s)
+		if err != nil {
+			return err
+		}
+		raw = string(b)
+	}
+	done, err := d.Programs.SetSearch(ctx, user, id, raw)
+	if err != nil {
+		log.Error(ctx, err, "cannot keep how a program searches")
+		return errors.New("that could not be kept now. Try again in a moment")
+	}
+	if !done {
+		return ErrNotConnected
+	}
+	return nil
 }
 
 // confirmed tells whether a person proved who they are lately, or has no

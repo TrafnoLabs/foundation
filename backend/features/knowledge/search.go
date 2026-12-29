@@ -44,6 +44,8 @@ type SearchArgs struct {
 	Count  int      `json:"count,omitempty"`
 	Volume string   `json:"volume,omitempty"`
 	Book   string   `json:"book,omitempty"`
+	// Settings are the connection's own, in place of the chat's.
+	Settings *Settings `json:"settings,omitempty"`
 }
 
 // Found is what a search gives.
@@ -88,7 +90,7 @@ func search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Searc
 			return Found{}, fmt.Errorf("there is nowhere called %q to look: in takes %s", in, strings.Join(places, ", "))
 		}
 	}
-	if a.Count < 0 || a.Count > 20 {
+	if a.Count < 0 || a.Count > MostKept {
 		return Found{}, errors.New("count is from 1 to 20")
 	}
 	for name, dial := range map[string]*int{"words_or_meaning": a.Words, "memory_or_files": a.Memory} {
@@ -100,6 +102,19 @@ func search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Searc
 	if err != nil {
 		return Found{}, err
 	}
+	if s := a.Settings; s != nil {
+		if err := s.Check(); err != nil {
+			return Found{}, err
+		}
+		defaults.LexicalSemantic, defaults.ChronicleLibrary, defaults.TopK = s.LexicalSemantic, s.ChronicleLibrary, s.TopK
+		chat := on
+		on = nil
+		for _, src := range retrieval.Sources.All(reg) { // one no control names, such as an app's, is as in chat
+			if _, named := kept[src.ID]; named && s.Searches(src.ID) || !named && slices.Contains(chat, src.ID) {
+				on = append(on, src.ID)
+			}
+		}
+	}
 	dials := retrieval.Dials{LexicalSemantic: a.Words, ChronicleLibrary: a.Memory}
 	if a.Count > 0 {
 		dials.TopK = &a.Count
@@ -109,9 +124,7 @@ func search(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Searc
 		return Found{}, err
 	}
 	o := retrieval.Resolve(dials, presets, defaults)
-	if o.TopK == 0 || o.TopK > 20 {
-		o.TopK = min(max(o.TopK, 8), 20)
-	}
+	o.TopK = passages(o.TopK)
 
 	req := retrievalservice.RetrieveArgs{ServiceArgs: args, Query: a.Query, LexicalSemantic: o.LexicalSemantic, ChronicleLibrary: o.ChronicleLibrary, TopK: o.TopK,
 		Fiction: retrieval.FictionFrom(args.Context()), Book: strings.TrimSpace(a.Book)}

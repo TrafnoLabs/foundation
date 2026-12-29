@@ -37,7 +37,7 @@ type ConnectedProgram struct {
 	// Knowledge says whether it may search the person's Volumes and
 	// Chronicles, where the tenant lets programs (programs.Deps.MaySearch).
 	Knowledge bool `gorm:"not null;default:false"`
-	// Search is how it searches, as JSON; "" is as anywhere.
+	// Search is how it searches, as JSON; "" is as their chat.
 	Search string `gorm:"not null;default:''"`
 	// The code it was approved with, as a hash, and what must come with it.
 	CodeHash    string    `gorm:"uniqueIndex;not null"`
@@ -341,6 +341,13 @@ func (p Programs) List(ctx context.Context, user uint64) ([]ConnectedProgram, er
 // Volumes and Chronicles; false when it is not theirs.
 func (p Programs) AllowKnowledge(ctx context.Context, user, id uint64, allow bool) (bool, error) {
 	res := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user).Update("knowledge", allow)
+	return res.RowsAffected > 0, res.Error
+}
+
+// SetSearch keeps how one of a person's connections searches, as JSON; ""
+// is as their chat does. False when it is not theirs.
+func (p Programs) SetSearch(ctx context.Context, user, id uint64, search string) (bool, error) {
+	res := p.DB.WithContext(ctx).Model(&ConnectedProgram{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, user).Update("search", search)
 	return res.RowsAffected > 0, res.Error
 }
 

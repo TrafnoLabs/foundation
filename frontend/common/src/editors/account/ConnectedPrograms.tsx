@@ -3,6 +3,7 @@ import { Alert, Button, FormControlLabel, Link, List, ListItem, ListItemText, St
 import { Programs, type ListProgramsResponse } from '../../services/Programs.ts'
 import { useSession } from '../../session/session.ts'
 import { useConfirmIdentity } from '../../session/secondStep/ConfirmIdentity.tsx'
+import { ProgramSearchSettings } from './ProgramSearchSettings.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 
 // The programs, such as Claude, the user let work in Axiom as them (forge
@@ -62,7 +63,7 @@ function ConnectedPrograms() {
           <ListItem
             key={p.id}
             disableGutters
-            sx={{ flexDirection: 'column', alignItems: 'stretch' }}
+            sx={{ flexDirection: 'column', alignItems: 'stretch', '& .MuiListItemSecondaryAction-root': { top: 24 } }}
             secondaryAction={
               <Button size="small" onClick={() => void change(() => Programs.disconnect(p.id))} aria-label={`Disconnect ${p.name}`}>Disconnect</Button>
             }
@@ -90,6 +91,9 @@ function ConnectedPrograms() {
               }
               label={<Typography variant="body2">Search my Volumes and Chronicles</Typography>}
             />
+            {p.knowledge && !p.knowledgeOff && (
+              <ProgramSearchSettings program={p} onChanged={(search) => setState((now) => now && { ...now, programs: now.programs.map((o) => (o.id === p.id ? { ...o, search } : o)) })} />
+            )}
             {p.knowledgeOff && (
               <Typography variant="caption" color="text.secondary">
                 {tenant(p.tenantId)} does not let programs search. Someone who administers it can allow it in Settings › AI › Connected programs.

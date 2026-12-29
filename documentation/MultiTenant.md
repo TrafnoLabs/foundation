@@ -375,3 +375,7 @@ A person may connect a program to their own account, not only to one made for it
 In Account › Security each connection shows what it may do, with the search as a switch. `POST /identity/programs/update {id, knowledge}` changes it; turning it **on** asks a person with a second step to confirm that it is them (`confirm_needed`), turning it off never does. `look` gives each tenant's `knowledge` and the person's `wideRoles`; `approve` takes `knowledge` and `wideRoles`.
 
 What was done through a program is said beside the person's name in Activity and Undo (*through Claude*, `components/undo/through.ts`).
+
+## Changed in forge 77g-5: a connection's search settings
+
+`POST /identity/programs/search {id, search}` keeps how one connection of the caller's searches, checked by `Deps.KeepSearch`; `search: null` follows their chat again. `look` gives each connection's `search`. In Account › Security it is *Search settings*, under the search switch and shown while that is on: *Same as my chat*, or controls of its own, kept as they are moved. A program may set its own through `Programs.SetSearch`, and nothing else about its connection.

@@ -12,7 +12,8 @@ import (
 )
 
 type RecallArgs struct {
-	Message string `json:"message"` // what the person wrote, whole
+	Message  string    `json:"message"` // what the person wrote, whole
+	Settings *Settings `json:"settings,omitempty"`
 }
 
 const (
@@ -33,7 +34,7 @@ func Recall(args features.ServiceArgs, d Deps, reg *extensions.Registry, a Recal
 	if len(said) == 0 || strings.HasPrefix(message, "/") { // thanks, go on, or a command to the program
 		return none, nil
 	}
-	out, err := search(args, d, reg, SearchArgs{Query: message}, narrowing{
+	out, err := search(args, d, reg, SearchArgs{Query: message, Settings: a.Settings}, narrowing{
 		noGuides: !strings.Contains(strings.ToLower(message), "axiom"), most: recallMost,
 		keep: func(s retrieval.Scored) bool {
 			shared := sharedWords(said, telling(s.Title+" "+s.Text))
