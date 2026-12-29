@@ -577,7 +577,7 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 **Long work on a page** (forge 099-123, `documentation/ServerUI.md` › *Built in forge 099-123*): a handler has 3 seconds, so what a person watches being done is done in steps with *Go on* (`ui.goOn`), what is left kept in the page's state and a *Stop* beside it; what must be finished when the page is closed is a job.
 
 
-**My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool.
+**My day** (forge 099-120, `documentation/MultiTenant.md` and `Apps.md` › *Changed in forge 099-120*): what an application has for a person today and tomorrow goes in *My day* by marking one of its queries `day: {title}`, which gives the caller's own `items`, never by a list of its own in `features/myday`; `myday.mine` is for the person's own connection only (`live.Query.Direct`), never a page, graph or tool. Every application in which something waits for a person has such a section (forge 099-125); a new one has it from the start.
 
 
 **Filters over other records** (forge 099-126, `documentation/Records.md` › *Changed in forge 099-126*): ask for records in or not in something other records say (a group's people) with a filter's `among` and `not`, never by reading the ids first; always give `about` the record meant, so that a deleted one finds nobody rather than everybody, and show `plan.problem`.

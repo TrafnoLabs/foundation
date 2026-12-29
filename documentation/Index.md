@@ -168,3 +168,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Apps.md](Apps.md) › *Built in forge 97d-1* | An update of a packaged application taken change by change, shown before it is taken, and taken back; a change made again over it, and examples tried on a branch (forge 97d-1, 97d-2) |
 | [Apps.md](Apps.md) › *Built in forge 88j-5* | Applications only named people use: the seat every action that makes or changes an application asks for, naming people, and how many a subscription includes (forge 88j-5) |
 | [MultiTenant.md](MultiTenant.md) › *Changed in forge 099-120* | *My day*: today and tomorrow of everything a person has, over all their tenants, and the sections applications add (*Apps.md*, same heading) |
+| [Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day) › *Changed in forge 099-125* | What each application puts in *My day*, and what is left out |
