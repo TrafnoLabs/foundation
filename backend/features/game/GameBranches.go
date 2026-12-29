@@ -151,6 +151,9 @@ func wrongPart(t live.Target, state json.RawMessage) string {
 		if len(a.Things) > MaxThings {
 			return tooManyThings
 		}
+		if why := airWrong(a.Air, set); why != "" {
+			return why
+		}
 	}
 	return ""
 }
