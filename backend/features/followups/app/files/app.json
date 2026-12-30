@@ -245,7 +245,7 @@
       "graph": "fn-followups-read",
       "title": "Read a follow-up plan or template",
       "effect": "read",
-      "description": "Reads one follow-up plan with its steps, what was done, skipped or is ahead, and the task or ticket it follows, or one template with its steps. Give plan or template, an id from followups.find. The steps' ids are what the commands that change a plan take, such as followups.step.update for one person alone"
+      "description": "Reads one follow-up plan with its steps, what was done, skipped or is ahead, and the task or ticket it follows, or one template with its steps. Give plan or template, an id from followups.find. The steps' ids are what followups.change takes"
     },
     {
       "name": "start",
@@ -260,6 +260,13 @@
       "title": "Make a follow-up template",
       "effect": "write",
       "description": "Makes a follow-up template: the steps to keep in touch with somebody by, used again for others. For \"when a customer reports a bug, make sure somebody picks it up, keep them told as it moves, and check with them three days after the fix is out\": until steps wait for the work and remind when it stands still, tell steps are messages, ask says how it went. Copies a plan that turned out well, or another template, when that is given. Titles and texts may hold {{firstName}}, {{name}}, {{company}}, {{about}} and {{me}}"
+    },
+    {
+      "name": "change",
+      "graph": "fn-followups-change",
+      "title": "Change a follow-up plan or template",
+      "effect": "write",
+      "description": "Changes one person's follow-up plan, leaving its template and everybody else's plans as they are, or, given template, that template's steps, for plans begun after. For \"ask Tom a week later\", \"call Ana about this one\", \"skip that step\", \"put Mandy's plan on hold\". Read it first with followups.read, for its steps' ids"
     }
   ],
   "roles": [
