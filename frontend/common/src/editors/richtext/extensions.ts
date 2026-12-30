@@ -28,6 +28,7 @@ import { Indent, PageBreak, PageNumber, SectionBreak, TableOfContents } from './
 import { blockNodes } from './blockNodes.ts'
 import { Deletion, Insertion } from './suggestMarks.ts'
 import { Mermaid } from './mermaid.ts'
+import { HeadingCase } from './headingCase.ts'
 import { BoundFigure, BoundTable } from './boundNodes.tsx'
 
 // Every extension but collaboration's, which needs the room
@@ -71,6 +72,8 @@ export function baseExtensions(): AnyExtension[] {
     Deletion,
     // Mermaid diagrams under mermaid code blocks (forge 35f-2): a decoration, no schema
     Mermaid,
+    // Headings typed in capitals, drawn in mixed case (forge 099-139): a decoration too
+    HeadingCase,
   ]
 }
 

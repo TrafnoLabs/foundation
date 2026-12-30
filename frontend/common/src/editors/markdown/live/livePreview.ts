@@ -13,12 +13,27 @@ import {
   WidgetType,
 } from '@codemirror/view'
 import type { SyntaxNodeRef } from '@lezer/common'
+import { loweredRanges } from '../../../components/markdown/headingCase.ts'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { pictureSource, type PictureOf, PictureWidget, refreshPictures } from './pictures.ts'
 import { titleOf } from './tableModel.ts'
 import { tables } from './tables.ts'
 
 const hidden = Decoration.replace({})
+const lowered = Decoration.mark({ class: 'cm-lp-lowered' })
+
+// What a heading shows of its line: code, addresses and marks are blanked, so
+// that every letter keeps its place
+const notWords = new Set(['HeaderMark', 'InlineCode', 'URL', 'Autolink', 'Image', 'LinkTitle', 'Tag'])
+function headingWords(state: EditorState, node: SyntaxNodeRef): string {
+  let text = state.sliceDoc(node.from, node.to)
+  node.node.cursor().iterate((n) => {
+    if (!notWords.has(n.name)) return
+    text = text.slice(0, n.from - node.from) + ' '.repeat(n.to - n.from) + text.slice(n.to - node.from)
+    return false
+  })
+  return text
+}
 
 class CheckboxWidget extends WidgetType {
   readonly checked: boolean
@@ -135,6 +150,8 @@ function buildDecorations(view: EditorView, revealSelection: boolean, picture?: 
     const heading = /^ATXHeading(\d)$/.exec(name)
     if (heading) {
       lineClass(node.from, node.from, `cm-lp-h${heading[1]}`)
+      // Typed in capitals, it reads in mixed case (forge 099-139)
+      if (!isActive(node.from)) for (const r of loweredRanges(headingWords(state, node))) decorations.push(lowered.range(node.from + r.from, node.from + r.to))
       return
     }
 

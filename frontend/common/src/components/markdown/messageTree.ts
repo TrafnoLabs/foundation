@@ -6,6 +6,7 @@
 
 import { GFM, parser } from '@lezer/markdown'
 import type { SyntaxNode } from '@lezer/common'
+import { mixedCase } from './headingCase.ts'
 import { safeHref } from './links.ts'
 
 export type Inline =
@@ -170,6 +171,32 @@ function codeOf(n: SyntaxNode, src: string): string {
   const text = src.slice(open.to, close.from).replace(/\n/g, ' ')
   return /^ .*[^ ].* $/.test(text) ? text.slice(1, -1) : text // `` ` `` is a backtick
 }
+
+// A heading typed in capitals reads in mixed case, its code and the addresses
+// in it excepted. For drawing only: the message editor writes the tree back
+export function headingCase(c: Inline[]): Inline[] {
+  const plain = (x: Inline): x is string => typeof x === 'string'
+  const pieces: string[] = []
+  const collect = (list: Inline[]) => {
+    for (const x of list) {
+      if (plain(x)) pieces.push(x)
+      else if (x.t === 'br') pieces.push(' ')
+      else if ('c' in x && !address(x)) collect(x.c)
+    }
+  }
+  collect(c)
+  const shown = mixedCase(pieces)
+  let at = 0
+  const put = (list: Inline[]): Inline[] => list.map((x) => {
+    if (plain(x)) return shown[at++]
+    if (x.t === 'br') at++
+    else if ('c' in x && !address(x)) return { ...x, c: put(x.c) }
+    return x
+  })
+  return put(c)
+}
+
+const address = (x: Inline) => typeof x === 'object' && x.t === 'a' && x.c.length === 1 && typeof x.c[0] === 'string' && x.href.endsWith(x.c[0])
 
 function trimmed(c: Inline[]): Inline[] {
   const out = [...c]
