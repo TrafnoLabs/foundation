@@ -1,0 +1,326 @@
+{
+  "id": "fn-followups-read",
+  "name": "Read a follow-up plan or template",
+  "description": "One follow-up plan or template with its steps, for a model.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plan",
+            "type": "string",
+            "description": "The plan's id",
+            "optional": true
+          },
+          {
+            "id": "template",
+            "type": "string",
+            "description": "The template's id, in place of a plan",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: trim(string(i ?? \"\")) == \"\" ? \"none\" : trim(string(i))}"
+      }
+    },
+    {
+      "id": "t",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: trim(string(i ?? \"\")) == \"\" ? \"none\" : trim(string(i))}"
+      }
+    },
+    {
+      "id": "pq",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "followups.plan"
+      }
+    },
+    {
+      "id": "tq",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "query": "followups.template"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.plan"
+      }
+    },
+    {
+      "id": "template",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.template"
+      }
+    },
+    {
+      "id": "missing",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a == nil \u0026\u0026 b == nil"
+      }
+    },
+    {
+      "id": "missingIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"there is no such plan or template you may see: give plan or template, an id from followups.find\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plan",
+            "type": "json",
+            "description": "{name, contactName, status, step, steps: [{id, kind, title, says (the title filled in), message, text, state (ahead, now, done or skipped), why, due, own (changed for this person)}], watch (the work it follows: title, status, done, out)}, or null"
+          },
+          {
+            "id": "template",
+            "type": "json",
+            "description": "{name, description, for, steps}, or null"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "p",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "template"
+      },
+      "to": {
+        "node": "t",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pq",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "pq",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "tq",
+        "pin": "data"
+      },
+      "to": {
+        "node": "template",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "missing",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "value"
+      },
+      "to": {
+        "node": "missing",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "missing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "missingIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "missingIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "missingIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "template",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "template"
+      }
+    },
+    {
+      "from": {
+        "node": "missingIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

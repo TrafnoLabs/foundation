@@ -51,7 +51,7 @@ In a plan a step also has `state` (`ahead`, `now`, `done`, `skipped`), `why`, `f
 | A contact, or the company or deal of a plan with nobody else | Their plans go with it |
 
 ### Queries
-`followups.templates`, `followups.template`, `followups.plans`, `followups.plan` and `followups.on {entity, id}` (the plans of a contact, company or deal, or about or following any other record).
+`followups.templates`, `followups.template` (with `seq`, which a page's form needs to take up a change), `followups.plans`, `followups.plan` and `followups.on {entity, id}` (the plans of a contact, company or deal, or about or following any other record).
 
 ### Roles
 *Follow-up lead* (`fuLead`, the installer's) changes every template and plan. *Follow-up user* (`fuUser`, every member's) reads the shared templates, makes templates and plans and changes their own. A plan is read by its owner, leads, the tenant's owner, whoever has a step in it, and CRM sales reps. *Follow-up keeper* (`fuKeeper`, `byApp`) is the app's own.
@@ -92,3 +92,26 @@ Triggers `onTask` and `onTicket` send `plan.keep` to each plan whose `byWatch` i
 `fuKeeper` reads tasks, their statuses and tickets, so a plan moves whoever its owner is. **What a query says of the work is read as the person asking**: `followups.plan` gives `watch {entity, id, seen, done, title, link, status, who, out, outIn}`, and `seen: false` with no title, status or names for work they may not open. A plan can only be made to follow work the person may read. `followups.plans` gives `waits`, true when the step it is at is an `until`, whose `due` is when it reminds.
 
 Tests: `work_test.go`, `app/app_test.go`, and Forge's `go test ./features/starter/crm -run 'TestFollowUpWork'` (`FOLLOWUPS_MEASURE=200` measures).
+
+## Built in forge 61e: from the chat, and by itself
+
+### Tools
+Every command is a tool of the chat already; these are what was missing. All act as the caller, and in an agent's run only on the records it was started for.
+| Tool | What it does |
+|---|---|
+| `followups.find {contact?, company?, deal?, task?, ticket?, everyone?, over?}` | The plans that fit, 100 at most, and the templates that may be used |
+| `followups.read {plan \| template}` | One with its steps and their ids, which the commands that change a plan take |
+| `followups.start {contact \| company \| deal, template \| steps, about?, follow?, channel?, owner?, name?, leaveSequences?}` | Begins a plan. `about` may be a few words; `follow` is the task or ticket |
+| `followups.makeTemplate {name, steps \| plan \| template, description?, for?, private?}` | Makes a template |
+
+### A template that begins by itself
+`fuTemplate` has `begins` (`ticket`, or empty), `beginsTags`, `beginsOwner` and `beginsSince`. `followups.template.update` sets the first three, for a *Follow-up lead* (or the tenant's owner) who may read support tickets, since a plan tells its owner of the ticket and who wrote it; a copy of a template does not begin by itself.
+- Trigger `onNewTicket` (with `support`) looks at a ticket that is made, or whose `tags`, `contact` or `company` changed, once it has a contact or a company (Support finds or makes the contact in a job of its own). It begins a plan from each template whose tags it has now and did not have before, unless the ticket is solved or closed or is older than `beginsSince`.
+- The plan's id is `begun-<template>-<ticket>`, so an event delivered twice begins one. It is about the ticket and follows it. Its owner is `beginsOwner`, else whoever has the ticket, else the template's owner.
+- A plan deleted by hand stays deleted, whatever else happens to the ticket, unless its tag is taken off and put on again. Archiving the template, or emptying `begins`, stops it; plans begun go on.
+- Posts in a space begin nothing: what a space knows of an author is not given away, and they become a contact by a person's press.
+
+### Leaving a sequence
+Query `followups.sequences {contact}` gives the sequences of Go to market (an optional app) the contact is in, as the caller may see them, and `mayLeave`, whether the caller may take them out with `gtm.enrollment.exit`. Beginning a plan takes nobody out by itself.
+
+Tests: Forge's `go test ./features/starter/crm -run 'TestFollowUpTools|TestFollowUpsBegin|TestFollowUpLeavesSequence'`.

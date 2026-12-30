@@ -12,7 +12,9 @@
     "crmActivity",
     "taskItem",
     "tasksStatus",
-    "supTicket"
+    "supTicket",
+    "gtmSequence",
+    "gtmEnrollment"
   ],
   "commands": [
     {
@@ -27,7 +29,7 @@
       "graph": "cmd-followups-template-update",
       "action": "entity:fuTemplate.update",
       "title": "Change a follow-up template",
-      "description": "Changes what is given of the target template: args {name?, description?, for?, shared?}. Its steps are changed with followups.templateStep.*."
+      "description": "Changes what is given of the target template: args {name?, description?, for?, shared?, begins?, beginsTags?, beginsOwner?}. begins ticket has a plan begin by itself for every new support ticket from then on, with beginsTags only for those with one of the tags, such as bug, also when it is tagged later; empty turns that off. Only a follow-up lead who may read tickets sets those. Its steps are changed with followups.templateStep.*."
     },
     {
       "type": "template.archive",
@@ -202,12 +204,12 @@
     {
       "name": "templates",
       "graph": "qry-followups-templates",
-      "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), mayChange}]}."
+      "description": "The follow-up templates the caller may use, by name: params {archived?, for?}. With archived those put away in place of the others; with for only those about that, or about anything. {templates: [{id, name, description, for, shared, owner, ownerName, steps (how many), begins (ticket when a plan of it begins by itself for new support tickets), mayChange}]}."
     },
     {
       "name": "template",
       "graph": "qry-followups-template",
-      "description": "One template with its steps: params {id}. {template: {id, name, description, for, shared, archived, owner, ownerName, steps, mayChange}, going (how many plans begun from it are going on)}; template is null when it is not there or not for the caller."
+      "description": "One template with its steps: params {id}. {template: {id, seq (rises with each change), name, description, for, shared, archived, owner, ownerName, steps, begins, beginsTags, beginsOwner, mayChange}, going (how many plans begun from it are going on), tickets (whether there are support tickets the caller may read), mayBegin (whether they may set begins)}; template is null when it is not there or not for the caller."
     },
     {
       "name": "plans",
@@ -223,6 +225,41 @@
       "name": "on",
       "graph": "qry-followups-on",
       "description": "The follow-up plans on a contact, company or deal, about a ticket, task or other record, or that follow that task or ticket: params {entity, id}. Those going on first, then the latest begun; at most 100. {plans: as in followups.plans, each with its steps, as followups.plan gives them}."
+    },
+    {
+      "name": "sequences",
+      "graph": "qry-followups-sequences",
+      "description": "The email sequences of Go to market a contact is in now, which go on writing to them while they are on a plan: params {contact}. {sequences: [{id (the enrolment, which gtm.enrollment.exit takes out), name, status (active or paused)}], mayLeave (whether the caller may take them out)}. None without Go to market, or for somebody who may not see its sequences."
+    }
+  ],
+  "tools": [
+    {
+      "name": "find",
+      "graph": "fn-followups-find",
+      "title": "Find follow-up plans and templates",
+      "effect": "read",
+      "description": "Lists follow-up plans and the templates they are made from: whom the caller has on a plan, or everybody has, who is on one for a contact, company, deal, task or support ticket, which step each is at and when that is due, and the templates one may use. For \"who am I following up with\", \"is Ana on a plan\", \"which templates do I have\". Read one's steps with followups.read"
+    },
+    {
+      "name": "read",
+      "graph": "fn-followups-read",
+      "title": "Read a follow-up plan or template",
+      "effect": "read",
+      "description": "Reads one follow-up plan with its steps, what was done, skipped or is ahead, and the task or ticket it follows, or one template with its steps. Give plan or template, an id from followups.find. The steps' ids are what the commands that change a plan take, such as followups.step.update for one person alone"
+    },
+    {
+      "name": "start",
+      "graph": "fn-followups-start",
+      "title": "Put someone on a follow-up plan",
+      "effect": "write",
+      "description": "Puts a contact, company or deal on a follow-up plan, from a template or with steps of its own, as the caller. For \"follow up with Ana about the login bug and tell her when it is out\": give follow the task or ticket, and the plan goes on as that is taken, done and out. channel is how this person is reached, such as call for somebody who wants no email. Nothing is ever sent by itself: each step becomes a follow-up for a person to do"
+    },
+    {
+      "name": "makeTemplate",
+      "graph": "fn-followups-makeTemplate",
+      "title": "Make a follow-up template",
+      "effect": "write",
+      "description": "Makes a follow-up template: the steps to keep in touch with somebody by, used again for others. For \"when a customer reports a bug, make sure somebody picks it up, keep them told as it moves, and check with them three days after the fix is out\": until steps wait for the work and remind when it stands still, tell steps are messages, ask says how it went. Copies a plan that turned out well, or another template, when that is given. Titles and texts may hold {{firstName}}, {{name}}, {{company}}, {{about}} and {{me}}"
     }
   ],
   "roles": [
@@ -318,6 +355,15 @@
       "needs": [
         "support"
       ]
+    },
+    {
+      "id": "onNewTicket",
+      "graph": "followups-onNewTicket",
+      "title": "A support ticket came in",
+      "description": "When a support ticket is made, or gets a tag or a contact, begins a plan from each template that begins by itself for such tickets, as the app: once for a ticket and template, about the ticket and following it. Its steps are for whom the template names, else for whoever has the ticket, else for the template's owner. Tickets from before that was turned on, and those that are solved, begin nothing. It is sent again when somebody changed the same thing at that moment.",
+      "needs": [
+        "support"
+      ]
     }
   ],
   "requires": {
@@ -330,7 +376,8 @@
     "optionalApps": [
       "people",
       "tasks",
-      "support"
+      "support",
+      "gtm"
     ]
   }
 }

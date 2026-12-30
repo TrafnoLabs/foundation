@@ -27,7 +27,7 @@ func TestDocument(t *testing.T) {
 	}
 	m := d.Manifest
 	for _, e := range m.Entities {
-		if strings.HasPrefix(e, "crm") || slices.Contains([]string{"taskItem", "tasksStatus", "supTicket"}, e) {
+		if strings.HasPrefix(e, "crm") || slices.Contains([]string{"taskItem", "tasksStatus", "supTicket", "gtmSequence", "gtmEnrollment"}, e) {
 			continue // what its roles read of the CRM (forge 40f), and the work a plan follows (forge 61c)
 		}
 		if !slices.Contains(types, e) {

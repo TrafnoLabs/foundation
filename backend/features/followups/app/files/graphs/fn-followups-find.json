@@ -1,0 +1,361 @@
+{
+  "id": "fn-followups-find",
+  "name": "Find follow-up plans and templates",
+  "description": "Follow-up plans and templates, for a model: the caller's plans, everybody's, or those on one record, and the templates that may be used.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "contact",
+            "type": "string",
+            "description": "Only the plans of this contact, by id (crm.findContact finds it by name)",
+            "optional": true
+          },
+          {
+            "id": "company",
+            "type": "string",
+            "description": "Only those of this company, by id",
+            "optional": true
+          },
+          {
+            "id": "deal",
+            "type": "string",
+            "description": "Only those of this deal, by id",
+            "optional": true
+          },
+          {
+            "id": "task",
+            "type": "string",
+            "description": "Only those about or following this task, by id",
+            "optional": true
+          },
+          {
+            "id": "ticket",
+            "type": "string",
+            "description": "Only those about or following this support ticket, by id",
+            "optional": true
+          },
+          {
+            "id": "everyone",
+            "type": "bool",
+            "description": "Everybody's plans, not only the caller's own; plans on one record are always everybody's",
+            "optional": true
+          },
+          {
+            "id": "over",
+            "type": "bool",
+            "description": "The plans that are finished or stopped, in place of those going on",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let hit = find([{entity: \"crmContact\", id: contact}, {entity: \"crmCompany\", id: company}, {entity: \"crmDeal\", id: deal}, {entity: \"taskItem\", id: task}, {entity: \"supTicket\", id: ticket}], trim(string(#.id ?? \"\")) != \"\");\nhit == nil ? {entity: \"\", id: \"none\"} : {entity: hit.entity, id: trim(string(hit.id))}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{everyone: e ?? false, over: o ?? false}"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "followups.plans"
+      }
+    },
+    {
+      "id": "here",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "query": "followups.on"
+      }
+    },
+    {
+      "id": "tpls",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "query": "followups.templates"
+      }
+    },
+    {
+      "id": "plans",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rows = on.id == \"none\" ? ours?.plans ?? [] : filter(here?.plans ?? [], (#.status in [\"finished\", \"stopped\"]) == (o ?? false));\nmap(len(rows) \u003e 100 ? rows[:100] : rows, ({id: #.id, name: #.name, contact: #.contact, contactName: #.contactName, companyName: #.companyName, dealName: #.dealName, about: #.about?.title ?? \"\", owner: #.owner, ownerName: #.ownerName, status: #.status, why: #.why, outcome: #.outcome, step: #.step, waits: #.waits, due: #.due, total: #.total, over: #.over, mayChange: #.mayChange, link: \"workbench:fuPlan/\" + #.id}))"
+      }
+    },
+    {
+      "id": "templates",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(ts?.templates ?? [], ({id: #.id, name: #.name, description: #.description, \"for\": #[\"for\"], steps: #.steps}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plans",
+            "type": "json",
+            "description": "[{id, name, contact, contactName, companyName, dealName, about, owner, ownerName, status (active, paused, finished or stopped), why, outcome, step (the one it is at), waits (for work to get somewhere), due (UTC), total and over (how many steps, and how many are over), mayChange, link}], at most 100"
+          },
+          {
+            "id": "templates",
+            "type": "json",
+            "description": "[{id, name, description, for, steps (how many)}]"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "on",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "company"
+      },
+      "to": {
+        "node": "on",
+        "pin": "company"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "deal"
+      },
+      "to": {
+        "node": "on",
+        "pin": "deal"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "task"
+      },
+      "to": {
+        "node": "on",
+        "pin": "task"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ticket"
+      },
+      "to": {
+        "node": "on",
+        "pin": "ticket"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "everyone"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "over"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "here",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tpls",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "ours"
+      }
+    },
+    {
+      "from": {
+        "node": "here",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "here"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "over"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "tpls",
+        "pin": "data"
+      },
+      "to": {
+        "node": "templates",
+        "pin": "ts"
+      }
+    },
+    {
+      "from": {
+        "node": "plans",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "plans"
+      }
+    },
+    {
+      "from": {
+        "node": "templates",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "templates"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
