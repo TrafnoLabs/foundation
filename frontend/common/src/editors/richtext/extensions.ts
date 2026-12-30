@@ -72,7 +72,7 @@ export function baseExtensions(): AnyExtension[] {
     Deletion,
     // Mermaid diagrams under mermaid code blocks (forge 35f-2): a decoration, no schema
     Mermaid,
-    // Headings typed in capitals, drawn in mixed case (forge 099-139): a decoration too
+    // Headings typed in capitals, drawn in mixed case (forge 099-141): a decoration too
     HeadingCase,
   ]
 }

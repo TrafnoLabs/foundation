@@ -1,4 +1,4 @@
-// A heading typed all in capitals is shown in mixed case (forge 099-139):
+// A heading typed all in capitals is shown in mixed case (forge 099-141):
 // capitals are hard to read in a script such as Great Vibes. Only what is
 // drawn changes, never the text. A heading with a small letter in it is the
 // writer's own choice, and stays as it was typed. Free of React, so yarn test

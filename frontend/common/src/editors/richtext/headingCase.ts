@@ -1,5 +1,5 @@
 // A document's headings typed all in capitals, drawn in mixed case (forge
-// 099-139). A decoration: the document, what is copied out as a file and what
+// 099-141). A decoration: the document, what is copied out as a file and what
 // is searched keep what was typed, which shows while the heading is edited.
 
 import { Extension } from '@tiptap/core'

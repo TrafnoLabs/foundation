@@ -150,7 +150,7 @@ function buildDecorations(view: EditorView, revealSelection: boolean, picture?: 
     const heading = /^ATXHeading(\d)$/.exec(name)
     if (heading) {
       lineClass(node.from, node.from, `cm-lp-h${heading[1]}`)
-      // Typed in capitals, it reads in mixed case (forge 099-139)
+      // Typed in capitals, it reads in mixed case (forge 099-141)
       if (!isActive(node.from)) for (const r of loweredRanges(headingWords(state, node))) decorations.push(lowered.range(node.from + r.from, node.from + r.to))
       return
     }
