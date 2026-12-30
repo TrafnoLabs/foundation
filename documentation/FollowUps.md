@@ -96,12 +96,13 @@ Tests: `work_test.go`, `app/app_test.go`, and Forge's `go test ./features/starte
 ## Built in forge 61e: from the chat, and by itself
 
 ### Tools
-Every command is a tool of the chat already; these are what was missing. All act as the caller, and in an agent's run only on the records it was started for.
+A command of an installed app is no tool of the chat by its name, so these are what a model works with. All act as the caller, and in an agent's run only on the records it was started for.
 | Tool | What it does |
 |---|---|
 | `followups.find {contact?, company?, deal?, task?, ticket?, everyone?, over?}` | The plans that fit, 100 at most, and the templates that may be used |
-| `followups.read {plan \| template}` | One with its steps and their ids, which the commands that change a plan take |
+| `followups.read {plan \| template}` | One with its steps and their ids, which `followups.change` takes |
 | `followups.start {contact \| company \| deal, template \| steps, about?, follow?, channel?, owner?, name?, leaveSequences?}` | Begins a plan. `about` may be a few words; `follow` is the task or ticket |
+| `followups.change {plan \| template, change, step?, values?}` (forge 61f) | Changes one person's plan, or a template's steps. `change` is `addStep`, `changeStep`, `moveStep` or `removeStep`, and for a plan also `skipStep`, `passStep`, `resetStep`, `goBack`, `changePlan`, `pause`, `resume`, `stop` or `outcome`; each sends the command that does it, with `values` as its arguments. Deleting is left to a person: `stop` keeps the plan. An agent's run may change the plans of the records it was started for |
 | `followups.makeTemplate {name, steps \| plan \| template, description?, for?, private?}` | Makes a template |
 
 ### A template that begins by itself
@@ -114,4 +115,4 @@ Every command is a tool of the chat already; these are what was missing. All act
 ### Leaving a sequence
 Query `followups.sequences {contact}` gives the sequences of Go to market (an optional app) the contact is in, as the caller may see them, and `mayLeave`, whether the caller may take them out with `gtm.enrollment.exit`. Beginning a plan takes nobody out by itself.
 
-Tests: Forge's `go test ./features/starter/crm -run 'TestFollowUpTools|TestFollowUpsBegin|TestFollowUpLeavesSequence'`.
+Tests: Forge's `go test ./features/starter/crm -run 'TestFollowUpTools|TestFollowUpsBegin|TestFollowUpLeavesSequence'`, and from start to finish `TestFollowUpsWhole` and the golden test `followups-bug-report`.
