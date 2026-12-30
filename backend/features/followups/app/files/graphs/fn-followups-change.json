@@ -1,0 +1,3439 @@
+{
+  "id": "fn-followups-change",
+  "name": "Change a follow-up plan or template",
+  "description": "Changes a follow-up plan or a template's steps as the caller, by sending the command that does it.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "plan",
+            "type": "string",
+            "description": "The plan's id",
+            "optional": true
+          },
+          {
+            "id": "template",
+            "type": "string",
+            "description": "The template's id, in place of a plan",
+            "optional": true
+          },
+          {
+            "id": "change",
+            "type": "string",
+            "description": "What to do. With a plan or a template: addStep, changeStep, moveStep or removeStep. With a plan alone: skipStep, passStep (the work got there though nothing says so), resetStep (as its template says now), goBack (to a step that is over), changePlan, pause, resume, stop (kept, with why) or outcome"
+          },
+          {
+            "id": "step",
+            "type": "string",
+            "description": "The id of the step, for every change of a step but addStep",
+            "optional": true
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "description": "What the change needs: for addStep and changeStep the step's fields {kind (do: something to do, then a message or none; tell: a message to them; until: the work it follows gets somewhere; wait; ask: how it went), title, message (of a do: the message that follows it; of an until: what its reminder says), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before; of an until, when it reminds, 0 for never), stage (of an until: taken, doing, done or out), always (of a tell: send it though the work got further already)}, and for addStep and moveStep behind, the id of the step it goes after (empty for first). changePlan: {name, channel, owner, about, watch}. skipStep, pause and stop: {why}. outcome: {outcome: happy, notYet or noAnswer, goBackTo: a step to do again}. Give only what changes",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: trim(string(i ?? \"\")) == \"\" ? \"none\" : trim(string(i))}"
+      }
+    },
+    {
+      "id": "t",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: trim(string(i ?? \"\")) == \"\" ? \"none\" : trim(string(i))}"
+      }
+    },
+    {
+      "id": "pq",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "followups.plan"
+      }
+    },
+    {
+      "id": "tq",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "query": "followups.template"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "does",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let plan = pd?.plan; let tpl = td?.template; let what = trim(string(change ?? \"\")); let at = trim(string(step ?? \"\"));\nlet refs = plan == nil ? [{entity: \"fuTemplate\", id: string(t.id)}] : [{entity: \"fuPlan\", id: string(p.id)}, {entity: \"crmContact\", id: string(plan.contact ?? \"\")}, {entity: \"crmCompany\", id: string(plan.company ?? \"\")}, {entity: \"crmDeal\", id: string(plan.deal ?? \"\")}];\nlet allowed = plan == nil ? [\"addStep\", \"changeStep\", \"moveStep\", \"removeStep\"] : [\"addStep\", \"changeStep\", \"moveStep\", \"removeStep\", \"skipStep\", \"passStep\", \"resetStep\", \"goBack\", \"changePlan\", \"pause\", \"resume\", \"stop\", \"outcome\"];\n{problem: (plan == nil) == (tpl == nil) ? \"give one plan or template you may see, by an id from followups.find\" : !(what in allowed) ? \"change is one of \" + join(allowed, \", \") : what in [\"changeStep\", \"moveStep\", \"removeStep\", \"skipStep\", \"passStep\", \"resetStep\", \"goBack\"] \u0026\u0026 at == \"\" ? \"say which step, by its id from followups.read\" : !(len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity \u0026\u0026 string(#.id) == r.id) })) ? \"this run may only change the records it was started for\" : \"\",\n key: (plan == nil ? \"t:\" : \"p:\") + what, id: string(plan == nil ? t.id : p.id), args: fromPairs(concat(filter(toPairs(given ?? {}), #[0] != \"step\"), what in [\"changeStep\", \"moveStep\", \"removeStep\", \"skipStep\", \"passStep\", \"resetStep\", \"goBack\"] ? [[\"step\", at]] : [])), link: (plan == nil ? \"workbench:fuTemplate/\" : \"workbench:fuPlan/\") + string(plan == nil ? t.id : p.id)}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "paddStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:addStep\""
+      }
+    },
+    {
+      "id": "paddStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "paddStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.step.add"
+      }
+    },
+    {
+      "id": "paddStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "paddStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pchangeStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:changeStep\""
+      }
+    },
+    {
+      "id": "pchangeStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "pchangeStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.update"
+      }
+    },
+    {
+      "id": "pchangeStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pchangeStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pmoveStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:moveStep\""
+      }
+    },
+    {
+      "id": "pmoveStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 600
+      }
+    },
+    {
+      "id": "pmoveStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.move"
+      }
+    },
+    {
+      "id": "pmoveStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pmoveStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "premoveStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:removeStep\""
+      }
+    },
+    {
+      "id": "premoveStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 600
+      }
+    },
+    {
+      "id": "premoveStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.remove"
+      }
+    },
+    {
+      "id": "premoveStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "premoveStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pskipStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:skipStep\""
+      }
+    },
+    {
+      "id": "pskipStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 600
+      }
+    },
+    {
+      "id": "pskipStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.skip"
+      }
+    },
+    {
+      "id": "pskipStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pskipStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ppassStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:passStep\""
+      }
+    },
+    {
+      "id": "ppassStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 600
+      }
+    },
+    {
+      "id": "ppassStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.pass"
+      }
+    },
+    {
+      "id": "ppassStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ppassStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "presetStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:resetStep\""
+      }
+    },
+    {
+      "id": "presetStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 600
+      }
+    },
+    {
+      "id": "presetStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.reset"
+      }
+    },
+    {
+      "id": "presetStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "presetStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pgoBackIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:goBack\""
+      }
+    },
+    {
+      "id": "pgoBackIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 600
+      }
+    },
+    {
+      "id": "pgoBack",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.step.goBack"
+      }
+    },
+    {
+      "id": "pgoBackNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pgoBackOk",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pchangePlanIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:changePlan\""
+      }
+    },
+    {
+      "id": "pchangePlanIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4760,
+        "y": 600
+      }
+    },
+    {
+      "id": "pchangePlan",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 5100,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.plan.update"
+      }
+    },
+    {
+      "id": "pchangePlanNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pchangePlanOk",
+      "type": "flow.return",
+      "position": {
+        "x": 5440,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ppauseIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:pause\""
+      }
+    },
+    {
+      "id": "ppauseIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 5100,
+        "y": 600
+      }
+    },
+    {
+      "id": "ppause",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 5440,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.plan.pause"
+      }
+    },
+    {
+      "id": "ppauseNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ppauseOk",
+      "type": "flow.return",
+      "position": {
+        "x": 5780,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "presumeIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:resume\""
+      }
+    },
+    {
+      "id": "presumeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 5440,
+        "y": 600
+      }
+    },
+    {
+      "id": "presume",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 5780,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.plan.resume"
+      }
+    },
+    {
+      "id": "presumeNo",
+      "type": "flow.return",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "presumeOk",
+      "type": "flow.return",
+      "position": {
+        "x": 6120,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pstopIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:stop\""
+      }
+    },
+    {
+      "id": "pstopIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 5780,
+        "y": 600
+      }
+    },
+    {
+      "id": "pstop",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 6120,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.plan.stop"
+      }
+    },
+    {
+      "id": "pstopNo",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pstopOk",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "poutcomeIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"p:outcome\""
+      }
+    },
+    {
+      "id": "poutcomeIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 6120,
+        "y": 600
+      }
+    },
+    {
+      "id": "poutcome",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 6460,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.plan.outcome"
+      }
+    },
+    {
+      "id": "poutcomeNo",
+      "type": "flow.return",
+      "position": {
+        "x": 6800,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "poutcomeOk",
+      "type": "flow.return",
+      "position": {
+        "x": 6800,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "taddStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"t:addStep\""
+      }
+    },
+    {
+      "id": "taddStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 6460,
+        "y": 600
+      }
+    },
+    {
+      "id": "taddStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 6800,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.templateStep.add"
+      }
+    },
+    {
+      "id": "taddStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 7140,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "taddStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 7140,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tchangeStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"t:changeStep\""
+      }
+    },
+    {
+      "id": "tchangeStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 6800,
+        "y": 600
+      }
+    },
+    {
+      "id": "tchangeStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 7140,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.templateStep.update"
+      }
+    },
+    {
+      "id": "tchangeStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 7480,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tchangeStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 7480,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tmoveStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 4000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"t:moveStep\""
+      }
+    },
+    {
+      "id": "tmoveStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 7140,
+        "y": 600
+      }
+    },
+    {
+      "id": "tmoveStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 7480,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.templateStep.move"
+      }
+    },
+    {
+      "id": "tmoveStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 7820,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tmoveStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 7820,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tremoveStepIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 4200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.key == \"t:removeStep\""
+      }
+    },
+    {
+      "id": "tremoveStepIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 7480,
+        "y": 600
+      }
+    },
+    {
+      "id": "tremoveStep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 7820,
+        "y": 400
+      },
+      "config": {
+        "command": "followups.templateStep.remove"
+      }
+    },
+    {
+      "id": "tremoveStepNo",
+      "type": "flow.return",
+      "position": {
+        "x": 8160,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tremoveStepOk",
+      "type": "flow.return",
+      "position": {
+        "x": 8160,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "p",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "template"
+      },
+      "to": {
+        "node": "t",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pq",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "pq",
+        "pin": "data"
+      },
+      "to": {
+        "node": "does",
+        "pin": "pd"
+      }
+    },
+    {
+      "from": {
+        "node": "tq",
+        "pin": "data"
+      },
+      "to": {
+        "node": "does",
+        "pin": "td"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "does",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "does",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "change"
+      },
+      "to": {
+        "node": "does",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "does",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "does",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "does",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "paddStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "paddStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "paddStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "paddStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "paddStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "paddStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "paddStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pchangeStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pchangeStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pchangeStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pchangeStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangeStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pchangeStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangeStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pmoveStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pmoveStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pmoveStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pmoveStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pmoveStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pmoveStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pmoveStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "premoveStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "premoveStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "premoveStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "premoveStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "premoveStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "premoveStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "premoveStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pskipStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pskipStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pskipStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pskipStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pskipStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pskipStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pskipStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ppassStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ppassStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "ppassStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ppassStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppassStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ppassStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ppassStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "presetStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "presetStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "presetStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "presetStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presetStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "presetStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBackIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBackIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBackIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBack",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBack",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "presetStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pgoBackIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBackIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pgoBack",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBack",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pgoBackNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBack",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pgoBackNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBackOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pgoBackOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBack",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pgoBackOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlanIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlanIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlanIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pgoBackIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pchangePlanIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlanIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pchangePlan",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlan",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pchangePlanNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlan",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pchangePlanNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlanOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pchangePlanOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlan",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pchangePlanOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppauseIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "ppauseIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppauseIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppause",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppause",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pchangePlanIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ppauseIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ppauseIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ppause",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ppause",
+        "pin": "message"
+      },
+      "to": {
+        "node": "ppauseNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ppause",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ppauseNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppauseOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ppauseOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ppause",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ppauseOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presumeIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "presumeIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presumeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presume",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presume",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ppauseIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "presumeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "presumeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "presume",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "presume",
+        "pin": "message"
+      },
+      "to": {
+        "node": "presumeNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "presume",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "presumeNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presumeOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "presumeOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "presume",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "presumeOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstopIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "pstopIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstopIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "presumeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pstopIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pstopIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pstop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pstop",
+        "pin": "message"
+      },
+      "to": {
+        "node": "pstopNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pstop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "pstopNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstopOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pstopOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "pstop",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "pstopOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcomeIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcomeIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcomeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcome",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcome",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pstopIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "poutcomeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcomeIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "poutcome",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcome",
+        "pin": "message"
+      },
+      "to": {
+        "node": "poutcomeNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcome",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "poutcomeNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcomeOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "poutcomeOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcome",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "poutcomeOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "poutcomeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "taddStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "taddStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "taddStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "taddStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taddStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "taddStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "taddStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tchangeStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tchangeStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "tchangeStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "tchangeStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tchangeStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tchangeStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tchangeStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tmoveStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tmoveStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "tmoveStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "tmoveStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tmoveStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tmoveStepOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "does",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStepIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "tremoveStepIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStepIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tmoveStepIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tremoveStepIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tremoveStepIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tremoveStep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tremoveStep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "tremoveStepNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "tremoveStep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "tremoveStepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStepOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tremoveStepOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "tremoveStep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tremoveStepOk",
+        "pin": "then"
+      }
+    }
+  ]
+}
