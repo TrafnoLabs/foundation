@@ -8,7 +8,7 @@ import { alpha, Box, Checkbox, Link } from '@mui/material'
 import type { Theme } from '@mui/material'
 import { codeColors } from '../../theme/look.ts'
 import { openOutside } from './links.ts'
-import { messageTree, type Block, type Inline } from './messageTree.ts'
+import { headingCase, messageTree, type Block, type Inline } from './messageTree.ts'
 
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
@@ -74,7 +74,7 @@ function Fragment({ b, draw, tight }: { b: Block; draw: Draw; tight?: boolean })
       return tight ? <>{inline(b.c, draw)}</> : <p>{inline(b.c, draw)}</p>
     case 'h': {
       const Tag = `h${b.level}` as 'h1'
-      return <Tag>{inline(b.c, draw)}</Tag>
+      return <Tag>{inline(headingCase(b.c), draw)}</Tag>
     }
     case 'quote':
       return <blockquote>{b.b.map((x, i) => <Fragment key={i} b={x} draw={draw} />)}</blockquote>
