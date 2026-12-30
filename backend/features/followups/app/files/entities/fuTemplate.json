@@ -81,6 +81,36 @@
       "name": "Steps",
       "type": "json",
       "description": "Its steps in order: [{id, kind (do: something to do, then a message or none; tell: a message to them; until: the work it follows gets somewhere; wait; ask: how it went), title, message (of a do: the message that follows it; of an until: what its reminder says), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before; of an until, when it reminds, 0 for never), stage (of an until: taken, doing, done or out), always (of a tell: send it though the work got further already)}]"
+    },
+    {
+      "id": "begins",
+      "name": "Begins",
+      "type": "enum",
+      "description": "What a plan of it begins by itself for; empty for only when somebody begins one",
+      "options": [
+        {
+          "id": "ticket",
+          "name": "Every new support ticket"
+        }
+      ]
+    },
+    {
+      "id": "beginsTags",
+      "name": "Only with a tag",
+      "type": "tags",
+      "description": "The tickets it begins for are those with one of these tags; empty for every one"
+    },
+    {
+      "id": "beginsOwner",
+      "name": "Who does it",
+      "type": "user",
+      "description": "Who does the steps of a plan begun by itself; empty for whoever has the ticket, else the template's owner"
+    },
+    {
+      "id": "beginsSince",
+      "name": "Begins since",
+      "type": "dateTime",
+      "description": "When it was set to begin by itself: older tickets begin nothing"
     }
   ],
   "indexes": [
@@ -89,6 +119,12 @@
       "fields": [
         "archived",
         "name"
+      ]
+    },
+    {
+      "id": "byBegins",
+      "fields": [
+        "begins"
       ]
     }
   ],
