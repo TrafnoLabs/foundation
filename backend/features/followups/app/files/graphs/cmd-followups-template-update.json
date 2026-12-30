@@ -1,14 +1,14 @@
 {
   "id": "cmd-followups-template-update",
   "name": "followups.template.update",
-  "description": "Changes what is given of the target template: args {name?, description?, for?, shared?}. Its steps are changed with followups.templateStep.*.",
+  "description": "Changes what is given of the target template: args {name?, description?, for?, shared?, begins?, beginsTags?, beginsOwner?}. begins ticket has a plan begin by itself for every new support ticket from then on, with beginsTags only for those with one of the tags, such as bug, also when it is tagged later; empty turns that off. Only a follow-up lead who may read tickets sets those. Its steps are changed with followups.templateStep.*.",
   "kind": "command",
   "version": 1,
   "owner": "app:followups",
   "spec": {
     "command": "template.update",
     "title": "Change a follow-up template",
-    "description": "Changes what is given of the target template: args {name?, description?, for?, shared?}. Its steps are changed with followups.templateStep.*.",
+    "description": "Changes what is given of the target template: args {name?, description?, for?, shared?, begins?, beginsTags?, beginsOwner?}. begins ticket has a plan begin by itself for every new support ticket from then on, with beginsTags only for those with one of the tags, such as bug, also when it is tagged later; empty turns that off. Only a follow-up lead who may read tickets sets those. Its steps are changed with followups.templateStep.*.",
     "args": {
       "type": "object",
       "properties": {
@@ -27,6 +27,21 @@
         "shared": {
           "type": "boolean",
           "description": "Whether everybody may use it, or its owner alone"
+        },
+        "begins": {
+          "type": "string",
+          "description": "ticket to begin by itself for new support tickets; empty for only when somebody begins one"
+        },
+        "beginsTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only for tickets with one of these tags; empty for every one"
+        },
+        "beginsOwner": {
+          "type": "string",
+          "description": "The user id of who does the steps of a plan begun so; empty for whoever has the ticket, else the template's owner"
         }
       }
     },
@@ -51,15 +66,79 @@
       }
     },
     {
-      "id": "why",
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "tenant",
       "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
       "position": {
         "x": 340,
         "y": 0
       },
       "config": {
+        "role": "fuLead"
+      }
+    },
+    {
+      "id": "oneQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1}"
+      }
+    },
+    {
+      "id": "tickets",
+      "type": "records.query",
+      "title": "May they read tickets?",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "supTicket",
+        "quiet": true
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
         "type": "string",
-        "expr": "let a = args;\nr == nil ? \"this template is not there any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give the template a name\" : len(string(a.name ?? \"\")) \u003e 200 ? \"a name holds at most 200 characters\" : \"\""
+        "expr": "let a = args; let alone = a.begins != nil || a.beginsTags != nil || a.beginsOwner != nil;\nr == nil ? \"this template is not there any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give the template a name\" : len(string(a.name ?? \"\")) \u003e 200 ? \"a name holds at most 200 characters\"\n  : alone \u0026\u0026 !(lead || owner) ? \"only a follow-up lead sets a template to begin by itself\"\n  : !(string(a.begins ?? \"\") in [\"\", \"ticket\"]) ? \"a template begins by itself for a ticket, or for nothing\"\n  : string(a.begins ?? \"\") == \"ticket\" \u0026\u0026 !readable ? \"there are no support tickets you may read\"\n  : len(a.beginsTags ?? []) \u003e 20 ? \"give at most 20 tags\"\n  : !(trim(string(a.beginsOwner ?? \"\")) matches \"^[0-9]*$\") ? \"who does it is a user id\" : \"\""
       }
     },
     {
@@ -67,18 +146,18 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nfromPairs(map(filter([[\"name\", a.name], [\"description\", a.description], [\"for\", a[\"for\"]], [\"shared\", a.shared]], #[1] != nil), [#[0], #[1] == \"\" ? nil : #[1]]))"
+        "expr": "let a = args; let on = string(a.begins ?? \"\") == \"ticket\" \u0026\u0026 string(r?.begins ?? \"\") != \"ticket\";\nfromPairs(concat(map(filter([[\"name\", a.name], [\"description\", a.description], [\"for\", a[\"for\"]], [\"shared\", a.shared], [\"begins\", a.begins], [\"beginsOwner\", a.beginsOwner]], #[1] != nil), [#[0], #[1] == \"\" ? nil : #[1]]),\n  a.beginsTags == nil ? [] : [[\"beginsTags\", uniq(filter(map(a.beginsTags, trim(string(#))), # != \"\"))]], on ? [[\"beginsSince\", string(at)]] : a.begins == \"\" ? [[\"beginsSince\", nil]] : []))"
       }
     },
     {
       "id": "bad",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 0
       },
       "config": {
@@ -90,7 +169,7 @@
       "id": "badIf",
       "type": "flow.branch",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       }
     },
@@ -98,7 +177,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       }
     },
@@ -106,7 +185,7 @@
       "id": "update",
       "type": "records.update",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 200
       },
       "config": {
@@ -115,6 +194,26 @@
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "oneQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "query"
+      }
+    },
     {
       "from": {
         "node": "event",
@@ -137,12 +236,62 @@
     },
     {
       "from": {
+        "node": "lead",
+        "pin": "has"
+      },
+      "to": {
+        "node": "why",
+        "pin": "lead"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "why",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "tickets",
+        "pin": "readable"
+      },
+      "to": {
+        "node": "why",
+        "pin": "readable"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "args"
       },
       "to": {
         "node": "set",
         "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "at"
       }
     },
     {

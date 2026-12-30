@@ -1,0 +1,231 @@
+{
+  "id": "qry-followups-sequences",
+  "name": "sequences",
+  "description": "The email sequences of Go to market a contact is in now, which go on writing to them while they are on a plan: params {contact}. {sequences: [{id (the enrolment, which gtm.enrollment.exit takes out), name, status (active or paused)}], mayLeave (whether the caller may take them out)}. None without Go to market, or for somebody who may not see its sequences.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:followups",
+  "spec": {
+    "query": "sequences",
+    "title": "Sequences somebody is in",
+    "description": "The email sequences of Go to market a contact is in now, which go on writing to them while they are on a plan: params {contact}. {sequences: [{id (the enrolment, which gtm.enrollment.exit takes out), name, status (active or paused)}], mayLeave (whether the caller may take them out)}. None without Go to market, or for somebody who may not see its sequences.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "contact": {
+          "type": "string",
+          "description": "The contact's id"
+        }
+      },
+      "required": [
+        "contact"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "contact",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "lead",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "fuLead"
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "marketer",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "marketer"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"contact\", op: \"eq\", value: string(contact ?? \"\") == \"\" ? \"none\" : string(contact)}, {field: \"status\", op: \"in\", value: [\"active\", \"paused\"]}]}, limit: 20, expand: [\"sequence\"]}"
+      }
+    },
+    {
+      "id": "in",
+      "type": "records.query",
+      "title": "What they are in",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmEnrollment",
+        "quiet": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sequences: map(rows ?? [], ({id: string(#._id), name: string(#._expanded?.sequence?.name ?? \"a sequence\"), status: string(#.status)})), mayLeave: may || owner}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lead",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "marketer",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "q",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "in",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "in",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "marketer",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "out",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
