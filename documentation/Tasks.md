@@ -247,3 +247,5 @@ A task that is done may not have reached the people it is for: a fix is finished
 - Follow-up plans go on by it ([FollowUps.md](FollowUps.md)). A connected board is told nothing of it.
 
 Test: `TestTasksAreOut`.
+
+**`tasks.list`** (forge 61e) says of each task whether it is `done`, and `outAt` and `outIn`.

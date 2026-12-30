@@ -1,0 +1,320 @@
+{
+  "id": "followups-onNewTicket",
+  "name": "A support ticket came in",
+  "description": "When a support ticket is made, or gets a tag or a contact, begins a plan from each template that begins by itself for such tickets, as the app: once for a ticket and template, about the ticket and following it. Its steps are for whom the template names, else for whoever has the ticket, else for the template's owner. Tickets from before that was turned on, and those that are solved, begin nothing. It is sent again when somebody changed the same thing at that moment.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"begins\", op: \"eq\", value: \"ticket\"}, limit: 100}"
+      }
+    },
+    {
+      "id": "tpls",
+      "type": "records.query",
+      "title": "Templates that begin by themselves",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "fuTemplate"
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let made = event == \"created\"; let r = rec ?? {}; let o = old ?? {};\nlet whom = string(r.contact ?? \"\") != \"\" ? \"contact\" : string(r.company ?? \"\") != \"\" ? \"company\" : \"\";\nlet low = map(r.tags ?? [], lower(string(#))); let before = map(\"tags\" in o ? o.tags ?? [] : r.tags ?? [], lower(string(#)));\nlet knew = string(\"contact\" in o ? o.contact ?? \"\" : r.contact ?? \"\") + string(\"company\" in o ? o.company ?? \"\" : r.company ?? \"\") != \"\";\nwhom == \"\" || string(r.status ?? \"\") in [\"solved\", \"closed\"] || !made \u0026\u0026 !(\"tags\" in o || \"contact\" in o || \"company\" in o) ? []\n  : map(filter(rows ?? [], (let t = #; let want = map(t.beginsTags ?? [], lower(string(#))); let fits = len(want) == 0 || any(want, # in low); let fitted = !made \u0026\u0026 knew \u0026\u0026 (len(want) == 0 || any(want, # in before));\n      t.archived != true \u0026\u0026 fits \u0026\u0026 !fitted \u0026\u0026 string(t.beginsSince ?? \"\") != \"\" \u0026\u0026 date(string(r._createdAt)) \u003e= date(string(t.beginsSince)))),\n    (let t = #; {target: \"begun-\" + string(t._id) + \"-\" + string(id), args: fromPairs([[whom, string(r[whom])], [\"template\", string(t._id)], [\"about\", {entity: \"supTicket\", id: string(id), title: string(r.subject ?? \"\"), link: \"workbench:supTicket/\" + string(id)}], [\"watch\", {entity: \"supTicket\", id: string(id)}],\n      [\"owner\", string(t.beginsOwner ?? \"\") != \"\" ? string(t.beginsOwner) : string(r.assignee ?? \"\") != \"\" ? string(r.assignee) : string(t.owner)]])}))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each of them",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.target"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.plan.start"
+      }
+    },
+    {
+      "id": "there",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "indexOf(string(m), \"already\") \u003e= 0"
+      }
+    },
+    {
+      "id": "thereIf",
+      "type": "flow.branch",
+      "title": "On it already?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tpls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tpls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "begin",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "target",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "there",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "value"
+      },
+      "to": {
+        "node": "thereIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "thereIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "thereIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -1,0 +1,745 @@
+{
+  "id": "fn-followups-start",
+  "name": "Put someone on a follow-up plan",
+  "description": "Begins a follow-up plan as the caller, at a new id, with followups.plan.start.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:followups",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "contact",
+            "type": "string",
+            "description": "The contact's id (crm.findContact finds it by name)",
+            "optional": true
+          },
+          {
+            "id": "company",
+            "type": "string",
+            "description": "The company's id, for one with no contact",
+            "optional": true
+          },
+          {
+            "id": "deal",
+            "type": "string",
+            "description": "The deal's id",
+            "optional": true
+          },
+          {
+            "id": "template",
+            "type": "string",
+            "description": "The template's id (followups.find lists them); left out with steps",
+            "optional": true
+          },
+          {
+            "id": "steps",
+            "type": "json",
+            "description": "Steps in place of a template's: [{kind (do: something to do, then a message or none; tell: a message to them; until: the work it follows gets somewhere; wait; ask: how it went), title, message (of a do: the message that follows it; of an until: what its reminder says), text (Markdown), channel (empty for the plan's), who (a user id; empty for the plan's owner), after and unit (hours, days, workdays or weeks after the step before; of an until, when it reminds, 0 for never), stage (of an until: taken, doing, done or out), always (of a tell: send it though the work got further already)}]",
+            "optional": true
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "description": "What the plan is called; the template's name when left out",
+            "optional": true
+          },
+          {
+            "id": "about",
+            "type": "json",
+            "description": "What it is about: {title, and if it is a record: entity, id, link}, or a few words",
+            "optional": true
+          },
+          {
+            "id": "follow",
+            "type": "json",
+            "description": "The task or support ticket whose progress moves it: {entity: taskItem or supTicket, id}",
+            "optional": true
+          },
+          {
+            "id": "channel",
+            "type": "string",
+            "description": "How this person is reached: email (when left out), call, linkedin, message or meeting",
+            "optional": true
+          },
+          {
+            "id": "owner",
+            "type": "string",
+            "description": "The user id of who does its steps; the caller when left out",
+            "optional": true
+          },
+          {
+            "id": "leaveSequences",
+            "type": "bool",
+            "description": "Takes them out of the email sequences of Go to market they are in (followups.sequences lists them), so they do not get those emails as well",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let refs = filter([{entity: \"crmContact\", id: string(contact ?? \"\")}, {entity: \"crmCompany\", id: string(company ?? \"\")}, {entity: \"crmDeal\", id: string(deal ?? \"\")}], #.id != \"\");\nlet reached = len(reach ?? []) == 0 || any(refs, { let r = #; any(reach, #.entity == r.entity \u0026\u0026 string(#.id) == r.id) });\nlet what = about == nil || about == \"\" ? nil : type(about) == \"string\" ? {title: about} : about;\n{problem: len(refs) == 0 ? \"name the contact, company or deal the plan is for\" : string(template ?? \"\") == \"\" \u0026\u0026 len(steps ?? []) == 0 ? \"give a template (followups.find lists them), or the steps\" : !reached ? \"this run may only begin plans on the records it was started for\" : \"\",\n args: fromPairs(filter(toPairs({contact: contact, company: company, deal: deal, template: template, steps: steps, name: name, about: what, watch: follow, channel: channel, owner: owner}), #[1] != nil \u0026\u0026 #[1] != \"\"))}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:fuPlan/\" + id"
+      }
+    },
+    {
+      "id": "produced",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"fuPlan\", id: id}"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "followups.plan.start"
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "whom",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{contact: string(c ?? \"\") == \"\" ? \"none\" : string(c)}"
+      }
+    },
+    {
+      "id": "in",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "query": "followups.sequences"
+      }
+    },
+    {
+      "id": "leaving",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "yes ?? false ? map(d?.sequences ?? [], #.id) : []"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Out of each sequence",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "because",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{why: \"on a follow-up plan\"}"
+      }
+    },
+    {
+      "id": "exit",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "gtm.enrollment.exit"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          },
+          {
+            "id": "produced",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "newId",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "company"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "company"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "deal"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "deal"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "template"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "template"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "about"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "about"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "follow"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "follow"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "channel"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "channel"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "produced",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "contact"
+      },
+      "to": {
+        "node": "whom",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "whom",
+        "pin": "value"
+      },
+      "to": {
+        "node": "in",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "leaveSequences"
+      },
+      "to": {
+        "node": "leaving",
+        "pin": "yes"
+      }
+    },
+    {
+      "from": {
+        "node": "in",
+        "pin": "data"
+      },
+      "to": {
+        "node": "leaving",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "leaving",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "one",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "because",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "exit",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "produced",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "produced"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    }
+  ]
+}
