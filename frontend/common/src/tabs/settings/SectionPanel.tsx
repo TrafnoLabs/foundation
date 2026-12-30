@@ -17,6 +17,11 @@ import { withSecondStep } from '../../session/secondStep/needed.ts'
 
 const settingsLog = log.In('settings')
 
+// In a narrow card the id has a line of its own under the title and the
+// buttons, and the buttons go under the title when they do not fit beside it:
+// nothing is cut off or passes the card's edge (forge 099-136)
+const narrow = '@container (max-width: 520px)'
+
 // shown is the part of the section's schema to draw: what the user may change
 // at the scope. open opens an editor tab: a list's item from its pencil, and
 // the section from its own. page draws the section as that tab.
@@ -154,7 +159,7 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
       section={section}
       sticky={page}
       actions={
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={0.25} useFlexGap sx={{ alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', ml: 'auto', [narrow]: { '& .MuiButton-root': { minWidth: 0, px: 0.75 } } }}>
             {page && (errors.length > 0 || failure) && (
               <Typography variant="body2" role="alert" sx={{ color: 'error.main' }}>
                 Not saved
@@ -231,9 +236,19 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
 // sticky keeps the title and Save in sight while a long form scrolls
 function Panel({ section, sticky, actions, children }: { section: ConfigurationContribution; sticky?: boolean; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5, ...(sticky && { position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', py: 0.5 }) }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+    <Paper variant="outlined" sx={{ p: 1.5, mb: 2, containerType: 'inline-size' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 1,
+          rowGap: 0.5,
+          mb: 0.5,
+          ...(sticky && { position: 'sticky', top: 0, zIndex: 2, bgcolor: 'background.paper', py: 0.5 }),
+        }}
+      >
+        <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4, [narrow]: { flex: '1 1 130px' } }}>
           {section.title}
         </Typography>
         <Chip
@@ -241,15 +256,16 @@ function Panel({ section, sticky, actions, children }: { section: ConfigurationC
           variant="outlined"
           label={section.id}
           sx={{
-            height: 18,
+            height: 'auto',
+            minHeight: 18,
             fontSize: 11,
             fontFamily: 'monospace',
-            minWidth: 0,
+            '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
+            [narrow]: { order: 1 },
           }}
         />
-        <Box sx={{ flex: 1 }} />
         {actions}
-      </Stack>
+      </Box>
       {section.description && (
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
           {section.description}
