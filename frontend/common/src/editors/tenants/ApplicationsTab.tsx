@@ -1,4 +1,4 @@
-import { createElement, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -34,6 +34,9 @@ import { StoppedButton } from './SubscribeAgain.tsx'
 import { TrialNotice } from './TrialNotice.tsx'
 import YourSubscription from './YourSubscription.tsx'
 import PeopleDialog from './PeopleDialog.tsx'
+import { EveryDialog, EveryStatus } from './EveryStatus.tsx'
+import { installable, upgradable, type EveryKind } from './everyApp.ts'
+import { everyRuns } from './everyRuns.ts'
 import { goesLine, paidLine, seatsLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
 import { useCan } from '../../session/permissions.ts'
@@ -43,11 +46,13 @@ import { useListSearch } from '../../search/useListSearch.ts'
 
 type Action = { app: TenantApp; kind: 'install' | 'uninstall' }
 type Updating = { app: TenantApp; reset: boolean }
-type Filter = 'all' | 'installed' | 'available' | 'included'
+type Filter = 'all' | 'installed' | 'update' | 'available' | 'included'
 
 const filters: Record<Filter, { label: string; has: (a: TenantApp) => boolean }> = {
   all: { label: 'All applications', has: (a) => !a.included },
   installed: { label: 'Installed', has: (a) => a.state === 'installed' && !a.included },
+  // one included with others too, when it has an update of its own
+  update: { label: 'Update available', has: (a) => a.update },
   available: { label: 'Not installed', has: (a) => a.state !== 'installed' },
   included: { label: 'Included with others', has: (a) => a.included },
 }
@@ -127,7 +132,8 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
   const [updating, setUpdating] = useState<Updating>()
   const [more, setMore] = useState<{ app: TenantApp; at: HTMLElement }>()
   const [people, setPeople] = useState<string>() // the app whose people are chosen
-  const [busy, setBusy] = useState<string>()
+  const [every, setEvery] = useState<EveryKind>()
+  const [working, setBusy] = useState<string>()
   const [failed, setFailed] = useState<string>()
 
   const run = async (app: string, op: () => Promise<unknown>) => {
@@ -141,13 +147,21 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       setBusy(undefined)
     }
   }
+  const all = { install: installable(data?.apps ?? []), upgrade: upgradable(data?.apps ?? []) }
+  const running = everyRuns.use(tenant.id)
+  // Another change waits until everything is done
+  const busy = working ?? (running?.now && 'every')
+  const latest = useRef(data?.apps)
+  useEffect(() => {
+    latest.current = data?.apps
+  }, [data])
   const chosen = data?.apps.find((a) => a.app === people)
   const { shown: apps, searching, box } = useListSearch((data?.apps ?? []).filter(filters[filter].has).sort(bundlesFirst), (a) => ({ id: a.app, title: a.name, keywords: a.app, text: `${a.description} ${a.contains.join(' ')}` }))
 
   return (
     <Stack spacing={1} sx={{ minWidth: 0 }}>
-      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-        <ListSearchBox {...box} label="Search applications" sx={{ flex: '1 1 200px' }} />
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <ListSearchBox {...box} label="Search applications" sx={{ flex: '1 1 220px' }} />
         <TextField select size="small" label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} sx={{ width: 200 }}>
           {(Object.keys(filters) as Filter[]).map((f) => (
             <MenuItem key={f} value={f}>
@@ -155,7 +169,14 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
             </MenuItem>
           ))}
         </TextField>
+        <Button disabled={!!busy || !all.install.length} onClick={() => setEvery('install')}>
+          Install all
+        </Button>
+        <Button disabled={!!busy || !all.upgrade.length} onClick={() => setEvery('upgrade')}>
+          Upgrade all
+        </Button>
       </Stack>
+      {running && <EveryStatus run={running} onStop={() => everyRuns.stop(tenant.id)} onClose={() => everyRuns.dismiss(tenant.id)} />}
       {(failed || error) && (
         <Alert severity="error" onClose={failed ? () => setFailed(undefined) : undefined}>
           {failed ?? error?.message}
@@ -254,7 +275,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
       </List>
       {data && apps.length === 0 && !searching && (
         <Typography variant="body2" color="text.secondary">
-          {filter !== 'all' ? 'No application matches.' : 'No applications are offered to this tenant yet. A Super Administrator offers them.'}
+          {filter === 'update' ? 'Every application is up to date.' : filter !== 'all' ? 'No application matches.' : 'No applications are offered to this tenant yet. A Super Administrator offers them.'}
         </Typography>
       )}
       <Menu open={!!more} anchorEl={more?.at} onClose={() => setMore(undefined)}>
@@ -277,6 +298,18 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
             const { app, reset } = updating
             setUpdating(undefined)
             void run(app.app, () => AppCatalog.update(app.app, tenant.id, reset ? { reset } : { picks }))
+          }}
+        />
+      )}
+      {every && (
+        <EveryDialog
+          kind={every}
+          apps={all[every]}
+          tenant={tenant}
+          onClose={() => setEvery(undefined)}
+          onRun={() => {
+            setEvery(undefined)
+            everyRuns.start(every, tenant.id, all[every], (app) => latest.current?.find((a) => a.app === app)?.update ?? true)
           }}
         />
       )}
