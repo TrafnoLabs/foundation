@@ -3192,3 +3192,6 @@ Built 2026-12-29: the tools `followups.find|read|start|makeTemplate`, templates 
 
 ### Forge 61f: a follow-up plan changed from the chat
 Built 2026-12-29: the tool `followups.change` ([FollowUps.md](FollowUps.md)). **Later parts**: an installed app's commands are not chat tools by their names; an app whose records a model should change needs a tool for it in its manifest. A new command that changes a plan or a template's steps gets a `change` of that tool.
+
+### Forge 099-138: cards in a row are as tall as each other
+Built 2026-12-30: `mui.grid` gives every place a context (`ui/placeContext.ts`), and a `mui.card` alone in one fills the row, its actions at the bottom; `mui.button` and `mui.list` take `flush` ([ServerUI.md](ServerUI.md)). **Later parts**: a renderer that holds several things and may stand alone in a grid's place clears the context for them, as `MuiStack` does, or each card in it would take the whole height.
