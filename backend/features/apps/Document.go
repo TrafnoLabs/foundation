@@ -160,7 +160,7 @@ func CheckDocument(d Document, env DocumentEnv) []live.Problem {
 			c.prefab(g.name+".prefab["+p.ID+"]", p.Prefab, g.name == "appParts")
 		}
 		for _, p := range g.of(d).Graphs {
-			c.graph(g.name+".graph["+p.ID+"]", p.Graph)
+			c.graph(g.name+".graph["+p.ID+"]", p.Graph, g.name == "appParts")
 		}
 		for _, p := range g.of(d).Entities {
 			c.entity(g.name+".entity["+p.ID+"]", p.Entity)
@@ -378,13 +378,18 @@ func (c *docCheck) graphRef(path, id string) {
 }
 
 // graph checks a graph's node types are primitives and the entity types
-// its nodes name are in the document.
-func (c *docCheck) graph(path string, g cognition.Graph) {
+// its nodes name are in the document. A required app's graph names that
+// app's types, and those of apps this one need not have, and was checked
+// when that app was published (forge 099-135).
+func (c *docCheck) graph(path string, g cognition.Graph, other bool) {
 	for i, n := range g.Nodes {
 		at := fmt.Sprintf("%s.graph.nodes.%d", path, i)
 		c.used.nodes[n.Type] = true
 		if !slices.Contains(c.d.Primitives.Nodes, n.Type) {
 			c.add(at+".type", fmt.Sprintf("the node type %s is not among the document's primitives", n.Type), "export the app again with app.export")
+		}
+		if other {
+			continue
 		}
 		var config struct {
 			Entity any `json:"entity"`
@@ -436,7 +441,7 @@ func Used(d Document, env DocumentEnv) Primitives {
 			c.prefab("", p.Prefab, g.name == "appParts")
 		}
 		for _, p := range g.of(d).Graphs {
-			c.graph("", p.Graph)
+			c.graph("", p.Graph, g.name == "appParts")
 		}
 	}
 	return Primitives{Components: slices.Sorted(maps.Keys(c.used.components)), Nodes: slices.Sorted(maps.Keys(c.used.nodes)), Graphs: []string{}}
