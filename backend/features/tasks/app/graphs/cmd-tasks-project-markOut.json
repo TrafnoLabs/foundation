@@ -1,14 +1,14 @@
 {
   "id": "cmd-tasks-project-markOut",
   "name": "tasks.project.markOut",
-  "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once.",
+  "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once. For \"we released 0.5.3, everything finished in Product is out\".",
   "kind": "command",
   "version": 1,
   "owner": "app:tasks",
   "spec": {
     "command": "project.markOut",
     "title": "Mark a project's finished tasks as out",
-    "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once.",
+    "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once. For \"we released 0.5.3, everything finished in Product is out\".",
     "args": {
       "type": "object",
       "properties": {

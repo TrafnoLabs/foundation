@@ -159,7 +159,7 @@
       "graph": "cmd-tasks-project-markOut",
       "action": "entity:taskItem.update",
       "title": "Mark a project's finished tasks as out",
-      "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once."
+      "description": "Says that tasks of a project (the target) that are done have reached the people they are for: args {tasks?, version?}. tasks are their ids; left out, all of the project's that are done and not out yet. version is what they went out in, such as 0.5.3. At most 500 at once. For \"we released 0.5.3, everything finished in Product is out\"."
     },
     {
       "type": "project.markNotOut",
