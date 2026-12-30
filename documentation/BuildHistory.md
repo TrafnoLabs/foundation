@@ -3189,3 +3189,6 @@ Built 2026-12-29: `outAt` and `outIn` on a task, `tasks.task.markOut|markNotOut`
 
 ### Forge 61e: follow-up plans from the chat, and by themselves
 Built 2026-12-29: the tools `followups.find|read|start|makeTemplate`, templates that begin by themselves for new support tickets (`onNewTicket`), and `followups.sequences` ([FollowUps.md](FollowUps.md)). **Later parts**: another kind of record that begins plans gets a value of `begins`, a trigger of its own, and a check that whoever turns it on may read such records.
+
+### Forge 61f: a follow-up plan changed from the chat
+Built 2026-12-29: the tool `followups.change` ([FollowUps.md](FollowUps.md)). **Later parts**: an installed app's commands are not chat tools by their names; an app whose records a model should change needs a tool for it in its manifest. A new command that changes a plan or a template's steps gets a `change` of that tool.
