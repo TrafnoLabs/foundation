@@ -95,6 +95,7 @@ import { EmojiMenu } from '../../../emoji/EmojiMenu.tsx'
 import { useShortcodes } from '../../../emoji/useShortcodes.ts'
 import { SheetContext, useSheetClose } from '../../sheetContext.ts'
 import { useInPressedRow } from '../../rowContext.ts'
+import { PlaceContext, useInPlace } from '../../placeContext.ts'
 import ListSearchBox from '../../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../../search/useListSearch.ts'
 
@@ -128,10 +129,13 @@ export function MuiStack(p: P) {
       // A gap, not the children's margins, which a child wrapped in
       // `display: contents` (one with a guide's name) loses
       useFlexGap>
-      {p.children}
+      <PlaceContext.Provider value={false}>{p.children}</PlaceContext.Provider>
     </Stack>
   )
 }
+
+// What a grid's place holds; a card in it is as tall as the row
+const placed = (p: P, key: string) => <PlaceContext.Provider value>{p.renderChild(key)}</PlaceContext.Provider>
 
 export function MuiGrid(p: P) {
   const min = p.props.minWidth as number
@@ -139,7 +143,7 @@ export function MuiGrid(p: P) {
     return (
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))`, gap: (p.props.spacing as number) ?? 2, ...sxOf(p) }}>
         {(p.node.children ?? []).map((c) => (
-          <Box key={c.key} sx={{ minWidth: 0 }}>{p.renderChild(c.key)}</Box>
+          <Box key={c.key} sx={{ minWidth: 0 }}>{placed(p, c.key)}</Box>
         ))}
       </Box>
     )
@@ -151,7 +155,7 @@ export function MuiGrid(p: P) {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: (p.props.spacing as number) ?? 2, alignItems: 'stretch', ...sxOf(p) }}>
         {(p.node.children ?? []).map((c) => {
           const size = (c.props?.size as number) || 1
-          return <Box key={c.key} sx={{ flex: `${size} 1 min(100%, ${min * size}px)`, minWidth: 0 }}>{p.renderChild(c.key)}</Box>
+          return <Box key={c.key} sx={{ flex: `${size} 1 min(100%, ${min * size}px)`, minWidth: 0 }}>{placed(p, c.key)}</Box>
         })}
       </Box>
     )
@@ -160,7 +164,7 @@ export function MuiGrid(p: P) {
     <Grid container spacing={(p.props.spacing as number) ?? 2} columns={(p.props.columns as number) ?? 12} sx={sxOf(p)}>
       {(p.node.children ?? []).map((c) => (
         <Grid key={c.key} size={(c.props?.size as number) ?? 12}>
-          {p.renderChild(c.key)}
+          {placed(p, c.key)}
         </Grid>
       ))}
     </Grid>
@@ -172,12 +176,21 @@ export function MuiGrid(p: P) {
 const upToOf = (p: P) => (typeof p.props.upTo === 'number' ? { flex: '0 1 auto', minHeight: 0, maxHeight: `${p.props.upTo}%`, overflow: 'auto' } : undefined)
 
 export function MuiBox(p: P) {
-  return <Box sx={{ ...fillOf(p), ...growOf(p), ...upToOf(p), ...sxOf(p) }}>{p.children}</Box>
+  const alone = useInPlace() && (p.node.children ?? []).length === 1
+  return (
+    <Box sx={{ ...(alone ? { height: '100%' } : {}), ...fillOf(p), ...growOf(p), ...upToOf(p), ...sxOf(p) }}>
+      <PlaceContext.Provider value={alone}>{p.children}</PlaceContext.Provider>
+    </Box>
+  )
 }
 
 export function MuiCard(p: P) {
   const actions = p.slot('actions')
   const media = p.slot('media')
+  // Beside others in a grid it ends where they do, its actions at the bottom
+  // (forge 099-138)
+  const inPlace = useInPlace()
+  const rest = inPlace ? { flex: '1 1 auto' } : undefined
   const inside = (
     <>
       {media}
@@ -188,11 +201,13 @@ export function MuiCard(p: P) {
     </>
   )
   return (
-    <Card variant={(p.props.variant as 'elevation' | 'outlined') ?? 'elevation'} sx={{ minWidth: 0, ...sxOf(p) }}>
-      {p.handles('click') ? (
-        <CardActionArea component="div" aria-label={str(p.props.label) || undefined} onClick={() => p.emit('click')}>{inside}</CardActionArea>
-      ) : inside}
-      {actions.length > 0 && <CardActions>{actions}</CardActions>}
+    <Card variant={(p.props.variant as 'elevation' | 'outlined') ?? 'elevation'} sx={{ minWidth: 0, ...(inPlace ? { height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } : {}), ...sxOf(p) }}>
+      <PlaceContext.Provider value={false}>
+        {p.handles('click') ? (
+          <CardActionArea component="div" sx={rest} aria-label={str(p.props.label) || undefined} onClick={() => p.emit('click')}>{inside}</CardActionArea>
+        ) : inPlace ? <Box sx={{ ...rest, minWidth: 0 }}>{inside}</Box> : inside}
+        {actions.length > 0 && <CardActions>{actions}</CardActions>}
+      </PlaceContext.Provider>
     </Card>
   )
 }
@@ -609,7 +624,7 @@ export function MuiButton(p: P) {
   const heads = p.props.plain && p.props.size === 'large'
   const plain = p.props.plain ? { textTransform: 'none', minWidth: 0, maxWidth: '100%', textAlign: 'left', lineHeight: 1.4, ...(heads ? { fontSize: 'h6.fontSize', flexShrink: 0 } : {}) } as const : {}
   return (
-    <Button sx={{ ...(compact ? { minHeight: TOUCH } : {}), ...plain }} size={p.props.size as 'medium'} variant={(p.props.variant as 'text') ?? 'text'} color={(p.props.color as 'primary') ?? 'primary'} disabled={!!p.props.disabled}
+    <Button sx={{ ...(compact ? { minHeight: TOUCH } : {}), ...plain, ...(p.props.flush ? { ml: -1 } : {}) }} size={p.props.size as 'medium'} variant={(p.props.variant as 'text') ?? 'text'} color={(p.props.color as 'primary') ?? 'primary'} disabled={!!p.props.disabled}
       startIcon={p.props.icon ? <NamedIcon name={str(p.props.icon)} /> : undefined} onClick={() => p.emit('click')}>
       {str(p.props.label)}
     </Button>
@@ -770,7 +785,7 @@ export function MuiList(p: P) {
     else p.emit('action', { id, action })
   })
   const list = (
-    <List dense={!!p.props.dense && !compact} disablePadding>
+    <List dense={!!p.props.dense && !compact} disablePadding sx={p.props.flush ? { mx: -2 } : undefined}>
       {(searching ? shown : items).map((i) =>
         i.header ? (
           <ListSubheader key={i.id} disableSticky {...itemMenu.on(i)} sx={{ bgcolor: 'transparent', lineHeight: 2.5, mt: 1, ...moreOn }}>
