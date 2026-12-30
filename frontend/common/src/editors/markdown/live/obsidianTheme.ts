@@ -75,6 +75,7 @@ export function obsidianTheme(theme: Theme) {
       '.cm-lp-bullet': { color: palette.text.secondary, display: 'inline-block', width: '1ch' },
       '.cm-lp-checkbox': { margin: '0 6px 0 0', verticalAlign: 'middle', cursor: 'pointer' },
       '.cm-lp-task-done': { color: palette.text.secondary, textDecoration: 'line-through' },
+      '.cm-lp-lowered': { textTransform: 'lowercase' },
       '.cm-lp-hr': { border: 'none', borderTop: `1px solid ${palette.divider}`, margin: '0.6em 0' },
       // A tall one, such as a phone's screen, still fits the window
       '.cm-lp-image': { maxWidth: '100%', maxHeight: '75vh', verticalAlign: 'middle' },
