@@ -3515,6 +3515,9 @@ Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-1*). `feature
 ### Forge 60j-2: who is there in a website chat
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-2*). `support/chat/here.go`, `presence.Users`, `support.ticket.visitor`, `supChat.hours`, `supTicket.visitSeenAt`. Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.
 
+### Forge 89m: About Axiom
+Built 2026-12-31 ([MultiTenant.md](MultiTenant.md)): `frontend/common/src/about/` is the dialog *About Axiom…* opens from the account menu. In a release the `foundation()` Vite plugin writes `<meta name="axiom-built">` beside `axiom-version`, and `newerBuild()` in `maintenance/staleBuild.ts` asks once whether the server has another build than the page's. Tests: `about/about.test.ts`.
+
 ### Forge 099-158: when before how long
 Built 2026-12-31 ([ControlPlane.md](ControlPlane.md) › *Maintenance notices*): the maintenance banner says when Axiom goes down before how long it lasts, since *for a few minutes in 40 seconds* was read as *in a few minutes*. Tests: `maintenance/notice.test.ts`.
 
