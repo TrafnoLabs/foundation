@@ -270,3 +270,7 @@ A task takes fields people add to its project ([Records.md › Fields people add
 **Importing.** `tasks.project.importTasks {batch, rows}` makes up to 200 tasks with the ids `<batch>-<n>`, so sending the rows again changes nothing. A status the project lacks is made if the sender administers the project, and else its tasks go in the first one; labels are made. Nobody is notified. Reading the file is *Parse CSV*, which takes Excel files ([Records.md](Records.md)).
 
 Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
+
+## Changed in forge 57d: a project's own columns
+
+`taskItem` takes fields that a project's administrators add (`own: {by: "project"}`, [Records.md](Records.md)). `tasks.task.update` and `tasks.project.changeTasks` take them by their ids (`own_…`, as `entity.own` lists them) beside the other fields, and a null clears one. An id that no column has is refused by the record. One of another project's is kept and shown nowhere: the commands do not read the entity type.
