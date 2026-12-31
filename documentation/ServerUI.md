@@ -1037,3 +1037,6 @@ A document that nobody may type in (a post's article, a lesson, a page being rea
 
 ## Changed in forge 60f-1: a time something is due
 `time.stamp` takes `soonColor`, its color in the hour before the instant, and `pastColor`, its color from then on. It changes them by itself each minute, as a relative time changes its words, so no page is drawn again for it.
+
+## Changed in forge 099-160: growing without scrolling
+`mui.stack` and `mui.box` take `scrolls: false` with `grow`: it takes the rest of the row or column but leaves the scrolling to what is round it. Use it round a `doc.richText` in a page that scrolls as a whole. A box that could scroll, even one that never does, is what the editor's pinned toolbar would be pinned in, so the bar would go out of sight with the page.

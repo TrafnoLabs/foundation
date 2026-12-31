@@ -1,0 +1,1 @@
+**A pinned bar** (forge 099-160, `documentation/ServerUI.md` › *Changed in forge 099-160*): in a page that scrolls as a whole, whatever holds a `doc.richText` and grows takes `scrolls: false`, or its toolbar scrolls away with the page.

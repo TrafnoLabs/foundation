@@ -67,6 +67,7 @@ import { PICTURE_EVENT } from './pictureNode.ts'
 import { findInBlocks, findShown, nextMatch, replacements, type FindOptions, type Range, type Shown } from './find.ts'
 import { describeSelection, headings, textBlocks, type Heading } from './blocks.ts'
 import { contentSx } from './contentSx.ts'
+import { TOUCH, useCompact } from '../../ui/compact.ts'
 import { paragraphStyles, styleOf, type ParagraphStyle } from './styles.ts'
 import { Suggesting } from './suggestMarks.ts'
 import { StableEditorContent } from './StableEditorContent.tsx'
@@ -198,6 +199,20 @@ export function RichTextView(p: RichTextViewProps) {
   const keeperRef = useRef(p.keeper)
   keeperRef.current = p.keeper
 
+  // The bar pinned over the text, and what the caret keeps clear of when it is
+  // brought into view, which ProseMirror reads each time: the bar, while the
+  // text runs under it because the page round the editor scrolls
+  const barRef = useRef<HTMLDivElement>(null)
+  const covered = () => {
+    const bar = barRef.current
+    const text = bar?.nextElementSibling
+    return bar && text && text.getBoundingClientRect().top < bar.getBoundingClientRect().bottom - 1 ? bar.offsetHeight : 0
+  }
+  const [clear] = useState(() => ({
+    scrollThreshold: { get top() { return covered() }, bottom: 0, left: 0, right: 0 },
+    scrollMargin: { get top() { return covered() + 5 }, bottom: 5, left: 5, right: 5 },
+  }))
+
   const editor = useEditor({
     extensions: [
       ...baseExtensions(),
@@ -227,6 +242,7 @@ export function RichTextView(p: RichTextViewProps) {
     ],
     editable: false,
     editorProps: {
+      ...clear,
       attributes: { spellcheck: 'true', 'aria-label': p.label ?? 'Document' },
       // A page link, file or embed opens what it names
       handleClickOn(view, _pos, node, _nodePos, event, direct) {
@@ -436,6 +452,21 @@ export function RichTextView(p: RichTextViewProps) {
     </>
   )
   const minHeight = p.minHeight ?? (compact ? 120 : 160)
+  // An arrow key's move is scrolled by the browser, which knows of no bar
+  useEffect(() => {
+    if (!editor) return
+    const moved = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      const bar = barRef.current
+      if (transaction.docChanged || !bar || !editor.isFocused || !covered()) return
+      const { top, bottom } = bar.getBoundingClientRect()
+      const caret = editor.view.coordsAtPos(editor.state.selection.head)
+      if (caret.top < bottom && caret.bottom > top) editor.commands.scrollIntoView()
+    }
+    editor.on('selectionUpdate', moved)
+    return () => {
+      editor.off('selectionUpdate', moved)
+    }
+  }, [editor])
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'h')) {
@@ -449,6 +480,8 @@ export function RichTextView(p: RichTextViewProps) {
       {p.label && <Typography variant="caption" color="text.secondary">{p.label}</Typography>}
       <Box sx={{ border: compact && !p.bare ? 1 : 0, borderColor: 'divider', borderRadius: compact ? 1 : 0, bgcolor: p.bare ? 'transparent' : 'background.paper', color: 'text.primary', display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
         data-doc-richtext={session.fileId}>
+        {/* Pinned to the top of whatever scrolls the text, which may be the page round the editor (forge 099-160) */}
+        <Box ref={barRef} data-doc-bar sx={{ position: 'sticky', top: 0, zIndex: 3, bgcolor: p.bare ? undefined : 'background.paper' }}>
         {toolbar && editor && (
           <Toolbar editor={editor} disabled={locked} compact={compact} styles={styles}
             outline={showOutline} onOutline={() => setShowOutline((o) => !o)} onFind={() => setFinding(true)}
@@ -465,6 +498,7 @@ export function RichTextView(p: RichTextViewProps) {
           </Stack>
         )}
         {finding && editor && <FindPanel editor={editor} readOnly={locked} onClose={() => setFinding(false)} onMore={p.onFindMore && ((text) => { setFinding(false); p.onFindMore?.(text) })} />}
+        </Box>
         <Box sx={{ display: 'flex', flex: 1, minHeight: 0 }}>
           {showOutline && editor && !compact && <Outline editor={editor} />}
           <Box sx={{
@@ -712,6 +746,7 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
   }, [editor])
   const [palette, setPalette] = useState<{ what: 'color' | 'highlight'; anchor: HTMLElement }>()
   const block = editor.state.selection.$from.parent
+  const phone = useCompact()
   const current = styleOf(styles, block.type.name, Number(block.attrs.level) || undefined)
   const inTable = editor.isActive('table')
   const sep = <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
@@ -724,7 +759,10 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
   }
 
   return (
-    <Stack direction="row" sx={{ px: 0.5, py: 0.25, borderBottom: 1, borderColor: 'divider', alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }} role="toolbar" aria-label="Formatting">
+    <Stack direction="row" sx={{ px: 0.5, py: 0.25, borderBottom: 1, borderColor: 'divider', alignItems: 'center', rowGap: 0.25,
+      // On a phone one row, swiped sideways, so that the text keeps the screen
+      ...(phone ? { flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', '& > *': { flexShrink: 0 }, '& .MuiIconButton-root': { minWidth: TOUCH, minHeight: TOUCH } } : { flexWrap: 'wrap' }),
+    }} role="toolbar" aria-label="Formatting">
       <ToolButton title="Undo (Ctrl+Z)" disabled={disabled} onClick={() => chain().undo().run()}><UndoIcon fontSize="small" /></ToolButton>
       <ToolButton title="Redo (Ctrl+Shift+Z)" disabled={disabled} onClick={() => chain().redo().run()}><RedoIcon fontSize="small" /></ToolButton>
       {sep}
