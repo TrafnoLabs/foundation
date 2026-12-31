@@ -307,3 +307,7 @@ The tenant that sells the applications also sells AI credits to the others ([Usa
 ## Changed in forge 099-125: *Billing* in My day
 
 `billing.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished.
+
+## Changed in forge 40n and 40l: a quote's deal, and merged customers
+- **`billingQuote.deal`** (a relation to `crmDeal`, index `by_deal`) and `deal?` of `billing.quote.save`, kept when left out and emptied by `""`. An invoice names its quote, and so the deal. Accepting a quote does not move the deal; a deal that is deleted leaves its quotes.
+- **`billing.merge.follow`**: when two customers or contacts are merged in the CRM, invoices, quotes, recurring invoices, subscriptions and payments name the one that was kept ([CRM.md](CRM.md)). For it alone, the app may change a payment's customer; people still change payments only by the named commands.

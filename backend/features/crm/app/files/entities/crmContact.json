@@ -23,6 +23,12 @@
       "description": "Their email address in lower case; imports match on it"
     },
     {
+      "id": "otherEmails",
+      "name": "Other emails",
+      "type": "tags",
+      "description": "Other addresses of theirs, in lower case, such as that of a contact merged into this one. Mail, meetings, tickets, bookings and imports from one find this contact; nothing is sent to them"
+    },
+    {
       "id": "phone",
       "name": "Phone",
       "type": "text",
@@ -258,6 +264,24 @@
       "name": "Archived",
       "type": "dateTime",
       "description": "When it was put out of the CRM's lists without being deleted. Empty: it is in them. It keeps its deals, groups and activities, and an email to a group leaves the person out"
+    },
+    {
+      "id": "mergedInto",
+      "name": "Merged into",
+      "type": "text",
+      "description": "The id of the contact this one was merged into: it is archived then, and what was on it is on that one. Set by crm.record.merge only"
+    },
+    {
+      "id": "mergedAt",
+      "name": "Merged on",
+      "type": "dateTime",
+      "description": "When it was merged into another"
+    },
+    {
+      "id": "emailWas",
+      "name": "Email before it was merged",
+      "type": "text",
+      "description": "The address it had until it was merged into another contact"
     }
   ],
   "indexes": [
@@ -283,6 +307,12 @@
       "id": "by_name",
       "fields": [
         "name"
+      ]
+    },
+    {
+      "id": "by_merged",
+      "fields": [
+        "mergedInto"
       ]
     }
   ],

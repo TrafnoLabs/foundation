@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-moveDeal",
   "name": "Move a deal",
-  "description": "Moves a deal to another stage of its pipeline as the caller, at the end of that stage's column unless after or before name a deal there, through deal.moveStage, which logs the move. An agent confined to some records (its run's reach) may move only a deal among them.",
+  "description": "Moves a deal to another stage of its pipeline as the caller, at the end of that stage's column unless after or before name a deal there, through deal.moveStage, which logs the move; a move to a lost stage can say why. An agent confined to some records (its run's reach) may move only a deal among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -36,6 +36,18 @@
             "type": "string",
             "optional": true,
             "description": "The id of the deal it goes before in the column"
+          },
+          {
+            "id": "reason",
+            "type": "string",
+            "optional": true,
+            "description": "For a lost stage, why it was lost: price (too expensive), competitor (chose somebody else), budget (no budget), timing (not now), silent (stopped answering), fit (not a fit), other (another reason)"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "optional": true,
+            "description": "For a lost stage, more about why, such as who they chose"
           }
         ]
       }
@@ -56,7 +68,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let reached = len(reach ?? []) == 0 || any(reach, #.entity == \"crmDeal\" \u0026\u0026 string(#.id) == (deal ?? \"\"));\n{problem: (deal ?? \"\") == \"\" ? \"name the deal\" : (stage ?? \"\") == \"\" ? \"name the stage\" : !reached ? \"this run may only move the deals it was started for\" : \"\",\n args: {stage: stage, after: (after ?? \"\") == \"\" ? nil : after, before: (before ?? \"\") == \"\" ? nil : before}}",
+        "expr": "let reached = len(reach ?? []) == 0 || any(reach, #.entity == \"crmDeal\" \u0026\u0026 string(#.id) == (deal ?? \"\"));\n{problem: (deal ?? \"\") == \"\" ? \"name the deal\" : (stage ?? \"\") == \"\" ? \"name the stage\" : !reached ? \"this run may only move the deals it was started for\" : \"\",\n args: {stage: stage, after: (after ?? \"\") == \"\" ? nil : after, before: (before ?? \"\") == \"\" ? nil : before, reason: (reason ?? \"\") == \"\" ? nil : reason, note: (note ?? \"\") == \"\" ? nil : note}}",
         "type": "json"
       }
     },
@@ -389,6 +401,26 @@
       "to": {
         "node": "refused",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reason"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "reason"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "note"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "note"
       }
     }
   ]

@@ -1,0 +1,184 @@
+{
+  "id": "fn-crm-findDuplicates",
+  "name": "Find duplicates",
+  "description": "Contacts or companies that are likely the same, for a model: groups with why, each record with its id. Merging is left to a person, since it cannot be taken back.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "entity",
+            "type": "string",
+            "description": "crmContact or crmCompany"
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "optional": true,
+            "description": "Only what is likely the same as this one, by id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity == \"crmCompany\" ? \"crmCompany\" : \"crmContact\", id: id ?? \"\"}"
+      }
+    },
+    {
+      "id": "list",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "crm.duplicates"
+      }
+    },
+    {
+      "id": "groups",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(take(list?.groups ?? [], 50), ({why: #.why, records: map(#.records, ({id: #._id, name: #.name, email: #.email, domain: #.domain, company: #._expanded?.company?.name}))}))"
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "int(list?.found ?? 0)"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "groups",
+            "type": "json",
+            "description": "[{why, records: [{id, name, email, domain, company}]}], at most 50"
+          },
+          {
+            "id": "count",
+            "type": "number",
+            "description": "How many groups there are"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "params",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "params",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "groups",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "count",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "count"
+      }
+    }
+  ]
+}

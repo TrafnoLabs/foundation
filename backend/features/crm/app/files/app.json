@@ -28,6 +28,13 @@
       "description": "Moves the target deal to a stage of its pipeline, between two deals of that column (at its end when neither is given), and logs the move as an activity in the same commit: args {stage, after?, before?}"
     },
     {
+      "type": "deal.import",
+      "graph": "cmd-crm-deal-import",
+      "action": "entity:crmDeal.create",
+      "title": "Import deals",
+      "description": "Makes up to 500 deals of one pipeline in one commit, from a file, without starting anything from them: args {rows: [{name, pipeline?, stage?, amount?, closeDate?, probability?, company?, contacts?, owner?}]}"
+    },
+    {
       "type": "deal.accept",
       "graph": "cmd-crm-deal-accept",
       "action": "entity:crmDeal.update",
@@ -264,6 +271,20 @@
       "action": "entity:crmActivity.create",
       "title": "Plan a to-do list",
       "description": "Plans things to do for a contact, company or deal in one go, each to be ticked off by itself and all due at one time; args {items: [{title, task?}], due, contact?, company?, deal?, about?, from?, taskProject?}"
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-crm-merge-follow",
+      "action": "entity:crmDeal.update",
+      "title": "Follow a merge",
+      "description": "Moves deals, activities, groups, prospects, people and news from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
+    },
+    {
+      "type": "record.merge",
+      "graph": "cmd-crm-record-merge",
+      "action": "entity:crmContact.update",
+      "title": "Merge two records",
+      "description": "Merges the contact or company from into the target, which is kept, with the values chosen where they differ: args {entity, from, values?}. Deals, activities, invoices, tickets and the rest follow. It cannot be taken back"
     }
   ],
   "queries": [
@@ -304,6 +325,11 @@
       "name": "followUps",
       "graph": "qry-crm-followUps",
       "description": "The follow-ups still to do, the earliest first, each overdue, due today or later: params {contact?, company?, deal?, everyone?}; with none, the person's own"
+    },
+    {
+      "name": "duplicates",
+      "graph": "qry-crm-duplicates",
+      "description": "Contacts or companies that are likely the same, in groups with why: params {entity, id?}"
     }
   ],
   "roles": [
@@ -385,7 +411,7 @@
       "graph": "fn-crm-moveDeal",
       "title": "Move a deal",
       "effect": "write",
-      "description": "Moves a deal to another stage of its pipeline, logging the move"
+      "description": "Moves a deal to another stage of its pipeline, logging the move; to a lost stage with why it was lost, when that is known"
     },
     {
       "name": "importContacts",
@@ -463,6 +489,13 @@
       "title": "Follow-ups",
       "effect": "read",
       "description": "The follow-ups and reminders still to do, whom to call or write to next: the caller's own, everybody's, or those on one contact, company or deal, each overdue, due today or later. One may have something to do first"
+    },
+    {
+      "name": "findDuplicates",
+      "graph": "fn-crm-findDuplicates",
+      "title": "Find duplicates",
+      "effect": "read",
+      "description": "Finds contacts or companies that are likely the same, by address, domain or name, in groups with why. Merging two cannot be taken back, so a person does it: Merge in the ⋮ of either, or the Duplicates button on their list"
     }
   ],
   "settings": {
@@ -616,6 +649,18 @@
       "title": "What comes first for a follow-up is done",
       "description": "Tells its owner that getting back to the contact is what is left, when somebody else or another app ticked it off",
       "graph": "crm-onFollowUpReady"
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves deals, activities, groups, prospects, people and news to the one that was kept",
+      "graph": "crm-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves deals, activities, groups, prospects, people and news to the one that was kept",
+      "graph": "crm-onCompanyMerged"
     }
   ]
 }

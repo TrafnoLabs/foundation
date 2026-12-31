@@ -216,3 +216,19 @@ Sales managers change what `pipeline.create` made. Every one of these is a comma
 - **A sequence that ends at a stage** (`gtmSequence.exitStage`) follows it: the Go to market app's trigger `onStageDeleted` names the stage the deals went to, or clears it.
 
 Forge's `TestChangePipelines`, `TestDeleteStagesOfHundreds` (720 deals), `TestSequencesOutliveTheirStage` and `TestPipelinePage` test it.
+
+## Built in forge 40j: deals imported
+- **`crm.deal.import {rows}`**, on any new id: at most 500 deals of one pipeline in one commit, each `{name, pipeline, stage?, amount?, closeDate?, probability?, company?, contacts?, owner?}` and any other field of the type. A stage left out is the first open one, a probability left out the stage's, and they go to the end of the pipeline in the file's order. A row it refuses is named, `args.rows.<n>.<field>`.
+- **`crmDeal.imported`** says when. Nothing has just happened to such a deal, so `workflows-onDeal` and `clients-onDealWon` pass over its making; a later move of it counts. A new listener does the same.
+
+## Built in forge 40l: duplicates merged
+- **`crm.record.merge {entity, from, values?}`** on the contact or company that is kept: `values` holds the chosen value of each field where the two differ; what only `from` has is taken, tags are put together, and both notes are kept unless one is chosen. The person needs the right to change both. `from` is archived, named *… (merged)*, with `mergedInto`, `mergedAt` and no address (`emailWas` says what it was). It cannot be taken back. A record that took one in less than two minutes ago cannot be merged away yet.
+- **Other addresses**: `crmContact.otherEmails` and `crmCompany.otherDomains`, filled by a merge and edited by people. `crm.findContact`, `crm.importContacts`, `crm.group.add` and what matches tickets, bookings and sign-ups find a contact by them; so does whatever is built to find one by address.
+- **What named the merged one follows, in each app by itself**: a trigger on `mergedInto` being set (`onContactMerged`, `onCompanyMerged`) sends that app's `<app>.merge.follow {entity, into}`, as the app only and until nothing is left. `crm`, `billing`, `support`, `followups`, `clients` and `gtm` have one. **A new app whose records name a contact or company adds its own.** In Billing the PDFs already made stay as sent. In Clients a client's id stays, so a client is looked up by its company as well. In Go to market the two profiles become one, a sequence the merged contact is in ends, and consent is never loosened: what either withdrew is withdrawn, and what the merged one granted counts only for the same address.
+- **`crm.duplicates {entity, id?}`** and the tool `crm.findDuplicates`: groups of `{why, records}` by the same address or name, at most 10,000 of each compared. A model finds and does not merge.
+- **Deleting** the record that was kept deletes those merged into it.
+
+## Built in forge 40m: why a deal was lost
+`crmDeal.lostReason` (`price`, `competitor`, `budget`, `timing`, `silent`, `fit`, `other`) and `lostNote`. `crm.deal.moveStage` and the tool `crm.moveDeal` take `reason` and `note` with a move to a stage of the kind *lost*, and refuse them for another; the logged move holds them. A page may write the two fields after the move with `record.update`. A move to any other stage empties both.
+
+Forge's `TestDealImport`, `TestImportedDealsStartNothing`, `TestMergeContacts`, `TestMergeCompanies` and `TestLostReason` test these.

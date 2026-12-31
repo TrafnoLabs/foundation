@@ -318,6 +318,13 @@
       "action": "entity:billingCreditSale.update",
       "title": "Move a sale of AI credits on",
       "description": "Keeps what Stripe says of a sale of AI credits (target its id; args do: paying, paid, closed, refunded, cameBack or lost, with session, payment, refund, amount or dispute). Sent by billing's own graphs."
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-billing-merge-follow",
+      "action": "entity:billingInvoice.update",
+      "title": "Follow a merge",
+      "description": "Moves invoices, quotes, recurring invoices, subscriptions and payments from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
     }
   ],
   "queries": [
@@ -882,6 +889,18 @@
       "graph": "billing-onCreditDispute",
       "title": "A dispute over AI credits is over",
       "description": "Notes one that was lost, so that the credits go back"
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves invoices, quotes, recurring invoices, subscriptions and payments to the one that was kept",
+      "graph": "billing-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves invoices, quotes, recurring invoices, subscriptions and payments to the one that was kept",
+      "graph": "billing-onCompanyMerged"
     }
   ]
 }

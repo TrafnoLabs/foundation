@@ -67,7 +67,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{where: {email: string(t?.requesterEmail ?? \"\") == \"\" ? \"-\" : string(t.requesterEmail)}, limit: 5}"
+        "expr": "let e = string(t?.requesterEmail ?? \"\") == \"\" ? \"-\" : string(t.requesterEmail); {filter: {(\"or\"): [{field: \"email\", op: \"eq\", value: e}, {field: \"otherEmails\", op: \"contains\", value: lower(e)}]}, limit: 5}"
       }
     },
     {

@@ -130,6 +130,19 @@ func (s *Server) open(c *gin.Context) (Deps, *contact, bool) {
 		gone(c)
 		return d, nil, false
 	}
+	// A contact merged into another is that one now, so the link in an old
+	// mail still speaks for the person (forge 40l)
+	for range 10 {
+		into := str(people[0], "mergedInto")
+		if into == "" {
+			break
+		}
+		kept := find(read, d, "crmContact", map[string]any{"_id": into}, 1)
+		if len(kept) == 0 {
+			break
+		}
+		people, id = kept, into
+	}
 	p := &contact{Tenant: tenant, ID: id, Name: str(people[0], "name"), Email: strings.ToLower(strings.TrimSpace(str(people[0], "email"))), token: token,
 		readAs: read, writeAs: features.ServiceArgs{Ctx: authz.DespiteHolds(ctx), Principal: features.AppPrincipal(tenant, App)}}
 	p.load(d)

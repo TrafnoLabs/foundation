@@ -60,6 +60,13 @@
       "action": "entity:supDelivery.update",
       "title": "Send a reply again",
       "description": "Has a ticket's reply that could not be sent (the target delivery, out-<entry>) sent again, for a person who answers tickets. One that is on its way or was sent is refused."
+    },
+    {
+      "type": "merge.follow",
+      "graph": "cmd-support-merge-follow",
+      "action": "entity:supTicket.update",
+      "title": "Follow a merge",
+      "description": "Moves tickets from a merged contact or company (the target, of type entity) to the one that was kept (into); sent by the app after a merge only"
     }
   ],
   "queries": [
@@ -171,6 +178,18 @@
       "graph": "support-onClose",
       "title": "Close solved tickets",
       "description": "Every hour, as the app, closes tickets solved longer ago than the closeAfterDays setting (7 days; 0 keeps them open to reopening), the longest solved first, at most 200 an hour. A customer who writes after that gets a new ticket that follows it."
+    },
+    {
+      "id": "onContactMerged",
+      "title": "A contact was merged",
+      "description": "Moves tickets to the one that was kept",
+      "graph": "support-onContactMerged"
+    },
+    {
+      "id": "onCompanyMerged",
+      "title": "A company was merged",
+      "description": "Moves tickets to the one that was kept",
+      "graph": "support-onCompanyMerged"
     }
   ],
   "tools": [
