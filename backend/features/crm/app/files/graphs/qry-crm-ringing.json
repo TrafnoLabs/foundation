@@ -1,0 +1,251 @@
+{
+  "id": "qry-crm-ringing",
+  "name": "crm.ringing",
+  "description": "The calls that ring for the caller of this query now, live, the oldest first: those to their own number, and those to the shared number unless they chose not to be rung for it. {calls: [{id, who, contact, company, companyName, to, from, at, mine (the contact is theirs), shared}], busy: whether they are on a call}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "ringing",
+    "title": "Calls that ring",
+    "description": "The calls that came in and ring for the caller now, the oldest first, and whether they are on a call: {calls: [{id, who, contact, company, companyName, to, from, at, mine, shared}], busy}. No params",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"direction\", op: \"eq\", value: \"in\"}, {field: \"state\", op: \"eq\", value: \"ringing\"}]}, sort: [{field: \"at\", desc: false}], limit: 50, expand: [\"contact\", \"company\"]}"
+      }
+    },
+    {
+      "id": "calls",
+      "type": "records.query",
+      "title": "The calls that ring",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}, {field: \"state\", op: \"in\", value: [\"starting\", \"ringing\", \"answered\"]}]}, limit: 1}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.query",
+      "title": "A call they are on",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "lineId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "line",
+      "type": "records.get",
+      "title": "Their line",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCallLine"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = filter(calls ?? [], string(#.owner ?? \"\") == \"\" \u0026\u0026 !(me in (#.ignored ?? [])) \u0026\u0026 (string(#.rang ?? \"\") == me || (string(#.rang ?? \"\") == \"\" \u0026\u0026 !(line?.quiet ?? false))));\n{calls: map(mine[:min(len(mine), 5)], ({id: #._id, who: string(#.who), contact: #.contact, company: #.company, companyName: string(#._expanded?.company?.name ?? \"\"), to: #.to, from: string(#.from ?? \"\"), at: #.at, mine: me != \"\" \u0026\u0026 string(#._expanded?.contact?.owner ?? \"\") == me, shared: string(#.rang ?? \"\") == \"\"})), busy: len(open ?? []) \u003e 0}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "openQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "lineId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "line",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "calls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "calls"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

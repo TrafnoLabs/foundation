@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-call-heard",
   "name": "crm.call.heard",
-  "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only.",
+  "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, voicemail, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?, voicemail?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "call.heard",
     "title": "The carrier told of a call",
-    "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only.",
+    "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, voicemail, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?, voicemail?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only.",
     "args": {
       "type": "object",
       "properties": {
@@ -19,7 +19,8 @@
             "ringing",
             "answered",
             "ended",
-            "recordingReady"
+            "recordingReady",
+            "voicemail"
           ]
         },
         "call": {
@@ -52,6 +53,10 @@
         "recording": {
           "type": "string",
           "description": "The recording's id"
+        },
+        "voicemail": {
+          "type": "boolean",
+          "description": "recordingReady: whether it is a message somebody left"
         }
       },
       "required": [
@@ -103,7 +108,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let c = state;\nlet was = string(c?.state ?? \"\");\nlet when = string(args.at ?? \"\") == \"\" ? at : args.at;\nlet ends = args.event == \"ended\" \u0026\u0026 was != \"ended\";\nlet outcome = string(args.outcome ?? \"completed\");\nlet seconds = int(args.seconds ?? 0);\nlet result = string(c?.result ?? \"\");\nlet label = {\"talked\": \"Talked\", \"voicemail\": \"Left a voicemail\", \"noAnswer\": \"No answer\", \"callBack\": \"Call back later\", \"meeting\": \"Meeting booked\", \"notInterested\": \"Not interested\", \"wrongNumber\": \"Wrong number\", \"noCalls\": \"Asked not to be called\"}[result] ?? \"\";\nlet talked = seconds \u003c 60 ? string(seconds) + \" s\" : string(int(seconds / 60)) + \" min\";\nlet subject = join(filter([\"Called \" + string(c?.who ?? \"\"), outcome == \"completed\" ? talked : result in [\"\", \"noAnswer\"] ? (outcome == \"busy\" ? \"busy\" : \"no answer\") : \"\", result == \"noAnswer\" \u0026\u0026 outcome != \"completed\" ? \"\" : label], # != \"\"), \" · \");\nlet shown = ends \u0026\u0026 outcome != \"failed\" \u0026\u0026 (c?.contact != nil || c?.company != nil || c?.deal != nil);\nlet id = \"call-\" + target;\nlet sets = concat(string(c?.carrierCall ?? \"\") == \"\" \u0026\u0026 string(args.call ?? \"\") != \"\" ? [[\"carrierCall\", args.call]] : [],\n  args.event == \"ringing\" \u0026\u0026 was == \"starting\" ? [[\"state\", \"ringing\"]] : [],\n  args.event == \"answered\" \u0026\u0026 c?.answeredAt == nil ? [[\"answeredAt\", when]] : [],\n  args.event == \"answered\" \u0026\u0026 was in [\"starting\", \"ringing\"] ? [[\"state\", \"answered\"]] : [],\n  ends ? [[\"state\", \"ended\"], [\"outcome\", outcome], [\"seconds\", seconds], [\"endedAt\", when], [\"held\", false]] : [],\n  ends \u0026\u0026 string(args.reason ?? \"\") != \"\" ? [[\"reason\", args.reason]] : [],\n  shown ? [[\"activity\", id]] : [],\n  args.event == \"recordingReady\" \u0026\u0026 string(c?.recording ?? \"\") == \"\" ? [[\"recording\", args.recording], [\"recordingSeconds\", seconds], [\"recordingState\", \"coming\"]] : []);\n{problem: kind != \"app\" ? \"only the CRM app hears from the phone carrier\" : c == nil ? \"there is no such call\" : \"\",\n acts: shown ? [{id: id, values: {type: \"call\", subject: subject, body: string(c.notes ?? \"\") == \"\" ? nil : c.notes, at: c.at, done: true, contact: c.contact, company: c.company, deal: c.deal, owner: c.owner, source: {kind: \"call\", call: target}}}] : [],\n calls: len(sets) == 0 ? [] : [{id: target, set: fromPairs(sets)}]}"
+        "expr": "let c = state;\nlet was = string(c?.state ?? \"\");\nlet when = string(args.at ?? \"\") == \"\" ? at : args.at;\nlet ends = args.event == \"ended\" \u0026\u0026 was != \"ended\";\nlet outcome = ends ? string(args.outcome ?? \"completed\") : string(c?.outcome ?? \"\");\nlet seconds = int(args.seconds ?? 0); let message = args.event == \"recordingReady\" \u0026\u0026 (args.voicemail ?? false) \u0026\u0026 string(c?.recording ?? \"\") == \"\";\nlet result = string(c?.result ?? \"\");\nlet label = {\"talked\": \"Talked\", \"voicemail\": \"Left a voicemail\", \"noAnswer\": \"No answer\", \"callBack\": \"Call back later\", \"meeting\": \"Meeting booked\", \"notInterested\": \"Not interested\", \"wrongNumber\": \"Wrong number\", \"noCalls\": \"Asked not to be called\"}[result] ?? \"\";\nlet talked = seconds \u003c 60 ? string(seconds) + \" s\" : string(int(seconds / 60)) + \" min\";\nlet came = string(c?.direction ?? \"\") == \"in\"; let left = (c?.voicemail ?? false) || (args.voicemail ?? false);\nlet subject = !came ? join(filter([\"Called \" + string(c?.who ?? \"\"), outcome == \"completed\" ? talked : result in [\"\", \"noAnswer\"] ? (outcome == \"busy\" ? \"busy\" : \"no answer\") : \"\", result == \"noAnswer\" \u0026\u0026 outcome != \"completed\" ? \"\" : label], # != \"\"), \" · \")\n  : outcome == \"completed\" ? join(filter([string(c?.who ?? \"\") + \" called\", talked, label], # != \"\"), \" · \")\n  : left ? string(c?.who ?? \"\") + \" left a voicemail\" : \"Missed call from \" + string(c?.who ?? \"\");\nlet shown = ends \u0026\u0026 outcome != \"failed\" \u0026\u0026 (c?.contact != nil || c?.company != nil || c?.deal != nil);\nlet id = \"call-\" + target;\nlet sets = concat(string(c?.carrierCall ?? \"\") == \"\" \u0026\u0026 string(args.call ?? \"\") != \"\" ? [[\"carrierCall\", args.call]] : [],\n  args.event == \"ringing\" \u0026\u0026 was == \"starting\" ? [[\"state\", \"ringing\"]] : [],\n  args.event == \"answered\" \u0026\u0026 c?.answeredAt == nil ? [[\"answeredAt\", when]] : [],\n  args.event == \"answered\" \u0026\u0026 was in [\"starting\", \"ringing\"] ? [[\"state\", \"answered\"]] : [],\n  args.event == \"voicemail\" \u0026\u0026 came \u0026\u0026 was == \"ringing\" ? [[\"state\", \"voicemail\"], [\"owner\", nil], [\"client\", nil]] : [],\n  ends \u0026\u0026 came \u0026\u0026 outcome != \"completed\" ? [[\"owner\", nil], [\"client\", nil]] : [],\n  message ? [[\"voicemail\", true]] : [],\n  ends ? [[\"state\", \"ended\"], [\"outcome\", outcome], [\"seconds\", seconds], [\"endedAt\", when], [\"held\", false]] : [],\n  ends \u0026\u0026 string(args.reason ?? \"\") != \"\" ? [[\"reason\", args.reason]] : [],\n  shown ? [[\"activity\", id]] : [],\n  args.event == \"recordingReady\" \u0026\u0026 string(c?.recording ?? \"\") == \"\" ? [[\"recording\", args.recording], [\"recordingSeconds\", seconds], [\"recordingState\", \"coming\"]] : []);\n{problem: kind != \"app\" ? \"only the CRM app hears from the phone carrier\" : c == nil ? \"there is no such call\" : \"\",\n acts: shown ? [{id: id, values: {type: \"call\", subject: subject, body: string(c.notes ?? \"\") == \"\" ? nil : c.notes, at: c.at, done: true, contact: c.contact, company: c.company, deal: c.deal, owner: came \u0026\u0026 outcome != \"completed\" ? c.rang : c.owner, source: {kind: \"call\", call: target}}}]\n   : message \u0026\u0026 string(c?.activity ?? \"\") != \"\" ? [{id: c.activity, set: {subject: subject}}] : [],\n calls: len(sets) == 0 ? [] : [{id: target, set: fromPairs(sets)}]}"
       }
     },
     {

@@ -49,7 +49,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "c == nil ? \"there is no such call\" : string(c.state) == \"ended\" ? \"the call is over\" : string(c.carrierCall ?? \"\") == \"\" ? \"the call is still being placed: try again in a moment\" : \"\""
+        "expr": "c == nil ? \"there is no such call\" : string(c.owner ?? \"\") != me ? \"that is somebody else's call\" : string(c.state) == \"ended\" ? \"the call is over\" : string(c.carrierCall ?? \"\") == \"\" ? \"the call is still being placed: try again in a moment\" : \"\""
       }
     },
     {
@@ -214,6 +214,14 @@
             "description": "Whether it was done"
           }
         ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
       }
     }
   ],
@@ -396,6 +404,16 @@
       "to": {
         "node": "done",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
       }
     }
   ]

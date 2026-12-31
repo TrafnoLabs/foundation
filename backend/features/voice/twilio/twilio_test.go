@@ -66,7 +66,21 @@ func setup(t *testing.T, files recordsfiles.Files) *rig {
 		r.posts = append(r.posts, p)
 		r.events = append(r.events, evs...)
 	}
+	r.sim.Ask = func(p twiliosim.Post) string {
+		r.sim.Hook(p)
+		u, _ := url.Parse(p.URL)
+		a := r.im.Receive.(adapter.Replier).Reply(ctxFor(""), r.conn, callback(u, p))
+		if a == nil || a.ContentType != "text/xml" || len(a.Body) > adapter.MaxAnswer {
+			t.Errorf("%s answered %+v", p.URL, a)
+			return ""
+		}
+		return a.Body
+	}
 	return r
+}
+
+func callback(u *url.URL, p twiliosim.Post) adapter.Callback {
+	return adapter.Callback{Method: "POST", Path: u.Path, Query: u.RawQuery, Header: http.Header{twilio.SignatureHeader: {p.Signature}}, Body: []byte(p.Form.Encode())}
 }
 
 func (r *rig) with(secret string) adapter.Connection {
@@ -76,7 +90,7 @@ func (r *rig) with(secret string) adapter.Connection {
 
 func (r *rig) receive(p twiliosim.Post) ([]adapter.Event, error) {
 	u, _ := url.Parse(p.URL)
-	return r.im.Receive.Receive(ctxFor(""), r.conn, adapter.Callback{Method: "POST", Path: u.Path, Query: u.RawQuery, Header: http.Header{twilio.SignatureHeader: {p.Signature}}, Body: []byte(p.Form.Encode())})
+	return r.im.Receive.Receive(ctxFor(""), r.conn, callback(u, p))
 }
 
 func (r *rig) caller() contracttest.Caller {
@@ -91,12 +105,18 @@ func (r *rig) caller() contracttest.Caller {
 	}
 }
 
-// names are the events of a call, in order.
+// names are the events of a call, in order, each id once, as the bus keeps
+// them.
 func (r *rig) names(call string) []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var out []string
+	seen := map[string]bool{}
 	for _, e := range r.events {
+		if seen[e.ID] {
+			continue
+		}
+		seen[e.ID] = true
 		var p struct{ Call, Outcome string }
 		_ = json.Unmarshal(e.Payload, &p)
 		if p.Call == call {
@@ -143,7 +163,101 @@ func TestContractSuite(t *testing.T) {
 			}
 			return "", nil
 		},
+		Calls:    func(from string) (string, error) { return r.in(from) },
+		WaitOver: func(id string) error { r.sim.WaitOver(sid(id)); return nil },
+		Message:  func(id string) error { return r.sim.Message(sid(id), 3) },
 	})
+}
+
+// in has somebody call, and gives the call's id as its event did.
+func (r *rig) in(from string) (string, error) {
+	s, err := r.sim.Calls(from)
+	return s + ".i." + voice.KeyIn + s, err
+}
+
+// What a call that comes in tells, whichever way it goes.
+func TestIncoming(t *testing.T) {
+	r := setup(t, nil)
+	call := r.caller()
+	must := func(op string, args map[string]any) {
+		t.Helper()
+		if _, err := call(op, args); err != nil {
+			t.Fatalf("%s: %v", op, err)
+		}
+	}
+	calls := func(from string) string {
+		t.Helper()
+		id, err := r.in(from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	want := func(id string, events ...string) {
+		t.Helper()
+		if got := r.names(id); !slices.Equal(got, events) {
+			t.Errorf("events: %v, wanted %v", got, events)
+		}
+		for _, l := range r.sim.Legs() {
+			if l.Status == "in-progress" || l.Status == "ringing" {
+				t.Errorf("still going: %+v", l)
+			}
+		}
+	}
+	// A number somebody set up is taken over only when asked to
+	r.sim.Answered("https://pbx.example.test/voice")
+	receive := map[string]any{"number": twiliosim.Number, "on": true}
+	if _, err := call("number.receive", receive); contracttest.Code(err) != connectors.CodeConflict {
+		t.Fatalf("a number answered elsewhere: %v", err)
+	}
+	receive["replace"] = true
+	must("number.receive", receive)
+
+	id := calls("+15125550123")
+	must("call.answer", map[string]any{"call": id, "client": "u7-ab"})
+	must("call.hold", map[string]any{"call": id, "on": true})
+	must("call.digits", map[string]any{"call": id, "digits": "1"})
+	r.sim.BrowserGone()
+	want(id, "incoming", "answered", "ended completed")
+
+	id = calls("+15125550123")
+	must("call.answer", map[string]any{"call": id, "client": "u7-ab", "record": true, "announcement": "Recorded."})
+	_ = r.sim.Far(sid(id), "hangup")
+	got := r.names(id)
+	slices.Sort(got)
+	if !slices.Equal(got, []string{"answered", "ended completed", "incoming", "recordingReady"}) {
+		t.Errorf("a recorded one: %v", got)
+	}
+
+	id = calls("+15125550123")
+	_ = r.sim.Far(sid(id), "hangup")
+	want(id, "incoming", "ended noAnswer")
+
+	id = calls("+15125550123")
+	r.sim.WaitOver(sid(id))
+	if err := r.sim.Message(sid(id), 12); err != nil {
+		t.Fatal(err)
+	}
+	want(id, "incoming", "voicemail", "recordingReady", "ended noAnswer")
+
+	// A browser that never picks up: whoever called is not left waiting
+	r.sim.NoBrowser = true
+	id = calls("+15125550123")
+	must("call.answer", map[string]any{"call": id, "client": "u7-ab"})
+	if h := r.sim.Leg(sid(id)).Heard; h != voice.DefaultGreeting {
+		t.Errorf("no browser: heard %q", h)
+	}
+	_ = r.sim.Far(sid(id), "hangup")
+	want(id, "incoming", "voicemail", "ended noAnswer")
+
+	// Another hook address takes the number along; without one it is let go
+	reg, secret, err := r.im.Register.Update(ctxFor(""), r.conn, r.reg, hook+"2", nil)
+	if err != nil || !strings.HasPrefix(r.sim.Answers(), hook+"2?") {
+		t.Fatalf("another address: %v, %s", err, r.sim.Answers())
+	}
+	if err := r.im.Register.Unregister(ctxFor(""), r.with(secret), reg); err != nil || r.sim.Answers() != "" {
+		t.Fatalf("no connection any more: %v, %s", err, r.sim.Answers())
+	}
 }
 
 // The events of a call come signed, name it by its id and key, and its

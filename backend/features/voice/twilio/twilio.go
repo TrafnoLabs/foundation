@@ -156,7 +156,7 @@ type Session struct {
 
 	mu      sync.Mutex
 	started map[string]voice.Call // by key, for a retry in this process
-	own     []voice.OwnNumber
+	own     []tNumber
 	ownAt   time.Time
 }
 
@@ -277,7 +277,13 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(map[string]any{"numbers": own})
+		list := []voice.OwnNumber{}
+		for _, n := range own {
+			list = append(list, voice.OwnNumber{Number: n.Number, Name: n.Name, Takes: x.takes(n)})
+		}
+		return json.Marshal(map[string]any{"numbers": list})
+	case "number.receive":
+		return x.receive(ctx, args)
 	case "client.token":
 		return x.token(a.Client)
 	case "call.start":
@@ -299,6 +305,10 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		return nil, err
 	}
 	switch op {
+	case "call.answer":
+		return result(x.answer(ctx, id, args))
+	case "call.voicemail":
+		return result(x.voicemail(ctx, id, args))
 	case "call.get":
 		c, err := x.get(ctx, id)
 		if err == nil && c.State == voice.Answered {
@@ -337,7 +347,7 @@ func result(c voice.Call, err error) (json.RawMessage, error) {
 }
 
 // numbers are the account's numbers that make calls, kept for five minutes.
-func (x *Session) numbers(ctx adapter.Context, fresh bool) ([]voice.OwnNumber, error) {
+func (x *Session) numbers(ctx adapter.Context, fresh bool) ([]tNumber, error) {
 	x.mu.Lock()
 	own, at := x.own, x.ownAt
 	x.mu.Unlock()
@@ -345,21 +355,15 @@ func (x *Session) numbers(ctx adapter.Context, fresh bool) ([]voice.OwnNumber, e
 		return own, nil
 	}
 	var list struct {
-		Numbers []struct {
-			Number       string `json:"phone_number"`
-			Name         string `json:"friendly_name"`
-			Capabilities struct {
-				Voice bool `json:"voice"`
-			} `json:"capabilities"`
-		} `json:"incoming_phone_numbers"`
+		Numbers []tNumber `json:"incoming_phone_numbers"`
 	}
 	if err := x.do(ctx, http.MethodGet, "/IncomingPhoneNumbers.json", url.Values{"PageSize": {"1000"}}, &list); err != nil {
 		return nil, err
 	}
-	own = []voice.OwnNumber{}
+	own = []tNumber{}
 	for _, n := range list.Numbers {
 		if n.Capabilities.Voice {
-			own = append(own, voice.OwnNumber{Number: n.Number, Name: n.Name})
+			own = append(own, n)
 		}
 	}
 	x.mu.Lock()
@@ -372,6 +376,7 @@ func (x *Session) numbers(ctx adapter.Context, fresh bool) ([]voice.OwnNumber, e
 type callID struct {
 	sid      string // the other side's call
 	recorded bool
+	in       bool   // it came in
 	key      string // also the conference's name
 }
 
@@ -382,7 +387,10 @@ var (
 
 func (id callID) String() string {
 	r := "n"
-	if id.recorded {
+	switch {
+	case id.in:
+		r = "i"
+	case id.recorded:
 		r = "r"
 	}
 	return id.sid + "." + r + "." + id.key
@@ -393,7 +401,7 @@ func parseID(s string) (callID, error) {
 	if len(p) != 3 || !callSID.MatchString(p[0]) || p[2] == "" {
 		return callID{}, connectors.Errorf(connectors.CodeNotFound, "Twilio does not have that call")
 	}
-	return callID{sid: p[0], recorded: p[1] == "r", key: p[2]}, nil
+	return callID{sid: p[0], recorded: p[1] == "r", in: p[1] == "i", key: p[2]}, nil
 }
 
 // tCall is a call as Twilio gives it.
@@ -464,6 +472,9 @@ func (x *Session) get(ctx adapter.Context, id callID) (voice.Call, error) {
 	var t tCall
 	if err := x.do(ctx, http.MethodGet, "/Calls/"+id.sid+".json", nil, &t); err != nil {
 		return voice.Call{}, err
+	}
+	if id.in {
+		return x.cameIn(ctx, t, id)
 	}
 	return x.callOf(t, id), nil
 }
@@ -674,7 +685,7 @@ func (x *Session) hangup(ctx adapter.Context, id callID) (voice.Call, error) {
 	}
 	for try := 0; c.State != voice.Ended && try < 2; try++ { // answered while being canceled
 		status := "canceled"
-		if c.State == voice.Answered {
+		if c.State == voice.Answered || id.in { // one that came in was picked up at once
 			status = "completed"
 		}
 		var t tCall

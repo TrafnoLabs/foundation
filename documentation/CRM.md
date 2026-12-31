@@ -312,3 +312,16 @@ An AI model that listens writes down a recording (*Transcribe audio*, [Speech.md
 - **`crm.transcript.delete`** deletes it or stops it, and leaves the recording. Nobody changes the words: put what was wrong in the call's notes, or delete it and have it written again.
 
 Forge's `TestCallTranscripts` tests this.
+
+### Calls that come in (forge 63c-6b)
+
+A number of the business's account rings in the CRM once a Sales manager says so ([Voice.md](Voice.md) › *Calls that come in*).
+
+- **`crm.calls.take {number, on, replace?}`** keeps the number in `crmCallSettings.takes`. The trigger `crm-onCallSettings` then runs the job `crm-takeCalls`, which brings the carrier in line with the settings, also when the `welcome` or `greeting` changes, and stops all of them at a connection no longer used. Why a number could not is in `takesWhy`.
+- **The call** is a `crmCall` with `direction` `in` and the event's key, `in-…`, as its id. `crm-onCallIncoming` finds who calls by the number among the contacts: one contact; or, when several share it, their company if it is the same; else the number, or *Withheld number*. `rang` is the person whose own number was called (`crmCallLine`), empty for the shared number. `owner` stays empty until somebody answers.
+- **`crm.ringing`**: the calls that ring for the caller of the query, `busy` while they are on one. `crmCallLine.quiet` leaves a person out for the shared number, `crm.call.ignore` for one call.
+- **`crm.call.answer`** gives the call to the first who asks, and refuses everybody else. From there it goes as a call from here does: `fn-crm-joinCall`, then `fn-crm-placeCall`, which joins whoever waits. `crm.call.failed` lets it ring on for the others.
+- **`fn-crm-toVoicemail`** sends whoever waits there now. A message is the call's recording, with `voicemail`; on the shared number it is `shared`, which everybody in sales may open.
+- **Nobody answered**: the call ends as `noAnswer`, on the timeline as *Missed call from …* or *… left a voicemail*, and `crm-onCallMissed` tells `rang`, else the contact's owner, once. **`crm.callList {which}`** lists those not seen to yet, or all calls; `crm.call.handled {on?}` says that one is.
+
+An answered call is written on, held and hung up only by whoever answered. A missed one may be written on by everybody in sales, and is deleted by a Sales manager or by whose number it was. Forge's `TestIncomingCalls` and `TestIncomingCallPages` test this.
