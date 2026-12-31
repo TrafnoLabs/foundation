@@ -23,8 +23,8 @@ test('a server silent before the pause is not put down to it', () => {
 test('the words name the time in the viewer zone, then count down', () => {
   const clock = clockOf(notice.startsAt, 'America/Chicago', 'en-US').replace(/\u202f/g, ' ')
   assert.equal(clock, '12:17 PM')
-  assert.equal(textOf(notice, 'soon', start - 300_000, clock), 'Axiom will be down for maintenance for a few seconds at 12:17 PM.')
-  assert.equal(textOf({ ...notice, expectedSeconds: 120 }, 'final', start - 41_500, clock), 'Axiom will be down for maintenance for a few minutes in 42 seconds.')
-  assert.equal(textOf(notice, 'final', start - 200, clock), 'Axiom will be down for maintenance for a few seconds in 1 second.')
+  assert.equal(textOf(notice, 'soon', start - 300_000, clock), 'Axiom goes down for maintenance at 12:17 PM, for a few seconds.')
+  assert.equal(textOf({ ...notice, expectedSeconds: 120 }, 'final', start - 41_500, clock), 'Axiom goes down for maintenance in 42 seconds, for a few minutes.')
+  assert.equal(textOf(notice, 'final', start - 200, clock), 'Axiom goes down for maintenance in 1 second, for a few seconds.')
   assert.equal(textOf({ ...notice, message: 'Thank you.' }, 'started', start, clock), 'Axiom is going down for maintenance for a few seconds. Thank you.')
 })
