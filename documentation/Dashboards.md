@@ -54,3 +54,7 @@ The `dashboards` library app (`features/dashboards/app`, forge 48a): a person's 
 ## Built in forge 63d-4: the Calls template
 - `dashboards.fromTemplate {template: "calls"}` makes *Calls* (last 30 days) over the CRM's `crmCall` ([CRM.md](CRM.md)), by `at` and `owner`: *Calls made*, *Calls answered* (`outcome` `completed`, a voicemail included), *Time talked* (`seconds`, as a `duration`), *Meetings booked* (`result` `meeting`), *Calls by day*, *Calls by person*, *Meetings by person* and *How calls went*. The dashboard's person filter shows one caller's.
 - Test: Forge's `starter/crm` `TestDashboardCalls`.
+
+## Built in forge 60h: the Support desk template
+- `dashboards.fromTemplate {template: "support"}` makes *Support desk* (last 30 days) over the support app's tickets and drafts ([Support.md](Support.md)): *Tickets opened*, *Waiting on us now*, *Time to the first answer*, *Time to solving*, *First answers on time*, *Solved on time*, *Satisfaction*, *Drafts sent unchanged*, and bars for days, channels, tags and people. Spam and merged tickets are left out. The person filter is the ticket's assignee.
+- Test: Forge's `starter/crm` `TestSupportReport`.

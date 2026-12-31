@@ -366,6 +366,76 @@
       "name": "Drafts",
       "type": "number",
       "description": "How many answers were drafted for it"
+    },
+    {
+      "id": "surveyKey",
+      "name": "Key of the question",
+      "type": "text",
+      "description": "What the link in the mail names this ticket by; it cannot be guessed"
+    },
+    {
+      "id": "surveyedAt",
+      "name": "Asked how it went",
+      "type": "dateTime",
+      "description": "When the customer was asked how the desk did"
+    },
+    {
+      "id": "rating",
+      "name": "Rating",
+      "type": "enum",
+      "description": "What the customer said of how the desk did",
+      "options": [
+        {
+          "id": "good",
+          "name": "Good"
+        },
+        {
+          "id": "bad",
+          "name": "Not good"
+        }
+      ]
+    },
+    {
+      "id": "ratedAt",
+      "name": "Rated",
+      "type": "dateTime",
+      "description": "When they said so"
+    },
+    {
+      "id": "ratingNote",
+      "name": "Words with the rating",
+      "type": "text",
+      "description": "What they wrote with it"
+    },
+    {
+      "id": "happy",
+      "name": "Satisfied",
+      "type": "number",
+      "description": "1 for a good rating, 0 for a bad one, so their average is the share of good ones; empty without one"
+    },
+    {
+      "id": "firstTook",
+      "name": "Time to first answer",
+      "type": "number",
+      "description": "Seconds from asking to the first answer, by the clock on the wall"
+    },
+    {
+      "id": "solveTook",
+      "name": "Time to solve",
+      "type": "number",
+      "description": "Seconds from asking to solving, by the clock on the wall; empty while it is not solved"
+    },
+    {
+      "id": "firstOnTime",
+      "name": "First answer on time",
+      "type": "number",
+      "description": "1 when the first answer came in time, 0 when it was late, so their average is the share in time; empty without a target"
+    },
+    {
+      "id": "solveOnTime",
+      "name": "Solved on time",
+      "type": "number",
+      "description": "1 when it was solved in time, 0 when late; empty without a target"
     }
   ],
   "indexes": [
@@ -426,6 +496,18 @@
       "fields": [
         "dueAt"
       ]
+    },
+    {
+      "id": "bySurvey",
+      "fields": [
+        "surveyKey"
+      ]
+    },
+    {
+      "id": "byRated",
+      "fields": [
+        "ratedAt"
+      ]
     }
   ],
   "access": {
@@ -446,7 +528,12 @@
       "support.draft.take",
       "support.draft.discard",
       "support.draft.ask",
-      "support.draft.settle"
+      "support.draft.settle",
+      "support.ticket.survey",
+      "support.ticket.rated",
+      "support.ticket.rate",
+      "support.ticket.unrate",
+      "support.ticket.took"
     ],
     "intake": {
       "fields": [
