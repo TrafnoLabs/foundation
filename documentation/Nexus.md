@@ -907,3 +907,11 @@ People who may open tickets in their own tenant's Support make one from a messag
 - **Guests** are refused: they have no tenant of their own.
 
 Tested by `TestTicketConversation` (two processes) and `TestTicketFromChannel`.
+
+## Changed in forge 099-152: a person's own posts are read
+
+- **`nexus.message.post`** by a person, of a message that is no reply, raises their membership's `seen` by one in the same commit. A channel's unread number (`count` less `seen`) so leaves out their own messages and keeps those others wrote before. A topic they start gets its read mark in that commit too. Another command that adds a top-level message by a person must do the same.
+- **`onMessageShape`** moves the author's read marks (`nexusTopicRead`) in a forum, as the app, before it counts the post on its board: the board's to the post's time when they had seen all its activity until then, or there was none; the topic's to their reply's number when they had read every reply before it. Otherwise the marks stay, since somebody else's post is still unread.
+- Messages a bridge brings in, and lessons, still count for everyone.
+
+Tested by `TestOwnPostsAreRead`.
