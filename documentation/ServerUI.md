@@ -1017,3 +1017,6 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 
 ## Changed in forge 099-130: a button under a field of a form
 `record.form` takes **`fieldActions [{field, label, saveLabel?, icon?}]`**, a button under a field for something to do with what was written there. It sends **`fieldAction {field, text}`**, `text` being what is selected in the field, else the lines just added, else its last paragraph (`renderers/record/fieldWords.ts`). While the field has unsaved words the button reads `saveLabel` and sends `save` for that field first, alone. Forge's CRM uses it under a contact's Notes.
+
+## Changed in forge 099-151: a link in a document opens once
+A document that nobody may type in (a post's article, a lesson, a page being read, a Word file) is ordinary text to the browser, which followed a pressed link itself, in place of Axiom, beside the tab the document opened for it. `editors/richtext/linkPress.ts` (`LinkPress`, one of `baseExtensions`) keeps the browser from following any link in a document; the view that draws it opens the link. So **a view made with `baseExtensions` must open its links itself**, by `pressedLink(event.target)` in `handleClick` and, where it is read-only, `enteredLink(event)` in a `click` handler for Enter. `linkPress.test.ts`, and forge's walk `documentation/walks/099-151.cjs`.
