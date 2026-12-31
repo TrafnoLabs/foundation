@@ -66,6 +66,9 @@ type OwnRule struct {
 type OwnField struct {
 	// In are the records of OwnRule.By it is used in; empty without a By.
 	In []string `json:"in,omitempty"`
+	// Made is the one of them it was first added to, whose administrators
+	// may rename it wherever else it is used (forge 57e).
+	Made string `json:"made,omitempty"`
 }
 
 // OwnPrefix begins the id of every field people add to an application's

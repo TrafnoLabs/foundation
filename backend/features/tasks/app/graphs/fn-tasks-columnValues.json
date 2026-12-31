@@ -1,0 +1,207 @@
+{
+  "id": "fn-tasks-columnValues",
+  "name": "Values for a project's own columns",
+  "description": "Turns what is to go into the columns people added to a project's tasks, each named as people see it or by its id, into the values its tasks keep: a choice by its name, several as a list, an empty value to clear one. A column the project does not have, or a choice a column does not offer, gives a problem that names those there are.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:tasks",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string",
+            "description": "The project's id"
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "optional": true,
+            "description": "{\u003ccolumn's name\u003e: \u003cvalue\u003e}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"taskItem\", \"in\": project == \"\" ? \"none\" : project}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let fs = own?.fields ?? [];\nlet asked = map(toPairs(given ?? {}), { let p = #; let k = lower(trim(string(p[0]))); let f = find(fs, #.id == p[0] || lower(trim(string(#.name))) == k);\n  let opts = f?.options ?? [];\n  let pick = { v: f?.type == \"enum\" \u0026\u0026 string(p[1] ?? \"\") != \"\" ? [string(p[1])] : f?.type == \"multiEnum\" ? map(type(p[1]) == \"array\" ? p[1] : string(p[1] ?? \"\") == \"\" ? [] : [p[1]], string(#)) : [] };\n  let ids = map(pick.v, { let w = lower(trim(#)); find(opts, #.id == w || lower(trim(#.name)) == w)?.id });\n  let word = lower(trim(string(p[1] ?? \"\")));\n  {name: string(p[0]), f: f, bad: any(ids, # == nil), v: f?.type == \"bool\" ? (word in [\"yes\", \"true\"] ? true : word in [\"no\", \"false\"] ? false : word == \"\" ? nil : p[1]) : word == \"\" ? nil : f?.type == \"enum\" ? first(ids) : f?.type == \"multiEnum\" ? ids : f?.type == \"money\" ? string(p[1]) : p[1]} });\nlet unknown = filter(asked, #.f == nil);\nlet wrong = filter(asked, #.bad);\n{problem: len(asked) == 0 ? \"\"\n  : len(fs) == 0 ? \"this project has no columns of its own; an administrator of it adds one over its table\"\n  : len(unknown) \u003e 0 ? \"this project has no column called \" + join(map(unknown, #.name), \", \") + \"; it has: \" + join(map(fs, string(#.name)), \", \")\n  : len(wrong) \u003e 0 ? string(wrong[0].f.name) + \" is one of: \" + join(map(wrong[0].f.options ?? [], string(#.name)), \", \") : \"\",\n set: fromPairs(map(filter(asked, #.f != nil), [#.f.id, #.v]))}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "problem",
+            "type": "string",
+            "description": "Why it cannot be done, empty when it can"
+          },
+          {
+            "id": "set",
+            "type": "json",
+            "description": "The values by the columns' ids"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "params",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "set"
+      }
+    }
+  ]
+}

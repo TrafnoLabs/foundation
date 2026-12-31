@@ -113,12 +113,27 @@ type ownArgs struct {
 	Field string  `json:"field"`
 	In    string  `json:"in"`
 	After *string `json:"after"`
+	// Fields are those entity.own.useFields leaves in use
+	Fields []string `json:"fields"`
 }
 
 // scoped reports whether a field is used where the command is: in the
 // record it names, or anywhere when it names none.
 func scoped(f records.Field, in string) bool {
 	return in == "" || f.Own != nil && slices.Contains(f.Own.In, in)
+}
+
+// usedIn is where f is used once it is in one more record, and notIn once
+// it is in one less. The records are kept in order of their ids, so that an
+// undo gives back the same.
+func usedIn(f records.Field, in string) *records.OwnField {
+	out := &records.OwnField{In: append(slices.Clone(f.Own.In), in), Made: f.Own.Made}
+	slices.Sort(out.In)
+	return out
+}
+
+func notIn(f records.Field, in string) *records.OwnField {
+	return &records.OwnField{In: slices.DeleteFunc(slices.Clone(f.Own.In), func(id string) bool { return id == in }), Made: f.Own.Made}
 }
 
 // at finds the field the command names, where the command is.
@@ -133,6 +148,21 @@ func (c *ownDecision) at() (int, []live.Problem) {
 		return i, c.everywhere(c.fields[i])
 	}
 	return i, nil
+}
+
+// defines reports whether the principal may define the fields of the
+// record in.
+func (c *ownDecision) defines(in string) bool {
+	res := ownResource(c.Principal, c.last, in)
+	return authz.Check(c.Context(), c.Principal, "record.define", res).Err("record.define", res) == nil
+}
+
+// loses reports whether changing old into f may clear or misread what
+// records hold: another type or currency, or a choice taken away.
+func loses(old, f records.Field) bool {
+	return f.Type != old.Type || f.Format != old.Format || f.Currency != old.Currency || slices.ContainsFunc(old.Options, func(o records.Option) bool {
+		return !slices.ContainsFunc(f.Options, func(x records.Option) bool { return x.ID == o.ID })
+	})
 }
 
 // visibleAt is a field by index, which must not be removed.
@@ -219,11 +249,7 @@ func ownTypeList() string {
 // records than the one named, to those who may not define them all.
 func (c *ownDecision) everywhere(f records.Field) []live.Problem {
 	for _, in := range f.Own.In {
-		if in == c.args.In {
-			continue
-		}
-		res := ownResource(c.Principal, c.last, in)
-		if authz.Check(c.Context(), c.Principal, "record.define", res).Err("record.define", res) != nil {
+		if in != c.args.In && !c.defines(in) {
 			return []live.Problem{{Code: "forbidden", Path: "args.field", Message: fmt.Sprintf("%s is also used in another %s, which you may not change", f.Name, c.byName()), Fix: "ask somebody who may change both, or add a field of your own with another name"}}
 		}
 	}
@@ -312,7 +338,7 @@ func ownSpecs() []ownSpec {
 				}
 				f := records.Field{Name: strings.TrimSpace(in.Name), Type: in.Type, Description: in.Description, Options: in.Options, Currency: in.Currency, Format: in.Format, Own: &records.OwnField{}}
 				if c.args.In != "" {
-					f.Own.In = []string{c.args.In}
+					f.Own.In, f.Own.Made = []string{c.args.In}, c.args.In
 				}
 				f.ID = newID(records.OwnPrefix+slug(f.Name), func(id string) bool {
 					_, _, ok := join(c.last, c.fields).FieldByID(id)
@@ -328,14 +354,11 @@ func ownSpecs() []ownSpec {
 		},
 		{
 			id: "entity.own.updateField", title: "Change a field of your own",
-			description: "Changes a field people added: its name, description, type, options or currency. A property left out stays; an empty one clears it. Values are kept by the field's id, so a rename keeps them; another type converts them, and one that cannot be converted is cleared and listed as a problem on its record. A field used in several projects changes in all of them.",
+			description: "Changes a field people added: its name, description, type, options or currency. A property left out stays; an empty one clears it. Values are kept by the field's id, so a rename keeps them; another type converts them, and one that cannot be converted is cleared and listed as a problem on its record. A field used in several projects changes in all of them: those who may change the project it was made in may rename it and add choices, and anything that may lose values asks for the right in each.",
 			args:        `{"type":"object","properties":{` + ownFieldArg + `,"name":{"type":"string","description":"What people call it"},"type":{"type":"string","enum":` + typeEnum + `,"description":"What it holds"},` + ownProps + `,` + ownInArg + `},"required":["field"]}`,
 			example:     `{"field":"own_region","name":"Sales region"}`,
 			decide: func(c *ownDecision) ([]records.Field, live.Op, []live.Problem) {
 				i, problems := c.visibleAt()
-				if problems == nil {
-					problems = c.everywhere(c.fields[i])
-				}
 				if problems != nil {
 					return nil, live.Op{}, problems
 				}
@@ -371,6 +394,15 @@ func ownSpecs() []ownSpec {
 				records.Normalize(&f)
 				if equalJSON(f, old) {
 					return nil, live.Op{}, nil
+				}
+				// Where it was made first it may be renamed and given choices,
+				// wherever else it is used: somebody who copied a project does
+				// not take its column from its administrators. A change that may
+				// lose what records hold asks for all of them
+				if loses(old, f) || !slices.Contains(old.Own.In, old.Own.Made) || !c.defines(old.Own.Made) {
+					if problems := c.everywhere(old); problems != nil {
+						return nil, live.Op{}, problems
+					}
 				}
 				if problems := c.fits(f); problems != nil {
 					return nil, live.Op{}, problems
@@ -434,13 +466,67 @@ func ownSpecs() []ownSpec {
 					return nil, live.Op{}, nil
 				}
 				f := c.fields[i]
-				f.Own = &records.OwnField{In: append(slices.Clone(f.Own.In), c.args.In)}
+				f.Own = usedIn(f, c.args.In)
 				if problems := c.fits(f); problems != nil {
 					return nil, live.Op{}, problems
 				}
 				fields := slices.Clone(c.fields)
 				fields[i] = f
 				return fields, op(c, "entity.own.removeField", map[string]any{"field": f.ID}), nil
+			},
+		},
+		{
+			id: "entity.own.useFields", title: "Choose which fields of your own a project uses",
+			description: "Makes the fields people added that one record uses, such as a project whose tasks have them, exactly those named: one it lacks is used there as well, the same field with the same choices, and one that is left out is taken out of it, as entity.own.removeField does. For a project made from another, which keeps its columns, and for one that is deleted, with none.",
+			args:        `{"type":"object","properties":{"fields":{"type":"array","items":{"type":"string"},"description":"The ids of the fields it uses, as the entity.own query gives them"},` + ownInArg + `},"required":["fields","in"]}`,
+			example:     `{"fields":["own_budget","own_region"],"in":"0N1P7Z2K9QF3S"}`,
+			decide: func(c *ownDecision) ([]records.Field, live.Op, []live.Problem) {
+				if c.last.Own.By == "" {
+					return nil, live.Op{}, problem("target", fmt.Sprintf("the fields of %s are of every record already", c.last.Name), "")
+				}
+				if problems := c.needsPlace(); problems != nil {
+					return nil, live.Op{}, problems
+				}
+				for _, id := range c.args.Fields {
+					i := slices.IndexFunc(c.fields, func(f records.Field) bool { return f.ID == id })
+					if i < 0 || !scoped(c.fields[i], c.args.In) && (c.fields[i].Hidden || !c.shown(c.fields[i])) {
+						return nil, live.Op{}, problem("args.fields", fmt.Sprintf("there is no field %q to use", id), "see this project's fields and those of others in the entity.own query")
+					}
+				}
+				before := c.fields
+				was, changed := []string{}, false
+				c.fields = slices.Clone(before)
+				var added []int
+				for i, f := range before {
+					here, want := scoped(f, c.args.In) && !f.Hidden, slices.Contains(c.args.Fields, f.ID)
+					if here {
+						was = append(was, f.ID)
+					}
+					switch {
+					case here == want:
+						continue
+					case want && f.Hidden:
+						f.Hidden, f.Own = false, &records.OwnField{In: []string{c.args.In}, Made: f.Own.Made}
+						added = append(added, i)
+					case want:
+						f.Own = usedIn(f, c.args.In)
+						added = append(added, i)
+					case len(f.Own.In) > 1:
+						f.Own = notIn(f, c.args.In)
+					default:
+						f.Hidden = true
+					}
+					c.fields[i], changed = f, true
+				}
+				if !changed {
+					return nil, live.Op{}, nil
+				}
+				for _, i := range added {
+					if problems := c.fits(c.fields[i]); problems != nil {
+						return nil, live.Op{}, problems
+					}
+				}
+				return c.fields, op(c, "entity.own.useFields", map[string]any{"fields": was}), nil
 			},
 		},
 		{
@@ -456,7 +542,7 @@ func ownSpecs() []ownSpec {
 				f := c.fields[i]
 				inverse := op(c, "entity.own.restoreField", map[string]any{"field": f.ID})
 				if c.args.In != "" && len(f.Own.In) > 1 {
-					f.Own = &records.OwnField{In: slices.DeleteFunc(slices.Clone(f.Own.In), func(id string) bool { return id == c.args.In })}
+					f.Own = notIn(f, c.args.In)
 					inverse = op(c, "entity.own.useField", map[string]any{"field": f.ID})
 				} else {
 					f.Hidden = true
@@ -479,7 +565,7 @@ func ownSpecs() []ownSpec {
 				f := c.fields[i]
 				f.Hidden = false
 				if c.args.In != "" {
-					f.Own = &records.OwnField{In: []string{c.args.In}}
+					f.Own = &records.OwnField{In: []string{c.args.In}, Made: f.Own.Made}
 				}
 				if problems := c.fits(f); problems != nil {
 					return nil, live.Op{}, problems
@@ -622,7 +708,11 @@ func seenField(args features.ServiceArgs, deps Deps, e records.EntityType, f rec
 			in = append(in, id)
 		}
 	}
-	f.Own = &records.OwnField{In: in}
+	own := &records.OwnField{In: in}
+	if slices.Contains(in, f.Own.Made) {
+		own.Made = f.Own.Made
+	}
+	f.Own = own
 	return f, len(in) > 0
 }
 
