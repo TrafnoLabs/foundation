@@ -13,6 +13,7 @@
     "billingEntry",
     "billingExpense",
     "billingExport",
+    "billingHours",
     "billingIncome",
     "billingInvoice",
     "billingItem",
@@ -31,12 +32,14 @@
     "billingStripeSync",
     "billingStripeTxn",
     "billingSubscription",
-    "billingTaxRate",
     "billingTaking",
+    "billingTaxRate",
     "billingTransfer",
     "billingVendor",
     "crmCompany",
-    "crmContact"
+    "crmContact",
+    "tasksProject",
+    "timeEntry"
   ],
   "commands": [
     {
@@ -58,14 +61,28 @@
       "graph": "cmd-billing-invoice-save",
       "action": "entity:billingInvoice.create",
       "title": "Save a draft invoice",
-      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change. With expect (the invoice's saves as you saw it) it refuses to save over somebody else's change."
+      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?, hours?: [{entry, line}] the time entries each line bills). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change. With expect (the invoice's saves as you saw it) it refuses to save over somebody else's change. Hours are billed in the same commit, each once, and the hours of a line taken off can be billed again."
     },
     {
       "type": "invoice.void",
       "graph": "cmd-billing-invoice-void",
       "action": "entity:billingInvoice.update",
       "title": "Void a draft invoice",
-      "description": "Voids a draft invoice (target). An issued invoice is credited with a credit note instead."
+      "description": "Voids a draft invoice (target); its hours can be billed again. An issued invoice is credited with a credit note instead."
+    },
+    {
+      "type": "hours.leave",
+      "graph": "cmd-billing-hours-leave",
+      "action": "entity:billingHours.create",
+      "title": "Leave hours out",
+      "description": "Leaves finished billable time entries out of billing, such as those already paid some other way (target: any id; args entries, their ids, at most 400). billing.hours.free puts them back."
+    },
+    {
+      "type": "hours.free",
+      "graph": "cmd-billing-hours-free",
+      "action": "entity:billingHours.delete",
+      "title": "Offer hours again",
+      "description": "Puts back hours that were left out (target: any id; args entries, at most 400), or offers the hours of an invoice again (args invoice), once it is void or credited in full."
     },
     {
       "type": "quote.save",
@@ -383,6 +400,11 @@
       "day": {
         "title": "Billing"
       }
+    },
+    {
+      "name": "hours",
+      "graph": "qry-billing-hours",
+      "description": "The billable hours not on an invoice yet, by project and task, with the customer and rate the project had last, and those left out. params {from?, to?: YYYY-MM-DD}, the last twelve months when left out."
     }
   ],
   "tools": [
@@ -434,6 +456,20 @@
       "title": "Draft an invoice",
       "effect": "write",
       "description": "Drafts an invoice for a customer (args customer, lines [{item? or description and rate, quantity, tax? (8.25, or its name)}], notes?) for a person to check and issue; nothing is posted until it is issued. A sales tax the business does not have is refused with the ones it has."
+    },
+    {
+      "name": "unbilledHours",
+      "graph": "fn-billing-unbilledHours",
+      "title": "Look at hours to bill",
+      "effect": "read",
+      "description": "The billable hours people tracked that are on no invoice yet (args from?, to?: YYYY-MM-DD; the last twelve months when left out), by project and task, with the customer, item and rate the project was billed with last."
+    },
+    {
+      "name": "billHours",
+      "graph": "fn-billing-billHours",
+      "title": "Invoice billable hours",
+      "effect": "write",
+      "description": "Drafts an invoice for a project's billable hours that are on no invoice yet (args project? its id or name, customer? a CRM company's id, from?, to?, entries?, item? or rate? the price of an hour, per? task (a line for each) or project (one line)) for a person to check and issue. Without customer, item or rate it uses what the project was billed with last. An hour is billed once."
     },
     {
       "name": "sendReminder",
@@ -627,6 +663,7 @@
         "entity:billingEntry.*",
         "entity:billingExpense.*",
         "entity:billingExport.*",
+        "entity:billingHours.*",
         "entity:billingIncome.*",
         "entity:billingInvoice.*",
         "entity:billingItem.*",
@@ -652,7 +689,8 @@
         "entity:crmCompany.create",
         "entity:crmCompany.read",
         "entity:crmContact.create",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:timeEntry.read"
       ]
     },
     {
@@ -669,6 +707,7 @@
         "entity:billingEntry.*",
         "entity:billingExpense.*",
         "entity:billingExport.*",
+        "entity:billingHours.*",
         "entity:billingIncome.*",
         "entity:billingInvoice.*",
         "entity:billingItem.*",
@@ -694,7 +733,8 @@
         "entity:crmCompany.create",
         "entity:crmCompany.read",
         "entity:crmContact.create",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:timeEntry.read"
       ]
     },
     {
@@ -711,6 +751,7 @@
         "entity:billingEntry.read",
         "entity:billingExpense.read",
         "entity:billingExport.read",
+        "entity:billingHours.read",
         "entity:billingIncome.read",
         "entity:billingInvoice.read",
         "entity:billingItem.read",
@@ -742,6 +783,10 @@
     "primitives": [],
     "apps": [
       "crm"
+    ],
+    "optionalApps": [
+      "tasks",
+      "timetrack"
     ]
   },
   "triggers": [

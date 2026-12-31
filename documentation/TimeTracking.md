@@ -73,3 +73,7 @@ Built 2026-12-08: the pages, in Forge's Tasks app, and what they needed here.
 ## Changed in forge 099-125: *Timesheets* in My day
 
 `timetrack.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): weeks of others that wait for a Time manager, and the person's own weeks that were sent back, with the note.
+
+## Changed in forge 55m-1: hours that are billed
+
+Billing puts billable entries on an invoice ([Billing.md](Billing.md#built-in-forge-55m-1-billable-hours-on-an-invoice)). For that the Billing owner and Bookkeeper read entries with `billable` on, whoever's they are; what is not billable stays between its person and the Time manager. The index `byBillable` (`billable`, `start`) serves it. Billing keeps what it billed in its own records and changes nothing on an entry.
