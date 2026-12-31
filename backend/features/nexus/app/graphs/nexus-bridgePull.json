@@ -1,7 +1,7 @@
 {
   "id": "nexus-bridgePull",
   "name": "Take a message from a bridge",
-  "description": "The job taking a message posted, edited or deleted on an outside chat service into its bridged channel, as the app, one at a time per outside message. A message the channel already holds by its outside id is edited or deleted; the echo of our own post (its key one of our messages) only keeps its outside id; any other message is posted as its outside author (a name, an avatar when the service gives one, and their member id; no person of the tenant), its id made from the channel and the outside id, so a redelivered event posts nothing, and in the thread of the message it replies to, with its files named (outsideFiles; their content stays outside). A delete that comes before its post (each has its own trigger) keeps the message as deleted, so the post that follows finds it and adds nothing. Skipped for a connection or channel no channel is bridged to. A new message keeps its author's standing: member, with linkedUser, when their outside account is linked to a person, else outside; and, unless it mentions the bot, the channel's agents it names as @\u003cname\u003e become its mentions, which runs them. A mention of an outside member whose account is linked to a person (@\u003cmember id\u003e) becomes a mention of that person, written @\u003ctheir name\u003e as the composer writes it, and notifies them. In a posts or forum channel a new top-level message keeps its subject (else its first line) and, in a forum, its tags the channel's list has and the channel's first board by position; an edit changes them too. The echo of our own topic, which a service without keys (Discord's forums) gives back keyless and by the bot, waits (a retried failure) while one of our messages of that subject has no outside id yet.",
+  "description": "The job taking a message posted, edited or deleted on an outside chat service into its bridged channel, as the app, one at a time per outside message. A message the channel already holds by its outside id is edited or deleted (a forum topic a deleted reply was the accepted answer of is no longer solved); the echo of our own post (its key one of our messages) only keeps its outside id; any other message is posted as its outside author (a name, an avatar when the service gives one, and their member id; no person of the tenant), its id made from the channel and the outside id, so a redelivered event posts nothing, and in the thread of the message it replies to, with its files named (outsideFiles; their content stays outside). A delete that comes before its post (each has its own trigger) keeps the message as deleted, so the post that follows finds it and adds nothing. Skipped for a connection or channel no channel is bridged to. A new message keeps its author's standing: member, with linkedUser, when their outside account is linked to a person, else outside; and, unless it mentions the bot, the channel's agents it names as @\u003cname\u003e become its mentions, which runs them. A mention of an outside member whose account is linked to a person (@\u003cmember id\u003e) becomes a mention of that person, written @\u003ctheir name\u003e as the composer writes it, and notifies them. In a posts or forum channel a new top-level message keeps its subject (else its first line) and, in a forum, its tags the channel's list has and the channel's first board by position; an edit changes them too. The echo of our own topic, which a service without keys (Discord's forums) gives back keyless and by the bot, waits (a retried failure) while one of our messages of that subject has no outside id yet.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:nexus",
@@ -486,9 +486,178 @@
       "config": {
         "entity": "nexusIdentity"
       }
+    },
+    {
+      "id": "topicId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "expr": "let ex = first(found ?? []); kind == \"deleted\" \u0026\u0026 string(ex?.parent ?? \"\") != \"\" ? string(ex.parent) : \"none\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "topic",
+      "type": "records.get",
+      "title": "The topic a deleted reply was in",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "wasAnswer",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "expr": "string(topic?.answer ?? \"\") == target \u0026\u0026 target != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "ifAnswer",
+      "type": "flow.branch",
+      "title": "Was it the accepted answer?",
+      "position": {
+        "x": 4080,
+        "y": 200
+      }
+    },
+    {
+      "id": "openArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "expr": "{entity: \"nexusMessage\", set: {solved: false, answer: \"\"}}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "open",
+      "type": "live.sendCommand",
+      "title": "Its topic is open again",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "command": "record.update"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "topicId",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "topicId",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "topicId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topic",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "topic",
+        "pin": "record"
+      },
+      "to": {
+        "node": "wasAnswer",
+        "pin": "topic"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wasAnswer",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifAnswer",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wasAnswer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAnswer",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAnswer",
+        "pin": "true"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "topicId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "openArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "args"
+      }
+    },
     {
       "from": {
         "node": "call",
