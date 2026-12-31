@@ -91,7 +91,7 @@ The Forms library app (forge iteration 45, `forge/documentation/plans/045-Forms.
 - **`form.fill`** (category Forms) is the primitive that draws the view: props `view`, `values` (answers to start from), `page`, `submitLabel`, `problems` (field id → message, or the refused command's problems), `error`, `done`, `hideTitle`, `disabled`; events `submit {answers}` and `again`. Its renderer is `frontend/common/src/ui/renderers/forms/FormFill.tsx`, over `FieldInput`. Its logic is `src/forms/fill.ts` (`shown`, `steps`, `missing`, `initial`, `problemsOf`, `stepOf`), tested by `fill.test.ts`. A condition reads only the answers kept above it, as `forms.Prepare` does, and only shown answers are sent.
   - Steps: a form with pages walks them with Back and Next, checking each step's required fields. Send checks all of them and opens the step of the first one missing. A refusal opens the step of the first field it names.
   - Done shows the form's confirmation message and *Fill in again*.
-  - File fields are disabled inside the app: `form.submit` takes files only through the form's public upload (`checkFiles`), so they are filled in on the public page.
+  - A question for a file sends it with `POST /api/v1/forms/files` (*Changed in forge 60e-4*).
 - Forge's starter prefab *Form view* (`formView`) wraps it with the query and the handler graphs that send `form.submit` or `record.create`.
 - **Tests**: `go test ./features/forms -run TestFill` (published, member, guest, draft with an enum's options, unpublished, entity mode with a relation, named fields, unknown type, nothing chosen); `yarn test` in `frontend/common` (`fill.test.ts`).
 
@@ -147,3 +147,6 @@ Built 2026-12-31. A published form for signed-in members could only be opened by
 - **`formsForm.unlisted`** (yes/no): left out of `forms.open`, and still filled in by whoever has its link. It takes effect without publishing.
 - *Share* of such a form says where members find it instead of asking to make it public.
 - Code: `forms/Open.go`. Test: `TestOpen`.
+
+## Changed in forge 60e-4: files inside the app
+**`POST /api/v1/forms/files`** (`public/member.go`, client `services/Forms.ts`) takes `form`, `field` and `file` as a multipart body from somebody signed in, and answers `{file}`, the reference `form.submit` takes in the answer, for that form alone. The form must be published and theirs to fill in: any form of their tenant for a member, a public one for a guest; else 404. The file is checked and kept as a visitor's is (`keep`): the question's kinds and size, 10 MB at most, read from its first bytes. One person sends at most four times a visitor's submissions a minute. A file input takes `upload` when a file is kept some other way than for a record. Test: `TestMemberFiles`.
