@@ -1,0 +1,972 @@
+{
+  "id": "support-clock",
+  "name": "Work out when a ticket is due",
+  "description": "Reads a ticket, what happened to it, the sets of response targets and the holidays, counts the time it has been ours to answer or solve inside the hours of the set that fits, and keeps when its first answer and its solution are due (support.ticket.clock). Plans the warnings of what is still open. A closed ticket keeps what it had, unless it is in Spam or was merged.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ticket",
+            "type": "string",
+            "description": "The ticket's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(t ?? \"\") == \"\" ? \"none\" : string(t)"
+      }
+    },
+    {
+      "id": "ticket",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "entriesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"ticket\", op: \"eq\", value: tid}, {field: \"changes\", op: \"ne\", value: nil}]}, sort: [{field: \"at\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "entries",
+      "type": "records.query",
+      "title": "What changed on it, in order",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry"
+      }
+    },
+    {
+      "id": "setsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, sort: [{field: \"name\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "sets",
+      "type": "records.query",
+      "title": "The sets in use",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "supPolicy"
+      }
+    },
+    {
+      "id": "fit",
+      "type": "data.expression",
+      "title": "The set that fits",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let company = string(t?.company ?? \"\"); let team = string(t?.team ?? \"\");\nlet out = t == nil || (t.spam ?? false) || string(t.mergedInto ?? \"\") != \"\";\nlet fits = out ? [] : filter(sets ?? [], (len(#.companies ?? []) == 0 || company in map(#.companies, string(#))) \u0026\u0026 (len(#.teams ?? []) == 0 || team in map(#.teams, string(#))));\nlet rank = [filter(fits, len(#.companies ?? []) \u003e 0), filter(fits, len(#.teams ?? []) \u003e 0), fits];\n{out: out, skip: t == nil || (t.status == \"closed\" \u0026\u0026 !out), set: first(first(filter(rank, len(#) \u003e 0)) ?? [])}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!fit.skip"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "holidaysQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"date\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "holidays",
+      "type": "records.query",
+      "title": "The tenant's holidays, with People",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "peopleHoliday",
+        "quiet": true
+      }
+    },
+    {
+      "id": "from",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(string(t?._createdAt ?? time)).AddDate(0, 0, -1).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(time).AddDate(2, 1, 0).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "(fit.set?.holidays ?? false) ? (rows ?? []) : []"
+      }
+    },
+    {
+      "id": "days",
+      "type": "time.holidays",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "turns",
+      "type": "data.expression",
+      "title": "When it was ours, and when not",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ours = [\"new\", \"open\"];\nlet past = flatten(map(entries ?? [], let e = #; map(filter(e.changes ?? [], #.field in [\"status\", \"spam\", \"mergedInto\"]), ({at: string(e.at), on: #.field == \"status\" ? string(#.to ?? \"\") in ours : #.field == \"spam\" ? #.to == false : false}))));\nconcat([({at: string(t?._createdAt ?? time), on: true})], past, [({at: time, on: string(t?.status ?? \"\") in ours})])"
+      }
+    },
+    {
+      "id": "hours",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let h = fit.set?.hours; h == nil || (h.always ?? false) ? nil : {zone: string(h.zone ?? \"\"), days: h.days ?? {}, off: off ?? []}"
+      }
+    },
+    {
+      "id": "marks",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = (fit.set?.targets ?? {})[string(t?.priority ?? \"normal\")] ?? {}; let w = float(fit.set?.warn ?? 0);\nlet aims = {first: float(mine.first ?? 0), solve: float(mine.solve ?? 0)};\nfromPairs(map(flatten(map(filter(toPairs(aims), #[1] \u003e 0), let k = string(#[0]); let n = float(#[1]); concat([({k: k, n: n})], w \u003e 0 ? [({k: k + \"Warn\", n: n \u003e w ? n - w : n / 2})] : []))), [#.k, #.n]))"
+      }
+    },
+    {
+      "id": "count",
+      "type": "time.workingClock",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let some = {first: \"first\" in keys(marks), solve: \"solve\" in keys(marks)};\nlet answered = string(t?.firstReplyAt ?? \"\") != \"\"; let solved = t?.status == \"solved\";\nlet settled = answered \u0026\u0026 t.firstMissed != nil \u0026\u0026 some.first;\nlet firstAt = !some.first ? \"\" : settled ? string(t.firstDueAt ?? \"\") : string(at.first ?? \"\") != \"\" ? string(at.first) : answered ? string(t.firstDueAt ?? \"\") : \"\";\nlet solveAt = !some.solve ? \"\" : string(at.solve ?? \"\") != \"\" ? string(at.solve) : solved ? string(t.solveDueAt ?? \"\") : \"\";\nlet open = !running ? [] : filter([({which: \"first\", at: answered ? \"\" : firstAt}), ({which: \"solve\", at: solveAt})], #.at != \"\");\nlet next = first(sortBy(open, date(#.at).Unix()));\nlet now_ = {policy: len(marks) == 0 ? nil : string(fit.set?._id ?? \"\"), dueAt: next?.at, dueFor: next?.which, firstDueAt: firstAt == \"\" ? nil : firstAt,\n  firstMissed: !some.first || !answered ? nil : settled ? t.firstMissed : string(at.first ?? \"\") != \"\" \u0026\u0026 date(string(at.first)).Before(date(string(t.firstReplyAt))),\n  solveDueAt: solveAt == \"\" ? nil : solveAt, solveMissed: !some.solve || !solved ? nil : string(at.solve ?? \"\") != \"\"};\nlet same = all(toPairs(now_), let was = t[#[0]]; string(was ?? \"\") == string(#[1] ?? \"\") || (string(#[0]) endsWith \"At\" \u0026\u0026 was != nil \u0026\u0026 #[1] != nil \u0026\u0026 date(string(was)).Equal(date(string(#[1])))));\n{same: same, set: fromPairs(filter(toPairs(now_), #[1] != nil)),\n warn: map(filter(open, date(#.at).After(date(time)) \u0026\u0026 string(at[#.which + \"Warn\"] ?? \"\") != \"\"), ({which: #.which, due: #.at, at: string(at[#.which + \"Warn\"])}))}"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!plan.same"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "title": "Is any of it new?",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it on the ticket",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.clock"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "warns",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.warn"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each warning to give",
+      "position": {
+        "x": 4080,
+        "y": 200
+      }
+    },
+    {
+      "id": "warnId",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"sup-warn-\" + tid + \"-\" + string(item.which) + \"-\" + string(date(string(item.due)).Unix())"
+      }
+    },
+    {
+      "id": "warnIn",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{ticket: tid, which: item.which, due: item.due}"
+      }
+    },
+    {
+      "id": "warnAt",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.at)"
+      }
+    },
+    {
+      "id": "warn",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "graph": "support-warn"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "ticket"
+      },
+      "to": {
+        "node": "tid",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entriesQ",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "entriesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "setsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fit",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "sets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fit",
+        "pin": "sets"
+      }
+    },
+    {
+      "from": {
+        "node": "fit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "fit"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "holidaysQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holidays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "from",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "from",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "to",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "fit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "fit"
+      }
+    },
+    {
+      "from": {
+        "node": "holidays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "days",
+        "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "days",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "days",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "entries",
+        "pin": "records"
+      },
+      "to": {
+        "node": "turns",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "turns",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "turns",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "fit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hours",
+        "pin": "fit"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "dates"
+      },
+      "to": {
+        "node": "hours",
+        "pin": "off"
+      }
+    },
+    {
+      "from": {
+        "node": "fit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "marks",
+        "pin": "fit"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "marks",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "turns",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "turns"
+      }
+    },
+    {
+      "from": {
+        "node": "hours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "hours"
+      }
+    },
+    {
+      "from": {
+        "node": "marks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "marks"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "count",
+        "pin": "now"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "fit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fit"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "at"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "running"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "running"
+      }
+    },
+    {
+      "from": {
+        "node": "marks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "marks"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warns",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "warns",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warnId",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "warnId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warnIn",
+        "pin": "tid"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "warnIn",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "warnAt",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "warnId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "warnIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warn",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "warnAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warn",
+        "pin": "runAt"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "warn",
+        "pin": "then"
+      }
+    }
+  ]
+}

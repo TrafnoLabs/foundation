@@ -52,6 +52,12 @@
             "description": "A support team's id"
           },
           {
+            "id": "due",
+            "type": "bool",
+            "optional": true,
+            "description": "Only tickets with a response target running, the one due first at the top"
+          },
+          {
             "id": "limit",
             "type": "number",
             "optional": true,
@@ -77,7 +83,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = trim(string(status ?? \"\")) == \"\" ? \"unsolved\" : trim(string(status));\nlet who = assignee == \"me\" ? me : trim(string(assignee ?? \"\"));\nlet words = trim(string(text ?? \"\"));\nlet n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\nlet conds = filter([st == \"spam\" ? {field: \"spam\", op: \"eq\", value: true} : {field: \"spam\", op: \"ne\", value: true}, st in [\"all\", \"spam\"] ? nil : st == \"unsolved\" ? {field: \"status\", op: \"in\", value: [\"new\", \"open\", \"pending\", \"hold\"]} : {field: \"status\", op: \"eq\", value: st},\n  who == \"\" ? nil : {field: \"assignee\", op: \"eq\", value: who == \"none\" ? nil : who},\n  trim(string(email ?? \"\")) == \"\" ? nil : {field: \"requesterEmail\", op: \"eq\", value: lower(trim(string(email)))},\n  trim(string(priority ?? \"\")) == \"\" ? nil : {field: \"priority\", op: \"eq\", value: priority},\n  trim(string(team ?? \"\")) == \"\" ? nil : {field: \"team\", op: \"eq\", value: team},\n  words == \"\" ? nil : {\"or\": map([\"subject\", \"requesterName\", \"requesterEmail\", \"snippet\"], ({field: #, op: \"contains\", value: words}))}], # != nil);\nlet base = {sort: [{field: \"lastMessageAt\", desc: true}], limit: n + 1};\nlen(conds) == 0 ? base : {filter: {\"and\": conds}, sort: base.sort, limit: base.limit}"
+        "expr": "let st = trim(string(status ?? \"\")) == \"\" ? \"unsolved\" : trim(string(status));\nlet who = assignee == \"me\" ? me : trim(string(assignee ?? \"\"));\nlet words = trim(string(text ?? \"\"));\nlet n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\nlet soon = due ?? false;\nlet conds = filter([soon ? {field: \"dueAt\", op: \"ne\", value: nil} : nil, st == \"spam\" ? {field: \"spam\", op: \"eq\", value: true} : {field: \"spam\", op: \"ne\", value: true}, st in [\"all\", \"spam\"] ? nil : st == \"unsolved\" ? {field: \"status\", op: \"in\", value: [\"new\", \"open\", \"pending\", \"hold\"]} : {field: \"status\", op: \"eq\", value: st},\n  who == \"\" ? nil : {field: \"assignee\", op: \"eq\", value: who == \"none\" ? nil : who},\n  trim(string(email ?? \"\")) == \"\" ? nil : {field: \"requesterEmail\", op: \"eq\", value: lower(trim(string(email)))},\n  trim(string(priority ?? \"\")) == \"\" ? nil : {field: \"priority\", op: \"eq\", value: priority},\n  trim(string(team ?? \"\")) == \"\" ? nil : {field: \"team\", op: \"eq\", value: team},\n  words == \"\" ? nil : {\"or\": map([\"subject\", \"requesterName\", \"requesterEmail\", \"snippet\"], ({field: #, op: \"contains\", value: words}))}], # != nil);\nlet base = {sort: soon ? [{field: \"dueAt\"}] : [{field: \"lastMessageAt\", desc: true}], limit: n + 1};\nlen(conds) == 0 ? base : {filter: {\"and\": conds}, sort: base.sort, limit: base.limit}"
       }
     },
     {
@@ -100,7 +106,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\n{tickets: map(take(rows ?? [], n), ({id: #._id, number: #.number, subject: #.subject, requester: #.requesterName ?? \"\", email: #.requesterEmail ?? \"\", status: #.status, priority: #.priority ?? \"normal\", assignee: string(#.assignee ?? \"\"), team: #.team ?? \"\", tags: #.tags ?? [],\n   latest: #.snippet ?? \"\", latestFrom: #.lastFrom ?? \"\", latestAt: #.lastMessageAt ?? \"\", waitingSince: #.waitingSince ?? \"\", link: \"workbench:supTicket/\" + #._id})), more: len(rows ?? []) \u003e n}"
+        "expr": "let n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\n{tickets: map(take(rows ?? [], n), ({id: #._id, number: #.number, subject: #.subject, requester: #.requesterName ?? \"\", email: #.requesterEmail ?? \"\", status: #.status, priority: #.priority ?? \"normal\", assignee: string(#.assignee ?? \"\"), team: #.team ?? \"\", tags: #.tags ?? [],\n   latest: #.snippet ?? \"\", latestFrom: #.lastFrom ?? \"\", latestAt: #.lastMessageAt ?? \"\", waitingSince: #.waitingSince ?? \"\", dueAt: #.dueAt ?? \"\", dueFor: #.dueFor ?? \"\", link: \"workbench:supTicket/\" + #._id})), more: len(rows ?? []) \u003e n}"
       }
     },
     {
@@ -307,6 +313,16 @@
       "to": {
         "node": "ret",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "due"
+      },
+      "to": {
+        "node": "q",
+        "pin": "due"
       }
     }
   ]

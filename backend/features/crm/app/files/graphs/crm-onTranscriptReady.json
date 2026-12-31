@@ -1,0 +1,309 @@
+{
+  "id": "crm-onTranscriptReady",
+  "name": "A call is to be summed up",
+  "description": "When what was said in a call is written down and somebody spoke, asks for its summary with crm.summary.ask, as the app. When a summary is asked for, by that or by a person, has it made in the background.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "asks",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.summaryState ?? \"\") == \"writing\" \u0026\u0026 string(r?.summaryAsked ?? \"\") != string(old?.summaryAsked ?? \"\")"
+      }
+    },
+    {
+      "id": "asksIf",
+      "type": "flow.branch",
+      "title": "Was it asked for?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-sum-\" + id + \"-\" + (string(r?.summaryAsked ?? \"\") | replace(\":\", \"\") | replace(\".\", \"\"))"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{recording: id, asked: string(r?.summaryAsked ?? \"\")}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "jobs.enqueue",
+      "title": "Sum it up",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-summarizeCall"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.transcriptState ?? \"\") == \"ready\" \u0026\u0026 string(old?.transcriptState ?? \"\") == \"writing\" \u0026\u0026 string(r?.summaryState ?? \"\") == \"\" \u0026\u0026 any(r?.transcript?.lines ?? [], string(#.who) != \"other\")"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "title": "Was it just written down?",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "live.sendCommand",
+      "title": "Ask for it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.summary.ask"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "asks",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "asks",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "asksIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asksIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "asksIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "new",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "new",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "asksIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "args"
+      }
+    }
+  ]
+}
