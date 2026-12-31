@@ -1,0 +1,712 @@
+{
+  "id": "manuscript-moveNotes",
+  "name": "Move notes out of a text",
+  "description": "Makes notes of the pages of a book its person picked, each kept with the chapter or part it is under: 15 at a time, one job after the other. When it ends it tells its person how many went and which stayed, and why.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "type": "string",
+            "description": "The book's page id"
+          },
+          {
+            "id": "pages",
+            "type": "json",
+            "description": "The pages to make notes of, by id"
+          },
+          {
+            "id": "from",
+            "type": "number",
+            "description": "The first of them to do now, from 0"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which press of the button this is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "some",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "(pages ?? [])[min(int(from), len(pages ?? [])):min(int(from) + 15, len(pages ?? []))]"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "move",
+      "type": "flow.callGraph",
+      "title": "Make a note of it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-manuscript-moveToNotes",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "page",
+            "name": "page",
+            "type": "string",
+            "description": "The page whose text is a note"
+          },
+          {
+            "id": "to",
+            "name": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The part, chapter or scene it is a note of; the one it is under when left out"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "int(from) + 15"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(next) \u003c len(pages ?? [])"
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msnotes-\" + run + \"-\" + string(int(next))"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msnotes-\" + book"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{book: book, pages: pages, \"from\": next, run: run}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "The next ones",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "graph": "manuscript-moveNotes",
+        "wallSeconds": 900
+      }
+    },
+    {
+      "id": "book",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "leftQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"_id\", op: \"in\", value: pages ?? []}, {field: \"trashedAt\", value: nil}]}, fields: [\"title\"], limit: 500}"
+      }
+    },
+    {
+      "id": "left",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let n = len(pages ?? []) - len(left ?? []); string(n) + (n == 1 ? \" note\" : \" notes\") + \" moved out of the text of “\" + string(book?.title ?? \"\") + \"”\""
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(left ?? []) == 0 ? \"They are beside the text now, with the chapter or part they were under.\" : \"Still in the text: \" + join(map(left[:min(len(left), 10)], string(#.title)), \", \") + (len(left) \u003e 10 ? \" and \" + string(len(left) - 10) + \" more\" : \"\") + \". Make it a note, in the menu of one, says why.\""
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:msBook/\" + book"
+      }
+    },
+    {
+      "id": "tellKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"manuscript:notes-\" + run"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "kind": "import",
+        "app": "manuscript"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "some",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "some",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "one",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "move",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "next",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "more",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "key",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "book",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "leftQ",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "leftQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "title",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "records"
+      },
+      "to": {
+        "node": "title",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "book",
+        "pin": "record"
+      },
+      "to": {
+        "node": "title",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "records"
+      },
+      "to": {
+        "node": "body",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "link",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "tellKey",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "tellKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}
