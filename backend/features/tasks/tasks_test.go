@@ -166,7 +166,8 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	dataDeps = data.Deps{Projections: p, Bus: f.bus, Tables: tables}
-	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}
+	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) },
+		Sees: func(args features.ServiceArgs, entity, id string) bool { return data.Sees(args, dataDeps, entity, id) }}
 	prefabDeps = prefabs.Deps{Projections: p, DB: gdb}
 	appDeps = manifests.Deps{Projections: p, DB: gdb}
 	installDep = installs.Deps{Projections: p, DB: gdb, Nodes: nodeDeps}
