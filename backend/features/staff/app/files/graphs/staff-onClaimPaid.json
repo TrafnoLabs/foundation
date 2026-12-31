@@ -1,0 +1,182 @@
+{
+  "id": "staff-onClaimPaid",
+  "name": "A claim is paid back, for Billing",
+  "description": "When a claim is marked as paid back, puts its expenses into Billing as drafts, each once, for whoever keeps the books to check; when that is taken back, deletes those that are still drafts.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffClaim",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "goes",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(string(v?.state ?? \"\") == \"paid\") != (string(old?.state ?? \"\") == \"paid\")"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"staff-books-\" + string(id) + \"-\" + string(seq)"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{claim: string(id)}"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "staff-claimBooks"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "goes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    }
+  ]
+}

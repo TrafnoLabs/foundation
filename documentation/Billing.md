@@ -183,6 +183,7 @@ A photo, a PDF or an email becomes a **draft** expense, only from words printed 
 - **The editable agent graph** `billing-readReceipt` asks a model, which has no tools, for vendor, date, total, tax and currency, each with a quote. *Check receipt* (`receipt.check`) then keeps a value only when its quote holds it and, where the file has text, the text holds the quote; a date still to come or over ten years old, a total that is no amount or a tax not below the total is left out, and what is missing is said in `notes`.
 - **The draft** takes the vendor's usual category. Another expense for the same shop and amount within three days is named as `likely`, never hidden. Without a total or a date, or in another currency, there is no draft until a person gives what is missing; nothing is converted, and the printed amount goes in the memo.
 - **Tool** `billing.proposeExpense {file | receipt, amount?, category?, …}`: files a receipt, or makes the draft of one that needs a person's word. It never posts.
+- **Another app may have a receipt read**: Staff's expense claims call `billing-readReceipt` with a file of their own, and what is paid back comes here as drafts ([Staff.md](Staff.md)).
 - **When it fails**: a broken or locked file says so on the receipt. A model that does not answer is asked again up to four times.
 
 Not tried with a real model yet. Tests: `features/billing/receipts` (twelve receipts), `features/text/receipt`, forge's `starter/crm` `TestBillingReceipts` and `starter/mail` `TestReceiptsByEmail`.

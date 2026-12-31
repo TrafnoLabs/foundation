@@ -54,3 +54,30 @@ Tests: `features/staff` (`Tree_test.go`), `features/staff/app`; Forge's `starter
 **Leaving Axiom** (`records/personal`): time off and days given stay with the business.
 
 Tests: `features/staff` (`TimeOff_test.go`); Forge's `starter` `TestStaffTimeOff`.
+
+## Built in forge 65c-1: expense claims
+**`staffClaim`** is what somebody asks back: `title`, `person`, `user`, `approver`, `state` (`draft`, `sent`, `back`, `approved`, `paid`), `total`, `count`, `gaps` (how many of its expenses are not finished), `sentAt`, `decidedBy`, `decidedAt`, `reason`, `paidAt`, `paidHow`. **`staffExpense`** is one expense in it: `claim`, `date`, `vendor`, `amount`, `category`, `note`, `receipt`, with `reading` and `notes` for what was read. Every expense is in a claim. **`staffCategory`** is a kind of expense, with the account it counts as in Billing, and **`staffSettings`** (one record, `staff`) holds the currency claims are in: one for the business, so what was paid abroad is typed as what it cost at home.
+
+The person, their approver and the staff administrators read a claim (row rules, as for time off).
+
+| Command | Who | What |
+|---|---|---|
+| `staff.claim.add`, `.update`, `.delete` | the person, an administrator | starts one, renames it, deletes it with its expenses and receipts. Only a draft or one that was sent back is changed or deleted, since an approved claim says what the business owes |
+| `staff.expense.add`, `.update`, `.delete`, `.read` | the same | its expenses; `read` has a receipt read again |
+| `staff.claim.send`, `.recall` | the same | refused while an expense lacks its day, its amount, or both whom was paid and what for. What an administrator sends for somebody else is approved at once |
+| `staff.claim.approve`, `.sendBack` | the approver, an administrator | nobody approves their own, but for an administrator with nobody above them. Sent back always has a reason, and an approved claim can still be sent back |
+| `staff.claim.pay`, `.unpay` | administrator | says that it was paid back, on which day and how, or that it was not. **No money is moved** |
+| `staff.category.add`, `.update`, `.archive`, `.restore`, `.delete`, `.addUsual` | administrator | the kinds; one an expense has is archived, not deleted |
+| `staff.settings.set` | administrator | the currency |
+
+**With Billing installed** (`requires.optionalApps`; without it receipts are typed by hand and nothing goes to the books):
+- A receipt with no amount typed is read by Billing's own reader, `billing-readReceipt` ([Billing.md](Billing.md)), in the job `staff-receiptRead`. It fills in only what its person left empty, and the person checks it before sending. One in another currency, or that cannot be read, says so.
+- A claim paid back becomes one **draft** expense in Billing for each of its own, in the job `staff-claimBooks`, with a copy of the receipt and the account of its kind. Its id is `staff-<expense id>`, so it is there once however often the job runs. *Not paid back* deletes those still drafts and leaves what was posted. Where Billing has no accounts yet, the job sets up the usual ones first.
+
+**Queries**: `staff.claims {all?}`, `staff.claim {id}`, `staff.claimsToDecide`, `staff.categories`; `staff.myDay` also lists claims to approve and to pay back. **Tools**: `staff.myClaims`, `staff.claimExpense`, `staff.changeClaim`.
+
+**A trigger on a record's change is given only the fields that changed**, so the app's triggers read the record as it is now for the rest.
+
+**Leaving**: somebody with a claim is not deleted from the directory, they leave; and claims stay with the business when their account is deleted.
+
+Tests: `features/staff/app`; Forge's `starter` `TestStaffClaims` and `starter/crm` `TestStaffClaimsInBilling`, `TestStaffClaimsBeforeTheBooks`.
