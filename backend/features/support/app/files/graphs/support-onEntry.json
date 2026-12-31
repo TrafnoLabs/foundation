@@ -53,7 +53,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let r = record ?? {};\nlet kind = string(r.kind ?? \"\");\nlet actor = string(r._createdBy ?? \"\");\nlet again = kind == \"message\" \u0026\u0026 !(string(id) endsWith \"-m1\");\nlet asker = string(t?.requester ?? \"\");\nlet told = kind == \"reply\" \u0026\u0026 asker != \"\";\nlet ready = kind == \"event\" ? find(r.changes ?? [], #.field == \"taskDone\") : nil;\nlet to = ready != nil ? [string(t?.assignee ?? \"\")] : told ? [asker] : kind == \"note\" ? map(r.mentions ?? [], string(#)) : again ? [string(t?.assignee ?? \"\")] : [];\nlet n = \"ticket #\" + string(int(t?.number ?? 0));\n{recipients: t == nil ? [] : filter(uniq(to), # != \"\" \u0026\u0026 # != actor \u0026\u0026 !(ready != nil \u0026\u0026 # == string(r.user ?? \"\"))),\n title: ready != nil ? \"A task is done for \" + n : told ? \"An answer on \" + string(t?.subject ?? n) : kind == \"note\" ? \"You were mentioned on \" + n : (string(r.author ?? \"\") != \"\" ? string(r.author) : \"The customer\") + \" wrote again on \" + n,\n body: ready != nil ? string(ready.to ?? \"\") : string(r.body ?? \"\"), link: (told ? \"workbench:supRequest/\" : \"workbench:supTicket/\") + string(r.ticket ?? \"\"), key: \"support:\" + string(id), subject: {entity: \"supTicket\", id: string(r.ticket ?? \"\")}}"
+        "expr": "let r = record ?? {};\nlet kind = string(r.kind ?? \"\");\nlet actor = string(r._createdBy ?? \"\");\nlet again = kind == \"message\" \u0026\u0026 !(string(id) endsWith \"-m1\");\nlet back = any(r.changes ?? [], #.field == \"status\" \u0026\u0026 string(#.from ?? \"\") == \"solved\");\nlet chat = kind == \"message\" \u0026\u0026 string(r.visit ?? \"\") != \"\" \u0026\u0026 !(t?.spam ?? false) \u0026\u0026 string(t?.assignee ?? \"\") == \"\" \u0026\u0026 (!again || back);\nlet mine = filter(teams ?? [], string(#._id) == string(t?.team ?? \"\"));\nlet crew = flatten(map(len(mine) \u003e 0 ? mine : teams ?? [], map(#.members ?? [], string(#))));\nlet asker = string(t?.requester ?? \"\");\nlet told = kind == \"reply\" \u0026\u0026 asker != \"\";\nlet ready = kind == \"event\" ? find(r.changes ?? [], #.field == \"taskDone\") : nil;\nlet to = ready != nil ? [string(t?.assignee ?? \"\")] : told ? [asker] : kind == \"note\" ? map(r.mentions ?? [], string(#)) : chat ? crew : again ? [string(t?.assignee ?? \"\")] : [];\nlet n = \"ticket #\" + string(int(t?.number ?? 0));\n{kind: chat ? \"chat\" : \"mention\", recipients: t == nil ? [] : filter(uniq(to), # != \"\" \u0026\u0026 # != actor \u0026\u0026 !(ready != nil \u0026\u0026 # == string(r.user ?? \"\"))),\n title: ready != nil ? \"A task is done for \" + n : told ? \"An answer on \" + string(t?.subject ?? n) : kind == \"note\" ? \"You were mentioned on \" + n : chat ? (string(r.author ?? \"\") != \"\" ? string(r.author) : \"A visitor\") + (again ? \" is back in the chat on your website\" : \" writes in the chat on your website\") : (string(r.author ?? \"\") != \"\" ? string(r.author) : \"The customer\") + \" wrote again on \" + n,\n body: ready != nil ? string(ready.to ?? \"\") : string(r.body ?? \"\"), link: (told ? \"workbench:supRequest/\" : \"workbench:supTicket/\") + string(r.ticket ?? \"\"), key: \"support:\" + string(id), subject: {entity: \"supTicket\", id: string(r.ticket ?? \"\")}}"
       }
     },
     {
@@ -168,6 +168,64 @@
       },
       "config": {
         "kind": "mention",
+        "app": "support"
+      }
+    },
+    {
+      "id": "teamsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: string(r?.visit ?? \"\") == \"\" ? 1 : 100}"
+      }
+    },
+    {
+      "id": "teams",
+      "type": "records.query",
+      "title": "The teams, for a website chat nobody has yet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "chatIs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.kind == \"chat\""
+      }
+    },
+    {
+      "id": "chatIf",
+      "type": "flow.branch",
+      "title": "A website chat nobody has?",
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "title": "Tell the team",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "kind": "chat",
         "app": "support"
       }
     }
@@ -385,8 +443,138 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "teamsQ",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "teamsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "teams",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "teams",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "teams"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chatIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "chatIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chatIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "recipients",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "subject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "plain",
+        "pin": "text"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
         "node": "anyIf",
         "pin": "true"
+      },
+      "to": {
+        "node": "chatIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "chatIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "chatIf",
+        "pin": "false"
       },
       "to": {
         "node": "notify",
