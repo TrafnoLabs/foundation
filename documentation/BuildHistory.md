@@ -3538,3 +3538,6 @@ Built 2026-12-31 ([VolumeFiles.md](VolumeFiles.md) › *Built in forge 89n*). `k
 
 ### Forge 60k-2 and 60k-3: finding and offering help articles
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-2* and *60k-3*, [Forms.md](Forms.md)). A public form's page and the website chat may ask an address of the same origin for something to read, given by `Deps.Offer`.
+
+### Forge 099-160: the rich-text toolbar stays in view
+Built 2026-12-31 ([MarkdownEditor.md](MarkdownEditor.md) › *Changed in forge 099-160*). `RichTextView.tsx`; `scrolls: false` on `mui.stack` and `mui.box`. Walk: Forge's `099-160.cjs`.
