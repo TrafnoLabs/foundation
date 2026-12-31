@@ -192,3 +192,35 @@ Built 2026-12-31.
 - **`support-onEntry`** tells the team of a website chat that nobody has: its first message, and one that opens it again. The kind is `chat`.
 - **Ways out**: a file is deleted with its ticket's entries; a rating is changed by the visitor or removed with `support.ticket.unrate`.
 - Tests: Forge's `starter/crm` `TestWebsiteChatDesk`.
+
+## Built in forge 60k-1: public help pages
+Built 2026-12-31. `features/support/help` serves a tenant's help pages at `/help/<tenant>`, to anybody, without a script, a cookie or an account.
+
+- **Types** of the Support app: `supHelp` (one, id `help`: `active`, `title`, `intro`, `colour`, `site`, `found`), `supSection` (`name`, `description`, `rank`), `supArticle` (`title`, `summary`, `section`, `rank`, `page`, `status`, `document`, `text`, `hash`, `publishedAt`, `publishedBy`).
+- **Commands**: `support.article.add {page, title?, summary?, section?}` (a page is one article at most), `support.article.publish {document, text, hash}` and `support.article.takeDown`, both by a person only. The rest is `record.update`, `record.move` and `record.delete`.
+- **`fn-support-publishArticle {article}`** copies the page with `docs.copyPage` as the caller, who must be able to read it, and publishes the copy.
+- **Routes**: the front page, `/<article>/<title>` (another title goes on to the right one) and `/<article>/i/<n>`, a picture. PNG, JPEG, GIF and WebP only: an SVG can hold a program. 404 while the pages are off, Support is held, or the article is not public.
+- **What an article shows** is decided in `draw.go`: a link into Docs leads to a public article or is plain words, and files inside Axiom are left out. Text is escaped by `prosemirror.HTML`, and the page's policy allows no script.
+- **Limits**: 120 pages at once and 5 a second after that, for one visitor.
+- **`supArticle.page` is the id of a Docs page as text**, not a relation, since Support is installed without Docs too. **`support.articlePages`** gives `{pages: {<article>: {hash, trashed}}}` for the pages the caller may read, which is how a list says *changed since* and that a page is gone.
+- **`support.helpShare`** gives `{link, problem}`: the public address, and why visitors see nothing yet.
+- **Ways out**: taking an article down drops its copy; deleting a section leaves its articles under *More*; `active: false` turns the pages off.
+- Tests: Forge's `starter/crm` `TestSupportHelpPages`.
+
+## Built in forge 60k-2: searching the help pages, and *Did this help?*
+Built 2026-12-31. The pages still carry no script: both are plain forms.
+
+- **`GET /help/<tenant>?q=…`** (`search.go`): of one or two words an article has all, of more at least half; a title counts most. Each process keeps the words of the public articles of the last 30 tenants asked for, and reads an article again once it was published since.
+- **`POST /help/<tenant>/<article>/helped`** with `answer` or `words`, from the pages' own origin only: one answer an hour for a visitor and an article, three times words.
+- **Commands** of the app alone: `support.article.helped {yes | words}` and `support.help.missed {words}`; `support.article.resetHelped` is a writer's. Fields `yes` and `no` of `supArticle`; types `supHelpNote` (at most 200 for an article, deleted with it) and `supHelpMiss` (at most 500; forgotten after 90 days by `support-onForgetMisses`).
+- **Nothing that may name somebody is kept** of a search: none with an `@` or six digits in a row.
+- **`GET /help/<tenant>/sitemap.xml`** while `found` is on.
+- Tests: `support/help`, Forge's `starter/crm` `TestSupportHelpSearch`.
+
+## Built in forge 60k-3: articles offered while somebody writes
+Built 2026-12-31.
+
+- **`POST /help/<tenant>/offer {text}`** (`offer.go`) gives `{articles: [{title, summary, link}]}`, at most three, to the same origin alone, 40 at once and as many a minute for a visitor. An article fits when two of the words that count are in it and one of them in its title or summary; a single word has to be in the title. The text is written down nowhere.
+- **`supHelp.offer`** turns it off; empty means on. `supporthelp.OfferPath` gives the address while it is on.
+- **Who asks**: the chat's window until the first message (`supportchat.Deps.Offer`), and the page of a form that makes tickets (`Deps.Offer` in `forms/public`).
+- Tests: `support/help`, Forge's `starter/crm` `TestSupportHelpOffer`.
