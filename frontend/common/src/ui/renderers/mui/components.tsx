@@ -107,10 +107,12 @@ const sxOf = (p: P) => p.props.sx as object | undefined
 // fill: as tall as what holds it, its own padding within that height
 const fillOf = (p: P) => (p.props.fill ? { height: '100%', boxSizing: 'border-box' as const } : undefined)
 
-// grow: the rest of the row or column it is in, scrolling what does not fit
+// grow: the rest of the row or column it is in, scrolling what does not fit,
+// or, with scrolls false, leaving that to what is round it: a box that could
+// scroll would keep a bar pinned in it from the page's top (forge 099-160)
 const growOf = (p: P) =>
   p.props.grow
-    ? { flex: '1 1 0', minWidth: 0, minHeight: 0, overflow: 'auto' }
+    ? { flex: '1 1 0', minWidth: 0, minHeight: 0, overflow: p.props.scrolls === false ? undefined : 'auto' }
     : typeof p.props.width === 'number'
       ? { width: p.props.width, flex: '0 0 auto', minHeight: 0, overflow: 'auto' } // a side panel (forge 26d-4)
       : undefined
