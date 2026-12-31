@@ -1,0 +1,495 @@
+{
+  "id": "support-survey",
+  "name": "Ask a customer how it went",
+  "description": "As the app, some hours after a ticket was solved: writes the mail that asks its customer how the desk did, with a link for each answer. Not when asking was turned off, the ticket was opened again, is spam or was merged, nobody answered it, it came from a chat message or from a colleague, there is no address, or the same customer was asked lately.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ticket",
+            "type": "string",
+            "description": "The ticket's id"
+          },
+          {
+            "id": "solved",
+            "type": "string",
+            "description": "When it was solved when the question was put in"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(t ?? \"\") == \"\" ? \"none\" : string(t)"
+      }
+    },
+    {
+      "id": "ticket",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"survey\""
+      }
+    },
+    {
+      "id": "survey",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "supSurvey"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "lateQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"requesterEmail\", op: \"eq\", value: string(t?.requesterEmail ?? \"\u003cnone\u003e\")}, {field: \"surveyedAt\", op: \"gte\", value: (date(string(clock)) - duration(string(24 * int(s?.quiet ?? 30)) + \"h\")).Format(\"2006-01-02T15:04:05Z07:00\")}]}}"
+      }
+    },
+    {
+      "id": "late",
+      "type": "records.aggregate",
+      "title": "Asked lately?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "t != nil \u0026\u0026 (s?.active ?? false) \u0026\u0026 string(s?.form ?? \"\") != \"\" \u0026\u0026 t.status in [\"solved\", \"closed\"] \u0026\u0026 string(t.solvedAt ?? \"\") != \"\" \u0026\u0026 string(solved ?? \"\") != \"\" \u0026\u0026 date(string(t.solvedAt)).Equal(date(string(solved))) \u0026\u0026 !(t.spam ?? false) \u0026\u0026 string(t.mergedInto ?? \"\") == \"\" \u0026\u0026 string(t.firstReplyAt ?? \"\") != \"\"\n \u0026\u0026 string(t.requesterEmail ?? \"\") != \"\" \u0026\u0026 string(t.requester ?? \"\") == \"\" \u0026\u0026 t.channel != \"chat\" \u0026\u0026 string(t.surveyKey ?? \"\") == \"\" \u0026\u0026 int(n?.n ?? 0) == 0"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "formQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{form: string(s?.form ?? \"none\")}"
+      }
+    },
+    {
+      "id": "share",
+      "type": "live.runQuery",
+      "title": "Its public address",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "query": "forms.share",
+        "quiet": true
+      }
+    },
+    {
+      "id": "token",
+      "type": "data.randomToken",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(d?.base ?? \"\") != \"\" \u0026\u0026 (d?.published ?? false) \u0026\u0026 string(d?.link ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "linkIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let link = string(d?.link ?? \"\") + \"?key=\" + key + \"\u0026score=\"; let name = trim(string(t?.requesterName ?? \"\"));\nlet said = trim(string(s?.body ?? \"\")); let words = said contains \"{good}\" \u0026\u0026 said contains \"{bad}\" ? said : said + \"\\n\\n[Good]({good}) · [Not good]({bad})\";\n{key: key, body: trim(replace(replace(replace(replace(replace(words, \" {name}\", name == \"\" ? \"\" : \" \" + name), \"{name}\", name), \"{good}\", link + \"good\"), \"{bad}\", link + \"bad\"), \"\\r\", \"\"))}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.survey"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "ticket"
+      },
+      "to": {
+        "node": "tid",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "survey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lateQ",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "survey",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lateQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "lateQ",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "lateQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "late",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "survey",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "solved"
+      },
+      "to": {
+        "node": "go",
+        "pin": "solved"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "values"
+      },
+      "to": {
+        "node": "go",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "survey",
+        "pin": "record"
+      },
+      "to": {
+        "node": "formQ",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "formQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "share",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "share",
+        "pin": "data"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "share",
+        "pin": "data"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "token",
+        "pin": "token"
+      },
+      "to": {
+        "node": "args",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "survey",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "linkIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "linkIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}
