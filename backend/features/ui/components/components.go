@@ -35,7 +35,7 @@ const (
 	label    = `"label":{"type":"string","description":"The visible label"}`
 	disabled = `"disabled":{"type":"boolean"}`
 	width    = `"width":{"type":"number","description":"Pixels it keeps beside a growing sibling, such as a side panel; its content's width when left out"}`
-	grow     = `"grow":{"type":"boolean","description":"Take the rest of the row or column it is in, scrolling what does not fit (a frame's page beside its navigation)"}`
+	grow     = `"grow":{"type":"boolean","description":"Take the rest of the row or column it is in, scrolling what does not fit (a frame's page beside its navigation)"},"scrolls":{"type":"boolean","default":true,"description":"With grow, whether it scrolls by itself. false leaves that to what is round it, so that a document's toolbar in it stays at the top of the page while the page scrolls"}`
 	value    = `"value":{"description":"The current value; bind it to local.<path> to keep typing in the browser"}`
 	change   = "The value changed: payload {value}. Sent on every change, so bind value to local state and send it on submit instead where typing should not round-trip"
 )
