@@ -20,7 +20,8 @@
     "crmGroupMember",
     "crmCall",
     "crmCallSettings",
-    "crmCallLine"
+    "crmCallLine",
+    "crmNoCall"
   ],
   "commands": [
     {
@@ -294,7 +295,7 @@
       "graph": "cmd-crm-call-start",
       "action": "entity:crmCall.create",
       "title": "Start a call",
-      "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Only a person starts a call, never an agent, an app or the chat."
+      "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?, zone?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Refused for a contact who is not to be called, a number on the list of those not to be called, and outside the business's calling hours where the number is. Only a person starts a call, never an agent, an app or the chat."
     },
     {
       "type": "call.placed",
@@ -329,7 +330,7 @@
       "graph": "cmd-crm-call-save",
       "action": "entity:crmCall.update",
       "title": "Say how a call went",
-      "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is."
+      "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is. Asked not to be called (noCalls) also marks the contact and puts the number on the list of those not to call."
     },
     {
       "type": "call.delete",
@@ -344,6 +345,27 @@
       "action": "entity:crmCall.update",
       "title": "Take a call in this window",
       "description": "Has one browser window of the caller take part in the target call, so that only it has the sound and their other windows do not: args {window}, that window's own tag. The first to ask has it. Sent by the CRM before the call is placed."
+    },
+    {
+      "type": "contact.noCalls",
+      "graph": "cmd-crm-contact-noCalls",
+      "action": "entity:crmContact.update",
+      "title": "Mark a contact as not to be called",
+      "description": "Marks the target contact as not to be called, since now and with why, and puts their number on the list of those not to call unless it has an extension; or, with on false, lifts the mark and takes their number off again. args {on, why?}. No call to a marked contact starts."
+    },
+    {
+      "type": "noCalls.add",
+      "graph": "cmd-crm-noCalls-add",
+      "action": "entity:crmNoCall.create",
+      "title": "Add numbers not to call",
+      "description": "Puts phone numbers on the list of those the business does not call: args {numbers, why?}, numbers being text with one a line, or commas between them, up to 500. A number already there takes the new why. The target is any id. Pieces that are no phone number are left out; text with none is refused."
+    },
+    {
+      "type": "noCalls.remove",
+      "graph": "cmd-crm-noCalls-remove",
+      "action": "entity:crmNoCall.delete",
+      "title": "Take a number off the list",
+      "description": "Takes the target number off the list of those not to call, so that calls to it may start again. A Sales manager's; one put there for a contact goes with the contact's own mark (crm.contact.noCalls) too."
     }
   ],
   "queries": [
@@ -422,7 +444,8 @@
         "entity:crmDeal.define",
         "entity:crmCall.*",
         "entity:crmCallLine.*",
-        "entity:crmCallSettings.*"
+        "entity:crmCallSettings.*",
+        "entity:crmNoCall.*"
       ]
     },
     {
@@ -446,7 +469,8 @@
         "entity:crmGroupMember.*",
         "entity:crmCall.*",
         "entity:crmCallLine.*",
-        "entity:crmCallSettings.read"
+        "entity:crmCallSettings.read",
+        "entity:crmNoCall.*"
       ]
     }
   ],
