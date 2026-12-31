@@ -1,0 +1,323 @@
+{
+  "id": "cmd-staff-person-addMembers",
+  "name": "staff.person.addMembers",
+  "description": "Adds every member of the tenant who is not in the staff directory yet, by their name here, guests left out. The target is any new id. Sent twice it adds nobody twice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "person.addMembers",
+    "title": "Add everybody to the directory",
+    "description": "Adds every member of the tenant who is not in the staff directory yet, by their name here, guests left out. The target is any new id. Sent twice it adds nobody twice.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffPerson",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nobody",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.findPeople",
+      "title": "The tenant's people",
+      "position": {
+        "x": 340,
+        "y": 400
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let there = map(people ?? [], string(#.user ?? \"\")); let new = filter(members ?? [], !#.guest \u0026\u0026 !(string(#.id) in there)); map(len(new) \u003e 400 ? new[:400] : new, ({id: \"u-\" + string(#.id), values: {name: string(#.name), user: string(#.id), kind: \"employee\"}}))"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(w) == 0 ? \"everybody is in the directory already\" : \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "code": "nobody_new"
+      }
+    },
+    {
+      "id": "many",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson",
+        "existing": "skip"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "nobody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "everyone"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "people"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many",
+        "pin": "then"
+      }
+    }
+  ]
+}

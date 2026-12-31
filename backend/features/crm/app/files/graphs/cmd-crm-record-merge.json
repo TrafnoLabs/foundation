@@ -1,0 +1,639 @@
+{
+  "id": "cmd-crm-record-merge",
+  "name": "crm.record.merge",
+  "description": "Merges another contact or company (from) into the target, which is kept, as the person: the kept one takes the values chosen for it, and whatever only the other had; their tags are put together and both notes kept; the other's address or domain is remembered beside its own. The other is archived with mergedInto, without its address and named (merged), and each app moves what was on it when it sees that. Refused when either was merged away already, or when the other took one in within the last two minutes, whose records may still be on their way. It cannot be taken back.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "record.merge",
+    "title": "Merge two records",
+    "description": "Merges the contact or company from into the target of the same type, which is kept: args {entity: crmContact or crmCompany, from, values? (the values to keep, by field; without one the target's own, or the other's where it has none)}. Deals, activities, invoices, tickets and the rest follow. It cannot be taken back.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "crmContact",
+            "crmCompany"
+          ],
+          "description": "What the two are"
+        },
+        "from": {
+          "type": "string",
+          "description": "The id of the one merged into the target and archived"
+        },
+        "values": {
+          "type": "object",
+          "description": "The value to keep of a field where the two differ, by field id"
+        }
+      },
+      "required": [
+        "entity",
+        "from"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmRecord",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "entity",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "args.entity == \"crmCompany\" ? \"crmCompany\" : \"crmContact\""
+      }
+    },
+    {
+      "id": "fromId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.from)"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.get",
+      "title": "The one that is kept",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "other",
+      "type": "records.get",
+      "title": "The one merged into it",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "tookQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: args.entity, where: {mergedInto: args.from}, sort: [{field: \"mergedAt\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "took",
+      "type": "records.query",
+      "title": "What was merged into that one last",
+      "position": {
+        "x": 680,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let person = args.entity == \"crmContact\"; let what = person ? \"contact\" : \"company\";\nlet kept_ = [\"archived\", \"emailStatus\", \"emailWas\", \"enrichConfidence\", \"enrichNote\", \"enrichSources\", \"enrichState\", \"enrichSuggestions\", \"enrichedAt\", \"mergedAt\", \"mergedInto\", \"noGroupMail\", \"noGroupMailWhy\", \"otherDomains\", \"otherEmails\", \"researchNote\", \"researchPages\", \"researchRuns\", \"researchSources\", \"researchState\", \"researchSuggestions\", \"researchedAt\", \"tags\"];\nlet ids = filter(uniq(concat(keys(kept ?? {}), keys(other ?? {}), keys(args.values ?? {}))), !(# startsWith \"_\") \u0026\u0026 !(# in kept_));\nlet vals = args.values ?? {}; let odd = filter(keys(vals), # in kept_ || # startsWith \"_\");\nlet empty = {t: [\"\", \"[]\", \"null\", \"\u003cnil\u003e\"]};\nlet lastIn = first(took ?? [])?.mergedAt;\nlet problem = args.from == target ? \"a record is not merged into itself\" : kept == nil ? \"there is no \" + what + \" \" + target : other == nil ? \"there is no \" + what + \" \" + args.from\n  : string(kept.mergedInto ?? \"\") != \"\" ? string(kept.name) + \" was merged into another \" + what + \" already\" : string(other.mergedInto ?? \"\") != \"\" ? string(other.name) + \" was merged into another \" + what + \" already\"\n  : len(odd) \u003e 0 ? \"a merge does not choose the field \" + odd[0]\n  : lastIn != nil \u0026\u0026 date(clock).Sub(date(string(lastIn))).Minutes() \u003c 2 ? \"something was merged into \" + string(other.name) + \" a moment ago, and what was on it is still coming over: try again in two minutes\" : \"\";\nlet pick = problem != \"\" ? {} : fromPairs(map(ids, { let f = #; let k = kept[f]; let o = other[f]; let bare = string(k ?? \"\") in empty.t;\n  [f, f in vals ? vals[f] : bare ? o : f == \"notes\" \u0026\u0026 !(string(o ?? \"\") in empty.t) \u0026\u0026 string(o) != string(k) ? string(k) + \"\\n\\n\" + string(o) : k] }));\nlet low = map([kept?.email, other?.email], lower(trim(string(# ?? \"\")))); let mail = lower(trim(string(pick.email ?? \"\")));\nlet doms = map([kept?.domain, other?.domain], lower(trim(string(# ?? \"\")))); let dom = lower(trim(string(pick.domain ?? \"\")));\nlet rest = person ? {otherEmails: filter(uniq(concat(kept?.otherEmails ?? [], other?.otherEmails ?? [], low)), # != \"\" \u0026\u0026 # != mail),\n    emailStatus: mail == low[0] \u0026\u0026 mail != \"\" ? kept?.emailStatus : mail == low[1] ? other?.emailStatus : nil, noGroupMail: kept?.noGroupMail ?? other?.noGroupMail, noGroupMailWhy: kept?.noGroupMail != nil ? kept?.noGroupMailWhy : other?.noGroupMailWhy}\n  : {otherDomains: filter(uniq(concat(kept?.otherDomains ?? [], other?.otherDomains ?? [], doms)), # != \"\" \u0026\u0026 # != dom)};\nlet all_ = concat(toPairs(pick), toPairs(rest), [[\"tags\", uniq(concat(kept?.tags ?? [], other?.tags ?? []))]]);\n{problem: problem,\n keep: problem != \"\" ? [] : [{id: target, set: fromPairs(filter(all_, !(string(#[1] ?? \"\") in empty.t \u0026\u0026 string(kept[#[0]] ?? \"\") in empty.t) \u0026\u0026 toJSON(#[1]) != toJSON(kept[#[0]])))}],\n away: problem != \"\" ? [] : [{id: args.from, set: fromPairs(concat([[\"archived\", other.archived ?? clock], [\"mergedInto\", target], [\"mergedAt\", clock], [\"name\", string(other.name ?? \"\") + \" (merged)\"]],\n   person ? [[\"email\", nil], [\"emailWas\", other.email], [\"otherEmails\", nil]] : [[\"domain\", nil], [\"website\", nil], [\"otherDomains\", nil]]))}]}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "entity == \"crmContact\" ? plan.keep : []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "The one that is kept",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "entity == \"crmContact\" ? plan.away : []"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "The other is put away",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "w2list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "entity == \"crmCompany\" ? plan.keep : []"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "records.writeMany",
+      "title": "The one that is kept",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "w3list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "entity == \"crmCompany\" ? plan.away : []"
+      }
+    },
+    {
+      "id": "w3",
+      "type": "records.writeMany",
+      "title": "The other is put away",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "entity",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fromId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "other",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "other",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "tookQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "took",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "other",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "other"
+      }
+    },
+    {
+      "from": {
+        "node": "took",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "took"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3list",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w3list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "writes"
+      }
+    }
+  ]
+}

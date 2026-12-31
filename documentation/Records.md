@@ -792,6 +792,11 @@ A query's `filter` takes two more things, everywhere a filter is taken (finds, l
 
 Tests: `TestAmong` (both storages), and `TestIndexesAnswerAsAScanDoes` compares random filters with `not` against a type without indexes.
 
+## Changed in forge 40j and 40k: rows and lists as files
+- ***Prepare rows*** takes `within` (field id → values the related record must have, so a stage's name is looked up in one pipeline only) and `defaults` (field id → the value of a row that has none). `TestPrepareRowsWithin`.
+- ***Format CSV***: a column takes `options` (`[{id, name}]`, a choice field's), and the cell is the choice's name.
+- ***Query*** (`records.query`) gives `complete`, false when there were more records of the type than a query reads (`scanLimit`): such an answer has no next page and may still miss some.
+
 ## Built in forge 57a: fields people add
 
 People add fields of their own to an application's records, such as *Region* on a contact, or *Budget* on the tasks of one project. The type says it takes them, as the application ships it:
