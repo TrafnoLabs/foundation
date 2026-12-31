@@ -3448,3 +3448,6 @@ Built 2026-12-30 ([Connectors.md](Connectors.md) › *Changed in forge 099-155*,
 
 ### Forge 60d-3: requests from members
 Built 2026-12-31: `forms.open` lists the forms a member may fill in ([Forms.md](Forms.md) › *Built in forge 60d-3*), a ticket knows the member who asked, who reads and writes on it by two member roles ([Support.md](Support.md) › *Changed in forge 60d-3*), and a manifest's `reach` says who is offered an app ([Apps.md](Apps.md) › *Changed in forge 60d-3*). Later parts: a command an asker may run can read only what `supAsker` lists, so a new entity one of them looks at goes there, with the rule `false` when it is not theirs to see. Tests: `go test ./features/forms -run TestOpen`, `./features/apps/installs -run TestReachOf`.
+
+### Forge 63d-1: whom not to call
+Built 2026-12-31 ([CRM.md](CRM.md#whom-not-to-call-forge-63d-1), [Voice.md](Voice.md)): `crmNoCall`, `crmContact.noCalls`, calling hours in `crmCallSettings`; `crm.contact.noCalls`, `crm.noCalls.add|remove`; `crm.call.start` refuses with why. `voice.Zones` and the nodes' `zones`; the node *Phone numbers in a text*. Tests: `go test ./features/voice ./features/crm/...`; Forge `go test ./features/starter/crm -run TestWhomNotToCall`.
