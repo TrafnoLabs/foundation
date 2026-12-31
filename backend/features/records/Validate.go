@@ -57,6 +57,18 @@ func Check(e EntityType, known func(id string) bool) []live.Problem {
 			add("titleField", fmt.Sprintf("there is no field %q to show as the title", e.TitleField), "set titleField to one of "+fieldList(e))
 		}
 	}
+	if in := e.Access.Intake; in != nil {
+		for path, ids := range map[string][]string{"access.intake.fields": in.Fields, "access.intake.asked": in.Asked, "access.intake.name": {in.Name}, "access.intake.email": {in.Email}} {
+			for _, id := range ids {
+				if _, ok := visible[id]; id != "" && !ok {
+					add(path, fmt.Sprintf("there is no field %q for a form to fill", id), "use one of "+fieldList(e))
+				}
+			}
+		}
+		if len(e.Access.Commands) == 0 {
+			add("access.intake", "a form fills these records itself, since no command is needed to make them", "drop access.intake, or set access.commands")
+		}
+	}
 	if e.Own != nil {
 		if f, ok := visible[e.Own.By]; e.Own.By != "" && (!ok || f.Type != "relation" || f.Relation == nil || f.Relation.Many) {
 			add("own.by", fmt.Sprintf("%q is not a relation field of this entity type to one record", e.Own.By), "name the field people's own fields are kept to, such as a task's project, or leave by out")

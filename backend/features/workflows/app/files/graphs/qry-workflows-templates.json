@@ -8,7 +8,7 @@
   "spec": {
     "query": "templates",
     "title": "Workflow templates",
-    "description": "The built-in templates: {templates: [{id, title, description, apps, fill, steps, missing}]}, steps the number of steps after the trigger, fill the settings a person fills in (\"\u003cstep\u003e: \u003cfield\u003e\"), missing the tool steps the viewer cannot run (empty when it is ready). No params.",
+    "description": "The built-in templates: {templates: [{id, title, description, apps, trigger, fill, steps, missing}]}, trigger what starts it, steps the number of steps after the trigger, fill the settings a person fills in (\"\u003cstep\u003e: \u003cfield\u003e\"), missing the tool steps the viewer cannot run (empty when it is ready). No params.",
     "params": {
       "type": "object",
       "properties": {}
@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ids = map(steps, string(#.id));\n{templates: map(templates, ({id: #.id, title: #.title, description: #.description, apps: #.apps, fill: #.fill ?? [], steps: len(#.steps),\n  missing: filter(map(#.steps, string(#.action)), !hasPrefix(#, \"wf.\") \u0026\u0026 !(# in ids))}))}"
+        "expr": "let ids = map(steps, string(#.id));\n{templates: map(templates, ({id: #.id, title: #.title, description: #.description, apps: #.apps, trigger: #.trigger.action, fill: #.fill ?? [], steps: len(#.steps),\n  missing: filter(map(#.steps, string(#.action)), !hasPrefix(#, \"wf.\") \u0026\u0026 !(# in ids))}))}"
       }
     },
     {

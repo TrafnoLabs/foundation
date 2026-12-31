@@ -3392,6 +3392,12 @@ Built 2026-12-31: a form no longer takes its own saved amount for somebody else'
 ### Forge 55m-1: billable hours on an invoice
 Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md](Billing.md#built-in-forge-55m-1-billable-hours-on-an-invoice)); a row rule can name another app's role as `<app>:<role>` ([RBAC.md](RBAC.md)). Later parts: another application that uses something up once keeps a record under that thing's own id, as `billingHours` does, and frees it in the commit that lets it go; whoever makes an invoice from time passes `hours` to `billing.invoice.save`, never writes `billingHours`. Tests: `authz` `TestAppGrantsItsOwnRolesAndOwner`, Forge's `starter/crm` `TestBillingHours`.
 
+### Forge 30p: Tasks up to par with Monday.com
+Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
+
+### Forge 60d-1: forms that become support tickets
+Built 2026-12-31: a type only its app's commands write may be filled by a form (`access.intake`, [Forms.md](Forms.md)), and `support` opens tickets from such answers and knows the addresses replies go out from ([Support.md](Support.md)). Later parts: another app that wants forms for a command-only type adds `access.intake` and a trigger on `formsSubmission` that makes the record from `taken` with its id; it never lets a form write the record. Tests: `forms` `TestIntake`.
+
 ### Forge 63c-1: phone calls, the contract and a test server
 Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Telephony test server `voicetest.phone` with `voicetest.control@1` and `voicetest.call`. Later parts: a carrier is a type passing `voice/contracttest.Run` against its own simulator, keeping recordings with `voice.StoreRecording`; whoever keeps calls takes their events in any order and never goes back from `ended`; a call is started only from a person's own press. Tests: `go test ./features/voice/...`.
 

@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -21,6 +22,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice/proxy"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice/server"
+	"github.com/SgtFlame/foundation/backend/features/text/xlsx"
 )
 
 // PDFs are read in a child of the test, as a server reads them in one of its
@@ -84,6 +86,32 @@ func TestParseCSV(t *testing.T) {
 				t.Fatalf("inline: %+v", res)
 			}
 		})
+	}
+}
+
+// An Excel file is read as CSV is, its first sheet as the table (forge 30p-4).
+func TestParseExcel(t *testing.T) {
+	ns := natsd.StartTest(t)
+	store := files.New(ns.JS())
+	raw, err := os.ReadFile("../../../xlsx/testdata/budget.xlsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	up := func(b []byte) string {
+		ref, err := store.Put(context.Background(), features.LocalPrincipal().TenantID, 1, "budget.xlsx", "", bytes.NewReader(b), 1<<20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ref.ID
+	}
+	fs := filesimpl.New(filesimpl.WithStore(store))
+	svc := New(WithFiles(func() filesservice.Service { return fs }), WithXlsx(xlsx.InProcess{}))
+	res := svc.ParseCSV(parseservice.ParseCSVArgs{ServiceArgs: as(1), File: up(raw)})
+	if res.Common.Code != 200 || !res.Header || res.Columns[0].Name != "Line" || res.Rows[0]["Line"] != "Rent" || fmt.Sprint(res.Rows[0]["Jan"]) != "1300" {
+		t.Fatalf("the workbook: %+v", res)
+	}
+	if res := svc.ParseCSV(parseservice.ParseCSVArgs{ServiceArgs: as(1), File: up([]byte("PK\x03\x04 not really"))}); res.Common.Code != 400 {
+		t.Fatalf("a broken file: %+v", res.Common)
 	}
 }
 

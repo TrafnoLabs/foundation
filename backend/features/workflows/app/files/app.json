@@ -16,6 +16,8 @@
     "crmDeal",
     "crmStage",
     "taskItem",
+    "tasksStatus",
+    "tasksProject",
     "nexusMessage",
     "nexusChannel",
     "gtmEnrollment",
@@ -166,6 +168,8 @@
         "entity:crmDeal.read",
         "entity:crmStage.read",
         "entity:taskItem.read",
+        "entity:tasksStatus.read",
+        "entity:tasksProject.read",
         "entity:nexusMessage.read",
         "entity:nexusChannel.read"
       ],
@@ -284,7 +288,7 @@
       "graph": "fn-workflows-fromTemplate",
       "title": "Make a workflow from a template",
       "effect": "write",
-      "description": "Makes a draft workflow from a built-in template (args {template, name?}; the templates query lists them: new-lead, won-deal, weekly-summary) with its trigger, the trigger's sample and its steps; gives {workflow, error}. The settings it leaves empty (the template's fill, such as which form or project) are for a person to fill in before publishing"
+      "description": "Makes a draft workflow from a built-in template (args {template, name?, project?, zone?}; the templates query lists them, such as new-lead, won-deal, weekly-summary, task-review and task-due) with its trigger, the trigger's sample and its steps; project, a Tasks project's id, fills in wherever it asks for one; gives {workflow, error}. The settings it leaves empty (the template's fill, such as which form or project) are for a person to fill in before publishing"
     }
   ],
   "triggers": [
@@ -333,8 +337,8 @@
     {
       "id": "onTask",
       "graph": "workflows-onTask",
-      "title": "A task was created or completed",
-      "description": "Starts the workflows listening to tasks being created or completed"
+      "title": "A task was created, completed, moved or assigned",
+      "description": "Starts the workflows listening to tasks being created, completed, moved to another status or given to somebody"
     },
     {
       "id": "onMessage",
@@ -377,6 +381,12 @@
       "graph": "workflows-onTrial",
       "title": "A free trial moved",
       "description": "Starts the workflows whose revenue trigger listens to a trial started, canceled, three days from its end, or ended unpaid"
+    },
+    {
+      "id": "onDue",
+      "graph": "workflows-onDue",
+      "title": "Every minute, for due dates",
+      "description": "Starts the workflows whose task trigger waits for due dates, once a day each, for the tasks whose date it is"
     }
   ],
   "settings": {

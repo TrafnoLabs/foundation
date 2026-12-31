@@ -31,7 +31,7 @@
         "y": 200
       },
       "config": {
-        "expr": "{sort: [{field: \"name\"}], limit: 200}",
+        "expr": "{filter: {(\"and\"): [{field: \"archived\", op: \"ne\", value: true}, {field: \"template\", op: \"ne\", value: true}]}, sort: [{field: \"name\"}], limit: 200}",
         "type": "json"
       }
     },
@@ -80,7 +80,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let dated = filter(tasks ?? [], #.state != \"proposed\" \u0026\u0026 (string(#.due ?? \"\") != \"\" || string(#.start ?? \"\") != \"\"));\nlet bars = map(projects ?? [], { let p = #; let ts = filter(dated, string(#.project) == string(p._id)); let starts = sort(map(ts, string(#.start ?? \"\") != \"\" ? string(#.start) : string(#.due))); let ends = sort(map(ts, string(#.due ?? \"\") != \"\" ? string(#.due) : string(#.start))); ({_id: \"project_\" + string(p._id), project: string(p._id), title: string(p.name ?? \"\"), group: string(p.name ?? \"\"), start: len(starts) \u003e 0 ? starts[0] : nil, end: len(ends) \u003e 0 ? ends[len(ends) - 1] : nil, milestone: false, tasks: len(ts), done: len(filter(ts, #.state == \"done\"))}) });\nlet names = fromPairs(map(projects ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet marks = map(filter(dated, #.milestone == true \u0026\u0026 names[string(#.project)] != nil), ({_id: string(#._id), project: string(#.project), title: string(#.title ?? \"\"), group: names[string(#.project)], start: string(#.due ?? \"\") != \"\" ? string(#.due) : string(#.start), end: nil, milestone: true}));\n{rows: concat(filter(bars, #.start != nil), marks), projects: bars}"
+        "expr": "let dated = filter(tasks ?? [], (#.state ?? \"active\") == \"active\" \u0026\u0026 (string(#.due ?? \"\") != \"\" || string(#.start ?? \"\") != \"\"));\nlet bars = map(projects ?? [], { let p = #; let ts = filter(dated, string(#.project) == string(p._id)); let starts = sort(map(ts, string(#.start ?? \"\") != \"\" ? string(#.start) : string(#.due))); let ends = sort(map(ts, string(#.due ?? \"\") != \"\" ? string(#.due) : string(#.start))); ({_id: \"project_\" + string(p._id), project: string(p._id), title: string(p.name ?? \"\"), group: string(p.name ?? \"\"), start: len(starts) \u003e 0 ? starts[0] : nil, end: len(ends) \u003e 0 ? ends[len(ends) - 1] : nil, milestone: false, tasks: len(ts), done: len(filter(ts, string(#.completedAt ?? \"\") != \"\"))}) });\nlet names = fromPairs(map(projects ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet marks = map(filter(dated, #.milestone == true \u0026\u0026 names[string(#.project)] != nil), ({_id: string(#._id), project: string(#.project), title: string(#.title ?? \"\"), group: names[string(#.project)], start: string(#.due ?? \"\") != \"\" ? string(#.due) : string(#.start), end: nil, milestone: true}));\n{rows: concat(filter(bars, #.start != nil), marks), projects: bars}"
       }
     },
     {

@@ -37,6 +37,20 @@
             "type": "string",
             "optional": true,
             "description": "The workflow's name; the template's title when left out"
+          },
+          {
+            "id": "project",
+            "name": "project",
+            "type": "string",
+            "optional": true,
+            "description": "The Tasks project it is for: its trigger and its steps that need a project get it"
+          },
+          {
+            "id": "zone",
+            "name": "zone",
+            "type": "string",
+            "optional": true,
+            "description": "The person's time zone, such as America/Chicago, for a trigger that looks at a time of day; UTC when left out"
           }
         ]
       }
@@ -228,7 +242,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{entity: \"wfNode\", set: {name: t.trigger.name, params: t.trigger.params ?? {}, sample: t.trigger.sample}}"
+        "expr": "{entity: \"wfNode\", set: {name: t.trigger.name, params: fromPairs(map(toPairs(t.trigger.params ?? {}), #[0] == \"project\" && string(#[1]) == \"\" ? [\"project\", project ?? \"\"] : #[0] == \"zone\" && string(#[1]) == \"\" ? [\"zone\", zone ?? \"\"] : #)), sample: t.trigger.sample}}"
       }
     },
     {
@@ -253,7 +267,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "map(t.steps, ({target: wid + \"-\" + string(#index + 1),\n  args: {after: #index == 0 ? wid + \"-t\" : wid + \"-\" + string(#index), output: int(#.output ?? 0), action: #.action, name: #.name, params: #.params ?? {}}}))"
+        "expr": "map(t.steps, ({target: wid + \"-\" + string(#index + 1),\n  args: {after: #index == 0 ? wid + \"-t\" : wid + \"-\" + string(#index), output: int(#.output ?? 0), action: #.action, name: #.name, params: fromPairs(map(toPairs(#.params ?? {}), #[0] == \"project\" && string(#[1]) == \"\" ? [\"project\", project ?? \"\"] : #))}}))"
       }
     },
     {
@@ -759,6 +773,36 @@
       "to": {
         "node": "out",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "trigArgs",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "trigArgs",
+        "pin": "zone"
       }
     }
   ]

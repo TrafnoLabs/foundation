@@ -128,3 +128,14 @@ A question the visitor sees may have a `fromQuery` too, not only a hidden one: o
 ## Changed in forge 88k-8: a form remembers the campaign of its link
 
 A public form opened with `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` or `utm_content` in its address keeps them with the submission as `source.utm` (each on one line, at most 100 characters), without a hidden field and without a cookie. Go to market takes the contact's campaign from it (`GTM.md` › *Built in forge 88k-8*).
+
+## Built in forge 60d-1: forms for types only their app writes
+Built 2026-12-31. A form could only fill types whose records may be written directly. A type that only its app's commands write (`access.commands`) can now say that forms may fill it:
+
+`access.intake {fields, asked, name, email}`: the fields a form may fill, those worth asking a person (the rest are for hidden questions), and which hold the name and the address of whoever answers. Without `access.commands` it is refused.
+
+- **`form.submit` writes no such record.** It keeps on the submission `taken {entity, id, fields, body}`: the values, and every answer that fills no field as Markdown (one alone as it was typed; several, each under its question). Files go in `files`. `records` names the record under its new id. The owning app makes the record from that, in a trigger on the submission, with its own command and that id.
+- **Checked when publishing**: `intake_field` (a field a form cannot fill), `intake_match` (each answer makes a new one), `intake_says_nothing` (nothing asks for the message or the title), and for a public form `intake_nobody` (neither the name nor the address is asked).
+- **Checked when submitting**: the publisher may still make such records, the address looks like one, and the text is at most 90 KB. A signed-in member who gives no name is named from their account.
+- `forms.definition` gives `intake`, for a palette.
+- Code: `forms/Intake.go`, `records.Intake`. Test: `TestIntake`.

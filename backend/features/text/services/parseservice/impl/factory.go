@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
+	"github.com/SgtFlame/foundation/backend/features/text/xlsx"
 )
 
 var log = logging.In("parse")
@@ -20,6 +21,7 @@ type service struct {
 	docxRead docx.Reader
 	zipRead  archive.Reader
 	pdfRead  pdfread.Reader
+	xlsxRead xlsx.Converter
 }
 
 // docx is the Word reader: the one given, else a child process of this
@@ -61,6 +63,19 @@ func (s *service) pdf() pdfread.Reader {
 	return pdfread.Child(exe)
 }
 
+// xlsx is the Excel reader: the one given, else a child process of this
+// program (which calls xlsx.ChildRequested first thing in main).
+func (s *service) xlsx() xlsx.Converter {
+	if s.xlsxRead != nil {
+		return s.xlsxRead
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return nil
+	}
+	return xlsx.Child(exe)
+}
+
 type Option func(*service)
 
 // WithFiles is where uploaded files are read (the files service, through
@@ -80,6 +95,10 @@ func WithZip(read archive.Reader) Option { return func(s *service) { s.zipRead =
 // WithPDF reads PDFs with read (pdfread.InProcess in tests) rather than in
 // a child process.
 func WithPDF(read pdfread.Reader) Option { return func(s *service) { s.pdfRead = read } }
+
+// WithXlsx reads Excel files with read (xlsx.InProcess in tests) rather than
+// in a child process.
+func WithXlsx(read xlsx.Converter) Option { return func(s *service) { s.xlsxRead = read } }
 
 // WithMaxBytes bounds the files read; 64 MB when left out.
 func WithMaxBytes(n int) Option { return func(s *service) { s.maxBytes = n } }
