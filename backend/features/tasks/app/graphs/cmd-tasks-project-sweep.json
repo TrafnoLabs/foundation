@@ -1,0 +1,951 @@
+{
+  "id": "cmd-tasks-project-sweep",
+  "name": "tasks.project.sweep",
+  "description": "Run by the Tasks app after a project was archived, brought back or deleted: puts away, brings back or deletes the next of its tasks. Only the app may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "project.sweep",
+    "title": "Bring a project's tasks in step with it",
+    "description": "Run by the Tasks app after a project was archived, brought back or deleted: puts away, brings back or deletes the next of its tasks. Only the app may.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "tasksProject",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind != \"app\" ? \"only the Tasks app does this\" : \"\""
+      }
+    },
+    {
+      "id": "kidsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: target}, limit: state?.deleting ?? false ? 120 : 1}"
+      }
+    },
+    {
+      "id": "taskQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let back = !(state?.archived ?? false); {filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, state?.deleting ?? false ? {field: \"title\", op: \"ne\", value: nil} : back ? {field: \"withProject\", op: \"eq\", value: true} : {field: \"state\", op: \"ne\", value: \"archived\"}]}, limit: state?.deleting ?? false ? 120 : 400}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "tasks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "comments",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "taskComment"
+      }
+    },
+    {
+      "id": "labels",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "taskLabel"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "tasksOutsider"
+      }
+    },
+    {
+      "id": "log",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "taskSyncLog"
+      }
+    },
+    {
+      "id": "statuses",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "tasksW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = state; map(s == nil ? [] : rows ?? [], ({id: #._id, set: s.deleting ?? false ? nil : s.archived ?? false ? {state: \"archived\", stateBefore: string(#.state ?? \"active\"), withProject: true, archivedAt: s.archivedAt} : {state: string(#.stateBefore ?? \"\") == \"\" ? \"active\" : string(#.stateBefore), stateBefore: nil, withProject: nil, archivedAt: nil}, delete: s.deleting ?? false}))"
+      }
+    },
+    {
+      "id": "tasksWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "checksW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "checksWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "commentsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "commentsWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskComment"
+      }
+    },
+    {
+      "id": "labelsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "labelsWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskLabel"
+      }
+    },
+    {
+      "id": "peopleW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "peopleWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksOutsider"
+      }
+    },
+    {
+      "id": "logW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "logWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskSyncLog"
+      }
+    },
+    {
+      "id": "statusesW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.deleting ?? false ? map(rows ?? [], ({id: #._id, delete: true})) : []"
+      }
+    },
+    {
+      "id": "statusesWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "last",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(state?.deleting ?? false) \u0026\u0026 len(filter([len(tasks ?? []), len(checks ?? []), len(comments ?? []), len(labels ?? []), len(people ?? []), len(log ?? []), len(statuses ?? [])], # \u003e= 120)) == 0"
+      }
+    },
+    {
+      "id": "lastIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.delete",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksProject"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "kidsQ",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "kidsQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "taskQ",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "taskQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "taskQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comments",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labels",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "log",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kidsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statuses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "tasksW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "tasks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tasksW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasksWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tasksWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "checksW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "checksW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "checksW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checksWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "checksWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "commentsW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "comments",
+        "pin": "records"
+      },
+      "to": {
+        "node": "commentsW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "commentsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "commentsWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "checksWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "commentsWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "labelsW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "labels",
+        "pin": "records"
+      },
+      "to": {
+        "node": "labelsW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "labelsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labelsWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "commentsWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "labelsWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "peopleW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "peopleW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "peopleWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "labelsWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "peopleWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "logW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "log",
+        "pin": "records"
+      },
+      "to": {
+        "node": "logW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "logW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "logWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "peopleWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "logWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "statusesW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "statusesW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "statusesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statusesWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "logWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "statusesWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "last",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "tasks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "tasks"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "checks"
+      }
+    },
+    {
+      "from": {
+        "node": "comments",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "comments"
+      }
+    },
+    {
+      "from": {
+        "node": "labels",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "labels"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "log",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "log"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "last",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "statusesWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lastIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    }
+  ]
+}

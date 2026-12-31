@@ -191,6 +191,22 @@ type Access struct {
 	// run's draft.<appId>.<name> too). The app's own principal and
 	// services are not held to it; a plain record.create is refused.
 	Commands []string `json:"commands,omitempty"`
+	// Intake lets a form fill records that only Commands may make (forge
+	// 60d-1): the form keeps what was answered, and the owning app makes
+	// the record from it with its own command.
+	Intake *Intake `json:"intake,omitempty"`
+}
+
+// Intake says what a form may ask for a record it does not make itself.
+type Intake struct {
+	// Fields are the fields an answer or a hidden value may fill.
+	Fields []string `json:"fields,omitempty"`
+	// Asked are those of Fields a form builder offers as questions.
+	Asked []string `json:"asked,omitempty"`
+	// Name and Email are the fields that say who sent the form; a public
+	// form has to ask for one of them.
+	Name  string `json:"name,omitempty"`
+	Email string `json:"email,omitempty"`
 }
 
 // WrittenBy reports whether a write decided for command may change a's

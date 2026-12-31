@@ -1,0 +1,331 @@
+{
+  "id": "workflows-fireDue",
+  "name": "Start a workflow for the tasks whose date it is",
+  "description": "The job behind a workflow that starts on tasks' due dates, as the app: finds the open tasks (of its project, or of any) due the number of days it says from the day it looks, and from up to three days before it when it could not look on them, and starts one run each, called \u003cworkflow\u003e-\u003ctask\u003e-due-\u003cdate\u003e, so a task starts it once for each date it is given.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:workflows",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "workflow",
+            "name": "workflow",
+            "type": "string"
+          },
+          {
+            "id": "at",
+            "name": "at",
+            "type": "string"
+          },
+          {
+            "id": "now",
+            "name": "now",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wf",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "wf?.published?.trigger?.params ?? {}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zone = string(p.zone ?? \"\") == \"\" ? \"UTC\" : string(p.zone); let n = p.when == \"after\" ? 0 - int(p.days ?? 0) : int(p.days ?? 0);\nlet day = date(at).In(timezone(zone)).AddDate(0, 0, n).Format(\"2006-01-02\"); let until = date(now).In(timezone(zone)).AddDate(0, 0, n).Format(\"2006-01-02\");\nlet early = date(now).In(timezone(zone)).AddDate(0, 0, n - 3).Format(\"2006-01-02\");\n{filter: {(\"and\"): concat([{field: \"state\", op: \"eq\", value: \"active\"}, {field: \"completedAt\", op: \"eq\", value: nil}, {field: \"due\", op: \"gte\", value: day \u003c early ? early : day}, {field: \"due\", op: \"lte\", value: until}], string(p.project ?? \"\") == \"\" ? [] : [{field: \"project\", op: \"eq\", value: string(p.project)}])}, sort: [{field: \"due\"}], expand: [\"status\", \"project\"], limit: 500}"
+      }
+    },
+    {
+      "id": "tasks",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "wf?.active == true \u0026\u0026 wf.published?.trigger?.params?.on == \"due\" ? (tasks ?? []) : []"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "runId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "wfId + \"-\" + string(item._id) + \"-due-\" + string(item.due)[:10]"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = item._expanded?.status; {workflow: wfId, mode: \"trigger\", trigger: {event: \"due\", id: string(item._id), record: fromPairs(filter(toPairs(item), #[0] != \"_expanded\")), project: string(item._expanded?.project?.name ?? item._expanded?.project?._title ?? \"\"), assigned: map(item.assignees ?? [], string(#)), status: s == nil ? nil : {id: string(s._id), name: string(s.name ?? s._title ?? \"\"), category: string(s.category ?? \"\")}}}"
+      }
+    },
+    {
+      "id": "start",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "workflows.execution.start"
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "workflow"
+      },
+      "to": {
+        "node": "wf",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "wf",
+        "pin": "record"
+      },
+      "to": {
+        "node": "p",
+        "pin": "wf"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "at"
+      },
+      "to": {
+        "node": "q",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "now"
+      },
+      "to": {
+        "node": "q",
+        "pin": "now"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "wf",
+        "pin": "record"
+      },
+      "to": {
+        "node": "list",
+        "pin": "wf"
+      }
+    },
+    {
+      "from": {
+        "node": "tasks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "tasks"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "workflow"
+      },
+      "to": {
+        "node": "runId",
+        "pin": "wfId"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "runId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "workflow"
+      },
+      "to": {
+        "node": "args",
+        "pin": "wfId"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "runId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "start",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    }
+  ]
+}

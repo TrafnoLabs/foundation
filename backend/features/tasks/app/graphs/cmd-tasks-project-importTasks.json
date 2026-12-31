@@ -1,0 +1,1010 @@
+{
+  "id": "cmd-tasks-project-importTasks",
+  "name": "tasks.project.importTasks",
+  "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels}. Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "project.importTasks",
+    "title": "Bring in tasks from a list",
+    "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels}. Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "type": "string",
+          "description": "An id for this part, letters, digits and -, which the tasks' ids begin with"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The tasks: {title, description? (plain text), status? (a name), assignees? (user ids), start?, due? (YYYY-MM-DD), priority? (none, low, medium, high or urgent), labels? (names)}"
+        }
+      },
+      "required": [
+        "batch",
+        "rows"
+      ]
+    },
+    "area": "rec",
+    "targetType": "tasksProject",
+    "projection": "records.record",
+    "action": "entity:taskItem.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: target}, sort: [{field: \"rank\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "statuses",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "tasksStatus"
+      }
+    },
+    {
+      "id": "lq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: target}, limit: 500}"
+      }
+    },
+    {
+      "id": "labels",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskLabel"
+      }
+    },
+    {
+      "id": "tq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: target}, sort: [{field: \"rank\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "lastTask",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(args.rows ?? [], ({title: trim(string(#.title ?? \"\")), text: trim(string(#.description ?? \"\")), status: trim(string(#.status ?? \"\")), assignees: map(#.assignees ?? [], string(#)), start: string(#.start ?? \"\"), due: string(#.due ?? \"\"), priority: lower(string(#.priority ?? \"\")), labels: uniq(filter(map(#.labels ?? [], trim(string(#))), # != \"\"))}))"
+      }
+    },
+    {
+      "id": "newS",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let have = map(statuses ?? [], lower(string(#.name))); me in map(state?.admins ?? [], string(#)) ? filter(uniq(map(rows, #.status)), # != \"\" \u0026\u0026 !(lower(#) in have)) : []"
+      }
+    },
+    {
+      "id": "newL",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let have = map(labels ?? [], lower(string(#.name))); filter(uniq(flatten(map(rows, #.labels))), !(lower(#) in have))"
+      }
+    },
+    {
+      "id": "allS",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(statuses ?? [], ({id: string(#._id), name: lower(string(#.name)), category: string(#.category)})), map(newS, ({id: batch + \"-s\" + string(#index), name: lower(#), title: #,\n  category: lower(#) matches \"(done|complete|closed|finished|shipped|delivered|cancel)\" \u0026\u0026 !(lower(#) matches \"(not|in)[ -]?complete\") ? \"done\" : lower(#) matches \"(to.?do|not started|backlog|open|new|planned|later|someday)\" ? \"todo\" : \"doing\"})))"
+      }
+    },
+    {
+      "id": "allL",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(labels ?? [], ({id: string(#._id), name: lower(string(#.name))})), map(newL, ({id: batch + \"-l\" + string(#index), name: lower(#), title: #})))"
+      }
+    },
+    {
+      "id": "batch",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.batch ?? \"\")"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "lastS",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(last(statuses ?? [])?.rank ?? \"\")"
+      }
+    },
+    {
+      "id": "nS",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(newS))"
+      }
+    },
+    {
+      "id": "ranksS",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "lastT",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(l ?? [])?.rank ?? \"\")"
+      }
+    },
+    {
+      "id": "nT",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "min(200, max(1, len(rows)))"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 1360,
+        "y": 600
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no project \" + target\n  : state.archived ?? false ? \"the project is archived: bring it back first\"\n  : !(batch matches \"^[A-Za-z0-9-]{1,60}$\") ? \"give this part an id of its own\"\n  : len(rows) == 0 || len(rows) \u003e 200 ? \"bring in 1 to 200 tasks at once\"\n  : any(rows, #.title == \"\") ? \"each task needs a title\"\n  : len(statuses ?? []) == 0 ? \"the project has no statuses yet\"\n  : len(newS) \u003e 30 ? \"these name more than 30 statuses the project lacks: choose another column for the status\"\n  : len(newL) \u003e 100 ? \"these name more than 100 labels the project lacks: choose another column for the labels\"\n  : any(rows, #.start != \"\" \u0026\u0026 !(#.start matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") || #.due != \"\" \u0026\u0026 !(#.due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")) ? \"a date is written YYYY-MM-DD\"\n  : any(rows, #.priority != \"\" \u0026\u0026 !(#.priority in [\"none\", \"low\", \"medium\", \"high\", \"urgent\"])) ? \"a priority is none, low, medium, high or urgent\" : \"\""
+      }
+    },
+    {
+      "id": "sW",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(allS, #.title != nil), ({id: #.id, values: {project: target, name: #.title, category: #.category, color: #.category == \"done\" ? \"green\" : #.category == \"todo\" ? \"grey\" : \"blue\", rank: ranks[#index]}}))"
+      }
+    },
+    {
+      "id": "lW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(allL, #.title != nil), ({id: #.id, values: {project: target, name: #.title}}))"
+      }
+    },
+    {
+      "id": "tW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let begin = find(allS, #.category == \"todo\") ?? allS[0];\nmap(rows, let r = #; let st = find(allS, #.name == lower(r.status) \u0026\u0026 r.status != \"\") ?? begin;\n ({id: batch + \"-\" + string(#index + 1), values: fromPairs(filter([[\"project\", target], [\"title\", r.title], [\"state\", state?.template ?? false ? \"template\" : \"active\"], [\"status\", st.id], [\"rank\", ranks[#index]], [\"source\", {kind: \"import\"}],\n   [\"completedAt\", st.category == \"done\" \u0026\u0026 !(state?.template ?? false) ? clock : nil], [\"assignees\", len(r.assignees) == 0 ? nil : r.assignees], [\"start\", r.start], [\"due\", r.due], [\"priority\", r.priority],\n   [\"labels\", map(filter(allL, #.name in map(r.labels, lower(#))), #.id)],\n   [\"description\", r.text == \"\" ? nil : {type: \"doc\", content: map(split(r.text, \"\\n\"), (# == \"\" ? {type: \"paragraph\"} : {type: \"paragraph\", content: [{type: \"text\", text: #}]}))}]], #[1] != nil \u0026\u0026 #[1] != \"\"))}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "sWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "tasksStatus",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "lWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskLabel",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "tWrite",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem",
+        "existing": "skip"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "statuses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "labels",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "tq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastTask",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "newS",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "newS",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "newS",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newS",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "labels",
+        "pin": "records"
+      },
+      "to": {
+        "node": "newL",
+        "pin": "labels"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newL",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "allS",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "newS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allS",
+        "pin": "newS"
+      }
+    },
+    {
+      "from": {
+        "node": "batch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allS",
+        "pin": "batch"
+      }
+    },
+    {
+      "from": {
+        "node": "labels",
+        "pin": "records"
+      },
+      "to": {
+        "node": "allL",
+        "pin": "labels"
+      }
+    },
+    {
+      "from": {
+        "node": "newL",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allL",
+        "pin": "newL"
+      }
+    },
+    {
+      "from": {
+        "node": "batch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allL",
+        "pin": "batch"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "batch",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lastS",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "newS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nS",
+        "pin": "newS"
+      }
+    },
+    {
+      "from": {
+        "node": "lastS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranksS",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranksS",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "nS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranksS",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "lastTask",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lastT",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nT",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "lastT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "nT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "batch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "batch"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "statuses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "statuses"
+      }
+    },
+    {
+      "from": {
+        "node": "newS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "newS"
+      }
+    },
+    {
+      "from": {
+        "node": "newL",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "newL"
+      }
+    },
+    {
+      "from": {
+        "node": "allS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sW",
+        "pin": "allS"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "sW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ranksS",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "sW",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "allL",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lW",
+        "pin": "allL"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "allS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "allS"
+      }
+    },
+    {
+      "from": {
+        "node": "allL",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "allL"
+      }
+    },
+    {
+      "from": {
+        "node": "batch",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "batch"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "tW",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "sWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "sWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "lWrite",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tWrite",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "lWrite",
+        "pin": "then"
+      },
+      "to": {
+        "node": "tWrite",
+        "pin": "then"
+      }
+    }
+  ]
+}

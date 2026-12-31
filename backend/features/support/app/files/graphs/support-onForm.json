@@ -1,0 +1,481 @@
+{
+  "id": "support-onForm",
+  "name": "A form was answered",
+  "description": "When a form whose responses are tickets is answered, opens the ticket the response names, as the app (support.ticket.open, channel form): who asked, the subject, priority, team and tags from the questions and hidden values that fill them, the answers that fill no field as the message, and copies of the files. A response read twice makes one ticket. Runs only while Forms is installed.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "formsSubmission",
+        "events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "ticketId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.taken?.entity ?? \"\") == \"supTicket\" ? string(r.taken.id ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.get",
+      "title": "Made already?",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "id != \"none\" \u0026\u0026 t == nil"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "A ticket to make?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "formId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.form ?? \"none\")"
+      }
+    },
+    {
+      "id": "form",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "formsForm"
+      }
+    },
+    {
+      "id": "teamId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let t = string(r?.taken?.fields?.team ?? \"\"); t == \"\" ? \"none\" : t"
+      }
+    },
+    {
+      "id": "team",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "sent",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "copy",
+      "type": "records.copyFiles",
+      "title": "The ticket's own copies",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "formsSubmission",
+        "field": "files",
+        "to": "supEntry"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let f = r?.taken?.fields ?? {};\nlet body = string(r?.taken?.body ?? \"\");\nlet subject = trim(string(f.subject ?? \"\"));\nlet name = trim(string(f.requesterName ?? \"\"));\nlet email = trim(string(f.requesterEmail ?? \"\"));\nlet title = trim(string(form?.title ?? \"\"));\nlet said = trim(body) != \"\" ? body : subject != \"\" ? subject : \"*Sent the form without a message.*\";\nlet known = {low: 1, normal: 1, high: 1, urgent: 1};\nfromPairs(filter(toPairs({body: said, subject: len(subject) \u003e 300 ? subject[:299] + \"…\" : subject, name: name == \"\" \u0026\u0026 email == \"\" ? \"Someone who did not say\" : name, email: email, channel: \"form\",\n  priority: string(f.priority ?? \"\") in known ? string(f.priority) : \"\", team: team == nil ? \"\" : string(team._id), tags: f.tags, files: files,\n  source: {link: \"workbench:formsForm/\" + string(r?.form ?? \"\"), title: title == \"\" ? \"A form\" : title, kind: \"form\"}}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))"
+      }
+    },
+    {
+      "id": "open",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.open"
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "any(ps ?? [], string(#.message ?? \"\") contains \"already a ticket\" || string(#.message ?? \"\") contains \"already a record\")"
+      }
+    },
+    {
+      "id": "madeIf",
+      "type": "flow.branch",
+      "title": "Made meanwhile?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the ticket could not be opened: \" + why"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ticketId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "formId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "formId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "form",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "teamId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "teamId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "team",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "form",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "form"
+      }
+    },
+    {
+      "from": {
+        "node": "team",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "team"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "files"
+      },
+      "to": {
+        "node": "args",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "made",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "madeIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "message"
+      },
+      "to": {
+        "node": "why",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "then"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "madeIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "madeIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}
