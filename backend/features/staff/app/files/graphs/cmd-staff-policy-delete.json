@@ -1,0 +1,256 @@
+{
+  "id": "cmd-staff-policy-delete",
+  "name": "staff.policy.delete",
+  "description": "Deletes the target kind when nobody ever asked for it; one that was used is archived with staff.policy.archive instead, since what is left is worked out from it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "policy.delete",
+    "title": "Delete a kind of time off",
+    "description": "Deletes the target kind when nobody ever asked for it; one that was used is archived with staff.policy.archive instead, since what is left is worked out from it.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffPolicy",
+    "projection": "records.record",
+    "action": "record.delete",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "usedQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"policy\", op: \"eq\", value: id}, limit: 1}"
+      }
+    },
+    {
+      "id": "used",
+      "type": "records.query",
+      "title": "Time off of this kind",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "given",
+      "type": "records.query",
+      "title": "Days given of this kind",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffAdjust"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r == nil ? \"this kind of time off is not there any more\" : len(a ?? []) + len(b ?? []) \u003e 0 ? \"somebody has used it: archive it instead\" : \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "delete",
+      "type": "records.delete",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "usedQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "usedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "used",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "usedQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "given",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "used",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "delete",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "delete",
+        "pin": "then"
+      }
+    }
+  ]
+}
