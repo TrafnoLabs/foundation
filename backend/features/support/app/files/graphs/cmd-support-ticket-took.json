@@ -1,0 +1,279 @@
+{
+  "id": "cmd-support-ticket-took",
+  "name": "support.ticket.took",
+  "description": "For the app itself: keeps on the target ticket how long its first answer and its solving took and whether each was in time, for the desk's report. Args {firstTook, solveTook, firstOnTime, solveOnTime}; one left out is cleared.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "ticket.took",
+    "title": "Keep how long a ticket took",
+    "description": "For the app itself: keeps on the target ticket how long its first answer and its solving took and whether each was in time, for the desk's report. Args {firstTook, solveTook, firstOnTime, solveOnTime}; one left out is cleared.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "firstTook": {
+          "type": "number",
+          "description": "Seconds to the first answer"
+        },
+        "solveTook": {
+          "type": "number",
+          "description": "Seconds to solving"
+        },
+        "firstOnTime": {
+          "type": "number",
+          "description": "1 in time, 0 late"
+        },
+        "solveOnTime": {
+          "type": "number",
+          "description": "1 in time, 0 late"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "entity:supTicket.update",
+    "events": [
+      "record.updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"app\" ? \"only the app itself says how long a ticket took\" : state == nil ? \"there is no ticket \" + string(target) : \"\", set: {firstTook: args.firstTook, solveTook: args.solveTook, firstOnTime: args.firstOnTime, solveOnTime: args.solveOnTime}}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

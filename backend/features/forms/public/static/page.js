@@ -11,7 +11,10 @@
 //     there, taking the page it is embedded on along (embed.js does it);
 //   - while the form is under attack the page solves its challenge
 //     (sha256(stamp ":" n) starting with data-pow zero bits) as soon as it
-//     loads, and sending waits until it is solved.
+//     loads, and sending waits until it is solved;
+//   - a page sent within data-wait milliseconds, which the server would
+//     drop as a bot's, is held until then: a link can come with its answer
+//     chosen, and a person sends that at once.
 (function () {
   function postHeight() {
     if (window.parent === window) return
@@ -48,6 +51,16 @@
 
   var form = document.getElementById('form')
   if (!form) return
+  var ready = Date.now() + Number(form.getAttribute('data-wait') || 0) + 200, held = false
+  form.addEventListener('submit', function (e) {
+    var left = ready - Date.now()
+    if (left <= 0 || !form.requestSubmit) return
+    e.preventDefault(); e.stopImmediatePropagation()
+    if (held) return
+    held = true
+    form.setAttribute('aria-busy', 'true')
+    setTimeout(function () { held = false; form.removeAttribute('aria-busy'); form.requestSubmit() }, left)
+  })
   var fields = form.querySelectorAll('[data-field]')
   function answers() {
     var out = {}

@@ -144,3 +144,15 @@ Built 2026-12-31. An AI helper drafts an answer to a ticket's customer; a person
 - **Roles**: `supHelper` is given to each new helper by the app (`support-onHelper`), on the Support app alone: it reads tickets, their conversation and the teams, changes a ticket and writes drafts. A Support lead keeps helpers; an agent of the desk reads them, their runs and the drafts. A light agent and somebody who asks see no draft.
 - **What deleting does**: deleting a ticket deletes its drafts and runs.
 - The tools, triggers and pages are the Support app's, in Forge. Tests: Forge's `starter/crm` `TestSupportDrafts`.
+
+## Changed in forge 60h: ratings and times
+Built 2026-12-31. A customer says how it went once their ticket is solved, and a ticket keeps how long it took.
+
+- **`supSurvey`**, one record with the id `survey`: `active`, `form` (a public form of the Forms app), `after` (hours after solving, 24), `quiet` (days before the same address is asked again, 30), `body` (the mail; `{name}`, `{good}` and `{bad}` are filled in). A Support lead writes it. Nobody is asked until it is active.
+- **Asking**: `support-onSolved` puts the job `support-survey` in for later. It looks at the ticket again, and asks nobody when the ticket is no longer solved, was solved at another time, is in Spam or merged, was never answered, came from a chat or a colleague, has no email address, or was asked about before. **`support.ticket.survey {key, body}`**, by the app alone, writes an entry of the kind `survey`, which an app that carries replies carries as one, and keeps `surveyKey` and `surveyedAt` on the ticket.
+- **Answering**: the form writes a **`supRating`** (`key`, `score` `good` or `bad`, `comment`). `support-onRating` finds the ticket of the key, sends **`support.ticket.rated`** and deletes the record; an unknown key does nothing. Answering again changes the rating.
+- **On `supTicket`**: `rating`, `ratedAt`, `ratingNote`, `happy` (1 or 0). `support-onRated` tells the assignee, or the team, of a bad one. The ticket is not opened again.
+- **`support.ticket.rate {score, comment}`** is for whoever asked with an account, on their own solved ticket. **`support.ticket.unrate`** takes a rating off, by a Support lead.
+- **Times**: `firstTook` and `solveTook` (seconds from asking, by the clock on the wall), `firstOnTime` and `solveOnTime` (1 or 0, none without a target), written by **`support.ticket.took`**, which only the app sends. `supDraft.kept` is 1 for a draft sent as it was, and 0 for one changed, discarded or not used. A ticket from before has none of them until it changes.
+- **What deleting does**: a ticket takes its rating with it. A deleted form asks nobody, and the ratings stay.
+- Tests: Forge's `starter/crm` `TestSupportRatings`, `TestRequestRatings` and `TestSupportReport`.

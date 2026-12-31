@@ -66,7 +66,7 @@ button.back { color: var(--fg); background: transparent; border: 1px solid var(-
 </div>
 {{end}}
 <p class="help">Fields marked <span class="req" aria-hidden="true">*</span><span class="hp">with an asterisk</span> are required.</p>
-<form id="form" method="post" action="{{.Action}}"{{if .Multipart}} enctype="multipart/form-data" data-upload="{{.Upload}}"{{end}} novalidate>
+<form id="form" method="post" action="{{.Action}}"{{if .Multipart}} enctype="multipart/form-data" data-upload="{{.Upload}}"{{end}} data-wait="{{.Wait}}" novalidate>
 <input type="hidden" name="_stamp" value="{{.Stamp}}">{{if .Pow}}
 <input type="hidden" name="_pow" value="" data-pow="{{.Pow}}">{{end}}
 <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
