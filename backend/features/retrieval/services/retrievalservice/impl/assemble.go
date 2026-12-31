@@ -13,8 +13,9 @@ import (
 // chunks overlap, so the same text would go in twice), keeps identical text
 // from different files once, citing every path, then takes segments until
 // topK or the token budget runs out, skipping one that does not fit, and
-// numbers them for citation.
-func assemble(candidates []retrieval.Scored, topK, budget int) []retrieval.Scored {
+// numbers them for citation. With apart no chunks are merged, so that each
+// is still the passage the search ranked.
+func assemble(candidates []retrieval.Scored, topK, budget int, apart bool) []retrieval.Scored {
 	slices.SortStableFunc(candidates, func(a, b retrieval.Scored) int { return cmp.Compare(b.Score, a.Score) })
 	var kept []*retrieval.Scored
 	byKey := map[[2]string]*retrieval.Scored{}
@@ -31,7 +32,7 @@ func assemble(candidates []retrieval.Scored, topK, budget int) []retrieval.Score
 		}
 		merged := false
 		for _, k := range kept {
-			if merge(k, c) {
+			if !apart && merge(k, c) {
 				merged = true
 				break
 			}

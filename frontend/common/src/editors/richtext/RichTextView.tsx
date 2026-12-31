@@ -64,7 +64,7 @@ import { HeaderFooterDialog, PageSetupDialog, Ruler, printDocument, usePageSetup
 import { FindHighlight, findKey } from './findHighlight.ts'
 import { PictureDialog } from './PictureDialog.tsx'
 import { PICTURE_EVENT } from './pictureNode.ts'
-import { findInBlocks, nextMatch, replacements, type FindOptions, type Range } from './find.ts'
+import { findInBlocks, findShown, nextMatch, replacements, type FindOptions, type Range, type Shown } from './find.ts'
 import { describeSelection, headings, textBlocks, type Heading } from './blocks.ts'
 import { contentSx } from './contentSx.ts'
 import { paragraphStyles, styleOf, type ParagraphStyle } from './styles.ts'
@@ -143,6 +143,13 @@ export interface RichTextViewProps {
   // The page it is the document of, which a citation may ask to show a
   // passage of (forge 81c-1, reveal.ts)
   page?: string
+  // A place in the text to go to and mark, asked for by the page it is in
+  // (forge 81a-8), a reader's too; onShown says that it was gone to, or that
+  // it is not there any more
+  show?: Shown
+  onShown?(found: boolean): void
+  // The find bar offers to look for its words in more than this document
+  onFindMore?(text: string): void
   // Smart chips (forge 35b-4): the records typing @ offers beside the
   // comments' people and dates (pages, contacts)
   chips?: ChipChoice[]
@@ -322,24 +329,64 @@ export function RichTextView(p: RichTextViewProps) {
       const found = words && !editor.isDestroyed ? findPassage(editor.state.doc, words) : undefined
       if (!found) return
       editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(found).run()
-      const at = editor.view.domAtPos(found.from).node
-      ;(at instanceof Element ? at : at.parentElement)?.scrollIntoView({ block: 'center' })
+      scrollTo(editor, found.from)
     }, 100)
     return () => clearTimeout(timer)
   }, [editor, page, waiting, state.loaded])
+
+  // A place found by the page round the text (forge 81a-8): marked, and
+  // brought into view without taking the keyboard, so that nothing typed next
+  // replaces it. The mark stays until the text is pressed or another is shown
+  const shown = p.show && (!p.show.page || p.show.page === page) ? JSON.stringify(p.show) : ''
+  const elsewhere = !!p.show && !shown
+  const showing = useRef(shown)
+  showing.current = shown
+  const onShown = useRef(p.onShown)
+  onShown.current = p.onShown
+  useEffect(() => {
+    if (!editor || !shown || !state.loaded) return
+    // The document reaches the editor a moment after its room has it, a long
+    // one later than a short one
+    let timer: ReturnType<typeof setTimeout>
+    const go = (tries: number) => {
+      timer = setTimeout(() => {
+        if (editor.isDestroyed) return
+        const found = findShown(textBlocks(editor.state.doc), JSON.parse(shown) as Shown)
+        if (!found && tries > 0) return go(tries - 1)
+        mark(editor, found)
+        if (found) scrollTo(editor, found.from)
+        onShown.current?.(!!found)
+      }, 100)
+    }
+    go(20)
+    return () => clearTimeout(timer)
+  }, [editor, shown, state.loaded])
+  useEffect(() => {
+    if (editor && elsewhere) mark(editor, undefined)
+  }, [editor, elsewhere])
+  useEffect(() => {
+    if (!editor) return
+    const pressed = () => mark(editor, undefined)
+    editor.on('focus', pressed)
+    return () => {
+      editor.off('focus', pressed)
+    }
+  }, [editor])
 
   // Where this person left the text (forge 81a-2): there again when it opens,
   // unless a passage was asked for, and kept as they go
   const keeps = !!p.keepPlace && !!page && !reads
   useEffect(() => {
-    if (!editor || !page || !keeps || !state.loaded) return
+    if (!editor || !page || !keeps || !state.loaded || showing.current) return
     const timer = setTimeout(() => {
       const place = hasPassage(page) ? undefined : placeIn(page)
       const pos = place && !editor.isDestroyed ? positionOf(editor.state.doc, place) : undefined
       if (!pos || (place?.block === 0 && place.offset === 0)) return
-      editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(pos).run()
-      const at = editor.view.domAtPos(pos).node
-      ;(at instanceof Element ? at : at.parentElement)?.scrollIntoView({ block: 'center' })
+      // Never taking the keyboard from a field somebody already types in, such as Find's
+      const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]') && !editor.view.dom.contains(document.activeElement)
+      const chain = typing ? editor.chain() : editor.chain().focus(null, { scrollIntoView: false })
+      chain.setTextSelection(pos).run()
+      scrollTo(editor, pos)
     }, 100)
     return () => clearTimeout(timer)
   }, [editor, page, keeps, state.loaded])
@@ -417,7 +464,7 @@ export function RichTextView(p: RichTextViewProps) {
             {review}
           </Stack>
         )}
-        {finding && editor && <FindPanel editor={editor} readOnly={locked} onClose={() => setFinding(false)} />}
+        {finding && editor && <FindPanel editor={editor} readOnly={locked} onClose={() => setFinding(false)} onMore={p.onFindMore && ((text) => { setFinding(false); p.onFindMore?.(text) })} />}
         <Box sx={{ display: 'flex', flex: 1, minHeight: 0 }}>
           {showOutline && editor && !compact && <Outline editor={editor} />}
           <Box sx={{
@@ -490,6 +537,18 @@ export function RichTextView(p: RichTextViewProps) {
       )}
     </Box>
   )
+}
+
+// mark shows one place in the text as the find bar does its current match, or
+// none; it is no change, so nobody else sees it and undo leaves it
+function mark(editor: Editor, at: Range | undefined) {
+  if (editor.isDestroyed || !at && !findKey.getState(editor.state)?.matches.length) return
+  editor.view.dispatch(editor.state.tr.setMeta(findKey, { matches: at ? [at] : [], current: at ? 0 : -1 }).setMeta('addToHistory', false))
+}
+
+function scrollTo(editor: Editor, pos: number) {
+  const at = editor.view.domAtPos(pos).node
+  ;(at instanceof Element ? at : at.parentElement)?.scrollIntoView({ block: 'center' })
 }
 
 // Page view's parts: breaks, the table of contents, the page gaps the
@@ -785,7 +844,7 @@ function AskUrl({ editor, anchor, onClose }: { editor: Editor; anchor: HTMLEleme
   )
 }
 
-function FindPanel({ editor, readOnly, onClose }: { editor: Editor; readOnly: boolean; onClose(): void }) {
+function FindPanel({ editor, readOnly, onClose, onMore }: { editor: Editor; readOnly: boolean; onClose(): void; onMore?(text: string): void }) {
   const [query, setQuery] = useState('')
   const [replace, setReplace] = useState('')
   const [options, setOptions] = useState<FindOptions>({})
@@ -857,6 +916,7 @@ function FindPanel({ editor, readOnly, onClose }: { editor: Editor; readOnly: bo
         control={<Checkbox size="small" checked={!!options.caseSensitive} onChange={(_, c) => setOptions((o) => ({ ...o, caseSensitive: c }))} />} />
       <FormControlLabel label={<Typography variant="caption">Whole words</Typography>}
         control={<Checkbox size="small" checked={!!options.wholeWord} onChange={(_, c) => setOptions((o) => ({ ...o, wholeWord: c }))} />} />
+      {onMore && <Button size="small" onClick={() => onMore(query)}>Look everywhere</Button>}
       <Box sx={{ flex: 1 }} />
       <IconButton size="small" aria-label="Close find" onClick={onClose}><CloseIcon fontSize="small" /></IconButton>
     </Stack>
