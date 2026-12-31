@@ -25,7 +25,7 @@ type registrations struct{}
 
 func (registrations) Resolved(features.ServiceArgs, string) (json.RawMessage, error) {
 	reg := oauth.Registration{ClientID: oauthtest.ClientID, ClientSecret: oauthtest.ClientSecret, App: "axiom-test"}
-	return json.Marshal(map[string]oauth.Registration{oauthtest.ProviderID: reg, oauthtest.ExchangeID: reg})
+	return json.Marshal(map[string]oauth.Registration{oauthtest.ProviderID: reg, oauthtest.ExchangeID: reg, oauthtest.UntickID: reg})
 }
 
 func codeOf(err error) string {
@@ -41,7 +41,8 @@ func oauthSetup(t *testing.T) (*fixture, *oauthtest.Server, oauth.Deps) {
 	prov := oauthtest.New(t)
 	connectors.ContributeOAuthProvider(f.reg, "test", prov.Provider())
 	connectors.ContributeOAuthProvider(f.reg, "test", prov.ExchangeProvider())
-	connectors.ContributeBuiltins(f.reg, "test", nil, []connectors.Type{oauthtest.Type(connectorstest.ContractRef), oauthtest.ChoosingType(connectorstest.ContractRef), oauthtest.ExchangeType(connectorstest.ContractRef)})
+	connectors.ContributeOAuthProvider(f.reg, "test", prov.UntickProvider())
+	connectors.ContributeBuiltins(f.reg, "test", nil, []connectors.Type{oauthtest.Type(connectorstest.ContractRef), oauthtest.ChoosingType(connectorstest.ContractRef), oauthtest.ExchangeType(connectorstest.ContractRef), oauthtest.UntickType(connectorstest.ContractRef)})
 	oauth.ContributeSettings(f.reg)
 	od := oauth.Deps{Connections: func() connections.Deps { return *f.live }, PublicBase: "http://axiom.test/"}
 	f.live.Config, f.live.Extensions = registrations{}, f.reg
@@ -138,6 +139,44 @@ func TestOAuthSignIn(t *testing.T) {
 	// Someone who may not manage it cannot start one
 	if _, err := oauth.Start(user(2), od, c.ID, ""); err == nil {
 		t.Fatal("another person started a sign-in on Ann's connection")
+	}
+}
+
+// A sign-in whose person left a box unticked is refused at once, naming what
+// was left out, and keeps nothing: the sign-in there was stays. One that says
+// nothing of its scopes, or gives them all, is kept.
+func TestOAuthUnticked(t *testing.T) {
+	f, prov, od := oauthSetup(t)
+	c := f.create(map[string]any{"type": "test.oauthUntick", "name": "Ann's", "settings": map[string]any{}})
+	try := func(grants string) error {
+		prov.Grants = grants
+		u, err := oauth.Start(args(), od, c.ID, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, q, _ := prov.Consent(u)
+		done, err := oauth.Finish(args(), od, q.Get("state"), q.Get("code"), "")
+		if done.Connection != c.ID {
+			t.Fatalf("the form is not told which connection: %+v", done)
+		}
+		return err
+	}
+	err := try("openid read")
+	if codeOf(err) != "oauth_scope_missing" || !strings.Contains(err.Error(), "Changes the test service") || strings.Contains(err.Error(), "Reads the test service") {
+		t.Fatalf("a box left out: %v", err)
+	}
+	if cur, _, _ := connections.Get(context.Background(), f.p, 1, c.ID); cur.Account != "" || len(cur.Secrets) != 0 {
+		t.Fatalf("it was kept: %+v", cur)
+	}
+	if err := try("write openid read"); err != nil {
+		t.Fatalf("every box ticked: %v", err)
+	}
+	before, _, _ := connections.Get(context.Background(), f.p, 1, c.ID)
+	if err := try("read"); codeOf(err) != "oauth_scope_missing" {
+		t.Fatalf("a box left out the second time: %v", err)
+	}
+	if after, _, _ := connections.Get(context.Background(), f.p, 1, c.ID); after.Account == "" || after.Secrets["oauth"] != before.Secrets["oauth"] {
+		t.Fatalf("the sign-in there was is gone: %+v", after)
 	}
 }
 
