@@ -3533,5 +3533,8 @@ Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-3*). `support
 ### Forge 60k-1: public help pages, the articles
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-1*). `features/support/help`, the node `docs.copyPage` and three types of the Support app. A page in the trash cannot be copied.
 
+### Forge 89n: Files in one place
+Built 2026-12-31 ([VolumeFiles.md](VolumeFiles.md) › *Built in forge 89n*). `kb.files`, `workspace.file`, `collabservice.RenameFile` and `DeleteFile`, `editors/files/`; the guides are called Help. Tests: `kb/live/files_test.go`, `RenameFile_test.go`, `TestFiles`, `files.test.ts`; Forge's walk `089n.cjs`.
+
 ### Forge 60k-2 and 60k-3: finding and offering help articles
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-2* and *60k-3*, [Forms.md](Forms.md)). A public form's page and the website chat may ask an address of the same origin for something to read, given by `Deps.Offer`.
