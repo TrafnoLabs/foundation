@@ -21,6 +21,10 @@ export interface OpenFileResponse extends ResponseStatus {
   suggestOnly?: boolean // with readOnly: you may suggest (a page's Commenter, forge 35b-3), so the editor stays in suggesting mode
 }
 
+export interface RenameFileResponse extends ResponseStatus {
+  name?: string // as it was given, without its extension
+}
+
 // A document of a kind other than a volume file (forge 07l): for kind
 // record, ref is {entity, id, field}, a markdown field
 export interface OpenDocRequest {
@@ -41,6 +45,16 @@ export const Collab = {
   },
   async openFile(request: OpenFileRequest): Promise<OpenFileResponse> {
     const response = await http.post<OpenFileResponse>('/kb/collab/files/open', request)
+    return response.data
+  },
+  // Renames and deletes a file made here (forge 89n), open or not; an added
+  // PDF or Word file is Volume's
+  async renameFile(request: OpenFileRequest & { name: string }): Promise<RenameFileResponse> {
+    const response = await http.post<RenameFileResponse>('/kb/collab/files/rename', request)
+    return response.data
+  },
+  async deleteFile(request: OpenFileRequest): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/collab/files/delete', request)
     return response.data
   },
   // Its room, joined as a file's is; every tenant may open one

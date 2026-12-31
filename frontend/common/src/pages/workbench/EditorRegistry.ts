@@ -66,6 +66,15 @@ export class EditorRegistry {
     this.edit(object)
   }
 
+  // Shows a changed object in its open tab, under its new name, without
+  // focusing it: a file that was renamed (forge 89n)
+  update(object: EditableObject) {
+    const tabId = tabIdOf(object)
+    if (!this.model.getNodeById(tabId)) return
+    this.model.doAction(Actions.updateNodeAttributes(tabId, { config: { object }, helpText: object.helpText }))
+    if (object.name) this.model.doAction(Actions.renameTab(tabId, object.name))
+  }
+
   // Focuses an open editor tab; false when there is no such tab
   focus(tabId: string): boolean {
     if (!this.model.getNodeById(tabId)) return false

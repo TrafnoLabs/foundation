@@ -14,6 +14,7 @@ export interface Workspace {
   menu?: unknown // through useMenuState (forge 89a)
   theme?: unknown // its own choice of themes, through theme/resolve.ts (forge 82j)
   seen?: unknown // on Default, the version of each app the person has seen, through useWhatsNew (forge 89k)
+  files?: unknown // on Default, the files the person opened last, through editors/files/used.ts (forge 89n)
   recent?: unknown // the apps last used, through readRecent (forge 89h)
   version: number
   createdAt?: string

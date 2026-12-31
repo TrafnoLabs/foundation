@@ -874,7 +874,7 @@ Offers and installs of the catalog are audited (`offer`, `withdraw`, `install`, 
 
 `installs.Deps.Documentation(args, app)` gives the Volume file that documents an app (`volumeservice.DocumentOf`, `MultiTenant.md` › *Changed in forge 170j-8*). The app's main tab then has the link `workbench:volumeFile/<path, escaped>`:
 
-- The runtime adds it as the last item of the frame's `nav` (`Documentation`, icon `menu_book`). A frame that declares the prop `documentation` gets the link there instead and draws it itself, sending it to `navigate`.
+- The runtime adds it as the last item of the frame's `nav` (`Help`, `Documentation` until forge 89n; icon `menu_book`). A frame that declares the prop `documentation` gets the link there instead and draws it itself, sending it to `navigate`.
 - `app.navigate` to the link tells the browser `openLink` and leaves the app where it was. The workbench's `volumeFile` subject opener opens the file in the Markdown editor, at `?line=` when given.
 - None without a document the caller may read, for a guest, on a phone, in a draft run or in an editor kind's tab, which has no frame.
 - Test: `apps/installs` `TestDocumentationLink`.

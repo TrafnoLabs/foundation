@@ -112,3 +112,17 @@ Each asks for `volume.read` every time, also for a picture that is kept already;
 **Limits known.** A server stopped between a model's answer and its being kept pays for that page twice. A call that is cut off and tried again may be billed beyond the estimate. An answer cut at the graph's largest length (8,000 tokens) is kept as it is.
 
 **Tests**: `kb/scans` (a stand-in model that sees: one page failing once is four calls for three texts, stopped and begun again, what is refused, giving up, answers that are no page, large pages, the Volume's rule), `kb/pages` `TestTextOfScans` and `TestCitedScan`, `text/pdfread` for the parts, `volume/reading.test.ts`, and forge's walk `documentation/walks/084c-2.cjs`.
+
+## Built in forge 89n: Files, and renaming and deleting what is made here
+
+*Files* in the main menu's *Apps* (`frontend/common/src/editors/files`) lists every file a person may read in their tenant's Libraries, of every kind, with those they opened last on top, and makes new ones.
+
+- **`kb.files {kind?, search?, paths?}`** (`kb/live/Files.go`) → `{files: [{path, name, type, library, folder, size, modified, writes}], more}`: the last changed first, at most 300 (`MostFiles`), those named in `paths` always among them. A mirrored repository's and a managed Library's files come only when searched for or named. A page of Docs (`volumeservice.IsPage`: `<volume>/pages/<id>.doc.json`) is never listed. It looks again every five seconds, as the disk announces nothing. `live.ModelNever`.
+- **What was opened last** is `workspace.file` ([Workspaces.md](Workspaces.md#changed-in-forge-89n)); every opener (`openSheet`, `openDocument`, `openMarkdown`, `openFile`) calls `fileUsed`, so a new kind of file calls it too.
+- **Renaming and deleting a spreadsheet, document or Markdown file** is `collabservice`'s, not `volumeservice`'s, since the rooms write these files: `POST /kb/collab/files/rename {path, type, name}` → `{name}` and `/delete`. Both need `volume.write`, take the service's `files` lock, which every save reads, and act on an open room: it keeps its id, takes the new path and tells everybody (control message `renamed`; somebody joining later is told too), or it is closed with 410 `file_deleted` and never saves again. A deleted file is gone for good. Refusals: 409 `docs_page` (a page of Docs is renamed there), 409 `file_exists`, 404. Locks are taken in the order `files`, the service's `mu`, the room's.
+- **In the browser**: `useRenamed` gives an open tab its new name (`EditorRegistry.update`, without focusing it), `DeletedFile` says that the file is gone. `FileMenu` is the menu of a file in both *Files* and a Library's list. `NewFileDialog` asks for a name and a place, and makes a Library or a folder there; a name nobody typed is numbered when it is taken.
+- **Links** to a renamed file in chats and pages no longer open it, as for an added file.
+- **Known limit**: the lock is one process's. With several, a room open in another process would save under the old name; it joins the assumptions listed in [LiveRules.md](LiveRules.md).
+- **Tests**: `kb/live/files_test.go`, `collabservice/impl/RenameFile_test.go`, `editors/files/files.test.ts`, and forge's walk `documentation/walks/089n.cjs` (two people, and a phone's width).
+
+The guides are called **Help** since then: the link an application shows, the settings section and the managed Library, *Axiom Help*. Ids (`documentation`, `axiom-docs`, `kb.documentation`) are as they were.
