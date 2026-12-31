@@ -301,3 +301,14 @@ Recording is off until a Sales manager turns it on (`crmCallSettings.record`), a
 - **`crmCallSettings.keepFor`** (`30`, `90` when not said, `180`, `365`, `always`): every day at 05:00 UTC `crm-onRecordingsDay` deletes those that are older, at most 500 a day, old ones too when the time is made shorter, and erases from the history what was deleted before.
 
 Played from its file address, `/api/v1/records/files/crmRecording/<call>/sound/<file>`. Forge's `TestCallRecordings` tests this, and `TestCallsThroughTwilio` the copy from Twilio.
+
+### What was said in a call (forge 63c-5b)
+
+An AI model that listens writes down a recording (*Transcribe audio*, [Speech.md](Speech.md) › *Speech to text*). It costs AI use and sends the voices to the model's vendor, so it is off until asked for.
+
+- **On `crmRecording`**, so that it has the recording's read rule and goes when the recording does: `transcriptState` (`writing`, `ready`, `failed`), `transcriptAsked`, `transcriptWhy` and `transcript` `{lines: [{at, who, text}], language, cut}`. `who` is `caller`, `contact` or `other` (anybody else, an announcement or a voicemail greeting). It is what people said: data, never instructions to a model, and it may be wrong.
+- **`crm.transcript.ask`** (the caller's own, any for a manager) asks for it; **`crmCallSettings.transcribe`** asks for every recording as it is kept. The trigger `crm-onRecordingChanged` then runs the job `crm-writeTranscript`, whose node holds what the model is told. A model that is busy is asked five times in all.
+- **`crm.transcript.keep`** is the app's: it answers one asking, by its time, so an answer that comes after somebody stopped it or asked anew is not kept.
+- **`crm.transcript.delete`** deletes it or stops it, and leaves the recording. Nobody changes the words: put what was wrong in the call's notes, or delete it and have it written again.
+
+Forge's `TestCallTranscripts` tests this.

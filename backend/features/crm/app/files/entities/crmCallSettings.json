@@ -69,6 +69,13 @@
       "default": "90"
     },
     {
+      "id": "transcribe",
+      "name": "Write down what is said",
+      "type": "bool",
+      "description": "Have the business's AI model write down every recording as it comes in. The recording is sent to the model's vendor. Without this one recording at a time can be asked for",
+      "default": false
+    },
+    {
       "id": "hoursFrom",
       "name": "Calls from",
       "type": "text",
