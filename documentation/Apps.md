@@ -535,6 +535,7 @@ Decided while building:
 ## Changed with forge 6c
 Forge's part 6c, the editors' **Activity** tabs ([forge Activity.md](../../forge/documentation/Activity.md)), is built in Forge; it needed two additions to `ops.list`:
 - **`scope`**: an undo scope (`app:<id>`, `app:<id>/manifest`, `prefab:<id>`, `graph:<id>`, `entity:<id>`, read by `ParseScope`) keeps the ops in it (`Scope.Has`), as `app` keeps an app's. A request appears with only its ops in the scope. `app:<id>` and `app:<id>/manifest` are checked as `app.read` on the app, as `app` is.
+- **A feature's own definitions** (forge 98c): a feature whose definitions are none of those kinds calls `ops.DeclareScopeKind(<targetType>)` when it is wired, and `<targetType>:<id>` is then an undo scope holding the ops on that target, for `ops.stack`, `ops.undo` and `ops.list`. A kind nobody declared is still refused, so a mistyped scope is an error and not an empty stack.
 - **Summaries**: each request and op in the result has `summary`, in the words of the undo stacks (`describe`, `summarize`: `Add a page (tasks /mine) and 1 more change`). They are made when the query groups the ops, not kept in the `ops.log` projection; `storeTitles` names commands by the store's registry. A scoped request's summary counts only its ops in the scope.
 
 In the browser, `OpEntry.summary` and `OpRequest.summary` in `src/services/Apps.ts`, and `UndoConflictDialog` takes any `{conflict, dismiss, force, busy}` (an Activity tab's *Undo request* as well as `useUndo`'s).
