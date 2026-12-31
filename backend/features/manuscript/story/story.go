@@ -50,6 +50,13 @@ type Deps struct {
 	// TrashDays is how long Docs keeps what is in its trash, in days
 	// (forge 81e-3); nil for its default
 	TrashDays func(args features.ServiceArgs) int
+	// Near finds passages of a writing project's pages near some words in
+	// meaning, best first, but in the files except names (forge 81a-8);
+	// false when nothing answers that can tell what words mean
+	Near func(args features.ServiceArgs, project, words string, except []string) ([]Near, bool)
+	// Closest gives which of some texts are nearest to words in meaning,
+	// best first, without those far behind; false when it cannot be told
+	Closest func(args features.ServiceArgs, words string, texts []string) ([]int, bool)
 }
 
 // ErrNone says that there is no such story for the reader.

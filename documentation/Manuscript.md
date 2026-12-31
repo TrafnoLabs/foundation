@@ -535,3 +535,15 @@ Built 2026-12-31. `msSection.notes` holds the notes of a scene, a chapter or a p
 `msBook.notesMoved` is the one new field, optional; nothing existing changes when the app is updated.
 
 `notes_test.go`: `TestNotesOutOfTheText` (every refusal, the target, the words left in the book), `TestManyNotesOutOfTheText` (a book's worth in one command, and who may).
+
+## Built in forge 81a-8: a passage found in a book
+
+Built 2026-12-31. The live query **`story.search`** `{book, words, meaning?, order?, most?}` gives the paragraphs of a book that have some words, for whoever writes or reads it. It reads the text as it is saved, so there is no index to build and none that lags behind, and nothing is kept (`manuscript/story/search.go`).
+
+- **By words**, at once: ranked by BM25 over the book's paragraphs. The words as a phrase come first. A paragraph has to have all of them; when none has, those with some are given and `some` says so. Other forms of a word count for half (*describing* finds *described*), and so does the beginning of the last word, which may still be being typed. `order: read` gives them in the order of the book. `titles` are the parts, chapters and scenes whose title has the words. Text written without spaces between words is looked through as it is typed.
+- **By meaning** (`meaning: true`), only when somebody asks: the search index finds the stretches of the book nearest to the words (`retrievalservice`, with `Apart`, so that each stands on its own and none is left out for room), and those are taken apart into paragraphs and ranked again (`embedservice.Rank`), since a stretch is as long as a scene. At most 15. The index is asked once for each search; what is written over meanwhile drops out. `why` is `off` for a book closed to AI, whose words are sent nowhere, and `unavailable` when no model answers; `unread` counts scenes the index has yet to read.
+- **Going there**: each place has `show {page, text, words}`, which `doc.richText` takes as its `show`: it brings the words into view and marks them, for a reader too, without taking the keyboard, and raises `shown`. Its find bar has *Look everywhere* when `findMore` is mapped.
+
+Notes, synopses and the story bible are not looked through. `story.find` stays what *Find and replace* uses: every single place of exact words.
+
+A book of 2,500 paragraphs is searched in about 10 milliseconds once it was read. Tests: `story/search_test.go`; `app/write_test.go` `TestFindInABook`; `app/leak_test.go` for a book that is off.

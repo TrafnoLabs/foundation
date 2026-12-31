@@ -61,6 +61,9 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	if args.ContextWindow > 0 {
 		budget = min(budget, int(conf.BudgetShare*float64(args.ContextWindow)))
 	}
+	if args.Apart { // no model reads it
+		budget = math.MaxInt32
+	}
 	resp := retrievalservice.RetrieveResponse{Common: features.OK(), BudgetTokens: budget}
 
 	var sources []retrieval.Source
@@ -163,7 +166,7 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 		}
 	}
 	resp.Candidates = len(candidates)
-	resp.Segments = assemble(candidates, topK, budget)
+	resp.Segments = assemble(candidates, topK, budget, args.Apart)
 	// A run that retrieves holds what it found (forge 64f-2)
 	retrieval.Hold(args.Context(), resp.Segments)
 	return resp

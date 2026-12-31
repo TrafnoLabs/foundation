@@ -38,6 +38,7 @@ import (
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/services/recordservice"
 	recordsimpl "github.com/SgtFlame/foundation/backend/features/records/services/recordservice/impl"
@@ -84,6 +85,15 @@ func (l *listener) Complete(_ context.Context, in chatservice.ChatInput) (chatse
 func (l *listener) Stream(ctx context.Context, in chatservice.ChatInput, onDelta func(chatservice.Delta) error) (chatservice.ChatOutput, error) {
 	out, err := l.Complete(ctx, in)
 	return out, errors.Join(err, onDelta(chatservice.Delta{Text: out.Content}))
+}
+
+// hear is text sent to a model that is asked for no reply, as to compare
+// what texts mean.
+func (l *listener) hear(text string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.calls++
+	l.heard.WriteString(text)
 }
 
 // take is all that was sent since the last take, and in how many calls.
@@ -326,6 +336,19 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 			}
 		})
 	}
+
+	// Finding a passage by meaning compares paragraphs with a model's help
+	// (forge 81a-8)
+	hears("find by meaning", func(b told) {
+		s.near = func(string) ([]story.Near, bool) {
+			return []story.Near{{Page: open.scene, Text: "Quenby lit every lamp by the harbour wall."}, {Page: shut.scene, Text: "Zanthe hid every lamp by the harbour wall."}}, true
+		}
+		s.closest = func(_ features.ServiceArgs, words string, texts []string) ([]int, bool) {
+			ear.hear(words + strings.Join(texts, " "))
+			return nil, true
+		}
+		readStory[story.SearchView](s, s.args(), story.SearchQuery, map[string]any{"book": b.book, "words": "the wall", "meaning": true})
+	})
 
 	for _, w := range []string{"All of Tallowmere", "To Osterley"} {
 		if !strings.Contains(arrived["a chat, nosy"], w) {
