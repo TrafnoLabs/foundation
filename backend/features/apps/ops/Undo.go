@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -30,11 +31,36 @@ type Deps struct {
 // prefab, graph or entity type (prefab:<id>, graph:<id>, entity:<id>). A
 // request is in a scope when one of its ops is.
 type Scope struct {
-	Kind string `json:"kind"` // app, manifest, prefab, graph, entity, gameWorld, gameArea, game or guide
+	Kind string `json:"kind"` // app, manifest, prefab, graph, entity, gameWorld, gameArea, game, guide, theme, or a target type a feature declared
 	ID   string `json:"id"`
 	// Branch is the app's branch the scope is on (forge 19a: prefab:x@b),
 	// "" for main: an editor on a branch undoes that branch's ops alone.
 	Branch string `json:"branch,omitempty"`
+}
+
+// A feature whose definitions are not among the kinds above gives them an
+// undo scope by declaring their target type as a kind (forge 98c): the
+// scope <targetType>:<id> then holds the ops on that target. Declared once,
+// when the feature is wired, before anything is served.
+var (
+	declaredMu sync.RWMutex
+	declared   = map[string]bool{}
+)
+
+// DeclareScopeKind makes targetType a kind of undo scope.
+func DeclareScopeKind(targetType string) {
+	if !live.ValidToken(targetType) {
+		return
+	}
+	declaredMu.Lock()
+	defer declaredMu.Unlock()
+	declared[targetType] = true
+}
+
+func declaredKind(kind string) bool {
+	declaredMu.RLock()
+	defer declaredMu.RUnlock()
+	return declared[kind]
 }
 
 // ParseScope reads a scope as the browser names it.
@@ -54,7 +80,7 @@ func ParseScope(s string) (Scope, error) {
 		}
 	}
 	// gameWorld: a game world definition (forge 360 V1); gameArea: a game area (forge 375 S1); guide (forge 170k-6); theme (forge 82g-1)
-	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "game", "guide", "theme"}, kind) || !live.ValidToken(id) {
+	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "game", "guide", "theme"}, kind) && !declaredKind(kind) || !live.ValidToken(id) {
 		return Scope{}, log.Code("invalid_scope").Errorf("%q is not a scope: use app:<id>, app:<id>/manifest, prefab:<id>, graph:<id>, entity:<id>, gameWorld:<id>, gameArea:<id>, game:<id>, guide:<id> or theme:<id>", s)
 	}
 	return Scope{Kind: kind, ID: id, Branch: branch}, nil
