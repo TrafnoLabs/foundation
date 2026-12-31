@@ -72,13 +72,23 @@ type amongDepth struct{}
 // things are now: what it is about is gone, or conditions name each other.
 var unanswerable = []string{"filter_record_missing", "filter_circle"}
 
+// matchesNothing is the filter of a query that cannot be answered now.
+var matchesNothing = Filter{Field: MetaID, Op: "in", Value: json.RawMessage(`[]`)}
+
+// isRemoved tells that a filter names a field people added, or a choice of
+// one, that was removed since. It may be put back.
+func isRemoved(err error) bool {
+	o, ok := oops.AsOops(err)
+	return ok && fmt.Sprint(o.Code()) == "filter_field_removed"
+}
+
 // answerable is the filter with the values of its among conditions in
 // place, or, while one cannot be answered, one that nothing matches, with
 // why. A live query goes on, and answers again once it can.
 func (f Filter) answerable(args features.ServiceArgs, d Deps) (Filter, string, error) {
 	out, err := f.resolve(args, d)
 	if o, ok := oops.AsOops(err); ok && slices.Contains(unanswerable, fmt.Sprint(o.Code())) {
-		return Filter{Field: MetaID, Op: "in", Value: json.RawMessage(`[]`)}, err.Error(), nil
+		return matchesNothing, err.Error(), nil
 	}
 	return out, "", err
 }

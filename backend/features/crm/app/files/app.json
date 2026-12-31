@@ -407,7 +407,7 @@
       "graph": "fn-crm-updateDeal",
       "title": "Update a deal",
       "effect": "write",
-      "description": "Changes a deal's name, amount, close date, probability, company or contacts"
+      "description": "Changes a deal's name, amount, close date, probability, company or contacts; a field the business added is crm.setOwnFields"
     },
     {
       "name": "moveDeal",
@@ -421,7 +421,7 @@
       "graph": "fn-crm-importContacts",
       "title": "Import contacts",
       "effect": "write",
-      "description": "Imports up to 500 contacts as one batch, matched on email, so importing again updates them; with verify, each email is checked first and invalid or throwaway ones are skipped with why; with enrich, each imported contact is looked up at the data provider"
+      "description": "Imports up to 500 contacts as one batch, matched on email, so importing again updates them; with verify, each email is checked first and invalid or throwaway ones are skipped with why; with enrich, each imported contact is looked up at the data provider. A row may also fill in the business's own fields, by the ids crm.ownFields gives"
     },
     {
       "name": "researchCompany",
@@ -499,6 +499,20 @@
       "title": "Find duplicates",
       "effect": "read",
       "description": "Finds contacts or companies that are likely the same, by address, domain or name, in groups with why. Merging two cannot be taken back, so a person does it: Merge in the ⋮ of either, or the Duplicates button on their list"
+    },
+    {
+      "name": "ownFields",
+      "graph": "fn-crm-ownFields",
+      "title": "The business's own fields",
+      "effect": "read",
+      "description": "The fields the business added to its contacts, companies and deals, such as Region or Contract ends, with what can be chosen in each; with a record's id, what that record has in them"
+    },
+    {
+      "name": "setOwnFields",
+      "graph": "fn-crm-setOwnFields",
+      "title": "Fill in own fields",
+      "effect": "write",
+      "description": "Fills in fields the business added, by their names, on one contact, company or deal; a choice by its name, an empty value to clear one. crm.ownFields says which there are"
     }
   ],
   "settings": {

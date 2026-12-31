@@ -101,6 +101,9 @@ func SearchRecords(args features.ServiceArgs, d Deps, q SearchQuery) (SearchResu
 			return out, err
 		}
 		n, err := compile(e, filter)
+		if isRemoved(err) {
+			return out, nil
+		}
 		if err != nil {
 			return out, log.Code("bad_filter").Errorf("%s", err.Error())
 		}
