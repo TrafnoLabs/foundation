@@ -16,8 +16,13 @@
       "id": "number",
       "name": "Number",
       "type": "text",
-      "description": "One of the numbers the phone carrier account holds",
-      "required": true
+      "description": "One of the numbers the phone carrier account holds"
+    },
+    {
+      "id": "quiet",
+      "name": "Do not ring",
+      "type": "bool",
+      "description": "Do not ring this person for calls to the shared number; their own number always rings them"
     }
   ],
   "indexes": [

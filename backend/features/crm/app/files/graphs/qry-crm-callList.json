@@ -1,0 +1,233 @@
+{
+  "id": "qry-crm-callList",
+  "name": "crm.callList",
+  "description": "The CRM's calls for its Calls page, live, the newest first: {which} missed, those nobody answered and nobody has seen to yet, on the shared number or the caller's own, or all, every call made or taken lately, everybody's. {calls: [{id, who, contact, company, companyName, direction, number, to, at, state, outcome, seconds, voicemail, sound, soundSeconds, owner, ownerName, rang, rangName, result, handled}], more}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "callList",
+    "title": "Calls",
+    "description": "The CRM's calls, the newest first: which missed (nobody answered, nobody has seen to it yet, on the shared number or the caller's own) or all (everybody's, the last 100). {calls: [{id, who, contact, company, companyName, direction, number, at, state, outcome, seconds, voicemail, owner, ownerName, rang, handled}], more}",
+    "params": {
+      "type": "object",
+      "properties": {
+        "which": {
+          "type": "string",
+          "enum": [
+            "missed",
+            "all"
+          ],
+          "description": "missed when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "which",
+            "type": "string",
+            "optional": true,
+            "description": "missed or all"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "string(which ?? \"\") == \"all\" ? {sort: [{field: \"at\", desc: true}], limit: 101, expand: [\"company\", \"owner\", \"rang\"]} : {filter: {(\"and\"): [{field: \"direction\", op: \"eq\", value: \"in\"}, {field: \"state\", op: \"eq\", value: \"ended\"}, {field: \"outcome\", op: \"ne\", value: \"completed\"}, {field: \"wrapped\", op: \"ne\", value: true}]}, sort: [{field: \"at\", desc: true}], limit: 200, expand: [\"company\", \"owner\", \"rang\"]}"
+      }
+    },
+    {
+      "id": "calls",
+      "type": "records.query",
+      "title": "The calls",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "recQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(calls ?? [], #.voicemail ?? false), string(#._id)); {filter: {field: \"call\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, fields: [\"call\", \"sound\", \"seconds\"], limit: 200}"
+      }
+    },
+    {
+      "id": "recs",
+      "type": "records.query",
+      "title": "The messages the person may hear",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = filter(calls ?? [], string(which ?? \"\") == \"all\" || string(#.rang ?? \"\") in [\"\", me]); let sounds = groupBy(recs ?? [], string(#.call));\n{calls: map(l[:min(len(l), 100)], (let c = #; let r = sounds[string(c._id)]?.[0]; {id: c._id, who: string(c.who), contact: c.contact, company: c.company, companyName: string(c._expanded?.company?.name ?? \"\"), direction: string(c.direction ?? \"out\"), number: string((string(c.direction ?? \"\") == \"in\" ? c.from : c.to) ?? \"\"), to: c.to, at: c.at, state: c.state, outcome: string(c.outcome ?? \"\"), seconds: int(c.seconds ?? 0), voicemail: c.voicemail ?? false, sound: string(r?.sound?.id ?? \"\"), soundSeconds: int(r?.seconds ?? 0),\n  owner: c.owner, ownerName: string(c._expanded?.owner?._title ?? \"\"), rang: c.rang, rangName: string(c._expanded?.rang?._title ?? \"\"), result: string(c.result ?? \"\"), handled: c.wrapped ?? false})), more: len(l) \u003e 100}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "which"
+      },
+      "to": {
+        "node": "q",
+        "pin": "which"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "calls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "recQ",
+        "pin": "calls"
+      }
+    },
+    {
+      "from": {
+        "node": "recQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "which"
+      },
+      "to": {
+        "node": "out",
+        "pin": "which"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "calls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "calls"
+      }
+    },
+    {
+      "from": {
+        "node": "recs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "recs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

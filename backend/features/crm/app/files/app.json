@@ -319,14 +319,14 @@
       "graph": "cmd-crm-call-failed",
       "action": "entity:crmCall.update",
       "title": "A call did not go out",
-      "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says."
+      "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says. One that came in goes on ringing for the others."
     },
     {
       "type": "call.heard",
       "graph": "cmd-crm-call-heard",
       "action": "entity:crmCall.update",
       "title": "The carrier told of a call",
-      "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only."
+      "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, voicemail, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?, voicemail?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only."
     },
     {
       "type": "call.save",
@@ -439,6 +439,48 @@
       "action": "entity:crmRecording.update",
       "title": "Delete what was written down",
       "description": "Deletes what was written down of the target call's recording, or stops it being written down, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args."
+    },
+    {
+      "type": "call.incoming",
+      "graph": "cmd-crm-call-incoming",
+      "action": "entity:crmCall.create",
+      "title": "Somebody calls",
+      "description": "Keeps a call that came in to a number that takes calls, ringing, with the target its id: args {from?, to, call, connection, at, who, contact?, company?, rang?}. Kept once. Sent by the CRM app only."
+    },
+    {
+      "type": "call.answer",
+      "graph": "cmd-crm-call-answer",
+      "action": "entity:crmCall.update",
+      "title": "Answer a call",
+      "description": "Takes the target call, which came in and is ringing, for the caller of this command: the first who asks has it, and only somebody it rings for. Then one browser window of theirs joins it, as for a call they make. Refused while they are on another call. No args."
+    },
+    {
+      "type": "call.handled",
+      "graph": "cmd-crm-call-handled",
+      "action": "entity:crmCall.update",
+      "title": "Mark a missed call as seen to",
+      "description": "Says whether somebody has seen to the target, a missed call or a voicemail, so that it leaves the list of those still to answer: args {on}, true when left out."
+    },
+    {
+      "type": "calls.take",
+      "graph": "cmd-crm-calls-take",
+      "action": "entity:crmCallSettings.update",
+      "title": "Take calls to a number",
+      "description": "Has calls to one of the phone carrier account's numbers ring in the CRM, or stops it: args {number, on, replace?}. replace takes the number over from whatever answers it now. The target is calls, the calling settings. A Sales manager's. The phone carrier is told right after, and the settings say when it refuses."
+    },
+    {
+      "type": "calls.taken",
+      "graph": "cmd-crm-calls-taken",
+      "action": "entity:crmCallSettings.update",
+      "title": "Keep what the carrier said of the numbers",
+      "description": "Keeps why the phone carrier could not have a number take calls: args {why}, by number, empty when all of them do. Sent by the CRM app only."
+    },
+    {
+      "type": "call.ignore",
+      "graph": "cmd-crm-call-ignore",
+      "action": "entity:crmCall.update",
+      "title": "Let a call ring for the others",
+      "description": "Stops the target call, which came in, from ringing for the caller of this command; it goes on for the others. No args."
     }
   ],
   "queries": [
@@ -499,6 +541,16 @@
       "name": "dialer",
       "graph": "qry-crm-dialer",
       "description": "One calling session as its caller works through it, live: params {session}. Gives {session, next, people, counts}: next is the first one waiting who can be called, with their company, title, phone, notes and what the follow-up says; people is everybody in their order with state, how it went and pass, why somebody waiting is passed over (no phone number, archived, not to be called)"
+    },
+    {
+      "name": "ringing",
+      "graph": "qry-crm-ringing",
+      "description": "The calls that ring for the caller of this query now, live, the oldest first: those to their own number, and those to the shared number unless they chose not to be rung for it. {calls: [{id, who, contact, company, companyName, to, from, at, mine (the contact is theirs), shared}], busy: whether they are on a call}."
+    },
+    {
+      "name": "callList",
+      "graph": "qry-crm-callList",
+      "description": "The CRM's calls for its Calls page, live, the newest first: {which} missed, those nobody answered and nobody has seen to yet, on the shared number or the caller's own, or all, every call made or taken lately, everybody's. {calls: [{id, who, contact, company, companyName, direction, number, to, at, state, outcome, seconds, voicemail, sound, soundSeconds, owner, ownerName, rang, rangName, result, handled}], more}."
     }
   ],
   "roles": [
@@ -915,6 +967,30 @@
       "title": "A recording is to be written down",
       "description": "When a recording is kept and the calling settings say to write down what is said, asks for it with crm.transcript.ask, as the app. When it is asked for, by the settings or by a person, has it written down in the background.",
       "graph": "crm-onRecordingChanged"
+    },
+    {
+      "id": "onCallIncoming",
+      "title": "Somebody calls",
+      "description": "Takes voice.calls@1's incoming event: finds who calls by their number among the contacts, or their company when several there share it, and whom it rings for, the person whose own number was called or everybody in sales, and keeps the call with crm.call.incoming as the app. A call to a connection the calling settings do not name is left alone.",
+      "graph": "crm-onCallIncoming"
+    },
+    {
+      "id": "onCallVoicemail",
+      "title": "A caller reached the voicemail",
+      "description": "Takes voice.calls@1's voicemail event: nobody answered somebody who called, who may now leave a message. Keeps it on the CRM's own call with crm.call.heard as the app, tried again when the call changed at that moment.",
+      "graph": "crm-onCallVoicemail"
+    },
+    {
+      "id": "onCallMissed",
+      "title": "A call was missed",
+      "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. A call from nobody the CRM knows to the shared number waits in that list.",
+      "graph": "crm-onCallMissed"
+    },
+    {
+      "id": "onCallSettings",
+      "title": "The calling settings changed",
+      "description": "When the numbers that take calls, the carrier's connection, the welcome or the greeting changed, has the phone carrier told in the background; a connection no longer used stops taking calls.",
+      "graph": "crm-onCallSettings"
     }
   ]
 }

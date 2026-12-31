@@ -48,6 +48,14 @@ func (receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapter
 	return []adapter.Event{{Contract: connectorstest.ContractRef, Name: "finished", ID: p.ID, Payload: cb.Body}}, nil
 }
 
+// Reply answers a callback whose address asks what to do.
+func (receiver) Reply(_ adapter.Context, _ adapter.Connection, cb adapter.Callback) *adapter.Answer {
+	if cb.Query != "ask" {
+		return nil
+	}
+	return &adapter.Answer{ContentType: "text/xml", Body: "<Do/>"}
+}
+
 // challenger echoes ?validationToken= as Microsoft Graph asks.
 type challenger struct{}
 
@@ -290,6 +298,27 @@ func TestRateLimit(t *testing.T) {
 	}
 	if codes[0] != 200 || codes[1] != 200 || codes[2] != 429 {
 		t.Fatalf("codes: %v", codes)
+	}
+}
+
+// A callback that asks what to do is told, once it is verified and its
+// event kept; an unsigned one is told nothing.
+func TestReply(t *testing.T) {
+	f := setup(t, "hmac-sha256")
+	h := f.hook()
+	post := func(id, sign string) *httptest.ResponseRecorder {
+		body := []byte(`{"id":"` + id + `"}`)
+		r := httptest.NewRequest(http.MethodPost, hooks.Path+h.ID+"?ask", bytes.NewReader(body))
+		r.Header = verify.Sign("hmac-sha256", sign, body, time.Now())
+		w := httptest.NewRecorder()
+		f.hs.ServeHTTP(w, r)
+		return w
+	}
+	if w := post("evt_1", secret); w.Code != 200 || w.Body.String() != "<Do/>" || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/xml") || w.Header().Get("X-Content-Type-Options") != "nosniff" || f.events() != 1 {
+		t.Fatalf("reply: %d %q %v, %d events", w.Code, w.Body, w.Header(), f.events())
+	}
+	if w := post("evt_2", "wrong"); w.Code != 400 || strings.Contains(w.Body.String(), "Do") || f.events() != 1 {
+		t.Fatalf("unsigned: %d %q", w.Code, w.Body)
 	}
 }
 

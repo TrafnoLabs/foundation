@@ -63,7 +63,18 @@ func (r receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapt
 		return nil, connectors.Errorf(connectors.CodeAuth, "the Twilio signature does not match")
 	}
 	q, err := url.ParseQuery(cb.Query)
-	if err != nil || q.Get("key") == "" {
+	if err != nil {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "the callback names no call")
+	}
+	in := callID{sid: form.Get("CallSid"), in: true, key: voice.KeyIn + form.Get("CallSid")}
+	switch q.Get("side") {
+	case sideIn, sideOver, sideWait, sideMessage, sideBye:
+		if !callSID.MatchString(in.sid) {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "the callback names no call")
+		}
+		q.Set("key", in.key)
+	}
+	if q.Get("key") == "" {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "the callback names no call")
 	}
 	at := cb.ReceivedAt
@@ -82,7 +93,54 @@ func (r receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapt
 		raw, _ := json.Marshal(p)
 		return []adapter.Event{{Contract: voice.ContractRef, Name: name, ID: id, Payload: raw, At: at.UTC()}}
 	}
+	ended := func(id callID, outcome string, seconds int) []adapter.Event {
+		return event("ended", id.sid+"-ended", id.String(), map[string]any{"outcome": outcome, "seconds": seconds})
+	}
 	switch q.Get("side") {
+	case sideIn:
+		return event("incoming", in.sid+"-incoming", in.String(), map[string]any{"from": voice.CallerNumber(form.Get("From")), "to": form.Get("To")}), nil
+	case sideWait: // the caller left the waiting room: hung up, was answered, or waited long enough
+		if form.Get("StatusCallbackEvent") != "participant-leave" {
+			return nil, nil
+		}
+		leg, err := x.browserLeg(ctx, in.key)
+		if err != nil {
+			return nil, err
+		}
+		if s, _ := stateOf(leg.Status); leg.SID != "" && s != voice.Ended {
+			return nil, nil
+		}
+		var t tCall
+		if err := x.do(ctx, http.MethodGet, "/Calls/"+in.sid+".json", nil, &t); err != nil {
+			return nil, err
+		}
+		if s, _ := stateOf(t.Status); s != voice.Ended {
+			return event("voicemail", in.sid+"-voicemail", in.String(), nil), nil
+		}
+	case sideOver: // the caller is gone
+		leg, err := x.browserLeg(ctx, in.key)
+		if err != nil {
+			return nil, err
+		}
+		if s, _ := stateOf(leg.Status); leg.SID != "" && s != voice.Ended {
+			x.drop(ctx, leg)
+			if s == voice.Answered { // the end of that tells the call's
+				return nil, nil
+			}
+			leg = tCall{} // it never picked up
+		}
+		if _, o := stateOf(leg.Status); leg.SID != "" && o == voice.Completed {
+			seconds, _ := strconv.Atoi(leg.Seconds)
+			return ended(in, voice.Completed, seconds), nil
+		}
+		return ended(in, voice.NoAnswer, 0), nil
+	case sideMessage:
+		sid := form.Get("RecordingSid")
+		if form.Get("RecordingStatus") != "completed" || !recordingSID.MatchString(sid) {
+			return nil, nil
+		}
+		seconds, _ := strconv.Atoi(form.Get("RecordingDuration"))
+		return event("recordingReady", sid, in.String(), map[string]any{"recording": sid, "seconds": seconds, "voicemail": true}), nil
 	case "other":
 		id := callID{sid: form.Get("CallSid"), recorded: q.Get("rec") == "r", key: q.Get("key")}
 		if !callSID.MatchString(id.sid) {
@@ -110,7 +168,26 @@ func (r receiver) Receive(ctx adapter.Context, conn adapter.Connection, cb adapt
 		if err != nil {
 			return nil, err
 		}
-		if state, _ := stateOf(status); state == voice.Ended {
+		if state, outcome := stateOf(status); id.in {
+			switch {
+			case state == voice.Answered:
+				return event("answered", id.sid+"-answered", id.String(), nil), nil
+			case outcome == voice.Completed:
+				seconds, _ := strconv.Atoi(form.Get("CallDuration"))
+				if _, err := x.hangup(ctx, id); err != nil && !isCode(err, connectors.CodeNotFound) {
+					return nil, err
+				}
+				return ended(id, voice.Completed, seconds), nil
+			case state == voice.Ended: // the browser never picked up: whoever called can still leave a message
+				if err := x.toVoicemail(ctx, id, voice.DefaultGreeting); err != nil {
+					if isCode(err, connectors.CodeNotFound) || isCode(err, connectors.CodeConflict) {
+						return nil, nil // gone too
+					}
+					return nil, err
+				}
+				return event("voicemail", id.sid+"-voicemail", id.String(), nil), nil
+			}
+		} else if state == voice.Ended {
 			if _, err := x.hangup(ctx, id); err != nil && !isCode(err, connectors.CodeNotFound) {
 				return nil, err // Twilio's own events say when it ended
 			}
@@ -194,13 +271,19 @@ func (r registrar) Update(ctx adapter.Context, conn adapter.Connection, reg adap
 	if err == nil && next.ID != reg.ID {
 		_ = r.drop(ctx, x, reg.ID)
 	}
+	if err == nil && x.kept.URL != "" && x.kept.URL != hook {
+		err = x.move(ctx, hook)
+	}
 	return next, secret, err
 }
 
-// Unregister deletes the key.
+// Unregister deletes the key and lets go of the numbers that take calls.
 func (r registrar) Unregister(ctx adapter.Context, conn adapter.Connection, reg adapter.Registration) error {
 	x, err := Open(conn, r.o)
 	if err != nil {
+		return err
+	}
+	if err := x.move(ctx, ""); err != nil {
 		return err
 	}
 	return r.drop(ctx, x, reg.ID)

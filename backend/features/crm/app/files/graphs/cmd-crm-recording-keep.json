@@ -71,7 +71,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let has = args.file != nil;\n{problem: kind != \"app\" ? \"only the CRM app keeps recordings\" : c == nil ? \"there is no such call\" : string(c.recordingState ?? \"\") == \"gone\" \u0026\u0026 has ? \"the recording was deleted\" : \"\",\n recs: has \u0026\u0026 state == nil \u0026\u0026 c != nil ? [{id: target, values: {who: c.who, call: target, owner: c.owner, sound: args.file, seconds: int(args.seconds ?? 0), at: c.at}}] : [],\n calls: c == nil || state != nil || string(c.recordingState ?? \"\") == (has ? \"kept\" : \"gone\") ? [] : [{id: target, set: {recordingState: has ? \"kept\" : \"gone\"}}]}"
+        "expr": "let has = args.file != nil;\n{problem: kind != \"app\" ? \"only the CRM app keeps recordings\" : c == nil ? \"there is no such call\" : string(c.recordingState ?? \"\") == \"gone\" \u0026\u0026 has ? \"the recording was deleted\" : \"\",\n recs: has \u0026\u0026 state == nil \u0026\u0026 c != nil ? [{id: target, values: {who: c.who, call: target, owner: c.owner ?? c.rang, voicemail: c.voicemail ?? false, shared: (c.voicemail ?? false) \u0026\u0026 string(c.rang ?? \"\") == \"\", sound: args.file, seconds: int(args.seconds ?? 0), at: c.at}}] : [],\n calls: c == nil || state != nil || string(c.recordingState ?? \"\") == (has ? \"kept\" : \"gone\") ? [] : [{id: target, set: {recordingState: has ? \"kept\" : \"gone\"}}]}"
       }
     },
     {

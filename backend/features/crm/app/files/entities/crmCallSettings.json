@@ -76,6 +76,47 @@
       "default": false
     },
     {
+      "id": "takes",
+      "name": "Numbers that take calls",
+      "type": "json",
+      "description": "The numbers of the account whose calls ring in the CRM: [{number, replace}], replace when it was taken over from what answered it before. Kept with crm.calls.take",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "string"
+            },
+            "replace": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "takesWhy",
+      "name": "Why a number does not",
+      "type": "json",
+      "description": "What the phone carrier said of a number it could not set up, by number",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "welcome",
+      "name": "Welcome",
+      "type": "text",
+      "description": "What whoever calls hears first, at most 300 characters; a plain welcome when empty"
+    },
+    {
+      "id": "greeting",
+      "name": "Voicemail greeting",
+      "type": "text",
+      "description": "What they hear before leaving a message when nobody answers, at most 300 characters; a plain one when empty"
+    },
+    {
       "id": "hoursFrom",
       "name": "Calls from",
       "type": "text",
