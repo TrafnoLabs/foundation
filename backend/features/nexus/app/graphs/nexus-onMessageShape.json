@@ -1,7 +1,7 @@
 {
   "id": "nexus-onMessageShape",
   "name": "A message's place in its conversation",
-  "description": "Keeps what a message list draws without reading other rows, as the app: a new message's startsDay (the first of its day in its channel or thread) and continues (the same author as the message before, within five minutes, so the list groups them), and, for a reply, its parent's replies count and lastReplyAt for the thread summary; a reply's number in its thread, and a forum board's topic and post counts and last activity.",
+  "description": "Keeps what a message list draws without reading other rows, as the app: a new message's startsDay (the first of its day in its channel or thread) and continues (the same author as the message before, within five minutes, so the list groups them), and, for a reply, its parent's replies count and lastReplyAt for the thread summary; a reply's number in its thread, and a forum board's topic and post counts and last activity, and its author's own read marks there: their reply is not new to them, nor is the board when they had seen all before it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:nexus",
@@ -150,7 +150,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let at = string(record?.createdAt ?? \"\");\nlet cp = record?.copied ?? false;\nlet prev = first(filter(recent ?? [], string(#._id) != id && string(#.createdAt ?? \"\") <= at));\nlet pat = string(prev?.createdAt ?? \"\");\nlet startsDay = prev == nil || len(pat) < 10 || len(at) < 10 || pat[:10] != at[:10];\nlet near = !startsDay && len(pat) >= 19 && len(at) >= 19 && date(at).Unix() - date(pat).Unix() < 300;\nlet same = prev != nil && string(prev.author ?? \"\") == string(record?.author ?? \"\") && string(prev.agent ?? \"\") == string(record?.agent ?? \"\") && string(prev.outsideAuthor ?? \"\") == string(record?.outsideAuthor ?? \"\") && prev.notice == nil && record?.notice == nil && !(prev.copied ?? false) && !(prev.deleted ?? false);\nlet top = string(record?.parent ?? \"\") == \"\";\nlet number = len(filter(replies ?? [], string(#._id) != id && (string(#.createdAt ?? \"\") < at || (string(#.createdAt ?? \"\") == at && string(#._id) < id)))) + 1;\nlet tid = top ? id : string(record?.parent ?? \"\");\nlet posts = sum(map(topics ?? [], 1 + (string(#._id) == tid && !top ? max(int(#.replies ?? 0), number) : int(#.replies ?? 0))));\n{self: {entity: \"nexusMessage\", set: top ? (string(record?.board ?? \"\") != \"\" ? {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, activityAt: at, replies: int(record?.replies ?? 0)} : {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, activityAt: at}) : {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, number: number}},\n reply: parent != nil,\n onBoard: board != nil,\n board: {entity: \"nexusBoard\", set: {topics: max(len(topics ?? []), top ? 1 : 0), posts: max(posts, int(board?.posts ?? 0)), activityAt: at, lastTopic: tid}},\n parent: {entity: \"nexusMessage\", set: {replies: max(len(replies ?? []), int(parent?.replies ?? 0)), lastReplyAt: at, activityAt: at}}}\n"
+        "expr": "let at = string(record?.createdAt ?? \"\");\nlet cp = record?.copied ?? false;\nlet prev = first(filter(recent ?? [], string(#._id) != id && string(#.createdAt ?? \"\") <= at));\nlet pat = string(prev?.createdAt ?? \"\");\nlet startsDay = prev == nil || len(pat) < 10 || len(at) < 10 || pat[:10] != at[:10];\nlet near = !startsDay && len(pat) >= 19 && len(at) >= 19 && date(at).Unix() - date(pat).Unix() < 300;\nlet same = prev != nil && string(prev.author ?? \"\") == string(record?.author ?? \"\") && string(prev.agent ?? \"\") == string(record?.agent ?? \"\") && string(prev.outsideAuthor ?? \"\") == string(record?.outsideAuthor ?? \"\") && prev.notice == nil && record?.notice == nil && !(prev.copied ?? false) && !(prev.deleted ?? false);\nlet top = string(record?.parent ?? \"\") == \"\";\nlet number = len(filter(replies ?? [], string(#._id) != id && (string(#.createdAt ?? \"\") < at || (string(#.createdAt ?? \"\") == at && string(#._id) < id)))) + 1;\nlet tid = top ? id : string(record?.parent ?? \"\");\nlet posts = sum(map(topics ?? [], 1 + (string(#._id) == tid && !top ? max(int(#.replies ?? 0), number) : int(#.replies ?? 0))));\nlet who = string(record?.author ?? \"\");\nlet act = string(board?.activityAt ?? \"\");\nlet sawAll = act == \"\" || (boardRead != nil && date(act) <= date(string(boardRead.at ?? \"1970-01-01T00:00:00Z\")));\nlet ahead = boardRead != nil && date(string(boardRead.at ?? \"1970-01-01T00:00:00Z\")) >= date(at);\n{marks: board == nil || who == \"\" || at == \"\" ? [] : concat(\n   !sawAll || ahead ? [] : boardRead == nil ? [{make: true, id: string(board._id) + \"-\" + who, args: {entity: \"nexusTopicRead\", values: {subject: string(board._id), kind: \"board\", channel: string(record?.channel ?? \"\"), board: string(board._id), user: who, read: 0, at: at, private: record?.private ?? false}}}] : [{make: false, id: string(boardRead._id), args: {entity: \"nexusTopicRead\", set: {at: at}, expect: boardRead._seq}}],\n   top || topicRead == nil || int(topicRead.read ?? 0) != number - 1 ? [] : [{make: false, id: string(topicRead._id), args: {entity: \"nexusTopicRead\", set: {read: number, at: at}, expect: topicRead._seq}}]),\n self: {entity: \"nexusMessage\", set: top ? (string(record?.board ?? \"\") != \"\" ? {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, activityAt: at, replies: int(record?.replies ?? 0)} : {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, activityAt: at}) : {startsDay: cp ? (record?.startsDay ?? false) : startsDay, continues: cp ? (record?.continues ?? false) : near && same, number: number}},\n reply: parent != nil,\n onBoard: board != nil,\n board: {entity: \"nexusBoard\", set: {topics: max(len(topics ?? []), top ? 1 : 0), posts: max(posts, int(board?.posts ?? 0)), activityAt: at, lastTopic: tid}},\n parent: {entity: \"nexusMessage\", set: {replies: max(len(replies ?? []), int(parent?.replies ?? 0)), lastReplyAt: at, activityAt: at}}}\n"
       }
     },
     {
@@ -282,6 +282,142 @@
       "position": {
         "x": 4080,
         "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "boardReadId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "expr": "let w = string(record?.author ?? \"\"); w == \"\" || bid == \"none\" ? \"none\" : bid + \"-\" + w",
+        "type": "string"
+      }
+    },
+    {
+      "id": "boardRead",
+      "type": "records.get",
+      "title": "When its author last saw the board",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusTopicRead"
+      }
+    },
+    {
+      "id": "topicReadId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "expr": "let w = string(record?.author ?? \"\"); w == \"\" || bid == \"none\" ? \"none\" : string(record?.parent ?? \"\") == \"\" ? \"none\" : string(record.parent) + \"-\" + w",
+        "type": "string"
+      }
+    },
+    {
+      "id": "topicRead",
+      "type": "records.get",
+      "title": "How far its author read the topic",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "entity": "nexusTopicRead"
+      }
+    },
+    {
+      "id": "marks",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "expr": "plan.marks ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "own",
+      "type": "flow.forEach",
+      "title": "Its author's own read marks, before the counts say there is something new",
+      "position": {
+        "x": 3060,
+        "y": 400
+      }
+    },
+    {
+      "id": "ownMakes",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.make == true",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "ownNew",
+      "type": "flow.branch",
+      "title": "No mark yet?",
+      "position": {
+        "x": 3740,
+        "y": 400
+      }
+    },
+    {
+      "id": "ownId",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "ownArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "expr": "item.args",
+        "type": "json"
+      }
+    },
+    {
+      "id": "ownMake",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "ownMove",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4080,
+        "y": 600
       },
       "config": {
         "command": "record.update"
@@ -477,16 +613,6 @@
       "to": {
         "node": "isReply",
         "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "shape",
-        "pin": "ok"
-      },
-      "to": {
-        "node": "ifReply",
-        "pin": "then"
       }
     },
     {
@@ -702,6 +828,256 @@
     {
       "from": {
         "node": "tally",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "boardReadId",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "bid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boardReadId",
+        "pin": "bid"
+      }
+    },
+    {
+      "from": {
+        "node": "boardReadId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boardRead",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "topicReadId",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "bid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topicReadId",
+        "pin": "bid"
+      }
+    },
+    {
+      "from": {
+        "node": "topicReadId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topicRead",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "boardRead",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "boardRead"
+      }
+    },
+    {
+      "from": {
+        "node": "topicRead",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "topicRead"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "marks",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "shape",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "own",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "marks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifReply",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "item"
+      },
+      "to": {
+        "node": "ownMakes",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "body"
+      },
+      "to": {
+        "node": "ownNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ownMakes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "item"
+      },
+      "to": {
+        "node": "ownId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "item"
+      },
+      "to": {
+        "node": "ownArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ownNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ownMake",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ownId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownMake",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ownArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownMake",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ownMake",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ownNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ownMove",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ownId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownMove",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ownArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownMove",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ownMove",
         "pin": "rejected"
       },
       "to": {
