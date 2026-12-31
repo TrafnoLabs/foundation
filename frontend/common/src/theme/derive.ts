@@ -3,8 +3,11 @@
 
 import type { ThemeOptions } from '@mui/material'
 import { alphaOf, contrastRatio, mix, readable } from './color.ts'
-import { fontFamily, headingSpacing, headingWords } from './fonts.ts'
+import { fontFamily, headingRoom, headingSpacing, headingWords } from './fonts.ts'
 import type { ThemeTokens } from './tokens.ts'
+
+// MUI's own line heights of h1 to h6, in em
+const headingLines = [1.167, 1.2, 1.167, 1.235, 1.334, 1.6]
 
 export type Vars = Record<string, string>
 
@@ -29,7 +32,7 @@ export function muiOptions(tokens: ThemeTokens): ThemeOptions {
   const heading = fontFamily(t.headingFont)
   const compact = t.density === 'compact'
   // Named even for the body's own font: MUI spaces only its standard one, and a page's h1 and h2 are drawn tighter (index.css)
-  const headings = t.headingFont === 'standard' && t.bodyFont === 'standard' ? {} : Object.fromEntries((['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((h, i) => [h, { fontFamily: heading, letterSpacing: headingSpacing(t.headingFont, i < 4), wordSpacing: headingWords(t.headingFont) }]))
+  const headings = t.headingFont === 'standard' && t.bodyFont === 'standard' ? {} : Object.fromEntries(headingLines.map((line, i) => [`h${i + 1}`, { fontFamily: heading, letterSpacing: headingSpacing(t.headingFont, i < 4), wordSpacing: headingWords(t.headingFont), ...headingRoom(t.headingFont, line) }]))
   return {
     palette: {
       mode: t.mode,

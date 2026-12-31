@@ -3392,6 +3392,12 @@ Built 2026-12-31: a form no longer takes its own saved amount for somebody else'
 ### Forge 55m-1: billable hours on an invoice
 Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md](Billing.md#built-in-forge-55m-1-billable-hours-on-an-invoice)); a row rule can name another app's role as `<app>:<role>` ([RBAC.md](RBAC.md)). Later parts: another application that uses something up once keeps a record under that thing's own id, as `billingHours` does, and frees it in the commit that lets it go; whoever makes an invoice from time passes `hours` to `billing.invoice.save`, never writes `billingHours`. Tests: `authz` `TestAppGrantsItsOwnRolesAndOwner`, Forge's `starter/crm` `TestBillingHours`.
 
+### Forge 57d: a project's own columns in Tasks
+Built 2026-12-31: `tasks.task.update` and `tasks.project.changeTasks` take a project's own columns by id ([Tasks.md](Tasks.md)). **Later parts**: a command that copies its known fields one by one drops people's own ones; pass on what begins with `own_`. Keep `TestAProjectsOwnFields` passing.
+
+### Forge 099-144: a role's name is its application's own
+Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
@@ -3403,3 +3409,6 @@ Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Te
 
 ### Forge 65a-1: the staff directory
 Built 2026-12-31: the `staff` library app, with people, teams and who reports to whom ([Staff.md](Staff.md)); *Find people* has an optional pin `everyone`, which gives every member and needs no text; the workbench has a point `people.cardSection`, a section an app adds to the profile card ([People.md](People.md)). Later parts: ask *Staff tree* for the approver; a record about a person's work says in `records/personal/shipped.go` what happens to it when they delete their account. Tests: `features/staff`, `features/staff/app`, Forge's `starter` `TestStaffDirectory`.
+
+### Forge 65b-1: time off
+Built 2026-12-31: kinds of time off, requests, who approves them, and what is left ([Staff.md](Staff.md) › *Built in forge 65b-1*). The `staff` app now requires `people`, whose `peopleAway` it writes with `source: hr`. Later parts: count working days with *Staff days* (`staff.days`), never by hand; a request that waits for an approver is kept in step by a `settle` command, sent when the directory changes and every night. Tests: `features/staff` `TimeOff_test.go`, Forge's `starter` `TestStaffTimeOff`.

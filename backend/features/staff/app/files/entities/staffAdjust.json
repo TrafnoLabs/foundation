@@ -1,0 +1,85 @@
+{
+  "id": "staffAdjust",
+  "name": "Days given or taken",
+  "description": "Days of time off a staff administrator gave somebody or took away, for one year. Read by the person, whoever decides and the staff administrators. Changed only by the app's commands (staff.adjust.*).",
+  "titleField": "reason",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "relation",
+      "description": "Whose it is, in the directory",
+      "relation": {
+        "entity": "staffPerson"
+      },
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here"
+    },
+    {
+      "id": "approver",
+      "name": "Approver",
+      "type": "user",
+      "description": "Who decides, kept in step with the directory; empty for the staff administrators"
+    },
+    {
+      "id": "policy",
+      "name": "Kind",
+      "type": "relation",
+      "description": "The kind of time off",
+      "relation": {
+        "entity": "staffPolicy"
+      },
+      "required": true
+    },
+    {
+      "id": "year",
+      "name": "Year",
+      "type": "number",
+      "description": "The year it counts in",
+      "required": true
+    },
+    {
+      "id": "days",
+      "name": "Days",
+      "type": "number",
+      "description": "How many; below zero to take away",
+      "required": true
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "text",
+      "description": "Why"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    },
+    {
+      "id": "byPolicy",
+      "fields": [
+        "policy"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.adjust.add",
+      "staff.adjust.delete",
+      "staff.timeOff.settle"
+    ]
+  },
+  "owner": "app:staff"
+}

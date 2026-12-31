@@ -527,9 +527,14 @@ export function MuiEmojiPicker(p: P) {
 
 export function MuiNumber(p: P) {
   const [value, setValue] = useValue<number | ''>(p, '')
+  // A browser makes a number field only as wide as its largest number (max), which cut its label off. It is wide enough for the
+  // label, up to a phone's width; a label too long for that inside the empty field stays above it, where it is smaller.
+  const labelWidth = str(p.props.label).length * 8 + 32
+  const shrink = labelWidth > 280 || undefined
   return (
     <TextField size="small" type="number" label={p.props.label as string} value={value ?? ''} disabled={!!p.props.disabled}
-      slotProps={{ htmlInput: { min: p.props.min, max: p.props.max, step: p.props.step } }}
+      sx={{ minWidth: Math.min(labelWidth, 280) }}
+      slotProps={{ htmlInput: { min: p.props.min, max: p.props.max, step: p.props.step }, inputLabel: { shrink } }}
       onChange={(e) => setValue(e.target.value === '' ? '' : Number(e.target.value))}
       onKeyDown={(e) => e.key === 'Enter' && p.emit('submit', { value })} />
   )

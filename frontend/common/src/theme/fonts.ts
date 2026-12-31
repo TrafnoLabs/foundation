@@ -11,6 +11,7 @@ export interface ThemeFont {
   family: string
   spacing?: number // em between its letters when it draws a small heading: a narrow face runs together there
   words?: number // em more between its words: swashes reach into the gap
+  ink?: { above: number; below: number; sides: number } // em its letters reach from the middle of a line, and past its ends
   headingsOnly?: true // handwriting: nobody reads a page of it
 }
 
@@ -26,7 +27,7 @@ export const themeFonts: readonly ThemeFont[] = [
   { id: 'nunito', title: 'Nunito', family: `'Nunito Variable', ${sans}` },
   { id: 'source-serif', title: 'Source Serif', family: `'Source Serif 4 Variable', ${serif}` },
   { id: 'instrument-serif', title: 'Instrument Serif', family: `'Instrument Serif', ${serif}`, spacing: 0.045 },
-  { id: 'great-vibes', title: 'Great Vibes', family: `'Great Vibes', ${serif}`, words: 0.14, headingsOnly: true },
+  { id: 'great-vibes', title: 'Great Vibes', family: `'Great Vibes', ${serif}`, words: 0.14, ink: { above: 1, below: 0.825, sides: 0.2 }, headingsOnly: true },
 ]
 
 export const fontFamily = (id: string): string => (themeFonts.find((f) => f.id === id) ?? themeFonts[0]).family
@@ -38,6 +39,16 @@ export function headingSpacing(id: string, large = false): string {
 }
 
 export const headingWords = (id: string): string => `${themeFonts.find((f) => f.id === id)?.words ?? 0}em`
+
+// The padding a heading needs so that a box that scrolls or cuts what does not
+// fit, such as one line with an ellipsis, leaves its letters whole (forge
+// 099-150). lineHeight is the heading's own, in em.
+export function headingRoom(id: string, lineHeight: number): { padding?: string } {
+  const ink = themeFonts.find((f) => f.id === id)?.ink
+  if (!ink) return {}
+  const em = (n: number) => `${Math.max(0, Number(n.toFixed(3)))}em`
+  return { padding: `${em(ink.above - lineHeight / 2)} ${em(ink.sides)} ${em(ink.below - lineHeight / 2)}` }
+}
 
 const loaders = new Map<string, () => Promise<unknown>>()
 
