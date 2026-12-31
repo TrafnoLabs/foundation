@@ -1,6 +1,6 @@
 {
   "name": "Topic mark",
-  "description": "A change to a forum topic's flags, made by nexus.topic.setFlags once it has checked who may make it and applied to the topic by the onTopicMark trigger; kept as the topic's record of who marked it and when.",
+  "description": "A change to a forum topic's flags, made by nexus.topic.setFlags once it has checked who may make it, or by nexus.message.delete when the reply was the topic's answer, and applied to the topic by the onTopicMark trigger; kept as the topic's record of who marked it and when.",
   "owner": "app:nexus",
   "titleField": "topic",
   "fields": [
@@ -9,7 +9,7 @@
     {"id": "private", "name": "Private", "type": "bool", "default": false, "description": "Its channel's, copied so the row rule needs no lookup"},
     {"id": "set", "name": "Flags", "type": "json", "description": "What it sets on the topic: sticky, locked, solved and answer"},
     {"id": "by", "name": "By", "type": "text", "description": "Who marked it"},
-    {"id": "role", "name": "As", "type": "text", "description": "moderator, or author for the topic's author marking it solved"},
+    {"id": "role", "name": "As", "type": "text", "description": "moderator, or author for the topic's author marking it solved, or answerer for whoever deleted their reply that was its answer"},
     {"id": "createdAt", "name": "Marked at", "type": "createdAt"}
   ],
   "indexes": [
