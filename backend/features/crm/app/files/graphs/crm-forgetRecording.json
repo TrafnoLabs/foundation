@@ -1,0 +1,209 @@
+{
+  "id": "crm-forgetRecording",
+  "name": "Delete a recording at the carrier",
+  "description": "Deletes a deleted call's recording at the phone carrier, as the app; one already gone is no error. Tried again while the carrier does not answer.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "connection",
+            "type": "string",
+            "description": "The connection the call went through"
+          },
+          {
+            "id": "recording",
+            "type": "string",
+            "description": "The carrier's id for the recording"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "Delete it",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "recording.delete",
+        "inputs": [
+          {
+            "id": "recording",
+            "name": "Recording",
+            "type": "string",
+            "description": "The recording's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "ok",
+            "name": "Ok",
+            "type": "bool",
+            "description": "Always true: a failure is an error"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "ok": true
+        },
+        "title": "Delete a recording at the carrier"
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "Not deleted",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ok",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"deleted\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Deleted",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "recording"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

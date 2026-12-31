@@ -1,0 +1,308 @@
+{
+  "id": "crm-onCallEnded",
+  "name": "A call ended",
+  "description": "Takes voice.calls@1's ended event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "event": "ended",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The event's id"
+          },
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id"
+          },
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "The key call.start was given, by which whoever started the call knows it even before it was told the call's id; left out for a call nobody here started"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "outcome",
+            "name": "Outcome",
+            "type": "string",
+            "description": "How it ended"
+          },
+          {
+            "id": "seconds",
+            "name": "Seconds",
+            "type": "number",
+            "description": "How long the two talked"
+          },
+          {
+            "id": "reason",
+            "name": "Reason",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : \"none\""
+      }
+    },
+    {
+      "id": "getCall",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "ours",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c != nil \u0026\u0026 string(c.connection ?? \"\") == string(connection ?? \"\")"
+      }
+    },
+    {
+      "id": "ourIf",
+      "type": "flow.branch",
+      "title": "Is it a call of ours?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{event: \"ended\", call: call, at: at, outcome: outcome, seconds: int(seconds ?? 0), reason: string(reason ?? \"\")}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.heard"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "key"
+      },
+      "to": {
+        "node": "id",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "getCall",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ourIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "call"
+      },
+      "to": {
+        "node": "args",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "at"
+      },
+      "to": {
+        "node": "args",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "outcome"
+      },
+      "to": {
+        "node": "args",
+        "pin": "outcome"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "seconds"
+      },
+      "to": {
+        "node": "args",
+        "pin": "seconds"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "reason"
+      },
+      "to": {
+        "node": "args",
+        "pin": "reason"
+      }
+    }
+  ]
+}

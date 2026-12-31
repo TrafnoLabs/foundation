@@ -3401,6 +3401,12 @@ Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name
 ### Forge 57c: people's own fields at work in the CRM
 Built 2026-12-31: a filter on a removed own field or choice finds nothing and says so in `plan.problem` ([Records.md](Records.md)); the tools `crm.ownFields` and `crm.setOwnFields` ([CRM.md](CRM.md)). **Later parts**: a command that copies a record's fields reads `entity.own` and leaves removed ones out, or `record.update` refuses it. Keep `TestAskedForAFieldThatWasRemoved` passing.
 
+### Forge 57e: a project's own columns at work
+Built 2026-12-31: `entity.own.useFields`, `own.made` ([Records.md](Records.md)); copies, templates, imports, deleting a project and the chat's tools with own columns ([Tasks.md](Tasks.md)). **Later parts**: a command that makes or copies a task passes on what begins with `own_`; a list whose order means nothing is kept sorted, or `TestEveryOpUndoes` finds a difference. Keep `TestAProjectsOwnFieldsAreCopied` passing.
+
+### Forge 099-153
+Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
@@ -3415,6 +3421,15 @@ Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Te
 
 ### Forge 65a-1: the staff directory
 Built 2026-12-31: the `staff` library app, with people, teams and who reports to whom ([Staff.md](Staff.md)); *Find people* has an optional pin `everyone`, which gives every member and needs no text; the workbench has a point `people.cardSection`, a section an app adds to the profile card ([People.md](People.md)). Later parts: ask *Staff tree* for the approver; a record about a person's work says in `records/personal/shipped.go` what happens to it when they delete their account. Tests: `features/staff`, `features/staff/app`, Forge's `starter` `TestStaffDirectory`.
+
+### Forge 63c-2: calls in the CRM's records
+Built 2026-12-31 ([CRM.md](CRM.md#built-in-forge-63c-2-phone-calls)): `crmCall`, `crmCallSettings`, `crmCallLine`; `crm.call.start|placed|held|failed|heard|save|delete`, `crm.myCall`; the functions `fn-crm-startCall`, `hangUp`, `holdCall`, `pressKeys`, `callNumbers`; the node *Phone number*; `voice.calls@1`'s events carry the call's `key`. Later parts: a check on whom may be called goes into `crm.call.start`, which every call passes; a test registry that seeds the CRM needs `voice.Contribute` and `voicetest.Contribute`. Tests: `go test ./features/crm/... ./features/voice/...`; Forge `go test ./features/starter/crm -run TestCalls`.
+
+### Forge 63c-3: a window joins a phone call
+Built 2026-12-31 ([Voice.md](Voice.md) › *The browser's end*, [CRM.md](CRM.md#built-in-forge-63c-2-phone-calls)): the primitive `voice.line`, the extension point `voice.phone`, `src/voice/`, the shared `windowTag`; `crm.call.join`, `fn-crm-joinCall`, `fn-crm-placeCall`, and `crmCall.client`. `fn-crm-startCall` only writes the call now. Tests: `yarn test` in `frontend/common`; Forge `go test ./features/starter/crm -run 'TestCall'`.
+
+### Forge 63c-4: phone calls through Twilio
+Built 2026-12-31 ([Voice.md](Voice.md) › *Twilio*): the connector type `voice.twilio` (`features/voice/twilio`), its pretend account `twiliosim`, the callback scheme `twilio`, and its browser half (`src/voice/twilioPhone.ts`, on `@twilio/voice-sdk`). Tests: `go test ./features/voice/...`, `yarn test` in `frontend/common`. Not yet tried on a real account.
 
 ### Forge 65b-1: time off
 Built 2026-12-31: kinds of time off, requests, who approves them, and what is left ([Staff.md](Staff.md) › *Built in forge 65b-1*). The `staff` app now requires `people`, whose `peopleAway` it writes with `source: hr`. Later parts: count working days with *Staff days* (`staff.days`), never by hand; a request that waits for an approver is kept in step by a `settle` command, sent when the directory changes and every night. Tests: `features/staff` `TimeOff_test.go`, Forge's `starter` `TestStaffTimeOff`.

@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-update",
   "name": "Change a task",
-  "description": "Changes a task, as the caller (tasks.task.update): only the fields given, of its title, assignees (user ids, replacing them), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone (true or false), parent (the task it is part of) and status (a status of its project, where it then goes last). An agent's run confined to some records changes only a task among them or of a project among them.",
+  "description": "Changes a task, as the caller (tasks.task.update): only the fields given, of its title, assignees (user ids, replacing them), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone (true or false), parent (the task it is part of) status (a status of its project, where it then goes last) and what is in the project's own columns, by their names. An agent's run confined to some records changes only a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",
@@ -67,6 +67,12 @@
             "type": "string",
             "optional": true,
             "description": "The id of the task it is part of, another task of its project"
+          },
+          {
+            "id": "columns",
+            "type": "json",
+            "optional": true,
+            "description": "What goes into the project's own columns, by their names as tasks.list gives them: {\u003ccolumn\u003e: \u003cvalue\u003e}, a choice by its name, an empty value to clear one"
           }
         ]
       }
@@ -138,19 +144,19 @@
       "id": "args",
       "type": "data.expression",
       "position": {
-        "x": 340,
-        "y": 200
+        "x": 2380,
+        "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter(toPairs({title: title, assignees: assignees, due: due, start: start, priority: priority, status: status, milestone: milestone, parent: parent}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
+        "expr": "fromPairs(concat(toPairs(own ?? {}), filter(toPairs({title: title, assignees: assignees, due: due, start: start, priority: priority, status: status, milestone: milestone, parent: parent}), #[1] != nil \u0026\u0026 #[1] != \"\")))"
       }
     },
     {
       "id": "send",
       "type": "live.sendCommand",
       "position": {
-        "x": 2040,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -197,7 +203,7 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -217,7 +223,7 @@
       "id": "refused",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 200
       },
       "config": {
@@ -239,7 +245,7 @@
       "title": "Outside the run",
       "position": {
         "x": 2040,
-        "y": 200
+        "y": 0
       },
       "config": {
         "outputs": [
@@ -249,6 +255,98 @@
           },
           {
             "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cv",
+      "type": "flow.callGraph",
+      "title": "The project's own columns",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-tasks-columnValues",
+        "inputs": [
+          {
+            "id": "project",
+            "name": "project",
+            "type": "string"
+          },
+          {
+            "id": "values",
+            "name": "values",
+            "type": "json"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string"
+          },
+          {
+            "id": "set",
+            "name": "set",
+            "type": "json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wrong",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(problem ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "wrongIf",
+      "type": "flow.branch",
+      "title": "A column it does not have?",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(t?.project ?? \"\")"
+      }
+    },
+    {
+      "id": "notThere",
+      "type": "flow.return",
+      "title": "No such column",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "changed",
+            "name": "changed",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "name": "error",
             "type": "string"
           }
         ]
@@ -428,16 +526,6 @@
     },
     {
       "from": {
-        "node": "if",
-        "pin": "false"
-      },
-      "to": {
-        "node": "send",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "tid",
         "pin": "value"
       },
@@ -544,6 +632,126 @@
       "to": {
         "node": "args",
         "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cv",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "columns"
+      },
+      "to": {
+        "node": "cv",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "cv",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cv",
+        "pin": "then"
+      },
+      "to": {
+        "node": "wrongIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cv",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "wrong",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "wrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wrongIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "wrongIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notThere",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notThere",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "cv",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "notThere",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "cv",
+        "pin": "set"
+      },
+      "to": {
+        "node": "args",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "wrongIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
       }
     }
   ]

@@ -1022,8 +1022,15 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 ## Changed in forge 099-146: a saved amount is not a conflict
 `record.form` knows its own save however the server writes an amount: `12000` is kept as `12000.00`, which it took for a change made in another window and locked *Save*. `holds` in `renderers/record/formMerge.ts` leaves out the zeros that say nothing, comparing digits as text. `formMerge.test.ts`.
 
+## Changed in forge 63c-3: a phone call on a page
+
+**`voice.line`** is a browser window's end of a phone call: the microphone, how long they have talked and *Mute*. Its props and events are in [Voice.md](Voice.md).
+
 ## `graph.canvas` for steps with several ways out (forge 50c)
 - It gained, for every page that uses it: a node's `icon`, `subtitle`, `tone` (primary, success, error, warning, info), `badge`, `problem` and `fixed` (it cannot be deleted); ways out as `{id, label, tone}`; a line's `tone`; `readOnly`, `selected` (the page selects), `minimap`, `tall` (as high as the window leaves, with a frame); and the events `moved` (every node one drag moved), `add` (a + on a way out nothing follows, a + on a line, or a line let go over nothing, with its place), `arrange` and `undo` (Ctrl+Z on the canvas). Deleting a node no longer names its own lines.
 - It opens showing the whole graph. A `tall` one never opens smaller than half size: a wide workflow then starts at its first step, or at the step that was selected. When settings open beside it, the selected step stays in view.
 - `readable` opens it no smaller than half size in a canvas of a fixed `height`, as `tall` does.
 - A selection is told to others also on pages whose own list of who is there joins the same object.
+
+## Changed in forge 099-151: a link in a document opens once
+A document that nobody may type in (a post's article, a lesson, a page being read, a Word file) is ordinary text to the browser, which followed a pressed link itself, in place of Axiom, beside the tab the document opened for it. `editors/richtext/linkPress.ts` (`LinkPress`, one of `baseExtensions`) keeps the browser from following any link in a document; the view that draws it opens the link. So **a view made with `baseExtensions` must open its links itself**, by `pressedLink(event.target)` in `handleClick` and, where it is read-only, `enteredLink(event)` in a `click` handler for Enter. `linkPress.test.ts`, and forge's walk `documentation/walks/099-151.cjs`.

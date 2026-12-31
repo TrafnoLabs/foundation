@@ -58,6 +58,9 @@ func TestDocument(t *testing.T) {
 			}
 		}
 	}
+	// and the ones the CRM's pages call for a person's own press on a call,
+	// which are no tools, since only a person may (forge 63c-2)
+	need = append(need, "fn-crm-startCall", "fn-crm-hangUp", "fn-crm-holdCall", "fn-crm-pressKeys", "fn-crm-joinCall", "fn-crm-placeCall", "fn-crm-callNumbers")
 	for _, g := range graphs {
 		if !slices.Contains(need, g) {
 			t.Errorf("graph %s is not used", g)
