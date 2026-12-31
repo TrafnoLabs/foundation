@@ -3479,5 +3479,8 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-3*). `supTi
 ### Forge 63c-5a: recordings of calls
 Built 2026-12-31 ([CRM.md](CRM.md) › *Recordings*, [Records.md](Records.md) › *Built in forge 63c-5a*): `crmRecording`, `crm.recording.keep` and `crm.recording.delete`, the copy from the carrier, how long recordings are kept, and the node *Drop files*. Tests: `go test ./features/records/data -run TestDropKept`; Forge `go test ./features/starter/crm -run 'TestCallRecordings|TestCallsThroughTwilio'`.
 
+### Forge 60e-4: files on replies and internal forms
+Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-4*, [Forms.md](Forms.md) › *Changed in forge 60e-4*, [Nexus.md](Nexus.md) › *Changed in forge 60e-4*). `support.ticket.note` takes files, a reply's files are posted in the conversation with it, and `POST /api/v1/forms/files` takes a file for a form filled in inside the app. Tests: `go test ./features/forms/public -run TestMemberFiles`, `go test ./features/nexus -run TestTicket`.
+
 ### Forge 63c-5b: what was said in a call
 Built 2026-12-31 ([Speech.md](Speech.md) › *Speech to text*, [CRM.md](CRM.md) › *What was said in a call*): `providers.Listener`, `speech.transcribe@1` with `speech.gemini`, the node *Transcribe audio*, `crm.transcript.ask`, `.keep` and `.delete`, *Write down what is said* in the calling settings, and `mui.audio`'s `from`, which plays from a moment. Tests: `go test ./features/ai/transcripts`; Forge `go test ./features/starter/crm -run TestCallTranscripts`.
