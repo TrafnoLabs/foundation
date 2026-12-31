@@ -188,3 +188,25 @@ func (r *Recorder) reserveImages(ctx context.Context, provider, model string, in
 	n := max(1, in.Count)
 	return r.reserve(ctx, Call{Provider: provider, Model: model, Input: n * (around + len(in.Prompt) + len(in.References)*anImage), Output: n * anImage, Least: n * anImage})
 }
+
+// soundTokens is more tokens than a second of sound is counted as (Gemini's
+// 32), and spokenTokens more than a second of talk makes when written down.
+const (
+	soundTokens  = 40
+	spokenTokens = 20
+)
+
+// reserveSound holds a call that listens to a sound. How long it plays is what
+// it costs; where nobody said, it is taken from its size at 2 KB a second,
+// less than any phone recording has.
+func (r *Recorder) reserveSound(ctx context.Context, provider, model string, in providers.AudioInput) (Hold, error) {
+	seconds := in.Seconds
+	if seconds <= 0 {
+		seconds = int(in.Size / 2048)
+	}
+	want := max(leastOutput, seconds*spokenTokens)
+	if in.MaxOutput > 0 {
+		want = min(want, in.MaxOutput)
+	}
+	return r.reserve(ctx, Call{Provider: provider, Model: model, Input: around + len(in.Prompt) + len(in.JSONSchema) + seconds*soundTokens, Output: want, Least: min(want, leastOutput)})
+}

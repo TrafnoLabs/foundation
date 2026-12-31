@@ -147,6 +147,9 @@ type Env struct {
 	// Images is the AI image provider, usage-recorded (forge 35f-7), set
 	// once the AI provider is made.
 	Images *providers.Images
+	// Sounds is the AI provider that listens to sound, usage-recorded (forge
+	// 63c-5b), set once the AI provider is made.
+	Sounds *providers.Listener
 	// Embeddings tells what texts mean (forge 81a-8), once it is made.
 	Embeddings func() embedservice.Service
 	// Usage is the usage recorder, set once it is made (forge 62k-2:
@@ -315,6 +318,15 @@ func (e *Env) ImageProvider() providers.Images {
 		return nil
 	}
 	return *e.Images
+}
+
+// SoundListener is the AI provider that listens to sound, or nil before it is
+// made.
+func (e *Env) SoundListener() providers.Listener {
+	if e == nil || e.Sounds == nil {
+		return nil
+	}
+	return *e.Sounds
 }
 
 // Recorder is the usage recorder, or nil before it is made.
