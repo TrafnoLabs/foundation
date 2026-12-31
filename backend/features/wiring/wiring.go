@@ -38,6 +38,7 @@ import (
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
+	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
@@ -149,6 +150,8 @@ type Env struct {
 	// Sounds is the AI provider that listens to sound, usage-recorded (forge
 	// 63c-5b), set once the AI provider is made.
 	Sounds *providers.Listener
+	// Embeddings tells what texts mean (forge 81a-8), once it is made.
+	Embeddings func() embedservice.Service
 	// Usage is the usage recorder, set once it is made (forge 62k-2:
 	// enrichment providers count their lookups).
 	Usage **usage.Recorder

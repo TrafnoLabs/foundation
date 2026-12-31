@@ -847,7 +847,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		var soundListener providers.Listener       // and the one that listens to sound (forge 63c-5b)
 		var usageRecorder *usage.Recorder          // set once it is made (forge 62k-2)
 		chronicleChanges := chronicle.NewChanges() // tells who has a story bible open that it changed (forge 81b-1)
-		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Sounds: &soundListener, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
+		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Sounds: &soundListener, Embeddings: embedServiceNow, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
 		if err := wiring.ContributeAll(registry, wiringEnv); err != nil {
 			return err
 		}

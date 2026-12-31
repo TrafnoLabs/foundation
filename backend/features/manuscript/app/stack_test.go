@@ -138,6 +138,9 @@ type stack struct {
 	apps     appservice.Service
 	db       *gorm.DB
 	story    func() story.Deps
+	// finding a passage by meaning (forge 81a-8), when a test sets it
+	near    func(project string) ([]story.Near, bool)
+	closest func(features.ServiceArgs, string, []string) ([]int, bool)
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -234,7 +237,14 @@ func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *s
 	storyDeps := func() story.Deps {
 		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Files: s.files}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes, Epub: epub.InProcess,
 			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member, Engine: func() *engine.Engine { return s.eng },
-			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil }}
+			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil },
+			Closest: s.closest,
+			Near: func(args features.ServiceArgs, project, words string, except []string) ([]story.Near, bool) {
+				if s.near != nil {
+					return s.near(project)
+				}
+				return companion.Near(docstools.Deps{Root: s.root, Retrieval: s.retrieval}, args, project, words, except)
+			}}
 	}
 	s.story = storyDeps
 	story.Contribute(reg, storyDeps)
