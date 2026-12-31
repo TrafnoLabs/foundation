@@ -50,7 +50,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = string(state?.transcriptState ?? \"\");\n{problem: state == nil ? \"there is no recording\" : s == \"ready\" ? \"it is written down already: delete that first\" : s == \"writing\" \u0026\u0026 date(at).Sub(date(string(state.transcriptAsked ?? at))) \u003c duration(\"1h\") ? \"it is being written down\" : \"\",\n recs: [{id: target, set: {transcriptState: \"writing\", transcriptAsked: at, transcript: nil, transcriptWhy: nil}}]}"
+        "expr": "let s = string(state?.transcriptState ?? \"\");\n{problem: state == nil ? \"there is no recording\" : s == \"ready\" ? \"it is written down already: delete that first\" : s == \"writing\" \u0026\u0026 date(at).Sub(date(string(state.transcriptAsked ?? at))) \u003c duration(\"1h\") ? \"it is being written down\" : \"\",\n recs: [{id: target, set: {transcriptState: \"writing\", transcriptAsked: at, transcript: nil, transcriptWhy: nil, summaryState: nil, summaryAsked: nil, summary: nil, summaryWhy: nil, settled: nil}}]}"
       }
     },
     {
