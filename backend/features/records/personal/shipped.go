@@ -131,7 +131,7 @@ func ContributeShipped(reg *extensions.Registry) {
 	Add(reg, "staff", append(Stay(Work, "staffAdjust", "staffClaim", "staffExpense", "staffTimeOff"), Goes("staffPerson", Of("user")))...)
 	Add(reg, "store", append(Stay(Work, "storeImport", "storeStock"), append(Stay(Proof, "storeRefund"),
 		Goes("storePrint", Of("who")), Goes("storeSide", Of("user")))...)...)
-	Add(reg, "support", append(Stay(Work, "supEntry", "supTeam", "supTicket"), Goes("supReply", Of("owner")))...)
+	Add(reg, "support", append(Stay(Work, "supEntry", "supTeam", "supTicket", "supTicketTask"), Goes("supReply", Of("owner")))...)
 	Add(reg, "tasks", append(Stay(Work, "taskComment", "taskItem", "tasksProject"), Goes("tasksOutsider", Of("user")))...)
 	Add(reg, "timetrack", append(Stay(Work, "timeEntry", "timeWeek"), Goes("timeTimer", Of("user")))...)
 	Add(reg, "workflows", Stay(Work, "wfExecution", "wfWorkflow")...)
