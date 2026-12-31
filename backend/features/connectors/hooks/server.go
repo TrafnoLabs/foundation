@@ -181,10 +181,12 @@ func (s *Server) serve(w *answered, r *http.Request) {
 	}
 	var got adapter.Received
 	if len(rep.Result) > 0 && json.Unmarshal(rep.Result, &got) == nil && got.Answer != nil &&
-		got.Answer.ContentType == "text/plain" && len(got.Answer.Body) <= adapter.MaxAnswer {
-		// A service's check of the URL (Graph's validationToken): its
-		// answer, exactly, and nothing a browser could take for a page.
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		(got.Answer.ContentType == "text/plain" || got.Answer.ContentType == "text/xml") && len(got.Answer.Body) <= adapter.MaxAnswer {
+		// A service's check of the URL (Graph's validationToken), or what a
+		// verified callback asked for (a phone carrier's call): the answer,
+		// exactly, and nothing a browser could take for a page.
+		w.Header().Set("Content-Type", got.Answer.ContentType+"; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(w, got.Answer.Body)

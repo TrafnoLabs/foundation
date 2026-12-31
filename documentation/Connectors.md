@@ -141,6 +141,10 @@ A call no adapter serves gets NATS's *no responders* at once and returns retryab
 
 `serve.go` (Foundation's and Forge's) makes the registry and dispatcher. It starts an in-process adapter from `connectorImpls()` when that lists implementations: none in Foundation's; Forge's lists `mail.mime` (7e).
 
+### Answering a callback
+
+A carrier type whose vendor asks by callback what to do next, as Twilio does while somebody waits on the phone, implements `adapter.Replier`: `Reply(ctx, conn, callback) *Answer`, asked only after `Verify` accepted the callback, and beside its events, not in their place. The hook endpoint sends the answer as `text/xml`, and nothing else, under a content policy that runs nothing. Anything else, or a type without it, is the empty 200 as before (forge 63c-6a).
+
 ### Nodes
 
 - **Call connector** (`connector.call`, *Connectors*, `Effects`, `External`). Its config is `{contract, operation, catchRetryable?}`, and `Normalize` completes it from the registry when the node is added, changed or imported:

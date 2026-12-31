@@ -1,0 +1,388 @@
+{
+  "id": "crm-onCallMissed",
+  "name": "A call was missed",
+  "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. A call from nobody the CRM knows to the shared number waits in that list.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "cId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.contact ?? \"\") == \"\" ? \"none\" : string(r.contact)"
+      }
+    },
+    {
+      "id": "getC",
+      "type": "records.get",
+      "title": "Who called",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "note",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let to = string(r?.rang ?? \"\") != \"\" ? string(r.rang) : string(c?.owner ?? \"\"); let left = (r?.voicemail ?? false) \u0026\u0026 !(old?.voicemail ?? false);\nlet missed = string(r?.state ?? \"\") == \"ended\" \u0026\u0026 string(old?.state ?? \"\") != \"ended\" \u0026\u0026 string(r?.outcome ?? \"\") == \"noAnswer\" \u0026\u0026 !(r?.voicemail ?? false);\n{go: string(r?.direction ?? \"\") == \"in\" \u0026\u0026 to != \"\" \u0026\u0026 to != \"0\" \u0026\u0026 (left || missed), to: [to], title: left ? string(r?.who ?? \"\") + \" left you a voicemail\" : \"Missed call from \" + string(r?.who ?? \"\"),\n body: left ? \"Listen to it in the CRM's Calls\" : \"They called \" + string(r?.to ?? \"\"), link: string(r?.contact ?? \"\") != \"\" ? \"workbench:crmContact/\" + string(r.contact) : \"workbench:app:sales:calls\", key: \"crm:call:\" + string(id) + (left ? \":voicemail\" : \":missed\"), subject: {entity: \"crmCall\", id: string(id)}}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "note.go"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "note.to"
+      }
+    },
+    {
+      "id": "title",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.title"
+      }
+    },
+    {
+      "id": "body",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.body"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.link"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "note.key"
+      }
+    },
+    {
+      "id": "subject",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "note.subject"
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "title": "Tell them",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "kind": "missedCall",
+        "app": "crm"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "cId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "getC",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "note",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "note",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "note",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "note",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "to",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "title",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "title",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "body",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "body",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "key",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subject",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "subject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "subject"
+      }
+    }
+  ]
+}

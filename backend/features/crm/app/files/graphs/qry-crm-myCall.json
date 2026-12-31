@@ -44,7 +44,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}, sort: [{field: \"at\", desc: true}], limit: 1}"
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}, sort: [{field: \"at\", desc: true}], limit: 5}"
       }
     },
     {
@@ -116,7 +116,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let c = first(calls ?? []);\nlet from = string(line?.number ?? \"\") != \"\" ? string(line.number) : string(s?.number ?? \"\");\nlet why = string(s?.connection ?? \"\") == \"\" ? \"Calling is not set up yet: a Sales manager chooses the phone carrier in the CRM's settings.\" : from == \"\" ? \"Choose the number to call from in the CRM's settings first.\" : \"\";\n{call: c == nil || (c.wrapped ?? false) ? nil : {id: c._id, who: c.who, contact: c.contact, company: c.company, deal: c.deal, dial: string(c.dial ?? \"\"), to: c.to, from: c.from, extension: string(c.extension ?? \"\"), state: c.state, client: string(c.client ?? \"\"), placed: string(c.carrierCall ?? \"\") != \"\", held: c.held ?? false,\n   outcome: string(c.outcome ?? \"\"), reason: string(c.reason ?? \"\"), result: string(c.result ?? \"\"), notes: string(c.notes ?? \"\"), at: c.at, answeredAt: c.answeredAt, endedAt: c.endedAt, seconds: int(c.seconds ?? 0), recorded: c.recorded ?? false},\n ready: why == \"\", why: why, from: from, recorded: s?.record ?? false}"
+        "expr": "let c = find(calls ?? [], string(#.state) != \"ended\") ?? first(calls ?? []);\nlet from = string(line?.number ?? \"\") != \"\" ? string(line.number) : string(s?.number ?? \"\");\nlet why = string(s?.connection ?? \"\") == \"\" ? \"Calling is not set up yet: a Sales manager chooses the phone carrier in the CRM's settings.\" : from == \"\" ? \"Choose the number to call from in the CRM's settings first.\" : \"\";\n{call: c == nil || (c.wrapped ?? false) ? nil : {id: c._id, who: c.who, contact: c.contact, company: c.company, deal: c.deal, dial: string(c.dial ?? \"\"), to: c.to, from: c.from, extension: string(c.extension ?? \"\"), state: string(c.direction ?? \"\") == \"in\" \u0026\u0026 string(c.state) == \"ringing\" ? \"starting\" : c.state, client: string(c.client ?? \"\"), placed: string(c.direction ?? \"\") == \"in\" ? string(c.state) != \"ringing\" : string(c.carrierCall ?? \"\") != \"\", incoming: string(c.direction ?? \"\") == \"in\", held: c.held ?? false,\n   outcome: string(c.outcome ?? \"\"), reason: string(c.reason ?? \"\"), result: string(c.result ?? \"\"), notes: string(c.notes ?? \"\"), at: c.at, answeredAt: c.answeredAt, endedAt: c.endedAt, seconds: int(c.seconds ?? 0), recorded: c.recorded ?? false},\n ready: why == \"\", why: why, from: from, recorded: s?.record ?? false}"
       }
     },
     {

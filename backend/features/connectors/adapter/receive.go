@@ -96,7 +96,7 @@ func (s *server) handleCallback(m *nats.Msg) {
 	ctx = logging.WithContext(ctx, b)
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(tenant)}
 	x := Context{Context: ctx, Args: args, Connection: connection, Log: b, books: s.books}
-	events, e := s.verify(x, im, tenant, typ, connection, cb)
+	events, conn, e := s.verify(x, im, tenant, typ, connection, cb)
 	if e != nil {
 		b.Debug(ctx, "a callback for %s was refused: %s", typ, e.Code) // never its body
 		s.reply(m, nil, e)
@@ -117,12 +117,19 @@ func (s *server) handleCallback(m *nats.Msg) {
 			return
 		}
 	}
-	raw, _ := json.Marshal(Received{Events: len(events)})
+	got := Received{Events: len(events)}
+	if r, ok := im.Receive.(Replier); ok {
+		if got.Answer = r.Reply(x, conn, cb); got.Answer != nil && (got.Answer.ContentType != "text/xml" || len(got.Answer.Body) > MaxAnswer) {
+			s.reply(m, nil, connectors.Errorf(connectors.CodeInvalid, "%s's answer to a callback is not text/xml under %d bytes", typ, MaxAnswer))
+			return
+		}
+	}
+	raw, _ := json.Marshal(got)
 	s.reply(m, raw, nil)
 }
 
 // verify runs the type's Receive on the connection's settings.
-func (s *server) verify(x Context, im Impl, tenant uint64, typ, connection string, cb Callback) (events []Event, e *connectors.Error) {
+func (s *server) verify(x Context, im Impl, tenant uint64, typ, connection string, cb Callback) (events []Event, conn Connection, e *connectors.Error) {
 	defer func() {
 		if r := recover(); r != nil {
 			metrics.Panicked(x, "connector", typ+" Receive", r)
@@ -131,16 +138,16 @@ func (s *server) verify(x Context, im Impl, tenant uint64, typ, connection strin
 	}()
 	conn, err := s.resolve(x, tenant, typ, connection)
 	if err != nil {
-		return nil, connectors.AsError(err)
+		return nil, conn, connectors.AsError(err)
 	}
 	events, err = im.Receive.Receive(x, conn, cb)
 	if err != nil {
 		if ce, ok := err.(*connectors.Error); ok {
-			return nil, ce
+			return nil, conn, ce
 		}
-		return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
+		return nil, conn, connectors.Errorf(connectors.CodeInvalid, "%v", err)
 	}
-	return events, nil
+	return events, conn, nil
 }
 
 // registerSubjects are what the adapter answers registrations on: every
