@@ -3487,3 +3487,6 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-4*, [Forms.
 
 ### Forge 63c-5b: what was said in a call
 Built 2026-12-31 ([Speech.md](Speech.md) › *Speech to text*, [CRM.md](CRM.md) › *What was said in a call*): `providers.Listener`, `speech.transcribe@1` with `speech.gemini`, the node *Transcribe audio*, `crm.transcript.ask`, `.keep` and `.delete`, *Write down what is said* in the calling settings, and `mui.audio`'s `from`, which plays from a moment. Tests: `go test ./features/ai/transcripts`; Forge `go test ./features/starter/crm -run TestCallTranscripts`.
+
+### Forge 63c-6: calls that come in
+Built 2026-12-31 ([Voice.md](Voice.md) and [CRM.md](CRM.md) › *Calls that come in*): `number.receive`, `call.answer`, `call.voicemail` and the events `incoming` and `voicemail` of `voice.calls@1`, on the test server and Twilio; `adapter.Replier`, which answers a carrier's callback; `crm.calls.take`, `crm.call.answer`, `ignore` and `handled`, `crm.ringing`, `crm.callList`; the primitive `voice.ring`. Tests: `go test ./features/voice/... ./features/connectors/...`; Forge `go test ./features/starter/crm -run TestIncoming`.
