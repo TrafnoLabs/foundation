@@ -1,6 +1,9 @@
 package workflows
 
-import "sort"
+import (
+	"math"
+	"sort"
+)
 
 // The canvas (forge 50c-2) draws a workflow's steps where people put them.
 // A step nobody has moved is laid out: from left to right by how many
@@ -154,5 +157,39 @@ func Layout(s Snapshot, put map[string]Place) map[string]Place {
 	for _, n := range s.Nodes {
 		settle(n.ID, 0)
 	}
+	// a step nobody placed gives way to those that are there
+	kept := []Place{}
+	for _, n := range s.Nodes {
+		if _, ok := put[n.ID]; ok {
+			kept = append(kept, out[n.ID])
+		}
+	}
+	if len(kept) == 0 {
+		return out
+	}
+	rest := append([]string{}, ids...)
+	for _, n := range s.Nodes {
+		if _, ok := g.order[n.ID]; !ok {
+			rest = append(rest, n.ID)
+		}
+	}
+	for _, id := range rest {
+		if _, ok := put[id]; ok {
+			continue
+		}
+		p := out[id]
+		for i := 0; i < len(kept); i++ {
+			if near(p, kept[i]) {
+				p.Y, i = kept[i].Y+rowHeight, -1
+			}
+		}
+		out[id] = p
+		kept = append(kept, p)
+	}
 	return out
+}
+
+// near is whether two steps would be drawn over one another.
+func near(a, b Place) bool {
+	return math.Abs(a.X-b.X) < columnWidth*0.8 && math.Abs(a.Y-b.Y) < rowHeight*0.8
 }

@@ -36,6 +36,8 @@ const (
 	ReadsID      = "workflows.reads"
 	CheckID      = "workflows.check"
 	MayConnectID = "workflows.mayConnect"
+	CanvasID     = "workflows.canvas"
+	EditID       = "workflows.edit"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, cognition.KindFunction, cognition.KindAgent, uinodes.KindHandler}
@@ -51,6 +53,7 @@ func Contribute(reg *extensions.Registry) {
 	contributeTemplates(reg)
 	contributeDraft(reg)
 	contributeFlow(reg)
+	contributeCanvas(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ExpandID, Source: "workflows", Order: 980}, Title: "Expand parameters", Category: "Workflows",
 		Description: "Fills a workflow step's parameters for one item: every {{ expression }} in its strings is evaluated over $json (the item), $trigger (the run's trigger data), $node[\"Name\"].json (an earlier step's output), $now, $today and $vars, with the expression language's functions and addDays, addHours, formatDate, slug, firstName, pluck and default. A string that is one expression keeps the value's type (a number, a list). An expression that fails keeps its text and is listed in problems, so the step can fail with a reason rather than run with a guess.",

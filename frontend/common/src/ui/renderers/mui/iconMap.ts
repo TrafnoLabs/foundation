@@ -20,6 +20,16 @@ import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import CircleIcon from '@mui/icons-material/Circle'
 import LinkOffIcon from '@mui/icons-material/LinkOff'
+// A workflow's steps on its canvas (forge 50c-2)
+import FilterAltIcon from '@mui/icons-material/FilterAlt'
+import AltRouteIcon from '@mui/icons-material/AltRoute'
+import CallMergeIcon from '@mui/icons-material/CallMerge'
+import RepeatIcon from '@mui/icons-material/Repeat'
+import VerticalAlignTopIcon from '@mui/icons-material/VerticalAlignTop'
+import FilterNoneIcon from '@mui/icons-material/FilterNone'
+import FunctionsIcon from '@mui/icons-material/Functions'
+import WebhookIcon from '@mui/icons-material/Webhook'
+import PaymentsIcon from '@mui/icons-material/Payments'
 // A post in the CRM (forge 68n-2)
 import ContactsIcon from '@mui/icons-material/Contacts'
 // Messaging's communities and badges (forge 68j), and blocking a guest (68c)
@@ -485,6 +495,15 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   memory: MemoryIcon,
   monitor_heart: MonitorHeartIcon,
   query_stats: QueryStatsIcon,
+  filter_alt: FilterAltIcon,
+  alt_route: AltRouteIcon,
+  call_merge: CallMergeIcon,
+  repeat: RepeatIcon,
+  vertical_align_top: VerticalAlignTopIcon,
+  filter_none: FilterNoneIcon,
+  functions: FunctionsIcon,
+  webhook: WebhookIcon,
+  payments: PaymentsIcon,
   bookmark_add: BookmarkAddIcon,
   filter_list: FilterListIcon,
   speed: SpeedIcon,

@@ -53,6 +53,13 @@
       "description": "Makes the target connection (send a new id): args {from, output?, to}, both steps of one workflow; refused for a step joined to itself, to the trigger, a connection that exists, an output the step does not have, or a way that would lead round in a ring"
     },
     {
+      "type": "draft.change",
+      "graph": "cmd-workflows-draft-change",
+      "action": "entity:wfNode.update",
+      "title": "Change a workflow's draft",
+      "description": "Makes one change to the target workflow's draft in one commit, as the canvas does: args {change}, one of {kind: move, moves}, {kind: arrange}, {kind: connect, id, from, output, to}, {kind: insert, id, from, output, action, name, before?, beside?, place?}, {kind: remove, nodes, edges}, {kind: case, node, do, out, is} for a Switch's cases, or {kind: back, undo}"
+    },
+    {
       "type": "workflow.publish",
       "graph": "cmd-workflows-workflow-publish",
       "action": "entity:wfWorkflow.update",
@@ -94,6 +101,12 @@
       "graph": "qry-workflows-chain",
       "title": "A workflow's step chain",
       "description": "A workflow's steps in the order runs reach them, live, for the simple view: {rows: [{id, name, kind, action, params, depth, after, output, branch, label, outputs, outs, joins, unreached, number, variables, sample}]}; params {workflow}"
+    },
+    {
+      "name": "canvas",
+      "graph": "qry-workflows-canvas",
+      "title": "A workflow's canvas",
+      "description": "A workflow's draft as the canvas draws it, live: {nodes: [{id, name, kind, action, icon, position, placed, in, outs, problems, unreached}], edges: [{id, from, output, to, input}], problems}; params {workflow}"
     },
     {
       "name": "catalog",
