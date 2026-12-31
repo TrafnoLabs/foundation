@@ -1,7 +1,7 @@
 {
   "id": "tasks-fillProject",
   "name": "Fill a project that is a copy",
-  "description": "The job behind project.copy, as the app: tells the new project to write its statuses, labels and tasks, then its checklists a part at a time, until nothing is left.",
+  "description": "The job behind project.copy, as the app: gives the new project the columns people added to the one it is made from, then tells it to write its statuses, labels and tasks, then its checklists a part at a time, until nothing is left.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:tasks",
@@ -109,7 +109,7 @@
       "id": "fill",
       "type": "live.sendCommand",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -120,7 +120,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -143,7 +143,7 @@
       "id": "againIf",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 200
       }
     },
@@ -151,7 +151,7 @@
       "id": "done",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -198,7 +198,7 @@
       "id": "enqueue",
       "type": "jobs.enqueue",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -209,11 +209,101 @@
       "id": "end",
       "type": "flow.return",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
         "outputs": []
+      }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"taskItem\", \"in\": string(pr?.copying?.from ?? \"\") == \"\" ? \"none\" : string(pr.copying.from)}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "query": "entity.own"
+      }
+    },
+    {
+      "id": "cols",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "after == \"\" \u0026\u0026 len(own?.fields ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "colsIf",
+      "type": "flow.branch",
+      "title": "Columns of its own?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "kind",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"taskItem\""
+      }
+    },
+    {
+      "id": "useA",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"in\": project, fields: map(own?.fields ?? [], #.id)}"
+      }
+    },
+    {
+      "id": "use",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "entity.own.useFields"
+      }
+    },
+    {
+      "id": "useFail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
       }
     }
   ],
@@ -336,16 +426,6 @@
       "to": {
         "node": "fill",
         "pin": "args"
-      }
-    },
-    {
-      "from": {
-        "node": "if",
-        "pin": "true"
-      },
-      "to": {
-        "node": "fill",
-        "pin": "then"
       }
     },
     {
@@ -505,6 +585,156 @@
       },
       "to": {
         "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ownP",
+        "pin": "pr"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "colsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cols",
+        "pin": "value"
+      },
+      "to": {
+        "node": "colsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "colsIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fill",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "useA",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "useA",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "kind",
+        "pin": "value"
+      },
+      "to": {
+        "node": "use",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "useA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "use",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "colsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "use",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "fill",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "message"
+      },
+      "to": {
+        "node": "useFail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "useFail",
         "pin": "then"
       }
     }

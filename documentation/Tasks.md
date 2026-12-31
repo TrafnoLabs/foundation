@@ -274,3 +274,11 @@ Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
 ## Changed in forge 57d: a project's own columns
 
 `taskItem` takes fields that a project's administrators add (`own: {by: "project"}`, [Records.md](Records.md)). `tasks.task.update` and `tasks.project.changeTasks` take them by their ids (`own_…`, as `entity.own` lists them) beside the other fields, and a null clears one. An id that no column has is refused by the record. One of another project's is kept and shown nowhere: the commands do not read the entity type.
+
+## Changed in forge 57e: own columns at work
+
+- `tasks.task.create` and `tasks.project.importTasks` take `own_…` keys too, as the update does.
+- **A copy, and a project made from a template**, has the source's columns (`tasks-fillProject` sends `entity.own.useFields` before the first tasks) and what was filled in: dates move with the others, people come along only when the copy takes the people, and a removed column stays behind.
+- **A deleted project** gives up its columns first (`tasks-sweepProject`). One that no other project uses is then removed, with its values kept.
+- **The chat's tools** go by the names people see. `tasks.list` gives each project's `columns` (name, type, description, choices) and each task's, by name; `tasks.create` and `tasks.update` take `columns: {name: value}`, a choice by its name and null to empty one. `fn-tasks-columnValues` turns names into ids, and a name or choice that does not exist is refused with those that do.
+- Tests: `tasks/own_test.go` (`TestAProjectsOwnFields`, `TestAProjectsOwnFieldsAreCopied`).
