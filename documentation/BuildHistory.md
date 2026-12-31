@@ -3394,3 +3394,6 @@ Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md]
 
 ### Forge 63c-1: phone calls, the contract and a test server
 Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Telephony test server `voicetest.phone` with `voicetest.control@1` and `voicetest.call`. Later parts: a carrier is a type passing `voice/contracttest.Run` against its own simulator, keeping recordings with `voice.StoreRecording`; whoever keeps calls takes their events in any order and never goes back from `ended`; a call is started only from a person's own press. Tests: `go test ./features/voice/...`.
+
+### Forge 65a-1: the staff directory
+Built 2026-12-31: the `staff` library app, with people, teams and who reports to whom ([Staff.md](Staff.md)); *Find people* has an optional pin `everyone`, which gives every member and needs no text; the workbench has a point `people.cardSection`, a section an app adds to the profile card ([People.md](People.md)). Later parts: ask *Staff tree* for the approver; a record about a person's work says in `records/personal/shipped.go` what happens to it when they delete their account. Tests: `features/staff`, `features/staff/app`, Forge's `starter` `TestStaffDirectory`.
