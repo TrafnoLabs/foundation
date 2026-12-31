@@ -1,0 +1,469 @@
+{
+  "id": "cmd-support-help-missed",
+  "name": "support.help.missed",
+  "description": "Only the app itself, for a reader of the public pages: counts the words of a search that no article answered, args {words}. The target is made of the words, so the same search counts on. At most 500 different ones are kept.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "help.missed",
+    "title": "Keep a search that found nothing",
+    "description": "Only the app itself, for a reader of the public pages: counts the words of a search that no article answered, args {words}. The target is made of the words, so the same search counts on. At most 500 different ones are kept.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "string",
+          "description": "What was looked for"
+        }
+      },
+      "required": [
+        "words"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supHelpMiss",
+    "projection": "records.record",
+    "action": "entity:supHelpMiss.create",
+    "events": [
+      "record.created",
+      "record.updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.aggregate",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelpMiss",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let w = trim(string(args.words ?? \"\"));\n{problem: kind != \"app\" ? \"only the app itself keeps what readers look for\" : w == \"\" || len(w) \u003e 80 ? \"between 1 and 80 characters\" : \"\", new: state == nil, full: int(held?.n ?? 0) \u003e= 500, set: {words: w, times: int(state?.times ?? 0) + 1, lastAt: clock}}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.new"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "room",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!plan.full"
+      }
+    },
+    {
+      "id": "roomIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelpMiss"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "supHelpMiss"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "room",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "room",
+        "pin": "value"
+      },
+      "to": {
+        "node": "roomIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "count",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "roomIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "roomIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "count",
+        "pin": "then"
+      }
+    }
+  ]
+}

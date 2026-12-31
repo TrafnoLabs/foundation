@@ -1,0 +1,534 @@
+{
+  "id": "cmd-support-article-helped",
+  "name": "support.article.helped",
+  "description": "Only the app itself, for a reader of the public pages: counts the target article's answer {yes}, or keeps what they missed in it {words}, at most 1000 characters and 200 notes for an article.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "article.helped",
+    "title": "Count whether a help article helped",
+    "description": "Only the app itself, for a reader of the public pages: counts the target article's answer {yes}, or keeps what they missed in it {words}, at most 1000 characters and 200 notes for an article.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "yes": {
+          "type": "boolean",
+          "description": "Whether it helped"
+        },
+        "words": {
+          "type": "string",
+          "description": "What was missing"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "supArticle",
+    "projection": "records.record",
+    "action": "entity:supArticle.update",
+    "events": [
+      "record.updated",
+      "record.created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "notesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"article\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "notes",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelpNote",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let w = trim(string(args.words ?? \"\")); let y = args.yes;\n{problem: kind != \"app\" ? \"only the app itself counts what readers say\" : state == nil || string(state.status ?? \"\") != \"published\" ? \"there is no public article \" + string(target) : w == \"\" \u0026\u0026 y == nil ? \"say yes or no, or what was missing\" : len(w) \u003e 1000 ? \"at most 1000 characters\" : \"\",\n words: w != \"\", full: int(notes?.n ?? 0) \u003e= 200, set: y == true ? {yes: int(state?.yes ?? 0) + 1} : {no: int(state?.no ?? 0) + 1}, note: {article: string(target), text: w}, id: \"note-\" + string(fid)}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "words",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.words"
+      }
+    },
+    {
+      "id": "wordsIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "room",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!plan.full"
+      }
+    },
+    {
+      "id": "roomIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "note",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.note"
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "records.create",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "supHelpNote"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "supArticle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "notesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "notesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notes",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "notes",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "notes"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fid"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "words",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "words",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wordsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "room",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "room",
+        "pin": "value"
+      },
+      "to": {
+        "node": "roomIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nid",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "count",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "wordsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wordsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "roomIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "roomIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wordsIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "count",
+        "pin": "then"
+      }
+    }
+  ]
+}

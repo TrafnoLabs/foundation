@@ -1,0 +1,33 @@
+{
+  "name": "What a help article misses",
+  "description": "What a reader of a public help article wrote after saying that it did not help. Nobody knows who wrote it. Deleted with its article.",
+  "owner": "app:support",
+  "titleField": "text",
+  "fields": [
+    {
+      "id": "article",
+      "name": "Article",
+      "type": "relation",
+      "description": "The article they read",
+      "required": true,
+      "relation": {
+        "entity": "supArticle"
+      }
+    },
+    {
+      "id": "text",
+      "name": "Words",
+      "type": "longText",
+      "description": "A stranger's words",
+      "required": true
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byArticle",
+      "fields": [
+        "article"
+      ]
+    }
+  ]
+}
