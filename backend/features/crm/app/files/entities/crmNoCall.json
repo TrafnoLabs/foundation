@@ -1,0 +1,78 @@
+{
+  "id": "crmNoCall",
+  "name": "Number not to call",
+  "owner": "app:crm",
+  "description": "A phone number the business does not call, whoever it belongs to, with why; its id is the number's digits. No call to it starts. Whoever uses the CRM adds one with crm.noCalls.add, or with crm.contact.noCalls for a contact's; only a Sales manager takes one off that was not put there for a contact.",
+  "titleField": "number",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "number",
+      "name": "Number",
+      "type": "text",
+      "description": "The number, E.164",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "shown",
+      "name": "As written",
+      "type": "text",
+      "description": "The number as people read it",
+      "searchable": true
+    },
+    {
+      "id": "why",
+      "name": "Why",
+      "type": "text",
+      "description": "Why it is not called",
+      "searchable": true
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "The contact who asked, when it is theirs",
+      "relation": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "at",
+      "name": "Since",
+      "type": "dateTime",
+      "description": "Since when"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_number",
+      "fields": [
+        "number"
+      ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact"
+      ]
+    },
+    {
+      "id": "by_at",
+      "fields": [
+        "at"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.contact ?? '') != ''",
+    "commands": [
+      "crm.noCalls.add",
+      "crm.noCalls.remove",
+      "crm.contact.noCalls",
+      "crm.call.save"
+    ]
+  }
+}

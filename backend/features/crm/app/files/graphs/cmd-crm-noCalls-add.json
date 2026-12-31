@@ -1,0 +1,359 @@
+{
+  "id": "cmd-crm-noCalls-add",
+  "name": "crm.noCalls.add",
+  "description": "Puts phone numbers on the list of those the business does not call: args {numbers, why?}, numbers being text with one a line, or commas between them, up to 500. A number already there takes the new why. The target is any id. Pieces that are no phone number are left out; text with none is refused.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "noCalls.add",
+    "title": "Add numbers not to call",
+    "description": "Puts phone numbers on the list of those the business does not call: args {numbers, why?}, numbers being text with one a line, or commas between them, up to 500. A number already there takes the new why. The target is any id. Pieces that are no phone number are left out; text with none is refused.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "numbers": {
+          "type": "string",
+          "description": "The numbers, as people write them"
+        },
+        "why": {
+          "type": "string",
+          "description": "Why, at most 300 characters"
+        }
+      },
+      "required": [
+        "numbers"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmNoCall",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "text",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.numbers ?? \"\")"
+      }
+    },
+    {
+      "id": "read",
+      "type": "voice.numbers",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"number\", op: \"in\", value: len(numbers ?? []) == 0 ? [\"none\"] : map(numbers, string(#.number))}, limit: 500}"
+      }
+    },
+    {
+      "id": "known",
+      "type": "records.query",
+      "title": "Those listed already",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmNoCall"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let why = trim(string(args.why ?? \"\")); let had = fromPairs(map(have ?? [], [string(#.number), #]));\n{problem: len(why) \u003e 300 ? \"why is at most 300 characters\" : more ? \"that is more than 500 numbers: add them in parts\" : len(numbers ?? []) == 0 ? \"there is no phone number in that\" : \"\",\n lists: map(numbers ?? [], had[#.number] == nil ? {id: replace(string(#.number), \"+\", \"\"), values: {number: #.number, shown: #.shown, why: why == \"\" ? nil : why, at: at}} : {id: had[#.number]._id, set: {why: why == \"\" ? had[#.number].why : why}})}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.lists ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "The numbers",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmNoCall"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "text",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "text",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "numbers"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "numbers"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "more"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "numbers"
+      },
+      "to": {
+        "node": "q",
+        "pin": "numbers"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "known",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    }
+  ]
+}

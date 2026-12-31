@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-call-start",
   "name": "crm.call.start",
-  "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Only a person starts a call, never an agent, an app or the chat.",
+  "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?, zone?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Refused for a contact who is not to be called, a number on the list of those not to be called, and outside the business's calling hours where the number is. Only a person starts a call, never an agent, an app or the chat.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "call.start",
     "title": "Start a call",
-    "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Only a person starts a call, never an agent, an app or the chat.",
+    "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?, zone?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Refused for a contact who is not to be called, a number on the list of those not to be called, and outside the business's calling hours where the number is. Only a person starts a call, never an agent, an app or the chat.",
     "args": {
       "type": "object",
       "properties": {
@@ -27,6 +27,10 @@
         "to": {
           "type": "string",
           "description": "The number to call, as people write it; the contact's when left out"
+        },
+        "zone": {
+          "type": "string",
+          "description": "The caller's own time zone, such as America/Chicago, for a number that does not say where it is"
         }
       }
     },
@@ -210,19 +214,19 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "let s = settings;\nlet from = string(line?.number ?? \"\") != \"\" ? string(line.number) : string(s?.number ?? \"\");\nlet company = string(args.company ?? \"\") != \"\" ? string(args.company) : string(c?.company ?? \"\");\nlet record = (s?.record ?? false) == true;\nlet words = trim(string(s?.announcement ?? \"\"));\n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a call\"\n   : state != nil ? \"this call was started already\"\n   : string(args.contact ?? \"\") != \"\" \u0026\u0026 c == nil ? \"that contact is not there any more\"\n   : string(s?.connection ?? \"\") == \"\" ? \"calling is not set up yet: a Sales manager chooses the phone carrier in the CRM's settings\"\n   : from == \"\" ? \"choose the number to call from in the CRM's settings first\"\n   : bad != \"\" ? bad\n   : number == from ? \"that is the number you call from\"\n   : len(open ?? []) \u003e 0 ? \"you are on a call already: hang up first\" : \"\",\n calls: [{id: target, values: {who: string(c?.name ?? \"\") != \"\" ? string(c.name) : string(co?.name ?? \"\") != \"\" ? string(co.name) : shown,\n   contact: string(args.contact ?? \"\") == \"\" ? nil : args.contact, company: company == \"\" ? nil : company, deal: string(args.deal ?? \"\") == \"\" ? nil : args.deal,\n   owner: me, connection: s?.connection, from: from, to: number, extension: ext == \"\" ? nil : ext, state: \"starting\", at: at, seconds: 0,\n   recorded: record, announcement: record ? (words == \"\" ? \"This call is recorded.\" : words) : nil}}]}"
+        "expr": "let s = settings;\nlet from = string(line?.number ?? \"\") != \"\" ? string(line.number) : string(s?.number ?? \"\");\nlet company = string(args.company ?? \"\") != \"\" ? string(args.company) : string(c?.company ?? \"\");\nlet record = (s?.record ?? false) == true;\nlet words = trim(string(s?.announcement ?? \"\"));\nlet zs = len(zones ?? []) \u003e 0 ? zones : [string(s?.zone ?? \"\") != \"\" ? string(s.zone) : string(args.zone ?? \"\") != \"\" ? string(args.zone) : \"UTC\"];\nlet hf = string(s?.hoursFrom ?? \"\") != \"\" ? string(s.hoursFrom) : \"08:00\"; let hu = string(s?.hoursTo ?? \"\") != \"\" ? string(s.hoursTo) : \"21:00\"; let days = string(s?.callDays ?? \"every\");\nlet there = map(zs, date(at).In(timezone(string(#))));\nlet shut = filter(there, #.Format(\"15:04\") \u003c hf || #.Format(\"15:04\") \u003e= hu || (days == \"weekdays\" \u0026\u0026 #.Format(\"Mon\") in [\"Sat\", \"Sun\"]) || (days == \"notSunday\" \u0026\u0026 #.Format(\"Mon\") == \"Sun\"));\nlet said = {t: map([hf, hu], # == \"24:00\" ? \"midnight\" : date(\"2000-01-01T\" + # + \":00Z\").Format(\"3:04 PM\"))};\nlet because = string(c?.noCalls ?? \"\") != \"\" ? string(c?.noCallsWhy ?? \"\") : string(listed?.why ?? \"\");\n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a call\"\n   : state != nil ? \"this call was started already\"\n   : string(args.contact ?? \"\") != \"\" \u0026\u0026 c == nil ? \"that contact is not there any more\"\n   : string(s?.connection ?? \"\") == \"\" ? \"calling is not set up yet: a Sales manager chooses the phone carrier in the CRM's settings\"\n   : from == \"\" ? \"choose the number to call from in the CRM's settings first\"\n   : bad != \"\" ? bad\n   : string(c?.noCalls ?? \"\") != \"\" ? string(c.name) + \" is not to be called\" + (because == \"\" ? \"\" : \": \" + because)\n   : listed != nil ? \"this number is on your list of those not to call\" + (because == \"\" ? \"\" : \": \" + because)\n   : number == from ? \"that is the number you call from\"\n   : len(open ?? []) \u003e 0 ? \"you are on a call already: hang up first\"\n   : len(shut) \u003e 0 ? \"It is \" + shut[0].Format(\"Monday 3:04 PM\") + (len(zones ?? []) \u003e 0 ? \" where they are\" : \" there, as far as the number tells\") + \", outside your calling hours, \" + said.t[0] + \" to \" + said.t[1] + (days == \"weekdays\" ? \", Monday to Friday\" : days == \"notSunday\" ? \", not on Sunday\" : \"\") : \"\",\n calls: [{id: target, values: {who: string(c?.name ?? \"\") != \"\" ? string(c.name) : string(co?.name ?? \"\") != \"\" ? string(co.name) : shown,\n   contact: string(args.contact ?? \"\") == \"\" ? nil : args.contact, company: company == \"\" ? nil : company, deal: string(args.deal ?? \"\") == \"\" ? nil : args.deal,\n   owner: me, connection: s?.connection, from: from, to: number, extension: ext == \"\" ? nil : ext, state: \"starting\", at: at, seconds: 0,\n   recorded: record, announcement: record ? (words == \"\" ? \"This call is recorded.\" : words) : nil}}]}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -234,7 +238,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       }
     },
@@ -242,7 +246,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -254,7 +258,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       }
     },
@@ -262,7 +266,7 @@
       "id": "w0list",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 400
       },
       "config": {
@@ -275,11 +279,35 @@
       "type": "records.writeMany",
       "title": "The call",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 200
       },
       "config": {
         "entity": "crmCall"
+      }
+    },
+    {
+      "id": "listId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(n ?? \"\") == \"\" ? \"none\" : replace(n, \"+\", \"\")"
+      }
+    },
+    {
+      "id": "listed",
+      "type": "records.get",
+      "title": "Is it one not to call?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmNoCall"
       }
     }
   ],
@@ -642,6 +670,46 @@
       "to": {
         "node": "w0",
         "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "number",
+        "pin": "number"
+      },
+      "to": {
+        "node": "listId",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "listId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "listed",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "listed",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "listed"
+      }
+    },
+    {
+      "from": {
+        "node": "number",
+        "pin": "zones"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "zones"
       }
     }
   ]
