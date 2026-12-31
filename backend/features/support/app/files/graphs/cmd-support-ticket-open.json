@@ -1,7 +1,7 @@
 {
   "id": "cmd-support-ticket-open",
   "name": "support.ticket.open",
-  "description": "Opens a ticket at the target id with the customer's first message: args {body, subject?, name?, email?, contact?, company?, channel?, priority?, assignee?, team?, tags?, follows?, source?, files?, delivery?}. It needs who asked: a name, an email address or a CRM contact, whose name and address fill what is not given. Without a subject it takes the message's first line. It is new, or open when it has an assignee.",
+  "description": "Opens a ticket at the target id with the customer's first message: args {body, subject?, name?, email?, contact?, company?, channel?, priority?, assignee?, team?, tags?, follows?, source?, files?, delivery?}. It needs who asked: a name, an email address or a CRM contact, whose name and address fill what is not given. Without a subject it takes the message's first line. It is new, or open when it has an assignee. One an app opens from an email or a form is spam when its address is in Spam.",
   "kind": "command",
   "version": 1,
   "owner": "app:support",
@@ -330,7 +330,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nlet dl = a.delivery;\nlet email = lower(trim(string(a.email ?? c?.email ?? \"\")));\nlet name = trim(string(a.name ?? c?.name ?? \"\"));\nlet subject = trim(string(a.subject ?? \"\")) != \"\" ? trim(string(a.subject)) : line;\nlet assignee = trim(string(a.assignee ?? \"\"));\n{problem: taken != nil ? \"this message is on ticket \" + string(taken.ticket) + \" already\"\n   : state != nil ? \"there is already a ticket \" + string(target)\n   : dl != nil \u0026\u0026 kind != \"app\" ? \"only the app that carries a message says how it came\"\n   : dl != nil \u0026\u0026 !(string(dl.key ?? \"\") matches \"^[A-Za-z0-9_-]{1,500}$\") ? \"a message from outside needs its key: letters, digits, - and _\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"a ticket needs what the customer wrote\"\n   : len(string(a.body)) \u003e 100000 ? \"a message holds at most 100000 characters\"\n   : cid != \"none\" \u0026\u0026 c == nil ? \"there is no contact \" + cid + \" you may see\"\n   : tid != \"none\" \u0026\u0026 t == nil ? \"there is no support team \" + tid\n   : fid != \"none\" \u0026\u0026 f == nil ? \"there is no ticket \" + fid + \" to follow\"\n   : email == \"\" \u0026\u0026 name == \"\" ? \"say who asked: a name, an email address or a contact\"\n   : email != \"\" \u0026\u0026 !(email matches \"^[^@\\\\s]+@[^@\\\\s]+$\") ? email + \" is not an email address\"\n   : a.requester != nil \u0026\u0026 kind != \"app\" ? \"only an app says which member asked\"\n   : len(subject) \u003e 300 ? \"a subject holds at most 300 characters\" : \"\",\n delivery: dl == nil ? nil : fromPairs(filter(toPairs({ticket: string(target), entry: string(target) + \"-m1\", direction: \"in\", channel: string(dl.channel ?? \"email\"), status: \"received\", thread: string(dl.thread ?? \"\"), ref: string(dl.ref ?? \"\"), address: lower(string(dl.address ?? \"\")), to: map(dl.to ?? [], lower(string(#))), cc: map(dl.cc ?? [], lower(string(#))), at: clock}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n again: taken != nil,\n ticket: fromPairs(filter(toPairs({subject: subject, requesterName: name, requesterEmail: email, contact: cid == \"none\" ? \"\" : cid, company: string(a.company ?? c?.company ?? \"\"),\n   channel: string(a.channel ?? \"manual\"), status: assignee == \"\" ? \"new\" : \"open\", priority: string(a.priority ?? \"normal\"), assignee: assignee, team: tid == \"none\" ? \"\" : tid, tags: a.tags,\n   messages: 1, reopened: 0, snippet: snippet, lastMessageAt: clock, lastFrom: \"customer\", waitingSince: clock, follows: fid == \"none\" ? \"\" : fid, source: a.source, requester: string(a.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n entry: fromPairs(filter(toPairs({ticket: string(target), kind: \"message\", at: clock, author: name != \"\" ? name : email, email: email, body: string(a.body ?? \"\"), files: a.files, asker: string(a.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
+        "expr": "let a = args;\nlet dl = a.delivery;\nlet email = lower(trim(string(a.email ?? c?.email ?? \"\")));\nlet name = trim(string(a.name ?? c?.name ?? \"\"));\nlet subject = trim(string(a.subject ?? \"\")) != \"\" ? trim(string(a.subject)) : line;\nlet spam = len(junk ?? []) \u003e 0;\nlet assignee = trim(string(a.assignee ?? \"\"));\n{problem: taken != nil ? \"this message is on ticket \" + string(taken.ticket) + \" already\"\n   : state != nil ? \"there is already a ticket \" + string(target)\n   : dl != nil \u0026\u0026 kind != \"app\" ? \"only the app that carries a message says how it came\"\n   : dl != nil \u0026\u0026 !(string(dl.key ?? \"\") matches \"^[A-Za-z0-9_-]{1,500}$\") ? \"a message from outside needs its key: letters, digits, - and _\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"a ticket needs what the customer wrote\"\n   : len(string(a.body)) \u003e 100000 ? \"a message holds at most 100000 characters\"\n   : cid != \"none\" \u0026\u0026 c == nil ? \"there is no contact \" + cid + \" you may see\"\n   : tid != \"none\" \u0026\u0026 t == nil ? \"there is no support team \" + tid\n   : fid != \"none\" \u0026\u0026 f == nil ? \"there is no ticket \" + fid + \" to follow\"\n   : email == \"\" \u0026\u0026 name == \"\" ? \"say who asked: a name, an email address or a contact\"\n   : email != \"\" \u0026\u0026 !(email matches \"^[^@\\\\s]+@[^@\\\\s]+$\") ? email + \" is not an email address\"\n   : a.requester != nil \u0026\u0026 kind != \"app\" ? \"only an app says which member asked\"\n   : len(subject) \u003e 300 ? \"a subject holds at most 300 characters\" : \"\",\n delivery: dl == nil ? nil : fromPairs(filter(toPairs({ticket: string(target), entry: string(target) + \"-m1\", direction: \"in\", channel: string(dl.channel ?? \"email\"), status: \"received\", thread: string(dl.thread ?? \"\"), ref: string(dl.ref ?? \"\"), address: lower(string(dl.address ?? \"\")), to: map(dl.to ?? [], lower(string(#))), cc: map(dl.cc ?? [], lower(string(#))), at: clock}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n again: taken != nil,\n ticket: fromPairs(filter(toPairs({subject: subject, requesterName: name, requesterEmail: email, contact: cid == \"none\" ? \"\" : cid, company: string(a.company ?? c?.company ?? \"\"),\n   channel: string(a.channel ?? \"manual\"), status: spam ? \"closed\" : assignee == \"\" ? \"new\" : \"open\", priority: string(a.priority ?? \"normal\"), assignee: assignee, team: tid == \"none\" ? \"\" : tid, tags: a.tags,\n   messages: 1, reopened: 0, snippet: snippet, lastMessageAt: clock, lastFrom: \"customer\", waitingSince: spam ? nil : clock, spam: spam ? true : nil, closedAt: spam ? clock : nil, before: spam ? {status: assignee == \"\" ? \"new\" : \"open\", waitingSince: clock} : nil, follows: fid == \"none\" ? \"\" : fid, source: a.source, requester: string(a.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n entry: fromPairs(filter(toPairs({ticket: string(target), kind: \"message\", at: clock, author: name != \"\" ? name : email, email: email, body: string(a.body ?? \"\"), files: a.files, asker: string(a.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
       }
     },
     {
@@ -520,6 +520,30 @@
       },
       "config": {
         "entity": "supDelivery"
+      }
+    },
+    {
+      "id": "junkQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let e = lower(trim(string(args.email ?? \"\"))); {where: {requesterEmail: kind == \"app\" \u0026\u0026 string(args.channel ?? \"\") in [\"email\", \"form\"] \u0026\u0026 args.requester == nil \u0026\u0026 e != \"\" ? e : \"\u003cnone\u003e\", spam: true}, limit: 1}"
+      }
+    },
+    {
+      "id": "junk",
+      "type": "records.query",
+      "title": "Is its address in Spam?",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
       }
     }
   ],
@@ -1082,6 +1106,46 @@
       "to": {
         "node": "say",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "junkQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "junkQ",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "junkQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "junk",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "junk",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "junk"
       }
     }
   ]

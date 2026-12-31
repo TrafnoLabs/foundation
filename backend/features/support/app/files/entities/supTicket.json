@@ -266,6 +266,27 @@
           "description": "mail, message, form…"
         }
       ]
+    },
+    {
+      "id": "mergedInto",
+      "name": "Merged into",
+      "type": "relation",
+      "description": "The ticket that has its conversation since the two were merged; this one is closed",
+      "relation": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "spam",
+      "name": "Spam",
+      "type": "bool",
+      "description": "Marked as spam: it is closed, and what its address sends next is spam too"
+    },
+    {
+      "id": "before",
+      "name": "Before",
+      "type": "json",
+      "description": "What it was before it was merged or marked as spam, to put back: {status, waitingSince, solvedAt}"
     }
   ],
   "indexes": [
@@ -314,6 +335,12 @@
         "requester",
         "lastMessageAt"
       ]
+    },
+    {
+      "id": "byMerged",
+      "fields": [
+        "mergedInto"
+      ]
     }
   ],
   "access": {
@@ -321,7 +348,12 @@
       "support.ticket.open",
       "support.ticket.update",
       "support.ticket.reply",
-      "support.ticket.receive"
+      "support.ticket.receive",
+      "support.ticket.merge",
+      "support.ticket.unmerge",
+      "support.ticket.spam",
+      "support.ticket.delete",
+      "support.ticket.forget"
     ],
     "intake": {
       "fields": [

@@ -1,7 +1,7 @@
 {
   "id": "fn-support-findTickets",
   "name": "Find tickets",
-  "description": "Finds support tickets the caller may see, the latest message first: by words in the subject, the requester's name or email address or the latest message, a requester's email, status (new, open, pending, hold, solved, closed, or unsolved, the default, or all), assignee (a user id, me for the caller, or none for tickets nobody has taken), priority and team. Each comes with its id, number, subject, requester, status, priority, assignee, latest message and since when the customer has waited.",
+  "description": "Finds support tickets the caller may see, the latest message first: by words in the subject, the requester's name or email address or the latest message, a requester's email, status (new, open, pending, hold, solved, closed, or unsolved, the default, or all, or spam, which the others leave out), assignee (a user id, me for the caller, or none for tickets nobody has taken), priority and team. Each comes with its id, number, subject, requester, status, priority, assignee, latest message and since when the customer has waited.",
   "kind": "function",
   "version": 1,
   "owner": "app:support",
@@ -31,7 +31,7 @@
             "id": "status",
             "type": "string",
             "optional": true,
-            "description": "new, open, pending, hold, solved, closed, unsolved (the default) or all"
+            "description": "new, open, pending, hold, solved, closed, spam, unsolved (the default) or all, which leaves spam out"
           },
           {
             "id": "assignee",
@@ -77,7 +77,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = trim(string(status ?? \"\")) == \"\" ? \"unsolved\" : trim(string(status));\nlet who = assignee == \"me\" ? me : trim(string(assignee ?? \"\"));\nlet words = trim(string(text ?? \"\"));\nlet n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\nlet conds = filter([st == \"all\" ? nil : st == \"unsolved\" ? {field: \"status\", op: \"in\", value: [\"new\", \"open\", \"pending\", \"hold\"]} : {field: \"status\", op: \"eq\", value: st},\n  who == \"\" ? nil : {field: \"assignee\", op: \"eq\", value: who == \"none\" ? nil : who},\n  trim(string(email ?? \"\")) == \"\" ? nil : {field: \"requesterEmail\", op: \"eq\", value: lower(trim(string(email)))},\n  trim(string(priority ?? \"\")) == \"\" ? nil : {field: \"priority\", op: \"eq\", value: priority},\n  trim(string(team ?? \"\")) == \"\" ? nil : {field: \"team\", op: \"eq\", value: team},\n  words == \"\" ? nil : {\"or\": map([\"subject\", \"requesterName\", \"requesterEmail\", \"snippet\"], ({field: #, op: \"contains\", value: words}))}], # != nil);\nlet base = {sort: [{field: \"lastMessageAt\", desc: true}], limit: n + 1};\nlen(conds) == 0 ? base : {filter: {\"and\": conds}, sort: base.sort, limit: base.limit}"
+        "expr": "let st = trim(string(status ?? \"\")) == \"\" ? \"unsolved\" : trim(string(status));\nlet who = assignee == \"me\" ? me : trim(string(assignee ?? \"\"));\nlet words = trim(string(text ?? \"\"));\nlet n = int(limit ?? 0) \u003e 0 ? min(int(limit), 100) : 25;\nlet conds = filter([st == \"spam\" ? {field: \"spam\", op: \"eq\", value: true} : {field: \"spam\", op: \"ne\", value: true}, st in [\"all\", \"spam\"] ? nil : st == \"unsolved\" ? {field: \"status\", op: \"in\", value: [\"new\", \"open\", \"pending\", \"hold\"]} : {field: \"status\", op: \"eq\", value: st},\n  who == \"\" ? nil : {field: \"assignee\", op: \"eq\", value: who == \"none\" ? nil : who},\n  trim(string(email ?? \"\")) == \"\" ? nil : {field: \"requesterEmail\", op: \"eq\", value: lower(trim(string(email)))},\n  trim(string(priority ?? \"\")) == \"\" ? nil : {field: \"priority\", op: \"eq\", value: priority},\n  trim(string(team ?? \"\")) == \"\" ? nil : {field: \"team\", op: \"eq\", value: team},\n  words == \"\" ? nil : {\"or\": map([\"subject\", \"requesterName\", \"requesterEmail\", \"snippet\"], ({field: #, op: \"contains\", value: words}))}], # != nil);\nlet base = {sort: [{field: \"lastMessageAt\", desc: true}], limit: n + 1};\nlen(conds) == 0 ? base : {filter: {\"and\": conds}, sort: base.sort, limit: base.limit}"
       }
     },
     {
