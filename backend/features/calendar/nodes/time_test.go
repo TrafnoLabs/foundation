@@ -100,3 +100,17 @@ func TestIcalNodes(t *testing.T) {
 		t.Fatalf("%v", bad)
 	}
 }
+
+// The working-time clock from a graph: an hour from a Friday's 16:30 is due on Monday, and a mark nobody asks for is left out.
+func TestWorkingClockNode(t *testing.T) {
+	reg := extensions.NewRegistry()
+	calendarnodes.Contribute(reg)
+	out := run(t, node(t, reg, calendarnodes.ClockID), cognition.Values{
+		"turns": []any{map[string]any{"at": "2026-06-05T16:30:00Z", "on": true}},
+		"hours": map[string]any{"zone": "UTC", "days": map[string]any{
+			"mon": []any{map[string]any{"start": "09:00", "end": "17:00"}}, "fri": []any{map[string]any{"start": "09:00", "end": "17:00"}}}},
+		"marks": map[string]any{"due": 60.0}, "now": "2026-06-05T20:00:00Z"})
+	if at := out["at"].(map[string]any); at["due"] != "2026-06-08T09:30:00Z" || out["spent"] != 30.0 || out["running"] != true {
+		t.Fatalf("clock: %v", out)
+	}
+}

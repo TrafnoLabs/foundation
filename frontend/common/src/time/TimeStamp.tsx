@@ -3,7 +3,7 @@
 // primitive draws it for server-driven pages; React code uses it directly.
 
 import { Tooltip, Typography, type TypographyProps } from '@mui/material'
-import { dayLabel, stampText, stampTitle, type StampFormat } from './format.ts'
+import { dayLabel, nearness, stampText, stampTitle, type StampFormat } from './format.ts'
 import { useMinute, useViewerZone } from './zone.ts'
 
 export interface TimeStampProps {
@@ -13,6 +13,10 @@ export interface TimeStampProps {
   zone?: string
   variant?: TypographyProps['variant']
   color?: string
+  // soonColor is its color in the hour before the instant, and pastColor
+  // once it has passed, for a time something is due
+  soonColor?: string
+  pastColor?: string
   // hover shows the stamp only while its row is hovered or has focus
   reveal?: 'always' | 'hover'
   // more is added to the tooltip on a line of its own
@@ -25,12 +29,13 @@ export interface TimeStampProps {
   label?: string
 }
 
-export function TimeStamp({ value, format = 'auto', zone, variant = 'caption', color = 'text.secondary', reveal = 'always', more, prefix, suffix, label }: TimeStampProps) {
+export function TimeStamp({ value, format = 'auto', zone, variant = 'caption', color: plain = 'text.secondary', soonColor, pastColor, reveal = 'always', more, prefix, suffix, label }: TimeStampProps) {
   const viewer = useViewerZone()
   const z = zone || viewer
   const minute = useMinute()
   const now = new Date(minute)
   const text = stampText(value, format, { now, zone: z })
+  const color = { past: pastColor, soon: soonColor, later: undefined }[nearness(value, now)] ?? plain
   if (!text && label) return <Typography component="span" variant={variant} color={color}>{label}</Typography>
   if (!text) return null
   const title = stampTitle(value, { zone: z })

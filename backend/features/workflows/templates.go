@@ -182,6 +182,35 @@ var Templates = []Template{
 		},
 		Fill: []string{"Tell the team: channel"},
 	},
+	{
+		ID: "ticket-due", Title: "Tell a channel before a support target is missed",
+		Description: "When a ticket's first answer or its solution is due soon, posts it in a channel and mentions whoever has it",
+		Apps:        []string{"support", "nexus"},
+		Trigger: TemplateStep{Name: "Due soon", Action: TriggerTicket, Params: map[string]any{"on": "dueSoon", "team": "", "priority": ""},
+			Sample: [][]any{{map[string]any{"event": "dueSoon", "id": "sample", "team": "Orders", "assignee": "1", "due": map[string]any{"for": "first", "at": "2026-12-10T15:00:00Z", "what": "its first answer", "left": "25 minutes"},
+				"record": map[string]any{"number": 42, "subject": "Charged twice", "requesterName": "Raj Patel", "priority": "urgent", "status": "open"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Tell the desk", Action: "nexus.post", Params: map[string]any{
+				"channel":  "",
+				"text":     "[Ticket #{{ $trigger.record.number }}](workbench:supTicket/{{ $trigger.id }}), {{ $trigger.record.subject }}, needs {{ $trigger.due.what }} in {{ $trigger.due.left }}",
+				"mentions": `{{ $trigger.assignee == "" ? [] : [$trigger.assignee] }}`}},
+		},
+		Fill: []string{"Tell the desk: channel"},
+	},
+	{
+		ID: "ticket-urgent", Title: "Tell a channel about an urgent ticket",
+		Description: "When an urgent support ticket is opened, posts it in a channel so that somebody takes it",
+		Apps:        []string{"support", "nexus"},
+		Trigger: TemplateStep{Name: "Urgent ticket", Action: TriggerTicket, Params: map[string]any{"on": "opened", "team": "", "priority": "urgent"},
+			Sample: [][]any{{map[string]any{"event": "opened", "id": "sample", "team": "Orders", "assignee": "",
+				"record": map[string]any{"number": 42, "subject": "Charged twice", "requesterName": "Raj Patel", "priority": "urgent", "status": "open"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Tell the desk", Action: "nexus.post", Params: map[string]any{
+				"channel": "",
+				"text":    "Urgent: [ticket #{{ $trigger.record.number }}](workbench:supTicket/{{ $trigger.id }}) from {{ $trigger.record.requesterName }}, {{ $trigger.record.subject }}"}},
+		},
+		Fill: []string{"Tell the desk: channel"},
+	},
 }
 
 // TemplateList is Templates as plain JSON values, for graphs.
