@@ -1,14 +1,14 @@
 {
   "id": "cmd-billing-invoice-void",
   "name": "billing.invoice.void",
-  "description": "Voids a draft invoice, keeping its number so the count has no gap. An issued invoice is never voided: take its amount off with a credit note (issueCreditNote).",
+  "description": "Voids a draft invoice, keeping its number so the count has no gap, and lets go of the hours it bills, which can be billed again. An issued invoice is never voided: take its amount off with a credit note (issueCreditNote).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
   "spec": {
     "command": "invoice.void",
     "title": "Void a draft invoice",
-    "description": "Voids the target draft invoice; args {}.",
+    "description": "Voids the target draft invoice, whose hours can be billed again; args {}.",
     "args": {
       "type": "object",
       "properties": {}
@@ -96,9 +96,107 @@
       "config": {
         "entity": "billingInvoice"
       }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {invoice: string(target)}, limit: 500}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "title": "The hours it bills",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "goE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(mine ?? [], ({id: string(#._id), delete: true}))"
+      }
+    },
+    {
+      "id": "go",
+      "type": "records.writeMany",
+      "title": "Let go of them",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingHours"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "goE",
+        "pin": "mine"
+      }
+    },
+    {
+      "from": {
+        "node": "void",
+        "pin": "then"
+      },
+      "to": {
+        "node": "go",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "writes"
+      }
+    },
     {
       "from": {
         "node": "event",
