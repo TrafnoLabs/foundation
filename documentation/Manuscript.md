@@ -116,6 +116,7 @@ Built 2026-12-26. An import may start from the link of a folder in a person's Go
 - **Looking in** (`manuscript-importList`) copies nothing. The import takes the folder's name unless it was given one. What the drive refuses (a folder the account may not open, a sign-in that lapsed) ends it as `failed`, in words; a busy drive is tried again.
 - **Copying** (`manuscript-importFetch`) runs as the person, ten files a job, one job after the other (`msfetch-<import>-<run>-<position>`). The position comes from what the record says was copied, so a job that runs again copies only the ten that were not finished. A file the drive will not give goes in `left` with why. When the drive stays busy the import fails and the files can be taken again.
 - Nothing in the drive is ever changed, and nothing is kept in step with it: it is an import, not a sync.
+- **Looking again** (`manuscript.import.again`, forge 099-155): an import that failed before it saw its folder, such as at a sign-in that may not read the drive, looks again as the same import. The `import` query gives `drive.connection`, so that its page can offer that connection's sign-in.
 
 **Tests**: `TestBringDriveFolderIn` (27 things over several pages, a shortcut that points back at the top, Google documents beside Markdown files, one file refused and one rate limited, every word compared) and `TestDriveFolderRefusals`, against `drivetest`.
 

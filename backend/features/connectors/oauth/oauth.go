@@ -426,6 +426,14 @@ func finish(args features.ServiceArgs, d Deps, key, code, providerError, nonce s
 	if terr != nil {
 		return done, log.Code("oauth_exchange_failed").Errorf("%s did not give the tokens: %s", s.provider.Title, terr.Code)
 	}
+	// Not kept: the sign-in there was, if any, may still do what this one may not
+	if missing := s.provider.Missing(s.choice, t.Scope); len(missing) > 0 {
+		var what []string
+		for _, m := range missing {
+			what = append(what, "“"+s.provider.Scopes[m]+"”")
+		}
+		return done, log.Code("oauth_scope_missing").Errorf("%s signed you in, but without a permission that is needed here: %s. Sign in again and tick every box on %s's page", s.provider.Title, strings.Join(what, ", "), s.provider.Title)
+	}
 	if x := s.provider.Exchange; x != nil {
 		long, _, terr := d.token(ctx, s.provider, reg, url.Values{"grant_type": {x.Grant}, x.Param: {t.AccessToken}})
 		if terr != nil {

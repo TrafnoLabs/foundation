@@ -67,6 +67,9 @@ type Server struct {
 	// Refused is the error a refused refresh token gets, RFC 6749's
 	// invalid_grant when empty
 	Refused string
+	// Grants is the scope a sign-in's tokens are said to have ("read" when
+	// empty): what a person left ticked.
+	Grants string
 }
 
 // New starts a provider, closed when t ends.
@@ -98,6 +101,26 @@ func (s *Server) ExchangeProvider() connectors.OAuthProvider {
 	p.ID, p.Title, p.RevokeURL = ExchangeID, "Test exchanging provider", ""
 	p.Exchange = &connectors.OAuthExchange{Grant: ExchangeGrant, Param: ExchangeGrant}
 	return p
+}
+
+// UntickID is the same server as a provider whose person may leave out some
+// of what is asked for.
+const UntickID = "testu"
+
+// UntickProvider is that provider, and UntickType a type that needs both of
+// its scopes.
+func (s *Server) UntickProvider() connectors.OAuthProvider {
+	p := s.Provider()
+	p.ID, p.Title, p.Unticks = UntickID, "Test provider with boxes", true
+	return p
+}
+
+// UntickType signs in with UntickProvider.
+func UntickType(contract string) connectors.Type {
+	t := Type(contract)
+	t.ID, t.OAuth = "test.oauthUntick", &connectors.OAuth{Provider: UntickID, Scopes: []string{"read", "write"}}
+	t.Meta.Title, t.Meta.Description = "Test OAuth with boxes", "Signs in with the test provider whose person may leave boxes unticked. For tests only."
+	return t
 }
 
 // ExchangeType signs in with ExchangeProvider.
@@ -197,7 +220,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 		life = time.Hour
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": at, "refresh_token": rt, "token_type": "Bearer", "expires_in": int(life.Seconds()), "scope": "read"})
+	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": at, "refresh_token": rt, "token_type": "Bearer", "expires_in": int(life.Seconds()), "scope": cmp.Or(s.Grants, "read")})
 }
 
 func (s *Server) userinfo(w http.ResponseWriter, r *http.Request) {
