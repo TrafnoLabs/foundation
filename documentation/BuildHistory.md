@@ -3412,3 +3412,6 @@ Built 2026-12-31: the `staff` library app, with people, teams and who reports to
 
 ### Forge 65b-1: time off
 Built 2026-12-31: kinds of time off, requests, who approves them, and what is left ([Staff.md](Staff.md) › *Built in forge 65b-1*). The `staff` app now requires `people`, whose `peopleAway` it writes with `source: hr`. Later parts: count working days with *Staff days* (`staff.days`), never by hand; a request that waits for an approver is kept in step by a `settle` command, sent when the directory changes and every night. Tests: `features/staff` `TimeOff_test.go`, Forge's `starter` `TestStaffTimeOff`.
+
+### Forge 65c-1: expense claims
+Built 2026-12-31: claims with their receipts, approval, paying back, and drafts in Billing ([Staff.md](Staff.md) › *Built in forge 65c-1*). Later parts: an app that puts something in Billing gives its draft an id made from its own record's and leaves posting to a person, as `staff-claimBooks` does; a trigger's `values` hold only the fields that changed. Tests: Forge's `starter` `TestStaffClaims`, `starter/crm` `TestStaffClaimsInBilling`, `TestStaffClaimsBeforeTheBooks`.
