@@ -41,7 +41,7 @@
           {
             "id": "steps",
             "type": "json",
-            "description": "Its steps in order: [{name (unique), action (a step of workflows.steps), params (values may hold {{ expressions }} over $json, $trigger, $node[\"Name\"].json and $today), after? (the name of the step it follows; the one before it when left out), output? (0, or 1 for IF's false)}]"
+            "description": "Its steps in order: [{name (unique), action (a step of workflows.steps), params (values may hold {{ expressions }} over $json, $trigger, $node[\"Name\"].json and $today), after? (the name of the step it follows; the one before it when left out), output? (0, or 1 for IF's false; a Switch's cases are 1, 2 and so on and 0 is otherwise; a loop's 0 is each item and 1 when all are done), also? (a Merge's other branches: [{after, output?}])}]"
           },
           {
             "id": "roles",
@@ -132,7 +132,7 @@
             "name": "fill",
             "type": "json",
             "optional": true,
-            "description": "The settings a person fills in, each \"<step>: <field>\""
+            "description": "The settings a person fills in, each \"\u003cstep\u003e: \u003cfield\u003e\""
           }
         ]
       }
@@ -146,7 +146,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let bad = len(problems ?? []) > 0;\n{workflow: bad ? \"\" : wid, link: bad ? \"\" : \"workbench:wfWorkflow/\" + wid, fill: bad ? [] : (fill ?? []), problems: problems ?? []}"
+        "expr": "let bad = len(problems ?? []) \u003e 0;\n{workflow: bad ? \"\" : wid, link: bad ? \"\" : \"workbench:wfWorkflow/\" + wid, fill: bad ? [] : (fill ?? []), problems: problems ?? []}"
       }
     },
     {
@@ -214,12 +214,12 @@
           {
             "id": "link",
             "type": "string",
-            "description": "What opens it: workbench:wfWorkflow/<id>"
+            "description": "What opens it: workbench:wfWorkflow/\u003cid\u003e"
           },
           {
             "id": "fill",
             "type": "json",
-            "description": "The required settings left empty, each \"<step>: <field>\", for a person to fill in before it is published"
+            "description": "The required settings left empty, each \"\u003cstep\u003e: \u003cfield\u003e\", for a person to fill in before it is published"
           },
           {
             "id": "problems",

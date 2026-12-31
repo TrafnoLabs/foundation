@@ -41,12 +41,12 @@ const (
 	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end. Since
 	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end.
 	TriggerRevenue = "trigger.revenue"
-	StepFilter      = "wf.filter"
-	StepSet         = "wf.set"
-	StepIf          = "wf.if"
-	StepDelay       = "wf.delay"
-	StepStop        = "wf.stop"
-	StepNoop        = "wf.noop"
+	StepFilter     = "wf.filter"
+	StepSet        = "wf.set"
+	StepIf         = "wf.if"
+	StepDelay      = "wf.delay"
+	StepStop       = "wf.stop"
+	StepNoop       = "wf.noop"
 )
 
 // Builtins are the built-in steps (forge 50a-1). The engine's runStep
@@ -61,6 +61,30 @@ var Builtins = []Step{
 	{ID: StepIf, Title: "IF", App: "built-in", Effect: "none", PerItem: true, Outputs: []string{"true", "false"},
 		Description: "Sends each item along true or false by its condition",
 		Input:       json.RawMessage(`{"type":"object","properties":{"condition":{"type":"boolean","title":"Condition","description":"A condition per item, such as {{ $json.kind == \"quote\" }}"}},"required":["condition"]}`)},
+	{ID: StepSwitch, Title: "Switch", App: "built-in", Effect: "none", PerItem: true, Outputs: []string{"otherwise"},
+		Description: "Sends each item one of several ways, by the first case its value equals; an item no case takes goes to Otherwise",
+		Input:       json.RawMessage(`{"type":"object","properties":{"value":{"title":"Value","type":"string","description":"What is compared with the cases, such as {{ $json.kind }}"},"cases":{"type":"array","title":"Cases","description":"The ways out. A case is what the value equals, such as quote, or a condition that is true, such as {{ $json.amount > 100 }}. Written as a list of texts they are outputs 1, 2 and so on in order; a case with a number of its own is {out, is}. Output 0 is Otherwise","items":{}}},"required":["cases"]}`)},
+	{ID: StepMerge, Title: "Merge", App: "built-in", Effect: "none", Outputs: []string{"main"},
+		Description: "Brings branches back together: waits until every branch that is still running has reached it or ended, then goes on once with the items of all of them",
+		Input:       json.RawMessage(`{"type":"object","properties":{"mode":{"type":"string","enum":["append","position","match"],"title":"Bring together","description":"append: all the items, one branch after another (the default); position: the first item of each branch becomes one item, then the second; match: items whose field is the same become one"},"match":{"type":"string","title":"Matching field","description":"For match: the field's name, such as email or company.id"},"onlyMatched":{"type":"boolean","title":"Only those that match","description":"For match: leave out items that match nothing"}}}`)},
+	{ID: StepLoop, Title: "Loop over items", App: "built-in", Effect: "none", Outputs: []string{"each", "done"},
+		Description: "Runs the steps after For each once for each item, one after another, then goes on with everything they gave. Steps already run on every item they get: use a loop when the items must be done in turn, or a few at a time",
+		Input:       json.RawMessage(`{"type":"object","properties":{"size":{"type":"number","title":"Items at a time","description":"How many items each round gets, 1 when left out"}}}`)},
+	{ID: StepSort, Title: "Sort", App: "built-in", Effect: "none", Outputs: []string{"main"},
+		Description: "Puts the items in order",
+		Input:       json.RawMessage(`{"type":"object","properties":{"by":{"type":"string","title":"Sort by","description":"A value of each item, such as {{ $json.amount }}"},"descending":{"type":"boolean","title":"Largest first","description":"From the largest, the latest or Z"}},"required":["by"]}`)},
+	{ID: StepLimit, Title: "Limit", App: "built-in", Effect: "none", Outputs: []string{"main"},
+		Description: "Keeps only the first items, or the last",
+		Input:       json.RawMessage(`{"type":"object","properties":{"count":{"type":"number","title":"How many","description":"How many items to keep"},"keep":{"type":"string","enum":["first","last"],"title":"Keep the","description":"The first items (the default) or the last"}},"required":["count"]}`)},
+	{ID: StepUnique, Title: "Remove duplicates", App: "built-in", Effect: "none", Outputs: []string{"main"},
+		Description: "Keeps the first of the items that are the same",
+		Input:       json.RawMessage(`{"type":"object","properties":{"by":{"type":"string","title":"The same when","description":"A value of each item, such as {{ $json.email }}; the whole item when left out"}}}`)},
+	{ID: StepSplit, Title: "Split out a list", App: "built-in", Effect: "none", PerItem: true, Outputs: []string{"main"},
+		Description: "Makes an item of each entry of a list, such as an order's lines",
+		Input:       json.RawMessage(`{"type":"object","properties":{"list":{"type":"array","title":"List","description":"The list, such as {{ $json.lines }}"},"as":{"type":"string","title":"Put it in the field","description":"The field that holds the entry; when left out the entry's own fields are the item"},"keep":{"type":"boolean","title":"Keep the other fields","description":"Also give each item the fields of the item the list was in"}},"required":["list"]}`)},
+	{ID: StepCombine, Title: "Combine into one", App: "built-in", Effect: "none", Outputs: []string{"main"},
+		Description: "Makes one item of all of them: their list, how many there are, and the total, average, lowest and highest of a number",
+		Input:       json.RawMessage(`{"type":"object","properties":{"collect":{"type":"string","title":"Collect","description":"A value of each item, such as {{ $json.name }}; the whole item when left out"},"as":{"type":"string","title":"Put the list in the field","description":"items when left out"},"add":{"type":"string","title":"Add up","description":"A number of each item, such as {{ $json.amount }}"}}}`)},
 	{ID: StepDelay, Title: "Delay", App: "built-in", Effect: "none", Outputs: []string{"main"},
 		Description: "Waits before the next step, from a minute to 30 days; the run survives a restart while it waits",
 		Input:       json.RawMessage(`{"type":"object","properties":{"minutes":{"type":"number","title":"Minutes","description":"How long to wait, 1 to 43200"}},"required":["minutes"]}`)},

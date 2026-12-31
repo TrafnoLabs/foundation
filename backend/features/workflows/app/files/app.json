@@ -9,6 +9,7 @@
     "wfConnection",
     "wfExecution",
     "wfStep",
+    "wfHold",
     "formsSubmission",
     "crmContact",
     "crmCompany",
@@ -49,7 +50,7 @@
       "graph": "cmd-workflows-connect",
       "action": "entity:wfConnection.create",
       "title": "Connect two steps",
-      "description": "Makes the target connection (send a new id): args {from, output?, to}, both steps of one workflow; refused for a step joined to itself, to the trigger, or a connection that exists"
+      "description": "Makes the target connection (send a new id): args {from, output?, to}, both steps of one workflow; refused for a step joined to itself, to the trigger, a connection that exists, an output the step does not have, or a way that would lead round in a ring"
     },
     {
       "type": "workflow.publish",
@@ -92,7 +93,7 @@
       "name": "chain",
       "graph": "qry-workflows-chain",
       "title": "A workflow's step chain",
-      "description": "A workflow's steps in the order runs reach them, live, for the simple view: {rows: [{id, name, kind, action, params, depth, after, output, branch, outputs, unreached, number, variables, sample}]}; params {workflow}"
+      "description": "A workflow's steps in the order runs reach them, live, for the simple view: {rows: [{id, name, kind, action, params, depth, after, output, branch, label, outputs, outs, joins, unreached, number, variables, sample}]}; params {workflow}"
     },
     {
       "name": "catalog",
@@ -118,7 +119,8 @@
         "entity:wfNode.*",
         "entity:wfConnection.*",
         "entity:wfExecution.*",
-        "entity:wfStep.*"
+        "entity:wfStep.*",
+        "entity:wfHold.*"
       ]
     },
     {
@@ -200,7 +202,7 @@
       "graph": "fn-workflows-make",
       "title": "Make a workflow",
       "effect": "write",
-      "description": "Automates something with fixed steps: makes a whole workflow as a draft at once, in one commit or not at all. Args {name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?}], roles?}, all from workflows.steps. Its steps run as set, with no model call, so use it whenever rules decide what happens. Gives {workflow, link, fill (the settings a person must fill in), problems (why it was not made: put them right and call it again)}. It runs once published"
+      "description": "Automates something with fixed steps: makes a whole workflow as a draft at once, in one commit or not at all. Args {name, description?, trigger: {action, name?, params?}, steps: [{name, action, params?, after?, output?, also?}], roles?}, all from workflows.steps. Its steps run as set, with no model call, so use it whenever rules decide what happens. Gives {workflow, link, fill (the settings a person must fill in), problems (why it was not made: put them right and call it again)}. It runs once published"
     },
     {
       "name": "publish",

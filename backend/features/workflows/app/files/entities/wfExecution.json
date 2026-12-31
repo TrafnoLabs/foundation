@@ -157,6 +157,12 @@
       "name": "Replay of",
       "type": "text",
       "description": "The step (wfStep) a replay started again from"
+    },
+    {
+      "id": "flow",
+      "name": "Under way",
+      "type": "json",
+      "description": "Where the run is: the steps still to settle, the merges waiting for branches, the loops going round, and each step as it last ran"
     }
   ],
   "indexes": [

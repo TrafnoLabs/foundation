@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-execution-stepdone",
   "name": "workflows.execution.stepDone",
-  "description": "Settles one step on the target run in one commit, as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated), enqueues each step that follows (workflows-runStep at its own id, after the step's delay when a Delay step asked for one; enqueued if and only if this commits) and keeps the run's count of open steps: one fewer, plus those it enqueued. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
+  "description": "Settles one step on the target run in one commit, as workflows-runStep sends it as the app: records the step (wfStep, at the step's id; its input and output over 64 KB each cut to their first items, or none, and marked truncated) and moves the run's flow on (Settle step): enqueues each step that follows (workflows-runStep at its own id, after a Delay when one asked for it; enqueued if and only if this commits), and holds the items a merge or a loop waits with (wfHold). A merge goes on once no step under way can still reach it, a loop's next round once nothing of the round before is left. The run fails with the step's error when it failed, and succeeds when no step is left open. Refused when the step is settled already (so a job run again settles once), the run is missing or has ended.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
@@ -18,7 +18,7 @@
         },
         "next": {
           "type": "array",
-          "description": "The steps that follow, each {id, node, items}, from Next steps"
+          "description": "The steps that follow, each {id, node, items}, for a run that keeps no flow (one started before branches could meet)"
         },
         "delayMinutes": {
           "type": "number",
@@ -82,6 +82,75 @@
       }
     },
     {
+      "id": "sOut",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "string(args.step?.status ?? \"\") == \"failed\" ? [] : (args.step?.output ?? [])"
+      }
+    },
+    {
+      "id": "sSnap",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.snapshot ?? {}"
+      }
+    },
+    {
+      "id": "sFlow",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.flow ?? {}"
+      }
+    },
+    {
+      "id": "sNode",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.step?.node ?? \"\")"
+      }
+    },
+    {
+      "id": "sDelay",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(args.delayMinutes ?? 0)"
+      }
+    },
+    {
+      "id": "move",
+      "type": "workflows.settle",
+      "title": "What follows",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
       "id": "decide",
       "type": "data.expression",
       "position": {
@@ -90,7 +159,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = args.step ?? {};\nlet failed = string(s.status ?? \"\") == \"failed\";\nlet next = failed ? [] : (args.next ?? []);\nlet open = int(state?.open ?? 0) - 1 + len(next);\nlet d = float(args.delayMinutes ?? 0);\nlet cap = 65536;\nlet inBig = len(toJSON(s.input ?? [])) \u003e cap;\nlet in1 = inBig ? (len(s.input ?? []) \u003e 0 ? [s.input[0]] : []) : (s.input ?? []);\nlet inKept = len(toJSON(in1)) \u003e cap ? [] : in1;\nlet outBig = len(toJSON(s.output ?? [])) \u003e cap;\nlet out1 = outBig ? map(s.output ?? [], len(#) \u003e 0 ? [#[0]] : []) : (s.output ?? []);\nlet outKept = len(toJSON(out1)) \u003e cap ? [] : out1;\n{problem: state == nil ? \"there is no run \" + target\n   : sid == \"\" || !(sid matches \"^[A-Za-z0-9_-]+$\") ? \"a step's id is letters, digits, - and _\"\n   : stepRec != nil ? \"step \" + sid + \" is settled already\"\n   : string(state.status ?? \"\") != \"running\" ? \"the run has ended: \" + string(state.status ?? \"\") : \"\",\n stepValues: fromPairs(filter(toPairs({execution: target, workflow: state?.workflow, node: s.node, name: s.name, action: s.action, attempt: s.attempt,\n   status: failed ? \"failed\" : \"succeeded\", input: inKept, output: outKept, error: s.error, startedAt: s.startedAt, finishedAt: clock, truncated: inBig || outBig}), {#[1] != nil})),\n set: failed ? {status: \"failed\", error: string(s.error ?? \"a step failed\"), failedStep: string(s.name ?? \"\"), finishedAt: clock, open: open \u003c 0 ? 0 : open, steps: int(state?.steps ?? 0) + 1}\n   : open \u003c= 0 ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1}\n   : {open: open, steps: int(state?.steps ?? 0) + 1},\n jobs: map(next, ({id: string(#.id), inputs: {execution: target, step: string(#.id), node: string(#.node), items: #.items ?? []}})),\n delay: d \u003e= 1 ? string(int(d)) + \"m\" : \"\"}"
+        "expr": "let s = args.step ?? {};\nlet failed = string(s.status ?? \"\") == \"failed\";\nlet flowing = state?.flow != nil;\nlet next = failed ? [] : flowing ? (moved ?? []) : (args.next ?? []);\nlet open = flowing \u0026\u0026 !failed ? int(stillOpen ?? 0) : int(state?.open ?? 0) - 1 + len(next);\nlet d = float(args.delayMinutes ?? 0);\nlet cap = 65536;\nlet inBig = len(toJSON(s.input ?? [])) \u003e cap;\nlet in1 = inBig ? (len(s.input ?? []) \u003e 0 ? [s.input[0]] : []) : (s.input ?? []);\nlet inKept = len(toJSON(in1)) \u003e cap ? [] : in1;\nlet outBig = len(toJSON(s.output ?? [])) \u003e cap;\nlet out1 = outBig ? map(s.output ?? [], len(#) \u003e 0 ? [#[0]] : []) : (s.output ?? []);\nlet outKept = len(toJSON(out1)) \u003e cap ? [] : out1;\n{problem: state == nil ? \"there is no run \" + target\n   : sid == \"\" || !(sid matches \"^[A-Za-z0-9_-]+$\") ? \"a step's id is letters, digits, - and _\"\n   : stepRec != nil ? \"step \" + sid + \" is settled already\"\n   : string(state.status ?? \"\") != \"running\" ? \"the run has ended: \" + string(state.status ?? \"\") : \"\",\n stepValues: fromPairs(filter(toPairs({execution: target, workflow: state?.workflow, node: s.node, name: s.name, action: s.action, attempt: s.attempt,\n   status: failed ? \"failed\" : \"succeeded\", input: inKept, output: outKept, error: s.error, startedAt: s.startedAt, finishedAt: clock, truncated: inBig || outBig}), {#[1] != nil})),\n holds: failed || !flowing ? [] : map(holds ?? [], ({id: string(#.id), values: {execution: target, key: #.key, order: #.order, items: #.items ?? []}})),\n set: failed ? {status: \"failed\", error: string(s.error ?? \"a step failed\"), failedStep: string(s.name ?? \"\"), finishedAt: clock, open: open \u003c 0 ? 0 : open, steps: int(state?.steps ?? 0) + 1}\n   : open \u003c= 0 \u0026\u0026 flowing ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : open \u003c= 0 ? {status: \"succeeded\", finishedAt: clock, open: 0, steps: int(state?.steps ?? 0) + 1}\n   : flowing ? {open: open, steps: int(state?.steps ?? 0) + 1, flow: flow}\n   : {open: open, steps: int(state?.steps ?? 0) + 1},\n jobs: map(next, ({id: string(#.id), inputs: {execution: target, step: string(#.id), node: string(#.node), items: #.items ?? [], refs: #.refs ?? []}, delay: {m: flowing ? float(#.delayMinutes ?? 0) : d}}))}"
       }
     },
     {
@@ -158,11 +227,68 @@
       }
     },
     {
-      "id": "jobList",
+      "id": "holdList",
       "type": "data.expression",
       "position": {
         "x": 1360,
         "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "decide.holds"
+      }
+    },
+    {
+      "id": "holdEach",
+      "type": "flow.forEach",
+      "title": "Each lot of items to hold",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "holdId",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "holdValues",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "records.create",
+      "title": "Hold it",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfHold"
+      }
+    },
+    {
+      "id": "jobList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
       },
       "config": {
         "expr": "decide.jobs",
@@ -174,16 +300,16 @@
       "type": "flow.forEach",
       "title": "Each step that follows",
       "position": {
-        "x": 2380,
-        "y": 0
+        "x": 2720,
+        "y": 400
       }
     },
     {
       "id": "jobId",
       "type": "data.expression",
       "position": {
-        "x": 2720,
-        "y": 0
+        "x": 3060,
+        "y": 200
       },
       "config": {
         "expr": "item.id",
@@ -194,8 +320,8 @@
       "id": "jobInputs",
       "type": "data.expression",
       "position": {
-        "x": 2720,
-        "y": 200
+        "x": 3060,
+        "y": 400
       },
       "config": {
         "expr": "item.inputs",
@@ -206,11 +332,11 @@
       "id": "delay",
       "type": "data.expression",
       "position": {
-        "x": 1360,
-        "y": 800
+        "x": 3060,
+        "y": 600
       },
       "config": {
-        "expr": "decide.delay",
+        "expr": "float(item.delay?.m ?? 0) \u003e= 1 ? string(int(item.delay.m)) + \"m\" : \"\"",
         "type": "string"
       }
     },
@@ -219,7 +345,7 @@
       "type": "jobs.enqueue",
       "title": "Run it",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -243,8 +369,8 @@
       "type": "records.update",
       "title": "The run's open steps",
       "position": {
-        "x": 2720,
-        "y": 400
+        "x": 3060,
+        "y": 800
       },
       "config": {
         "entity": "wfExecution"
@@ -434,16 +560,6 @@
     },
     {
       "from": {
-        "node": "make",
-        "pin": "then"
-      },
-      "to": {
-        "node": "each",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "decide",
         "pin": "value"
       },
@@ -480,16 +596,6 @@
       "to": {
         "node": "jobInputs",
         "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "decide",
-        "pin": "value"
-      },
-      "to": {
-        "node": "delay",
-        "pin": "decide"
       }
     },
     {
@@ -570,6 +676,276 @@
       "to": {
         "node": "keep",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sOut",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sSnap",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sFlow",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sNode",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sDelay",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sSnap",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "snapshot"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "move",
+        "pin": "execution"
+      }
+    },
+    {
+      "from": {
+        "node": "sFlow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "flow"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "sNode",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "node"
+      }
+    },
+    {
+      "from": {
+        "node": "sOut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "outputs"
+      }
+    },
+    {
+      "from": {
+        "node": "sDelay",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "delayMinutes"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "move",
+        "pin": "now"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "next"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "moved"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "flow"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "flow"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "open"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "stillOpen"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "delay",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "holdEach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "decide",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdList",
+        "pin": "decide"
+      }
+    },
+    {
+      "from": {
+        "node": "holdList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdEach",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "holdEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "holdId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "holdEach",
+        "pin": "item"
+      },
+      "to": {
+        "node": "holdValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "holdEach",
+        "pin": "body"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "holdId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "holdValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "holdEach",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
       }
     }
   ]

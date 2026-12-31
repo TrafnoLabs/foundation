@@ -1,7 +1,7 @@
 {
   "id": "cmd-workflows-connect",
   "name": "workflows.connect",
-  "description": "Makes the target connection from one step's output to another step of the same workflow. Refused when either step is missing, they are of different workflows, a step would be joined to itself or to the trigger, or that output already leads to that step.",
+  "description": "Makes the target connection from one step's output to another step of the same workflow. Refused when either step is missing, they are of different workflows, a step would be joined to itself or to the trigger, or that output already leads to that step; and when the way would lead round in a ring, or from an output the step does not have (May connect steps).",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
@@ -122,22 +122,90 @@
       }
     },
     {
-      "id": "decide",
+      "id": "allQ",
       "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: string(a?.workflow ?? \"none\")}, limit: 1000}"
+      }
+    },
+    {
+      "id": "allSteps",
+      "type": "records.query",
+      "title": "The workflow's steps",
       "position": {
         "x": 1360,
         "y": 0
       },
       "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "allConns",
+      "type": "records.query",
+      "title": "The workflow's connections",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "wfConnection"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "float(args.output ?? 0)"
+      }
+    },
+    {
+      "id": "withBoth",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "let o = int(args.output ?? 0);\n{problem: state != nil ? \"there is a connection \" + target + \" already\"\n   : a == nil ? \"there is no step \" + fromId\n   : b == nil ? \"there is no step \" + toId\n   : string(a.workflow) != string(b.workflow) ? \"those steps are in different workflows\"\n   : fromId == toId ? \"a step cannot lead to itself\"\n   : string(b.kind ?? \"\") == \"trigger\" ? \"nothing leads into the trigger\"\n   : any(outs ?? [], int(#.output ?? 0) == o \u0026\u0026 string(#.to) == toId) ? \"that output already leads there\" : \"\",\n values: {workflow: string(a?.workflow ?? \"\"), from: fromId, output: o, to: toId, label: string(a?.name ?? \"\") + \" → \" + string(b?.name ?? \"\")}}"
+        "expr": "concat(filter(got ?? [], !(string(#._id) in [string(a?._id ?? \"\"), string(b?._id ?? \"\")])), filter([a, b], # != nil))"
+      }
+    },
+    {
+      "id": "may",
+      "type": "workflows.mayConnect",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "decide",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let o = int(args.output ?? 0);\n{problem: state != nil ? \"there is a connection \" + target + \" already\"\n   : a == nil ? \"there is no step \" + fromId\n   : b == nil ? \"there is no step \" + toId\n   : string(a.workflow) != string(b.workflow) ? \"those steps are in different workflows\"\n   : fromId == toId ? \"a step cannot lead to itself\"\n   : string(b.kind ?? \"\") == \"trigger\" ? \"nothing leads into the trigger\"\n   : any(outs ?? [], int(#.output ?? 0) == o \u0026\u0026 string(#.to) == toId) ? \"that output already leads there\" : string(shape ?? \"\"),\n values: {workflow: string(a?.workflow ?? \"\"), from: fromId, output: o, to: toId, label: string(a?.name ?? \"\") + \" → \" + string(b?.name ?? \"\")}}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -149,7 +217,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 3060,
         "y": 0
       }
     },
@@ -157,7 +225,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -169,7 +237,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 0
       }
     },
@@ -177,7 +245,7 @@
       "id": "values",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2720,
         "y": 400
       },
       "config": {
@@ -189,7 +257,7 @@
       "id": "make",
       "type": "records.create",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 200
       },
       "config": {
@@ -436,6 +504,136 @@
       "to": {
         "node": "make",
         "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "a",
+        "pin": "record"
+      },
+      "to": {
+        "node": "withBoth",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "b",
+        "pin": "record"
+      },
+      "to": {
+        "node": "withBoth",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "allSteps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "withBoth",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "a",
+        "pin": "record"
+      },
+      "to": {
+        "node": "allQ",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allSteps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allConns",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "out",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "withBoth",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "nodes"
+      }
+    },
+    {
+      "from": {
+        "node": "allConns",
+        "pin": "records"
+      },
+      "to": {
+        "node": "may",
+        "pin": "connections"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "output"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "shape"
       }
     }
   ]

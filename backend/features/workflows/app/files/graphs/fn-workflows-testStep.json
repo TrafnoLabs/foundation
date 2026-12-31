@@ -1578,6 +1578,16 @@
         "node": "failOut",
         "pin": "problem"
       }
+    },
+    {
+      "from": {
+        "node": "ti",
+        "pin": "inputs"
+      },
+      "to": {
+        "node": "prep",
+        "pin": "inputs"
+      }
     }
   ]
 }
