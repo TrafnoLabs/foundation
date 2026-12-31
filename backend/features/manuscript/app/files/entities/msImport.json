@@ -203,6 +203,7 @@
     "commands": [
       "manuscript.import.start",
       "manuscript.import.take",
+      "manuscript.import.again",
       "manuscript.import.change",
       "manuscript.import.help",
       "manuscript.import.helped",

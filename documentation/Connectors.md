@@ -594,6 +594,11 @@ The first OAuth providers (forge's plan `026a-2-OAuthProviders.md`).
 - `go test ./features/connectors/connections -run OAuth`: `TestOAuthChoice` (a password connection cannot start OAuth; a choosing one asks for its choice's scopes and signs in).
 - Signing in to the real providers waits for app registrations (deferred until Dec 15).
 
+## Changed in forge 099-155
+
+- **A sign-in without a permission its type needs is refused at once** (`oauth_scope_missing`), naming what was left out, and nothing of it is kept: the connection's earlier sign-in stays. It holds for a provider with `Unticks`, whose person may leave boxes unticked and whose token response says in `scope` what was given (`OAuthProvider.Missing`); Google is the only one. A response without `scope` is kept.
+- Tests: `TestOAuthUnticked`, with `oauthtest`'s `UntickProvider` and `Grants`.
+
 ## Built in forge 35f-7
 AI image generation as a connector (forge [035f-7](../../forge/documentation/plans/archive/035f-7-ImageGeneration.md)), in `features/ai/images`, wired from `features/wiring/images.go`.
 - **A new error code, `refused`** (`connectors.CodeRefused`, not retryable): the service declined on its own policy, such as an image model's safety refusal, shown to the user as such.

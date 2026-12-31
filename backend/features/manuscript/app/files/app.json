@@ -82,6 +82,13 @@
       "description": "Chooses which files of the drive's folder an import takes; they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again."
     },
     {
+      "type": "import.again",
+      "graph": "cmd-manuscript-import-again",
+      "action": "entity:msImport.update",
+      "title": "Look in the folder again",
+      "description": "Looks in an import's folder again after that failed, such as once its person has signed in to their drive again. Nothing in the drive is changed. Refused unless looking in the folder is what failed; copying that failed is started again with manuscript.import.take."
+    },
+    {
       "type": "import.change",
       "graph": "cmd-manuscript-import-change",
       "action": "entity:msImport.update",
