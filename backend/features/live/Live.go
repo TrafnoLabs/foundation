@@ -415,6 +415,11 @@ type Command struct {
 	// principal's tenant when nil).
 	Action   string
 	Resource func(p features.Principal, target Target) string
+	// ResourceOf, when set, names the resource from the arguments too, in
+	// place of Resource: a command whose right depends on what they name,
+	// such as the project a field is added to (forge 57a). It is asked
+	// before the arguments are checked, so it takes them as they come.
+	ResourceOf func(args features.ServiceArgs, target Target, cmdArgs json.RawMessage) string
 	// Decide returns the events to commit, or problems. It may run again
 	// when another command committed on the target (or a target it read)
 	// in between. Several events commit as one atomic batch.
@@ -433,6 +438,18 @@ type Command struct {
 	// at seq, beside the sequence: a graph draft's problems, for example,
 	// so a model sees what its change left to fix.
 	Report func(args features.ServiceArgs, target Target, seq uint64) any
+}
+
+// ResourceFor is the resource Action is checked on for a command sent to t
+// with cmdArgs, empty for the principal's tenant.
+func (c Command) ResourceFor(args features.ServiceArgs, t Target, cmdArgs json.RawMessage) string {
+	switch {
+	case c.ResourceOf != nil:
+		return c.ResourceOf(args, t, cmdArgs)
+	case c.Resource != nil:
+		return c.Resource(args.Principal, t)
+	}
+	return ""
 }
 
 // TargetFor is the target of the command p sent to id with args.

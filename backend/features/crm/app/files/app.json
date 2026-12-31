@@ -311,7 +311,7 @@
       "id": "manager",
       "title": "Sales manager",
       "installer": true,
-      "description": "Uses the CRM, changes every company, contact, deal and activity, reassigns them (record.reassign) and makes, changes and deletes pipelines and their stages",
+      "description": "Uses the CRM, changes every company, contact, deal and activity, reassigns them (record.reassign) and makes, changes and deletes pipelines and their stages, and adds fields of the business's own to companies, contacts and deals",
       "actions": [
         "entity:crmCompany.*",
         "entity:crmCompanyNews.*",
@@ -326,7 +326,10 @@
         "entity:crmProspectWatch.*",
         "entity:crmProspect.*",
         "entity:crmGroup.*",
-        "entity:crmGroupMember.*"
+        "entity:crmGroupMember.*",
+        "entity:crmCompany.define",
+        "entity:crmContact.define",
+        "entity:crmDeal.define"
       ]
     },
     {

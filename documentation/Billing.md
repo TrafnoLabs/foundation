@@ -307,3 +307,17 @@ The tenant that sells the applications also sells AI credits to the others ([Usa
 ## Changed in forge 099-125: *Billing* in My day
 
 `billing.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): for the Billing owner, bookkeepers and the tenant's Owner: invoices past their due date, quotes that expire today or tomorrow, and one row each with how many receipts, expenses, payments received and card payments are to be finished.
+
+## Built in forge 55m-1: billable hours on an invoice
+
+Billable time from [Time tracking](TimeTracking.md) goes on an invoice, each entry once. Billing works without Time tracking and Tasks (`optionalApps`); `billing.hours` then says `on: false`.
+
+- **`billingHours`** has the time entry's id as its own, so two people billing at once cannot both have it: `status` (`billed`, or `left` out), `invoice`, `line`, `customer`, `project`, `item`, `rate`, `by`, and a copy of the entry's `title`, `user`, `date` and `minutes`. Changing or deleting an entry later changes no invoice and nothing it says is behind it. Billing never writes on the time entry. When a person deletes their account these records stay, by *Deleted person*, as their time entries do.
+- **`billing.invoice.save`** takes `hours: [{entry, line}]` (at most 400), committed with the draft. Each entry must be billable, finished, approved where the business approves timesheets, and neither billed nor left out. The id of a line of hours begins `hours-`. A line taken off the draft gives its hours back in the same commit, and cannot be brought back, since they may be on another invoice by then.
+- **`billing.invoice.void`** gives back all the invoice's hours. A credit gives none back by itself.
+- **`billing.hours.leave {entries}`** leaves hours out; **`billing.hours.free {entries | invoice}`** puts back what was left out, or frees the hours of an invoice that is void or credited in full. These four are the only commands that write `billingHours`.
+- **`billing.hours {from?, to?}`** is what is not billed yet: by project and then by work (the task, or the title where there is none), with the customer, item and rate each project was last billed with, the hours that wait for approval, and those left out. The last twelve months when no dates are given; at most 5,000 entries, and `more` says when there were more. A project the caller may not open has no name.
+- **Tools**: `billing.unbilledHours` reads that query; `billing.billHours {project?, customer?, from?, to?, entries?, item?, rate?, per?}` drafts an invoice for a person to check, with a line per task or one for the project, and the customer's first contact on it. A line's quantity is its minutes in hours, rounded once to two decimals.
+- **Who reads whose time**: the Billing owner and Bookkeeper read every entry that is billable, and no other ([TimeTracking.md](TimeTracking.md#changed-in-forge-55m-1-hours-that-are-billed)).
+
+Tests: Forge's `starter/crm` `TestBillingHours`.

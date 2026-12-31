@@ -1,14 +1,14 @@
 {
   "id": "cmd-billing-invoice-save",
   "name": "billing.invoice.save",
-  "description": "Makes or changes a draft invoice: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the invoice's subtotal, tax and total are their sums; the due date is the date plus the business's payment terms. Refused when the invoice is no longer a draft, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines. Today is the business's own (its time zone), and a new one's number starts as the settings say (billing.numbering.set). It counts its saves and keeps who saved it, and with expect (the invoice's saves as the caller saw it) refuses to save over somebody else's change; a line keeps the id it is given.",
+  "description": "Makes or changes a draft invoice: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the invoice's subtotal, tax and total are their sums; the due date is the date plus the business's payment terms. Refused when the invoice is no longer a draft, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines. Today is the business's own (its time zone), and a new one's number starts as the settings say (billing.numbering.set). It counts its saves and keeps who saved it, and with expect (the invoice's saves as the caller saw it) refuses to save over somebody else's change; a line keeps the id it is given. With hours, each a finished billable time entry and the line that bills it, it keeps what was billed as billingHours in the same commit, under the time entry's own id, so an hour is billed once; hours of a line no longer there are let go, and a line of hours somebody took off is not brought back without them.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
   "spec": {
     "command": "invoice.save",
     "title": "Save a draft invoice",
-    "description": "Makes or changes a draft invoice; target its id; args {customer, contact?, date? (today), due?, lines: [{item?, description?, quantity? (1), rate?, taxRate?}], notes?, subscription?}. Amounts are decimal strings; totals are worked out here.",
+    "description": "Makes or changes a draft invoice; target its id; args {customer, contact?, date? (today), due?, lines: [{item?, description?, quantity? (1), rate?, taxRate?}], notes?, subscription?, hours?: [{entry, line}]}. Amounts are decimal strings; totals are worked out here.",
     "args": {
       "type": "object",
       "properties": {
@@ -42,6 +42,13 @@
         "subscription": {
           "type": "string",
           "description": "The billing subscription whose paid period it is, given by billing's own job"
+        },
+        "hours": {
+          "type": "array",
+          "description": "The time entries its lines bill: {entry (its id), line (the id of its line here, which begins with hours-)}, at most 400. Refused when one is on an invoice already, is not finished, billable or approved, or was left out",
+          "items": {
+            "type": "object"
+          }
         },
         "expect": {
           "type": "integer",
@@ -198,22 +205,133 @@
       }
     },
     {
-      "id": "refused",
+      "id": "entQ",
       "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(args?.hours ?? [], string(#?.entry ?? \"\")); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids[:min(400, len(ids))]}, limit: 400}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "The time entries",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "timeEntry",
+        "quiet": true
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "Those billed already",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {invoice: string(target)}, limit: 5000}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "title": "The hours it bills now",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "approval",
+      "type": "apps.setting",
+      "title": "Whether hours wait for approval",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "app": "timetrack",
+        "key": "approval"
+      }
+    },
+    {
+      "id": "hrs",
+      "type": "data.expression",
+      "title": "What happens to the hours",
       "position": {
         "x": 1360,
         "y": 0
       },
       "config": {
+        "type": "json",
+        "expr": "let given = args?.hours ?? []; let lines = plan?.values?.lines ?? [];\nlet zs = string(settings?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet byId = fromPairs(map(entries ?? [], [string(#._id), #])); let taken = fromPairs(map(held ?? [], [string(#._id), #]));\nlet byLine = fromPairs(map(lines, [string(#.id), #]));\nlet rows = map(given, ({id: string(#?.entry ?? \"\"), line: string(#?.line ?? \"\"), e: byId[string(#?.entry ?? \"\")]}));\nlet gone = filter(rows, #.e == nil); let was = filter(rows, taken[#.id] != nil);\nlet unfit = filter(rows, #.e != nil \u0026\u0026 (string(#.e.end ?? \"\") == \"\" || int(#.e.minutes ?? 0) \u003c 1)); let free = filter(rows, #.e != nil \u0026\u0026 #.e.billable != true);\nlet waits = filter(rows, #.e != nil \u0026\u0026 approval == true \u0026\u0026 string(#.e.state ?? \"open\") != \"approved\");\nlet lost = filter(rows, !(#.line startsWith \"hours-\") || byLine[#.line] == nil);\nlet had = map(state?.lines ?? [], string(#?.id ?? \"\")); let kept = concat(map(mine ?? [], string(#.line ?? \"\")), map(rows, #.line));\nlet back = state == nil ? [] : filter(lines, string(#.id) startsWith \"hours-\" \u0026\u0026 !(string(#.id) in had) \u0026\u0026 !(string(#.id) in kept));\n{problem: string(plan?.problem ?? \"\") != \"\" ? string(plan.problem)\n   : len(given) \u003e 400 ? \"at most 400 time entries go on one invoice: bill fewer days at a time\"\n   : len(uniq(map(rows, #.id))) \u003c len(rows) ? \"a time entry is given twice\"\n   : len(was) \u003e 0 ? (string(taken[was[0].id].status) == \"left\" ? \"“\" + string(taken[was[0].id].title) + \"” was left out: put it back first\" : \"“\" + string(taken[was[0].id].title) + \"” is on an invoice already: look at the hours again\")\n   : len(gone) \u003e 0 ? \"some of these hours are not there any more, or you may not see them: look at the hours again\"\n   : len(unfit) \u003e 0 ? \"“\" + string(unfit[0].e.title) + \"” is not finished yet\"\n   : len(free) \u003e 0 ? \"“\" + string(free[0].e.title) + \"” is not billable\"\n   : len(waits) \u003e 0 ? \"“\" + string(waits[0].e.title) + \"” waits for its timesheet to be approved\"\n   : len(lost) \u003e 0 ? \"each time entry names the line that bills it, whose id begins with hours-\"\n   : len(back) \u003e 0 ? \"somebody took the hours of “\" + string(back[0].description) + \"” off this invoice, and they may be on another by now: take that line off too, then save\"\n   : \"\",\n writes: concat(map(filter(mine ?? [], byLine[string(#.line ?? \"\")] == nil), ({id: string(#._id), delete: true})),\n   map(rows, (let l = byLine[#.line]; {id: #.id, values: {status: \"billed\", invoice: string(target), line: #.line, customer: string(plan?.values?.customer ?? \"\"), project: string(#.e?.project ?? \"\"),\n     title: string(#.e?.title ?? \"\") == \"\" ? \"Work\" : string(#.e.title), user: string(#.e?.user ?? \"\"), date: #.e?.start == nil ? nil : date(string(#.e.start)).In(timezone(z)).Format(\"2006-01-02\"), minutes: int(#.e?.minutes ?? 0),\n     item: string(l?.item ?? \"\") == \"\" ? nil : string(l.item), rate: l?.rate, by: who?.kind == \"user\" ? string(who.user) : nil}})))}"
+      }
+    },
+    {
+      "id": "hrsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "hrs.writes"
+      }
+    },
+    {
+      "id": "keepHrs",
+      "type": "records.writeMany",
+      "title": "Bill them, and let go of the rest",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingHours"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
         "type": "bool",
-        "expr": "plan.problem != \"\""
+        "expr": "hrs.problem != \"\""
       }
     },
     {
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -221,19 +339,19 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1360,
-        "y": 200
+        "x": 1700,
+        "y": 400
       },
       "config": {
         "type": "string",
-        "expr": "plan.problem"
+        "expr": "hrs.problem"
       }
     },
     {
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       }
     },
@@ -242,7 +360,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 400
+        "y": 200
       },
       "config": {
         "type": "bool",
@@ -253,7 +371,7 @@
       "id": "newIf",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       }
     },
@@ -262,7 +380,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 600
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -274,7 +392,7 @@
       "type": "records.create",
       "title": "Make the draft",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -286,7 +404,7 @@
       "type": "records.update",
       "title": "Change the draft",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -427,12 +545,202 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "entQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
         "node": "plan",
         "pin": "value"
       },
       "to": {
-        "node": "refused",
+        "node": "hrs",
         "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "settings"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "mine"
+      }
+    },
+    {
+      "from": {
+        "node": "approval",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "approval"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hrs",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "hrs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hrsW",
+        "pin": "hrs"
+      }
+    },
+    {
+      "from": {
+        "node": "hrsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepHrs",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepHrs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepHrs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hrs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "hrs"
       }
     },
     {
@@ -457,12 +765,12 @@
     },
     {
       "from": {
-        "node": "plan",
+        "node": "hrs",
         "pin": "value"
       },
       "to": {
         "node": "why",
-        "pin": "plan"
+        "pin": "hrs"
       }
     },
     {
