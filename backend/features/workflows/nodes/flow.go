@@ -98,6 +98,34 @@ func contributeFlow(reg *extensions.Registry) {
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: AnswerID, Source: "workflows", Order: 997}, Title: "Answer a waiting step",
+		Category:    "Workflows",
+		Description: "What a Run another workflow step comes to once every run it waits for has ended: the items they gave, in the order of the step's items, or the failure of the first that did not succeed. ready is false while one still goes on, and when the step no longer waits.",
+		Example:     "Answer a waiting step in workflows-runEnded, then workflows.execution.stepDone on its run",
+		Tags:        []string{"workflows", "run"},
+		Kinds:       kinds,
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				{ID: "run", Name: "Run", Type: cognition.Any, Optional: true, Description: "The run that waits, a wfExecution record"},
+				cognition.DataPin("step", "Step", "string", "The id of its step that waits"),
+				{ID: "runs", Name: "Runs", Type: cognition.Any, Optional: true, Description: "The runs that step started, wfExecution records"},
+				{ID: "held", Name: "Held", Type: cognition.Any, Optional: true, Description: "What they gave, their wfHold records of the key result"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("ready", "Ready", "bool", "Whether the step can be settled now"),
+				cognition.DataPin("settle", "Settle", "json", "workflows.execution.stepDone's args, {step}"),
+			},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			run, _ := plain(in["run"]).(map[string]any)
+			step, _ := in["step"].(string)
+			runs, _ := plain(in["runs"]).([]any)
+			held, _ := plain(in["held"]).([]any)
+			a := workflows.Answer(run, step, runs, held)
+			return cognition.Values{"ready": a.Ready, "settle": plain(map[string]any{"step": a.Step})}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CheckID, Source: "workflows", Order: 992}, Title: "Check workflow",
 		Category:    "Workflows",
 		Description: "Everything wrong with how a workflow's steps are connected, each with the step it is about: steps that lead round in a ring, a connection from an output its step no longer has, a Switch without cases, and a loop that repeats nothing or whose steps lead out of it or are led into from outside.",

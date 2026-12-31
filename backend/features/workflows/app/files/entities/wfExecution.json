@@ -2,7 +2,7 @@
   "id": "wfExecution",
   "name": "Workflow run",
   "owner": "app:workflows",
-  "description": "One run of a workflow: the published version it runs (a copy, so a later publish never changes it), what started it, and how many of its steps are still to settle. Each step is a keyed job, workflows-runStep, run as the app, its action as the workflow's agent; the run ends succeeded when no step is left, or failed at the first step that fails past its retries.",
+  "description": "One run of a workflow: the published version it runs (a copy, so a later publish never changes it), what started it, and how many of its steps are still to settle. Each step is a keyed job, workflows-runStep, run as the app, its action as the workflow's agent; the run ends succeeded when no step is left, or failed at the first step that fails past its retries. A step may start runs of other workflows and wait for them, and a failed run may start the workflow kept for that.",
   "titleField": "label",
   "fields": [
     {
@@ -83,6 +83,14 @@
         {
           "id": "test",
           "name": "A test"
+        },
+        {
+          "id": "call",
+          "name": "Another workflow"
+        },
+        {
+          "id": "failure",
+          "name": "A failed run"
         }
       ],
       "default": "manual"
@@ -163,6 +171,51 @@
       "name": "Under way",
       "type": "json",
       "description": "Where the run is: the steps still to settle, the merges waiting for branches, the loops going round, and each step as it last ran"
+    },
+    {
+      "id": "caller",
+      "name": "Started from",
+      "type": "relation",
+      "relation": {
+        "entity": "wfExecution"
+      },
+      "description": "The run whose step started this one, or whose failure did"
+    },
+    {
+      "id": "callerStep",
+      "name": "Started by step",
+      "type": "text",
+      "description": "The id of the caller's step that started it"
+    },
+    {
+      "id": "callerNo",
+      "name": "Place among its runs",
+      "type": "number",
+      "description": "Its place among the runs that step started, from 0, the order the step gives their items in"
+    },
+    {
+      "id": "callerOf",
+      "name": "Runs started together",
+      "type": "number",
+      "description": "How many runs that step starts"
+    },
+    {
+      "id": "callerItem",
+      "name": "Started for",
+      "type": "json",
+      "description": "The caller's item it was started for"
+    },
+    {
+      "id": "awaited",
+      "name": "Waited for",
+      "type": "bool",
+      "description": "Whether the caller's step waits for it: that step settles when every run it started has ended"
+    },
+    {
+      "id": "depth",
+      "name": "Depth",
+      "type": "number",
+      "description": "How many runs lead to it, one started from the other; at most 10"
     }
   ],
   "indexes": [
@@ -177,6 +230,20 @@
       "id": "by_status",
       "fields": [
         "status",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "by_caller",
+      "fields": [
+        "caller",
+        "startedAt"
+      ]
+    },
+    {
+      "id": "by_callerStep",
+      "fields": [
+        "callerStep",
         "startedAt"
       ]
     }

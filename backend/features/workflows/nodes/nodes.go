@@ -39,6 +39,7 @@ const (
 	CanvasID     = "workflows.canvas"
 	EditID       = "workflows.edit"
 	RunCanvasID  = "workflows.runCanvas"
+	AnswerID     = "workflows.answer"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, cognition.KindFunction, cognition.KindAgent, uinodes.KindHandler}
@@ -136,6 +137,7 @@ func contributeRun(reg *extensions.Registry) {
 				{ID: "trigger", Name: "Trigger", Type: cognition.Any, Optional: true, Description: "The run's trigger data"},
 				{ID: "vars", Name: "Variables", Type: "json", Optional: true, Description: "The workflow's variables"},
 				{ID: "now", Name: "Now", Type: "string", Optional: true, Description: "The time it runs at, RFC 3339"},
+				{ID: "stepId", Name: "Step id", Type: "string", Optional: true, Description: "The step's id in its run, which the runs of Run another workflow take theirs from; left out in a test, which runs none"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("found", "Found", "bool", "Whether the snapshot has the node"),
@@ -148,6 +150,8 @@ func contributeRun(reg *extensions.Registry) {
 				cognition.DataPin("outputs", "Outputs", "json", "A built-in step's items per output"),
 				cognition.DataPin("delayMinutes", "Delay", "number", "Minutes to wait before the next steps"),
 				cognition.DataPin("failed", "Failed", "string", "Why a built-in step failed the run; empty when it did not"),
+				cognition.DataPin("runs", "Runs", "json", "The runs Run another workflow starts, each {id, workflow, trigger, item, no, of}; none for any other step"),
+				cognition.DataPin("wait", "Wait", "bool", "Whether the step waits for those runs, which settle it when they end"),
 			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -155,7 +159,7 @@ func contributeRun(reg *extensions.Registry) {
 			decode(in["snapshot"], &snap)
 			id, _ := in["node"].(string)
 			n, found := snap.Find(id)
-			out := cognition.Values{"found": found, "step": plain(n), "builtin": false, "calls": []any{}, "problem": "", "outputs": []any{}, "delayMinutes": 0.0, "failed": "", "items": []any{}, "missing": false}
+			out := cognition.Values{"found": found, "step": plain(n), "builtin": false, "calls": []any{}, "problem": "", "outputs": []any{}, "delayMinutes": 0.0, "failed": "", "items": []any{}, "missing": false, "runs": []any{}, "wait": false}
 			if !found {
 				out["failed"] = "the workflow's version has no step " + id
 				return out, "", nil
@@ -198,6 +202,14 @@ func contributeRun(reg *extensions.Registry) {
 					out["problem"] = call.Problems[0].Path + ": " + call.Problems[0].Message
 					break
 				}
+			}
+			if stepID, _ := in["stepId"].(string); stepID != "" && n.Action == workflows.StepCall {
+				runs, wait, outputs, failed := workflows.CallsOf(stepID, calls)
+				out["builtin"], out["failed"] = true, failed
+				if failed == "" {
+					out["runs"], out["wait"], out["outputs"] = plain(runs), wait, plain(outputs)
+				}
+				return out, "", nil
 			}
 			if workflows.IsBuiltin(n.Action) || n.Kind == "trigger" {
 				o := workflows.RunStep(n, items, inputs, c)

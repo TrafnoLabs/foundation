@@ -1,7 +1,7 @@
 {
   "id": "workflows-runStep",
   "name": "Run a workflow step",
-  "description": "The job one step of a run is, as the app, keyed by the step's id (\u003crun\u003e-\u003chash of the step that led here\u003e): reads the run and does nothing when it has ended or the step is settled already; reads the earlier steps its parameters name and the items a merge or a loop holds for it (What a step reads), and tries again when those are not there yet; fills the step's parameters per item (Prepare step); runs a built-in step or the trigger at once, or calls the step's tool once per item as the workflow's agent (fn-workflows-callTool through Call graph's As agent, keyed \u003cstep\u003e-\u003citem\u003e, so a retried call commits once). A tool that fails (or answers with an `error`, as a manifest tool's graph does) is tried again by the job (Fail, retryable) while attempts stay within the step's retries (else the workflow's, 2 when neither says); then the step fails the run. Settles through workflows.execution.stepDone, which records the step and enqueues the steps that follow (Next steps) in one commit.",
+  "description": "The job one step of a run is, as the app, keyed by the step's id (<run>-<hash of the step that led here>): reads the run and does nothing when it has ended or the step is settled already; reads the earlier steps its parameters name and the items a merge or a loop holds for it (What a step reads), and tries again when those are not there yet; fills the step's parameters per item (Prepare step); runs a built-in step or the trigger at once, or calls the step's tool once per item as the workflow's agent (fn-workflows-callTool through Call graph's As agent, keyed <step>-<item>, so a retried call commits once). A tool that fails (or answers with an `error`, as a manifest tool's graph does) is tried again by the job (Fail, retryable) while attempts stay within the step's retries (else the workflow's, 2 when neither says); then the step fails the run. Settles through workflows.execution.stepDone, which records the step and enqueues the steps that follow (Next steps) in one commit. Run another workflow starts a run for each item (workflows.execution.start, each at an id made from the step's, so a job run again starts none twice); when it waits for them the step stays under way and workflows-runEnded settles it once the last has ended.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:workflows",
@@ -254,7 +254,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "exec != nil \u0026\u0026 string(exec?.status ?? \"\") == \"running\" \u0026\u0026 done == nil"
+        "expr": "exec != nil && string(exec?.status ?? \"\") == \"running\" && done == nil"
       }
     },
     {
@@ -290,7 +290,7 @@
           {
             "id": "status",
             "type": "string",
-            "description": "skipped, retry, settled or refused"
+            "description": "skipped, retry, settled, refused or waiting"
           }
         ]
       }
@@ -304,7 +304,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "missing == true \u0026\u0026 int(attempt ?? 1) \u003c 5"
+        "expr": "missing == true && int(attempt ?? 1) < 5"
       }
     },
     {
@@ -596,7 +596,7 @@
             "id": "key",
             "name": "key",
             "type": "string",
-            "description": "The call's key, \u003cstep\u003e-\u003citem\u003e, so a retried call commits once"
+            "description": "The call's key, <step>-<item>, so a retried call commits once"
           }
         ],
         "outputs": [
@@ -638,7 +638,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "concat(got ?? [], [{result: result, problem: string(problem ?? \"\") != \"\" ? string(problem) : string(error ?? \"\") != \"\" ? string(error) : type(result) == \"map\" \u0026\u0026 string(result?.error ?? \"\") != \"\" ? string(result.error) : \"\"}])"
+        "expr": "concat(got ?? [], [{result: result, problem: string(problem ?? \"\") != \"\" ? string(problem) : string(error ?? \"\") != \"\" ? string(error) : type(result) == \"map\" && string(result?.error ?? \"\") != \"\" ? string(result.error) : \"\"}])"
       }
     },
     {
@@ -675,7 +675,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let errs = filter(results ?? [], string(#.problem ?? \"\") != \"\");\nlet r = int(step?.retries ?? wf?.retries ?? 2);\nlet retries = r \u003c 0 ? 0 : r \u003e 5 ? 5 : r;\nlet why = len(errs) \u003e 0 ? string(step?.name ?? \"\") + \": \" + string(errs[0].problem) : \"\";\n{failed: why, retry: why != \"\" \u0026\u0026 int(attempt ?? 1) \u003c= retries,\n outputs: why != \"\" ? [] : [map(results ?? [], #.result ?? {})]}"
+        "expr": "let errs = filter(results ?? [], string(#.problem ?? \"\") != \"\");\nlet r = int(step?.retries ?? wf?.retries ?? 2);\nlet retries = r < 0 ? 0 : r > 5 ? 5 : r;\nlet why = len(errs) > 0 ? string(step?.name ?? \"\") + \": \" + string(errs[0].problem) : \"\";\n{failed: why, retry: why != \"\" && int(attempt ?? 1) <= retries,\n outputs: why != \"\" ? [] : [map(results ?? [], #.result ?? {})]}"
       }
     },
     {
@@ -875,7 +875,7 @@
           {
             "id": "status",
             "type": "string",
-            "description": "skipped, retry, settled or refused"
+            "description": "skipped, retry, settled, refused or waiting"
           }
         ]
       }
@@ -904,7 +904,151 @@
           {
             "id": "status",
             "type": "string",
-            "description": "skipped, retry, settled or refused"
+            "description": "skipped, retry, settled, refused or waiting"
+          }
+        ]
+      }
+    },
+    {
+      "id": "runList",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "runs ?? []"
+      }
+    },
+    {
+      "id": "eachRun",
+      "type": "flow.forEach",
+      "title": "Each run it starts",
+      "position": {
+        "x": 4420,
+        "y": 800
+      }
+    },
+    {
+      "id": "runId",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "runArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{workflow: string(item.workflow), trigger: item.trigger, mode: \"call\", caller: {run: execution, step: step, no: item.no, of: item.of, item: item.item, wait: wait == true}}"
+      }
+    },
+    {
+      "id": "startRun",
+      "type": "live.sendCommand",
+      "title": "Start it, once",
+      "position": {
+        "x": 5100,
+        "y": 800
+      },
+      "config": {
+        "command": "workflows.execution.start"
+      }
+    },
+    {
+      "id": "runWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 5440,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "let m = string(message ?? \"\");\nstring(before ?? \"\") != \"\" ? string(before) : m == \"there is a run \" + string(item.id) + \" already\" ? \"\" : string(stepNode?.name ?? \"\") + \": \" + m"
+      }
+    },
+    {
+      "id": "runBefore",
+      "type": "data.getVariable",
+      "position": {
+        "x": 5100,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "variable": "failure"
+      }
+    },
+    {
+      "id": "setRunFail",
+      "type": "data.setVariable",
+      "position": {
+        "x": 5780,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "variable": "failure"
+      }
+    },
+    {
+      "id": "waits",
+      "type": "data.expression",
+      "title": "Whether those runs settle it",
+      "position": {
+        "x": 5100,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "wait == true && string(failure ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "waitIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 5440,
+        "y": 1400
+      }
+    },
+    {
+      "id": "waitStatus",
+      "type": "data.expression",
+      "position": {
+        "x": 5440,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"waiting\""
+      }
+    },
+    {
+      "id": "waiting",
+      "type": "flow.return",
+      "title": "Its runs settle it when they end",
+      "position": {
+        "x": 5780,
+        "y": 1400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "skipped, retry, settled, refused or waiting"
           }
         ]
       }
@@ -1239,16 +1383,6 @@
       "to": {
         "node": "setBDelay",
         "pin": "value"
-      }
-    },
-    {
-      "from": {
-        "node": "setBDelay",
-        "pin": "then"
-      },
-      "to": {
-        "node": "settle",
-        "pin": "then"
       }
     },
     {
@@ -2199,6 +2333,256 @@
       "to": {
         "node": "doneArgs",
         "pin": "exec"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "prep",
+        "pin": "stepId"
+      }
+    },
+    {
+      "from": {
+        "node": "setBDelay",
+        "pin": "then"
+      },
+      "to": {
+        "node": "eachRun",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "prep",
+        "pin": "runs"
+      },
+      "to": {
+        "node": "runList",
+        "pin": "runs"
+      }
+    },
+    {
+      "from": {
+        "node": "runList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachRun",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "item"
+      },
+      "to": {
+        "node": "runId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "item"
+      },
+      "to": {
+        "node": "runArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "execution"
+      },
+      "to": {
+        "node": "runArgs",
+        "pin": "execution"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "step"
+      },
+      "to": {
+        "node": "runArgs",
+        "pin": "step"
+      }
+    },
+    {
+      "from": {
+        "node": "prep",
+        "pin": "wait"
+      },
+      "to": {
+        "node": "runArgs",
+        "pin": "wait"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "body"
+      },
+      "to": {
+        "node": "startRun",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "runId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "startRun",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "runArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "startRun",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "startRun",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "setRunFail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "startRun",
+        "pin": "message"
+      },
+      "to": {
+        "node": "runWhy",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "item"
+      },
+      "to": {
+        "node": "runWhy",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "prep",
+        "pin": "step"
+      },
+      "to": {
+        "node": "runWhy",
+        "pin": "stepNode"
+      }
+    },
+    {
+      "from": {
+        "node": "runBefore",
+        "pin": "value"
+      },
+      "to": {
+        "node": "runWhy",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "runWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setRunFail",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "eachRun",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "waitIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "prep",
+        "pin": "wait"
+      },
+      "to": {
+        "node": "waits",
+        "pin": "wait"
+      }
+    },
+    {
+      "from": {
+        "node": "failV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waits",
+        "pin": "failure"
+      }
+    },
+    {
+      "from": {
+        "node": "waits",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waitIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "waitIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "waiting",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitStatus",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waiting",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "waitIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "then"
       }
     }
   ]

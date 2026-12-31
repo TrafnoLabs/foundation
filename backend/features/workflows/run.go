@@ -170,6 +170,8 @@ func RunBuiltin(action string, calls []Call) Outcome {
 			msg = "the workflow stopped"
 		}
 		return Outcome{Failed: msg}
+	case StepCall:
+		return Outcome{Failed: "a test does not run another workflow. Run this one once, open the run and press Use as sample under what this step gave"}
 	case StepNoop:
 		return Outcome{Outputs: [][]any{items()}}
 	}

@@ -32,6 +32,9 @@ type Flow struct {
 	// Tally is how each step went so far, by its node, for the run's canvas
 	// (forge 50c-3)
 	Tally map[string]Count `json:"tally,omitempty"`
+	// Result is whether a step of another workflow waits for what this run
+	// gives, which is then held (forge 50c-4)
+	Result bool `json:"result,omitempty"`
 }
 
 // Count is how one step of the workflow went in a run: how often it ran,
@@ -224,6 +227,11 @@ func (x *settling) route(step, node, in string, outputs [][]any) {
 		x.enqueue(Next{ID: StepID(x.run, step+"/"+c.To+"/"+fmt.Sprint(c.Output)), Node: c.To, Items: items}, in, x.until)
 	}
 	if in == "" {
+		if len(edges) == 0 && x.f.Result {
+			if all := slices.Concat(outputs...); len(all) > 0 {
+				x.hold(HeldResult, all)
+			}
+		}
 		return
 	}
 	l := x.f.Loops[in]
@@ -260,6 +268,8 @@ func (x *settling) startLoop(step string, n Node, in string, outputs [][]any) {
 		l.To = step + "-c"
 	case in != "":
 		l.To = x.f.Loops[in].To // what an inner loop gives is what its round gives
+	case x.f.Result:
+		l.To = HeldResult
 	}
 	x.f.Loops[step] = l
 }

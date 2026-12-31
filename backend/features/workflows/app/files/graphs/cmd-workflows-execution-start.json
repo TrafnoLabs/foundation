@@ -1,14 +1,14 @@
 {
   "id": "cmd-workflows-execution-start",
   "name": "workflows.execution.start",
-  "description": "Starts the target run of a published workflow: copies the workflow's published version onto the run, so a later publish never changes it, with what started it and the step it starts from (the trigger, or the step a replay names) and that step's items. The app's onExecution trigger enqueues the first step. A run its trigger starts (mode trigger) is refused while the workflow is off, or once it has started maxRunsPerHour runs in the last hour. Refused when the run exists, its id is not a record id, the workflow is missing or not published yet, or a replay names a step the version does not have.",
+  "description": "Starts the target run of a published workflow: copies the workflow's published version onto the run, so a later publish never changes it, with what started it and the step it starts from (the trigger, or the step a replay names) and that step's items. The app's onExecution trigger enqueues the first step. A run its trigger starts (mode trigger) is refused while the workflow is off. That one, and a run another run starts (mode call from a step, mode failure for a run that failed), is refused once the workflow has started maxRunsPerHour runs in the last hour. A run another starts keeps which (caller), and is refused past ten in a row, so workflows that run each other stop; one that is waited for holds what its last steps give. Refused when the run exists, its id is not a record id, the workflow is missing or not published yet, or a replay names a step the version does not have.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
   "spec": {
     "command": "execution.start",
     "title": "Start a workflow run",
-    "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?}; trigger is the run's trigger data ($trigger), from a step and its items to start at in place of the trigger.",
+    "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?, caller?}; trigger is the run's trigger data ($trigger), from a step and its items to start at in place of the trigger. caller {run, step?, no?, of?, item?, wait?} says which run starts it: with wait, that run's step waits for it and gets the items its last steps give.",
     "args": {
       "type": "object",
       "properties": {
@@ -21,7 +21,7 @@
         },
         "mode": {
           "type": "string",
-          "description": "manual (the default), trigger, replay or test"
+          "description": "manual (the default), trigger, replay, test, call (another run's step) or failure (a run that failed)"
         },
         "from": {
           "type": "object",
@@ -30,6 +30,10 @@
         "replayOf": {
           "type": "string",
           "description": "The run step (wfStep) a replay starts again from"
+        },
+        "caller": {
+          "type": "object",
+          "description": "The run that starts it, {run, step?, no?, of?, item?, wait?}: its step, this one's place among the runs that step starts, how many those are, the item it is for, and whether the step waits for it"
         }
       },
       "required": [
@@ -89,7 +93,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{where: {workflow: wfId}, sort: [{field: \"startedAt\", desc: true}], limit: int(wf?.maxRunsPerHour ?? 500) \u003c 1 ? 1 : int(wf?.maxRunsPerHour ?? 500) \u003e 5000 ? 5000 : int(wf?.maxRunsPerHour ?? 500)}"
+        "expr": "{where: {workflow: wfId}, sort: [{field: \"startedAt\", desc: true}], limit: int(wf?.maxRunsPerHour ?? 500) < 1 ? 1 : int(wf?.maxRunsPerHour ?? 500) > 5000 ? 5000 : int(wf?.maxRunsPerHour ?? 500)}"
       }
     },
     {
@@ -129,7 +133,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let snap = wf?.published;\nlet trig = len(filter(snap?.nodes ?? [], string(#.kind ?? \"\") == \"trigger\")) \u003e 0 ? filter(snap?.nodes ?? [], string(#.kind ?? \"\") == \"trigger\")[0] : nil;\nlet fromNode = string(args.from?.node ?? \"\");\nlet ids = map(snap?.nodes ?? [], string(#.id));\nlet data = args.trigger ?? {};\nlet start = fromNode != \"\" ? fromNode : string(trig?.id ?? \"\");\nlet mode = string(args.mode ?? (args.replayOf != nil ? \"replay\" : \"manual\"));\nlet cap = int(wf?.maxRunsPerHour ?? 500);\nlet rs = recent ?? [];\nlet busy = mode == \"trigger\" \u0026\u0026 len(rs) \u003e= cap \u0026\u0026 len(rs) \u003e 0 \u0026\u0026 date(string(rs[len(rs) - 1].startedAt ?? clock)).After(date(clock).Add(duration(\"-1h\")));\n{problem: state != nil ? \"there is a run \" + target + \" already\"\n   : !(target matches \"^[A-Za-z0-9_-]+$\") ? \"a run's id is letters, digits, - and _\"\n   : wf == nil ? \"there is no workflow \" + wfId\n   : snap == nil ? \"the workflow is not published yet: publish it first\"\n   : fromNode != \"\" \u0026\u0026 !(fromNode in ids) ? \"version \" + string(snap.version ?? 0) + \" has no step \" + fromNode\n   : start == \"\" ? \"the published version has no trigger\"\n   : mode == \"trigger\" \u0026\u0026 wf?.active != true ? \"the workflow is turned off\"\n   : busy ? \"skipped: the workflow started \" + string(cap) + \" runs in the last hour, its limit\" : \"\",\n values: fromPairs(filter(toPairs({workflow: wfId, label: string(wf?.name ?? \"\") + \" · \" + clock, version: snap?.version, snapshot: snap,\n   status: \"running\", mode: mode in [\"manual\", \"trigger\", \"replay\", \"test\"] ? mode : \"manual\", trigger: data, startNode: start,\n   startItems: fromNode != \"\" ? (args.from?.items ?? []) : [data], open: 1, steps: 0, flow: {live: fromPairs([[target + \"-start\", {node: start}]])}, startedAt: clock,\n   startedBy: me == \"\" ? nil : me, replayOf: args.replayOf}), {#[1] != nil}))}"
+        "expr": "let snap = wf?.published;\nlet trig = len(filter(snap?.nodes ?? [], string(#.kind ?? \"\") == \"trigger\")) > 0 ? filter(snap?.nodes ?? [], string(#.kind ?? \"\") == \"trigger\")[0] : nil;\nlet fromNode = string(args.from?.node ?? \"\");\nlet ids = map(snap?.nodes ?? [], string(#.id));\nlet data = args.trigger ?? {};\nlet start = fromNode != \"\" ? fromNode : string(trig?.id ?? \"\");\nlet mode = string(args.mode ?? (args.replayOf != nil ? \"replay\" : \"manual\"));\nlet cap = int(wf?.maxRunsPerHour ?? 500);\nlet rs = recent ?? [];\nlet by = args.caller;\nlet awaited = by != nil && by.wait == true;\nlet depth = by == nil ? 0 : int(caller?.depth ?? 0) + 1;\nlet busy = mode in [\"trigger\", \"call\", \"failure\"] && len(rs) >= cap && len(rs) > 0 && date(string(rs[len(rs) - 1].startedAt ?? clock)).After(date(clock).Add(duration(\"-1h\")));\n{problem: state != nil ? \"there is a run \" + target + \" already\"\n   : !(target matches \"^[A-Za-z0-9_-]+$\") ? \"a run's id is letters, digits, - and _\"\n   : wf == nil ? \"there is no workflow \" + wfId\n   : snap == nil ? \"the workflow is not published yet: publish it first\"\n   : fromNode != \"\" && !(fromNode in ids) ? \"version \" + string(snap.version ?? 0) + \" has no step \" + fromNode\n   : start == \"\" ? \"the published version has no trigger\"\n   : mode == \"trigger\" && wf?.active != true ? \"the workflow is turned off\"\n   : by != nil && caller == nil ? \"there is no run \" + string(by.run ?? \"\")\n   : awaited && string(caller?.status ?? \"\") != \"running\" ? \"the run that waits for it has ended\"\n   : depth > 10 ? \"ten workflows have run each other in a row, the most there may be\"\n   : busy ? \"skipped: \" + string(wf?.name ?? \"the workflow\") + \" started \" + string(cap) + \" runs in the last hour, its limit\" : \"\",\n values: fromPairs(filter(toPairs({workflow: wfId, label: string(wf?.name ?? \"\") + \" · \" + clock, version: snap?.version, snapshot: snap,\n   status: \"running\", mode: mode in [\"manual\", \"trigger\", \"replay\", \"test\", \"call\", \"failure\"] ? mode : \"manual\", trigger: data, startNode: start,\n   startItems: fromNode != \"\" ? (args.from?.items ?? []) : [data], open: 1, steps: 0, flow: awaited ? {live: fromPairs([[target + \"-start\", {node: start}]]), result: true} : {live: fromPairs([[target + \"-start\", {node: start}]])}, startedAt: clock,\n   startedBy: me == \"\" ? nil : me, replayOf: args.replayOf,\n   caller: by?.run, callerStep: by?.step, callerNo: by?.no, callerOf: by?.of, callerItem: by?.item, awaited: awaited ? true : nil, depth: depth > 0 ? depth : nil}), {#[1] != nil}))}"
       }
     },
     {
@@ -191,6 +195,30 @@
       "position": {
         "x": 2720,
         "y": 200
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "callerId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.caller?.run ?? \"\") == \"\" ? \"none\" : string(args.caller.run)"
+      }
+    },
+    {
+      "id": "caller",
+      "type": "records.get",
+      "title": "The run that starts it",
+      "position": {
+        "x": 680,
+        "y": 700
       },
       "config": {
         "entity": "wfExecution"
@@ -426,6 +454,36 @@
       "to": {
         "node": "make",
         "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "callerId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "callerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "caller",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "caller",
+        "pin": "record"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "caller"
       }
     }
   ]

@@ -118,6 +118,15 @@
       "default": 2
     },
     {
+      "id": "onFail",
+      "name": "When it fails, run",
+      "type": "relation",
+      "relation": {
+        "entity": "wfWorkflow"
+      },
+      "description": "The published workflow a failed run of this one starts, with {workflow: {id, name}, run, step, error, startedAt, data} as its trigger data"
+    },
+    {
       "id": "maxRunsPerHour",
       "name": "Runs per hour",
       "type": "number",

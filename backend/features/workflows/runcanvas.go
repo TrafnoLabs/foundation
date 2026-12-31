@@ -94,6 +94,8 @@ func RunCanvasOf(run map[string]any, nodes []any) RunCanvas {
 			v.Status, v.Says = "waiting", "Waiting for the other branches"
 		case live[n.ID] > 0 && later[n.ID] != "":
 			v.Status, v.Says = "waiting", "Waiting for its time"
+		case live[n.ID] > 0 && n.Action == StepCall:
+			v.Status, v.Says = "running", "Running the other workflow"
 		case live[n.ID] > 0:
 			v.Status, v.Says = "running", "Running"
 		case t.Ran > 0:

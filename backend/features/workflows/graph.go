@@ -232,6 +232,13 @@ func Check(s Snapshot) []StepProblem {
 					bad(n.ID, "%s has a case that says nothing: say what it equals", name(n.ID))
 				}
 			}
+		case StepCall:
+			switch w := strings.TrimSpace(str(n.Params["workflow"])); {
+			case w == "":
+				bad(n.ID, "%s runs no workflow: choose one", name(n.ID))
+			case strings.Contains(w, "{{"):
+				bad(n.ID, "%s must name the workflow it runs, not work it out", name(n.ID))
+			}
 		case StepLoop:
 			body := g.follow(g.from(n.ID, LoopEach))
 			for _, id := range sortedKeys(body) {

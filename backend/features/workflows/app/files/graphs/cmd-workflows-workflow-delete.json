@@ -1,14 +1,14 @@
 {
   "id": "cmd-workflows-workflow-delete",
   "name": "workflows.workflow.delete",
-  "description": "Deletes the target workflow with its trigger, steps and connections, and cancels its runs still going, in one commit. Its finished runs stay until the daily pruning takes them. A sales sequence's workflow is refused: the sequence is what is deleted.",
+  "description": "Deletes the target workflow with its trigger, steps and connections, and cancels its runs still going, in one commit. Its finished runs stay until the daily pruning takes them. A sales sequence's workflow is refused: the sequence is what is deleted. A workflow that ran it when it failed runs none from then on; one with a step that runs it fails at that step until another is chosen.",
   "kind": "command",
   "version": 1,
   "owner": "app:workflows",
   "spec": {
     "command": "workflow.delete",
     "title": "Delete a workflow",
-    "description": "Deletes the target workflow with its steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. Refused for a sales sequence's workflow.",
+    "description": "Deletes the target workflow with its steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. Refused for a sales sequence's workflow. A workflow that ran it when it failed runs none from then on; one with a step that runs it fails at that step until another is chosen.",
     "args": {
       "type": "object",
       "properties": {}
@@ -256,6 +256,75 @@
       "position": {
         "x": 3060,
         "y": 0
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    },
+    {
+      "id": "failQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {onFail: target}, limit: 200}"
+      }
+    },
+    {
+      "id": "fails",
+      "type": "records.query",
+      "title": "Those that run it when they fail",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "wfWorkflow"
+      }
+    },
+    {
+      "id": "eachFail",
+      "type": "flow.forEach",
+      "title": "Each of them",
+      "position": {
+        "x": 2720,
+        "y": 800
+      }
+    },
+    {
+      "id": "failId",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item._id)"
+      }
+    },
+    {
+      "id": "failSet",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{onFail: nil}"
+      }
+    },
+    {
+      "id": "forget",
+      "type": "records.update",
+      "title": "Runs none when it fails",
+      "position": {
+        "x": 3400,
+        "y": 800
       },
       "config": {
         "entity": "wfWorkflow"
@@ -565,12 +634,12 @@
     },
     {
       "from": {
-        "node": "eachStep",
-        "pin": "completed"
+        "node": "event",
+        "pin": "target"
       },
       "to": {
         "node": "del",
-        "pin": "then"
+        "pin": "id"
       }
     },
     {
@@ -579,8 +648,88 @@
         "pin": "target"
       },
       "to": {
-        "node": "del",
+        "node": "failQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fails",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "eachStep",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachFail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fails",
+        "pin": "records"
+      },
+      "to": {
+        "node": "eachFail",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachFail",
+        "pin": "item"
+      },
+      "to": {
+        "node": "failId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachFail",
+        "pin": "body"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "failSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "eachFail",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
       }
     }
   ]

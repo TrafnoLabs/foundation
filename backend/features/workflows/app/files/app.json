@@ -71,14 +71,14 @@
       "graph": "cmd-workflows-workflow-delete",
       "action": "entity:wfWorkflow.delete",
       "title": "Delete a workflow",
-      "description": "Deletes the target workflow with its trigger, steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. A sales sequence's workflow is refused"
+      "description": "Deletes the target workflow with its trigger, steps and connections and cancels its runs still going, in one commit; its finished runs are pruned later. A sales sequence's workflow is refused. A workflow that ran it when it failed runs none from then on"
     },
     {
       "type": "execution.start",
       "graph": "cmd-workflows-execution-start",
       "action": "entity:wfExecution.create",
       "title": "Start a run",
-      "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?}. It runs the published version as it is now; the app's trigger enqueues its first step"
+      "description": "Starts the target run (send a new id) of a published workflow: args {workflow, trigger?, mode?, from?: {node, items}, replayOf?, caller?}. It runs the published version as it is now; the app's trigger enqueues its first step"
     },
     {
       "type": "execution.stepDone",
@@ -293,6 +293,12 @@
       "graph": "workflows-onExecution",
       "title": "A run started",
       "description": "Enqueues a new run's first step as the app"
+    },
+    {
+      "id": "onRunEnded",
+      "graph": "workflows-onRunEnded",
+      "title": "A run ended",
+      "description": "Settles the step that waited for the run, cancels the runs a failed or cancelled run waited for, and starts the workflow kept for a failure"
     },
     {
       "id": "onMinute",
