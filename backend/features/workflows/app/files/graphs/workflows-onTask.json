@@ -1,7 +1,7 @@
 {
   "id": "workflows-onTask",
-  "name": "A task was created or completed (workflows)",
-  "description": "When a task is created, or completed (completedAt newly set), starts the workflows whose task trigger listens to that, as the app, with {event, id, record} as their trigger data.",
+  "name": "A task was created, completed, moved or given to somebody",
+  "description": "When a task is created, completed (completedAt newly set), goes to another status or is given to somebody new, starts the workflows whose task trigger listens to that, as the app, with {event, id, record, status, project, assigned} as their trigger data: status the one it went to ({id, name, category}), project its project's name, assigned who was newly given it. A task in a template, and one put away or brought back, starts nothing.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:workflows",
@@ -22,104 +22,136 @@
       }
     },
     {
-      "id": "plan",
+      "id": "sid",
       "type": "data.expression",
-      "title": "Which trigger, and its data",
       "position": {
         "x": 340,
         "y": 0
       },
       "config": {
-        "type": "json",
-        "expr": "let done = event == \"updated\" && record?.completedAt != nil && old?.completedAt == nil;\n{fire: record != nil && (event == \"created\" || done), kind: \"trigger.task\", key: \"\", event: done ? \"completed\" : \"created\", source: string(id) + \"-\" + string(seq),\n data: {event: done ? \"completed\" : \"created\", id: string(id), record: record}}"
+        "type": "string",
+        "expr": "let s = string(values?.status ?? record?.status ?? \"\"); s == \"\" ? \"none\" : s"
       }
     },
     {
-      "id": "go",
-      "type": "data.expression",
+      "id": "st",
+      "type": "records.get",
       "position": {
         "x": 680,
         "y": 0
       },
       "config": {
-        "type": "bool",
-        "expr": "plan.fire"
+        "entity": "tasksStatus"
       }
     },
     {
-      "id": "goIf",
-      "type": "flow.branch",
-      "position": {
-        "x": 1020,
-        "y": 0
-      }
-    },
-    {
-      "id": "pKind",
+      "id": "pid",
       "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.project ?? \"\") == \"\" ? \"none\" : string(record.project)"
+      }
+    },
+    {
+      "id": "pr",
+      "type": "records.get",
       "position": {
         "x": 680,
         "y": 200
       },
       "config": {
-        "type": "string",
-        "expr": "plan.kind"
+        "entity": "tasksProject"
       }
     },
     {
-      "id": "pKey",
+      "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let made = event == \"created\"; let r = record ?? {}; let v = values ?? {}; let live = record != nil \u0026\u0026 !(string(r.state ?? \"active\") in [\"template\", \"archived\"]);\nlet before = made ? [] : map(old?.assignees ?? [], string(#)); let given = made || \"assignees\" in v ? filter(map((made ? r.assignees : v.assignees) ?? [], string(#)), !(# in before)) : [];\nlet happened = concat(made ? [\"created\"] : [], !made \u0026\u0026 r.completedAt != nil \u0026\u0026 \"completedAt\" in v \u0026\u0026 v.completedAt != nil \u0026\u0026 old?.completedAt == nil ? [\"completed\"] : [], !made \u0026\u0026 \"status\" in v \u0026\u0026 string(v.status ?? \"\") != string(old?.status ?? \"\") ? [\"moved\"] : [], len(given) \u003e 0 ? [\"assigned\"] : []);\nmap(live ? happened : [], ({event: #, source: string(id) + \"-\" + string(seq), data: {event: #, id: string(id), record: record, project: string(pr?.name ?? \"\"), assigned: given,\n  status: st == nil ? nil : {id: string(st._id), name: string(st.name ?? \"\"), category: string(st.category ?? \"\")}}}))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "kind",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"trigger.task\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
         "y": 400
       },
       "config": {
         "type": "string",
-        "expr": "plan.key"
+        "expr": "\"\""
       }
     },
     {
-      "id": "pEvent",
+      "id": "what",
       "type": "data.expression",
       "position": {
-        "x": 680,
-        "y": 600
+        "x": 1700,
+        "y": 0
       },
       "config": {
         "type": "string",
-        "expr": "plan.event"
+        "expr": "string(item.event)"
       }
     },
     {
-      "id": "pData",
+      "id": "data",
       "type": "data.expression",
       "position": {
-        "x": 680,
-        "y": 800
+        "x": 1700,
+        "y": 200
       },
       "config": {
         "type": "json",
-        "expr": "plan.data"
+        "expr": "item.data"
       }
     },
     {
-      "id": "pSource",
+      "id": "source",
       "type": "data.expression",
       "position": {
-        "x": 680,
-        "y": 1000
+        "x": 1700,
+        "y": 400
       },
       "config": {
         "type": "string",
-        "expr": "plan.source"
+        "expr": "string(item.source)"
       }
     },
     {
       "id": "fire",
       "type": "flow.callGraph",
-      "title": "Start the workflows listening",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -172,6 +204,56 @@
     {
       "from": {
         "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "st",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
         "pin": "event"
       },
       "to": {
@@ -211,12 +293,52 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "st",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "pr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pr"
+      }
+    },
+    {
+      "from": {
         "node": "plan",
         "pin": "value"
       },
       "to": {
-        "node": "go",
-        "pin": "plan"
+        "node": "each",
+        "pin": "list"
       }
     },
     {
@@ -225,83 +347,43 @@
         "pin": "then"
       },
       "to": {
-        "node": "goIf",
+        "node": "each",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "go",
-        "pin": "value"
+        "node": "each",
+        "pin": "item"
       },
       "to": {
-        "node": "goIf",
-        "pin": "condition"
+        "node": "what",
+        "pin": "item"
       }
     },
     {
       "from": {
-        "node": "plan",
-        "pin": "value"
+        "node": "each",
+        "pin": "item"
       },
       "to": {
-        "node": "pKind",
-        "pin": "plan"
+        "node": "data",
+        "pin": "item"
       }
     },
     {
       "from": {
-        "node": "plan",
-        "pin": "value"
+        "node": "each",
+        "pin": "item"
       },
       "to": {
-        "node": "pKey",
-        "pin": "plan"
+        "node": "source",
+        "pin": "item"
       }
     },
     {
       "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
-        "node": "pEvent",
-        "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
-        "node": "pData",
-        "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
-        "node": "pSource",
-        "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "goIf",
-        "pin": "true"
-      },
-      "to": {
-        "node": "fire",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "pKind",
+        "node": "kind",
         "pin": "value"
       },
       "to": {
@@ -311,7 +393,7 @@
     },
     {
       "from": {
-        "node": "pKey",
+        "node": "key",
         "pin": "value"
       },
       "to": {
@@ -321,7 +403,7 @@
     },
     {
       "from": {
-        "node": "pEvent",
+        "node": "what",
         "pin": "value"
       },
       "to": {
@@ -331,7 +413,7 @@
     },
     {
       "from": {
-        "node": "pData",
+        "node": "data",
         "pin": "value"
       },
       "to": {
@@ -341,7 +423,7 @@
     },
     {
       "from": {
-        "node": "pSource",
+        "node": "source",
         "pin": "value"
       },
       "to": {
@@ -351,12 +433,12 @@
     },
     {
       "from": {
-        "node": "event",
-        "pin": "seq"
+        "node": "each",
+        "pin": "body"
       },
       "to": {
-        "node": "plan",
-        "pin": "seq"
+        "node": "fire",
+        "pin": "then"
       }
     }
   ]

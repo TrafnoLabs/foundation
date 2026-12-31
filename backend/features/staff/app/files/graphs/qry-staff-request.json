@@ -1,0 +1,609 @@
+{
+  "id": "qry-staff-request",
+  "name": "request",
+  "description": "One time off: params {id}. {request: {id, person, personName, user, policy, kind, start, end, part, days, note, state, decidedBy, decidedByName, decidedAt, reason} (null when it is not there or not the caller's to see), own, mayDecide, mayChange, balance: {name, limited, left, yearEnd, asked} of its kind in the year it begins}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "request",
+    "title": "One time off",
+    "description": "One time off: params {id}. {request: {id, person, personName, user, policy, kind, start, end, part, days, note, state, decidedBy, decidedByName, decidedAt, reason} (null when it is not there or not the caller's to see), own, mayDecide, mayChange, balance: {name, limited, left, yearEnd, asked} of its kind in the year it begins}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Its id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "kindsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "kinds",
+      "type": "records.query",
+      "title": "The kinds of time off",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    },
+    {
+      "id": "rid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "(id ?? \"\") == \"\" ? \"none\" : id"
+      }
+    },
+    {
+      "id": "get",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(people ?? [], string(#._id) == string(r?.person ?? \"\"))"
+      }
+    },
+    {
+      "id": "p1",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "first(p ?? [])"
+      }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, sort: [{field: \"start\", dir: \"desc\"}], limit: 2000}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "title": "Their time off",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "adj",
+      "type": "records.query",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffAdjust"
+      }
+    },
+    {
+      "id": "mine2Q",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, limit: 500}"
+      }
+    },
+    {
+      "id": "y",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "int(string(r?.start ?? today)[:4])"
+      }
+    },
+    {
+      "id": "left",
+      "type": "staff.balances",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let users = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\"), [string(#.user), #])); let kind = fromPairs(map(kinds ?? [], [string(#._id), #])); let mineOwn = r != nil \u0026\u0026 me != \"\" \u0026\u0026 string(r.user ?? \"\") == me; {request: r == nil ? nil : first(map([r], ({id: string(#._id), person: string(#.person), personName: string(by[string(#.person)]?.name ?? \"\"), user: string(#.user ?? \"\"), policy: string(#.policy), kind: string(kind[string(#.policy)]?.name ?? \"\"), start: string(#.start), end: string(#.end), part: string(#.part ?? \"full\"), days: #.days, note: string(#.note ?? \"\"), state: string(#.state), decidedBy: string(#.decidedBy ?? \"\"), decidedByName: string(users[string(#.decidedBy ?? \"\")]?.name ?? \"A staff administrator\"), decidedAt: string(#.decidedAt ?? \"\"), reason: string(#.reason ?? \"\")}))), own: mineOwn, mayDecide: r != nil \u0026\u0026 r.state == \"asked\" \u0026\u0026 !mineOwn \u0026\u0026 (may || string(r.approver ?? \"\") == me), mayChange: r != nil \u0026\u0026 string(r.state) in [\"asked\", \"approved\"] \u0026\u0026 (may || mineOwn), balance: find(left ?? [], #.policy == string(r?.policy ?? \"\"))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "kindsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kinds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "rid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "get",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "p",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "p",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p1",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mine2Q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adj",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "p1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine2Q",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "y",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "y",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "policies"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "requests"
+      }
+    },
+    {
+      "from": {
+        "node": "adj",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "adjusts"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "y",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "year"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "kinds"
+      }
+    },
+    {
+      "from": {
+        "node": "get",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "balances"
+      },
+      "to": {
+        "node": "out",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

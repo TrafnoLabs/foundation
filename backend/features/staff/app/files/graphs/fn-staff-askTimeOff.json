@@ -1,0 +1,936 @@
+{
+  "id": "fn-staff-askTimeOff",
+  "name": "Ask for time off",
+  "description": "Asks for, changes or takes back the caller's time off, with staff.timeOff.ask, .update or .cancel.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "The kind of time off, by name or id, such as Vacation",
+            "optional": true
+          },
+          {
+            "id": "start",
+            "type": "string",
+            "description": "The first day, 2026-12-31",
+            "optional": true
+          },
+          {
+            "id": "end",
+            "type": "string",
+            "description": "The last day, counted too; the first when left out",
+            "optional": true
+          },
+          {
+            "id": "part",
+            "type": "string",
+            "description": "morning or afternoon for half of one day",
+            "optional": true
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What to say with it",
+            "optional": true
+          },
+          {
+            "id": "request",
+            "type": "string",
+            "description": "The id of one of theirs to change or take back, from staff.myTimeOff",
+            "optional": true
+          },
+          {
+            "id": "cancel",
+            "type": "bool",
+            "description": "Take that one back",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "kindsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "kinds",
+      "type": "records.query",
+      "title": "The kinds of time off",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let q = trim(string(request ?? \"\")); let n = lower(trim(string(kind ?? \"\"))); let live = filter(kinds ?? [], #.archived != true);\nlet k = n == \"\" ? (len(live) == 1 ? live[0] : nil) : (find(live, string(#._id) == trim(string(kind)) || lower(string(#.name)) == n) ?? find(live, lower(string(#.name)) contains n));\nlet how = q == \"\" ? \"ask\" : cancel == true ? \"cancel\" : \"update\"; let id = q == \"\" ? string(fresh) : q;\n{how: how, id: id, link: \"workbench:staffTimeOff/\" + id, problem: len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffTimeOff\" \u0026\u0026 string(#.id) == q) ? \"this run may only change the records it was started for\" : how == \"cancel\" ? \"\" : how == \"ask\" \u0026\u0026 string(start ?? \"\") == \"\" ? \"say from which day\" : k == nil \u0026\u0026 (how == \"ask\" || n != \"\") ? \"say which kind of time off: \" + join(map(live, string(#.name)), \", \") : \"\",\n args: how == \"cancel\" ? {} : fromPairs(filter([[\"policy\", k?._id], [\"start\", start], [\"end\", string(end ?? \"\") != \"\" ? end : how == \"update\" \u0026\u0026 string(start ?? \"\") != \"\" ? start : nil], [\"part\", part], [\"note\", note]], #[1] != nil \u0026\u0026 string(#[1]) != \"\"))}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cancelIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"cancel\""
+      }
+    },
+    {
+      "id": "cancelIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "cancel",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.timeOff.cancel"
+      }
+    },
+    {
+      "id": "cancelNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cancelOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"update\""
+      }
+    },
+    {
+      "id": "updateIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "update",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.timeOff.update"
+      }
+    },
+    {
+      "id": "updateNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "askIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"ask\""
+      }
+    },
+    {
+      "id": "askIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "ask",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.timeOff.ask"
+      }
+    },
+    {
+      "id": "askNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "askOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "kindsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kinds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "request"
+      },
+      "to": {
+        "node": "d",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "d",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "d",
+        "pin": "kinds"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cancel"
+      },
+      "to": {
+        "node": "d",
+        "pin": "cancel"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "d",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "start"
+      },
+      "to": {
+        "node": "d",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "end"
+      },
+      "to": {
+        "node": "d",
+        "pin": "end"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "part"
+      },
+      "to": {
+        "node": "d",
+        "pin": "part"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "note"
+      },
+      "to": {
+        "node": "d",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "cancelIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "cancel",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cancel",
+        "pin": "message"
+      },
+      "to": {
+        "node": "cancelNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "cancel",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "cancelNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cancelOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "cancel",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "cancelOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "cancelIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "updateIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "message"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "askIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "askIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "askIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "message"
+      },
+      "to": {
+        "node": "askNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "askNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "askOk",
+        "pin": "then"
+      }
+    }
+  ]
+}

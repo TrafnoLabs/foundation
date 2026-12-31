@@ -1,0 +1,91 @@
+{
+  "id": "staffPolicy",
+  "name": "Kind of time off",
+  "description": "A kind of time off, such as Vacation: how many days a year, how they are earned, how many carry over, and whether somebody must approve it. Everybody in the tenant but its guests reads it. Changed only by the app's commands (staff.policy.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called",
+      "required": true
+    },
+    {
+      "id": "paid",
+      "name": "Paid",
+      "type": "bool",
+      "description": "Whether it is paid; said to whoever asks"
+    },
+    {
+      "id": "days",
+      "name": "Days a year",
+      "type": "number",
+      "description": "How many days somebody has a year; empty for no limit"
+    },
+    {
+      "id": "accrual",
+      "name": "Earned",
+      "type": "enum",
+      "description": "Whether the days are there at the start of the year or a twelfth of them each month",
+      "options": [
+        {
+          "id": "year",
+          "name": "All at the start of the year"
+        },
+        {
+          "id": "month",
+          "name": "A twelfth each month"
+        }
+      ],
+      "default": "year"
+    },
+    {
+      "id": "carry",
+      "name": "Days that carry over",
+      "type": "number",
+      "description": "The most days left that go on to the next year"
+    },
+    {
+      "id": "approval",
+      "name": "Needs approval",
+      "type": "bool",
+      "description": "Whether the manager must approve; the manager is only told of it otherwise",
+      "default": true
+    },
+    {
+      "id": "from",
+      "name": "First year",
+      "type": "number",
+      "description": "The first year counted, so that nothing carries over from before"
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "bool",
+      "description": "No longer to be asked for"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.policy.add",
+      "staff.policy.update",
+      "staff.policy.archive",
+      "staff.policy.restore",
+      "staff.policy.delete",
+      "staff.policy.addUsual"
+    ]
+  },
+  "owner": "app:staff"
+}

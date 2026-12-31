@@ -1,0 +1,600 @@
+{
+  "id": "cmd-tasks-project-deleteTasks",
+  "name": "tasks.project.deleteTasks",
+  "description": "Deletes tasks of a project (the target) for good, with their checklists and comments: args {tasks}, their ids, at most 100. Nothing brings them back. A task that waited for one waits no more, and one that was part of one stands alone. Time logged on them stays logged. For the project's administrators.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:tasks",
+  "spec": {
+    "command": "project.deleteTasks",
+    "title": "Delete tasks",
+    "description": "Deletes tasks of a project (the target) for good, with their checklists and comments: args {tasks}, their ids, at most 100. Nothing brings them back. A task that waited for one waits no more, and one that was part of one stands alone. Time logged on them stays logged. For the project's administrators.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tasks' ids, at most 500"
+        }
+      },
+      "required": [
+        "tasks"
+      ]
+    },
+    "area": "rec",
+    "targetType": "tasksProject",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no project \" + target : len((args.tasks ?? [])) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq((args.tasks ?? []))) || len((args.tasks ?? [])) == 0 ? \"only tasks of this project can be chosen\" : len((args.tasks ?? [])) \u003e 100 ? \"at most 100 tasks are deleted at once\" : len(checks ?? []) + len(comments ?? []) \u003e 700 ? \"these hold too much for one step: delete fewer at once\" : \"\""
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(rows ?? [], ({id: #._id, delete: true}))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "cq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"task\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}, limit: 500}"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "checksW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(gone ?? [], ({id: #._id, delete: true}))"
+      }
+    },
+    {
+      "id": "comments",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "taskComment"
+      }
+    },
+    {
+      "id": "commentsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(gone ?? [], ({id: #._id, delete: true}))"
+      }
+    },
+    {
+      "id": "oq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {(\"or\"): [{field: \"parent\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}, {field: \"blockedBy\", op: \"ne\", value: nil}]}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "others",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "othersW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let gone = map((args.tasks ?? []), string(#)); map(filter(others ?? [], !(string(#._id) in gone) \u0026\u0026 (string(#.parent ?? \"\") in gone || any(#.blockedBy ?? [], string(#) in gone))), ({id: #._id, set: {parent: string(#.parent ?? \"\") in gone ? nil : #.parent, blockedBy: filter(#.blockedBy ?? [], !(string(#) in gone))}, expect: #._seq}))"
+      }
+    },
+    {
+      "id": "dropChecks",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "taskCheck"
+      }
+    },
+    {
+      "id": "dropComments",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskComment"
+      }
+    },
+    {
+      "id": "loosen",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    },
+    {
+      "id": "write",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "taskItem"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "cq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "cq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "checksW",
+        "pin": "gone"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "checks"
+      }
+    },
+    {
+      "from": {
+        "node": "cq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comments",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "comments",
+        "pin": "records"
+      },
+      "to": {
+        "node": "commentsW",
+        "pin": "gone"
+      }
+    },
+    {
+      "from": {
+        "node": "comments",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "comments"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "oq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "oq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "oq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "others",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "othersW",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "others",
+        "pin": "records"
+      },
+      "to": {
+        "node": "othersW",
+        "pin": "others"
+      }
+    },
+    {
+      "from": {
+        "node": "checksW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropChecks",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "dropChecks",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "commentsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropComments",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "dropChecks",
+        "pin": "then"
+      },
+      "to": {
+        "node": "dropComments",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "othersW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loosen",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "dropComments",
+        "pin": "then"
+      },
+      "to": {
+        "node": "loosen",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "loosen",
+        "pin": "then"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    }
+  ]
+}

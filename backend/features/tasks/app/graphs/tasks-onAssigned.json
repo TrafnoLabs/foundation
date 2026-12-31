@@ -30,7 +30,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet actor = string(r._updatedBy ?? \"\");\nlet before = kind == \"created\" ? [] : map(o.assignees ?? [], string(#));\nlet proposed = string(r.state ?? \"\") == \"proposed\";\nlet by = string(r.proposedBy ?? \"\");\nlet title = string(r.title ?? \"\");\n{recipients: filter(uniq(map(r.assignees ?? [], string(#))), # != actor && # != \"\" && !(# in before)),\n title: proposed ? \"A proposed task is waiting for you\" : \"A task was assigned to you\",\n body: (by != \"\" ? by + \": \" : \"\") + (len(title) > 140 ? title[:140] + \"…\" : title),\n link: \"workbench:taskItem/\" + id,\n suffix: proposed ? \"proposal\" : \"assigned\"}"
+        "expr": "let r = record ?? {};\nlet o = old ?? {};\nlet actor = string(r._updatedBy ?? \"\");\nlet before = kind == \"created\" ? [] : map(o.assignees ?? [], string(#));\nlet proposed = string(r.state ?? \"\") == \"proposed\";\nlet by = string(r.proposedBy ?? \"\");\nlet title = string(r.title ?? \"\");\n{recipients: kind == \"created\" && string(r.source?.kind ?? \"\") == \"import\" ? [] : filter(uniq(map(r.assignees ?? [], string(#))), # != actor && # != \"\" && !(# in before)),\n title: proposed ? \"A proposed task is waiting for you\" : \"A task was assigned to you\",\n body: (by != \"\" ? by + \": \" : \"\") + (len(title) > 140 ? title[:140] + \"…\" : title),\n link: \"workbench:taskItem/\" + id,\n suffix: proposed ? \"proposal\" : \"assigned\"}"
       }
     },
     {

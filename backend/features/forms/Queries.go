@@ -3,6 +3,7 @@ package forms
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -26,13 +27,16 @@ type DefinitionView struct {
 	Problems []Problem   `json:"problems"`
 	// Changed is set while a published form differs from what it serves
 	Changed bool `json:"changed"`
+	// Intake is set when the owning app makes the form's records from its
+	// responses (records.Access.Intake)
+	Intake *records.Intake `json:"intake"`
 }
 
 // ContributeQueries registers forms.definition and forms.submissions.
 func ContributeQueries(reg *extensions.Registry, deps func() data.Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: DefinitionQuery, Source: "forms"}, Title: "A form's definition",
-		Description: "A form as the builder and the Form view show it, kept current: {form (its record), fields (in page and rank order), targets (its extra records), problems ([{path, code, message}]: what form.publish would refuse, and whether its publisher can still write its records), changed (whether a published form has changes form.publish has not published, which form.revert drops)}. Each key changes as a whole.",
+		Description: "A form as the builder and the Form view show it, kept current: {form (its record), fields (in page and rank order), targets (its extra records), problems ([{path, code, message}]: what form.publish would refuse, and whether its publisher can still write its records), changed (whether a published form has changes form.publish has not published, which form.revert drops), intake (for a type such as a support ticket, which its own app makes from each response: {fields a question may fill, asked, the ones worth asking}; answers to questions that fill no field become its message)}. Each key changes as a whole.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"form":{"type":"string","description":"The form's id"}},"required":["form"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"form":"7349201"}`)},
 		Model:       live.ModelMay,
@@ -51,7 +55,7 @@ func ContributeQueries(reg *extensions.Registry, deps func() data.Deps) {
 					return nil, err
 				}
 				keys := map[string]json.RawMessage{}
-				for k, x := range map[string]any{"form": v.Form, "fields": v.Fields, "targets": v.Targets, "problems": v.Problems, "changed": v.Changed} {
+				for k, x := range map[string]any{"form": v.Form, "fields": v.Fields, "targets": v.Targets, "problems": v.Problems, "changed": v.Changed, "intake": v.Intake} {
 					keys[k], _ = json.Marshal(x)
 				}
 				return keys, nil
@@ -112,7 +116,11 @@ func View(args features.ServiceArgs, deps data.Deps, form string) (DefinitionVie
 	if err != nil {
 		return DefinitionView{}, err
 	}
-	v := DefinitionView{Form: r, Fields: def.Order(), Targets: def.Targets, Problems: append(Check(def, typesOf(args, deps)), CheckSettings(r)...)}
+	types := typesOf(args, deps)
+	v := DefinitionView{Form: r, Fields: def.Order(), Targets: def.Targets, Problems: slices.Concat(Check(def, types), CheckAudience(def, types, r), CheckSettings(r))}
+	if e, ok := types(def.Entity); ok {
+		v.Intake = intakeOf(e)
+	}
 	if pub, ok := Published(r); ok {
 		v.Changed = !Same(pub, def)
 	}

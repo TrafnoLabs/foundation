@@ -131,7 +131,7 @@ function RelationInput(p: FieldInputProps) {
   const target = p.field.relation?.entity ?? ''
   if (target === 'user') return <UserInput {...p} />
   return (
-    <RelationPicker entity={target} value={p.value} multiple={!!p.field.relation?.many} label={p.label} problem={p.problem} disabled={p.disabled}
+    <RelationPicker entity={target} value={p.value} where={p.field.relation?.where} multiple={!!p.field.relation?.many} label={p.label} problem={p.problem} disabled={p.disabled}
       onChange={(v) => p.onChange(v)} />
   )
 }

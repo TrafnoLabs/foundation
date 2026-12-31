@@ -220,7 +220,7 @@
       "id": "state",
       "name": "State",
       "type": "enum",
-      "description": "proposed (by an agent, until someone accepts it), active or archived",
+      "description": "proposed (by an agent, until someone accepts it), active, archived, or template: a task of a template, which is nobody's work",
       "options": [
         {
           "id": "proposed",
@@ -233,9 +233,31 @@
         {
           "id": "archived",
           "name": "Archived"
+        },
+        {
+          "id": "template",
+          "name": "In a template"
         }
       ],
       "default": "active"
+    },
+    {
+      "id": "archivedAt",
+      "name": "Archived since",
+      "type": "dateTime",
+      "description": "When it was put away; empty while it is not"
+    },
+    {
+      "id": "stateBefore",
+      "name": "State before",
+      "type": "text",
+      "description": "The state it had before it was archived, which it gets back"
+    },
+    {
+      "id": "withProject",
+      "name": "Archived with its project",
+      "type": "bool",
+      "description": "Whether it was put away because its project was, and comes back with it"
     },
     {
       "id": "proposedBy",

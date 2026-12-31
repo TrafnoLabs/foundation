@@ -1,0 +1,170 @@
+{
+  "id": "staffTimeOff",
+  "name": "Time off",
+  "description": "Somebody's time off: asked for, approved, declined or taken back. Read by the person, whoever decides and the staff administrators only, since the kind may be private. Never deleted, since what is left is worked out from it. Changed only by the app's commands (staff.timeOff.*).",
+  "titleField": "start",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "relation",
+      "description": "Whose it is, in the directory",
+      "relation": {
+        "entity": "staffPerson"
+      },
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here"
+    },
+    {
+      "id": "approver",
+      "name": "Approver",
+      "type": "user",
+      "description": "Who decides, kept in step with the directory; empty for the staff administrators"
+    },
+    {
+      "id": "policy",
+      "name": "Kind",
+      "type": "relation",
+      "description": "The kind of time off",
+      "relation": {
+        "entity": "staffPolicy"
+      },
+      "required": true
+    },
+    {
+      "id": "start",
+      "name": "First day",
+      "type": "date",
+      "description": "The first day off",
+      "required": true
+    },
+    {
+      "id": "end",
+      "name": "Last day",
+      "type": "date",
+      "description": "The last day off, counted too",
+      "required": true
+    },
+    {
+      "id": "part",
+      "name": "Part",
+      "type": "enum",
+      "description": "Whole days, or half of one",
+      "options": [
+        {
+          "id": "full",
+          "name": "Whole days"
+        },
+        {
+          "id": "morning",
+          "name": "The morning"
+        },
+        {
+          "id": "afternoon",
+          "name": "The afternoon"
+        }
+      ],
+      "default": "full"
+    },
+    {
+      "id": "dates",
+      "name": "Working days",
+      "type": "json",
+      "description": "The working days in it, as they were counted when it was asked for"
+    },
+    {
+      "id": "days",
+      "name": "Days",
+      "type": "number",
+      "description": "How many days it comes to"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "longText",
+      "description": "What they say with it"
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "Where it stands",
+      "options": [
+        {
+          "id": "asked",
+          "name": "Waiting"
+        },
+        {
+          "id": "approved",
+          "name": "Approved"
+        },
+        {
+          "id": "declined",
+          "name": "Declined"
+        },
+        {
+          "id": "cancelled",
+          "name": "Taken back"
+        }
+      ],
+      "default": "asked"
+    },
+    {
+      "id": "decidedBy",
+      "name": "Decided by",
+      "type": "user",
+      "description": "Who decided"
+    },
+    {
+      "id": "decidedAt",
+      "name": "Decided",
+      "type": "dateTime",
+      "description": "When"
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "longText",
+      "description": "What whoever decided says"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    },
+    {
+      "id": "byPolicy",
+      "fields": [
+        "policy"
+      ]
+    },
+    {
+      "id": "byState",
+      "fields": [
+        "state"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user || principal.kind == 'user' && string(record.approver ?? '') == principal.user",
+    "delete": "principal.kind == 'app' && principal.app == 'staff'",
+    "commands": [
+      "staff.timeOff.ask",
+      "staff.timeOff.update",
+      "staff.timeOff.cancel",
+      "staff.timeOff.approve",
+      "staff.timeOff.decline",
+      "staff.timeOff.settle"
+    ]
+  },
+  "owner": "app:staff"
+}

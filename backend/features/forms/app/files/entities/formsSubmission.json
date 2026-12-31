@@ -30,6 +30,23 @@
       "description": "[{entity, id}] made or updated by the submission"
     },
     {
+      "id": "taken",
+      "name": "Taken in",
+      "type": "json",
+      "description": "For a type only its own app makes, such as a support ticket: {entity, id, fields, body}, what the app makes the record from. body is the answers that fill no field, as Markdown"
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "type": "list",
+      "description": "The files that came with such a response",
+      "items": {
+        "id": "item",
+        "name": "File",
+        "type": "file"
+      }
+    },
+    {
       "id": "submitter",
       "name": "Submitter",
       "type": "relation",

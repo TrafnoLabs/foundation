@@ -104,6 +104,9 @@ import AllInboxIcon from '@mui/icons-material/AllInbox'
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd'
 import DraftsIcon from '@mui/icons-material/Drafts'
 import ArchiveIcon from '@mui/icons-material/Archive'
+import UnarchiveIcon from '@mui/icons-material/Unarchive'
+import CelebrationIcon from '@mui/icons-material/Celebration'
+import BookmarkIcon from '@mui/icons-material/Bookmark'
 import DownloadIcon from '@mui/icons-material/Download'
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports'
 import LabelIcon from '@mui/icons-material/Label'
@@ -337,6 +340,8 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   assignment_ind: AssignmentIndIcon,
   drafts: DraftsIcon,
   archive: ArchiveIcon,
+  unarchive: UnarchiveIcon,
+  celebration: CelebrationIcon,
   download: DownloadIcon,
   sports_esports: SportsEsportsIcon,
   label: LabelIcon,
@@ -489,6 +494,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   memory: MemoryIcon,
   monitor_heart: MonitorHeartIcon,
   query_stats: QueryStatsIcon,
+  bookmark: BookmarkIcon,
   bookmark_add: BookmarkAddIcon,
   filter_list: FilterListIcon,
   speed: SpeedIcon,

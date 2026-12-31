@@ -253,3 +253,24 @@ Test: `TestTasksAreOut`.
 ## Changed in forge 57a: a project's own fields
 
 A task takes fields people add to its project ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 60 in each. A project's admins add, change and remove them, and a Tasks manager in every project (`entity:tasksProject.define`). Members fill them in; a guest, who may change only a task's status, reads them. One field may be used in several projects. Nobody is told of the fields of a project they cannot see. Test: `TestAProjectsOwnFields`.
+
+## Built in forge 30p: putting away, copies, templates, imports and many at once
+
+**Putting away.** Fields: `tasksProject.archived`, `archivedAt`, `deleting`; `taskItem.archivedAt`, `stateBefore`, `withProject`. A task that is archived has the `state` `archived`, which every list, plan and reminder already leaves out.
+- `tasks.project.archiveTasks {tasks}` and `restoreTasks {tasks}` (up to 500, whoever may change tasks), `deleteTasks {tasks}` (up to 100, the project's administrators). A restored task has the state it had before.
+- `tasks.project.archive`, `restore` and `delete` are the project administrators'. The project changes at once, and its tasks follow in the job `tasks-sweepProject` (trigger `onProjectPutAway`), which sends the app's own `tasks.project.sweep` until none is left. `withProject` marks the tasks archived with their project, so restoring it leaves those archived before as they are. A task cannot be made in an archived project.
+- `tasks.status.remove {to}` moves a status's tasks to another and removes it. The last status that is done and the last that is not are refused, since completing and reopening a task look for them.
+
+**What deleting does.** A task goes with its comments, checklist and links; a task that was part of it or waited for it stays, without the link. A project goes with its tasks, statuses, labels and members. **Time logged stays**, since somebody may be paid for it, and so do cards in a connected tracker, which are not Axiom's to delete.
+
+**Many tasks at once.** `tasks.project.changeTasks {tasks, set}` sets status, assignees, due, start, priority, milestone and labels on up to 500 tasks in one command, one entry in Activity; a `null` clears a date.
+
+**Copies and templates.** `tasks.project.copy {name, from | starter, description, start, template, people, assignees}`, sent to a new project's id, makes the project with `copying` set; the job `tasks-fillProject` fills it, a hundred tasks a time, by `tasks.project.fill`, with ids made of the new project's and the old task's, so a repeated job makes nothing twice. A copy starts in the first status, without comments, files or logged time; its dates move by whole days from the first date to `start`. `starter` is `launch`, `client`, `event` or `campaign`, written in the command's graph. A template is a project with `template` set and its tasks in the state `template`; it is renamed, changed and deleted like any project.
+
+**Importing.** `tasks.project.importTasks {batch, rows}` makes up to 200 tasks with the ids `<batch>-<n>`, so sending the rows again changes nothing. A status the project lacks is made if the sender administers the project, and else its tasks go in the first one; labels are made. Nobody is notified. Reading the file is *Parse CSV*, which takes Excel files ([Records.md](Records.md)).
+
+Tests: `go test ./features/tasks -run 'WayOut|Many|Copied|Imported'`.
+
+## Changed in forge 57d: a project's own columns
+
+`taskItem` takes fields that a project's administrators add (`own: {by: "project"}`, [Records.md](Records.md)). `tasks.task.update` and `tasks.project.changeTasks` take them by their ids (`own_…`, as `entity.own` lists them) beside the other fields, and a null clears one. An id that no column has is refused by the record. One of another project's is kept and shown nowhere: the commands do not read the entity type.

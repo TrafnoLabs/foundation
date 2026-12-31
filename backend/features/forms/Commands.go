@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -90,7 +91,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 
 	live.Commands.Register(reg, live.Command{
 		Descriptor: extensions.Descriptor{ID: SubmitID, Source: "forms"}, Title: "Submit a form",
-		Description: "Submits answers to a published form: answers to fields hidden by their conditions are dropped, the rest checked against the form, then mapped onto the form's records (made, or updated when matched) and kept as a submission, all in one commit. The records are written as the form's publisher, limited to the form's targets. A refusal names each failing answer as answers.<field id>.",
+		Description: "Submits answers to a published form: answers to fields hidden by their conditions are dropped, the rest checked against the form, then mapped onto the form's records (made, or updated when matched) and kept as a submission, all in one commit. The records are written as the form's publisher, limited to the form's targets. For a type only its app makes, such as a support ticket, the submission keeps what was answered and the app makes the record from it. A refusal names each failing answer as answers.<field id>.",
 		Args: json.RawMessage(`{"type":"object","properties":{` +
 			`"form":{"type":"string","description":"The form's id"},` +
 			`"answers":{"type":"object","description":"Answers by form field id"},` +
@@ -187,7 +188,8 @@ func decidePublish(d live.Decision, deps data.Deps) ([]live.NewEvent, []live.Pro
 	if err != nil {
 		return nil, problem("", "the form's fields cannot be read: "+err.Error(), "")
 	}
-	if probs := append(Check(def, typesOf(d.ServiceArgs, deps)), CheckSettings(form)...); len(probs) > 0 {
+	types := typesOf(d.ServiceArgs, deps)
+	if probs := slices.Concat(Check(def, types), CheckAudience(def, types, form), CheckSettings(form)); len(probs) > 0 {
 		return nil, asProblems(probs)
 	}
 	// The publisher must be able to write what submissions will write
@@ -346,9 +348,20 @@ func decideSubmit(d live.Decision, deps data.Deps) ([]live.NewEvent, []live.Prob
 	}
 	var out []made
 	primary, _ := types(def.Entity)
-	pid, ps := b.Upsert(primary, def.Match, orEmpty(values[Primary]))
-	if ps != nil {
-		return nil, refused(ps)
+	var pid string
+	var taken *Taken
+	var files []records.FileRef
+	if intakeOf(primary) != nil {
+		var ps []live.Problem
+		if taken, files, ps = take(d, deps, as, def, primary, values[Primary], kept); ps != nil {
+			return nil, ps
+		}
+		pid = taken.ID
+	} else {
+		var ps []live.Problem
+		if pid, ps = b.Upsert(primary, def.Match, orEmpty(values[Primary])); ps != nil {
+			return nil, refused(ps)
+		}
 	}
 	out = append(out, made{def.Entity, pid})
 	for _, t := range def.Targets {
@@ -374,6 +387,12 @@ func decideSubmit(d live.Decision, deps data.Deps) ([]live.NewEvent, []live.Prob
 	}
 	if len(a.Source) > 0 {
 		sub["source"] = a.Source
+	}
+	if taken != nil {
+		sub["taken"] = taken
+		if len(files) > 0 {
+			sub["files"] = files
+		}
 	}
 	args, _ := json.Marshal(map[string]any{"entity": EntitySubmission, "values": sub})
 	if _, ps := b.As(service.Principal).Write("record.create", d.Target.ID, args); ps != nil {
