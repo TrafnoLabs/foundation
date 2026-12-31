@@ -1011,7 +1011,7 @@
     {
       "id": "onCallMissed",
       "title": "A call was missed",
-      "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. A call from nobody the CRM knows to the shared number waits in that list.",
+      "description": "When somebody who called was not answered, or left a message, notifies the person whose own number it was, else the contact's owner, the link opening the contact, else the list of calls. One who hangs up at the voicemail may have left a message that is still on its way, so then a missed call is told a minute later (crm-tellMissed), unless the message has come. A call from nobody the CRM knows to the shared number waits in that list.",
       "graph": "crm-onCallMissed"
     },
     {
