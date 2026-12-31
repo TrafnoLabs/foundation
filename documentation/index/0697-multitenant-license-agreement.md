@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *The license agreement* | What whoever signs in accepts before they go on: its versions, the record of each yes, what the server refuses until then, `$FOUNDATION_AGREEMENT` |

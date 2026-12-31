@@ -80,6 +80,7 @@ var (
 	PersonStays = map[string]string{
 		"access_audits.user_id":                "who held which role when, by number",
 		"access_audits.actor_id":               "who gave a role, by number",
+		"agreement_acceptances.user_id":        "who accepted which license agreement, as proof, by number",
 		"app_entitlements.joined_by":           "what was paid for",
 		"app_entitlements.user_id":             "whom a subscription was for, by number: it is the seller's bookkeeping",
 		"app_purchases.user_id":                "whom something was bought for, by number: it is the seller's bookkeeping",
