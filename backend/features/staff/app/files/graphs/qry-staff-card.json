@@ -1,0 +1,216 @@
+{
+  "id": "qry-staff-card",
+  "name": "card",
+  "description": "For the card a person's name opens: params {user}. {id (theirs in the directory; empty when they are not in it), jobTitle, teamName, managers: [{id, name, user, jobTitle}] (whom they report to, the one who approves first), reports (who reports to them, the same)}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "card",
+    "title": "Managers and reports of an account",
+    "description": "For the card a person's name opens: params {user}. {id (theirs in the directory; empty when they are not in it), jobTitle, teamName, managers: [{id, name, user, jobTitle}] (whom they report to, the one who approves first), reports (who reports to them, the same)}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "The person's user id"
+        }
+      },
+      "required": [
+        "user"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "user",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let r = find(people ?? [], (user ?? \"\") != \"\" \u0026\u0026 string(#.user ?? \"\") == user); let at = r == nil ? nil : find(places ?? [], #.id == string(r._id));\n{id: string(r?._id ?? \"\"), jobTitle: string(r?.jobTitle ?? \"\"), teamName: string(r?._expanded?.team?.name ?? \"\"), managers: map(uniq(concat(filter([string(at?.boss ?? \"\")], # != \"\"), filter(map(r?.alsoManagers ?? [], string(#)), let m = #; any(places ?? [], #.id == m \u0026\u0026 !#.gone)))), ({id: #, name: string(by[#]?.name ?? \"\"), user: string(by[#]?.user ?? \"\"), jobTitle: string(by[#]?.jobTitle ?? \"\")})), reports: map(at?.reports ?? [], ({id: #, name: string(by[#]?.name ?? \"\"), user: string(by[#]?.user ?? \"\"), jobTitle: string(by[#]?.jobTitle ?? \"\")}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "out",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}
