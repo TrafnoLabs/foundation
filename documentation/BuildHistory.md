@@ -3395,6 +3395,9 @@ Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md]
 ### Forge 57d: a project's own columns in Tasks
 Built 2026-12-31: `tasks.task.update` and `tasks.project.changeTasks` take a project's own columns by id ([Tasks.md](Tasks.md)). **Later parts**: a command that copies its known fields one by one drops people's own ones; pass on what begins with `own_`. Keep `TestAProjectsOwnFields` passing.
 
+### Forge 099-144: a role's name is its application's own
+Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
+
 ### Forge 98c: an undo scope a feature declares
 Built 2026-12-30: `ops.DeclareScopeKind(targetType)` makes `<targetType>:<id>` an undo scope for `ops.stack`, `ops.undo` and `ops.list` ([Apps.md](Apps.md)), so a feature kept outside this repository gives its editor *Undo* without a change to `ops.ParseScope`. **Later parts**: declare it when the feature is wired, before anything is served; a kind made of several target types (as `game` is) still needs its own case in `Scope.Has`.
 
