@@ -214,7 +214,7 @@ func MayEdit(args features.ServiceArgs, entity, id string, rec data.Record) bool
 		return false
 	}
 	// the tenant's Owner is the global tenant's administrator there
-	return authz.HasRole(ctx, p, "admin", "tenant") || authz.IsOwner(ctx, p)
+	return authz.HasRoleOf(ctx, p, "nexus", "admin", "tenant") || authz.IsOwner(ctx, p)
 }
 
 func str(raw json.RawMessage) string {

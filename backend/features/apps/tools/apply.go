@@ -403,6 +403,15 @@ func roleArgs(args features.ServiceArgs, reg *extensions.Registry, d ForgeDeps, 
 	return args, nil
 }
 
+// rowRules are a role's row rules as its app means them.
+func rowRules(m apps.Manifest, r apps.Role) map[string]string {
+	out := make(map[string]string, len(r.RowRules))
+	for entity, rule := range r.RowRules {
+		out[entity] = authz.RuleOf(m.ID, rule)
+	}
+	return out
+}
+
 // AsRole is a manifest role as authz decides a preview by it (forge 06e
 // question 3): record actions on the app's own entity types (owned) are
 // what the role gives, under its row rules; every other check is the
@@ -416,7 +425,7 @@ func AsRole(m apps.Manifest, r apps.Role, owned func(entity string) bool) authz.
 			}
 		}
 	}
-	return authz.As{Name: cmp.Or(r.Title, r.ID), Rules: r.RowRules, Covers: func(action, resource string) (bool, bool) {
+	return authz.As{Name: cmp.Or(r.Title, r.ID), Rules: rowRules(m, r), Covers: func(action, resource string) (bool, bool) {
 		act, ok := strings.CutPrefix(action, "record.")
 		if !ok {
 			return false, false

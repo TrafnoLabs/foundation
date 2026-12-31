@@ -78,8 +78,8 @@ func TestAgentGrants(t *testing.T) {
 		rules            []string
 	}{
 		{"record.read", account, "account", true, []string{`record._id == "7"`}},
-		{"record.read", message, "message", true, []string{"principal.hasRole('mailSender', record.account)"}},
-		{"record.create", message, "message", true, []string{"principal.hasRole('mailSender', record.account)"}},
+		{"record.read", message, "message", true, []string{`principal.hasRoleOf("mail", 'mailSender', record.account)`}},
+		{"record.create", message, "message", true, []string{`principal.hasRoleOf("mail", 'mailSender', record.account)`}},
 		{"record.create", account, "account", false, nil},                        // the role cannot create accounts
 		{"record.read", "tenant:1/app:mail/entity:folder", "folder", false, nil}, // no rule reaches folders
 		{"record.read", "tenant:1/app:tasks/entity:task", "task", false, nil},    // another app
