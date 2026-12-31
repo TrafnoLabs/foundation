@@ -39,6 +39,14 @@ func (p *Proxy) Status(args identityservice.StatusArgs) identityservice.StatusRe
 	return services.Call[identityservice.StatusResponse](p.C, Service, "Status", args)
 }
 
+func (p *Proxy) Agreement(args identityservice.AgreementArgs) identityservice.AgreementResponse {
+	return services.Call[identityservice.AgreementResponse](p.C, Service, "Agreement", args)
+}
+
+func (p *Proxy) AcceptAgreement(args identityservice.AcceptAgreementArgs) identityservice.AgreementResponse {
+	return services.Call[identityservice.AgreementResponse](p.C, Service, "AcceptAgreement", args)
+}
+
 func (p *Proxy) Setup(args identityservice.SetupArgs) identityservice.SetupResponse {
 	return services.Call[identityservice.SetupResponse](p.C, Service, "Setup", args)
 }

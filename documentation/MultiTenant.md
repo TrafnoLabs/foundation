@@ -349,6 +349,21 @@ Somebody who has lost every method and code presses *I have lost all of these* a
 - Stopped once, nobody can ask again until the password changes. Giving the second step ends the wait.
 - The waits are `LostFactor` rows, swept every minute from `wiring/accountnotices.go`; `LostUntil` is in the account the browser reads.
 
+## The license agreement
+
+Built in forge 88n. A program built on Foundation may have a license agreement that whoever signs in accepts before they do anything else, once for each version. Foundation itself has none, and asks nobody.
+
+- **The words come with the program**: it calls `identity.InstallAgreement` with a version, a title and Markdown (`identity.ParseAgreement` reads a file with a front matter of `version` and `title`). So an upgrade that raises the version asks everybody again, and one that does not asks nobody who accepted before. Version 0 is none.
+- **The yes** is an `AgreementAcceptance` in the application database: who, which version, its title, the SHA-256 of the words and when. It is never changed, cannot be taken back, and stays by number when the account is deleted, as proof (`removal.PersonStays`). A yes to a later version counts for an earlier one, so a server that goes back a release asks nobody again.
+- **Until then the server refuses the person**, not only the page: `rest.RequireUser` asks `rest.SetHeld` (`wiring/agreement.go`) and answers 403 `agreement_needed` to everything but `/identity`, the live connection included. A connected program gets `ErrNeedsAgreement`, and `forge` the same words; the connection stays and works once the person has agreed. What runs by itself, such as a person's jobs, goes on.
+- **In the browser**, `Account.agreement` is what is due. `AgreementGate`, in `RequireSession`, shows it: after signing in nothing else is drawn; a page that was open during an upgrade stays beneath it with what was typed, since its connection is refused when the server is back, which has the account read again. *Sign out* is the other way on.
+- **To read again**: *About Axiom* in the account menu opens it (`AgreementDialog`, from `GET /identity/agreement`), with when the person accepted it.
+- `POST /identity/agreement/accept {version, hash}` accepts exactly the words shown; 409 `agreement_changed` when the server has others by now.
+- `$FOUNDATION_AGREEMENT` is `off` for a server that is only a test, or the path of a file to ask for instead.
+- **Guests** of spaces, who sign in elsewhere with a code, are not asked. Neither is a server without accounts.
+
+Tests: `identityservice/impl/agreement_test.go`, `identity`'s `TestProgramsAndAgreement`, `rest`'s `TestHeld`; forge's walk 88n.
+
 ## Changed in forge 077e-1: connected programs
 
 A person may let a program, such as Claude, work in Axiom as them, with nothing installed and without giving it their password. `features/identity/programs` is an OAuth 2.1 authorization server (authorization code with PKCE, S256) for the few programs it knows, and `identity.Programs` keeps the connections in the application database (`ConnectedProgram`, `ConnectedProgramToken`; codes and refresh tokens as SHA-256 only).
