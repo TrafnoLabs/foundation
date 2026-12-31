@@ -3518,6 +3518,9 @@ Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-1*). `feature
 ### Forge 60j-2: who is there in a website chat
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-2*). `support/chat/here.go`, `presence.Users`, `support.ticket.visitor`, `supChat.hours`, `supTicket.visitSeenAt`. Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.
 
+### Forge 88n: accepting the license agreement
+Built 2026-12-31, in [MultiTenant.md](MultiTenant.md) › *The license agreement*. `identity.InstallAgreement`, `AgreementAcceptance`, `rest.SetHeld`, `AgreementGate` and `AgreementDialog`. Tests to keep passing: `go test ./features/identity/... ./features/rest`.
+
 ### Forge 89m: About Axiom
 Built 2026-12-31 ([MultiTenant.md](MultiTenant.md)): `frontend/common/src/about/` is the dialog *About Axiom…* opens from the account menu. In a release the `foundation()` Vite plugin writes `<meta name="axiom-built">` beside `axiom-version`, and `newerBuild()` in `maintenance/staleBuild.ts` asks once whether the server has another build than the page's. Tests: `about/about.test.ts`.
 
