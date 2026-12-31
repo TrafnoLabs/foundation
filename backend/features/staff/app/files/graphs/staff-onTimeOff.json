@@ -435,6 +435,30 @@
       }
     },
     {
+      "id": "r2",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(r ?? {}), toPairs(v ?? {})))"
+      }
+    },
+    {
+      "id": "before",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "o == nil ? {} : fromPairs(concat(toPairs(r ?? {}), map(uniq(concat(keys(v ?? {}), keys(o))), [#, o[#]])))"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -1100,14 +1124,64 @@
         "pin": "value"
       },
       "to": {
-        "node": "plan",
+        "node": "r2",
         "pin": "r"
       }
     },
     {
       "from": {
         "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "r",
+        "pin": "value"
+      },
+      "to": {
+        "node": "before",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "before",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
         "pin": "old"
+      },
+      "to": {
+        "node": "before",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "r2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "before",
+        "pin": "value"
       },
       "to": {
         "node": "plan",
