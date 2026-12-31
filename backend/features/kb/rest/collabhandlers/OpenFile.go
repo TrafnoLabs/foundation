@@ -19,6 +19,28 @@ func (ch *CollabHandler) OpenFile(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), collabdto.OpenFileResponseFrom(resp))
 }
 
+// RenameFile handles POST /api/v1/kb/collab/files/rename.
+func (ch *CollabHandler) RenameFile(c *gin.Context) {
+	var req collabdto.RenameFileRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := ch.service.RenameFile(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), collabdto.RenameFileResponseFrom(resp))
+}
+
+// DeleteFile handles POST /api/v1/kb/collab/files/delete.
+func (ch *CollabHandler) DeleteFile(c *gin.Context) {
+	var req collabdto.DeleteFileRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := ch.service.DeleteFile(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
 // OpenDoc handles POST /api/v1/collab/docs/open.
 func (ch *CollabHandler) OpenDoc(c *gin.Context) {
 	var req collabdto.OpenDocRequest

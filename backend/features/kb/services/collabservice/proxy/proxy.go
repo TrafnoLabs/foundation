@@ -39,6 +39,14 @@ func (p *Proxy) OpenFile(args collabservice.OpenFileArgs) collabservice.OpenFile
 	return services.Call[collabservice.OpenFileResponse](p.C, Service, "OpenFile", args)
 }
 
+func (p *Proxy) RenameFile(args collabservice.RenameFileArgs) collabservice.RenameFileResponse {
+	return services.Call[collabservice.RenameFileResponse](p.C, Service, "RenameFile", args)
+}
+
+func (p *Proxy) DeleteFile(args collabservice.DeleteFileArgs) collabservice.DeleteFileResponse {
+	return services.Call[collabservice.DeleteFileResponse](p.C, Service, "DeleteFile", args)
+}
+
 func (p *Proxy) OpenDoc(args collabservice.OpenDocArgs) collabservice.OpenFileResponse {
 	return services.Call[collabservice.OpenFileResponse](p.C, Service, "OpenDoc", args)
 }

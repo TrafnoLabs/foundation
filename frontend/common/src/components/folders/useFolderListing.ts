@@ -9,7 +9,7 @@ function errorMessage(err: unknown): string {
 // Lists the folder at path (folders from the knowledge base root), reloading
 // when the path changes, after each run, and when anybody changes the folder
 export function useFolderListing(path: readonly string[]) {
-  const [listing, setListing] = useState<ListFolderResponse>()
+  const [listing, setListing] = useState<ListFolderResponse & { of: string }>()
   const [error, setError] = useState<string>()
   const [reload, setReload] = useState(0)
   const key = JSON.stringify(path)
@@ -21,7 +21,7 @@ export function useFolderListing(path: readonly string[]) {
   useEffect(() => {
     let current = true
     Volume.listFolder({ path: { folders: JSON.parse(key) as string[] } })
-      .then((response) => current && setListing(response))
+      .then((response) => current && setListing({ ...response, of: key }))
       .catch((err: unknown) => current && setError(errorMessage(err)))
     return () => {
       current = false
@@ -49,6 +49,7 @@ export function useFolderListing(path: readonly string[]) {
     writes: listing?.writes ?? false,
     closed: listing?.closed ?? false,
     scans: listing?.scans,
+    loading: listing?.of !== key && !error, // what is given is still the folder before
     error,
     clearError: () => setError(undefined),
     refresh,

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -135,16 +136,34 @@ type document interface {
 // document's saves (forge 35a-1) are checked and kept as a document file
 // (volumeservice.DocumentFile); a refusal is a refusal.
 type fileDoc struct {
-	svc  *service
-	file string // absolute path
-	typ  string // its file type: markdown or document
+	svc *service
+	at  *filePlace
+	typ string // its file type: markdown or document
 }
 
-func (f fileDoc) key() string  { return f.file }
-func (f fileDoc) name() string { return f.svc.rel(f.file) }
+// filePlace is where an open file is. It changes only while service.files is
+// held for writing (RenameFile, DeleteFile), so that no save runs meanwhile.
+type filePlace struct {
+	path atomic.Pointer[string] // absolute
+	gone atomic.Bool            // it was deleted
+}
+
+func (s *service) fileDoc(file, typ string) fileDoc {
+	at := &filePlace{}
+	at.path.Store(&file)
+	return fileDoc{svc: s, at: at, typ: typ}
+}
+
+func (f fileDoc) file() string { return *f.at.path.Load() }
+func (f fileDoc) key() string  { return f.file() }
+func (f fileDoc) name() string { return f.svc.rel(f.file()) }
 
 func (f fileDoc) load(features.ServiceArgs) (string, error) {
-	content, err := os.ReadFile(f.file)
+	content, err := os.ReadFile(f.file())
+	for i := 0; i < 5 && errors.Is(err, fs.ErrNotExist) && !f.at.gone.Load(); i++ {
+		time.Sleep(5 * time.Millisecond) // it may be on its way to another name
+		content, err = os.ReadFile(f.file())
+	}
 	if err != nil {
 		return "", log.With("file", f.name()).Wrapf(err, "cannot read %q", f.name())
 	}
@@ -164,17 +183,21 @@ func (f fileDoc) saveBy(args features.ServiceArgs, text string, by []uint64) err
 		return refusal{*refused} // StoredFile logged it
 	}
 	text = string(file)
-	was, _ := os.ReadFile(f.file) // for its followers; a file not there yet was empty
-	tmp := filepath.Join(filepath.Dir(f.file), "."+filepath.Base(f.file)+".tmp")
+	path := f.file()
+	if f.at.gone.Load() {
+		return refusal{*deleted(args, path)}
+	}
+	was, _ := os.ReadFile(path) // for its followers; a file not there yet was empty
+	tmp := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".tmp")
 	err := os.WriteFile(tmp, []byte(text), 0o644)
 	if err == nil {
-		err = os.Rename(tmp, f.file)
+		err = os.Rename(tmp, path)
 	}
 	if err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}
-	f.svc.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: f.file, By: by, Was: was})
+	f.svc.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: path, By: by, Was: was})
 	return nil
 }
 
@@ -309,6 +332,7 @@ type room struct {
 	compacting   bool
 	awareness    map[uint64]awarenessEntry
 	teardown     *time.Timer
+	renamed      string                  // the file's name since it was given another while open
 	edits        map[string]chan control // edits sent to the writer, by ID, until it answers
 }
 
@@ -345,7 +369,9 @@ func (r *room) store(req saveRequest) {
 	var refused refusal
 	var err error
 	if f, isFile := r.doc.(fileDoc); isFile {
+		r.svc.files.RLock() // where it is stays so until it is stored
 		err = f.saveBy(req.args, req.text, req.by)
+		r.svc.files.RUnlock()
 	} else {
 		err = r.doc.save(req.args, req.text)
 	}
@@ -416,6 +442,10 @@ func (r *room) join(c *client) error {
 	r.clients = append(r.clients, c)
 	if len(r.awareness) > 0 {
 		c.queue(awarenessMessage(encodeAwareness(r.awarenessEntries())))
+	}
+	if r.renamed != "" {
+		// They opened it by the old name, or were away when it changed
+		c.queue(controlMessage(control{Op: "renamed", Name: r.renamed}))
 	}
 	if r.writer == nil {
 		return r.elect(c)

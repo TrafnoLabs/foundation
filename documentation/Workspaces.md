@@ -338,3 +338,7 @@ A switch of a whole book (`chronicleActive` `project:<page>`) holds for its text
 - **One entry on in a book that is not** is used alone, with what is under it (`SwitchedOnIn`); entries found by no search, by a link or for their titles, leave out an unchosen novel's (`Unchosen`).
 - **In the browser** `Switches` takes the novels' scopes from the live query `story.works` (every writing project the person may read, `{scope, title, fiction, closed}`), and a novel's box goes from empty to checked to crossed out (`Switches.next`). `withSwitch` keeps a book's switch as set, and forgets it for `on: undefined`.
 - Tested by `TestBooksFollowTheWorkspace`, `TestNovelsStayInTheirBooks`, `switches.test.ts` and forge's walk `walks/16e.json`.
+
+## Changed in forge 89n
+
+A person's *Default* workspace keeps the last 100 files they opened, the last first: `files` in `workspace.list`, written by `workspace.file {path, was?, gone?}` (`was` for a renamed file, `gone` for a deleted one). It is for all of their workspaces, as `workspace.seen` is, and like the rest of the record nobody else's. *Files* shows it ([VolumeFiles.md](VolumeFiles.md#built-in-forge-89n-files-and-renaming-and-deleting-what-is-made-here)). Tested by `TestFiles`.

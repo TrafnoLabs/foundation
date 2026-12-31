@@ -43,7 +43,7 @@ const MaxQuery = 300
 func ContributeSearch(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.space.search", Source: "nexus"}, Title: "Search a space's library",
-		Description: "Searches the Libraries a Nexus space attaches, and only those, by meaning and keywords, for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine, and page and pageEnd in a PDF}], refused}, at most count (8) passages, best first. The Axiom Documentation's guides of applications the reader has not installed are not searched, unless all is true. Answered once; subscribe again for a new query.",
+		Description: "Searches the Libraries a Nexus space attaches, and only those, by meaning and keywords, for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine, and page and pageEnd in a PDF}], refused}, at most count (8) passages, best first. The Axiom Help's guides of applications the reader has not installed are not searched, unless all is true. Answered once; subscribe again for a new query.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"query":{"type":"string","description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 8 by default"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed"}},"required":["space","query"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","query":"refund policy"}`)},
 		Guests:      true,

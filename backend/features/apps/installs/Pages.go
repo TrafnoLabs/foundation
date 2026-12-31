@@ -562,10 +562,11 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 				selected = n.Route
 			}
 		}
-		// The app's documentation, under its pages (forge 170j-8). A phone's
+		// The app's documentation, called Help (forge 89n), under its pages
+		// (forge 170j-8). A phone's
 		// few bottom tabs are the app's own
 		if docs != "" && !phone && !declared["documentation"] {
-			items = append(items, map[string]any{"id": docs, "primary": "Documentation", "icon": "menu_book"})
+			items = append(items, map[string]any{"id": docs, "primary": "Help", "icon": "menu_book"})
 		}
 		if formFactor == "" {
 			formFactor = ui.FormDesktop

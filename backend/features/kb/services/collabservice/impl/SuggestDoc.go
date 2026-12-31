@@ -70,7 +70,7 @@ func (s *service) SuggestDoc(args collabservice.SuggestDocArgs) collabservice.Su
 		if err != nil {
 			return fail(sa.Fail(http.StatusConflict, log.Code("edit_failed").Errorf("%s", err)))
 		}
-		if err := (fileDoc{svc: s, file: file, typ: "document"}).save(sa, string(next)); err != nil {
+		if err := s.fileDoc(file, "document").save(sa, string(next)); err != nil {
 			if ref, isRefusal := err.(refusal); isRefusal {
 				return fail(&ref.ServiceResponse)
 			}
