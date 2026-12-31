@@ -1,0 +1,84 @@
+{
+  "name": "Website chat",
+  "description": "A chat on the business's own website: what its button and window say, which sites it stands on and which team answers. A conversation in it is a ticket. Nobody can write in one that is off.",
+  "owner": "app:support",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the team calls it",
+      "required": true
+    },
+    {
+      "id": "active",
+      "name": "On",
+      "type": "bool",
+      "description": "Whether visitors see its button and can write in it"
+    },
+    {
+      "id": "title",
+      "name": "Title of the window",
+      "type": "text",
+      "description": "What visitors read at its top; Chat with us when empty"
+    },
+    {
+      "id": "greeting",
+      "name": "Greeting",
+      "type": "longText",
+      "description": "What the window says before a visitor writes"
+    },
+    {
+      "id": "colour",
+      "name": "Colour",
+      "type": "text",
+      "description": "The colour of the button and the window, such as #1c5fd4"
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "type": "relation",
+      "description": "The team its tickets go to",
+      "relation": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "sites",
+      "name": "Websites",
+      "type": "tags",
+      "description": "The sites it may stand on, such as www.example.com, or *.example.com for all of a domain; no other site can show it"
+    },
+    {
+      "id": "ask",
+      "name": "Name and email address",
+      "type": "enum",
+      "description": "Whether a visitor is asked who they are before their first message",
+      "options": [
+        {
+          "id": "may",
+          "name": "Asked, may be left out"
+        },
+        {
+          "id": "must",
+          "name": "Asked and needed"
+        },
+        {
+          "id": "no",
+          "name": "Not asked"
+        }
+      ],
+      "default": "may"
+    },
+    {
+      "id": "hours",
+      "name": "When you are there",
+      "type": "relation",
+      "description": "The set of response targets whose hours and holidays the chat keeps to; around the clock when empty",
+      "relation": {
+        "entity": "supPolicy"
+      }
+    }
+  ]
+}

@@ -271,6 +271,35 @@ func (p *Presence) Here(ctx context.Context, tenant uint64, object string) bool 
 	return false
 }
 
+// Users are the people of a tenant with something open just now, whatever it
+// is. What an agent or an actor has open for them does not count.
+func (p *Presence) Users(ctx context.Context, tenant uint64) (map[uint64]bool, error) {
+	kv, err := p.bucket(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	w, err := kv.WatchAll(ctx, jetstream.IgnoreDeletes())
+	if err != nil {
+		return nil, log.Wrap(err)
+	}
+	defer func() { _ = w.Stop() }()
+	out := map[uint64]bool{}
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, log.Wrap(ctx.Err())
+		case entry, ok := <-w.Updates():
+			if !ok || entry == nil { // all there was
+				return out, nil
+			}
+			var e Entry
+			if json.Unmarshal(entry.Value(), &e) == nil && e.UserID != 0 && e.Actor == "" && time.Since(e.At) <= TTL {
+				out[e.UserID] = true
+			}
+		}
+	}
+}
+
 // Contribute registers the live.presence query, given the store once made.
 func Contribute(reg *extensions.Registry, presence func() *Presence) {
 	live.Queries.Register(reg, live.Query{
