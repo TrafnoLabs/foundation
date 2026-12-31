@@ -23,7 +23,9 @@
     "gtmEnrollment",
     "gtmMrr",
     "gtmMrrMovement",
-    "billingSubscription"
+    "billingSubscription",
+    "supTicket",
+    "supTeam"
   ],
   "commands": [
     {
@@ -160,7 +162,7 @@
       "id": "triggerReader",
       "title": "Workflow trigger reader",
       "byApp": true,
-      "description": "Held by the Workflows app itself so its triggers can read the form submissions, CRM records, tasks and messages that start workflows; grant it to no one",
+      "description": "Held by the Workflows app itself so its triggers can read the form submissions, CRM records, tasks, support tickets and messages that start workflows; grant it to no one",
       "actions": [
         "entity:formsSubmission.read",
         "entity:crmContact.read",
@@ -171,9 +173,11 @@
         "entity:tasksStatus.read",
         "entity:tasksProject.read",
         "entity:nexusMessage.read",
-        "entity:nexusChannel.read"
+        "entity:nexusChannel.read",
+        "entity:supTicket.read",
+        "entity:supTeam.read"
       ],
-      "agentWarning": "A Workflow trigger reader reads every form submission, CRM record, task and open-channel message"
+      "agentWarning": "A Workflow trigger reader reads every form submission, CRM record, task, support ticket and open-channel message"
     },
     {
       "id": "sequenceKeeper",
@@ -387,6 +391,15 @@
       "graph": "workflows-onDue",
       "title": "Every minute, for due dates",
       "description": "Starts the workflows whose task trigger waits for due dates, once a day each, for the tasks whose date it is"
+    },
+    {
+      "id": "onTicket",
+      "title": "A support ticket was opened, is due soon or was solved",
+      "description": "Starts the workflows that listen to support tickets being opened, about to miss a response target, or solved.",
+      "graph": "workflows-onTicket",
+      "needs": [
+        "support"
+      ]
     }
   ],
   "settings": {
@@ -421,7 +434,8 @@
       "tasks",
       "nexus",
       "gtm",
-      "billing"
+      "billing",
+      "support"
     ]
   }
 }

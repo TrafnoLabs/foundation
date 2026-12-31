@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-transcript-delete",
   "name": "crm.transcript.delete",
-  "description": "Deletes what was written down of the target call's recording, or stops it being written down, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args.",
+  "description": "Deletes what was written down of the target call's recording, or stops it being written down, with the summary made from it, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "transcript.delete",
     "title": "Delete what was written down",
-    "description": "Deletes what was written down of the target call's recording, or stops it being written down, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args.",
+    "description": "Deletes what was written down of the target call's recording, or stops it being written down, with the summary made from it, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args.",
     "args": {
       "type": "object",
       "properties": {}
@@ -42,7 +42,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: state == nil || string(state.transcriptState ?? \"\") == \"\" ? \"nothing is written down\" : \"\",\n recs: [{id: target, set: {transcriptState: nil, transcriptAsked: nil, transcript: nil, transcriptWhy: nil}}]}"
+        "expr": "{problem: state == nil || string(state.transcriptState ?? \"\") == \"\" ? \"nothing is written down\" : \"\",\n recs: [{id: target, set: {transcriptState: nil, transcriptAsked: nil, transcript: nil, transcriptWhy: nil, summaryState: nil, summaryAsked: nil, summary: nil, summaryWhy: nil, settled: nil}}]}"
       }
     },
     {

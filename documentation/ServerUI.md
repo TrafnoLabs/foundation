@@ -1034,3 +1034,6 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 
 ## Changed in forge 099-151: a link in a document opens once
 A document that nobody may type in (a post's article, a lesson, a page being read, a Word file) is ordinary text to the browser, which followed a pressed link itself, in place of Axiom, beside the tab the document opened for it. `editors/richtext/linkPress.ts` (`LinkPress`, one of `baseExtensions`) keeps the browser from following any link in a document; the view that draws it opens the link. So **a view made with `baseExtensions` must open its links itself**, by `pressedLink(event.target)` in `handleClick` and, where it is read-only, `enteredLink(event)` in a `click` handler for Enter. `linkPress.test.ts`, and forge's walk `documentation/walks/099-151.cjs`.
+
+## Changed in forge 60f-1: a time something is due
+`time.stamp` takes `soonColor`, its color in the hour before the instant, and `pastColor`, its color from then on. It changes them by itself each minute, as a relative time changes its words, so no page is drawn again for it.

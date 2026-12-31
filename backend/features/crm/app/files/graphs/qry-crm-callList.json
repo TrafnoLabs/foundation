@@ -1,14 +1,14 @@
 {
   "id": "qry-crm-callList",
   "name": "crm.callList",
-  "description": "The CRM's calls for its Calls page, live, the newest first: {which} missed, those nobody answered and nobody has seen to yet, on the shared number or the caller's own, or all, every call made or taken lately, everybody's. {calls: [{id, who, contact, company, companyName, direction, number, to, at, state, outcome, seconds, voicemail, sound, soundSeconds, owner, ownerName, rang, rangName, result, handled}], more}.",
+  "description": "The CRM's calls for its Calls page, live, the newest first: {which} missed, those nobody answered and nobody has seen to yet, on the shared number or the caller's own, or all, every call made or taken lately, everybody's. {calls: [{id, who, contact, company, companyName, direction, number, to, at, state, outcome, seconds, voicemail, proposes (its summary has a proposal nobody settled, for whoever may hear the recording), sound, soundSeconds, owner, ownerName, rang, rangName, result, handled}], more}.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "query": "callList",
     "title": "Calls",
-    "description": "The CRM's calls, the newest first: which missed (nobody answered, nobody has seen to it yet, on the shared number or the caller's own) or all (everybody's, the last 100). {calls: [{id, who, contact, company, companyName, direction, number, at, state, outcome, seconds, voicemail, owner, ownerName, rang, handled}], more}",
+    "description": "The CRM's calls, the newest first: which missed (nobody answered, nobody has seen to it yet, on the shared number or the caller's own) or all (everybody's, the last 100). {calls: [{id, who, contact, company, companyName, direction, number, at, state, outcome, seconds, voicemail, proposes (its summary has a proposal nobody settled, for whoever may hear the recording), owner, ownerName, rang, handled}], more}",
     "params": {
       "type": "object",
       "properties": {
@@ -84,13 +84,13 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ids = map(filter(calls ?? [], #.voicemail ?? false), string(#._id)); {filter: {field: \"call\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, fields: [\"call\", \"sound\", \"seconds\"], limit: 200}"
+        "expr": "let ids = map(filter(calls ?? [], (#.voicemail ?? false) || (#.recorded ?? false)), string(#._id)); {filter: {field: \"call\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, fields: [\"call\", \"sound\", \"seconds\", \"summaryState\", \"summary\", \"settled\"], limit: 200}"
       }
     },
     {
       "id": "recs",
       "type": "records.query",
-      "title": "The messages the person may hear",
+      "title": "The recordings the person may hear",
       "position": {
         "x": 1360,
         "y": 0
@@ -108,7 +108,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let l = filter(calls ?? [], string(which ?? \"\") == \"all\" || string(#.rang ?? \"\") in [\"\", me]); let sounds = groupBy(recs ?? [], string(#.call));\n{calls: map(l[:min(len(l), 100)], (let c = #; let r = sounds[string(c._id)]?.[0]; {id: c._id, who: string(c.who), contact: c.contact, company: c.company, companyName: string(c._expanded?.company?.name ?? \"\"), direction: string(c.direction ?? \"out\"), number: string((string(c.direction ?? \"\") == \"in\" ? c.from : c.to) ?? \"\"), to: c.to, at: c.at, state: c.state, outcome: string(c.outcome ?? \"\"), seconds: int(c.seconds ?? 0), voicemail: c.voicemail ?? false, sound: string(r?.sound?.id ?? \"\"), soundSeconds: int(r?.seconds ?? 0),\n  owner: c.owner, ownerName: string(c._expanded?.owner?._title ?? \"\"), rang: c.rang, rangName: string(c._expanded?.rang?._title ?? \"\"), result: string(c.result ?? \"\"), handled: c.wrapped ?? false})), more: len(l) \u003e 100}"
+        "expr": "let l = filter(calls ?? [], string(which ?? \"\") == \"all\" || string(#.rang ?? \"\") in [\"\", me]); let sounds = groupBy(recs ?? [], string(#.call));\n{calls: map(l[:min(len(l), 100)], (let c = #; let r = sounds[string(c._id)]?.[0]; {id: c._id, who: string(c.who), contact: c.contact, company: c.company, companyName: string(c._expanded?.company?.name ?? \"\"), direction: string(c.direction ?? \"out\"), number: string((string(c.direction ?? \"\") == \"in\" ? c.from : c.to) ?? \"\"), to: c.to, at: c.at, state: c.state, outcome: string(c.outcome ?? \"\"), seconds: int(c.seconds ?? 0), voicemail: c.voicemail ?? false, proposes: string(r?.summaryState ?? \"\") == \"ready\" \u0026\u0026 ((r?.summary?.followUp != nil \u0026\u0026 string(r?.settled?.followUp ?? \"\") == \"\") || (r?.summary?.stage != nil \u0026\u0026 string(r?.settled?.stage ?? \"\") == \"\")), sound: (c.voicemail ?? false) ? string(r?.sound?.id ?? \"\") : \"\", soundSeconds: int(r?.seconds ?? 0),\n  owner: c.owner, ownerName: string(c._expanded?.owner?._title ?? \"\"), rang: c.rang, rangName: string(c._expanded?.rang?._title ?? \"\"), result: string(c.result ?? \"\"), handled: c.wrapped ?? false})), more: len(l) \u003e 100}"
       }
     },
     {

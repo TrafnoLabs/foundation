@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dayKey, dayLabel, dividers, offsetMinutes, offsetText, stampText, stampTitle } from './format.ts'
+import { dayKey, dayLabel, dividers, nearness, offsetMinutes, offsetText, stampText, stampTitle } from './format.ts'
 
 const chicago = 'America/Chicago'
 const berlin = 'Europe/Berlin'
@@ -110,4 +110,12 @@ test('a date counts days from today in the zone', () => {
     assert.match(stampText('2026-12-02', format, { now, locale: 'en-US', zone: 'Asia/Tokyo' }), /^yesterday$/i)
   }
   assert.equal(dayLabel('2026-12-02', { now, locale: 'en-US', zone: chicago }), 'Today')
+})
+
+test('nearness says whether a time is past, within the hour or later', () => {
+  const now = new Date('2026-12-03T03:00:00Z')
+  assert.equal(nearness('2026-12-03T02:59:59Z', now), 'past')
+  assert.equal(nearness('2026-12-03T04:00:00Z', now), 'soon')
+  assert.equal(nearness('2026-12-03T04:00:01Z', now), 'later')
+  assert.equal(nearness('', now), 'later')
 })
