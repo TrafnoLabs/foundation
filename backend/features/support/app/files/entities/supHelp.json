@@ -1,0 +1,51 @@
+{
+  "name": "Help pages",
+  "description": "The business's public help pages as a whole: whether anybody may read them, what they are called and how they look. There is one, with the id help.",
+  "owner": "app:support",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "active",
+      "name": "Public",
+      "type": "bool",
+      "description": "Whether anybody may read the published articles"
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What the pages are called; Help when empty"
+    },
+    {
+      "id": "intro",
+      "name": "Greeting",
+      "type": "longText",
+      "description": "What the front page says under the title"
+    },
+    {
+      "id": "colour",
+      "name": "Colour",
+      "type": "text",
+      "description": "The colour of the top of the pages, such as #1c5fd4"
+    },
+    {
+      "id": "site",
+      "name": "Your website",
+      "type": "text",
+      "description": "Where the pages lead back to, such as https://www.example.com",
+      "format": "url"
+    },
+    {
+      "id": "found",
+      "name": "In search engines",
+      "type": "bool",
+      "description": "Whether search engines may list the pages"
+    },
+    {
+      "id": "offer",
+      "name": "Offered while somebody writes",
+      "type": "bool",
+      "description": "Whether the website chat and support forms offer the articles that fit what somebody is writing; yes when empty"
+    }
+  ]
+}

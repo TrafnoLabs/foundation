@@ -33,6 +33,7 @@ const (
 	// Versions (forge 35b-4)
 	SnapshotPageID   = "docs.snapshotPage"
 	RemoveSnapshotID = "docs.removeSnapshot"
+	CopyPageID       = "docs.copyPage"
 	RestoreVersionID = "docs.restoreVersion"
 	VersionDiffID    = "docs.versionDiff"
 	ThinVersionsID   = "docs.thinVersions"
@@ -297,6 +298,33 @@ func contributeVersions(reg *extensions.Registry, deps func() docs.Deps) {
 				return nil, "", err
 			}
 			return cognition.Values{"snapshot": id, "hash": hash}, cognition.Then, nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: CopyPageID, Source: source, Order: 1255}, Title: "Copy page to a file", Category: "Docs",
+		Description: "Keeps a page's document as it is now as a file for a record's file field, as the run's principal, who must be able to read the page. Suggestions nobody has accepted are left out. For something that shows a page as it was at a moment, such as a public article: later edits do not reach the copy.",
+		Example:     "On Publish: Copy page to a file, then send the command that puts the file, its text and hash on the article",
+		Tags:        []string{"docs", "page", "copy", "publish", "file"},
+		Kinds:       []string{cognition.KindFunction, cognition.KindAgent, livenodes.KindAction, livenodes.KindTrigger, "ui.handler"}, Effects: true, External: true,
+		Pins: cognition.Pins{
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("page", "Page", "string", "The page's id")},
+			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
+				cognition.DataPin("file", "File", "json", "The copy {id, name, size, contentType}, for a file field"),
+				cognition.DataPin("title", "Title", "string", "The page's title"),
+				cognition.DataPin("text", "Text", "string", "Its words, without any formatting"),
+				cognition.DataPin("hash", "Hash", "string", "The page's hash when it was copied: another on the page means that it has changed since"),
+				cognition.DataPin("suggestions", "Has suggestions", "bool", "Whether suggestions were left out")},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			page, _ := cognition.Get[string](in, "page")
+			c, err := deps().CopyPage(x.ServiceArgs, page)
+			if err != nil {
+				return nil, "", err
+			}
+			raw, _ := json.Marshal(c.File)
+			var file map[string]any
+			_ = json.Unmarshal(raw, &file)
+			return cognition.Values{"file": file, "title": c.Title, "text": c.Text, "hash": c.Hash, "suggestions": c.Suggestions}, cognition.Then, nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
