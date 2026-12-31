@@ -6,7 +6,8 @@
 // so mail.ses verifies it itself; postmark (a secret header the type
 // registered, Postmark signing nothing) and sendgrid (ECDSA with the
 // public key SendGrid gives a webhook) are verified by mail.postmark and
-// mail.sendgrid (forge 62c-2). A type's Receive
+// mail.sendgrid (forge 62c-2); twilio, whose signature covers the hook's
+// whole address, by voice.twilio (forge 63c-4). A type's Receive
 // calls Verify with its connection's signing secret before it reads the
 // body. Sign makes a signed request for tests, as each service would.
 package verify
@@ -59,6 +60,10 @@ const (
 	// P-256 over the timestamp and body with the webhook's public key;
 	// mail.sendgrid verifies it itself.
 	SendGrid = "sendgrid"
+	// Twilio is Twilio's X-Twilio-Signature (forge 63c-4): HMAC-SHA1 over
+	// the hook's whole address and the form's fields; voice.twilio verifies
+	// it itself.
+	Twilio = "twilio"
 )
 
 // The headers each scheme reads.
