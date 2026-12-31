@@ -3395,6 +3395,9 @@ Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md]
 ### Forge 57d: a project's own columns in Tasks
 Built 2026-12-31: `tasks.task.update` and `tasks.project.changeTasks` take a project's own columns by id ([Tasks.md](Tasks.md)). **Later parts**: a command that copies its known fields one by one drops people's own ones; pass on what begins with `own_`. Keep `TestAProjectsOwnFields` passing.
 
+### Forge 099-144: a role's name is its application's own
+Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
