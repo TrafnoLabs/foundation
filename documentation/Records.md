@@ -843,3 +843,7 @@ The query **`entity.own {entity, in?}`** is for a page that manages them: `{take
 A command whose right depends on its arguments, as these do, sets `live.Command.ResourceOf` in place of `Resource`.
 
 Tests: `records/entities/own_test.go`, `TestFieldsPeopleAddInALargeTable`, `TestAProjectsOwnFields`, and Forge's `TestUpdateKeepsFieldsPeopleAdded`.
+
+## Built in forge 63c-5a: Drop files
+
+***Drop files*** (`records.dropFiles`, `data.DropKept`; actions and triggers) deletes for good files that a record of the running app's own entity type held and holds no more. Deleting a record leaves its files in the store, so an app that keeps something private runs it on *On record changed* (deleted), with the old record's id and files, as the CRM does with a call's recording. Only the app that defines the type may; a file a person uploaded, and one the record still holds, are refused; one already gone is no error. `TestDropKept`.

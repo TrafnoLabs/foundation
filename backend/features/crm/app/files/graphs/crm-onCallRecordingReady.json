@@ -1,7 +1,7 @@
 {
   "id": "crm-onCallRecordingReady",
   "name": "A recording is ready",
-  "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
+  "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment, and then has the recording copied here. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",
@@ -191,6 +191,42 @@
       },
       "config": {
         "graph": "crm-forgetRecording"
+      }
+    },
+    {
+      "id": "fetchId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-keep-\" + id"
+      }
+    },
+    {
+      "id": "fetchIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{call: id}"
+      }
+    },
+    {
+      "id": "fetch",
+      "type": "jobs.enqueue",
+      "title": "Copy it here",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "graph": "crm-keepRecording"
       }
     }
   ],
@@ -442,6 +478,56 @@
       },
       "to": {
         "node": "forget",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetchId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetchIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fetchId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fetchIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
         "pin": "inputs"
       }
     }

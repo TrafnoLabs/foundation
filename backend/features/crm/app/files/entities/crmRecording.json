@@ -1,0 +1,69 @@
+{
+  "id": "crmRecording",
+  "name": "Call recording",
+  "owner": "app:crm",
+  "description": "The sound of a recorded call, with the call's own id: the only copy, since the phone carrier's is deleted once this one is kept. Only the caller and Sales managers can open it. Deleted with its call or contact, by hand, or once it is as old as the calling settings say.",
+  "titleField": "who",
+  "fields": [
+    {
+      "id": "who",
+      "name": "Who",
+      "type": "text",
+      "description": "Whom the call was to",
+      "required": true
+    },
+    {
+      "id": "call",
+      "name": "Call",
+      "type": "relation",
+      "description": "The call it is of",
+      "relation": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "owner",
+      "name": "Caller",
+      "type": "user",
+      "description": "The person who made the call"
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "type": "file",
+      "description": "The recording",
+      "maxMB": 100
+    },
+    {
+      "id": "seconds",
+      "name": "Seconds",
+      "type": "number",
+      "description": "How long it plays",
+      "default": 0
+    },
+    {
+      "id": "at",
+      "name": "At",
+      "type": "dateTime",
+      "description": "When the call was started"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_at",
+      "fields": [
+        "at"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app'",
+    "update": "principal.kind == 'app'",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.recording.keep",
+      "crm.recording.delete"
+    ]
+  }
+}

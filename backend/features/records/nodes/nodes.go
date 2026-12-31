@@ -55,10 +55,11 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeFiles(reg, deps)
 	contributeCopyFiles(reg, deps)
 	contributeZipFiles(reg, deps)
-	contributeErase(reg, deps)   // Erase deleted records (forge 83b-1)
-	contributePrepare(reg, deps) // Prepare rows (forge 40c)
-	contributeParseCSV(reg)      // Parse CSV (forge 40c), its deps from SetParse
-	contributeFormatCSV(reg)     // Format CSV (forge 45e)
+	contributeErase(reg, deps)     // Erase deleted records (forge 83b-1)
+	contributeDropFiles(reg, deps) // Drop files (forge 63c-5a)
+	contributePrepare(reg, deps)   // Prepare rows (forge 40c)
+	contributeParseCSV(reg)        // Parse CSV (forge 40c), its deps from SetParse
+	contributeFormatCSV(reg)       // Format CSV (forge 45e)
 	contributeDefinitions(reg, deps)
 	contributeFindPeople(reg, deps) // Find people (forge 26l-3d)
 	contributeFollow(reg, deps)     // Follow relation (forge 46a)
