@@ -78,7 +78,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no ticket \" + string(target) : d == nil || string(d.ticket ?? \"\") != string(target) ? \"there is no such draft on this ticket\" : d.status == \"done\" ? \"this draft is done with already\" : len(string(args.note ?? \"\")) \u003e 2000 ? \"a note holds at most 2000 characters\" : \"\",\n id: string(d?._id ?? \"\"), set: {status: \"done\", outcome: \"discarded\", takenBy: user}, clear: string(state?.drafted ?? \"\") == string(d?._id ?? \"-\") ? {drafted: nil} : {}}"
+        "expr": "{problem: kind != \"user\" ? \"only a person does this\" : state == nil ? \"there is no ticket \" + string(target) : d == nil || string(d.ticket ?? \"\") != string(target) ? \"there is no such draft on this ticket\" : d.status == \"done\" ? \"this draft is done with already\" : len(string(args.note ?? \"\")) \u003e 2000 ? \"a note holds at most 2000 characters\" : \"\",\n id: string(d?._id ?? \"\"), set: {status: \"done\", outcome: \"discarded\", kept: 0, takenBy: user}, clear: string(state?.drafted ?? \"\") == string(d?._id ?? \"-\") ? {drafted: nil} : {}}"
       }
     },
     {

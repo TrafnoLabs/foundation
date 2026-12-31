@@ -1,0 +1,38 @@
+{
+  "name": "Rating",
+  "description": "What a customer sent through the link in the mail that asks how it went. The app puts it on the ticket whose key it names and deletes it, so one is only ever here for a moment.",
+  "owner": "app:support",
+  "titleField": "score",
+  "fields": [
+    {
+      "id": "key",
+      "name": "Key",
+      "type": "text",
+      "description": "The key from the link: which ticket it is about",
+      "required": true
+    },
+    {
+      "id": "score",
+      "name": "How did we do?",
+      "type": "enum",
+      "description": "The customer's answer",
+      "options": [
+        {
+          "id": "good",
+          "name": "Good"
+        },
+        {
+          "id": "bad",
+          "name": "Not good"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "comment",
+      "name": "Anything else",
+      "type": "longText",
+      "description": "What they wrote with it"
+    }
+  ]
+}

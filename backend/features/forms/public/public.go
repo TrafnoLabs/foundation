@@ -225,6 +225,9 @@ type view struct {
 	Theme template.CSS
 	// Pow is the challenge's difficulty in bits (0: no attack seen)
 	Pow int
+	// Wait is how many milliseconds page.js holds a page that is sent
+	// sooner than a person is believed to take (MinFill)
+	Wait int64
 	// TurnstileKey is the tenant's Turnstile site key when the form asks it
 	TurnstileKey string
 	// Pages are the form's steps; a form without pages has one, untitled
@@ -288,7 +291,7 @@ func inputOf(kind string) string {
 }
 
 func (s *Server) render(c *gin.Context, status int, d Deps, p published, values url.Values, probs []forms.Problem, msg string) {
-	v := view{Title: p.def.Title, Action: c.Request.URL.RequestURI(), Upload: Path + c.Param("token") + "/upload", Error: msg, Script: script}
+	v := view{Title: p.def.Title, Action: c.Request.URL.RequestURI(), Upload: Path + c.Param("token") + "/upload", Error: msg, Script: script, Wait: d.Limits.withDefaults().MinFill.Milliseconds()}
 	_ = json.Unmarshal(p.form["description"], &v.Description)
 	v.SubmitText = forms.SubmitTextOf(p.form["submitText"])
 	ctx := c.Request.Context()
