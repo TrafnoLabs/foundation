@@ -30,7 +30,9 @@ A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `bus
 
 `voice.Number` reads a number as people write it and gives E.164 with the extension apart. Ten digits are North American; any other number needs its `+` and country. It refuses numbers that bill the caller extra (1-900, 976) and anything short, such as 911. Its errors never repeat the number, since errors are logged. `voice.CheckStart` checks a call's arguments the same way for every type.
 
-**Phone number** (`voice.number`, forge 63c-2) is the same as a node, for graphs: `text` gives `number`, `extension`, `shown` as people read it, and `problem`.
+**Phone number** (`voice.number`, forge 63c-2) is the same as a node, for graphs: `text` gives `number`, `extension`, `shown` as people read it, `zones` and `problem`.
+
+**Where a number is** (forge 63d-1): `voice.Zones(number)` gives the time zones its area is in, by the longest prefix in `zones.txt`, which is libphonenumber's table (Apache 2.0) kept in the program, so no service is asked. An area in several zones gives them all; a toll-free number, or an area newer than the table, gives none. A mobile number may have moved, so it is a guess. **Phone numbers in a text** (`voice.numbers`) reads up to 500 pasted numbers, one a line or apart by commas: `numbers`, `unread` (what is no number) and `more`.
 
 ### The Telephony test server
 

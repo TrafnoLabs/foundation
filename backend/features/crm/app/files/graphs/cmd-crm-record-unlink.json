@@ -210,7 +210,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : [],\n dropCalls: e == \"crmContact\" ? map(calls ?? [], ({id: #._id, delete: true})) : [],\n keepCalls: e == \"crmContact\" ? [] : map(calls ?? [], ({id: #._id, set: fromPairs([[f, nil]])})),\n goneCo: e == \"crmContact\" ? map(goneCo ?? [], ({id: #._id})) : [],\n goneCompany: e == \"crmCompany\" ? map(goneCompany ?? [], ({id: #._id})) : []}",
+        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : [],\n dropCalls: e == \"crmContact\" ? map(calls ?? [], ({id: #._id, delete: true})) : [],\n keepCalls: e == \"crmContact\" ? [] : map(calls ?? [], ({id: #._id, set: fromPairs([[f, nil]])})),\n keepNoCalls: e == \"crmContact\" ? map(noCalls ?? [], ({id: #._id, set: {contact: nil}})) : [],\n goneCo: e == \"crmContact\" ? map(goneCo ?? [], ({id: #._id})) : [],\n goneCompany: e == \"crmCompany\" ? map(goneCompany ?? [], ({id: #._id})) : []}",
         "type": "json"
       }
     },
@@ -539,6 +539,54 @@
       },
       "config": {
         "entity": "crmCall"
+      }
+    },
+    {
+      "id": "ncQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: target}, limit: 50}"
+      }
+    },
+    {
+      "id": "noCalls",
+      "type": "records.query",
+      "title": "Their numbers not to call",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "entity": "crmNoCall"
+      }
+    },
+    {
+      "id": "w10list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.keepNoCalls ?? []"
+      }
+    },
+    {
+      "id": "w10",
+      "type": "records.writeMany",
+      "title": "keep a deleted contact's numbers on the list (crmNoCall)",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmNoCall"
       }
     }
   ],
@@ -1260,6 +1308,66 @@
       },
       "to": {
         "node": "w9",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ncQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ncQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noCalls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "noCalls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "noCalls"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w10list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w9",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w10",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w10list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w10",
         "pin": "writes"
       }
     }

@@ -45,6 +45,12 @@
             "type": "string",
             "optional": true,
             "description": "The number to call; the contact's when left out"
+          },
+          {
+            "id": "zone",
+            "type": "string",
+            "optional": true,
+            "description": "The caller's own time zone"
           }
         ]
       }
@@ -90,7 +96,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"contact\", contact], [\"company\", company], [\"deal\", deal], [\"to\", to]], string(#[1] ?? \"\") != \"\"))"
+        "expr": "fromPairs(filter([[\"contact\", contact], [\"company\", company], [\"deal\", deal], [\"to\", to], [\"zone\", zone]], string(#[1] ?? \"\") != \"\"))"
       }
     },
     {
@@ -271,6 +277,16 @@
       "to": {
         "node": "done",
         "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "zone"
+      },
+      "to": {
+        "node": "args",
+        "pin": "zone"
       }
     }
   ]
