@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -138,4 +139,40 @@ func ClosedVolumes(root string) map[uint64]bool {
 		return true
 	})
 	return out
+}
+
+// Place gives the file at from the name to, unless there is a file of that
+// name (fs.ErrExist): in one step, so of two who place one name at once one is
+// refused.
+func Place(from, to string) error {
+	err := os.Link(from, to)
+	if err == nil {
+		return os.Remove(from)
+	}
+	if errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	// A file system without links: hold the name with an empty file first
+	f, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	f.Close()
+	return os.Rename(from, to)
+}
+
+// IsPage tells whether file holds a page of Docs (its PageFile): a document
+// in its Volume's folder pages, named by the page's id. The page's record
+// names it, so it is neither listed as a file nor renamed or deleted as one.
+func IsPage(file string) bool {
+	dir := filepath.Dir(file)
+	if filepath.Base(dir) != "pages" || !IsVolume(filepath.Dir(dir)) {
+		return false
+	}
+	base, typ, ok := kbservice.SplitFile(filepath.Base(file))
+	if !ok || typ != "document" {
+		return false
+	}
+	_, err := strconv.ParseUint(base, 10, 64)
+	return err == nil
 }

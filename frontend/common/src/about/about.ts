@@ -19,7 +19,7 @@ export function buildOf(doc: Page): Build {
 export const developer = { name: 'Trafno Labs', href: 'https://www.trafnoai.com/', site: 'trafnoai.com' }
 
 // Where About leads besides the developer's own site
-export const links: { label: string; href: string }[] = [{ label: 'Documentation', href: 'https://www.trafnoai.com/axiom/docs/' }]
+export const links: { label: string; href: string }[] = [{ label: 'Help', href: 'https://www.trafnoai.com/axiom/docs/' }]
 
 export function versionText(build: Build): string {
   return build.version || 'Development version'

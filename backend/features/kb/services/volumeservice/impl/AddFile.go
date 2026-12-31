@@ -181,7 +181,7 @@ func (s *service) AddFile(args volumeservice.AddFileArgs) volumeservice.AddFileR
 		err = os.Rename(tmp, file)
 	case volumeservice.TakenBoth:
 		for n := 2; ; n++ {
-			if err = place(tmp, file); !errors.Is(err, fs.ErrExist) || n > 1000 {
+			if err = volumeservice.Place(tmp, file); !errors.Is(err, fs.ErrExist) || n > 1000 {
 				break
 			}
 			if file, err = typed(dir, fmt.Sprintf("%s %d", base, n), t.ID); err != nil {
@@ -190,7 +190,7 @@ func (s *service) AddFile(args volumeservice.AddFileArgs) volumeservice.AddFileR
 		}
 	default:
 		// Somebody may have added the name since it was looked for
-		if err = place(tmp, file); errors.Is(err, fs.ErrExist) {
+		if err = volumeservice.Place(tmp, file); errors.Is(err, fs.ErrExist) {
 			return taken()
 		}
 	}
@@ -263,26 +263,6 @@ func sweep(dir string) {
 			_ = os.Remove(f)
 		}
 	}
-}
-
-// place gives the file at from the name to, unless there is a file of that
-// name (fs.ErrExist): in one step, so of two who place one name at once one is
-// refused.
-func place(from, to string) error {
-	err := os.Link(from, to)
-	if err == nil {
-		return os.Remove(from)
-	}
-	if errors.Is(err, fs.ErrExist) {
-		return err
-	}
-	// A file system without links: hold the name with an empty file first
-	f, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
-	}
-	f.Close()
-	return os.Rename(from, to)
 }
 
 // typed is the file of a type called base in dir.
@@ -369,7 +349,7 @@ func (s *service) RenameFile(args volumeservice.RenameFileArgs) volumeservice.Re
 		return fail(sa.Fail(http.StatusUnprocessableEntity, log.Code("invalid_name").Wrap(err)))
 	}
 	if to != from {
-		err := place(from, to)
+		err := volumeservice.Place(from, to)
 		if errors.Is(err, fs.ErrExist) {
 			return fail(sa.Fail(http.StatusConflict, log.Code("file_exists").Errorf("there is already a %q here", filepath.Base(to))))
 		}

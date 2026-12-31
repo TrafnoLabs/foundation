@@ -42,6 +42,15 @@ func (s *service) EditFile(args collabservice.EditFileArgs) collabservice.EditFi
 // writer for it while the file is open (live), else change gives the file's
 // new content.
 func (s *service) changeFile(sa features.ServiceArgs, path kbservice.VolumePath, typ string, send func(r *room, id string) (<-chan control, bool), change func(content []byte) ([]byte, error)) (common features.ServiceResponse, live bool) {
+	s.files.RLock() // not while it is given another name
+	held := true
+	letGo := func() {
+		if held {
+			held = false
+			s.files.RUnlock()
+		}
+	}
+	defer letGo()
 	path.Type(typ)
 	file, failed := volumeservice.Resolve(sa, kbservice.RootFor(s.root, sa.Principal), path, true)
 	if failed == nil {
@@ -71,6 +80,7 @@ func (s *service) changeFile(sa features.ServiceArgs, path kbservice.VolumePath,
 		return s.rewriteFile(sa, file, change), false
 	}
 	s.mu.Unlock()
+	letGo() // the editor that has it open saves meanwhile
 
 	id := strconv.FormatUint(features.NewTSID(), 10)
 	done, ok := send(r, id)

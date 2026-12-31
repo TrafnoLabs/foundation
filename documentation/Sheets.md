@@ -174,3 +174,7 @@ A record's `sheet` field in these tools (Volume files only); making a new sheet,
 - **Refusals from a command graph reach their cells** through *Reject*'s **Problems** ([Live.md](Live.md)).
 - **Compare `seen` with records read by id**, with *Get records* ([Records.md](Records.md)), never with a query's: a query may not have what somebody else typed a moment before, and the later of two people would be told nothing, or something that means nothing to them.
 - Budget is the first application with tables ([Budget.md](Budget.md)); start from its `wiring/budget.go`, `budget/sheet` and the graphs `cmd-budget-sheet-plan` and `qry-budget-sheetPlan`.
+
+## Changed in forge 89n
+
+A spreadsheet is made, found, renamed and deleted from *Files* in the main menu ([VolumeFiles.md](VolumeFiles.md#built-in-forge-89n-files-and-renaming-and-deleting-what-is-made-here)).

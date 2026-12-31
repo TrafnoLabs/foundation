@@ -46,7 +46,11 @@ function NameDialog({
           label="Name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && submit()}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault() // or it presses the button that gets the focus back
+            submit()
+          }}
         />
         {children}
       </DialogContent>

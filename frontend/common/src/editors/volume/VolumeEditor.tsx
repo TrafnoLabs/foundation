@@ -15,12 +15,8 @@ import {
   Typography,
 } from '@mui/material'
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
-import DescriptionIcon from '@mui/icons-material/Description'
 import FolderIcon from '@mui/icons-material/Folder'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
-import ArticleIcon from '@mui/icons-material/Article'
-import TableChartIcon from '@mui/icons-material/TableChart'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks'
 import NoteAddIcon from '@mui/icons-material/NoteAdd'
@@ -33,10 +29,7 @@ import { useFolderListing } from '../../components/folders/useFolderListing.ts'
 import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts'
 import type { EditorProps } from '../../workbench/points.ts'
 import { Volume, fileTypes, isAdded, type FileEntry, type FileSpaceResponse, type FolderEntry } from '../../services/Volume.ts'
-import { openMarkdown } from '../markdown/openMarkdown.ts'
 import { newSheetFrom, takes } from '../sheet/files.ts'
-import { openSheet } from '../sheet/openSheet.ts'
-import { openDocument } from '../richtext/openDocument.ts'
 import { openVolume } from './openVolume.ts'
 import type { VolumeObject } from './VolumeObject.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
@@ -49,10 +42,11 @@ import { sizeText } from '../../ui/renderers/doc/attachments.ts'
 import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
 import { useMayCopy } from '../../copyto/copyTo.ts'
+import FileIcon from './FileIcon.tsx'
+import { openAny } from './openAny.ts'
 import FileMenu, { type MenuAt } from './FileMenu.tsx'
 import ReadingState from './ReadingState.tsx'
 import { ReadScan, ScanSettings } from './ScanDialogs.tsx'
-import { openFile } from '../file/openFile.ts'
 import { useAddingFiles } from './useAddingFiles.ts'
 
 type Entry = { folder: FolderEntry; file?: undefined } | { folder?: undefined; file: FileEntry }
@@ -62,17 +56,10 @@ function fileLabel(name: string, type: string): string {
   return fileType ? `${name}${fileType.extension}` : name
 }
 
-const icons: Record<string, typeof DescriptionIcon> = { pdf: PictureAsPdfIcon, word: ArticleIcon, sheet: TableChartIcon }
-
 const ACCEPT = '.pdf,.docx,application/pdf'
 const SHEETS = '.xlsx,.xlsm,.csv,.tsv'
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
-
-function FileIcon({ type }: { type: string }) {
-  const Icon = icons[type] ?? DescriptionIcon
-  return <Icon />
-}
 
 // Browses one volume: open subfolders, make folders and files, and add PDF
 // and Word files (forge 84b-2), dropped or chosen. An Excel or .csv file
@@ -143,9 +130,10 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
 
   const createFile = (name: string) => {
     setDialog(undefined)
-    void listing.run(() =>
-      Volume.createFile({ path: { folders: [...path, name] }, type: fileType }),
-    )
+    void listing.run(async () => {
+      await Volume.createFile({ path: { folders: [...path, name] }, type: fileType })
+      await openAny(registry, [...path, name], fileType)
+    })
   }
 
   // The documentation's guides of applications that are not installed are left out of its top (forge 170j-12)
@@ -161,15 +149,10 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
   const empty = entries.length === 0
 
   const open = (file: FileEntry) => {
-    const at = [...path, file.name]
-    if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, at, file.type))
-    else if (file.type === 'document') void listing.run(() => openDocument(registry, at))
-    else if (file.type === 'sheet') void listing.run(() => openSheet(registry, at))
-    else openFile(registry, at, file.type)
+    void listing.run(() => openAny(registry, [...path, file.name], file.type))
   }
-  // A file made here has nothing in its menu but opening it, unless it can be copied elsewhere
   const mayCopy = useMayCopy()
-  const hasMenu = (type: string) => mayCopy || isAdded(type)
+  const hasMenu = (type: string) => mayCopy || mayChange || isAdded(type)
 
   return (
     <Stack
