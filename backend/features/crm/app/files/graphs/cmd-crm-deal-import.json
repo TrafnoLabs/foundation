@@ -1,0 +1,551 @@
+{
+  "id": "cmd-crm-deal-import",
+  "name": "crm.deal.import",
+  "description": "Makes many deals of one pipeline in one commit, for an import of a file: each goes to the stage it names, the first open one when it names none, at the end of the pipeline in the order given, its chance the stage's unless it has one. They are marked imported now, by which the apps that follow deals know that nothing has just happened to them: no workflow starts and no client is proposed. Nothing is logged on them. A row that cannot be made is named in the refusal, and then none is made.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "deal.import",
+    "title": "Import deals",
+    "description": "Makes up to 500 deals of one pipeline in one commit, from a file (the target is any new id): args {rows: [{name, pipeline? (the default one), stage? (a crmStage id; its first open one), amount?, closeDate?, probability? (the stage's), company?, contacts?, owner?}]}. Nothing starts from them: no workflow, no client.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "description": "The deals, in order",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmDeal",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "pipes",
+      "type": "records.query",
+      "title": "The pipelines, the default first",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmPipeline",
+        "limit": 500,
+        "sort": [
+          {
+            "field": "name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let given = string(first(args.rows)?.pipeline ?? \"\");\nlet open = filter(pipes ?? [], string(#.into ?? \"\") == \"\");\ngiven != \"\" ? given : string(find(open, #.default == true)?._id ?? first(open)?._id ?? \"none\")"
+      }
+    },
+    {
+      "id": "stagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: pid}, sort: [{field: \"position\"}], limit: 50}"
+      }
+    },
+    {
+      "id": "stages",
+      "type": "records.query",
+      "title": "Its stages",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {pipeline: pid}, sort: [{field: \"position\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The deal furthest down there",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(lastDeals ?? [])?.position ?? \"\")"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "n",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(args.rows))"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "title": "After it, in the file's order",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let open = filter(stages ?? [], string(#.into ?? \"\") == \"\");\nlet start = find(open, (#.category ?? \"open\") == \"open\") ?? first(open);\nlet ours = [\"pipeline\", \"stage\", \"position\", \"probability\", \"state\", \"imported\"];\nlet seen = map(args.rows, { let r = #; let sid = string(r.stage ?? \"\"); let st = sid == \"\" ? start : find(open, #._id == sid);\n  {row: #index, st: st, r: r, bad: trim(string(r.name ?? \"\")) == \"\" ? [\"name\", \"a deal needs a name\"]\n    : string(r.pipeline ?? \"\") != \"\" \u0026\u0026 string(r.pipeline) != pid ? [\"pipeline\", \"the deals of one import go to one pipeline\"]\n    : st == nil ? [\"stage\", \"there is no such stage in the pipeline\"] : nil} });\nlet pipe = find(pipes ?? [], #._id == pid);\n{problem: pid == \"none\" ? \"there is no pipeline yet: make one first\"\n   : pipe == nil ? \"there is no pipeline \" + pid\n   : string(pipe.into ?? \"\") != \"\" ? \"the pipeline \" + pipe.name + \" is being deleted\"\n   : start == nil ? \"the pipeline \" + pipe.name + \" has no stages\"\n   : any(seen, .bad != nil) ? string(first(filter(seen, .bad != nil)).bad[1]) : \"\",\n problems: pipe == nil || start == nil ? [] : map(filter(seen, .bad != nil), ({path: \"args.rows.\" + string(.row) + \".\" + .bad[0], message: .bad[1], fix: \"correct the row, or leave it out\"})),\n deals: map(filter(seen, .bad == nil), { let s = #; ({values: fromPairs(concat(filter(toPairs(s.r), !(#[0] in ours) \u0026\u0026 #[1] != nil \u0026\u0026 #[1] != \"\"),\n   [[\"pipeline\", pid], [\"stage\", s.st._id], [\"position\", ranks[s.row]], [\"probability\", s.r.probability ?? s.st.probability], [\"state\", \"active\"], [\"imported\", at]]))}) })}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "each",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.problems"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.deals"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.writeMany",
+      "title": "Make them",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pipes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "pipes"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stagesQ",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "stagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "after",
+        "pin": "lastDeals"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "n",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "pipes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pipes"
+      }
+    },
+    {
+      "from": {
+        "node": "stages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "stages"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

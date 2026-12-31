@@ -1,0 +1,41 @@
+{
+  "id": "staffTeam",
+  "name": "Team",
+  "description": "A team people of the directory are in. Changed only by the app's commands (staff.team.*).",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the team is called",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "description",
+      "name": "What it does",
+      "type": "longText",
+      "description": "What the team does, in a line or two"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byName",
+      "fields": [
+        "name"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant')",
+    "commands": [
+      "staff.team.add",
+      "staff.team.update",
+      "staff.team.delete"
+    ]
+  },
+  "owner": "app:staff"
+}

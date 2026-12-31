@@ -38,7 +38,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let e = lower(trim(email ?? \"\"));\nlet n = trim(name ?? \"\");\n{filter: e != \"\" ? {field: \"email\", op: \"eq\", value: e} : {field: \"name\", op: \"contains\", value: n == \"\" ? \"\\u0000\" : n}, limit: 5, expand: [\"company\"]}",
+        "expr": "let e = lower(trim(email ?? \"\"));\nlet n = trim(name ?? \"\");\n{filter: e != \"\" ? {(\"or\"): [{field: \"email\", op: \"eq\", value: e}, {field: \"otherEmails\", op: \"contains\", value: e}]} : {field: \"name\", op: \"contains\", value: n == \"\" ? \"\\u0000\" : n}, limit: 5, expand: [\"company\"]}",
         "type": "json"
       }
     },

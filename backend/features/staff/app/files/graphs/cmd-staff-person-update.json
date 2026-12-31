@@ -1,0 +1,487 @@
+{
+  "id": "cmd-staff-person-update",
+  "name": "staff.person.update",
+  "description": "Changes what is given of the target person: args {name?, user?, jobTitle?, team?, manager?, alsoManagers?, location?, kind?, email?, phone?, starts?}; an empty one is taken away. A manager who reports to the person is refused. Staff administrators may change all of it, and everybody their own email, phone and place.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "person.update",
+    "title": "Change somebody in the directory",
+    "description": "Changes what is given of the target person: args {name?, user?, jobTitle?, team?, manager?, alsoManagers?, location?, kind?, email?, phone?, starts?}; an empty one is taken away. A manager who reports to the person is refused. Staff administrators may change all of it, and everybody their own email, phone and place.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What people call them"
+        },
+        "user": {
+          "type": "string",
+          "description": "The user id of their account here; empty for none"
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "What they do here; empty for nothing"
+        },
+        "team": {
+          "type": "string",
+          "description": "The team's id; empty for none"
+        },
+        "manager": {
+          "type": "string",
+          "description": "The id of the person they report to, who approves what they ask for; empty for nobody"
+        },
+        "alsoManagers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The ids of others they report to in part"
+        },
+        "location": {
+          "type": "string",
+          "description": "Where they work; empty for nothing"
+        },
+        "kind": {
+          "type": "string",
+          "description": "employee, contractor or other"
+        },
+        "email": {
+          "type": "string",
+          "description": "Their work email; empty for none"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Their work phone; empty for none"
+        },
+        "starts": {
+          "type": "string",
+          "description": "Their first day, 2026-12-31; empty for not known"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "staffPerson",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "mid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.manager ?? \"\")"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "teamId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.team ?? \"\") == \"\" ? \"none\" : string(args.team)"
+      }
+    },
+    {
+      "id": "team",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffTeam"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = args;\nr == nil ? \"this person is not in the directory any more\" : a.name != nil \u0026\u0026 trim(string(a.name)) == \"\" ? \"give their name\" : len(trim(string(a.name ?? \"\"))) \u003e 200 ? \"a name holds at most 200 characters\"\n  : any([a.jobTitle, a.location, a.email, a.phone], len(string(# ?? \"\")) \u003e 200) ? \"a job title, place, email or phone holds at most 200 characters\"\n  : trim(string(a.email ?? \"\")) != \"\" \u0026\u0026 !(trim(string(a.email)) matches \"^[^@ ]+@[^@ ]+$\") ? \"this is not an email address\"\n  : !(string(a.kind ?? \"\") in [\"\", \"employee\", \"contractor\", \"other\"]) ? \"kind is employee, contractor or other\"\n  : string(a.starts ?? \"\") != \"\" \u0026\u0026 !(string(a.starts) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"the first day is a date, such as 2026-12-31\"\n  : string(a.team ?? \"\") != \"\" \u0026\u0026 t == nil ? \"there is no such team\"\n  : any(a.alsoManagers ?? [], let m = string(#); m == id || !any(people ?? [], string(#._id) == m)) ? \"every other manager is somebody else in the directory\"\n  : string(a.user ?? \"\") != \"\" \u0026\u0026 any(people ?? [], string(#.user ?? \"\") == string(a.user) \u0026\u0026 string(#._id) != id) ? \"this sign-in is somebody else's in the directory already\"\n  : problem"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; fromPairs(concat(map(filter([[\"name\", a.name], [\"user\", a.user], [\"jobTitle\", a.jobTitle], [\"team\", a.team], [\"manager\", a.manager], [\"location\", a.location], [\"kind\", a.kind], [\"email\", a.email], [\"phone\", a.phone], [\"starts\", a.starts]], #[1] != nil), [#[0], trim(string(#[1])) == \"\" ? nil : trim(string(#[1]))]), a.alsoManagers == nil ? [] : [[\"alsoManagers\", uniq(filter(map(a.alsoManagers, string(#)), # != string(a.manager ?? r?.manager ?? \"\")))]]))"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "mid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "mid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "manager"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "teamId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "teamId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "team",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "why",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "team",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "why",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

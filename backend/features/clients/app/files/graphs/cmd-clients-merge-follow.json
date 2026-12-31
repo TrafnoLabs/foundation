@@ -1,0 +1,442 @@
+{
+  "id": "cmd-clients-merge-follow",
+  "name": "clients.merge.follow",
+  "description": "Moves a client's company and its approvers from a contact or company that was merged (the target, of type entity) to the one that was kept (into), sent by the app's own trigger. At most 150 of each kind at once, so the trigger sends it again for the rest; a retry finds nothing left.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:clients",
+  "spec": {
+    "command": "merge.follow",
+    "title": "Follow a merge",
+    "description": "Moves a client's company and its approvers from the merged contact or company (the target, of type entity: crmContact or crmCompany) to the one that was kept: args {entity, into}. Sent by the app after a merge only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "crmContact",
+            "crmCompany"
+          ],
+          "description": "What was merged"
+        },
+        "into": {
+          "type": "string",
+          "description": "The id of the record that was kept"
+        }
+      },
+      "required": [
+        "entity",
+        "into"
+      ]
+    },
+    "area": "rec",
+    "targetType": "merge",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q0",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmCompany\" ? {field: \"company\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 150}"
+      }
+    },
+    {
+      "id": "r0",
+      "type": "records.query",
+      "title": "The client it is",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "cwClient"
+      }
+    },
+    {
+      "id": "q1",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"approvers\", op: \"contains\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 150}"
+      }
+    },
+    {
+      "id": "r1",
+      "type": "records.query",
+      "title": "Clients they approve for",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "cwClient"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"app\" ? \"only the app itself follows a merge\" : string(args.into) == target ? \"a record is not merged into itself\" : \"\",\n l0: map(r0 ?? [], ({id: #._id, set: {company: args.into}})),\n l1: map(r1 ?? [], { let r = #; ({id: r._id, set: {approvers: uniq(map(r.approvers ?? [], # == target ? args.into : #)), reviewerContacts: r.reviewerContacts == nil ? nil : fromPairs(map(toPairs(r.reviewerContacts), [#[0] == target ? args.into : #[0], #[1]]))}}) })}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l0 ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "The client it is (cwClient)",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "cwClient"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l1 ?? []"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "Clients they approve for (cwClient)",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "cwClient"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q0",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q0",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r0",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q1",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q1",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r1",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "r0",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r0"
+      }
+    },
+    {
+      "from": {
+        "node": "r1",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r1"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    }
+  ]
+}

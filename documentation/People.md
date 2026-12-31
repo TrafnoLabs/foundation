@@ -50,7 +50,7 @@ A person's card and names that open it:
 - *Active now*: every signed-in window is present in `people.online` (held by `usePeopleSync`), which the card reads with `useOnline()`.
 - `PresenceAvatars` opens a person's card on a click. `useMembers()` (the tenant's members, fetched once per tenant) moved to `usePeople.ts`. A component outside an editor reaches the workbench's editors through `workbench/currentRegistry.ts`.
 
-Not built yet: the card's `people.cardSection` slot (for 65), *View calendar*, and AI chat's own messages opening the person's card.
+Not built yet: *View calendar*, and AI chat's own messages opening the person's card.
 
 ## Built in forge 26l-3c
 
@@ -64,9 +64,9 @@ Not built yet: *Notify anyway* for urgent messages (the plan's decision).
 
 The card's leftovers (2026-12-08):
 - **The banner on a mention**: `chat.composer` shows `AwayBanner` over the box for the people its draft mentions (users only, found with `mentionedPeople` in `composerText.ts`, `yarn test`) before anything is sent, but for those in its `awayExcept` prop (a direct conversation's peer, whose `people.away` shows already).
-- **Finding a person by name**: the *Find people* node (`records.findPeople`, `records/nodes/people.go`) ranks the tenant's members against a name as someone says it (a whole name or username, then a word's start, then any part), giving `[{id, name, username, guest}]`; it lists only the run's own tenant, for a person, an agent, an app or the service. It reads `data.Deps.Members` (both `serve.go`s fill it from `tenantservice.Members`, enabled members only). The People app's `findPeople` tool (`fn-people-find`) is it, so the chat finds Mei's id before calling `availability` ("Is Mei around?").
+- **Finding a person by name**: the *Find people* node (`records.findPeople`, `records/nodes/people.go`) ranks (or, with `everyone`, lists all of) the tenant's members against a name as someone says it (a whole name or username, then a word's start, then any part), giving `[{id, name, username, guest}]`; it lists only the run's own tenant, for a person, an agent, an app or the service. It reads `data.Deps.Members` (both `serve.go`s fill it from `tenantservice.Members`, enabled members only). The People app's `findPeople` tool (`fn-people-find`) is it, so the chat finds Mei's id before calling `availability` ("Is Mei around?").
 - **AI chat**: the person's own messages show their name (`PeopleName`) beside the time, which opens their card.
-- Not built: the card's `people.cardSection` slot, built with 65 (HR), its first user.
+- **`people.cardSection`** (forge 65a-1, `people/points.ts`): an app adds a section to the card by contributing a `component`, given whose card it is, drawn above the buttons; not in a page of another tenant. It draws nothing when it has nothing to say. The first is Staff's (`Staff.md`).
 
 ## Built in forge 26l-5: the tenant's holidays
 

@@ -1,0 +1,217 @@
+{
+  "id": "fn-staff-findPeople",
+  "name": "Look people up in the staff directory",
+  "description": "The people of the staff directory a name, a team or a manager finds, for a model.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "name",
+            "type": "string",
+            "description": "A part of their name, job title or email",
+            "optional": true
+          },
+          {
+            "id": "team",
+            "type": "string",
+            "description": "A part of their team's name",
+            "optional": true
+          },
+          {
+            "id": "manager",
+            "type": "string",
+            "description": "A part of the name of whom they report to",
+            "optional": true
+          },
+          {
+            "id": "left",
+            "type": "bool",
+            "description": "Those who left, in place of those who are here",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{left: l ?? false}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "staff.directory"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = lower(trim(string(name ?? \"\"))); let t = lower(trim(string(team ?? \"\"))); let m = lower(trim(string(boss ?? \"\")));\nlet hit = filter(d?.people ?? [], (n == \"\" || lower(#.name + \" \" + #.jobTitle + \" \" + #.email) contains n) \u0026\u0026 (t == \"\" || lower(#.teamName) contains t) \u0026\u0026 (m == \"\" || lower(#.managerName) contains m));\nmap(len(hit) \u003e 100 ? hit[:100] : hit, ({id: #.id, user: #.user, name: #.name, jobTitle: #.jobTitle, team: #.teamName, manager: #.managerName, reports: #.reports, location: #.location, kind: #.kind, email: #.email, phone: #.phone, starts: #.starts, left: #.left, link: \"workbench:staffPerson/\" + #.id}))"
+      }
+    },
+    {
+      "id": "teams",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(d?.teams ?? [], ({id: #.id, name: #.name, people: #.people}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "people",
+            "type": "json",
+            "description": "[{id, user, name, jobTitle, team, manager, reports (how many), location, kind, email, phone, starts, left, link}], at most 100"
+          },
+          {
+            "id": "teams",
+            "type": "json",
+            "description": "[{id, name, people (how many)}], every team"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "left"
+      },
+      "to": {
+        "node": "p",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "data"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "team"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "team"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "manager"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "boss"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "data"
+      },
+      "to": {
+        "node": "teams",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "teams",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "teams"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -38,6 +38,8 @@ func contributePrepare(reg *extensions.Registry, deps func() data.Deps) {
 				cognition.DataPin("rows", "Rows", "json", "The rows: [{field id: value}]"),
 				{ID: "entity", Name: "Entity type", Type: "string", Optional: true, Description: "The entity type's id, in place of the config's"},
 				{ID: "match", Name: "Match", Type: "string", Optional: true, Description: "The field record.upsert will match on, to count the rows it updates; none when unconnected"},
+				{ID: "within", Name: "Within", Type: "json", Optional: true, Description: "Which related records a title may mean, by relation field: {field id: {field of the related type: its value}}, such as {stage: {pipeline: id}} where every pipeline has a stage called Proposal; any of them when unconnected"},
+				{ID: "defaults", Name: "Defaults", Type: "json", Optional: true, Description: "Values for the rows that will be created where a row has none, or names a related record that is not there: {field id: value}"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("rows", "Rows", "json", "Every row normalized, the fields with problems left out"),
@@ -67,8 +69,20 @@ func contributePrepare(reg *extensions.Registry, deps func() data.Deps) {
 					return nil, "", fmt.Errorf("rows must be a list of objects: %v", err)
 				}
 			}
+			var within map[string]map[string]json.RawMessage
+			if raw, err := json.Marshal(in["within"]); err == nil && string(raw) != "null" {
+				if err := json.Unmarshal(raw, &within); err != nil {
+					return nil, "", fmt.Errorf("within must be {field id: {field: value}}: %v", err)
+				}
+			}
+			var defaults map[string]json.RawMessage
+			if raw, err := json.Marshal(in["defaults"]); err == nil && string(raw) != "null" {
+				if err := json.Unmarshal(raw, &defaults); err != nil {
+					return nil, "", fmt.Errorf("defaults must be {field id: value}: %v", err)
+				}
+			}
 			d := deps().For(x.ServiceArgs)
-			out, err := prepareRows(x.ServiceArgs, d, c.Entity, rows, c.Resolve, match)
+			out, err := prepareRows(x.ServiceArgs, d, c.Entity, rows, c.Resolve, match, within, defaults)
 			if err != nil {
 				return nil, "", err
 			}
@@ -90,7 +104,7 @@ type missingTitles struct {
 	Titles     []string `json:"titles"`
 }
 
-func prepareRows(args features.ServiceArgs, d data.Deps, entity string, rows []map[string]json.RawMessage, resolve bool, match string) (cognition.Values, error) {
+func prepareRows(args features.ServiceArgs, d data.Deps, entity string, rows []map[string]json.RawMessage, resolve bool, match string, within map[string]map[string]json.RawMessage, defaults map[string]json.RawMessage) (cognition.Values, error) {
 	e, problems := data.Entity(args, d.Projections, entity)
 	if problems != nil {
 		return nil, fmt.Errorf("%s", problems[0].Message)
@@ -104,7 +118,7 @@ func prepareRows(args features.ServiceArgs, d data.Deps, entity string, rows []m
 			if f.Type != "relation" || f.Relation == nil || f.Relation.Entity == "user" {
 				continue
 			}
-			ids, miss, err := resolveTitles(args, d, f, rows)
+			ids, miss, err := resolveTitles(args, d, f, rows, within[f.ID])
 			if err != nil {
 				return nil, err
 			}
@@ -185,6 +199,15 @@ func prepareRows(args features.ServiceArgs, d data.Deps, entity string, rows []m
 		}
 		if updates {
 			continue
+		}
+		for id, v := range defaults {
+			f, _, ok := e.FieldByID(id)
+			if _, set := r[id]; set || !ok || problemFor(probs, i, id) {
+				continue
+			}
+			if out, err := records.CheckValue(f, v); err == nil && out != nil {
+				r[id] = json.RawMessage(out)
+			}
 		}
 		for _, f := range e.Visible() {
 			if !f.Required || records.IsComputed(f) {
@@ -294,8 +317,9 @@ func relationValue(f records.Field, v json.RawMessage, ids map[string]string) js
 // resolveTitles maps a relation field's cell texts (lowercased) to record
 // ids: an existing record's id stays itself, else a record whose title
 // field holds the text (the oldest when several do); texts not found are
-// returned in order of first appearance.
-func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows []map[string]json.RawMessage) (map[string]string, []string, error) {
+// returned in order of first appearance. Only the records whose fields equal
+// where are looked at, every one when it is empty.
+func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows []map[string]json.RawMessage, where map[string]json.RawMessage) (map[string]string, []string, error) {
 	var texts []string
 	seen := map[string]bool{}
 	for _, r := range rows {
@@ -328,7 +352,7 @@ func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows
 	}
 	if len(maybe) > 0 {
 		values, _ := json.Marshal(maybe)
-		byID, err := data.Find(args, d, data.Query{Entity: target.ID, Filter: &data.Filter{Field: "_id", Op: "in", Value: values}, Fields: []string{"_id"}})
+		byID, err := data.Find(args, d, data.Query{Entity: target.ID, Where: where, Filter: &data.Filter{Field: "_id", Op: "in", Value: values}, Fields: []string{"_id"}})
 		if err != nil {
 			return nil, nil, err
 		}
@@ -349,7 +373,7 @@ func resolveTitles(args features.ServiceArgs, d data.Deps, f records.Field, rows
 			// Titles are matched ignoring case: every record's title is read
 			// once (an import's lookups are few), through the title's index
 			// when there is one
-			res, err := data.Find(args, d, data.Query{Entity: target.ID, Sort: []data.Sort{{Field: target.TitleField}}, Fields: []string{target.TitleField}})
+			res, err := data.Find(args, d, data.Query{Entity: target.ID, Where: where, Sort: []data.Sort{{Field: target.TitleField}}, Fields: []string{target.TitleField}})
 			if err != nil {
 				return nil, nil, err
 			}

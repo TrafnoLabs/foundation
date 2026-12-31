@@ -146,3 +146,6 @@ What an automation decides by rules needs no model, so a chat can make it as a w
 - **`workflows.steps`** also gives `roles`: the installed apps' roles a workflow may be given, each `{id: <app>:<role>, title, description, warning}`, without those an app grants by itself.
 - **Deleting**: `workflows.workflow.delete` (`{}`; the tool `workflows.delete {workflow}`) deletes the workflow, its trigger, steps and connections and cancels its runs still going, in one commit. Finished runs stay until the daily pruning. A sales sequence's workflow is refused, since the sequence is what is deleted. Its agent's roles stay on an agent nothing runs any more.
 - **Verified** by `go test ./features/workflows` (`TestPlanDraft`) and Forge's `TestWorkflowsMakeAndDelete` (`features/starter/crm`).
+
+## Changed in forge 40j: imported deals
+*A deal is made* and *a deal moves* do not start for a deal an import has just made (`crmDeal.imported`). Moving it later does.

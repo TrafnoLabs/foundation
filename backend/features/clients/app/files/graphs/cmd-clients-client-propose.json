@@ -58,7 +58,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let name = trim(string(args.name ?? \"\"));\n{problem: state != nil ? \"\\\"\" + string(state.name ?? target) + \"\\\" is a client already\"\n   : name == \"\" ? \"name the client\" : \"\",\n values: {name: name, company: target, status: \"proposed\",\n   deal: (args.deal ?? \"\") == \"\" ? nil : args.deal, owner: (args.owner ?? \"\") == \"\" ? nil : args.owner}}"
+        "expr": "let name = trim(string(args.name ?? \"\"));\n{problem: state != nil || len(others ?? []) > 0 ? \"\\\"\" + string((state ?? others[0]).name ?? target) + \"\\\" is a client already\"\n   : name == \"\" ? \"name the client\" : \"\",\n values: {name: name, company: target, status: \"proposed\",\n   deal: (args.deal ?? \"\") == \"\" ? nil : args.deal, owner: (args.owner ?? \"\") == \"\" ? nil : args.owner}}"
       }
     },
     {
@@ -120,6 +120,30 @@
       "position": {
         "x": 1360,
         "y": 200
+      },
+      "config": {
+        "entity": "cwClient"
+      }
+    },
+    {
+      "id": "otherQ",
+      "type": "data.expression",
+      "title": "A client of another id, since a company was merged into this one",
+      "position": {
+        "x": 340,
+        "y": 220
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {company: target}, limit: 1}"
+      }
+    },
+    {
+      "id": "asOther",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 380
       },
       "config": {
         "entity": "cwClient"
@@ -255,6 +279,36 @@
       "to": {
         "node": "make",
         "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "otherQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "otherQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asOther",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "asOther",
+        "pin": "records"
+      },
+      "to": {
+        "node": "decide",
+        "pin": "others"
       }
     }
   ]
