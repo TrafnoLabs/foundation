@@ -3518,5 +3518,17 @@ Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-1*). `feature
 ### Forge 60j-2: who is there in a website chat
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-2*). `support/chat/here.go`, `presence.Users`, `support.ticket.visitor`, `supChat.hours`, `supTicket.visitSeenAt`. Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.
 
+### Forge 89m: About Axiom
+Built 2026-12-31 ([MultiTenant.md](MultiTenant.md)): `frontend/common/src/about/` is the dialog *About Axiom…* opens from the account menu. In a release the `foundation()` Vite plugin writes `<meta name="axiom-built">` beside `axiom-version`, and `newerBuild()` in `maintenance/staleBuild.ts` asks once whether the server has another build than the page's. Tests: `about/about.test.ts`.
+
+### Forge 099-158: when before how long
+Built 2026-12-31 ([ControlPlane.md](ControlPlane.md) › *Maintenance notices*): the maintenance banner says when Axiom goes down before how long it lasts, since *for a few minutes in 40 seconds* was read as *in a few minutes*. Tests: `maintenance/notice.test.ts`.
+
 ### Forge 60j-3: files, ending and rating in a website chat
 Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-3*). `support/chat/files.go`, `support.ticket.visitor {done}`, `support-onEntry`'s kind `chat`, `formspublic.Takes`. Tests: Forge's `starter/crm` `TestWebsiteChatDesk`.
+
+### Forge 60k-1: public help pages, the articles
+Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-1*). `features/support/help`, the node `docs.copyPage` and three types of the Support app. A page in the trash cannot be copied.
+
+### Forge 60k-2 and 60k-3: finding and offering help articles
+Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60k-2* and *60k-3*, [Forms.md](Forms.md)). A public form's page and the website chat may ask an address of the same origin for something to read, given by `Deps.Offer`.
