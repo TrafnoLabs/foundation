@@ -1,0 +1,383 @@
+{
+  "id": "cmd-crm-summary-settle",
+  "name": "crm.summary.settle",
+  "description": "Takes what the summary of the target call's recording proposes, or turns it down: args {what (followUp or stage), take, due?, subject?}. Taking the follow-up plans it for the person who takes it, on the call's contact, company and deal, at due. Taking the stage only notes that it was taken: move the deal with crm.deal.moveStage first. Each proposal is settled once.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "summary.settle",
+    "title": "Take or turn down a proposal",
+    "description": "Takes what the summary of the target call's recording proposes, or turns it down: args {what (followUp or stage), take, due?, subject?}. Taking the follow-up plans it for the person who takes it, on the call's contact, company and deal, at due. Taking the stage only notes that it was taken: move the deal with crm.deal.moveStage first. Each proposal is settled once.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "description": "Which proposal",
+          "enum": [
+            "followUp",
+            "stage"
+          ]
+        },
+        "take": {
+          "type": "boolean",
+          "description": "Whether it is taken; false turns it down"
+        },
+        "due": {
+          "type": "string",
+          "description": "For the follow-up: when it is due, RFC 3339"
+        },
+        "subject": {
+          "type": "string",
+          "description": "For the follow-up: what to do, in place of the words proposed"
+        }
+      },
+      "required": [
+        "what",
+        "take"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmRecording",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "getC",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = args.what == \"followUp\" ? state?.summary?.followUp : state?.summary?.stage;\nlet made = args.what == \"followUp\" \u0026\u0026 args.take;\nlet due = string(args.due ?? \"\");\nlet words = trim(string(args.subject ?? \"\"));\n{problem: state == nil ? \"there is no recording\" : string(state.summaryState ?? \"\") != \"ready\" || p == nil ? \"nothing like that is proposed\" : string(state.settled?.[args.what] ?? \"\") != \"\" ? \"that is settled already\" : made \u0026\u0026 !(due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}\") ? \"say when the follow-up is due\" : \"\",\n recs: [{id: target, set: {settled: fromPairs(concat(toPairs(state?.settled ?? {}), [[args.what, args.take ? \"taken\" : \"no\"]]))}}],\n acts: made ? [{id: target + \"-next-\" + join(filter(split(string(state?.summaryAsked ?? \"\"), \"\"), # matches \"[0-9]\"), \"\"), values: {type: string(p?.how ?? \"call\"), subject: words != \"\" ? words : string(p?.what ?? \"\"), due: due, done: false, at: at, owner: (me ?? \"\") == \"\" ? nil : me, contact: c?.contact, company: c?.company, deal: c?.deal, from: c?.activity}}] : []}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.recs ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "The recording",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.acts ?? []"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "The follow-up",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "getC",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    }
+  ]
+}

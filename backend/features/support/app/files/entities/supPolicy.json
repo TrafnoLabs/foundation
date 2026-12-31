@@ -1,0 +1,67 @@
+{
+  "id": "supPolicy",
+  "name": "Response targets",
+  "owner": "app:support",
+  "description": "How soon the desk answers and solves tickets, by priority, counted in the hours it works (a service level): whom the set is for, its hours, its targets and when people are warned.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the set is called, such as Everyone or Gold customers",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "active",
+      "name": "In use",
+      "type": "bool",
+      "description": "Tickets get their targets from it; off keeps it for later"
+    },
+    {
+      "id": "companies",
+      "name": "Only for companies",
+      "type": "relation",
+      "description": "The companies whose tickets it is for; empty for all",
+      "relation": {
+        "entity": "crmCompany",
+        "many": true
+      }
+    },
+    {
+      "id": "teams",
+      "name": "Only for teams",
+      "type": "relation",
+      "description": "The support teams whose tickets it is for; empty for all",
+      "relation": {
+        "entity": "supTeam",
+        "many": true
+      }
+    },
+    {
+      "id": "hours",
+      "name": "Hours",
+      "type": "json",
+      "description": "When the clock runs: {always: true} around the clock, or {zone, days: {mon: [{start: \"09:00\", end: \"17:00\"}], …}}, a day left out being off"
+    },
+    {
+      "id": "holidays",
+      "name": "Leave out holidays",
+      "type": "bool",
+      "description": "The clock stands still on the holidays kept in People"
+    },
+    {
+      "id": "targets",
+      "name": "Targets",
+      "type": "json",
+      "description": "Minutes by priority: {urgent: {first, solve}, high, normal, low}, first being the first answer; none, or 0, for no target"
+    },
+    {
+      "id": "warn",
+      "name": "Warn before",
+      "type": "number",
+      "description": "How many minutes before a target is missed people are told; 0 tells nobody"
+    }
+  ]
+}

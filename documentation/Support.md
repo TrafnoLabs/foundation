@@ -117,3 +117,19 @@ Built 2026-12-31. A ticket is linked to tasks of the Tasks app, where that is in
 ## Changed in forge 60e-4: files
 - `support.ticket.reply`, `ticket.receive` and `ticket.note` take `files`: references of files the sender uploaded for `supEntry`, at most 10 from a person. The text is still needed. They are held by the entry, and go when the ticket is deleted.
 - **An app that carries replies carries their files**, as copies of its own, and says the reply `failed` when one cannot be carried. It never sends the reply without it.
+
+## Changed in forge 60f-1: response targets
+Built 2026-12-31. When a ticket's first answer and its solution are due.
+
+- **`supPolicy`** (*Response targets*): `name`, `active`, `companies` and `teams` it is only for (relations; empty for all), `hours` (`{always}` or `{zone, days}`), `holidays` (leave out those kept in People), `targets` (`{urgent: {first, solve}, high, normal, low}`, minutes) and `warn` (minutes before). A Support lead makes, changes and deletes one with `record.*`; agents and light agents read it. Several may fit a ticket: the one for its company wins over its team's, that over everybody's, and among equals the first by name.
+- **On `supTicket`**: `policy`, `dueAt` with `dueFor` (`first` or `solve`), which is the next thing due and empty while the clock stands still, `firstDueAt`, `firstMissed`, `solveDueAt`, `solveMissed`. Written by **`support.ticket.clock`** alone, which only the app sends.
+- **`support-clock {ticket}`**, a job, one at a time for each ticket, reads the ticket's history, turns it into the starts and stops of a clock (ours while `new` or `open`), and has *Working-time clock* ([Calendar.md](Calendar.md)) count it. It keeps no counter, so it may run any number of times and corrects whatever changed. The triggers `support-onClock` (a ticket's status, priority, team, company, first answer, spam or merging), `support-onPolicy` and `support-onHoliday` start it, the last two through `support-clockAll` for every ticket that is not solved.
+- **`firstMissed` is decided once**, when the first answer is given. `solveMissed` is decided when the ticket is solved, and again when it was opened and solved anew. A closed ticket is never worked out again; one in Spam or merged has no target.
+- **`support-warn {ticket, which, due}`** waits as a job until the warning's time. It looks again and does nothing when the ticket was answered, solved or stopped, or is due at another time. It tells the assignee, or the team's members when there is none (kind `due`). A ticket that is late already when it is worked out warns nobody.
+- The People app is optional: without it there are no holidays.
+- **What deleting does**: a deleted set leaves its open tickets to the next one that fits, or to none; closed ones keep their times.
+- `findTickets {due: true}` lists what has a target running, the first due at the top; `readTicket` says when it is due; *My day* puts those first.
+- Tests: Forge's `starter/crm` `TestSupportTargets` and `TestSupportWarnings`.
+
+## Changed in forge 60f-2: the warning is kept on the ticket
+Built 2026-12-31. **`support.ticket.warned {for, at}`**, which only the app itself sends, keeps `warned` on a ticket: that its first answer (`first`) or its solution (`solve`), due at `at`, is about to be missed. The same again changes nothing. `support-warn` sends it before it tells anyone, also for a ticket nobody has, and a workflow hears it ([Workflows.md](Workflows.md) › *Changed in forge 60f-2*). A set of targets that warns nobody writes none.

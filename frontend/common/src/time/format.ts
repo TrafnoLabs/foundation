@@ -43,6 +43,13 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / day)
 }
 
+// nearness is whether value has passed, comes within the hour, or later (and
+// for what is no time)
+export function nearness(value: unknown, now: Date): 'past' | 'soon' | 'later' {
+  const left = (parse(value)?.getTime() ?? Infinity) - now.getTime()
+  return left <= 0 ? 'past' : left <= 3600 * 1000 ? 'soon' : 'later'
+}
+
 const capital = (s: string) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s)
 
 function relativeDay(n: number, locale?: string): string {
