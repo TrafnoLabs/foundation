@@ -1,0 +1,1 @@
+| [Staff.md](Staff.md) › *Built in forge 65a-1* | The `staff` library app (forge 65a-1): the staff directory (`staffPerson`, `staffTeam`), who reports to whom and who approves (*Staff tree*), and the profile card's *Reports to* and *Direct reports* |

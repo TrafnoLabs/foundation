@@ -248,6 +248,8 @@ import TuneIcon from '@mui/icons-material/Tune'
 import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox'
 import PaidIcon from '@mui/icons-material/Paid'
 import GroupAddIcon from '@mui/icons-material/GroupAdd'
+import BadgeIcon from '@mui/icons-material/Badge'
+import BeachAccessIcon from '@mui/icons-material/BeachAccess'
 import LogoutIcon from '@mui/icons-material/Logout'
 // A space's Library (forge 68s-3)
 import LocalLibraryIcon from '@mui/icons-material/LocalLibrary'
@@ -456,6 +458,8 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   forward_to_inbox: ForwardToInboxIcon,
   paid: PaidIcon,
   group_add: GroupAddIcon,
+  badge: BadgeIcon,
+  beach_access: BeachAccessIcon,
   logout: LogoutIcon,
   auto_awesome: AutoAwesomeIcon,
   check_circle: CheckCircleIcon,

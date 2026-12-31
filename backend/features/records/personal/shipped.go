@@ -126,6 +126,8 @@ func ContributeShipped(reg *extensions.Registry) {
 		Stay("the space's own protection", "nexusBlock", "nexusModAction", "nexusReport")...)...)
 	Add(reg, "notifications", Goes("notification", Of("recipient")))
 	Add(reg, "people", Goes("peopleAway", Of("user")), Goes("peopleProfile", Any(Of("user"), func(r Record) bool { return r.ID == r.me() })))
+	// Somebody who deletes their account is out of the directory too
+	Add(reg, "staff", Goes("staffPerson", Of("user")))
 	Add(reg, "store", append(Stay(Work, "storeImport", "storeStock"), append(Stay(Proof, "storeRefund"),
 		Goes("storePrint", Of("who")), Goes("storeSide", Of("user")))...)...)
 	Add(reg, "support", Stay(Work, "supEntry", "supTeam", "supTicket")...)
