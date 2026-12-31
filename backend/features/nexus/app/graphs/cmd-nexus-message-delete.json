@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-delete",
   "name": "nexus.message.delete",
-  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it.",
+  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it. A forum topic it was the accepted answer of is no longer solved (a nexusTopicMark, applied by onTopicMark).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.delete",
     "title": "Delete a message",
-    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it.",
+    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it. A forum topic it was the accepted answer of is no longer solved (a nexusTopicMark, applied by onTopicMark).",
     "args": {
       "type": "object",
       "properties": {}
@@ -47,11 +47,11 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 0
       },
       "config": {
-        "expr": "{problem: state == nil ? \"there is no message \" + target : string(state.author ?? \"\") != me ? \"only its author deletes a message\" : state.deleted ?? false ? \"the message is already deleted\" : \"\",\n messages: [{id: target, set: {deleted: true, text: \"\", mentions: [], files: []}, expect: state?._seq}],\n drafts: dr != nil ? [{id: target}] : []}\n",
+        "expr": "{problem: state == nil ? \"there is no message \" + target : string(state.author ?? \"\") != me ? \"only its author deletes a message\" : state.deleted ?? false ? \"the message is already deleted\" : \"\",\n messages: [{id: target, set: {deleted: true, text: \"\", mentions: [], files: []}, expect: state?._seq}],\n drafts: dr != nil ? [{id: target}] : [],\n marks: string(topic?.answer ?? \"\") == target ? [{id: target + \"-gone\", values: {topic: string(topic._id), channel: string(topic.channel ?? \"\"), private: topic.private ?? false, set: {solved: false, answer: \"\"}, by: me, role: \"answerer\"}}] : []}\n",
         "type": "json"
       }
     },
@@ -59,7 +59,7 @@
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       },
       "config": {
@@ -71,7 +71,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       }
     },
@@ -79,7 +79,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 200
       },
       "config": {
@@ -91,7 +91,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       }
     },
@@ -99,7 +99,7 @@
       "id": "w0list",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 400
       },
       "config": {
@@ -112,7 +112,7 @@
       "type": "flow.forEach",
       "title": "update nexusMessage (messages)",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 200
       }
     },
@@ -120,7 +120,7 @@
       "id": "w0id",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -132,7 +132,7 @@
       "id": "w0w",
       "type": "records.update",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -143,7 +143,7 @@
       "id": "w0s",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -155,7 +155,7 @@
       "id": "w0x",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -167,7 +167,7 @@
       "id": "w1list",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 600
       },
       "config": {
@@ -180,7 +180,7 @@
       "type": "flow.forEach",
       "title": "Its unpublished changes",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 600
       }
     },
@@ -188,7 +188,7 @@
       "id": "w1id",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -200,7 +200,7 @@
       "id": "w1w",
       "type": "records.delete",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -218,9 +218,199 @@
       "config": {
         "entity": "nexusPostDraft"
       }
+    },
+    {
+      "id": "topicId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "expr": "string(state?.parent ?? \"\") == \"\" ? \"none\" : string(state.parent)",
+        "type": "string"
+      }
+    },
+    {
+      "id": "topic",
+      "type": "records.get",
+      "title": "The topic it replies to",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "w2list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "expr": "plan.marks ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "flow.forEach",
+      "title": "The topic it answered is open again",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "w2id",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w2w",
+      "type": "records.create",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusTopicMark"
+      }
+    },
+    {
+      "id": "w2v",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.values",
+        "type": "json"
+      }
     }
   ],
   "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "topicId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "topicId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topic",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "topic",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "topic"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w2id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w2v",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w2v",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "values"
+      }
+    },
     {
       "from": {
         "node": "event",

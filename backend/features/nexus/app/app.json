@@ -118,7 +118,7 @@
       "graph": "cmd-nexus-message-delete",
       "action": "entity:nexusMessage.update",
       "title": "Delete a message",
-      "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it."
+      "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft) go with it. A forum topic it was the accepted answer of is no longer solved."
     },
     {
       "type": "message.edit",
@@ -1426,6 +1426,12 @@
       "title": "A space membership changed",
       "description": "Keeps a space's channels in step with its members, as the app: a member someone may add (the owner, a moderator, or themselves in a space that is not private) gets the Space member role and joins its channels that are not private themselves; owners and moderators added by the owner or a moderator get Space moderator; leaving takes them out and revokes both. A role its owner changes gives or takes Space moderator. A membership an audience gave is vouched for by the person's tenant roles and the space's audiences, and an audience's moderators get Space moderator too. A membership the app made from an invite is vouched for by the invite, which the space's owner or a moderator made.",
       "graph": "nexus-onSpaceMember"
+    },
+    {
+      "id": "onAnswerSweep",
+      "title": "Topics whose answer is gone are open again",
+      "description": "Every hour, as the app: a forum topic still marked solved by an accepted answer that has been deleted is no longer solved.",
+      "graph": "nexus-onAnswerSweep"
     },
     {
       "id": "onAudienceSweep",
