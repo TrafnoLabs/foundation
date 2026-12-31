@@ -3500,5 +3500,11 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60g*). `supDraf
 ### Forge 63d-3: after the call
 Built 2026-12-31 ([CRM.md](CRM.md) › *After a call*): `crm.summary.ask`, `keep`, `delete` and `settle`, the trigger `crm-onTranscriptReady`, the job `crm-summarizeCall` and the agent graph `crm-callSummary`, which sums up what was said in a call and proposes a follow-up and a stage. Tests: `go test ./features/crm/...`; Forge `go test ./features/starter/crm -run TestCallSummaries`.
 
+### Forge 60h: ratings and times on a ticket
+Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60h*, [Dashboards.md](Dashboards.md), [Forms.md](Forms.md)). A customer rates a solved ticket on a public form, a ticket keeps how long it took, and a dashboard template shows both.
+
+- What a public form writes can be a way in only: a trigger applies it and deletes it, so what matters stands in one place.
+- The page of a public form waits out the 3 seconds it is held against programs, so that a person who had nothing left to fill in is not thanked and dropped.
+
 ### Forge 099-156: told twice of one voicemail
 Built 2026-12-31 ([CRM.md](CRM.md) › *Calls that come in*): a call that ended at the voicemail is told of as missed a minute later, by the job `crm-tellMissed`, and only when no message came. Tests: Forge `go test ./features/starter/crm -run TestIncomingCalls`.
