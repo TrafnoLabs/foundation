@@ -1,0 +1,341 @@
+{
+  "id": "cmd-staff-claim-sendBack",
+  "name": "staff.claim.sendBack",
+  "description": "Sends the target claim back to its person to change and send again, one that waits or one that was approved and is not paid back yet: args {reason}, which they are told. Their manager may, or a staff administrator, and nobody for themselves.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "claim.sendBack",
+    "title": "Send an expense claim back",
+    "description": "Sends the target claim back to its person to change and send again, one that waits or one that was approved and is not paid back yet: args {reason}, which they are told. Their manager may, or a staff administrator, and nobody for themselves.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "What is wrong with it"
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "area": "rec",
+    "targetType": "staffClaim",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r == nil ? \"this claim is not there any more\" : string(r.user ?? \"\") != \"\" \u0026\u0026 string(r.user) == me ? \"somebody else decides on your own claim\" : !may \u0026\u0026 (me == \"\" || string(r.approver ?? \"\") != me) ? \"this is for their manager to decide\" : !(string(r.state) in [\"sent\", \"approved\"]) ? \"it is not waiting or approved\" : trim(string(args.reason ?? \"\")) == \"\" ? \"say what is wrong with it\" : len(string(args.reason)) \u003e 1000 ? \"a reason holds at most 1000 characters\" : \"\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"back\", decidedBy: me == \"\" ? nil : me, decidedAt: moment, reason: trim(string(args.reason))}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "why",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "set",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "moment"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    }
+  ]
+}

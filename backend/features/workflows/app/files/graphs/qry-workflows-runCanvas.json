@@ -1,0 +1,197 @@
+{
+  "id": "qry-workflows-runCanvas",
+  "name": "runCanvas",
+  "description": "A run as the canvas draws it, live: Workflow run canvas over the wfExecution and, for where the steps stand, its workflow's wfNode records, running again as the run goes on. params {run}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:workflows",
+  "spec": {
+    "query": "runCanvas",
+    "title": "A workflow run's canvas",
+    "description": "One run of a workflow as the canvas draws it, live: {known, nodes: [{id, name, kind, action, icon, position: {x, y}, outs, status: running, waiting, succeeded, failed, stopped or empty, ran, says, step}], edges: [{id, from, output, to, input, items}]}. step is the id of the step's last wfStep, items how many went along the line; known is false for a run that kept no count. params {run: the run's id}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "The run's id"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "run",
+            "name": "run",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(run ?? \"\") == \"\" ? \"-\" : string(run)"
+      }
+    },
+    {
+      "id": "exec",
+      "type": "records.get",
+      "title": "The run",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfExecution"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {workflow: string(exec?.workflow ?? \"-\")}, limit: 1000}"
+      }
+    },
+    {
+      "id": "steps",
+      "type": "records.query",
+      "title": "Where the steps stand now",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "wfNode"
+      }
+    },
+    {
+      "id": "canvas",
+      "type": "workflows.runCanvas",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "{known, nodes, edges}"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "run"
+      },
+      "to": {
+        "node": "id",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "exec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "q",
+        "pin": "exec"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "exec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "canvas",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "canvas",
+        "pin": "nodes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "canvas",
+        "pin": "canvas"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

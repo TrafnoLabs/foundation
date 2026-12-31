@@ -27,8 +27,8 @@ func TestDocument(t *testing.T) {
 	}
 	m := d.Manifest
 	for _, e := range m.Entities {
-		if strings.HasPrefix(e, "people") {
-			continue // the time away it writes
+		if strings.HasPrefix(e, "people") || strings.HasPrefix(e, "billing") {
+			continue // the time away and the draft expenses it writes
 		}
 		if !slices.Contains(types, e) {
 			t.Errorf("entity %s has no file", e)

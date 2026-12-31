@@ -209,7 +209,9 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   const subjectObject = state.subject?.object ?? `app_${app}_${kind}.${object.id.replace(/[^A-Za-z0-9_-]/g, '_')}`
   const joined = useMemo(() => joins(state.tree, subjectObject), [state.tree, subjectObject])
   const [presenceState, setPresenceState] = useState<Record<string, unknown>>({})
-  const presence = usePresence(joined ? undefined : subjectObject, presenceState)
+  // What this window has selected is told either way: the page's own list of
+  // who is there joins with none (forge 50c-2)
+  const presence = usePresence(joined && Object.keys(presenceState).length === 0 ? undefined : subjectObject, presenceState)
   const { data: present } = useQuery<PresentUser[]>(joined ? 'live.presence' : undefined, { object: subjectObject })
   const others = useMemo(() => (joined ? (present ?? []).filter((u) => u.connection !== presence.me) : presence.others), [joined, present, presence.me, presence.others])
   // What mui.corner holds is drawn here, so it stays put while the page scrolls

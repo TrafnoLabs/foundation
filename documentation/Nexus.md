@@ -692,7 +692,7 @@ People who may (`space.manageFeedback`, moderators and owners) make a Tasks task
 - **Kept in step** by the follower `nexus_feedback` of each tenant's `taskItem` events, shared by every process, waiting while work is held after a restore. The status is the task's status's category; an archived, dismissed or deleted task is `closed`. Each reading carries the task's version, so an older one arriving late changes nothing.
 - **Telling the author**: the trigger `onFeedbackDone` notifies once, *Done: <subject>*, keyed `nexus:<message>:feedback:done` in the space's scope. A task opened again and finished again tells nobody twice; `closed` tells nobody; an author from a bridge has no account.
 - **Guests** see the status and are offered nothing, moderators among them too: they have no tenant of their own to put work in.
-- **Another kind of work** (a support ticket) is another `itemEntity` on the same `nexusFeedback`, with its own follower, never a second field on the message.
+- **Another kind of work** is another `itemEntity` on the same `nexusFeedback`, with its own follower, never a second field on the message, as a support ticket is (*Changed in forge 60d-2*).
 - **Not covered**: renaming a status's category or a project's key reaches the posts only when the task next changes.
 
 Tested by `TestFeedbackTask`, `TestFeedbackAccess`, `TestFeedbackStatus` (two processes), `TestFeedbackRetry` and `TestFeedbackBoard`.
@@ -884,3 +884,26 @@ An agent answers a mention in the workspace the mentioner's tab showed, and carr
 ## Changed in forge 099-125: *Messages* in My day
 
 `nexus.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): direct and group conversations with messages the person has not read, replies agents propose in their channels, open reports they moderate. `nexusMessage` has the index `by_proposed`, so that proposals are found without reading every message.
+
+## Changed in forge 60d-2: a message becomes a ticket
+
+People who may open tickets in their own tenant's Support make one from a message, reply, post or topic, and answer it on the ticket or in the conversation. **Where**: `features/nexus/feedback/tickets.go`, the followers in `follow.go`, `src/feedback/TicketPanel.tsx`.
+
+| Live call (`{tenant?, message, …}`) | Does |
+|---|---|
+| `nexus.feedback.ticketLook` | Whether the caller may open tickets, who asked, the message's first words, the teams, and the ticket when there is one |
+| `nexus.feedback.makeTicket {subject?, team?, priority?, mine?}` | Opens the ticket **as the caller** with `support.ticket.open` (channel `chat`, `source.kind` `nexus`) and links it |
+| `nexus.feedback.unlink {item}` | Takes the ticket off the message: it stays in Support, and its replies no longer reach the conversation. *Make a ticket* links it again |
+
+- **Which messages**: any the caller reads in a space where they hold `space.manageFeedback`, or in a channel without a space. A direct conversation is refused (`direct_message`).
+- **One message, one ticket** of a tenant: its id is `fb<message's tenant>-<message>`, so pressing twice makes one. Once that is closed the next is `…-2` and follows it.
+- **The link** is a `nexusFeedback` with `itemEntity` `supTicket` and `thread`, the message whose thread is the conversation. Readers see only its status: *open* while new or open, *in progress* while it waits on the customer or is on hold, *done* once solved or closed. The ticket's subject is never sent back to them.
+- **A reply on the ticket** is posted in the thread by the follower `nexus_tickets` with `nexus.message.post` **as the person who wrote it**, so by what they may do in that channel. It is kept as a `supDelivery` (`out-<entry>`, channel `chat`), `sending` until it is posted, then `sent` or `failed` with the reason. *Try again* sends it again. The posted message's id is made from the delivery's, so it is posted once.
+- **What is said in the thread** is taken in by the follower `nexus_ticket_replies`: a reply of the team when its author may change the ticket, else the customer's answer. Whoever asked is always the customer. Each has a delivery with the message's key, so it is taken once; what was said before the ticket was made comes with it. Agents' messages, notices and the desk's own replies are left out. On a closed ticket it opens a new one that follows it.
+- **Files** stay in the conversation and are named in the text.
+- **The author's email address** is on the ticket only when its maker may read and add CRM contacts, as in 68n-2.
+- **A bridged channel** needs nothing of its own: a reply is a message there, which the bridge carries out, and an outsider's answer comes in as one.
+- **Ways out**: unlink above; the ticket is closed in Support. A message deleted later stays on the ticket, which is the record of what was asked.
+- **Guests** are refused: they have no tenant of their own.
+
+Tested by `TestTicketConversation` (two processes) and `TestTicketFromChannel`.

@@ -1,0 +1,357 @@
+{
+  "id": "fn-crm-ownFields",
+  "name": "The business's own fields",
+  "description": "The fields the business added to its contacts, companies and deals, for a model: each by name with what it holds and what can be chosen; with a record's id, also what that record has in them. Read as the caller.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "entity",
+            "type": "string",
+            "optional": true,
+            "description": "crmContact, crmCompany or crmDeal; all three when left out"
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "optional": true,
+            "description": "A record of that entity, to give what it has in them"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pC",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmContact\"}"
+      }
+    },
+    {
+      "id": "qC",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "pO",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\"}"
+      }
+    },
+    {
+      "id": "qO",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "pD",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmDeal\"}"
+      }
+    },
+    {
+      "id": "qD",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
+      }
+    },
+    {
+      "id": "pR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity in [\"crmCompany\", \"crmDeal\"] ? entity : \"crmContact\", id: (entity ?? \"\") == \"\" ? \"\" : id ?? \"\"}"
+      }
+    },
+    {
+      "id": "qR",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "records.get"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let kinds = filter([{e: \"crmContact\", f: contacts?.fields}, {e: \"crmCompany\", f: companies?.fields}, {e: \"crmDeal\", f: deals?.fields}], (entity ?? \"\") == \"\" || #.e == entity);\nflatten(map(kinds, { let t = #; map(t.f ?? [], { let f = #;\n  fromPairs(filter([[\"entity\", t.e], [\"id\", f.id], [\"name\", f.name], [\"type\", f.type], [\"description\", f.description], [\"options\", f.options == nil ? nil : map(f.options, #.name)], [\"currency\", f.currency]], string(#[1] ?? \"\") != \"\")) }) }))"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let fs = entity == \"crmCompany\" ? companies?.fields : entity == \"crmDeal\" ? deals?.fields : contacts?.fields;\nrecord == nil ? {} : fromPairs(map(filter(fs ?? [], record[#.id] != nil), { let f = #; let v = record[f.id];\n  [f.name, f.type == \"enum\" ? string(find(f.options ?? [], #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? map(v, { let o = #; string(find(f.options ?? [], #.id == o)?.name ?? o) }) : v] }))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "fields",
+            "type": "json",
+            "description": "[{entity, id, name, type, description?, options? (what can be chosen, by name), currency?}]"
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "description": "With id: what the record has, field name → value; a field it has nothing in is left out"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "pC",
+        "pin": "value"
+      },
+      "to": {
+        "node": "qC",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "pO",
+        "pin": "value"
+      },
+      "to": {
+        "node": "qO",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "pD",
+        "pin": "value"
+      },
+      "to": {
+        "node": "qD",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "pR",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "pR",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "qR",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "out",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "qC",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "qO",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "companies"
+      }
+    },
+    {
+      "from": {
+        "node": "qD",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entity"
+      },
+      "to": {
+        "node": "values",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "qC",
+        "pin": "data"
+      },
+      "to": {
+        "node": "values",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "qO",
+        "pin": "data"
+      },
+      "to": {
+        "node": "values",
+        "pin": "companies"
+      }
+    },
+    {
+      "from": {
+        "node": "qD",
+        "pin": "data"
+      },
+      "to": {
+        "node": "values",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "qR",
+        "pin": "data"
+      },
+      "to": {
+        "node": "values",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "fields"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "values"
+      }
+    }
+  ]
+}

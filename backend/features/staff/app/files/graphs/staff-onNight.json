@@ -1,7 +1,7 @@
 {
   "id": "staff-onNight",
   "name": "A day began",
-  "description": "Every night, moves the time off of whoever's manager had their last day to whoever decides now, as the app.",
+  "description": "Every night, moves the time off and expense claims of whoever's manager had their last day to whoever decides now, as the app.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:staff",
@@ -128,6 +128,52 @@
       }
     },
     {
+      "id": "clm",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffClaim"
+      }
+    },
+    {
+      "id": "clmWrong",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #])); map(filter(rows ?? [], let r = #; let p = by[string(r.person)]; p != nil \u0026\u0026 (string(r.user ?? \"\") != string(p.user ?? \"\") || string(r.approver ?? \"\") != string(at[string(r.person)]?.approver?.user ?? \"\"))), let r = #; {id: string(r._id), set: {user: by[string(r.person)].user, approver: string(at[string(r.person)]?.approver?.user ?? \"\") == \"\" ? nil : at[string(r.person)].approver.user}})"
+      }
+    },
+    {
+      "id": "exp",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "staffExpense"
+      }
+    },
+    {
+      "id": "expWrong",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #])); map(filter(rows ?? [], let r = #; let p = by[string(r.person)]; p != nil \u0026\u0026 (string(r.user ?? \"\") != string(p.user ?? \"\") || string(r.approver ?? \"\") != string(at[string(r.person)]?.approver?.user ?? \"\"))), let r = #; {id: string(r._id), set: {user: by[string(r.person)].user, approver: string(at[string(r.person)]?.approver?.user ?? \"\") == \"\" ? nil : at[string(r.person)].approver.user}})"
+      }
+    },
+    {
       "id": "rounds",
       "type": "data.expression",
       "position": {
@@ -136,7 +182,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = max(len(a ?? []), len(b ?? [])); n == 0 ? [] : map(1..(1 + int((n - 1) / 200)), #)"
+        "expr": "let n = max(len(a ?? []), len(b ?? []), len(c ?? []), len(d ?? [])); n == 0 ? [] : map(1..(1 + int((n - 1) / 200)), #)"
       }
     },
     {
@@ -317,6 +363,86 @@
     },
     {
       "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clm",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "clmWrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "clmWrong",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "clm",
+        "pin": "records"
+      },
+      "to": {
+        "node": "clmWrong",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "expWrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "expWrong",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "records"
+      },
+      "to": {
+        "node": "expWrong",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
         "node": "offWrong",
         "pin": "value"
       },
@@ -333,6 +459,26 @@
       "to": {
         "node": "rounds",
         "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clmWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "expWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "d"
       }
     },
     {

@@ -6,6 +6,7 @@ package workflowsnodes
 
 import (
 	"encoding/json"
+	"slices"
 	"sort"
 	"time"
 
@@ -31,6 +32,14 @@ const (
 	ParamValueID = "workflows.paramValue"
 	TemplatesID  = "workflows.templates"
 	DraftID      = "workflows.draft"
+	SettleID     = "workflows.settle"
+	ReadsID      = "workflows.reads"
+	CheckID      = "workflows.check"
+	MayConnectID = "workflows.mayConnect"
+	CanvasID     = "workflows.canvas"
+	EditID       = "workflows.edit"
+	RunCanvasID  = "workflows.runCanvas"
+	AnswerID     = "workflows.answer"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, cognition.KindFunction, cognition.KindAgent, uinodes.KindHandler}
@@ -45,6 +54,8 @@ func Contribute(reg *extensions.Registry) {
 	contributeParamValue(reg)
 	contributeTemplates(reg)
 	contributeDraft(reg)
+	contributeFlow(reg)
+	contributeCanvas(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ExpandID, Source: "workflows", Order: 980}, Title: "Expand parameters", Category: "Workflows",
 		Description: "Fills a workflow step's parameters for one item: every {{ expression }} in its strings is evaluated over $json (the item), $trigger (the run's trigger data), $node[\"Name\"].json (an earlier step's output), $now, $today and $vars, with the expression language's functions and addDays, addHours, formatDate, slug, firstName, pluck and default. A string that is one expression keeps the value's type (a number, a list). An expression that fails keeps its text and is listed in problems, so the step can fail with a reason rather than run with a guess.",
@@ -119,13 +130,19 @@ func contributeRun(reg *extensions.Registry) {
 				{ID: "snapshot", Name: "Snapshot", Type: "json", Description: "The workflow's published version the run uses"},
 				cognition.DataPin("node", "Node", "string", "The step's node id"),
 				{ID: "items", Name: "Items", Type: cognition.Any, Optional: true, Description: "The items it runs on"},
+				{ID: "inputs", Name: "Inputs", Type: cognition.Any, Optional: true, Description: "A Merge's items, a list per branch, in place of items"},
+				{ID: "refs", Name: "Held items", Type: cognition.Any, Optional: true, Description: "Where its items are held when a loop or a merge gives them, as Settle step's next has them; in place of items"},
+				{ID: "held", Name: "Held", Type: cognition.Any, Optional: true, Description: "The wfHold records refs name"},
 				{ID: "steps", Name: "Steps so far", Type: cognition.Any, Optional: true, Description: "The run's wfStep records, for $node"},
 				{ID: "trigger", Name: "Trigger", Type: cognition.Any, Optional: true, Description: "The run's trigger data"},
 				{ID: "vars", Name: "Variables", Type: "json", Optional: true, Description: "The workflow's variables"},
 				{ID: "now", Name: "Now", Type: "string", Optional: true, Description: "The time it runs at, RFC 3339"},
+				{ID: "stepId", Name: "Step id", Type: "string", Optional: true, Description: "The step's id in its run, which the runs of Run another workflow take theirs from; left out in a test, which runs none"},
 			},
 			Out: []cognition.Pin{
 				cognition.DataPin("found", "Found", "bool", "Whether the snapshot has the node"),
+				cognition.DataPin("items", "Items", "json", "The items it ran on, those held read"),
+				cognition.DataPin("missing", "Not there yet", "bool", "Whether items it refers to are not held yet: try again"),
 				cognition.DataPin("step", "Step", "json", "The node: {id, name, kind, action, params, retries}"),
 				cognition.DataPin("builtin", "Built-in", "bool", "Whether it was run here (a built-in step or the trigger)"),
 				cognition.DataPin("calls", "Calls", "json", "The calls a tool's step makes, each {index, item, args, problems}"),
@@ -133,6 +150,8 @@ func contributeRun(reg *extensions.Registry) {
 				cognition.DataPin("outputs", "Outputs", "json", "A built-in step's items per output"),
 				cognition.DataPin("delayMinutes", "Delay", "number", "Minutes to wait before the next steps"),
 				cognition.DataPin("failed", "Failed", "string", "Why a built-in step failed the run; empty when it did not"),
+				cognition.DataPin("runs", "Runs", "json", "The runs Run another workflow starts, each {id, workflow, trigger, item, no, of}; none for any other step"),
+				cognition.DataPin("wait", "Wait", "bool", "Whether the step waits for those runs, which settle it when they end"),
 			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -140,12 +159,35 @@ func contributeRun(reg *extensions.Registry) {
 			decode(in["snapshot"], &snap)
 			id, _ := in["node"].(string)
 			n, found := snap.Find(id)
-			out := cognition.Values{"found": found, "step": plain(n), "builtin": false, "calls": []any{}, "problem": "", "outputs": []any{}, "delayMinutes": 0.0, "failed": ""}
+			out := cognition.Values{"found": found, "step": plain(n), "builtin": false, "calls": []any{}, "problem": "", "outputs": []any{}, "delayMinutes": 0.0, "failed": "", "items": []any{}, "missing": false, "runs": []any{}, "wait": false}
 			if !found {
 				out["failed"] = "the workflow's version has no step " + id
 				return out, "", nil
 			}
 			items, _ := plain(in["items"]).([]any)
+			var inputs [][]any
+			var refs []workflows.Ref
+			decode(in["inputs"], &inputs)
+			decode(in["refs"], &refs)
+			out["missing"] = false
+			if len(refs) > 0 {
+				var held []workflows.Hold
+				decode(in["held"], &held)
+				var ok bool
+				if inputs, ok = workflows.ReadHeld(refs, held); !ok {
+					out["items"], out["missing"], out["failed"] = []any{}, true, "its items are not there yet"
+					return out, "", nil
+				}
+			}
+			if len(inputs) > 0 {
+				items = slices.Concat(inputs...)
+			} else {
+				inputs = [][]any{items}
+			}
+			if items == nil {
+				items = []any{}
+			}
+			out["items"] = items
 			steps, _ := plain(in["steps"]).([]any)
 			c := workflows.Context{Trigger: plain(in["trigger"]), Nodes: workflows.Outputs(steps), Vars: object(in["vars"])}
 			if s, _ := in["now"].(string); s != "" {
@@ -161,12 +203,16 @@ func contributeRun(reg *extensions.Registry) {
 					break
 				}
 			}
-			if workflows.IsBuiltin(n.Action) || n.Kind == "trigger" {
-				action := n.Action
-				if n.Kind == "trigger" {
-					action = workflows.TriggerManual
+			if stepID, _ := in["stepId"].(string); stepID != "" && n.Action == workflows.StepCall {
+				runs, wait, outputs, failed := workflows.CallsOf(stepID, calls)
+				out["builtin"], out["failed"] = true, failed
+				if failed == "" {
+					out["runs"], out["wait"], out["outputs"] = plain(runs), wait, plain(outputs)
 				}
-				o := workflows.RunBuiltin(action, calls)
+				return out, "", nil
+			}
+			if workflows.IsBuiltin(n.Action) || n.Kind == "trigger" {
+				o := workflows.RunStep(n, items, inputs, c)
 				out["builtin"], out["outputs"], out["delayMinutes"], out["failed"] = true, plain(o.Outputs), o.DelayMinutes, o.Failed
 				if out["outputs"] == nil {
 					out["outputs"] = []any{}
@@ -280,7 +326,7 @@ func contributeChain(reg *extensions.Registry) {
 				{ID: "nodes", Name: "Steps", Type: cognition.Any, Description: "The workflow's wfNode records"},
 				{ID: "connections", Name: "Connections", Type: cognition.Any, Description: "The workflow's wfConnection records"},
 			},
-			Out: []cognition.Pin{cognition.DataPin("rows", "Rows", "json", "The chain: each {id, name, kind, action, params, depth, after, output, branch, outputs, unreached, number, variables, sample}")},
+			Out: []cognition.Pin{cognition.DataPin("rows", "Rows", "json", "The chain: each {id, name, kind, action, params, depth, after, output, branch, label, outputs, outs, joins, unreached, number, variables, sample}")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			nodes, _ := plain(in["nodes"]).([]any)
@@ -308,6 +354,7 @@ func contributeTestInput(reg *extensions.Registry) {
 			Out: []cognition.Pin{
 				cognition.DataPin("snapshot", "Snapshot", "json", "The draft, as a snapshot"),
 				cognition.DataPin("items", "Items", "json", "The items it runs on"),
+				cognition.DataPin("inputs", "Inputs", "json", "A Merge's items, a list per branch"),
 				cognition.DataPin("steps", "Steps so far", "json", "The earlier steps' samples, for $node"),
 				cognition.DataPin("trigger", "Trigger", "json", "The trigger's sample data, for $trigger"),
 				cognition.DataPin("problem", "Problem", "string", "Why it cannot be tested yet; empty when it can"),
@@ -319,9 +366,9 @@ func contributeTestInput(reg *extensions.Registry) {
 			id, _ := in["node"].(string)
 			tc := workflows.TestInput(nodes, conns, id)
 			if items, ok := plain(in["items"]).([]any); ok && len(items) > 0 {
-				tc.Items, tc.Problem = items, ""
+				tc.Items, tc.Inputs, tc.Problem = items, [][]any{items}, ""
 			}
-			return cognition.Values{"snapshot": plain(tc.Snapshot), "items": plain(tc.Items), "steps": plain(tc.Steps), "trigger": plain(tc.Trigger), "problem": tc.Problem}, "", nil
+			return cognition.Values{"snapshot": plain(tc.Snapshot), "items": plain(tc.Items), "inputs": plain(tc.Inputs), "steps": plain(tc.Steps), "trigger": plain(tc.Trigger), "problem": tc.Problem}, "", nil
 		},
 	})
 }

@@ -236,3 +236,8 @@ Forge's `TestDealImport`, `TestImportedDealsStartNothing`, `TestMergeContacts`, 
 ## Changed in forge 57a: fields of a business's own
 
 Contacts, companies and deals take fields people add ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 100 shown on each. A Sales manager adds, changes and removes them (`entity:crmContact.define` and the like in the role); everybody who may change the record fills them in, with `record.update`. An update of the CRM leaves them alone.
+
+**With forge 57c** the CRM's own parts know them:
+- `crm.ownFields {entity?}` lists them with their choices, and `crm.setOwnFields` fills them in by name, as the person who asks; `null` clears one. A name or choice there is none of is refused with those there are. Neither makes, changes or removes a field.
+- `crm.findContact` gives them as `own` on each contact, company and deal, and `crm.callPrep` adds the company's.
+- `crm.record.merge` treats them as any field, and leaves out removed ones.

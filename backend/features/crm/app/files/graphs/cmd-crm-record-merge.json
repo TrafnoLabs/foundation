@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-record-merge",
   "name": "crm.record.merge",
-  "description": "Merges another contact or company (from) into the target, which is kept, as the person: the kept one takes the values chosen for it, and whatever only the other had; their tags are put together and both notes kept; the other's address or domain is remembered beside its own. The other is archived with mergedInto, without its address and named (merged), and each app moves what was on it when it sees that. Refused when either was merged away already, or when the other took one in within the last two minutes, whose records may still be on their way. It cannot be taken back.",
+  "description": "Merges another contact or company (from) into the target, which is kept, as the person: the kept one takes the values chosen for it, and whatever only the other had; their tags are put together and both notes kept; what a field of the business's own held that was removed stays where it is; the other's address or domain is remembered beside its own. The other is archived with mergedInto, without its address and named (merged), and each app moves what was on it when it sees that. Refused when either was merged away already, or when the other took one in within the last two minutes, whose records may still be on their way. It cannot be taken back.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
@@ -134,7 +134,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let person = args.entity == \"crmContact\"; let what = person ? \"contact\" : \"company\";\nlet kept_ = [\"archived\", \"emailStatus\", \"emailWas\", \"enrichConfidence\", \"enrichNote\", \"enrichSources\", \"enrichState\", \"enrichSuggestions\", \"enrichedAt\", \"mergedAt\", \"mergedInto\", \"noGroupMail\", \"noGroupMailWhy\", \"otherDomains\", \"otherEmails\", \"researchNote\", \"researchPages\", \"researchRuns\", \"researchSources\", \"researchState\", \"researchSuggestions\", \"researchedAt\", \"tags\"];\nlet ids = filter(uniq(concat(keys(kept ?? {}), keys(other ?? {}), keys(args.values ?? {}))), !(# startsWith \"_\") \u0026\u0026 !(# in kept_));\nlet vals = args.values ?? {}; let odd = filter(keys(vals), # in kept_ || # startsWith \"_\");\nlet empty = {t: [\"\", \"[]\", \"null\", \"\u003cnil\u003e\"]};\nlet lastIn = first(took ?? [])?.mergedAt;\nlet problem = args.from == target ? \"a record is not merged into itself\" : kept == nil ? \"there is no \" + what + \" \" + target : other == nil ? \"there is no \" + what + \" \" + args.from\n  : string(kept.mergedInto ?? \"\") != \"\" ? string(kept.name) + \" was merged into another \" + what + \" already\" : string(other.mergedInto ?? \"\") != \"\" ? string(other.name) + \" was merged into another \" + what + \" already\"\n  : len(odd) \u003e 0 ? \"a merge does not choose the field \" + odd[0]\n  : lastIn != nil \u0026\u0026 date(clock).Sub(date(string(lastIn))).Minutes() \u003c 2 ? \"something was merged into \" + string(other.name) + \" a moment ago, and what was on it is still coming over: try again in two minutes\" : \"\";\nlet pick = problem != \"\" ? {} : fromPairs(map(ids, { let f = #; let k = kept[f]; let o = other[f]; let bare = string(k ?? \"\") in empty.t;\n  [f, f in vals ? vals[f] : bare ? o : f == \"notes\" \u0026\u0026 !(string(o ?? \"\") in empty.t) \u0026\u0026 string(o) != string(k) ? string(k) + \"\\n\\n\" + string(o) : k] }));\nlet low = map([kept?.email, other?.email], lower(trim(string(# ?? \"\")))); let mail = lower(trim(string(pick.email ?? \"\")));\nlet doms = map([kept?.domain, other?.domain], lower(trim(string(# ?? \"\")))); let dom = lower(trim(string(pick.domain ?? \"\")));\nlet rest = person ? {otherEmails: filter(uniq(concat(kept?.otherEmails ?? [], other?.otherEmails ?? [], low)), # != \"\" \u0026\u0026 # != mail),\n    emailStatus: mail == low[0] \u0026\u0026 mail != \"\" ? kept?.emailStatus : mail == low[1] ? other?.emailStatus : nil, noGroupMail: kept?.noGroupMail ?? other?.noGroupMail, noGroupMailWhy: kept?.noGroupMail != nil ? kept?.noGroupMailWhy : other?.noGroupMailWhy}\n  : {otherDomains: filter(uniq(concat(kept?.otherDomains ?? [], other?.otherDomains ?? [], doms)), # != \"\" \u0026\u0026 # != dom)};\nlet all_ = concat(toPairs(pick), toPairs(rest), [[\"tags\", uniq(concat(kept?.tags ?? [], other?.tags ?? []))]]);\n{problem: problem,\n keep: problem != \"\" ? [] : [{id: target, set: fromPairs(filter(all_, !(string(#[1] ?? \"\") in empty.t \u0026\u0026 string(kept[#[0]] ?? \"\") in empty.t) \u0026\u0026 toJSON(#[1]) != toJSON(kept[#[0]])))}],\n away: problem != \"\" ? [] : [{id: args.from, set: fromPairs(concat([[\"archived\", other.archived ?? clock], [\"mergedInto\", target], [\"mergedAt\", clock], [\"name\", string(other.name ?? \"\") + \" (merged)\"]],\n   person ? [[\"email\", nil], [\"emailWas\", other.email], [\"otherEmails\", nil]] : [[\"domain\", nil], [\"website\", nil], [\"otherDomains\", nil]]))}]}"
+        "expr": "let person = args.entity == \"crmContact\"; let what = person ? \"contact\" : \"company\";\nlet kept_ = [\"archived\", \"emailStatus\", \"emailWas\", \"enrichConfidence\", \"enrichNote\", \"enrichSources\", \"enrichState\", \"enrichSuggestions\", \"enrichedAt\", \"mergedAt\", \"mergedInto\", \"noGroupMail\", \"noGroupMailWhy\", \"otherDomains\", \"otherEmails\", \"researchNote\", \"researchPages\", \"researchRuns\", \"researchSources\", \"researchState\", \"researchSuggestions\", \"researchedAt\", \"tags\"];\nlet ours = map(own?.fields ?? [], #.id);\nlet ids = filter(uniq(concat(keys(kept ?? {}), keys(other ?? {}), keys(args.values ?? {}))), !(# startsWith \"_\") && !(# in kept_) && (!(# startsWith \"own_\") || # in ours));\nlet vals = args.values ?? {}; let odd = filter(keys(vals), # in kept_ || # startsWith \"_\");\nlet empty = {t: [\"\", \"[]\", \"null\", \"<nil>\"]};\nlet lastIn = first(took ?? [])?.mergedAt;\nlet problem = args.from == target ? \"a record is not merged into itself\" : kept == nil ? \"there is no \" + what + \" \" + target : other == nil ? \"there is no \" + what + \" \" + args.from\n  : string(kept.mergedInto ?? \"\") != \"\" ? string(kept.name) + \" was merged into another \" + what + \" already\" : string(other.mergedInto ?? \"\") != \"\" ? string(other.name) + \" was merged into another \" + what + \" already\"\n  : len(odd) > 0 ? \"a merge does not choose the field \" + odd[0]\n  : lastIn != nil && date(clock).Sub(date(string(lastIn))).Minutes() < 2 ? \"something was merged into \" + string(other.name) + \" a moment ago, and what was on it is still coming over: try again in two minutes\" : \"\";\nlet pick = problem != \"\" ? {} : fromPairs(map(ids, { let f = #; let k = kept[f]; let o = other[f]; let bare = string(k ?? \"\") in empty.t;\n  [f, f in vals ? vals[f] : bare ? o : f == \"notes\" && !(string(o ?? \"\") in empty.t) && string(o) != string(k) ? string(k) + \"\\n\\n\" + string(o) : k] }));\nlet low = map([kept?.email, other?.email], lower(trim(string(# ?? \"\")))); let mail = lower(trim(string(pick.email ?? \"\")));\nlet doms = map([kept?.domain, other?.domain], lower(trim(string(# ?? \"\")))); let dom = lower(trim(string(pick.domain ?? \"\")));\nlet rest = person ? {otherEmails: filter(uniq(concat(kept?.otherEmails ?? [], other?.otherEmails ?? [], low)), # != \"\" && # != mail),\n    emailStatus: mail == low[0] && mail != \"\" ? kept?.emailStatus : mail == low[1] ? other?.emailStatus : nil, noGroupMail: kept?.noGroupMail ?? other?.noGroupMail, noGroupMailWhy: kept?.noGroupMail != nil ? kept?.noGroupMailWhy : other?.noGroupMailWhy}\n  : {otherDomains: filter(uniq(concat(kept?.otherDomains ?? [], other?.otherDomains ?? [], doms)), # != \"\" && # != dom)};\nlet all_ = concat(toPairs(pick), toPairs(rest), [[\"tags\", uniq(concat(kept?.tags ?? [], other?.tags ?? []))]]);\n{problem: problem,\n keep: problem != \"\" ? [] : [{id: target, set: fromPairs(filter(all_, !(string(#[1] ?? \"\") in empty.t && string(kept[#[0]] ?? \"\") in empty.t) && toJSON(#[1]) != toJSON(kept[#[0]])))}],\n away: problem != \"\" ? [] : [{id: args.from, set: fromPairs(concat([[\"archived\", other.archived ?? clock], [\"mergedInto\", target], [\"mergedAt\", clock], [\"name\", string(other.name ?? \"\") + \" (merged)\"]],\n   person ? [[\"email\", nil], [\"emailWas\", other.email], [\"otherEmails\", nil]] : [[\"domain\", nil], [\"website\", nil], [\"otherDomains\", nil]]))}]}"
       }
     },
     {
@@ -271,6 +271,30 @@
       },
       "config": {
         "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: entity}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "title": "The business's own fields",
+      "position": {
+        "x": 680,
+        "y": 900
+      },
+      "config": {
+        "query": "entity.own"
       }
     }
   ],
@@ -633,6 +657,36 @@
       "to": {
         "node": "w3",
         "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownP",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "own"
       }
     }
   ]

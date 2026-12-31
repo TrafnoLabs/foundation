@@ -1,0 +1,153 @@
+{
+  "id": "staffExpense",
+  "name": "Claimed expense",
+  "description": "One expense of an expense claim: the day, whom was paid, how much, what for, and its receipt. Read by whoever reads the claim. Changed only by the app's commands (staff.expense.*).",
+  "titleField": "vendor",
+  "fields": [
+    {
+      "id": "claim",
+      "name": "Claim",
+      "type": "relation",
+      "description": "The claim it is in",
+      "relation": {
+        "entity": "staffClaim"
+      },
+      "required": true
+    },
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "relation",
+      "description": "Whose it is, in the directory",
+      "relation": {
+        "entity": "staffPerson"
+      },
+      "required": true
+    },
+    {
+      "id": "user",
+      "name": "Sign-in",
+      "type": "user",
+      "description": "Their account here"
+    },
+    {
+      "id": "approver",
+      "name": "Approver",
+      "type": "user",
+      "description": "Who decides, kept in step with the directory; empty for the staff administrators"
+    },
+    {
+      "id": "date",
+      "name": "Day",
+      "type": "date",
+      "description": "When it was paid"
+    },
+    {
+      "id": "vendor",
+      "name": "Paid to",
+      "type": "text",
+      "description": "Whom was paid"
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "What was paid in all"
+    },
+    {
+      "id": "category",
+      "name": "Kind",
+      "type": "relation",
+      "description": "What it was for",
+      "relation": {
+        "entity": "staffCategory"
+      }
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "longText",
+      "description": "What it was for, in words"
+    },
+    {
+      "id": "receipt",
+      "name": "Receipt",
+      "type": "file",
+      "description": "A photo or PDF of the receipt"
+    },
+    {
+      "id": "reading",
+      "name": "Reading",
+      "type": "enum",
+      "description": "Whether the receipt is being read",
+      "options": [
+        {
+          "id": "no",
+          "name": "Not read"
+        },
+        {
+          "id": "reading",
+          "name": "Being read"
+        },
+        {
+          "id": "read",
+          "name": "Read"
+        },
+        {
+          "id": "failed",
+          "name": "Not readable"
+        }
+      ],
+      "default": "no"
+    },
+    {
+      "id": "reads",
+      "name": "Readings",
+      "type": "number",
+      "description": "How often it was read"
+    },
+    {
+      "id": "notes",
+      "name": "To look at",
+      "type": "json",
+      "description": "What a person must look at after the receipt was read, in words"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byClaim",
+      "fields": [
+        "claim"
+      ]
+    },
+    {
+      "id": "byPerson",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user || principal.kind == 'user' && string(record.approver ?? '') == principal.user",
+    "delete": "principal.kind == 'app' && principal.app == 'staff' || principal.owner || principal.hasRole('staffAdmin', 'tenant') || principal.kind == 'user' && string(record.user ?? '') == principal.user",
+    "commands": [
+      "staff.expense.add",
+      "staff.expense.update",
+      "staff.expense.delete",
+      "staff.expense.read",
+      "staff.expense.setRead",
+      "staff.claim.add",
+      "staff.claim.update",
+      "staff.claim.send",
+      "staff.claim.recall",
+      "staff.claim.approve",
+      "staff.claim.sendBack",
+      "staff.claim.pay",
+      "staff.claim.unpay",
+      "staff.claim.delete",
+      "staff.timeOff.settle"
+    ]
+  },
+  "owner": "app:staff"
+}
