@@ -63,3 +63,34 @@ export function nextMatch(matches: readonly Range[], pos: number, backwards = fa
   const i = matches.findIndex((m) => m.from >= pos)
   return i < 0 ? 0 : i
 }
+
+// Where a page found some words (forge 81a-8): the words, and the text of
+// their paragraph around them, which tells this place from others
+export interface Shown {
+  page?: string
+  text?: string
+  words: string
+}
+
+// What a page's show prop asks for, or nothing
+export function shownOf(v: unknown): Shown | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const { page, text, words } = v as Record<string, unknown>
+  return typeof words === 'string' && words !== '' ? { page: page ? String(page) : undefined, text: typeof text === 'string' ? text : undefined, words } : undefined
+}
+
+// The range of the words in the paragraph that has the text around them; once
+// that was written over, the first place that has the words
+export function findShown(blocks: readonly Block[], show: Shown): Range | undefined {
+  const inside = show.text && show.text.includes(show.words) ? show.text : show.words
+  for (const around of inside === show.words ? [inside] : [inside, show.words]) {
+    for (const b of blocks) {
+      const at = b.text.indexOf(around)
+      if (at < 0) continue
+      const [m] = findInText(around, show.words, { caseSensitive: true, wholeWord: true })
+      const from = b.start + at + (m?.from ?? around.indexOf(show.words))
+      return { from, to: from + show.words.length }
+    }
+  }
+  return undefined
+}
