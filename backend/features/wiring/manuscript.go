@@ -64,6 +64,15 @@ func storyDepsOf(env *Env) func() story.Deps {
 			Offered: func(ctx context.Context, tenant uint64) (bool, error) {
 				return AppIncluded(ctx, tenant, "manuscriptapp")
 			},
+			Near: func(args foundation.ServiceArgs, project, words string, except []string) ([]story.Near, bool) {
+				return companion.Near(docsToolsDeps(env), args, project, words, except)
+			},
+			Closest: func(args foundation.ServiceArgs, words string, texts []string) ([]int, bool) {
+				if env.Embeddings == nil {
+					return nil, false
+				}
+				return companion.Closest(env.Embeddings(), args, words, texts)
+			},
 			TrashDays: func(args foundation.ServiceArgs) int {
 				set, err := config.Read[struct {
 					TrashDays int `json:"trashDays"`

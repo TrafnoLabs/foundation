@@ -233,7 +233,10 @@ func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *s
 	storyDeps := func() story.Deps {
 		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Files: s.files}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes, Epub: epub.InProcess,
 			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member,
-			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil }}
+			Offered: func(context.Context, uint64) (bool, error) { return !s.lapsed.Load(), nil },
+			Near: func(args features.ServiceArgs, project, words string, except []string) ([]story.Near, bool) {
+				return companion.Near(docstools.Deps{Root: s.root, Retrieval: s.retrieval}, args, project, words, except)
+			}}
 	}
 	story.Contribute(reg, storyDeps)
 	kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return volumes })
