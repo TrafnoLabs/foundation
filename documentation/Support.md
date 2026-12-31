@@ -82,3 +82,12 @@ Built 2026-12-31. A member of the tenant who asks for something is no customer w
 - A ticket from a chat message has no requester: its conversation is in the channel.
 - Deleting an account changes nothing on its tickets. Deleting the form keeps the tickets it made.
 - Test: Forge's `starter/crm` `TestSupportRequests`.
+
+## Changed in forge 60e-1: saved replies
+Built 2026-12-31. **`supReply`** (*Saved reply*) keeps an answer to use again: `name`, `body` (Markdown with `{{firstName}}`, `{{name}}`, `{{subject}}` and `{{number}}`), what sending it sets (`status`, `priority`, `team`, `tags` to add) and `owner`, empty when the whole desk uses it. It is made, changed and deleted with `record.create`, `record.update` and `record.delete`; nothing points at one.
+
+- **Who reads one**: the type's own rule is *shared, or mine*, which holds for an administrator and a model too.
+- **Who changes one**: a support lead the shared ones; every member those of their own, by the role `supOwnReplies` (`members: true`). It is a role of its own because a role's row rule counts for all its actions, and an agent only reads the shared ones.
+- **When a person deletes their account**, their own replies go with them; the desk's stay.
+- An app that offers one fills the fields with *Fill fields* (`text.fillFields`), shows the text to who sends it, and then sends what they made of it with `support.ticket.reply` and the rest with `support.ticket.update`.
+- Test: Forge's `starter/crm` `TestSupportSavedReplies`.
