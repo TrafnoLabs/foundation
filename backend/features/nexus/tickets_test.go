@@ -41,10 +41,12 @@ func newTicketStack(t *testing.T) *ticketStack {
 	for _, c := range m.Commands {
 		keep = append(keep, c.Graph)
 	}
-	own := slices.DeleteFunc(slices.Clone(m.Entities), func(e string) bool { return strings.HasPrefix(e, "forms") || strings.HasPrefix(e, "people") })
+	own := slices.DeleteFunc(slices.Clone(m.Entities), func(e string) bool { return strings.HasPrefix(e, "forms") || strings.HasPrefix(e, "people") || e == "supSurvey" })
+	// what customers are asked once a ticket is solved names a form, and Forms is not here
+	d.Parts.Entities = slices.DeleteFunc(d.Parts.Entities, func(e apps.EntityPart) bool { return e.Entity.ID == "supSurvey" })
 	for i := range m.Roles {
 		m.Roles[i].Actions = slices.DeleteFunc(slices.Clone(m.Roles[i].Actions), func(a string) bool {
-			return strings.HasPrefix(a, "entity:forms") || strings.HasPrefix(a, "entity:people")
+			return strings.HasPrefix(a, "entity:forms") || strings.HasPrefix(a, "entity:people") || strings.HasPrefix(a, "entity:supSurvey")
 		})
 	}
 	needs := m.Requires
