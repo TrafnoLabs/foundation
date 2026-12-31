@@ -1,7 +1,7 @@
 {
   "id": "cmd-support-ticket-reply",
   "name": "support.ticket.reply",
-  "description": "Writes the team's reply to the customer on the target ticket, as the person sending it: args {body, status?, seen?, force?}. The ticket then waits on the customer (status pending) unless another status is given (open, hold or solved), and the person takes a ticket nobody has. Given seen, how many messages the writer had read, it is refused with newer_message when another has come since, so nobody answers twice; force sends it anyway. People only: an agent leaves a note. An app may record a reply a person sent elsewhere: by (their user id) or author (a name), and delivery.",
+  "description": "Writes the team's reply to the customer on the target ticket, as the person sending it: args {body, status?, seen?, force?}. The ticket then waits on the customer (status pending) unless another status is given (open, hold or solved), and the person takes a ticket nobody has. Given seen, how many messages the writer had read, it is refused with newer_message when another has come since, so nobody answers twice; force sends it anyway. People only: an agent leaves a note. An app may record a reply a person sent elsewhere: by (their user id) or author (a name), and delivery. One an app carries in, on a ticket merged into another, goes to that one.",
   "kind": "command",
   "version": 1,
   "owner": "app:support",
@@ -193,7 +193,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args;\nlet t = state;\nlet dl = a.delivery;\nlet app = kind == \"app\" \u0026\u0026 dl != nil;\nlet writer = app ? trim(string(a.by ?? \"\")) : string(who.user);\nlet was = string(t?.status ?? \"\");\nlet status = trim(string(a.status ?? \"\")) == \"\" ? \"pending\" : trim(string(a.status));\nlet n = int(t?.messages ?? 0);\nlet assignee = string(t?.assignee ?? \"\") != \"\" ? string(t.assignee) : writer;\nlet newer = a.seen != nil \u0026\u0026 n \u003e int(a.seen) \u0026\u0026 !(a.force ?? false);\nlet changes = filter([{field: \"status\", from: was, to: status}, {field: \"assignee\", from: t?.assignee, to: assignee}], toJSON(#.to ?? \"\") != toJSON(#.from ?? \"\"));\n{problem: taken != nil ? \"this reply is on ticket \" + string(taken.ticket) + \" already\"\n   : t == nil ? \"there is no ticket \" + string(target)\n   : !app \u0026\u0026 (a.by != nil || a.author != nil) ? \"a reply is its sender's own\"\n   : dl != nil \u0026\u0026 kind != \"app\" ? \"only the app that carries a message says how it came\"\n   : dl != nil \u0026\u0026 !(string(dl.key ?? \"\") matches \"^[A-Za-z0-9_-]{1,500}$\") ? \"a message from outside needs its key: letters, digits, - and _\"\n   : !app \u0026\u0026 who.user == \"\" ? \"only a person may reply to a customer: leave a note instead\"\n   : was == \"closed\" ? \"this ticket is closed and takes no reply\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"write the reply\"\n   : len(string(a.body)) \u003e 100000 ? \"a message holds at most 100000 characters\"\n   : !(status in [\"open\", \"pending\", \"hold\", \"solved\"]) ? \"after a reply a ticket is pending, open, hold or solved\"\n   : newer ? (t.lastFrom == \"customer\" ? \"the customer wrote again\" : \"someone else has replied\") + \" since you last read this ticket\" : \"\",\n delivery: dl == nil ? nil : fromPairs(filter(toPairs({ticket: string(target), entry: string(target) + \"-m\" + string(n + 1), direction: \"out\", channel: string(dl.channel ?? \"email\"), status: \"sent\", thread: string(dl.thread ?? \"\"), ref: string(dl.ref ?? \"\"), address: lower(string(dl.address ?? \"\")), to: map(dl.to ?? [], lower(string(#))), cc: map(dl.cc ?? [], lower(string(#))), at: clock}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n again: taken != nil,\n closed: was == \"closed\", newer: newer,\n entryId: string(target) + \"-m\" + string(n + 1),\n set: fromPairs(concat(map(changes, [#.field, #.to]), toPairs({messages: n + 1, snippet: snippet, lastMessageAt: clock, lastFrom: \"team\", waitingSince: nil, firstReplyAt: t?.firstReplyAt ?? clock,\n   solvedAt: status != \"solved\" ? nil : was == \"solved\" ? (t?.solvedAt ?? clock) : clock, reopened: int(t?.reopened ?? 0) + (was == \"solved\" \u0026\u0026 status != \"solved\" ? 1 : 0)}))),\n entry: fromPairs(filter(toPairs({ticket: string(target), kind: \"reply\", at: clock, user: writer, author: writer != \"\" ? \"\" : trim(string(a.author ?? \"\")) != \"\" ? trim(string(a.author)) : \"Support\", body: string(a.body ?? \"\"), files: a.files, changes: changes, asker: string(t?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
+        "expr": "let a = args;\nlet t = kind == \"app\" \u0026\u0026 args.delivery != nil \u0026\u0026 kept != nil ? kept : state;\nlet on = string(t?._id ?? target);\nlet dl = a.delivery;\nlet app = kind == \"app\" \u0026\u0026 dl != nil;\nlet writer = app ? trim(string(a.by ?? \"\")) : string(who.user);\nlet was = string(t?.status ?? \"\");\nlet status = trim(string(a.status ?? \"\")) == \"\" ? \"pending\" : trim(string(a.status));\nlet n = int(t?.messages ?? 0);\nlet assignee = string(t?.assignee ?? \"\") != \"\" ? string(t.assignee) : writer;\nlet newer = a.seen != nil \u0026\u0026 n \u003e int(a.seen) \u0026\u0026 !(a.force ?? false);\nlet changes = filter([{field: \"status\", from: was, to: status}, {field: \"assignee\", from: t?.assignee, to: assignee}], toJSON(#.to ?? \"\") != toJSON(#.from ?? \"\"));\n{problem: taken != nil ? \"this reply is on ticket \" + string(taken.ticket) + \" already\"\n   : t == nil ? \"there is no ticket \" + string(target)\n   : !app \u0026\u0026 (a.by != nil || a.author != nil) ? \"a reply is its sender's own\"\n   : dl != nil \u0026\u0026 kind != \"app\" ? \"only the app that carries a message says how it came\"\n   : dl != nil \u0026\u0026 !(string(dl.key ?? \"\") matches \"^[A-Za-z0-9_-]{1,500}$\") ? \"a message from outside needs its key: letters, digits, - and _\"\n   : !app \u0026\u0026 who.user == \"\" ? \"only a person may reply to a customer: leave a note instead\"\n   : was == \"closed\" ? \"this ticket is closed and takes no reply\"\n   : trim(string(a.body ?? \"\")) == \"\" ? \"write the reply\"\n   : len(string(a.body)) \u003e 100000 ? \"a message holds at most 100000 characters\"\n   : !(status in [\"open\", \"pending\", \"hold\", \"solved\"]) ? \"after a reply a ticket is pending, open, hold or solved\"\n   : newer ? (t.lastFrom == \"customer\" ? \"the customer wrote again\" : \"someone else has replied\") + \" since you last read this ticket\" : \"\",\n delivery: dl == nil ? nil : fromPairs(filter(toPairs({ticket: on, entry: on + \"-m\" + string(n + 1), direction: \"out\", channel: string(dl.channel ?? \"email\"), status: \"sent\", thread: string(dl.thread ?? \"\"), ref: string(dl.ref ?? \"\"), address: lower(string(dl.address ?? \"\")), to: map(dl.to ?? [], lower(string(#))), cc: map(dl.cc ?? [], lower(string(#))), at: clock}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\")),\n again: taken != nil,\n on: on, closed: was == \"closed\", newer: newer,\n entryId: on + \"-m\" + string(n + 1),\n set: fromPairs(concat(map(changes, [#.field, #.to]), toPairs({messages: n + 1, snippet: snippet, lastMessageAt: clock, lastFrom: \"team\", waitingSince: nil, firstReplyAt: t?.firstReplyAt ?? clock,\n   solvedAt: status != \"solved\" ? nil : was == \"solved\" ? (t?.solvedAt ?? clock) : clock, reopened: int(t?.reopened ?? 0) + (was == \"solved\" \u0026\u0026 status != \"solved\" ? 1 : 0)}))),\n entry: fromPairs(filter(toPairs({ticket: on, kind: \"reply\", at: clock, user: writer, author: writer != \"\" ? \"\" : trim(string(a.author ?? \"\")) != \"\" ? trim(string(a.author)) : \"Support\", body: string(a.body ?? \"\"), files: a.files, changes: changes, asker: string(t?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}"
       }
     },
     {
@@ -471,6 +471,42 @@
       },
       "config": {
         "entity": "supEntry"
+      }
+    },
+    {
+      "id": "keptId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.mergedInto ?? \"\") == \"\" ? \"none\" : string(state.mergedInto)"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.get",
+      "title": "The ticket it was merged into",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "onId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.on"
       }
     }
   ],
@@ -977,16 +1013,6 @@
     },
     {
       "from": {
-        "node": "event",
-        "pin": "target"
-      },
-      "to": {
-        "node": "update",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
         "node": "set",
         "pin": "value"
       },
@@ -1033,6 +1059,56 @@
       "to": {
         "node": "log",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "keptId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "keptId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "onId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
       }
     }
   ]

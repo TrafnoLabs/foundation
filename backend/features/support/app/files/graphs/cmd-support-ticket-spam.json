@@ -1,0 +1,475 @@
+{
+  "id": "cmd-support-ticket-spam",
+  "name": "support.ticket.spam",
+  "description": "Marks the target ticket as spam, or with on false says it is not: args {on}, true when left out. Spam is closed and out of every list, no contact is made for it, and what its address sends next by email or a form is spam too. Not spam puts it back as it was, with every other ticket of that address in Spam. A member's own request is never spam. People only.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "ticket.spam",
+    "title": "Mark as spam, or not",
+    "description": "Marks the target ticket as spam, or with on false says it is not: args {on}, true when left out. Spam is closed and out of every list, no contact is made for it, and what its address sends next by email or a form is spam too. Not spam puts it back as it was, with every other ticket of that address in Spam. A member's own request is never spam. People only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "Whether it is spam; true when left out"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{user: kind == \"user\" ? user : \"\", agent: agent ?? \"\", author: kind == \"user\" ? \"\" : kind == \"agent\" ? string(rec?.name ?? \"An agent\") : \"Support\"}"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "restQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let e = string(state?.requesterEmail ?? \"\"); {where: {requesterEmail: e == \"\" || (args.on ?? true) ? \"\u003cnone\u003e\" : e, spam: true}, limit: 200}"
+      }
+    },
+    {
+      "id": "rest",
+      "type": "records.query",
+      "title": "The others of that address",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = state; let on = args.on ?? true;\nlet all_ = on || t == nil ? [] : concat([t], filter(rest ?? [], string(#._id) != string(t._id)));\nlet free = map(all_, (let b = #.before ?? {}; {t: #, id: string(#._id), status: string(b.status ?? \"\") == \"\" ? \"open\" : string(b.status), b: b}));\n{problem: t == nil ? \"there is no ticket \" + string(target) : kind != \"user\" ? \"only a person does this\"\n   : string(t.mergedInto ?? \"\") != \"\" ? \"this ticket is merged into another: take that back first\"\n   : on \u0026\u0026 string(t.requester ?? \"\") != \"\" ? \"a request from inside is not spam\"\n   : on \u0026\u0026 (t.spam ?? false) ? \"this ticket is in Spam already\"\n   : !on \u0026\u0026 !(t.spam ?? false) ? \"this ticket is not in Spam\" : \"\",\n tickets: t == nil ? [] : on ? [({id: string(target), set: {spam: true, status: \"closed\", closedAt: clock, waitingSince: nil, before: {status: t.status, waitingSince: t.waitingSince, solvedAt: t.solvedAt}}})]\n   : map(free, ({id: #.id, set: {spam: nil, before: nil, status: #.status, closedAt: #.status == \"closed\" ? #.t.closedAt : nil, waitingSince: #.b.waitingSince, solvedAt: #.b.solvedAt}})),\n entries: t == nil ? [] : on ? [({id: string(target) + \"-e\" + fid, values: fromPairs(filter(toPairs({ticket: string(target), kind: \"event\", at: clock, user: who.user, author: who.author, changes: [{field: \"spam\", to: true}], asker: string(t?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))})]\n   : map(free, (let x = #; {id: x.id + \"-e\" + fid, values: fromPairs(filter(toPairs({ticket: x.id, kind: \"event\", at: clock, user: who.user, author: who.author, changes: [{field: \"spam\", to: false}], asker: string(x.t?.requester ?? \"\")}), #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 toJSON(#[1]) != \"[]\"))}))}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "ticketsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.tickets ?? []"
+      }
+    },
+    {
+      "id": "tickets",
+      "type": "records.writeMany",
+      "title": "The tickets",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "entriesList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.entries ?? []"
+      }
+    },
+    {
+      "id": "entries",
+      "type": "records.writeMany",
+      "title": "Their history",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "who",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "who",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agent"
+      },
+      "to": {
+        "node": "who",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agentRecord"
+      },
+      "to": {
+        "node": "who",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "restQ",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "restQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "restQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rest",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "rest",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rest"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fid"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticketsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ticketsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tickets",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entriesList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "entriesList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "tickets",
+        "pin": "then"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "then"
+      }
+    }
+  ]
+}
