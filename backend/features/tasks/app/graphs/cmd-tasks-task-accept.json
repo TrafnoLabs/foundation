@@ -130,7 +130,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let moving = state != nil \u0026\u0026 pid != string(state.project ?? \"\");\nlet tail = first(rows ?? []);\n{problem: state == nil ? \"there is no task \" + target : state.state != \"proposed\" ? \"the task is not a proposal\"\n   : moving \u0026\u0026 project == nil ? \"there is no project \" + pid + \" you may see\"\n   : moving \u0026\u0026 sid == \"\" ? \"the project has no statuses yet\" : \"\",\n moving: moving, after: tail == nil ? \"\" : tail._id,\n set: moving ? {state: \"active\", project: pid, status: sid, labels: []} : {state: \"active\"}, expect: state?._seq}"
+        "expr": "let moving = state != nil \u0026\u0026 pid != string(state.project ?? \"\");\nlet tail = first(rows ?? []);\n{problem: state == nil ? \"there is no task \" + target : state.state != \"proposed\" ? \"the task is not a proposal\"\n   : moving \u0026\u0026 project == nil ? \"there is no project \" + pid + \" you may see\"\n   : moving \u0026\u0026 (project.archived ?? false) ? \"the project is archived: bring it back first\"\n   : moving \u0026\u0026 sid == \"\" ? \"the project has no statuses yet\" : \"\",\n moving: moving, after: tail == nil ? \"\" : tail._id,\n set: moving ? {state: \"active\", project: pid, status: sid, labels: []} : {state: \"active\"}, expect: state?._seq}"
       }
     },
     {

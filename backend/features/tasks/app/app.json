@@ -167,6 +167,62 @@
       "action": "entity:taskItem.update",
       "title": "Take the out marks off",
       "description": "Takes back that tasks of a project (the target) are out: args {tasks}, their ids, at most 500. They stay done, and those that are not out are left alone."
+    },
+    {
+      "type": "project.archiveTasks",
+      "graph": "cmd-tasks-project-archiveTasks",
+      "action": "entity:taskItem.update",
+      "title": "Archive tasks",
+      "description": "Puts tasks of a project (the target) away: args {tasks}, their ids, at most 500. They leave the board, My day and the plan and keep everything in them; project.restoreTasks brings them back."
+    },
+    {
+      "type": "project.restoreTasks",
+      "graph": "cmd-tasks-project-restoreTasks",
+      "action": "entity:taskItem.update",
+      "title": "Bring archived tasks back",
+      "description": "Brings archived tasks of a project (the target) back where they were: args {tasks}, their ids, at most 500."
+    },
+    {
+      "type": "project.deleteTasks",
+      "graph": "cmd-tasks-project-deleteTasks",
+      "action": "entity:taskItem.delete",
+      "title": "Delete tasks",
+      "description": "Deletes tasks of a project (the target) for good, with their checklists and comments: args {tasks}, their ids, at most 100. Nothing brings them back. A task that waited for one waits no more, and one that was part of one stands alone. Time logged on them stays logged. For the project's administrators."
+    },
+    {
+      "type": "project.archive",
+      "graph": "cmd-tasks-project-archive",
+      "action": "entity:tasksProject.update",
+      "title": "Archive a project",
+      "description": "Puts a project (the target) away with its tasks: it leaves every list, My day and the plan, keeps everything in it, and stops following its tracker board. project.restore brings it back."
+    },
+    {
+      "type": "project.restore",
+      "graph": "cmd-tasks-project-restore",
+      "action": "entity:tasksProject.update",
+      "title": "Bring an archived project back",
+      "description": "Brings an archived project (the target) back, with the tasks that were put away with it. Tasks archived one by one stay archived."
+    },
+    {
+      "type": "project.delete",
+      "graph": "cmd-tasks-project-delete",
+      "action": "entity:tasksProject.delete",
+      "title": "Delete a project",
+      "description": "Deletes a project (the target) for good, with its tasks, their checklists and comments, its statuses and its labels. Nothing brings it back. Time logged on its tasks stays logged, and the cards of a tracker board it followed stay on that board. For the project's administrators; project.archive keeps everything instead."
+    },
+    {
+      "type": "project.sweep",
+      "graph": "cmd-tasks-project-sweep",
+      "action": "entity:tasksProject.update",
+      "title": "Bring a project's tasks in step with it",
+      "description": "Run by the Tasks app after a project was archived, brought back or deleted: puts away, brings back or deletes the next of its tasks. Only the app may."
+    },
+    {
+      "type": "status.remove",
+      "graph": "cmd-tasks-status-remove",
+      "action": "entity:tasksStatus.delete",
+      "title": "Remove a status",
+      "description": "Removes a status (the target) from its project: args {to?}, the status its tasks go to, archived ones too; needed when it holds any. A project keeps at least one status that is not done and one that is. At most 500 tasks move at once."
     }
   ],
   "queries": [
@@ -364,6 +420,12 @@
       "title": "Someone is asked to take a task",
       "description": "Notifies the person asked to take a task, once per proposal",
       "graph": "tasks-onAssigneeProposed"
+    },
+    {
+      "id": "onProjectPutAway",
+      "title": "A project was archived, brought back or deleted",
+      "description": "Puts its tasks away, brings them back or deletes them, a part at a time.",
+      "graph": "tasks-onProjectPutAway"
     }
   ],
   "tools": [
