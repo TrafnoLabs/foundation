@@ -168,3 +168,15 @@ Built 2026-12-31. `features/support/chat` (package `supportchat`) serves a chat 
 - **Limits** (`Limits`), shared by every process in the tenant's JetStream: 20 messages a minute and 3 new conversations in 10 minutes for one visitor; 30 new conversations a minute for one chat, below half of which a browser first solves the forms' challenge. A process holds at most 5 windows open for one visitor and 500 for one chat. A visitor is a hash of their address.
 - **What deleting does**: a deleted chat ends its windows and leaves its tickets; a deleted ticket is gone from the window.
 - Tests: Forge's `starter/crm` `TestWebsiteChat` and `TestWebsiteChatFlood`.
+
+## Built in forge 60j-2: who is there
+Built 2026-12-31. A website chat knows whether somebody answers, and the desk whether the visitor is still there.
+
+- **Fields**: `supChat.hours`, a `supPolicy` whose hours and holidays the chat keeps to (around the clock when empty or deleted); `supTicket.visitSeenAt`, when the newest reply the visitor has seen was written.
+- **`support.ticket.visitor {seenAt?, email?, name?}`**, for the app alone. `seenAt` only moves forwards; an address the ticket has stays. A ticket that gets an address is matched to a contact (`support-onTicket`).
+- **`live`'s line** has besides `messages`: `here`, `back` (when the hours begin again), `writing` (a first name) and `known` (whether there is an email address).
+- **`POST /h/<tenant>/<chat>/here`** `{writing?, seen?, email?, name?}`, 60 a minute for one visitor (`Limits.Heres`). `seen` is a reply's id and counts only on a ticket of theirs.
+- **Who is there**: `presence.Users` gives the people of a tenant with something open; agents do not count. A chat goes by its team's people, else by every support team's, else by anybody. Asked at most every 15 seconds for a chat (`Limits.Desk`).
+- **The visitor's presence** is the object `supVisit.<ticket>` (`VisitObject`): an entry for each open window, and `writing` while they write.
+- **By email once they have left** is Mail's (`mail-supportReply`).
+- Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.

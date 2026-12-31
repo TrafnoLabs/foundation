@@ -228,6 +228,13 @@
       "action": "entity:supTicket.update",
       "title": "Keep how long a ticket took",
       "description": "For the app itself: keeps on the target ticket how long its first answer and its solving took and whether each was in time, for the desk's report. Args {firstTook, solveTook, firstOnTime, solveOnTime}; one left out is cleared."
+    },
+    {
+      "type": "ticket.visitor",
+      "graph": "cmd-support-ticket-visitor",
+      "action": "entity:supTicket.update",
+      "title": "What a visitor did",
+      "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none. Args {seenAt?, email?, name?}. An address the ticket has already stays."
     }
   ],
   "queries": [

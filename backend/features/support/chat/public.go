@@ -50,16 +50,18 @@ const KeyHeader = "X-Chat-Key"
 type Server struct {
 	Deps func() Deps
 
-	mu   sync.Mutex
-	open map[string]int // the streams this process holds, by visitor and by chat
+	mu    sync.Mutex
+	open  map[string]int    // the streams this process holds, by visitor and by chat
+	desks map[string]deskAt // who is there, by chat
 }
 
 // Register adds the public routes to router (outside /api/v1: no session).
 func Register(router gin.IRouter, deps func() Deps) {
-	s := &Server{Deps: deps, open: map[string]int{}}
+	s := &Server{Deps: deps, open: map[string]int{}, desks: map[string]deskAt{}}
 	router.GET(Path+":tenant/:chat", s.window)
 	router.GET(Path+":tenant/:chat/chat.js", s.button)
 	router.POST(Path+":tenant/:chat/say", s.say)
+	router.POST(Path+":tenant/:chat/here", s.here)
 	router.GET(Path+":tenant/:chat/live", s.live)
 }
 
@@ -103,6 +105,7 @@ type windowView struct {
 	Back, Front                 template.CSS
 	Text                        int
 	Ended                       bool
+	Desk                        desk
 }
 
 // window is the page in the frame.
@@ -112,7 +115,9 @@ func (s *Server) window(c *gin.Context) {
 	back, front := ch.colours()
 	v := windowView{Nonce: randomText(16), Title: ch.title(), Greeting: strings.TrimSpace(ch.Greeting), Ask: ch.Ask, Back: template.CSS(back), Front: template.CSS(front), Text: d.Limits.withDefaults().Text, Ended: !ok}
 	status, frame := http.StatusOK, ch.ancestors()
-	if !ok {
+	if ok {
+		v.Desk = s.deskOf(c.Request.Context(), d, ch)
+	} else {
 		status, frame = http.StatusNotFound, "'self'"
 	}
 	var page bytes.Buffer
@@ -138,6 +143,8 @@ var (
 	messageID = regexp.MustCompile(`^[A-Za-z0-9-]{8,40}$`)
 	address   = regexp.MustCompile(`^[^@\s<>"']{1,64}@[^@\s<>"']+\.[^@\s<>"']+$`)
 )
+
+func goodAddress(s string) bool { return len(s) <= 200 && address.MatchString(s) }
 
 func cut(s string, n int) string {
 	s = strings.Join(strings.Fields(s), " ")
@@ -194,7 +201,7 @@ func (s *Server) say(c *gin.Context) {
 	case len([]rune(m.Text)) > l.Text:
 		fail(c, http.StatusUnprocessableEntity, "too_long", fmt.Sprintf("a message holds at most %d characters", l.Text))
 		return
-	case m.Email != "" && (len(m.Email) > 200 || !address.MatchString(m.Email)):
+	case m.Email != "" && !goodAddress(m.Email):
 		fail(c, http.StatusUnprocessableEntity, "bad_email", "this is not an email address")
 		return
 	}
@@ -483,7 +490,7 @@ func (s *Server) live(c *gin.Context) {
 		c.Writer.Flush()
 		return true
 	}
-	news := follow(ctx, d, ch, visitOf(ch, key))
+	news := s.follow(ctx, d, ch, visitOf(ch, key))
 	beat := time.NewTicker(l.Beat)
 	defer beat.Stop()
 	for {
@@ -514,9 +521,18 @@ func listed[T any](v any) []T {
 	return out
 }
 
+// line is what a window is told: the conversation, whether somebody is
+// there, who writes a reply, and whether the visitor can be reached by email.
+type line struct {
+	Messages []message `json:"messages"`
+	desk
+	Writing string `json:"writing,omitempty"`
+	Known   bool   `json:"known,omitempty"`
+}
+
 // follow gives what a visitor may read each time it changes, until ctx
 // ends or the chat is turned off.
-func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
+func (s *Server) follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 	args := as(ctx, ch.tenant)
 	out := make(chan []byte, 1)
 	var (
@@ -527,7 +543,11 @@ func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 		failed   bool
 		read     bool // the entries of the tickets followed now have come
 		followed string
+		who      = s.deskOf(ctx, d, ch)
+		writer   string             // who of the desk writes a reply
+		last     string             // the ticket the visitor is present in
 		stop     context.CancelFunc = func() {}
+		leave    context.CancelFunc = func() {}
 		wake                        = make(chan struct{}, 1)
 	)
 	changed := func() {
@@ -537,6 +557,24 @@ func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 		}
 	}
 	with := func(fn func()) { mu.Lock(); fn(); mu.Unlock(); changed() }
+	names, naming := map[string]string{}, sync.Mutex{}
+	name := func(user string) string {
+		naming.Lock()
+		defer naming.Unlock()
+		if n, ok := names[user]; ok {
+			return n
+		}
+		id, _ := strconv.ParseUint(user, 10, 64)
+		n := ""
+		if d.Name != nil && id != 0 {
+			// a stranger is told the first name, no more
+			if f := strings.Fields(d.Name(ctx, ch.tenant, id)); len(f) > 0 {
+				n = f[0]
+			}
+		}
+		names[user] = n
+		return n
+	}
 	home.Follow(d.Subscriptions, args, "records.get", quote(map[string]any{"entity": entityChat, "id": ch.ID}), func(v any, ok bool) {
 		var now chat
 		with(func() { failed = failed || !ok; on = ok && into(v, &now) && now.Active })
@@ -545,6 +583,28 @@ func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 		now := listed[ticket](v)
 		with(func() {
 			tickets, failed = now, failed || !ok
+			on, since := "", time.Time{} // the last conversation
+			for _, t := range now {
+				if !t.Spam && !t.CreatedAt.Before(since) {
+					on, since = t.ID, t.CreatedAt
+				}
+			}
+			if on != last {
+				last, writer = on, ""
+				leave()
+				if on != "" {
+					inner, cancel := context.WithCancel(ctx)
+					leave = cancel
+					go present(inner, d, ch, on)
+					writes(inner, d, ch, on, name, func(w string) {
+						with(func() {
+							if last == on {
+								writer = w
+							}
+						})
+					})
+				}
+			}
 			ids := []string{}
 			for _, t := range now {
 				ids = append(ids, t.ID)
@@ -575,30 +635,21 @@ func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 			}
 		})
 	})
-	names := map[string]string{}
-	name := func(user string) string {
-		if n, ok := names[user]; ok {
-			return n
-		}
-		id, _ := strconv.ParseUint(user, 10, 64)
-		n := ""
-		if d.Name != nil && id != 0 {
-			// a stranger is told the first name, no more
-			if f := strings.Fields(d.Name(ctx, ch.tenant, id)); len(f) > 0 {
-				n = f[0]
-			}
-		}
-		names[user] = n
-		return n
-	}
 	go func() {
 		defer close(out)
+		look := time.NewTicker(d.Limits.withDefaults().Desk)
+		defer look.Stop()
 		last := ""
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-wake:
+			case <-look.C:
+				now := s.deskOf(ctx, d, ch)
+				mu.Lock()
+				who = now
+				mu.Unlock()
 			}
 			mu.Lock()
 			gone, ready := failed || !on, read
@@ -606,8 +657,9 @@ func follow(ctx context.Context, d Deps, ch chat, visit string) <-chan []byte {
 			if ready {
 				said = view(tickets, entries, visit, name)
 			}
+			now := line{Messages: said, desk: who, Writing: writer, Known: slices.ContainsFunc(tickets, func(t ticket) bool { return t.Email != "" })}
 			mu.Unlock()
-			line := quote(map[string]any{"messages": said})
+			line := quote(now)
 			if gone {
 				line = quote(map[string]any{"ended": true})
 			} else if !ready {

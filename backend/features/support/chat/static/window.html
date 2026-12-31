@@ -35,22 +35,31 @@ form button:disabled { opacity: .6; cursor: default }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
 #problem { color: var(--bad); margin: 0; font-size: 14px }
 .quiet { color: var(--quiet); font-size: 13px; margin: 0 }
+.there { padding: 8px 16px; font-size: 13px; color: var(--quiet); border-bottom: 1px solid var(--line) }
+#reach { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--quiet) }
+#reach div { display: flex; gap: 8px; align-items: flex-end } #reach label { flex: 1 }
 .link { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--quiet); text-decoration: underline; cursor: pointer; align-self: flex-start }
 </style>
 </head>
-<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}">
+<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}" data-here="{{.Desk.Here}}" data-back="{{.Desk.Back}}">
 <header>
   <h1>{{.Title}}</h1>
   <button type="button" id="close" aria-label="Close the chat" title="Close" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
 </header>
+<div id="there" class="there" role="status" hidden></div>
 <main id="talk" aria-live="polite" tabindex="-1">
   {{if .Greeting}}<div class="greeting" id="greeting">{{.Greeting}}</div>{{end}}
+  <p id="writing" class="quiet" hidden></p>
   <p id="ended" class="quiet" hidden>This chat has ended.</p>
 </main>
 <form id="say">
   <div id="who" hidden>
     <label>Your name <input id="name" name="name" autocomplete="name" maxlength="100"></label>
     <label>Your email address <input id="email" name="email" type="email" autocomplete="email" maxlength="200"></label>
+  </div>
+  <div id="reach" hidden>
+    <span id="reachwhy">Leave your email address, and our answer reaches you after you have left.</span>
+    <div><label>Your email address <input id="later" type="email" autocomplete="email" maxlength="200"></label><button type="button" id="keep">Keep it</button></div>
   </div>
   <p id="problem" role="alert" hidden></p>
   <textarea id="text" aria-label="Your message" placeholder="Write a message" rows="2" maxlength="{{.Text}}"></textarea>
@@ -63,6 +72,7 @@ form button:disabled { opacity: .6; cursor: default }
   var $ = function (id) { return document.getElementById(id) }
   var here = location.pathname, ask = document.body.dataset.ask, talk = $('talk')
   var page = '', title = '', started = false, shown = [], waiting = [], over = null
+  var desk = { here: document.body.dataset.here === 'true', back: document.body.dataset.back }, known = false, writer = '', isOpen = true, seen = '', told = 0, idle = 0
   // The key that lets this browser, and no other, read its conversation. It is kept
   // in this frame's own storage, which the site around it cannot read.
   var store = {
@@ -86,10 +96,40 @@ form button:disabled { opacity: .6; cursor: default }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || e.data.type !== 'axiom-chat-page') return
     page = String(e.data.page || ''); title = String(e.data.title || '')
+    isOpen = e.data.open !== false; look()
   })
 
+  // tell says what the visitor does: that they write, what they have seen, an address given later
+  var tell = function (what) {
+    return fetch(here + '/here', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Chat-Key': key }, body: JSON.stringify(what) })
+  }
+  // look reports the newest reply once it is before them, and how many are not
+  var look = function () {
+    var theirs = shown.filter(function (m) { return !m.mine }), last = theirs[theirs.length - 1]
+    var there = isOpen && document.visibilityState === 'visible'
+    var from = -1; theirs.forEach(function (m, i) { if (m.id === seen) from = i })
+    if (window.parent !== window) parent.postMessage({ type: 'axiom-chat-unread', count: there || !seen && !last ? 0 : theirs.length - 1 - from }, '*')
+    if (!there || !last || last.id === seen) return
+    var was = seen; seen = last.id
+    tell({ seen: last.id }).then(function (r) { if (!r.ok && seen === last.id) seen = was }, function () { if (seen === last.id) seen = was })
+  }
+  document.addEventListener('visibilitychange', look)
+  var stopped = function () { clearTimeout(idle); if (told) { told = 0; tell({ writing: false }).catch(function () {}) } }
+  var write = function () {
+    if (!started) return
+    if (!$('text').value.trim()) { stopped(); return }
+    if (Date.now() - told > 10000) { told = Date.now(); tell({ writing: true }).catch(function () {}) }
+    clearTimeout(idle); idle = setTimeout(stopped, 4000)
+  }
+  var when = function (at) {
+    var d = new Date(at), today = new Date().toDateString() === d.toDateString()
+    var hour = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    if (today) return 'today at ' + hour
+    return (d - Date.now() < 6 * 86400000 ? d.toLocaleDateString([], { weekday: 'long' }) : d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })) + ' at ' + hour
+  }
+
   var problem = function (words) { $('problem').textContent = words || ''; $('problem').hidden = !words }
-  var end = function () { $('ended').hidden = false; $('say').hidden = true }
+  var end = function () { $('ended').hidden = false; $('say').hidden = true; $('there').hidden = true; $('writing').hidden = true }
   var draw = function () {
     var near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80
     Array.prototype.forEach.call(talk.querySelectorAll('.m'), function (el) { el.remove() })
@@ -106,11 +146,17 @@ form button:disabled { opacity: .6; cursor: default }
         words.innerHTML = m.html // made safe by the server
         Array.prototype.forEach.call(words.querySelectorAll('a'), function (a) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow' })
       }
-      el.appendChild(who); el.appendChild(words); talk.insertBefore(el, $('ended'))
+      el.appendChild(who); el.appendChild(words); talk.insertBefore(el, $('writing'))
     })
-    $('who').hidden = started || ask === 'no' || !ask
+    $('there').hidden = false
+    $('there').textContent = desk.here ? 'We are here.' : desk.back ? 'We are back ' + when(desk.back) + '. Write, and we answer then.' : 'Nobody is here just now. Write, and we answer as soon as we can.'
+    $('writing').hidden = !writer; $('writing').textContent = writer ? writer + ' is writing…' : ''
+    // nobody there: an address is the only way to reach them, so it is asked for
+    $('who').hidden = started || (desk.here && (ask === 'no' || !ask))
+    $('reach').hidden = !started || known || desk.here
     $('forget').hidden = !started
     if (near) talk.scrollTop = talk.scrollHeight
+    look()
   }
 
   var follow = function (wait) {
@@ -130,7 +176,7 @@ form button:disabled { opacity: .6; cursor: default }
             wait = 0
             var m = JSON.parse(line)
             if (m.ended) { end(); mine.over = true; return }
-            shown = m.messages || []; draw()
+            shown = m.messages || []; desk = { here: !!m.here, back: m.back }; writer = m.writing || ''; known = !!m.known; draw()
           })
           if (mine.over) return
           return next()
@@ -178,7 +224,7 @@ form button:disabled { opacity: .6; cursor: default }
     if (!started && ask === 'must' && (!name || !email)) { problem('Say your name and your email address first, so that we can answer you.'); (name ? $('email') : $('name')).focus(); return }
     var w = { mine: true, text: text }
     waiting.push(w); draw(); talk.scrollTop = talk.scrollHeight
-    $('send').disabled = true; $('text').value = ''
+    $('send').disabled = true; $('text').value = ''; stopped()
     post({ id: random(12).replace(/_/g, '-').replace(/^-/, 'a'), text: text, name: name, email: email, page: page, title: title }, 0).then(function (bad) {
       $('send').disabled = false
       if (bad) {
@@ -194,9 +240,21 @@ form button:disabled { opacity: .6; cursor: default }
     })
   })
   $('text').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('send').disabled) $('say').requestSubmit() } })
+  $('text').addEventListener('input', write)
+  var keep = function () {
+    var email = $('later').value.trim()
+    problem()
+    if (!email) { $('later').focus(); return }
+    tell({ email: email }).then(function (r) { return r.ok ? null : r.json() }).then(function (bad) {
+      if (bad) { problem((bad.message || 'that did not arrive; try again in a moment').replace(/^./, function (c) { return c.toUpperCase() }) + '.'); return }
+      known = true; draw(); $('text').focus()
+    }).catch(function () { problem('You seem to be offline; try again in a moment.') })
+  }
+  $('keep').addEventListener('click', keep)
+  $('later').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); keep() } })
   $('forget').addEventListener('click', function () {
     if (over) over.abort()
-    over = null; store.set(''); key = random(32); started = false; shown = []; waiting = []; problem(); draw(); $('text').focus()
+    over = null; stopped(); store.set(''); key = random(32); started = false; shown = []; waiting = []; known = false; writer = ''; seen = ''; problem(); draw(); $('text').focus()
   })
 
   if (document.body.dataset.ended === 'true') { end(); return }

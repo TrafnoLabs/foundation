@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live/presence"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	supportchat "github.com/SgtFlame/foundation/backend/features/support/chat"
 	"github.com/gin-gonic/gin"
@@ -23,7 +24,7 @@ func init() {
 		Routes: func(router gin.IRouter, env *Env) {
 			supportchat.Register(router, func() supportchat.Deps {
 				users := env.RecordDeps().Users
-				return supportchat.Deps{Records: env.RecordDeps(), Subscriptions: env.Subscriptions, JetStream: env.JetStreamFor, Name: func(_ context.Context, tenant, user uint64) string {
+				return supportchat.Deps{Records: env.RecordDeps(), Subscriptions: env.Subscriptions, JetStream: env.JetStreamFor, Presence: func() *presence.Presence { return env.Presence }, Name: func(_ context.Context, tenant, user uint64) string {
 					if users == nil {
 						return ""
 					}

@@ -70,6 +70,15 @@
         }
       ],
       "default": "may"
+    },
+    {
+      "id": "hours",
+      "name": "When you are there",
+      "type": "relation",
+      "description": "The set of response targets whose hours and holidays the chat keeps to; around the clock when empty",
+      "relation": {
+        "entity": "supPolicy"
+      }
     }
   ]
 }

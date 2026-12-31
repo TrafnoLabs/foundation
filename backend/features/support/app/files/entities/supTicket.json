@@ -455,6 +455,12 @@
       "name": "Visit",
       "type": "text",
       "description": "Which browser's conversation it is, from a website chat: a hash of the key that browser keeps"
+    },
+    {
+      "id": "visitSeenAt",
+      "name": "Seen by the visitor",
+      "type": "dateTime",
+      "description": "In a website chat: when the newest reply the visitor has had before them was written"
     }
   ],
   "indexes": [

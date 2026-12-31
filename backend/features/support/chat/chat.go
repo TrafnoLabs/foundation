@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/live/presence"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -38,9 +39,12 @@ const Path = "/h/"
 
 // Entities.
 const (
-	entityChat   = "supChat"
-	entityTicket = "supTicket"
-	entityEntry  = "supEntry"
+	entityChat    = "supChat"
+	entityTicket  = "supTicket"
+	entityEntry   = "supEntry"
+	entityPolicy  = "supPolicy"
+	entityTeam    = "supTeam"
+	entityHoliday = "peopleHoliday"
 )
 
 // Limits are what one visitor, and everybody together, may do. The zero
@@ -49,6 +53,7 @@ type Limits struct {
 	Starts     float64 // new conversations of one visitor in ten minutes (3)
 	Says       float64 // messages of one visitor a minute (20)
 	ChatStarts float64 // new conversations of one chat a minute (30)
+	Heres      float64 // what one visitor's windows say they do, a minute (60)
 	Text       int     // characters in a message (4000)
 	// Streams and AllStreams are how many windows of one visitor, and of
 	// one chat, a process holds open (5, 500).
@@ -56,6 +61,8 @@ type Limits struct {
 	// Beat is how often a quiet stream says that it is there (20 s), and
 	// Longest how long one lasts before the window opens another (30 min).
 	Beat, Longest time.Duration
+	// Desk is how long what is known of who is there may be old (15 s).
+	Desk time.Duration
 }
 
 func (l Limits) withDefaults() Limits {
@@ -67,6 +74,7 @@ func (l Limits) withDefaults() Limits {
 	def(&l.Starts, 3)
 	def(&l.Says, 20)
 	def(&l.ChatStarts, 30)
+	def(&l.Heres, 60)
 	if l.Text <= 0 {
 		l.Text = 4000
 	}
@@ -82,6 +90,9 @@ func (l Limits) withDefaults() Limits {
 	if l.Longest <= 0 {
 		l.Longest = 30 * time.Minute
 	}
+	if l.Desk <= 0 {
+		l.Desk = 15 * time.Second
+	}
 	return l
 }
 
@@ -92,8 +103,11 @@ type Deps struct {
 	// JetStream is a tenant's, where the limits are kept.
 	JetStream func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)
 	// Name is what a person of the tenant is called.
-	Name   func(ctx context.Context, tenant, user uint64) string
-	Limits Limits
+	Name func(ctx context.Context, tenant, user uint64) string
+	// Presence says who has Axiom open and what they write; without it a
+	// chat goes by its hours alone.
+	Presence func() *presence.Presence
+	Limits   Limits
 	// Now is the clock (time.Now when nil), for tests.
 	Now func() time.Time
 }
@@ -116,7 +130,8 @@ type chat struct {
 	Colour   string   `json:"colour"`
 	Team     string   `json:"team"`
 	Sites    []string `json:"sites"`
-	Ask      string   `json:"ask"` // no, may or must
+	Ask      string   `json:"ask"`   // no, may or must
+	Hours    string   `json:"hours"` // the supPolicy whose hours it keeps
 }
 
 func (c chat) title() string {
@@ -211,6 +226,8 @@ type ticket struct {
 	Visit      string    `json:"visit"`
 	MergedInto string    `json:"mergedInto"`
 	ClosedAt   string    `json:"closedAt"`
+	Email      string    `json:"requesterEmail"`
+	SeenAt     string    `json:"visitSeenAt"`
 }
 
 // ticketID is the visitor's nth conversation's, so that a first message
