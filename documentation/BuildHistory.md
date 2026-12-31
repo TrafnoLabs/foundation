@@ -3198,3 +3198,6 @@ Built 2026-12-30: `mui.grid` gives every place a context (`ui/placeContext.ts`),
 
 ### Forge 099-144: a role's name is its application's own
 Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
+
+### Forge 099-153
+Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
