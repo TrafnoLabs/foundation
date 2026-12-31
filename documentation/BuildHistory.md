@@ -3508,3 +3508,12 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60h*, [Dashboar
 
 ### Forge 099-156: told twice of one voicemail
 Built 2026-12-31 ([CRM.md](CRM.md) › *Calls that come in*): a call that ended at the voicemail is told of as missed a minute later, by the job `crm-tellMissed`, and only when no message came. Tests: Forge `go test ./features/starter/crm -run TestIncomingCalls`.
+
+### Forge 60j-1: live chat on a website
+Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-1*). `features/support/chat`, `supChat`, `visit` on tickets and entries, the channel `web`, `support.chatShare`. Tests: Forge's `starter/crm` `TestWebsiteChat`, `TestWebsiteChatFlood`.
+
+### Forge 60j-2: who is there in a website chat
+Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-2*). `support/chat/here.go`, `presence.Users`, `support.ticket.visitor`, `supChat.hours`, `supTicket.visitSeenAt`. Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.
+
+### Forge 60j-3: files, ending and rating in a website chat
+Built 2026-12-31 ([Support.md](Support.md) › *Built in forge 60j-3*). `support/chat/files.go`, `support.ticket.visitor {done}`, `support-onEntry`'s kind `chat`, `formspublic.Takes`. Tests: Forge's `starter/crm` `TestWebsiteChatDesk`.
