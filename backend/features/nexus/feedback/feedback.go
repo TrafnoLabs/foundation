@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"regexp"
 	"slices"
@@ -51,6 +52,10 @@ type Deps struct {
 	// Person is a user's email address and name (identity.UserEmail), read
 	// only for those who may add a post's author to their CRM (forge 68n-2).
 	Person func(ctx context.Context, user uint64) (email, name string)
+	// Attach keeps a file somebody attaches in a channel of the tenant they
+	// run in there (nexus/files), for a ticket's reply posted with its files
+	// (forge 60e-4).
+	Attach func(ctx context.Context, p features.Principal, channel, name string, size int64, r io.Reader) (records.FileRef, error)
 }
 
 // Post is a message as the caller may turn it into work.

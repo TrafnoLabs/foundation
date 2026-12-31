@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"sync"
 	"testing"
@@ -20,11 +21,15 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/nexus/feedback"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/nexus/global"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
+	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	"github.com/SgtFlame/foundation/backend/features/tasks"
 	"github.com/SgtFlame/foundation/backend/features/tasks/tracker"
+	"github.com/nats-io/nats.go/jetstream"
 	"gorm.io/gorm"
 )
 
@@ -32,6 +37,12 @@ const (
 	gina uint64 = 61 // a guest of the global tenant, moderating its space there
 	dan  uint64 = 12 // a member of tenant 1 with no role in the space
 )
+
+// attach keeps a file attached in a channel, as the wiring has it.
+func (s *stack) attach(d data.Deps) func(context.Context, features.Principal, string, string, int64, io.Reader) (records.FileRef, error) {
+	return nexusfiles.Deps{Records: d, Files: recordsfiles.New(s.srv.JS()),
+		JetStreamFor: func(context.Context, uint64) (jetstream.JetStream, error) { return s.srv.JS(), nil }}.Upload
+}
 
 // feedbackStack is the Nexus stack with Tasks in tenant 1 and Nexus in the
 // global tenant too: Ana runs its spaces from tenant 1, Bo joined Town
@@ -81,7 +92,7 @@ func newFeedbackStack(t *testing.T) *feedbackStack {
 		_, b := installs.Running(ctx, s.p, 1, tasks.AppID)
 		return a && b
 	})
-	f := &feedbackStack{stack: s, fb: feedback.Deps{Records: s.data, Member: liveservice.MemberArgs}}
+	f := &feedbackStack{stack: s, fb: feedback.Deps{Records: s.data, Member: liveservice.MemberArgs, Attach: s.attach(s.data)}}
 	if _, err := s.pol.Grant(ctx, nil, authz.GrantArgs{UserID: ana, RoleID: authz.RoleGlobalSpacesAdmin, Resource: "tenant:2"}); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +105,9 @@ func newFeedbackStack(t *testing.T) *feedbackStack {
 		p.SetResolver(installs.ProjectorResolver(func() installs.Deps { return s.install }))
 		d := s.data
 		d.Projections = p
-		feedback.Start(ctx, p, func() feedback.Deps { return feedback.Deps{Records: d, Member: liveservice.MemberArgs} }, func() ([]uint64, error) { return []uint64{1, g}, nil }, 0)
+		feedback.Start(ctx, p, func() feedback.Deps {
+			return feedback.Deps{Records: d, Member: liveservice.MemberArgs, Attach: s.attach(d)}
+		}, func() ([]uint64, error) { return []uint64{1, g}, nil }, 0)
 	}
 	f.there(inGlobal(ana, false), "space.create", "town", map[string]any{"name": "Town square", "private": true})
 	f.there(inGlobal(ana, false), "space.setAudiences", "town", map[string]any{"audiences": []any{map[string]any{"who": "members", "role": "writer"}}})
