@@ -131,14 +131,14 @@
       "graph": "cmd-tasks-task-linkPost",
       "action": "entity:taskItem.update",
       "title": "Link a post to a task",
-      "description": "Links a Nexus post to the target task: args.link, its workbench link, and title. The task keeps its posts and how many there are, its reports. The same post counts once. Sent only by the Tasks app, for someone who may change the task."
+      "description": "Links a Nexus post or a support ticket to the target task: args.link, its workbench link, and title. The task keeps them and how many there are, its reports. The same one counts once. A person who may change the task links tickets (workbench:supTicket/…); posts are linked by the Tasks app only, for such a person."
     },
     {
       "type": "task.unlinkPost",
       "graph": "cmd-tasks-task-unlinkPost",
       "action": "entity:taskItem.update",
       "title": "Unlink a post from a task",
-      "description": "Takes a Nexus post (args.link) off the target task, and the task's source with it when the post was its source. Sent only by the Tasks app, for someone who may change the task."
+      "description": "Takes a Nexus post or a support ticket (args.link) off the target task, and the task's source with it when that was its source. A person who may change the task does it for tickets; the Tasks app only for posts, for such a person."
     },
     {
       "type": "task.markOut",
@@ -382,7 +382,7 @@
       ],
       "rowRules": {
         "tasksStatus": "principal.hasRole('guest', record.project)",
-        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(record._changed ?? [], # in ['status', 'rank', 'completedAt', 'outAt', 'outIn']) \u0026\u0026 (!('outAt' in (record._changed ?? [])) || 'completedAt' in record._changed)",
+        "taskItem": "principal.hasRole('guest', record.project) && all(record._changed ?? [], # in ['status', 'rank', 'completedAt', 'outAt', 'outIn']) && (!('outAt' in (record._changed ?? [])) || 'completedAt' in record._changed)",
         "taskCheck": "principal.hasRole('guest', record.project)",
         "taskComment": "principal.hasRole('guest', record.project)",
         "taskLabel": "principal.hasRole('guest', record.project)",

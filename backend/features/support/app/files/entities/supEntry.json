@@ -137,7 +137,10 @@
       "support.ticket.merge",
       "support.ticket.unmerge",
       "support.ticket.spam",
-      "support.ticket.forget"
+      "support.ticket.forget",
+      "support.ticket.linkTask",
+      "support.ticket.unlinkTask",
+      "support.ticket.taskState"
     ]
   }
 }

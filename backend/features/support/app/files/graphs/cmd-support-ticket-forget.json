@@ -119,7 +119,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"app\" ? \"only the app itself forgets a deleted ticket\" : state != nil ? \"this ticket is still there\" : \"\",\n entries: map(e ?? [], ({id: string(#._id), delete: true})), deliveries: map(d ?? [], ({id: string(#._id), delete: true})), merged: map(m ?? [], ({id: string(#._id), delete: true}))}"
+        "expr": "{problem: kind != \"app\" ? \"only the app itself forgets a deleted ticket\" : state != nil ? \"this ticket is still there\" : \"\",\n entries: map(e ?? [], ({id: string(#._id), delete: true})), deliveries: map(d ?? [], ({id: string(#._id), delete: true})), merged: map(m ?? [], ({id: string(#._id), delete: true})), tasks: map(k ?? [], ({id: string(#._id), delete: true}))}"
       }
     },
     {
@@ -232,6 +232,53 @@
       },
       "config": {
         "entity": "supTicket"
+      }
+    },
+    {
+      "id": "tasksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {ticket: string(target)}, limit: 100}"
+      }
+    },
+    {
+      "id": "tasksRows",
+      "type": "records.query",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicketTask"
+      }
+    },
+    {
+      "id": "tasksList",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.tasks ?? []"
+      }
+    },
+    {
+      "id": "tasks",
+      "type": "records.writeMany",
+      "title": "Its tasks",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicketTask"
       }
     }
   ],
@@ -493,6 +540,66 @@
       },
       "to": {
         "node": "merged",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "tasksQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasksRows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksRows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasksList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "tasksList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tasks",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "merged",
+        "pin": "then"
+      },
+      "to": {
+        "node": "tasks",
         "pin": "then"
       }
     }

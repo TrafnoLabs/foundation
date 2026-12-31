@@ -226,6 +226,8 @@ Built 2026-12-09. The `tasks.reschedule {task, start?, due?, alone?}` tool (grap
 ## Changed in forge 68n-1 (feedback)
 Built 2026-12-22, for posts of a Nexus space that become tasks (`Nexus.md` › *Changed in forge 68n-1*). `tasksProject.purpose` is `work` (the default) or `feedback`, taken by `tasks.project.create`. `taskItem` gains `kind` (`bug`, `idea`, `question`; empty for other tasks), taken by `tasks.task.create` and `tasks.task.update`, and `posts` (`[{link, title, at}]`) with `reports`, how many there are. Those two change only by `tasks.task.linkPost {link, title}` and `tasks.task.unlinkPost {link}`, which only the app sends, after checking that the person may change the task; linking the same post again changes nothing.
 
+**Tickets are linked the same way** (forge 60e-3, 2026-12-31): a person who may change the task sends `linkPost` and `unlinkPost` themselves when the link is a support ticket's (`workbench:supTicket/…`); every other link stays the app's. So `reports` counts posts and tickets, and whatever shows `posts` looks at the link to say which one it is.
+
 ## Changed in forge 099-094, 099-095 and 099-096: guests, the person's day, milestones
 - **A guest changes a task's status and nothing else of it**: the `guest` role's row rule on `taskItem` lets `status`, `rank` and `completedAt` change (`Records.md` › *Changed in forge 099-094*). It holds for every command and for `record.update`, so a new command needs no check of its own.
 - **`tasks.myDay`** works out today in the zone of the person's profile (`peopleProfile`, UTC without one) and runs again at their midnight.

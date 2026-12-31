@@ -1,7 +1,7 @@
 {
   "id": "support-onEntry",
   "name": "A message or note was added",
-  "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, and the ticket's assignee when the customer writes again. Only people who may read the ticket are told, once each per entry (key support:\u003centry\u003e).",
+  "description": "Notifies, as the app, about a ticket's new entry: the people an internal note mentions, never its author, and the ticket's assignee when the customer writes again. Only people who may read the ticket are told, once each per entry (key support:\u003centry\u003e). The assignee is told too when a task the ticket is linked to is done, unless they did it.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:support",
@@ -53,7 +53,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let r = record ?? {};\nlet kind = string(r.kind ?? \"\");\nlet actor = string(r._createdBy ?? \"\");\nlet again = kind == \"message\" \u0026\u0026 !(string(id) endsWith \"-m1\");\nlet asker = string(t?.requester ?? \"\");\nlet told = kind == \"reply\" \u0026\u0026 asker != \"\";\nlet to = told ? [asker] : kind == \"note\" ? map(r.mentions ?? [], string(#)) : again ? [string(t?.assignee ?? \"\")] : [];\nlet n = \"ticket #\" + string(int(t?.number ?? 0));\n{recipients: t == nil ? [] : filter(uniq(to), # != \"\" \u0026\u0026 # != actor),\n title: told ? \"An answer on \" + string(t?.subject ?? n) : kind == \"note\" ? \"You were mentioned on \" + n : (string(r.author ?? \"\") != \"\" ? string(r.author) : \"The customer\") + \" wrote again on \" + n,\n body: string(r.body ?? \"\"), link: (told ? \"workbench:supRequest/\" : \"workbench:supTicket/\") + string(r.ticket ?? \"\"), key: \"support:\" + string(id), subject: {entity: \"supTicket\", id: string(r.ticket ?? \"\")}}"
+        "expr": "let r = record ?? {};\nlet kind = string(r.kind ?? \"\");\nlet actor = string(r._createdBy ?? \"\");\nlet again = kind == \"message\" \u0026\u0026 !(string(id) endsWith \"-m1\");\nlet asker = string(t?.requester ?? \"\");\nlet told = kind == \"reply\" \u0026\u0026 asker != \"\";\nlet ready = kind == \"event\" ? find(r.changes ?? [], #.field == \"taskDone\") : nil;\nlet to = ready != nil ? [string(t?.assignee ?? \"\")] : told ? [asker] : kind == \"note\" ? map(r.mentions ?? [], string(#)) : again ? [string(t?.assignee ?? \"\")] : [];\nlet n = \"ticket #\" + string(int(t?.number ?? 0));\n{recipients: t == nil ? [] : filter(uniq(to), # != \"\" \u0026\u0026 # != actor \u0026\u0026 !(ready != nil \u0026\u0026 # == string(r.user ?? \"\"))),\n title: ready != nil ? \"A task is done for \" + n : told ? \"An answer on \" + string(t?.subject ?? n) : kind == \"note\" ? \"You were mentioned on \" + n : (string(r.author ?? \"\") != \"\" ? string(r.author) : \"The customer\") + \" wrote again on \" + n,\n body: ready != nil ? string(ready.to ?? \"\") : string(r.body ?? \"\"), link: (told ? \"workbench:supRequest/\" : \"workbench:supTicket/\") + string(r.ticket ?? \"\"), key: \"support:\" + string(id), subject: {entity: \"supTicket\", id: string(r.ticket ?? \"\")}}"
       }
     },
     {
