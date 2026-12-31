@@ -2,10 +2,14 @@
   "id": "staff",
   "name": "Staff",
   "icon": "badge",
-  "description": "Who works here: a directory of the staff with their job titles, teams, managers, places and work contacts. Everybody in the tenant but its guests reads it; staff administrators keep it, and people change their own contact details.",
+  "description": "Who works here and who is off: a directory of the staff with their job titles, teams, managers and work contacts, and their time off, asked for, approved by their manager and counted by itself. Everybody in the tenant but its guests uses it; staff administrators keep it.",
   "entities": [
     "staffPerson",
-    "staffTeam"
+    "staffTeam",
+    "staffPolicy",
+    "staffTimeOff",
+    "staffAdjust",
+    "peopleAway"
   ],
   "commands": [
     {
@@ -70,6 +74,104 @@
       "action": "entity:staffTeam.delete",
       "title": "Delete a team",
       "description": "Deletes the target team. The people in it stay in the directory, in no team."
+    },
+    {
+      "type": "policy.add",
+      "graph": "cmd-staff-policy-add",
+      "action": "entity:staffPolicy.create",
+      "title": "Add a kind of time off",
+      "description": "Adds a kind of time off at the target id: args {name, paid?, days? (a year; left out for no limit), accrual? (year or month), carry?, approval? (true when left out)}. It is counted from this year. Only staff administrators may."
+    },
+    {
+      "type": "policy.update",
+      "graph": "cmd-staff-policy-update",
+      "action": "entity:staffPolicy.update",
+      "title": "Change a kind of time off",
+      "description": "Changes what is given of the target kind: args {name?, paid?, days? (below zero for no limit), accrual?, carry?, approval?}. What everybody has left follows at once."
+    },
+    {
+      "type": "policy.archive",
+      "graph": "cmd-staff-policy-archive",
+      "action": "entity:staffPolicy.update",
+      "title": "Archive a kind of time off",
+      "description": "Archives the target kind: nobody asks for it any more. What was taken of it stays."
+    },
+    {
+      "type": "policy.restore",
+      "graph": "cmd-staff-policy-restore",
+      "action": "entity:staffPolicy.update",
+      "title": "Bring back a kind of time off",
+      "description": "Brings the target kind back from the archive, to be asked for again."
+    },
+    {
+      "type": "policy.delete",
+      "graph": "cmd-staff-policy-delete",
+      "action": "entity:staffPolicy.delete",
+      "title": "Delete a kind of time off",
+      "description": "Deletes the target kind when nobody ever asked for it; one that was used is archived with staff.policy.archive instead, since what is left is worked out from it."
+    },
+    {
+      "type": "policy.addUsual",
+      "graph": "cmd-staff-policy-addUsual",
+      "action": "entity:staffPolicy.create",
+      "title": "Add the usual kinds of time off",
+      "description": "Adds three kinds of time off to start from and change, when there are none: Vacation (15 days a year, 5 carry over), Sick leave (5 days, not approved but told to the manager) and Unpaid leave (no limit). The target is any new id."
+    },
+    {
+      "type": "timeOff.ask",
+      "graph": "cmd-staff-timeOff-ask",
+      "action": "entity:staffTimeOff.create",
+      "title": "Ask for time off",
+      "description": "Asks for time off at the target id: args {policy, start, end?, part? (full, morning or afternoon), note?, person? (another's id in the directory, which only a staff administrator may give)}. Only working days count, by the person's own week and the holidays. It waits for their manager; one that needs no approval, one a staff administrator puts in for somebody else, and that of a staff administrator with nobody above them are approved at once. More than is left may be asked for."
+    },
+    {
+      "type": "timeOff.update",
+      "graph": "cmd-staff-timeOff-update",
+      "action": "entity:staffTimeOff.update",
+      "title": "Change time off",
+      "description": "Changes the target time off, its person's own or for a staff administrator anybody's: args {policy?, start?, end?, part?, note?}. The days are counted again, and when the kind or the days change it is asked for again."
+    },
+    {
+      "type": "timeOff.cancel",
+      "graph": "cmd-staff-timeOff-cancel",
+      "action": "entity:staffTimeOff.update",
+      "title": "Take time off back",
+      "description": "Takes the target time off back, waiting or approved: its person's own, or for a staff administrator anybody's. The days are theirs again, and whoever approves is told."
+    },
+    {
+      "type": "timeOff.approve",
+      "graph": "cmd-staff-timeOff-approve",
+      "action": "entity:staffTimeOff.update",
+      "title": "Approve time off",
+      "description": "Approves the target time off, which waits for the caller: args {reason?}, a word for the person. Their manager may, or a staff administrator, and nobody for themselves. The person is told, and is shown as away on those days."
+    },
+    {
+      "type": "timeOff.decline",
+      "graph": "cmd-staff-timeOff-decline",
+      "action": "entity:staffTimeOff.update",
+      "title": "Decline time off",
+      "description": "Declines the target time off, which waits for the caller: args {reason?}, which the person is told. Their manager may, or a staff administrator, and nobody for themselves."
+    },
+    {
+      "type": "adjust.add",
+      "graph": "cmd-staff-adjust-add",
+      "action": "entity:staffAdjust.create",
+      "title": "Give or take days of time off",
+      "description": "Gives somebody days of a kind of time off for one year, or takes some away, at the target id: args {person, policy, days (below zero to take away), year? (this one), reason?}. For what somebody brings from before, or a day in lieu. Only staff administrators may."
+    },
+    {
+      "type": "adjust.delete",
+      "graph": "cmd-staff-adjust-delete",
+      "action": "entity:staffAdjust.delete",
+      "title": "Take back days given or taken",
+      "description": "Deletes the target, days that were given or taken by hand, so that they count no more."
+    },
+    {
+      "type": "timeOff.settle",
+      "graph": "cmd-staff-timeOff-settle",
+      "action": "entity:staffTimeOff.update",
+      "title": "Keep who approves in step",
+      "description": "Puts who approves everybody's time off in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id."
     }
   ],
   "queries": [
@@ -87,6 +189,44 @@
       "name": "card",
       "graph": "qry-staff-card",
       "description": "For the card a person's name opens: params {user}. {id (theirs in the directory; empty when they are not in it), jobTitle, teamName, managers: [{id, name, user, jobTitle}] (whom they report to, the one who approves first), reports (who reports to them, the same)}."
+    },
+    {
+      "name": "policies",
+      "graph": "qry-staff-policies",
+      "description": "The kinds of time off: params {}. {policies: [{id, name, paid, days (null for no limit), accrual, carry, approval, archived}], mayChange}."
+    },
+    {
+      "name": "timeOff",
+      "graph": "qry-staff-timeOff",
+      "description": "The caller's own time off, or that of the person given: params {person? (an id in the staff directory), year?}. {person: {id, name, user} (null when they are not in the directory or not the caller's to see), own, mayChange, approver (the name of who approves; empty for the staff administrators), year, balances: [{policy, name, paid, year, limited, allowed, carried, adjusted, taken, planned, asked, left (as of today), yearEnd (once the whole year is earned)}], requests: [{id, policy, kind, start, end, part, days, note, state (asked, approved, declined or cancelled), decidedBy, decidedByName, decidedAt, reason}] of the year and later, the latest first, adjusts: [{id, policy, kind, days, reason}] of the year, policies: [{id, name}] that may be asked for}. Only the person, whoever approves for them and the staff administrators see any of it."
+    },
+    {
+      "name": "request",
+      "graph": "qry-staff-request",
+      "description": "One time off: params {id}. {request: {id, person, personName, user, policy, kind, start, end, part, days, note, state, decidedBy, decidedByName, decidedAt, reason} (null when it is not there or not the caller's to see), own, mayDecide, mayChange, balance: {name, limited, left, yearEnd, asked} of its kind in the year it begins}."
+    },
+    {
+      "name": "toDecide",
+      "graph": "qry-staff-toDecide",
+      "description": "The time off that waits for the caller to decide on, those for whom they are the manager and, for a staff administrator, everybody's: params {}. {timeOff: [{id, person, personName, user, kind, start, end, part, days, note, limited, left (of the year it begins in, without what waits), toMe (whether the caller is their manager)}], the soonest first}."
+    },
+    {
+      "name": "away",
+      "graph": "qry-staff-away",
+      "description": "Who of the staff is away between two dates, without why: params {from?, to?}, dates, from today for four weeks when left out. {away: [{id, user, person, name, team, first, last (their dates, both counted), part (true when it is not whole days), timeOff (whether it is approved time off, rather than a time away they set themselves)}], holidays: [{date, name}]}. Somebody without a sign-in here is not shown."
+    },
+    {
+      "name": "countDays",
+      "graph": "qry-staff-countDays",
+      "description": "What a request for time off would come to, before it is sent: params {policy?, start, end?, part?, person?, request? (the id of the one being changed)}. {days, problem (in words, empty when nothing is wrong), holidays: [{date, name}] in it, approver (the name of who approves; empty for the staff administrators), atOnce (whether it is approved at once), years: [{year, limited, left (what is left after it, below zero when it is more than there is)}]}."
+    },
+    {
+      "name": "myDay",
+      "graph": "qry-staff-myDay",
+      "description": "What waits for the caller to approve as somebody's manager, a section of My day: params {tomorrow, zone?}.",
+      "day": {
+        "title": "Time off to approve"
+      }
     }
   ],
   "tools": [
@@ -103,6 +243,27 @@
       "title": "Change the staff directory",
       "effect": "write",
       "description": "Adds somebody to the staff directory, or changes somebody in it: their job title, team, manager, place, work contact, first day, or that they leave. Find ids with staff.findPeople first. For \"make Bo Ana's manager\", \"Cy joins Sales on Monday\", \"Dee's last day is Friday\". Only a staff administrator may, but for one's own email, phone and place"
+    },
+    {
+      "name": "myTimeOff",
+      "graph": "fn-staff-myTimeOff",
+      "title": "Time off left and asked for",
+      "effect": "read",
+      "description": "The time off somebody has left and has asked for: the caller's own, or for a manager or a staff administrator that of the person given. Also what waits for the caller to approve. For \"how many vacation days do I have left\", \"is my time off approved\", \"what time off has Ana taken\", \"what do I have to approve\""
+    },
+    {
+      "name": "askTimeOff",
+      "graph": "fn-staff-askTimeOff",
+      "title": "Ask for time off",
+      "effect": "write",
+      "description": "Asks for time off for the caller, changes a request of theirs or takes one back. Only working days are counted. For \"I need Friday off\", \"book me off from the 3rd to the 7th\", \"cancel my time off next week\". Give the kind by its name or id; with several kinds and none named, ask which"
+    },
+    {
+      "name": "decideTimeOff",
+      "graph": "fn-staff-decideTimeOff",
+      "title": "Approve or decline time off",
+      "effect": "write",
+      "description": "Approves or declines time off somebody asked for, as their manager or a staff administrator. For \"approve Ana's time off\", \"decline Bo's request, we have the launch that week\". Take the request's id from staff.myTimeOff (toDecide), and never decide without being told which way"
     }
   ],
   "roles": [
@@ -110,28 +271,76 @@
       "id": "staffAdmin",
       "title": "Staff administrator",
       "installer": true,
-      "description": "Keeps the staff directory: adds and changes people and teams",
+      "description": "Keeps the staff directory and the kinds of time off, and sees and decides on everybody's time off",
       "actions": [
         "entity:staffPerson.*",
-        "entity:staffTeam.*"
+        "entity:staffTeam.*",
+        "entity:staffPolicy.*",
+        "entity:staffTimeOff.*",
+        "entity:staffAdjust.*"
       ]
     },
     {
       "id": "staffMember",
       "title": "Staff member",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: reads the staff directory, and changes their own work email, phone and place",
+      "description": "Held by every member of the tenant without a grant: reads the staff directory, changes their own work email, phone and place, asks for time off, and decides on that of those who report to them",
       "actions": [
         "entity:staffPerson.read",
         "entity:staffPerson.update",
-        "entity:staffTeam.read"
+        "entity:staffTeam.read",
+        "entity:staffPolicy.read",
+        "entity:staffTimeOff.read",
+        "entity:staffTimeOff.create",
+        "entity:staffTimeOff.update",
+        "entity:staffAdjust.read"
+      ],
+      "rowRules": {
+        "staffTimeOff": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user",
+        "staffAdjust": "string(record.user ?? '') == principal.user || string(record.approver ?? '') == principal.user"
+      }
+    },
+    {
+      "id": "staffKeeper",
+      "byApp": true,
+      "title": "Staff keeper",
+      "description": "Held by the Staff app itself, so that approved time off shows a person as away and requests follow their manager; grant it to no one",
+      "actions": [
+        "entity:staffPerson.read",
+        "entity:staffTeam.read",
+        "entity:staffPolicy.read",
+        "entity:staffTimeOff.*",
+        "entity:staffAdjust.*",
+        "entity:peopleAway.*"
       ]
     }
   ],
-  "triggers": [],
+  "triggers": [
+    {
+      "id": "onPerson",
+      "graph": "staff-onPerson",
+      "title": "The directory changed",
+      "description": "When somebody's manager, sign-in or last day changes, moves the time off they and those under them asked for to whoever decides now, as the app."
+    },
+    {
+      "id": "onNight",
+      "graph": "staff-onNight",
+      "title": "A day began",
+      "description": "Every night, moves the time off of whoever's manager had their last day to whoever decides now, as the app."
+    },
+    {
+      "id": "onTimeOff",
+      "graph": "staff-onTimeOff",
+      "title": "Time off changed",
+      "description": "When time off is asked for, decided or taken back: shows the person as away in People while it is approved, and tells whoever is concerned, as the app. It looks at how the time off is now, so running twice does nothing twice."
+    }
+  ],
   "requires": {
     "primitives": [
       "record"
+    ],
+    "apps": [
+      "people"
     ]
   }
 }
