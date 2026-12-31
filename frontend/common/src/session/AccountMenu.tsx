@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Avatar, Badge, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem } from '@mui/material'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts'
 import PersonIcon from '@mui/icons-material/Person'
+import AboutDialog from '../about/AboutDialog.tsx'
 import { session, useSession } from './session.ts'
 import { AccountObject } from '../editors/account/AccountObject.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
@@ -20,7 +22,7 @@ function initials(name: string): string {
 }
 
 // The account button at the bottom of the main menu: who is signed in, the
-// account page, the theme and signing out. The tenant is chosen with the workspace, in
+// account page, the theme, About Axiom… (forge 89m) and signing out. The tenant is chosen with the workspace, in
 // the menu above it (forge 89j). In single-user mode it offers setting up
 // accounts. With the People app (forge 26l-3a) it shows
 // the person's status dot and picture and sets their status.
@@ -28,6 +30,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const s = useSession()
   const navigate = useNavigate()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const close = () => setAnchor(null)
   const account = s.account
   const me = account?.user.id ?? ''
@@ -36,6 +39,12 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const mine = useAvailability(me ? [me] : [])[me]
   const status = useStatusMenu(close)
   const theme = useThemeMenu(registry, close)
+  const about = (
+    <MenuItem key="about" onClick={() => { close(); setAboutOpen(true) }}>
+      <ListItemIcon><InfoOutlinedIcon fontSize="small" /></ListItemIcon>
+      <ListItemText>About Axiom…</ListItemText>
+    </MenuItem>
+  )
   const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}${account.asks ? ' · something waits for your answer' : ''}` : 'Single-user mode'
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
@@ -64,6 +73,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
               <ListItemText secondary={account.asks ? (account.asks === 1 ? 'Something waits for your answer' : `${account.asks} things wait for your answer`) : undefined}>Account…</ListItemText>
             </MenuItem>,
             theme.item,
+            about,
             <MenuItem key="out" onClick={() => { close(); void session.logout() }}>
               <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
               <ListItemText>Sign out</ListItemText>
@@ -79,11 +89,13 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
               <ListItemText>Set up accounts…</ListItemText>
             </MenuItem>,
+            about,
           ]
         )}
       </Menu>
       {theme.menu}
       {status.dialogs}
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </>
   )
 }

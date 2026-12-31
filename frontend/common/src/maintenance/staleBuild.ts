@@ -61,6 +61,23 @@ interface Connection {
   onReopen(listener: () => void): () => void
 }
 
+const openEntry = () => document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src') ?? ''
+
+// served is the page as the server has it now, past every cache, a service
+// worker's too, which keeps '/' by its whole address; '' when it did not answer
+function served(): Promise<string> {
+  return fetch(`/?build=${Date.now()}`, { cache: 'no-store', headers: { Accept: 'text/html' } })
+    .then((r) => (r.ok ? r.text() : ''))
+    .catch(() => '')
+}
+
+// newerBuild asks once whether the server has another build than the open
+// page's, and gives its version ('' when it names none), for About (forge 89m)
+export async function newerBuild(): Promise<string | undefined> {
+  const html = await served()
+  return replaced(openEntry(), html) ? versionOf(html) : undefined
+}
+
 let bar: HTMLElement | undefined
 
 function showBar(text: string, failed: boolean, onLater: () => void) {
@@ -98,7 +115,7 @@ function showBar(text: string, failed: boolean, onLater: () => void) {
 // watchBuild shows the bar when the server has another build than the page's,
 // or when a file is missing because of one. Called once, by an app's entry.
 export function watchBuild(connection: Connection) {
-  const open = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src') ?? ''
+  const open = openEntry()
   let asked = Date.now()
   let returned = -Infinity
   let later = -Infinity
@@ -109,10 +126,8 @@ export function watchBuild(connection: Connection) {
     if (asking) return
     asking = true
     asked = Date.now()
-    // The page itself, past every cache, a service worker's too, which keeps
-    // '/' by its whole address; no answer is no news
-    fetch(`/?build=${asked}`, { cache: 'no-store', headers: { Accept: 'text/html' } })
-      .then((r) => (r.ok ? r.text() : ''))
+    // No answer is no news
+    served()
       .then((html) => {
         if (replaced(open, html)) {
           showBar(textOf(versionOf(html), missing), missing, () => {
