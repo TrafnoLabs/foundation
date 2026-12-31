@@ -157,3 +157,43 @@ Verified by Forge's `TestWorkflowsOnTasks` and `TestWorkflowsTemplates` (`featur
 
 ## Changed in forge 40j: imported deals
 *A deal is made* and *a deal moves* do not start for a deal an import has just made (`crmDeal.imported`). Moving it later does.
+
+## Built in forge 50c: branches that meet, loops, the canvas and workflows that call others
+
+### Steps and how a run moves
+- **Steps** (`workflows/lists.go`):
+  - *Switch* (`wf.switch`): `value` and `cases`, each `{out, is}`. An item goes to the first case whose `is` equals the value (text without regard to case) or is a condition that is true; else to output 0, *Otherwise*. Cases written as plain texts are outputs 1, 2 and so on.
+  - *Merge* (`wf.merge`): `mode` `append` (all items, branch after branch), `position` (the first of each become one) or `match` (items whose field `match` is the same become one; `onlyMatched`). Its inputs are in the order runs reach the steps they come from.
+  - *Loop over items* (`wf.loop`): `size` (1 to 1,000). Output 0 is *each*, 1 *done*, which gives what the last steps of the rounds gave.
+  - *Sort* (`by`, `descending`), *Limit* (`count`, `keep` first or last), *Remove duplicates* (`by`), *Split out a list* (`list`, `as`, `keep`), *Combine into one* (`collect`, `as`, `add`: list, count, total, average, lowest, highest).
+- **The run's flow** (`workflows/flow.go`, `SettleStep`; the field `flow` of `wfExecution`): `live` (the steps enqueued, by id, each with its node and the loop it is in), `waits` (merges some branch has reached), `loops` (each with its items' count, size and round), `last` (each step's last id by name). *Settle step* (`workflows.settle`) moves it on **inside** `workflows.execution.stepDone`, whose expected-sequence commit settles two branches ending at once. A run started before this keeps no flow and goes on as it did.
+- **Held items**: `wfHold` (`execution`, `key`, `order`, `items`), made in the same commit. The next step's job gets `refs` (`{key, from, count, parts, input}`) in place of items; *What a step reads* (`workflows.reads`) names the records to read, and a step whose items are not there yet is tried again. Deleted with the run.
+- **`$node` reads by id**: a step reads only the earlier steps its parameters name, each as it last ran, so a loop of hundreds of rounds does not read them all.
+- **A Delay** before a merge delays the merge; one at the end of a round delays the next round.
+- **Checks** (*Check workflow*, `workflows.check`; *May connect steps*, `workflows.mayConnect`): a ring, an output that is gone, a Switch without cases, a loop that repeats nothing, or whose steps lead out of it or are led into from outside.
+- **`workflows.make`** takes `also: [{after, output?}]` on a step, the other branches a Merge brings together.
+- **The list** (`workflows.chain`): a step that several branches lead to comes after them, as deep as the step they part at, with `joins` naming them; `outs` are a step's ways out, each `{output, name, label}`.
+
+### Changing the draft, and the canvas
+- **One gesture is one command.** `workflows.draft.change` takes `{change}`: `{kind: move|arrange|connect|insert|remove|case|back, …}`. `PlanEdit` (`workflows/canvas.go`) makes the change on a copy of the draft, checks it, and writes the difference; the difference the other way is what takes it back, so an undo is exact, also of a deleted step with its settings and lines. A page may send only one command for a gesture, which is why these are not several.
+- **`workflows.canvas`** (query): `{nodes, edges, problems}`, with a place for every step: the one it was dragged to, or one `layout.go` gives it, which makes way for the steps that were dragged.
+- **Undo** is the caller's to keep: `{kind: back, undo}` takes back only what that change made, and is refused in words when another person's change stands in its way.
+
+### A run on the canvas
+- **The run counts as it goes**: `flow.tally` on `wfExecution` holds, for each step of the version it runs, how often it ran, how often it failed, how many items each way out gave and its last step's id (`tallied`, `gave` and `FailStep` in `workflows/flow.go`), written in the commit that settles a step. So a run of a thousand rounds draws as cheaply as one of three, and nothing reads the steps' items to draw it. A run from before this has no count, and its page shows the list alone (`known: false`).
+- **`workflows.runCanvas`** (query, `RunCanvasOf` in `runcanvas.go`): the version the run runs, each step where it stands on the workflow's canvas now or laid out when it is gone from it, with `status` (running, waiting, succeeded, failed, stopped, or empty: not reached), `says` (*Round 2 of 5*, *Waiting for the other branches*, *Done, ran 3 times*) and how many `items` took each line. A query's graph is named `qry-<app>-<query>` in the query's own case.
+- **A run's items as a sample**: `{kind: sample}` of `workflows.draft.change` keeps what a step gave in a run as its sample, which *Test step* on the steps after it and their variables use.
+
+### Workflows that call others
+- **The step** *Run another workflow* (`wf.call`, `workflows/calls.go`): starts a run of the chosen published workflow for each item, on or off, at most 200 (more says to put a Loop before it). Its trigger data is *Start it with*, or the item itself. That run has its own steps, count, roles and hourly limit; its id is a hash of the step's id and the item's place, so a job run twice starts it once.
+- **Waiting costs nothing**: `workflows-runStep` starts the runs and ends without settling, so the step stays under way in its run's flow; no job is held and no process remembers it. Each run ends in its own time, and the trigger `workflows-onRunEnded` leaves the job `<run>-ended` (`workflows-runEnded`). The last of them settles the waiting step (`Answer`) with what they gave, in the order of the items. *Go on without waiting for it* settles the step at once, each item with its run's id in `run`.
+- **What a run gives** is what its last steps gave, those with no step after them, a loop's rounds too. It is held whole as `wfHold` records of the key `result` (`Flow.Result`), since a step's own record is cut at 64 KB. An item that leaves an If by a way with no line, where the other way has one, goes no further and is not given.
+- **Failing and cancelling**: the step fails with the first run that failed or was cancelled, naming the workflow and its error, once all have ended. A run that fails or is cancelled cancels the runs it waited for; those it did not wait for go on.
+- **When it fails, run** (`wfWorkflow.onFail`, in Settings): a failed run starts that workflow at `<run>-fail` with `{workflow: {id, name}, run, step, error, startedAt, data}`. A run started so starts none itself, so a broken one cannot go round. It applies at once, without publishing.
+- **Round in a ring**: Ping may run Pong and Pong Ping, so runs carry `depth` and the eleventh in a row is refused; one workflow may not run itself. The hourly limit counts runs started by a trigger, a step and a failure.
+- **Checks**: publishing refuses a step with no workflow, one worked out by an expression (nothing could then check it), one gone or not published, and the workflow itself. **Deleting** a workflow empties *When it fails* where it was named; a step that runs it fails, saying the workflow is gone, until another is chosen.
+- **Test step** does not run the other workflow, since that is a real run with real effects: it says to run this one once and press *Use as sample*.
+
+Measured 2026-12-31 on a small machine: a loop of 500 rounds, one item each, took 34 seconds, one after the other.
+
+Tests: `go test ./features/workflows/...`, and Forge's crm fixture, `TestWorkflowsBranches`, `TestWorkflowsCanvas`, `TestWorkflowsRunCanvas` and `TestWorkflowsCalls`.

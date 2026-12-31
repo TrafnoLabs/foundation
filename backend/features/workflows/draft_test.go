@@ -51,4 +51,27 @@ func TestPlanDraft(t *testing.T) {
 	if p := PlanDraft(Draft{Name: "S", Trigger: DraftStep{Action: TriggerSequence}}, "44", catalog, roles); !strings.Contains(strings.Join(p.Problems, "\n"), "Go to market") {
 		t.Errorf("a sequence's workflow: %v", p.Problems)
 	}
+
+	// branches that meet, and a loop
+	meet := Draft{Name: "Sort them", Trigger: DraftStep{Name: "Asked", Action: TriggerManual}, Steps: []DraftStep{
+		{Name: "Kind", Action: StepSwitch, Params: map[string]any{"value": "{{ $json.kind }}", "cases": []any{"quote", "help"}}},
+		{Name: "Quote", Action: StepNoop, Output: 1},
+		{Name: "Help", Action: StepNoop, After: "Kind", Output: 2},
+		{Name: "Together", Action: StepMerge, After: "Quote", Also: []DraftFrom{{After: "Help"}, {After: "Kind"}}},
+		{Name: "One by one", Action: StepLoop},
+		{Name: "Do it", Action: StepNoop},
+		{Name: "After all", Action: StepNoop, After: "One by one", Output: 1},
+	}}
+	p = PlanDraft(meet, "45", catalog, roles)
+	if len(p.Problems) != 0 || len(p.Commands) != 11 {
+		t.Fatalf("branches that meet: %+v", p)
+	}
+	if c := p.Commands[7]; c.Command != "workflows.connect" || c.Args["from"] != "45-1" || c.Args["to"] != "45-4" {
+		t.Errorf("the merge's third branch: %+v", c)
+	}
+	meet.Steps[2].Output = 7
+	meet.Steps[3].Also = append(meet.Steps[3].Also, DraftFrom{After: "Do it"})
+	if all := strings.Join(PlanDraft(meet, "46", catalog, roles).Problems, "\n"); !strings.Contains(all, "output 7 of Kind, which has 3") || !strings.Contains(all, `also follows "Do it"`) {
+		t.Errorf("wrong branches: %s", all)
+	}
 }
