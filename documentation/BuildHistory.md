@@ -3478,3 +3478,6 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-3*). `supTi
 
 ### Forge 63c-5a: recordings of calls
 Built 2026-12-31 ([CRM.md](CRM.md) › *Recordings*, [Records.md](Records.md) › *Built in forge 63c-5a*): `crmRecording`, `crm.recording.keep` and `crm.recording.delete`, the copy from the carrier, how long recordings are kept, and the node *Drop files*. Tests: `go test ./features/records/data -run TestDropKept`; Forge `go test ./features/starter/crm -run 'TestCallRecordings|TestCallsThroughTwilio'`.
+
+### Forge 63c-5b: what was said in a call
+Built 2026-12-31 ([Speech.md](Speech.md) › *Speech to text*, [CRM.md](CRM.md) › *What was said in a call*): `providers.Listener`, `speech.transcribe@1` with `speech.gemini`, the node *Transcribe audio*, `crm.transcript.ask`, `.keep` and `.delete`, *Write down what is said* in the calling settings, and `mui.audio`'s `from`, which plays from a moment. Tests: `go test ./features/ai/transcripts`; Forge `go test ./features/starter/crm -run TestCallTranscripts`.
