@@ -42,6 +42,7 @@ form button:disabled { opacity: .6; cursor: default }
 .links { display: flex; flex-wrap: wrap; gap: 6px 16px }
 .row { display: flex; gap: 8px; align-items: center; justify-content: flex-end }
 form .plain { background: none; border: 1px solid var(--line); color: var(--text) }
+#offer ul { margin: 4px 0 0; padding-left: 20px } #offer a { color: inherit }
 #attach { padding: 8px; display: flex }
 .files { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; align-items: flex-start }
 .mine .files { align-items: flex-end }
@@ -55,7 +56,7 @@ form .plain { background: none; border: 1px solid var(--line); color: var(--text
 #rate button[aria-pressed=true], #rate #tellwhy { background: var(--back); color: var(--front); border-color: transparent; font-weight: 600 }
 </style>
 </head>
-<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}" data-files="{{.Files}}" data-file="{{.File}}" data-here="{{.Desk.Here}}" data-back="{{.Desk.Back}}">
+<body data-ask="{{.Ask}}" data-ended="{{.Ended}}" data-text="{{.Text}}" data-files="{{.Files}}" data-file="{{.File}}" data-here="{{.Desk.Here}}" data-back="{{.Desk.Back}}"{{with .Offer}} data-offer="{{.}}"{{end}}>
 <header>
   <h1>{{.Title}}</h1>
   <button type="button" id="close" aria-label="Close the chat" title="Close" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
@@ -85,6 +86,7 @@ form .plain { background: none; border: 1px solid var(--line); color: var(--text
     <span id="reachwhy">Leave your email address, and our answer reaches you after you have left.</span>
     <div><label>Your email address <input id="later" type="email" autocomplete="email" maxlength="200"></label><button type="button" id="keep">Keep it</button></div>
   </div>
+  <div id="offer" role="status" hidden><p class="quiet">This may answer it:</p><ul></ul></div>
   <p id="problem" role="alert" hidden></p>
   <textarea id="text" aria-label="Your message" placeholder="Write a message" rows="2" maxlength="{{.Text}}"></textarea>
   <div id="picked" class="files"></div>
@@ -294,6 +296,7 @@ form .plain { background: none; border: 1px solid var(--line); color: var(--text
     if (!started && ask === 'must' && (!name || !email)) { problem('Say your name and your email address first, so that we can answer you.'); (name ? $('email') : $('name')).focus(); return }
     var w = { mine: true, text: text || files.map(function (f) { return f.name.split(/\s+/).filter(Boolean).join(' ') }).join(', '), bare: !text, files: files }
     picked = []; pick()
+    clearTimeout(asking); turn++; offer([])
     waiting.push(w); draw(); talk.scrollTop = talk.scrollHeight
     $('send').disabled = true; $('text').value = ''; stopped()
     post({ id: random(12).replace(/_/g, '-').replace(/^-/, 'a'), text: text, name: name, email: email, page: page, title: title }, 0, files).then(function (bad) {
@@ -313,6 +316,25 @@ form .plain { background: none; border: 1px solid var(--line); color: var(--text
   })
   $('text').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('send').disabled) $('say').requestSubmit() } })
   $('text').addEventListener('input', write)
+  // Before the first message, the help pages that fit what is being written
+  var offers = document.body.dataset.offer, asking = 0, turn = 0
+  var offer = function (list) {
+    var ul = $('offer').querySelector('ul'); ul.textContent = ''
+    list.forEach(function (o) {
+      var li = document.createElement('li'), a = document.createElement('a')
+      a.href = o.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = o.title; li.appendChild(a); ul.appendChild(li)
+    })
+    $('offer').hidden = !list.length
+  }
+  if (offers) $('text').addEventListener('input', function () {
+    clearTimeout(asking); var mine = ++turn, text = $('text').value.trim()
+    if (started || text.length < 8) { offer([]); return }
+    asking = setTimeout(function () {
+      fetch(offers, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) }).then(function (r) { return r.ok ? r.json() : { articles: [] } }).then(function (got) {
+        if (mine === turn && !started) offer(got.articles || [])
+      }).catch(function () { /* nothing is offered */ })
+    }, 700)
+  })
   var take = function (files) {
     problem()
     Array.prototype.forEach.call(files, function (f) {

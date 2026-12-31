@@ -1,0 +1,570 @@
+{
+  "id": "cmd-support-article-add",
+  "name": "support.article.add",
+  "description": "Makes a help article of a Docs page, not public yet: the target is the article's new id. Args {page, title?, summary?, section?}; the title is the page's when left out. The caller must be able to read the page, and a page is one article at most.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "article.add",
+    "title": "Add a help article",
+    "description": "Makes a help article of a Docs page, not public yet: the target is the article's new id. Args {page, title?, summary?, section?}; the title is the page's when left out. The caller must be able to read the page, and a page is one article at most.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "The Docs page's id"
+        },
+        "title": {
+          "type": "string",
+          "description": "What readers see"
+        },
+        "summary": {
+          "type": "string",
+          "description": "A line under the title in the list"
+        },
+        "section": {
+          "type": "string",
+          "description": "The section's id"
+        }
+      },
+      "required": [
+        "page"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supArticle",
+    "projection": "records.record",
+    "action": "entity:supArticle.create",
+    "events": [
+      "record.created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let p = trim(string(args.page ?? \"\")); p matches \"^[A-Za-z0-9_-]{1,64}$\" ? p : \"none\""
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page, if the caller may read it",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage",
+        "quiet": true
+      }
+    },
+    {
+      "id": "hadQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {page: id}, limit: 1}"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.query",
+      "title": "An article of it already",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "supArticle"
+      }
+    },
+    {
+      "id": "sectionId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let s = trim(string(args.section ?? \"\")); s == \"\" ? \"none\" : s"
+      }
+    },
+    {
+      "id": "section",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "supSection"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"rank\", desc: true}], limit: 1, fields: [\"rank\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The last one",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "supArticle"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(rows ?? [])?.rank ?? \"\")"
+      }
+    },
+    {
+      "id": "end",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "rank",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let title = trim(string(args.title ?? \"\")) != \"\" ? trim(string(args.title)) : trim(string(page?.title ?? \"\")) != \"\" ? trim(string(page.title)) : \"Untitled\";\n{problem: state != nil ? \"there is an article \" + string(target) + \" already\" : kind != \"user\" ? \"only a person adds a help article\" : page == nil ? \"there is no page of Docs you may read with the id \" + pid\n  : string(page.trashedAt ?? \"\") != \"\" ? \"the page is in the trash\" : len(had ?? []) \u003e 0 ? \"this page is an article already: \" + string(first(had).title ?? \"\") : sid != \"none\" \u0026\u0026 sec == nil ? \"there is no section \" + sid\n  : len(title) \u003e 200 ? \"a title holds at most 200 characters\" : len(string(args.summary ?? \"\")) \u003e 300 ? \"a summary holds at most 300 characters\" : \"\",\n values: fromPairs(filter([[\"title\", title], [\"summary\", trim(string(args.summary ?? \"\"))], [\"section\", sid == \"none\" ? \"\" : sid], [\"page\", pid], [\"status\", \"draft\"], [\"rank\", rank]], #[1] != \"\"))}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "supArticle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hadQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "hadQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sectionId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sectionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "section",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "after",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rank",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rank",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "sectionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "section",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "rank",
+        "pin": "rank"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rank"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    }
+  ]
+}

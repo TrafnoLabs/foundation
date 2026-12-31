@@ -106,6 +106,7 @@ func (s *Server) button(c *gin.Context) {
 
 type windowView struct {
 	Nonce, Title, Greeting, Ask string
+	Offer                       string
 	Back, Front                 template.CSS
 	Text, Files                 int
 	File                        int64
@@ -123,6 +124,9 @@ func (s *Server) window(c *gin.Context) {
 	status, frame := http.StatusOK, ch.ancestors()
 	if ok {
 		v.Desk = s.deskOf(c.Request.Context(), d, ch)
+		if d.Offer != nil {
+			v.Offer = d.Offer(c.Request.Context(), ch.tenant)
+		}
 	} else {
 		status, frame = http.StatusNotFound, "'self'"
 	}

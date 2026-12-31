@@ -34,7 +34,12 @@ func init() {
 		// The public form pages (forge 45b) at /f/<token>
 		Routes: func(router gin.IRouter, env *Env) {
 			formspublic.Register(router, func() formspublic.Deps {
-				return formspublic.Deps{Records: env.RecordDeps(), JetStream: env.JetStreamFor, Settings: func(ctx context.Context, tenant uint64) formspublic.Settings {
+				return formspublic.Deps{Records: env.RecordDeps(), JetStream: env.JetStreamFor, Offer: func(ctx context.Context, tenant uint64, entity string) (path, field string) {
+					if entity != "supTicket" { // only a form that makes tickets asks for help
+						return "", ""
+					}
+					return helpOffer(ctx, env, tenant), "subject"
+				}, Settings: func(ctx context.Context, tenant uint64) formspublic.Settings {
 					if env.Config == nil {
 						return formspublic.Settings{}
 					}

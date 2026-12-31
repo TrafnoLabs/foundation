@@ -1,0 +1,119 @@
+{
+  "name": "Help article",
+  "description": "A page of Docs that customers may read. What is public is the copy made when it was last published; the page in Docs can go on changing. Make one with support.article.add and publish it from the Support app.",
+  "owner": "app:support",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What readers see; changing it shows at once",
+      "required": true
+    },
+    {
+      "id": "summary",
+      "name": "Summary",
+      "type": "text",
+      "description": "A line under the title in the list"
+    },
+    {
+      "id": "section",
+      "name": "Section",
+      "type": "relation",
+      "description": "The heading it stands under; none is under More",
+      "relation": {
+        "entity": "supSection"
+      }
+    },
+    {
+      "id": "rank",
+      "name": "Position",
+      "type": "rank",
+      "description": "Its place among the articles"
+    },
+    {
+      "id": "page",
+      "name": "Page",
+      "type": "relation",
+      "description": "The Docs page it is written in",
+      "required": true,
+      "relation": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "Whether it is public",
+      "options": [
+        {
+          "id": "draft",
+          "name": "Draft"
+        },
+        {
+          "id": "published",
+          "name": "Public"
+        }
+      ],
+      "default": "draft"
+    },
+    {
+      "id": "document",
+      "name": "Published text",
+      "type": "file",
+      "description": "The copy of the page that is public"
+    },
+    {
+      "id": "text",
+      "name": "Published words",
+      "type": "longText",
+      "description": "Its words without formatting, for searching"
+    },
+    {
+      "id": "hash",
+      "name": "Published version",
+      "type": "text",
+      "description": "The page's hash when it was published: another on the page means that it has changed since"
+    },
+    {
+      "id": "publishedAt",
+      "name": "Published",
+      "type": "dateTime",
+      "description": "When it was last published"
+    },
+    {
+      "id": "publishedBy",
+      "name": "Published by",
+      "type": "user",
+      "description": "Who published it last"
+    },
+    {
+      "id": "yes",
+      "name": "Helped",
+      "type": "number",
+      "description": "How many readers said that it helped"
+    },
+    {
+      "id": "no",
+      "name": "Did not help",
+      "type": "number",
+      "description": "How many readers said that it did not"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPage",
+      "fields": [
+        "page"
+      ]
+    },
+    {
+      "id": "byStatus",
+      "fields": [
+        "status"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{{template "head" .}}<div class="hello"><h1>{{.Title}}</h1>{{if .Intro}}<p>{{.Intro}}</p>{{end}}{{if .Shelves}}{{template "look" .}}{{end}}</div>
+</div></header>
+<div class="in"><main>
+{{range .Shelves}}<section class="shelf"><h2>{{.Name}}</h2>{{if .Description}}<p class="quiet">{{.Description}}</p>{{end}}
+<ul class="list">{{range .Articles}}<li><a href="{{.At}}"><b>{{.Title}}</b>{{if .Summary}}<span>{{.Summary}}</span>{{end}}</a></li>{{end}}</ul></section>
+{{else}}<p class="quiet">There is nothing to read here yet.</p>{{end}}
+</main>{{template "foot" .}}
