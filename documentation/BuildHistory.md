@@ -3398,6 +3398,9 @@ Built 2026-12-31: `tasks.task.update` and `tasks.project.changeTasks` take a pro
 ### Forge 099-144: a role's name is its application's own
 Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
 
+### Forge 57c: people's own fields at work in the CRM
+Built 2026-12-31: a filter on a removed own field or choice finds nothing and says so in `plan.problem` ([Records.md](Records.md)); the tools `crm.ownFields` and `crm.setOwnFields` ([CRM.md](CRM.md)). **Later parts**: a command that copies a record's fields reads `entity.own` and leaves removed ones out, or `record.update` refuses it. Keep `TestAskedForAFieldThatWasRemoved` passing.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
