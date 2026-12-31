@@ -1,0 +1,315 @@
+{
+  "id": "crmCall",
+  "name": "Call",
+  "owner": "app:crm",
+  "description": "A phone call made from the CRM through the business's own phone carrier: whom it was to, who made it, how it went on the line and what came of it. Started by a person with crm.call.start and kept from then on by what the carrier says of it. When it ends it is put on the timeline as an activity.",
+  "titleField": "who",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "who",
+      "name": "Who",
+      "type": "text",
+      "description": "Whom it was to: the contact, else the company, else the number",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "The contact called",
+      "relation": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "company",
+      "name": "Company",
+      "type": "relation",
+      "description": "Their company",
+      "relation": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "deal",
+      "name": "Deal",
+      "type": "relation",
+      "description": "The deal it was about",
+      "relation": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "owner",
+      "name": "Caller",
+      "type": "user",
+      "description": "The person who made the call"
+    },
+    {
+      "id": "connection",
+      "name": "Phone carrier",
+      "type": "connection",
+      "description": "The connection it went through",
+      "contract": "voice.calls@1"
+    },
+    {
+      "id": "carrierCall",
+      "name": "Carrier's call",
+      "type": "text",
+      "description": "The carrier's id for the call; empty until the carrier has it"
+    },
+    {
+      "id": "client",
+      "name": "Browser window",
+      "type": "text",
+      "description": "The name the caller's browser window joins the call under, which has the sound; empty until one has taken it"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "text",
+      "description": "The number it was made from, E.164"
+    },
+    {
+      "id": "to",
+      "name": "To",
+      "type": "text",
+      "description": "The number called, E.164"
+    },
+    {
+      "id": "extension",
+      "name": "Extension",
+      "type": "text",
+      "description": "The extension to dial once it is answered"
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "Where it stands: starting until the carrier has it, then ringing, answered and ended",
+      "options": [
+        {
+          "id": "starting",
+          "name": "Starting"
+        },
+        {
+          "id": "ringing",
+          "name": "Ringing"
+        },
+        {
+          "id": "answered",
+          "name": "Answered"
+        },
+        {
+          "id": "ended",
+          "name": "Ended"
+        }
+      ],
+      "default": "starting"
+    },
+    {
+      "id": "held",
+      "name": "On hold",
+      "type": "bool",
+      "description": "Whether the other person is on hold",
+      "default": false
+    },
+    {
+      "id": "outcome",
+      "name": "On the line",
+      "type": "enum",
+      "description": "How an ended call ended on the line",
+      "options": [
+        {
+          "id": "completed",
+          "name": "Answered"
+        },
+        {
+          "id": "busy",
+          "name": "Busy"
+        },
+        {
+          "id": "noAnswer",
+          "name": "No answer"
+        },
+        {
+          "id": "canceled",
+          "name": "Hung up before an answer"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        }
+      ]
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "text",
+      "description": "Why it failed"
+    },
+    {
+      "id": "result",
+      "name": "How it went",
+      "type": "enum",
+      "description": "What came of it, as the caller says",
+      "options": [
+        {
+          "id": "talked",
+          "name": "Talked"
+        },
+        {
+          "id": "voicemail",
+          "name": "Left a voicemail"
+        },
+        {
+          "id": "noAnswer",
+          "name": "No answer"
+        },
+        {
+          "id": "callBack",
+          "name": "Call back later"
+        },
+        {
+          "id": "meeting",
+          "name": "Meeting booked"
+        },
+        {
+          "id": "notInterested",
+          "name": "Not interested"
+        },
+        {
+          "id": "wrongNumber",
+          "name": "Wrong number"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "type": "longText",
+      "description": "What was said, as the caller wrote it"
+    },
+    {
+      "id": "at",
+      "name": "At",
+      "type": "dateTime",
+      "description": "When it was started"
+    },
+    {
+      "id": "answeredAt",
+      "name": "Answered at",
+      "type": "dateTime",
+      "description": "When the other person, or their voicemail, answered"
+    },
+    {
+      "id": "endedAt",
+      "name": "Ended at",
+      "type": "dateTime",
+      "description": "When it ended"
+    },
+    {
+      "id": "seconds",
+      "name": "Seconds",
+      "type": "number",
+      "description": "How long the two talked",
+      "default": 0
+    },
+    {
+      "id": "recorded",
+      "name": "Recorded",
+      "type": "bool",
+      "description": "Whether it is recorded, which whoever answers is told first",
+      "default": false
+    },
+    {
+      "id": "announcement",
+      "name": "Announcement",
+      "type": "text",
+      "description": "What whoever answered a recorded call was told"
+    },
+    {
+      "id": "recording",
+      "name": "Recording",
+      "type": "text",
+      "description": "The carrier's id for the recording, once there is one"
+    },
+    {
+      "id": "recordingSeconds",
+      "name": "Recording length",
+      "type": "number",
+      "description": "How long the recording plays, in seconds"
+    },
+    {
+      "id": "activity",
+      "name": "Activity",
+      "type": "relation",
+      "description": "What stands for it on the timeline",
+      "relation": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "wrapped",
+      "name": "Finished with",
+      "type": "bool",
+      "description": "Whether the caller is done with it, so that the call bar lets it go",
+      "default": false
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_owner",
+      "fields": [
+        "owner",
+        "at"
+      ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact",
+        "at"
+      ]
+    },
+    {
+      "id": "by_company",
+      "fields": [
+        "company",
+        "at"
+      ]
+    },
+    {
+      "id": "by_deal",
+      "fields": [
+        "deal",
+        "at"
+      ]
+    },
+    {
+      "id": "by_state",
+      "fields": [
+        "state",
+        "at"
+      ]
+    }
+  ],
+  "access": {
+    "create": "string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.call.start",
+      "crm.call.join",
+      "crm.call.placed",
+      "crm.call.held",
+      "crm.call.failed",
+      "crm.call.save",
+      "crm.call.delete"
+    ]
+  }
+}

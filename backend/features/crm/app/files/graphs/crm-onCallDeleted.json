@@ -1,0 +1,164 @@
+{
+  "id": "crm-onCallDeleted",
+  "name": "A call was deleted",
+  "description": "When a call is deleted, by hand or with its contact, has its recording deleted at the phone carrier, in the background as the app.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall",
+        "events": [
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(old?.recording ?? \"\") != \"\" \u0026\u0026 string(old?.connection ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Was it recorded?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-forget-\" + string(id)"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: string(old.connection), recording: string(old.recording)}"
+      }
+    },
+    {
+      "id": "forget",
+      "type": "jobs.enqueue",
+      "title": "Delete it at the carrier",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-forgetRecording"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "go",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

@@ -1,0 +1,849 @@
+{
+  "id": "crm-checkCall",
+  "name": "Ask about a call",
+  "description": "Asks the phone carrier how a call stands and keeps it with crm.call.heard, as the app. One the carrier never took, or does not know, is ended as failed.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The call's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getCall",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "over",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c == nil || string(c.state) == \"ended\""
+      }
+    },
+    {
+      "id": "overIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "sOver",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"over already\""
+      }
+    },
+    {
+      "id": "rOver",
+      "type": "flow.return",
+      "title": "Over already",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it stands"
+          }
+        ]
+      }
+    },
+    {
+      "id": "never",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(c?.carrierCall ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "neverIf",
+      "type": "flow.branch",
+      "title": "Did the carrier ever take it?",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "neverArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{event: \"ended\", outcome: \"failed\", reason: \"It never reached the phone carrier.\"}"
+      }
+    },
+    {
+      "id": "endNever",
+      "type": "live.sendCommand",
+      "title": "End it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.heard"
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "cc",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.carrierCall ?? \"\")"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "Ask the carrier",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "call.get",
+        "inputs": [
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id, as call.start gave it"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id"
+          },
+          {
+            "id": "state",
+            "name": "State",
+            "type": "string",
+            "description": "ringing, answered (the two are talking) or ended"
+          },
+          {
+            "id": "from",
+            "name": "From",
+            "type": "string",
+            "description": "The number called from, E.164"
+          },
+          {
+            "id": "to",
+            "name": "To",
+            "type": "string",
+            "description": "The number called, E.164"
+          },
+          {
+            "id": "startedAt",
+            "name": "StartedAt",
+            "type": "string",
+            "description": "When it was started, RFC 3339"
+          },
+          {
+            "id": "answeredAt",
+            "name": "AnsweredAt",
+            "type": "string",
+            "description": "When the other number answered; left out while it has not"
+          },
+          {
+            "id": "endedAt",
+            "name": "EndedAt",
+            "type": "string",
+            "description": "When it ended"
+          },
+          {
+            "id": "seconds",
+            "name": "Seconds",
+            "type": "number",
+            "description": "How long the two talked, 0 for a call nobody answered"
+          },
+          {
+            "id": "outcome",
+            "name": "Outcome",
+            "type": "string",
+            "description": "How an ended call ended: canceled when the caller hung up before an answer, failed when the number does not work or the carrier refused"
+          },
+          {
+            "id": "reason",
+            "name": "Reason",
+            "type": "string",
+            "description": "Why it failed, in the carrier's words"
+          },
+          {
+            "id": "held",
+            "name": "Held",
+            "type": "bool",
+            "description": "Whether the other person is on hold"
+          },
+          {
+            "id": "recorded",
+            "name": "Recorded",
+            "type": "bool",
+            "description": "Whether it is recorded"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "call": "c-1",
+          "state": "ringing",
+          "from": "+15125550100",
+          "to": "+15125550123",
+          "startedAt": "2026-12-31T15:00:00Z",
+          "seconds": 0,
+          "held": false,
+          "recorded": false
+        },
+        "title": "Read a call"
+      }
+    },
+    {
+      "id": "unknown",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(error?.code ?? \"\") == \"notFound\""
+      }
+    },
+    {
+      "id": "unknownIf",
+      "type": "flow.branch",
+      "title": "Does it know the call?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "goneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{event: \"ended\", outcome: \"failed\", reason: \"The phone carrier does not know this call.\"}"
+      }
+    },
+    {
+      "id": "endGone",
+      "type": "live.sendCommand",
+      "title": "End it",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.heard"
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "Not told",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it stands"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heardArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"event\", state], [\"call\", call], [\"at\", state == \"ended\" ? string(endedAt ?? \"\") : state == \"answered\" ? string(answeredAt ?? \"\") : \"\"], [\"outcome\", state == \"ended\" ? string(outcome ?? \"completed\") : \"\"], [\"seconds\", state == \"ended\" ? int(seconds ?? 0) : nil], [\"reason\", string(reason ?? \"\")]], #[1] != nil \u0026\u0026 string(#[1]) != \"\"))"
+      }
+    },
+    {
+      "id": "heard",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "crm.call.heard"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "sDone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"looked at\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Looked at",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it stands"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "getCall",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "over",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "overIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "value"
+      },
+      "to": {
+        "node": "overIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "overIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "rOver",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sOver",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rOver",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "never",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "overIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "neverIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "never",
+        "pin": "value"
+      },
+      "to": {
+        "node": "neverIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "neverIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "endNever",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "endNever",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "neverArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "endNever",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "endNever",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "endNever",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "endNever",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cc",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "neverIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "cc",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "unknown",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "unknownIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "unknown",
+        "pin": "value"
+      },
+      "to": {
+        "node": "unknownIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "unknownIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "endGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "endGone",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "endGone",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "endGone",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "endGone",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "unknownIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "state"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "call"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "endedAt"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "endedAt"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "answeredAt"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "answeredAt"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "outcome"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "outcome"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "seconds"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "seconds"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "reason"
+      },
+      "to": {
+        "node": "heardArgs",
+        "pin": "reason"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "heard",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "heard",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "heardArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "heard",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

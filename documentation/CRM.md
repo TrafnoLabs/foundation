@@ -241,3 +241,29 @@ Contacts, companies and deals take fields people add ([Records.md › Fields peo
 - `crm.ownFields {entity?}` lists them with their choices, and `crm.setOwnFields` fills them in by name, as the person who asks; `null` clears one. A name or choice there is none of is refused with those there are. Neither makes, changes or removes a field.
 - `crm.findContact` gives them as `own` on each contact, company and deal, and `crm.callPrep` adds the company's.
 - `crm.record.merge` treats them as any field, and leaves out removed ones.
+
+## Built in forge 63c-2: phone calls
+
+The CRM's own records of the calls its people make through `voice.calls@1` ([Voice.md](Voice.md)).
+
+- **`crmCall`**, written only by the `crm.call.*` commands: `who`, `contact`, `company`, `deal`, `owner` (the caller), `connection`, `carrierCall`, `client` (the browser window that has the sound), `from`, `to`, `extension`, `state` (`starting`, `ringing`, `answered`, `ended`), `held`, `outcome` on the line, `reason`, `result` (what came of it, as the caller says), `notes`, its times, `seconds`, `recorded`, `announcement`, `recording`, `activity` and `wrapped` (the caller is done with it). Every sales rep reads them.
+- **`crmCallSettings`**, one record `calls`: the phone carrier `connection`, the `number` calls come from, `record` (off) and the `announcement`. A Sales manager's. Emptying the connection, or deleting the record, turns calling off.
+- **`crmCallLine`**, one a person, with their user id as its id: the `number` they call from in place of the shared one. Theirs or a manager's to set and delete.
+
+**How a call goes** (its steps since forge 63c-3), each a person's own press or their window's:
+
+1. `fn-crm-startCall {contact?, company?, deal?, to?}` sends `crm.call.start`, which reads the number, refuses a second call at once and writes the call. Nobody is rung yet.
+2. `fn-crm-joinCall {call, window}`, from a window that has the microphone, sends `crm.call.join`: the first window has the sound, as `client` `u<user>-<window>`. It answers `{provider, client, token, expiresAt}`, given to that window alone.
+3. `fn-crm-placeCall {call}`, once the window has joined, has the carrier ring that client and then the number, with the key `crm-<call>`, and keeps the carrier's id with `crm.call.placed`.
+
+`crm.call.failed {reason, canceled?}` ends a call that never got there: no microphone, the carrier refused, or, with `canceled`, the caller hung up first, which also lets go of it. From then on only the carrier's events move it: four triggers send `crm.call.heard` as the app, by the event's key. Never write a call's state from a page.
+
+- `fn-crm-hangUp`, `fn-crm-holdCall {on}`, `fn-crm-pressKeys {digits}` and `fn-crm-callNumbers {connection?}` are the other presses. They are no tools: only a person may.
+- **When it ends**, one `crmActivity` of type `call`, id `call-<call>`, is made in the same commit, such as *Called Ada Byron · 4 min*. A failed call, or one to a bare number, has none.
+- **`crm.call.save {notes?, result?, done?}`** writes on the call and the activity together, during the call or after.
+- **`crm.myCall`**: the caller's call until they are done with it, and whether they can call (`ready`, `why`).
+- **A call that got lost**: every five minutes `crm-onCallsCheck` asks the carrier about each call going on for over two minutes. One it never had, or does not know, ends as failed.
+
+**Deleting.** `crm.call.delete` (the caller's own, any for a manager, never while it goes on) takes the activity too, and `crm-forgetRecording` deletes the recording at the carrier. Deleting a contact deletes the calls with them, since a recording is their voice; deleting a company or deal only lets go of it. A merged contact's or company's calls follow the merge.
+
+Forge's `TestCalls`, `TestCallsLookedAt` and `TestCallBar` test these.

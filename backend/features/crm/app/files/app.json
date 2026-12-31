@@ -17,7 +17,10 @@
     "crmProspectWatch",
     "crmProspect",
     "crmGroup",
-    "crmGroupMember"
+    "crmGroupMember",
+    "crmCall",
+    "crmCallSettings",
+    "crmCallLine"
   ],
   "commands": [
     {
@@ -285,6 +288,62 @@
       "action": "entity:crmContact.update",
       "title": "Merge two records",
       "description": "Merges the contact or company from into the target, which is kept, with the values chosen where they differ: args {entity, from, values?}. Deals, activities, invoices, tickets and the rest follow. It cannot be taken back"
+    },
+    {
+      "type": "call.start",
+      "graph": "cmd-crm-call-start",
+      "action": "entity:crmCall.create",
+      "title": "Start a call",
+      "description": "Starts a phone call from the caller to a contact, company or number: args {contact?, company?, deal?, to?}, to being the number, else the contact's own. The target is the new call's id. It checks the number and that the caller is on no other call, and writes the call; the CRM then has the phone carrier place it. Only a person starts a call, never an agent, an app or the chat."
+    },
+    {
+      "type": "call.placed",
+      "graph": "cmd-crm-call-placed",
+      "action": "entity:crmCall.update",
+      "title": "A call was placed",
+      "description": "Keeps the phone carrier's id for the target call once the carrier has it: args {call, to?}. Sent by the CRM for the person who started it; a call that went further meanwhile stays where it is."
+    },
+    {
+      "type": "call.held",
+      "graph": "cmd-crm-call-held",
+      "action": "entity:crmCall.update",
+      "title": "Put a call on hold",
+      "description": "Keeps whether the other person of the target call is on hold: args {on}. Sent by the CRM once the phone carrier did it."
+    },
+    {
+      "type": "call.failed",
+      "graph": "cmd-crm-call-failed",
+      "action": "entity:crmCall.update",
+      "title": "A call did not go out",
+      "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says."
+    },
+    {
+      "type": "call.heard",
+      "graph": "cmd-crm-call-heard",
+      "action": "entity:crmCall.update",
+      "title": "The carrier told of a call",
+      "description": "Keeps what the phone carrier said of the target call: args {event: ringing, answered, ended or recordingReady, call?, at?, outcome?, seconds?, reason?, recording?}. In any order and any number of times: a call never goes back from ended. An ended call goes on the timeline, unless it failed. Sent by the CRM app only."
+    },
+    {
+      "type": "call.save",
+      "graph": "cmd-crm-call-save",
+      "action": "entity:crmCall.update",
+      "title": "Say how a call went",
+      "description": "Keeps the caller's notes on the target call and how it went, on the call and on the timeline: args {notes?, result?, done?}; done lets go of an ended call in the call bar. What is left out stays as it is."
+    },
+    {
+      "type": "call.delete",
+      "graph": "cmd-crm-call-delete",
+      "action": "entity:crmCall.delete",
+      "title": "Delete a call",
+      "description": "Deletes the target call with its notes, its place on the timeline and its recording, for good. The caller's own, or any for a Sales manager. One still going on is hung up first."
+    },
+    {
+      "type": "call.join",
+      "graph": "cmd-crm-call-join",
+      "action": "entity:crmCall.update",
+      "title": "Take a call in this window",
+      "description": "Has one browser window of the caller take part in the target call, so that only it has the sound and their other windows do not: args {window}, that window's own tag. The first to ask has it. Sent by the CRM before the call is placed."
     }
   ],
   "queries": [
@@ -330,6 +389,11 @@
       "name": "duplicates",
       "graph": "qry-crm-duplicates",
       "description": "Contacts or companies that are likely the same, in groups with why: params {entity, id?}"
+    },
+    {
+      "name": "myCall",
+      "graph": "qry-crm-myCall",
+      "description": "The caller's own call going on, or the last one until they are done with it, and whether they can call now: {call?, ready, why, from, recorded}. No params"
     }
   ],
   "roles": [
@@ -355,7 +419,10 @@
         "entity:crmGroupMember.*",
         "entity:crmCompany.define",
         "entity:crmContact.define",
-        "entity:crmDeal.define"
+        "entity:crmDeal.define",
+        "entity:crmCall.*",
+        "entity:crmCallLine.*",
+        "entity:crmCallSettings.*"
       ]
     },
     {
@@ -376,7 +443,10 @@
         "entity:crmProspectWatch.*",
         "entity:crmProspect.*",
         "entity:crmGroup.*",
-        "entity:crmGroupMember.*"
+        "entity:crmGroupMember.*",
+        "entity:crmCall.*",
+        "entity:crmCallLine.*",
+        "entity:crmCallSettings.read"
       ]
     }
   ],
@@ -678,6 +748,42 @@
       "title": "A company was merged",
       "description": "Moves deals, activities, groups, prospects, people and news to the one that was kept",
       "graph": "crm-onCompanyMerged"
+    },
+    {
+      "id": "onCallRinging",
+      "title": "A call rings",
+      "description": "Takes voice.calls@1's ringing event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone.",
+      "graph": "crm-onCallRinging"
+    },
+    {
+      "id": "onCallAnswered",
+      "title": "A call was answered",
+      "description": "Takes voice.calls@1's answered event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone.",
+      "graph": "crm-onCallAnswered"
+    },
+    {
+      "id": "onCallEnded",
+      "title": "A call ended",
+      "description": "Takes voice.calls@1's ended event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone.",
+      "graph": "crm-onCallEnded"
+    },
+    {
+      "id": "onCallRecordingReady",
+      "title": "A recording is ready",
+      "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
+      "graph": "crm-onCallRecordingReady"
+    },
+    {
+      "id": "onCallDeleted",
+      "title": "A call was deleted",
+      "description": "When a call is deleted, by hand or with its contact, has its recording deleted at the phone carrier, in the background as the app.",
+      "graph": "crm-onCallDeleted"
+    },
+    {
+      "id": "onCallsCheck",
+      "title": "Calls going on are looked at",
+      "description": "Every five minutes, asks the phone carrier about each call that has been going on for over two minutes, as the app, so that one whose end the carrier never told of does not stay open and keep its caller from calling.",
+      "graph": "crm-onCallsCheck"
     }
   ]
 }

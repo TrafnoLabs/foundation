@@ -1,0 +1,36 @@
+{
+  "id": "crmCallLine",
+  "name": "Phone line",
+  "owner": "app:crm",
+  "description": "The number one person calls from, one record each with the person's user id as its id. Without one they call from the number in the call settings. The person or a Sales manager chooses and removes it.",
+  "titleField": "number",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "user",
+      "description": "Who calls from it",
+      "required": true
+    },
+    {
+      "id": "number",
+      "name": "Number",
+      "type": "text",
+      "description": "One of the numbers the phone carrier account holds",
+      "required": true
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_person",
+      "fields": [
+        "person"
+      ]
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.person ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.person ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.person ?? '') == principal.user"
+  }
+}

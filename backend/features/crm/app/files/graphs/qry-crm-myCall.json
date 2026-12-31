@@ -1,0 +1,241 @@
+{
+  "id": "qry-crm-myCall",
+  "name": "myCall",
+  "description": "The caller's own call: the one going on, or the last one until they are done with it, live, for the call bar; and whether they can call now: a phone carrier is chosen and they have a number to call from. {call?, ready, why, from, recorded}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "myCall",
+    "title": "My call",
+    "description": "The caller's own call going on, or the last one until they are done with it, and whether they can call now: {call?, ready, why, from, recorded}. No params",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: me == \"\" ? \"0\" : me}, sort: [{field: \"at\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "calls",
+      "type": "records.query",
+      "title": "Their last call",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "settings",
+      "type": "records.get",
+      "title": "The call settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "lineId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "line",
+      "type": "records.get",
+      "title": "The number they call from",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCallLine"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let c = first(calls ?? []);\nlet from = string(line?.number ?? \"\") != \"\" ? string(line.number) : string(s?.number ?? \"\");\nlet why = string(s?.connection ?? \"\") == \"\" ? \"Calling is not set up yet: a Sales manager chooses the phone carrier in the CRM's settings.\" : from == \"\" ? \"Choose the number to call from in the CRM's settings first.\" : \"\";\n{call: c == nil || (c.wrapped ?? false) ? nil : {id: c._id, who: c.who, contact: c.contact, company: c.company, deal: c.deal, to: c.to, from: c.from, extension: string(c.extension ?? \"\"), state: c.state, client: string(c.client ?? \"\"), placed: string(c.carrierCall ?? \"\") != \"\", held: c.held ?? false,\n   outcome: string(c.outcome ?? \"\"), reason: string(c.reason ?? \"\"), result: string(c.result ?? \"\"), notes: string(c.notes ?? \"\"), at: c.at, answeredAt: c.answeredAt, endedAt: c.endedAt, seconds: int(c.seconds ?? 0), recorded: c.recorded ?? false},\n ready: why == \"\", why: why, from: from, recorded: s?.record ?? false}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calls",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "calls",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "calls"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settings",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "settings",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "lineId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "line",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

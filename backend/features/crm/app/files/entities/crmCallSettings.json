@@ -1,0 +1,48 @@
+{
+  "id": "crmCallSettings",
+  "name": "Call settings",
+  "owner": "app:crm",
+  "description": "How the CRM makes phone calls, one record with id calls: the phone carrier's connection (voice.calls@1), which is the business's own account, the number calls come from unless a person has their own, and whether calls are recorded. Without a carrier nobody can call. A Sales manager changes it.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "Its name in lists",
+      "default": "Calls"
+    },
+    {
+      "id": "connection",
+      "name": "Phone carrier",
+      "type": "connection",
+      "description": "The business's own account with a phone carrier; empty turns calling off",
+      "contract": "voice.calls@1"
+    },
+    {
+      "id": "number",
+      "name": "Number to call from",
+      "type": "text",
+      "description": "One of the numbers the account holds, used by everybody who has none of their own"
+    },
+    {
+      "id": "record",
+      "name": "Record calls",
+      "type": "bool",
+      "description": "Record every call. Whoever answers is told first, wherever they are",
+      "default": false
+    },
+    {
+      "id": "announcement",
+      "name": "What people are told",
+      "type": "text",
+      "description": "Said to whoever answers a recorded call, before anything else, at most 300 characters",
+      "default": "This call is recorded."
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant')",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant')",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant')"
+  }
+}

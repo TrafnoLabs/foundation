@@ -3,6 +3,9 @@ package voice
 import (
 	"strings"
 	"testing"
+
+	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
 func TestNumber(t *testing.T) {
@@ -27,6 +30,28 @@ func TestNumber(t *testing.T) {
 			t.Errorf("%q was read as %s", in, n)
 		} else if in != "" && strings.Contains(err.Error(), in) {
 			t.Errorf("the error repeats the number: %v", err)
+		}
+	}
+}
+
+func TestNumberNode(t *testing.T) {
+	reg := extensions.NewRegistry()
+	Contribute(reg)
+	for in, want := range map[string][4]string{
+		"(512) 555-0123 ext. 4": {"+15125550123", "4", "(512) 555-0123", ""},
+		"+44 (0)20 7946 0000":   {"+442079460000", "", "+442079460000", ""},
+		"  ":                    {"", "", "", "there is no phone number"},
+		"911":                   {"", "", "", "the phone number is not a whole one"},
+	} {
+		for _, n := range cognition.Nodes.All(reg) {
+			if n.ID != NumberNode {
+				continue
+			}
+			out, _, err := n.Run(nil, cognition.Values{"text": in})
+			got := [4]string{out["number"].(string), out["extension"].(string), out["shown"].(string), out["problem"].(string)}
+			if err != nil || got != want {
+				t.Errorf("%q gave %q (%v), want %q", in, got, err, want)
+			}
 		}
 	}
 }

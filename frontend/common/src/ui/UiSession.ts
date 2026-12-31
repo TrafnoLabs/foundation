@@ -13,7 +13,7 @@ import { viewerZone } from '../time/zone.ts'
 import { formFactor as windowFormFactor, onFormFactor } from './formFactor.ts'
 import type { FormFactor } from './formFactorRule.ts'
 import { workspaces } from '../workspace/workspaceStore.ts'
-import { WindowTag } from './windowTag.ts'
+import { windowTag } from './windowTag.ts'
 import { applyPatch, type UiAction, type UiNode, type UiOn, type UiPatch, type UiSubject } from './types.ts'
 
 const logger = log.In('ui')
@@ -69,8 +69,6 @@ export function newSessionId(): string {
 // sent yet, by its id: the session that follows it sends it, or a deep
 // link's route is lost (forge 74f-1)
 const unsent = new Map<string, { page: string; frames: Record<string, unknown>[] }>()
-
-const windowTag = new WindowTag()
 
 export class UiSession {
   // The tab's id, the same in every window showing its workspace
