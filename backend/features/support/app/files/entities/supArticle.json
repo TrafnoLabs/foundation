@@ -35,12 +35,9 @@
     {
       "id": "page",
       "name": "Page",
-      "type": "relation",
-      "description": "The Docs page it is written in",
-      "required": true,
-      "relation": {
-        "entity": "docsPage"
-      }
+      "type": "text",
+      "description": "The id of the Docs page it is written in",
+      "required": true
     },
     {
       "id": "status",

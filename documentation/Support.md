@@ -202,6 +202,7 @@ Built 2026-12-31. `features/support/help` serves a tenant's help pages at `/help
 - **Routes**: the front page, `/<article>/<title>` (another title goes on to the right one) and `/<article>/i/<n>`, a picture. PNG, JPEG, GIF and WebP only: an SVG can hold a program. 404 while the pages are off, Support is held, or the article is not public.
 - **What an article shows** is decided in `draw.go`: a link into Docs leads to a public article or is plain words, and files inside Axiom are left out. Text is escaped by `prosemirror.HTML`, and the page's policy allows no script.
 - **Limits**: 120 pages at once and 5 a second after that, for one visitor.
+- **`supArticle.page` is the id of a Docs page as text**, not a relation, since Support is installed without Docs too. **`support.articlePages`** gives `{pages: {<article>: {hash, trashed}}}` for the pages the caller may read, which is how a list says *changed since* and that a page is gone.
 - **`support.helpShare`** gives `{link, problem}`: the public address, and why visitors see nothing yet.
 - **Ways out**: taking an article down drops its copy; deleting a section leaves its articles under *More*; `active: false` turns the pages off.
 - Tests: Forge's `starter/crm` `TestSupportHelpPages`.

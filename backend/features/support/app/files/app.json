@@ -297,6 +297,11 @@
       "name": "ticketTasks",
       "graph": "qry-support-ticketTasks",
       "description": "The tasks a ticket is linked to, and those of the tickets merged into it: params {ticket}; gives {may, tickets, tasks: [{task, title, done}]}, may saying whether the caller may link one and tickets the ids the tasks may name"
+    },
+    {
+      "name": "articlePages",
+      "graph": "qry-support-articlePages",
+      "description": "How the Docs pages of the help articles stand, those the caller may read: gives {pages}, a map from an article's id to {hash, trashed} of its page. An article that is not in it has a page that is deleted or closed to the caller"
     }
   ],
   "roles": [
