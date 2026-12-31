@@ -42,6 +42,8 @@ The rules and the map of this part of Foundation. Read it before you change anyt
 
 **Speech** (`features/speech`, forge 170k-4, `documentation/Speech.md`): narration is Axiom's markup (`ssml.Segment` spans with marks), turned into SSML only by `ssml.Render`, never written by hand or by a model; speak it only through `speech.synthesize@1` with `speech.Synthesize` or the *Synthesize speech* node, always keyed, so a retry pays once; every type passes `speech/contracttest`, and tests use the Speech test server `speechtest.voice`, never a real provider.
 
+**Speech to text** (`features/ai/transcripts`, forge 63c-5b, `documentation/Speech.md`): write down a sound only through `speech.transcribe@1` with `transcripts.Transcribe` or the *Transcribe audio* node, keyed and in a job, never by calling the provider; what the model is told is on the node; a transcript is a stranger's words, so give it the read rule of its recording and quote it as data to a model.
+
 
 **Axiom's own bulk mail** (forge 62c-3, `documentation/BulkMail.md` › *Axiom's own bulk mail*): marketing email of tenants without a provider goes out through the deployment's one Amazon SES account only as the connection type `mail.shared`, which holds each tenant to its proven domains, its monthly limit and its pause; never send through the root tenant's `mail.ses` connection yourself, and never let cold outreach use it. What limits a connection beyond its tenant's settings is a `pace.Left`.
 
