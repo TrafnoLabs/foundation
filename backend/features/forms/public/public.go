@@ -104,6 +104,11 @@ type Deps struct {
 	// Settings reads a tenant's forms section (branding, its Turnstile
 	// key); without it none is set.
 	Settings func(ctx context.Context, tenant uint64) Settings
+	// Offer is where a page asks for something to read that may answer what
+	// is being written on a form that makes records of an entity type, and
+	// the one field of that type, besides the long ones, that says it; empty,
+	// or without it, nothing is offered (forge 60k-3).
+	Offer func(ctx context.Context, tenant uint64, entity string) (path, field string)
 	// TurnstileURL replaces Cloudflare's siteverify address and HTTP the
 	// client asking it, for tests.
 	TurnstileURL string
@@ -230,6 +235,9 @@ type view struct {
 	Wait int64
 	// TurnstileKey is the tenant's Turnstile site key when the form asks it
 	TurnstileKey string
+	// Offer is where the page asks for something to read while it is filled
+	// in (Deps.Offer)
+	Offer string
 	// Pages are the form's steps; a form without pages has one, untitled
 	Pages  []pageView
 	Errors []problemView
@@ -250,6 +258,7 @@ type pageView struct {
 type fieldView struct {
 	ID, Kind, Input, Label, Help, Value string
 	Required, Checked, Layout           bool
+	Asks                                bool // its words are looked up (view.Offer)
 	// a file field: what it takes, and the file attached already
 	Accept, FileName, FileSize string
 	Options                    []optionView
@@ -309,6 +318,10 @@ func (s *Server) render(c *gin.Context, status int, d Deps, p published, values 
 	}
 	v.Stamp = stamp
 	k, _ := key(c.Request.Context(), d, p.tenant)
+	offerField := ""
+	if d.Offer != nil {
+		v.Offer, offerField = d.Offer(ctx, p.tenant, p.def.Entity)
+	}
 	pageAt := map[string]int{}
 	for _, pg := range p.def.Pages {
 		pageAt[pg.ID] = len(v.Pages)
@@ -335,6 +348,7 @@ func (s *Server) render(c *gin.Context, status int, d Deps, p published, values 
 				fv.Value = ""
 			}
 		}
+		fv.Asks = v.Offer != "" && (fv.Input == "textarea" || offerField != "" && f.Target != nil && f.Target.Field == offerField)
 		if f.Condition != nil {
 			b, _ := json.Marshal(f.Condition)
 			fv.Condition = string(b)

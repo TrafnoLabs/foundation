@@ -24,5 +24,7 @@ The rules and the map of this part of Foundation. Read it before you change anyt
 
 **Two-factor sign-in** (forge 88l, `documentation/MultiTenant.md` › *Two-factor sign-in*): start a member's session only through `identity.Sessions`' `Begin` (which may answer with a second step instead), and ask about an account's methods, never a session's strength. Code that keeps a password, key or token of another service for a person asks `identity.MayKeepSecrets` first, and its page does the work inside `withSecondStep`, which offers setting it up and tries again.
 
+**The license agreement** (forge 88n, `documentation/MultiTenant.md` › *The license agreement*): a person who has it to accept is refused by `rest.RequireUser` (403 `agreement_needed`), so a new route for people goes behind that, and only what somebody needs in order to accept it, sign out or get back in stands outside, under `/identity`.
+
 
 **Programs as yourself** (forge 77g-2, `documentation/MultiTenant.md` › *Changed in forge 77g-2*): a feature that searches a person's Volumes or Chronicles for a connected program asks `programs.Deps.MaySearch` at every call; keep a principal for later only as `Principal.Ref()`, which holds a program to its tenant (`WithinTenant`), and read a person's grants only through `Policy.userGrants`.

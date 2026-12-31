@@ -1,0 +1,35 @@
+{
+  "name": "Looked for in vain",
+  "description": "Words somebody searched the public help pages for that no article has, with how often. Who looked is not kept. Forgotten 90 days after the last time.",
+  "owner": "app:support",
+  "titleField": "words",
+  "fields": [
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "text",
+      "description": "What was looked for, as it was written last",
+      "required": true
+    },
+    {
+      "id": "times",
+      "name": "Times",
+      "type": "number",
+      "description": "How often"
+    },
+    {
+      "id": "lastAt",
+      "name": "Last",
+      "type": "dateTime",
+      "description": "When it was looked for last"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byLast",
+      "fields": [
+        "lastAt"
+      ]
+    }
+  ]
+}

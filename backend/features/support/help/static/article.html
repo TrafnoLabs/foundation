@@ -1,0 +1,13 @@
+{{template "head" .}}</div></header>
+<div class="in"><main>
+<article>
+<p class="path"><a href="{{.Home}}">All articles</a>{{if .Section}} <span class="quiet">› {{.Section}}</span>{{end}}</p>
+<h1>{{.Name}}</h1>
+{{if .Date}}<p class="quiet path">Updated {{.Date}}</p>{{end}}
+<div class="text">{{.Body}}</div>
+</article>
+<section class="helped" id="helped" aria-label="Did this help?">{{if eq .Thanks "yes" "words"}}<p>Thank you.</p>{{else if eq .Thanks "no"}}<p>Thank you. We are sorry it did not help.</p>
+<form method="post" action="{{.Helped}}"><label for="words">What was missing? Leave out anything private: this does not send you an answer.</label><textarea id="words" name="words" maxlength="1000" required></textarea><p></p><button>Send</button></form>{{else}}<p>Did this help?</p>
+<form class="two" method="post" action="{{.Helped}}"><button name="answer" value="yes">Yes</button><button name="answer" value="no">No</button></form>{{end}}</section>
+{{if .Near}}<nav class="near" aria-label="More articles"><h2>More in {{.Section}}</h2><ul>{{range .Near}}<li><a href="{{.At}}">{{.Title}}</a></li>{{end}}</ul></nav>{{end}}
+</main>{{template "foot" .}}

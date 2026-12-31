@@ -25,6 +25,14 @@ export function setUnauthorizedHandler(handler: () => Promise<boolean>) {
   onUnauthorized = handler
 }
 
+// Called when the server holds the person back until they accept the license
+// agreement (forge 88n), such as after an upgrade brought a new one
+let onAgreement: (() => void) | undefined
+
+export function setAgreementHandler(handler: () => void) {
+  onAgreement = handler
+}
+
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? '/api/v1'
 
 // Thrown when a handler responds with a non-2xx status, or with status 0 when
@@ -80,6 +88,7 @@ export function createHttpClient({ baseURL = API_BASE, capture = true }: HttpCli
     const response = error.response
     if (!response) return Promise.reject(new ServiceError(0, error.message, undefined, trace))
     const body = response.data as ResponseStatus | undefined
+    if (response.status === 403 && body?.errorCode === 'agreement_needed') onAgreement?.()
     return Promise.reject(
       new ServiceError(response.status, body?.message ?? response.statusText, body?.errorCode, trace),
     )

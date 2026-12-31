@@ -1,0 +1,27 @@
+{
+  "name": "Help section",
+  "description": "A heading of the public help pages, with its articles under it",
+  "owner": "app:support",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The heading",
+      "required": true
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "text",
+      "description": "A line under it"
+    },
+    {
+      "id": "rank",
+      "name": "Position",
+      "type": "rank",
+      "description": "Its place among the sections"
+    }
+  ]
+}

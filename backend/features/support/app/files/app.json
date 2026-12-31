@@ -23,7 +23,12 @@
     "supHelperRun",
     "supSurvey",
     "supRating",
-    "supChat"
+    "supChat",
+    "supHelp",
+    "supSection",
+    "supArticle",
+    "supHelpNote",
+    "supHelpMiss"
   ],
   "commands": [
     {
@@ -235,6 +240,48 @@
       "action": "entity:supTicket.update",
       "title": "What a visitor did",
       "description": "For the Support app itself, and no one else, from a website chat: keeps on the target ticket the newest reply its visitor has seen, and the email address and name of one who had given none, and solves it when they end the conversation (done), which its history says in their name. Args {seenAt?, email?, name?, done?}. An address the ticket has already stays, and so does the state of one that is solved or closed."
+    },
+    {
+      "type": "article.add",
+      "graph": "cmd-support-article-add",
+      "action": "entity:supArticle.create",
+      "title": "Add a help article",
+      "description": "Makes a help article of a Docs page, not public yet: the target is the article's new id. Args {page, title?, summary?, section?}; the title is the page's when left out. The caller must be able to read the page, and a page is one article at most."
+    },
+    {
+      "type": "article.publish",
+      "graph": "cmd-support-article-publish",
+      "action": "entity:supArticle.update",
+      "title": "Publish a help article",
+      "description": "Makes the target article public, or public as it is now: args {document, text, hash} are a copy of its page (the publishArticle function makes it and sends this). Only a person publishes."
+    },
+    {
+      "type": "article.takeDown",
+      "graph": "cmd-support-article-takeDown",
+      "action": "entity:supArticle.update",
+      "title": "Take a help article down",
+      "description": "Makes the target article a draft again: its address answers that there is no such page. Its page in Docs stays, and it can be published again at the same address."
+    },
+    {
+      "type": "article.helped",
+      "graph": "cmd-support-article-helped",
+      "action": "entity:supArticle.update",
+      "title": "Count whether a help article helped",
+      "description": "Only the app itself, for a reader of the public pages: counts the target article's answer {yes}, or keeps what they missed in it {words}, at most 1000 characters and 200 notes for an article."
+    },
+    {
+      "type": "article.resetHelped",
+      "graph": "cmd-support-article-resetHelped",
+      "action": "entity:supArticle.update",
+      "title": "Start counting again",
+      "description": "Sets back to nothing how many readers said that the target article helped or did not, for when its text is better. What readers wrote stays until it is deleted."
+    },
+    {
+      "type": "help.missed",
+      "graph": "cmd-support-help-missed",
+      "action": "entity:supHelpMiss.create",
+      "title": "Keep a search that found nothing",
+      "description": "Only the app itself, for a reader of the public pages: counts the words of a search that no article answered, args {words}. The target is made of the words, so the same search counts on. At most 500 different ones are kept."
     }
   ],
   "queries": [
@@ -250,6 +297,11 @@
       "name": "ticketTasks",
       "graph": "qry-support-ticketTasks",
       "description": "The tasks a ticket is linked to, and those of the tickets merged into it: params {ticket}; gives {may, tickets, tasks: [{task, title, done}]}, may saying whether the caller may link one and tickets the ids the tasks may name"
+    },
+    {
+      "name": "articlePages",
+      "graph": "qry-support-articlePages",
+      "description": "How the Docs pages of the help articles stand, those the caller may read: gives {pages}, a map from an article's id to {hash, trashed} of its page. An article that is not in it has a page that is deleted or closed to the caller"
     }
   ],
   "roles": [
@@ -283,7 +335,12 @@
         "entity:supHelper.use",
         "entity:supSurvey.*",
         "entity:supRating.*",
-        "entity:supChat.*"
+        "entity:supChat.*",
+        "entity:supHelp.*",
+        "entity:supSection.*",
+        "entity:supArticle.*",
+        "entity:supHelpNote.*",
+        "entity:supHelpMiss.*"
       ],
       "rowRules": {
         "supReply": "string(record.owner ?? '') == ''"
@@ -316,7 +373,12 @@
         "entity:supHelper.read",
         "entity:supHelperRun.read",
         "entity:supSurvey.read",
-        "entity:supChat.read"
+        "entity:supChat.read",
+        "entity:supHelp.read",
+        "entity:supSection.read",
+        "entity:supArticle.read",
+        "entity:supHelpNote.read",
+        "entity:supHelpMiss.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
       "rowRules": {
@@ -338,7 +400,26 @@
         "entity:supAddress.read",
         "entity:supTicketTask.read",
         "entity:supPolicy.read",
-        "entity:supChat.read"
+        "entity:supChat.read",
+        "entity:supHelp.read",
+        "entity:supSection.read",
+        "entity:supArticle.read",
+        "entity:supHelpNote.read",
+        "entity:supHelpMiss.read"
+      ]
+    },
+    {
+      "id": "supWriter",
+      "title": "Help page editor",
+      "description": "Adds, publishes, orders and takes down the articles of the public help pages, from pages of Docs they may read. They see no ticket.",
+      "actions": [
+        "entity:supHelp.read",
+        "entity:supSection.*",
+        "entity:supArticle.*",
+        "entity:supHelpNote.read",
+        "entity:supHelpNote.delete",
+        "entity:supHelpMiss.read",
+        "entity:supHelpMiss.delete"
       ]
     },
     {
@@ -409,7 +490,10 @@
         "entity:supSurvey.read",
         "entity:supRating.read",
         "entity:supRating.delete",
-        "entity:supChat.read"
+        "entity:supChat.read",
+        "entity:supHelp.read",
+        "entity:supSection.read",
+        "entity:supArticle.read"
       ]
     },
     {
@@ -571,6 +655,18 @@
       "title": "A ticket was answered or solved",
       "description": "As the app, when a ticket's first answer, its solving, or whether either was late changes: keeps how long each took and whether it was in time (support.ticket.took), for the desk's report. Tried again when the ticket changed at that moment.",
       "graph": "support-onTook"
+    },
+    {
+      "id": "onForgetMisses",
+      "title": "Forget old searches",
+      "description": "Once a day, as the app, deletes what was looked for in vain on the public help pages 90 days or longer ago, at most 500 at a time.",
+      "graph": "support-onForgetMisses"
+    },
+    {
+      "id": "onArticleDeleted",
+      "title": "A help article was deleted",
+      "description": "When a help article was deleted, deletes what its readers wrote about it.",
+      "graph": "support-onArticleDeleted"
     }
   ],
   "tools": [
@@ -620,7 +716,8 @@
     "optionalApps": [
       "forms",
       "tasks",
-      "people"
+      "people",
+      "docs"
     ]
   },
   "settings": {

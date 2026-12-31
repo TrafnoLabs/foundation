@@ -1,0 +1,51 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Gone}}Page not found{{else if .Search}}{{.Query}} · {{.Title}}{{else if .Name}}{{.Name}} · {{.Title}}{{else}}{{.Title}}{{end}}</title>
+{{if .Summary}}<meta name="description" content="{{.Summary}}">{{else if and .Intro (not .Name)}}<meta name="description" content="{{.Intro}}">{{end}}
+{{if .At}}<link rel="canonical" href="{{.Origin}}{{.At}}">{{end}}
+<style>
+:root { color-scheme: light dark; --back: {{.Back}}; --front: {{.Front}}; --page: #ffffff; --text: #1a1a1a; --quiet: #5c5c5c; --box: #f5f6f8; --line: #d5d8dd; --link: #1a56b0 }
+@media (prefers-color-scheme: dark) { :root { --page: #17181b; --text: #ececec; --quiet: #a8abb0; --box: #22242a; --line: #3d4047; --link: #9cc3ff } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.6 system-ui, sans-serif; overflow-wrap: anywhere }
+a { color: var(--link) } :focus-visible { outline: 3px solid var(--link); outline-offset: 2px }
+header { background: var(--back); color: var(--front) } header :focus-visible { outline-color: var(--front) }
+header a { color: inherit; text-decoration: none } header a:hover { text-decoration: underline }
+.in { max-width: 960px; margin: 0 auto; padding: 0 24px }
+.bar { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding: 14px 0; font-size: 16px }
+.bar strong { font-weight: 600 }
+.hello { padding: 28px 0 44px } .hello h1 { margin: 0; font-size: 34px; line-height: 1.2 } .hello p { margin: 10px 0 0; max-width: 640px; white-space: pre-wrap }
+main { padding: 32px 0 64px }
+.shelf { margin: 0 0 40px } .shelf h2 { margin: 0 0 4px; font-size: 22px } .quiet { color: var(--quiet) } .shelf > p { margin: 0 0 8px }
+.list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px }
+.list a { display: block; height: 100%; padding: 14px 16px; background: var(--box); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none }
+.list a:hover { border-color: var(--link) } .list b { display: block; font-weight: 600; color: var(--link) } .list span { display: block; margin-top: 2px; font-size: 15px; color: var(--quiet) }
+article { max-width: 720px } article > h1 { font-size: 32px; line-height: 1.25; margin: 4px 0 6px }
+.path { font-size: 15px; margin: 0 } .path a { color: var(--quiet) }
+.text { margin-top: 24px } .text h2 { font-size: 24px; margin: 32px 0 8px } .text h3 { font-size: 20px; margin: 26px 0 6px } .text h4, .text h5, .text h6 { font-size: 17px; margin: 22px 0 4px }
+.text img { max-width: 100%; height: auto; border-radius: 8px } .text figure { margin: 20px 0 } .text figcaption { font-size: 15px; color: var(--quiet) }
+.text pre { overflow-x: auto; background: var(--box); padding: 14px 16px; border-radius: 8px; font-size: 15px; overflow-wrap: normal } .text code { background: var(--box); border-radius: 4px; padding: 1px 4px } .text pre code { padding: 0 }
+.text blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--line); color: var(--quiet) }
+.text table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse } .text td, .text th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top } .text td p, .text th p, .text li p { margin: 0 }
+form { margin: 0 } input, textarea, button { font: inherit } textarea { width: 100%; max-width: 560px; min-height: 96px; padding: 8px 12px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--page); color: var(--text) }
+button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--page); color: var(--text); cursor: pointer }
+.look { display: flex; gap: 8px; max-width: 560px } .look input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 14px; border: 1px solid var(--quiet); border-radius: 8px; background: var(--page); color: var(--text) }
+.hello .look { margin-top: 20px } .hello .look input, .hello .look button { border-color: transparent } .hits { list-style: none; margin: 24px 0 0; padding: 0; max-width: 720px } .hits li { margin: 0 0 22px } .hits a { font-size: 19px; font-weight: 600 } .hits p { margin: 2px 0 0; color: var(--quiet) } mark { background: none; color: var(--text); font-weight: 600 }
+.helped { margin-top: 40px; padding: 18px 20px; background: var(--box); border-radius: 10px } .helped p { margin: 0 0 10px } .helped p:last-child { margin: 0 } .helped .two { display: flex; gap: 10px } .helped label { display: block; margin-bottom: 6px } .helped form button { min-width: 88px }
+.near { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 20px } .near h2 { font-size: 18px; margin: 0 0 8px } .near ul { margin: 0; padding-left: 20px }
+@media (max-width: 600px) { .in { padding: 0 16px } .hello h1, article > h1 { font-size: 27px } }
+@media print { header, .near, .helped { display: none } }
+</style>
+</head>
+<body>
+<header><div class="in">
+<div class="bar">{{if .Home}}<a href="{{.Home}}"><strong>{{.Title}}</strong></a>{{else}}<strong>{{.Title}}</strong>{{end}}{{if .Site}}<a href="{{.Site}}">{{.SiteName}}</a>{{end}}</div>
+{{end}}
+{{define "look"}}<form class="look" role="search" method="get" action="{{.Home}}"><input type="search" name="q" value="{{.Query}}" maxlength="200" aria-label="Search the help pages" placeholder="Search" required><button>Search</button></form>{{end}}
+{{define "foot"}}</div>
+</body>
+</html>
+{{end}}
