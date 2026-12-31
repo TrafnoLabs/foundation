@@ -464,21 +464,21 @@
       "graph": "fn-tasks-create",
       "title": "Create a task",
       "effect": "write",
-      "description": "Makes a task in a project, as the caller: title, status, description, assignees, due date, priority and source. From an agent whose autonomy is suggest it is a proposal a person accepts."
+      "description": "Makes a task in a project, as the caller: title, status, description, assignees, due date, priority, source and the project's own columns by name. From an agent whose autonomy is suggest it is a proposal a person accepts."
     },
     {
       "name": "update",
       "graph": "fn-tasks-update",
       "title": "Change a task",
       "effect": "write",
-      "description": "Changes a task's title, assignees, dates, priority, status, the task it is part of or whether it is a milestone, as the caller; an agent's run changes only the tasks it is about. For \"make the launch a milestone\" or \"put this under the launch task\"."
+      "description": "Changes a task's title, assignees, dates, priority, status, the task it is part of, whether it is a milestone or what is in the project's own columns (by the names tasks.list gives), as the caller; an agent's run changes only the tasks it is about. For \"make the launch a milestone\", \"set the budget of this to 500\" or \"put this under the launch task\"."
     },
     {
       "name": "list",
       "graph": "fn-tasks-list",
       "title": "List tasks",
       "effect": "read",
-      "description": "Lists the tasks the caller may see, by project, assignee (me) and state, with the caller's projects and their statuses."
+      "description": "Lists the tasks the caller may see, by project, assignee (me) and state, with the caller's projects, their statuses and the columns people added to them (name, type and choices), and what each task has in those."
     },
     {
       "name": "comment",
