@@ -211,3 +211,28 @@ func TestTestRunsTheDraft(t *testing.T) {
 		t.Errorf("test = %+v %v", res, fail)
 	}
 }
+
+// Importing a graph as its draft already is commits nothing (forge
+// 099-137), also when the import completes a node's config; another one does.
+func TestImportingTheSameGraphAgainWritesNothing(t *testing.T) {
+	f := setup(t)
+	f.ok("bp.import", "callee", map[string]any{"graph": map[string]any{"name": "Callee", "kind": "function",
+		"nodes": []map[string]any{{"id": "on", "type": "event.call", "config": map[string]any{"outputs": []map[string]any{{"id": "text", "type": "string"}}}}}, "edges": []any{}}})
+	caller := func(name string) map[string]any {
+		return map[string]any{"graph": map[string]any{"name": name, "kind": "function",
+			"nodes": []map[string]any{{"id": "call", "type": "flow.callGraph", "config": map[string]any{"graph": "callee"}}}, "edges": []any{}}}
+	}
+	f.ok("bp.import", "caller", caller("Caller"))
+	at := f.seq["caller"]
+	f.ok("bp.import", "caller", caller("Caller"))
+	if got := f.seq["caller"]; got != at {
+		t.Errorf("importing it again committed an event: %d after %d", got, at)
+	}
+	if raw := string(f.view("caller").Graph.Nodes[0].Config); !strings.Contains(raw, "text") {
+		t.Errorf("the call's pins were not completed: %s", raw)
+	}
+	f.ok("bp.import", "caller", caller("Another"))
+	if got := f.seq["caller"]; got == at {
+		t.Error("a changed graph was not imported")
+	}
+}
