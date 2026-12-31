@@ -1027,3 +1027,6 @@ Forge's `csvImport` is the example. Test: `TestAHandlerGoesOn` in `ui/prefabs`.
 - It opens showing the whole graph. A `tall` one never opens smaller than half size: a wide workflow then starts at its first step, or at the step that was selected. When settings open beside it, the selected step stays in view.
 - `readable` opens it no smaller than half size in a canvas of a fixed `height`, as `tall` does.
 - A selection is told to others also on pages whose own list of who is there joins the same object.
+
+## Changed in forge 099-151: a link in a document opens once
+A document that nobody may type in (a post's article, a lesson, a page being read, a Word file) is ordinary text to the browser, which followed a pressed link itself, in place of Axiom, beside the tab the document opened for it. `editors/richtext/linkPress.ts` (`LinkPress`, one of `baseExtensions`) keeps the browser from following any link in a document; the view that draws it opens the link. So **a view made with `baseExtensions` must open its links itself**, by `pressedLink(event.target)` in `handleClick` and, where it is read-only, `enteredLink(event)` in a `click` handler for Enter. `linkPress.test.ts`, and forge's walk `documentation/walks/099-151.cjs`.
