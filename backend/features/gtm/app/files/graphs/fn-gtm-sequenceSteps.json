@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-sequenceSteps",
   "name": "Add a sequence's steps",
-  "description": "Adds steps to a sales sequence, as the caller (a Marketer and Workflow builder), at the end of its workflow, in the order given: email (gtm.sequenceEmail with its subject and body; an empty subject follows up in the thread), wait (wf.delay of days), call or linkedin (a tasks.create task for the contact's owner, the workflow then allowed tasks:user). Each through workflows.step.insert, so a refusal stops the rest. Gives how many were added and why it stopped.",
+  "description": "Adds steps to a sales sequence, as the caller (a Marketer and Workflow builder), at the end of its workflow, in the order given: email (gtm.sequenceEmail with its subject and body; an empty subject follows up in the thread), wait (wf.delay of days), call (gtm.sequenceCall, a follow-up in the CRM for the contact's rep), linkedin (a tasks.create task, the workflow then allowed tasks:user). Each through workflows.step.insert, so a refusal stops the rest. Gives how many were added and why it stopped.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",
@@ -45,7 +45,7 @@
           {
             "id": "steps",
             "type": "json",
-            "description": "The steps in order: [{kind: email, subject, body} | {kind: wait, days} | {kind: call, title?} | {kind: linkedin, title?}]; subject and body may hold {{ $trigger.contact.name }} and the like"
+            "description": "The steps in order: [{kind: email, subject, body} | {kind: wait, days} | {kind: call, title?, notes?} | {kind: linkedin, title?}]; subject and body may hold {{ $trigger.contact.name }} and the like"
           }
         ]
       }
@@ -131,7 +131,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ns = nodes ?? [];\nlet froms = map(conns ?? [], string(#.from));\nlet ends = filter(ns, !(string(#._id) in froms));\nlet tr = filter(ns, string(#.kind ?? \"\") == \"trigger\");\nlet endId = len(ns) == 1 \u0026\u0026 len(tr) == 1 ? string(tr[0]._id) : len(ends) == 1 ? string(ends[0]._id) : \"\";\nlet list = filter(steps ?? [], # != nil);\nlet kinds = map(list, string(#.kind ?? \"\"));\nlet bad = filter(kinds, !(# in [\"email\", \"wait\", \"call\", \"linkedin\"]));\nlet rs = map(wf?.roles ?? [], string(#));\n{problem: wf == nil ? \"no sequence \" + wid : endId == \"\" ? \"the sequence's workflow branches, so add its steps in the Sequences tab\" : len(list) == 0 ? \"no steps given\" : len(bad) \u003e 0 ? \"a step's kind is \" + bad[0] + \", not email, wait, call or linkedin\" : \"\",\n last: endId, list: list,\n task: (\"call\" in kinds || \"linkedin\" in kinds) \u0026\u0026 !(\"tasks:user\" in rs),\n roles: {entity: \"wfWorkflow\", set: {roles: concat(rs, [\"tasks:user\"])}}}"
+        "expr": "let ns = nodes ?? [];\nlet froms = map(conns ?? [], string(#.from));\nlet ends = filter(ns, !(string(#._id) in froms));\nlet tr = filter(ns, string(#.kind ?? \"\") == \"trigger\");\nlet endId = len(ns) == 1 \u0026\u0026 len(tr) == 1 ? string(tr[0]._id) : len(ends) == 1 ? string(ends[0]._id) : \"\";\nlet list = filter(steps ?? [], # != nil);\nlet kinds = map(list, string(#.kind ?? \"\"));\nlet bad = filter(kinds, !(# in [\"email\", \"wait\", \"call\", \"linkedin\"]));\nlet rs = map(wf?.roles ?? [], string(#));\n{problem: wf == nil ? \"no sequence \" + wid : endId == \"\" ? \"the sequence's workflow branches, so add its steps in the Sequences tab\" : len(list) == 0 ? \"no steps given\" : len(bad) \u003e 0 ? \"a step's kind is \" + bad[0] + \", not email, wait, call or linkedin\" : \"\",\n last: endId, list: list,\n task: \"linkedin\" in kinds \u0026\u0026 !(\"tasks:user\" in rs),\n roles: {entity: \"wfWorkflow\", set: {roles: concat(rs, [\"tasks:user\"])}}}"
       }
     },
     {
@@ -331,7 +331,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let k = string(item.kind ?? \"\");\nlet s = k == \"email\" ? {action: \"gtm.sequenceEmail\", name: \"Email\", params: {enrollment: \"{{ $trigger.enrollment }}\", subject: string(item.subject ?? \"\"), body: string(item.body ?? \"\")}}\n  : k == \"wait\" ? {action: \"wf.delay\", name: \"Wait\", params: {minutes: int(float(item.days ?? 3) * 1440.0)}}\n  : k == \"call\" ? {action: \"tasks.create\", name: \"Call\", params: {project: \"\", title: string(item.title ?? \"\") != \"\" ? string(item.title) : \"Call {{ $trigger.contact.name }}\", description: \"{{ $trigger.email }} is in a sales sequence: call them.\", priority: \"high\", due: \"{{ $today }}\"}}\n  : {action: \"tasks.create\", name: \"LinkedIn\", params: {project: \"\", title: string(item.title ?? \"\") != \"\" ? string(item.title) : \"Connect with {{ $trigger.contact.name }} on LinkedIn\", description: \"{{ $trigger.email }} is in a sales sequence: connect and send a short note.\", priority: \"normal\", due: \"{{ $today }}\"}};\n{after: prevId, action: s.action, name: s.name, params: s.params}"
+        "expr": "let k = string(item.kind ?? \"\");\nlet s = k == \"email\" ? {action: \"gtm.sequenceEmail\", name: \"Email\", params: {enrollment: \"{{ $trigger.enrollment }}\", subject: string(item.subject ?? \"\"), body: string(item.body ?? \"\")}}\n  : k == \"wait\" ? {action: \"wf.delay\", name: \"Wait\", params: {minutes: int(float(item.days ?? 3) * 1440.0)}}\n  : k == \"call\" ? {action: \"gtm.sequenceCall\", name: \"Call\", params: {enrollment: \"{{ $trigger.enrollment }}\", subject: string(item.title ?? \"\") != \"\" ? string(item.title) : \"Call {{ $trigger.contact.name }}\", notes: string(item.notes ?? \"\")}}\n  : {action: \"tasks.create\", name: \"LinkedIn\", params: {project: \"\", title: string(item.title ?? \"\") != \"\" ? string(item.title) : \"Connect with {{ $trigger.contact.name }} on LinkedIn\", description: \"{{ $trigger.email }} is in a sales sequence: connect and send a short note.\", priority: \"normal\", due: \"{{ $today }}\"}};\n{after: prevId, action: s.action, name: s.name, params: s.params}"
       }
     },
     {

@@ -1,0 +1,137 @@
+{
+  "id": "crmDialPerson",
+  "name": "Person to call",
+  "owner": "app:crm",
+  "description": "One person of a calling session, in their place, with what became of them: waiting, called or skipped. Changed only by the session's commands, and by the call made from it.",
+  "titleField": "contact",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "session",
+      "name": "Session",
+      "type": "relation",
+      "description": "The calling session",
+      "relation": {
+        "entity": "crmDial"
+      },
+      "required": true
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "Whom to call",
+      "relation": {
+        "entity": "crmContact"
+      },
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Caller",
+      "type": "user",
+      "description": "The person who calls, as on the session"
+    },
+    {
+      "id": "followUp",
+      "name": "Follow-up",
+      "type": "relation",
+      "description": "The call they had to make, which is done once this one was made",
+      "relation": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "place",
+      "name": "Place",
+      "type": "number",
+      "description": "Their place in the session, the lowest first",
+      "default": 0
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "What became of them",
+      "options": [
+        {
+          "id": "waiting",
+          "name": "Waiting"
+        },
+        {
+          "id": "called",
+          "name": "Called"
+        },
+        {
+          "id": "skipped",
+          "name": "Skipped"
+        }
+      ],
+      "default": "waiting"
+    },
+    {
+      "id": "why",
+      "name": "Why",
+      "type": "text",
+      "description": "Why they were skipped"
+    },
+    {
+      "id": "call",
+      "name": "Call",
+      "type": "relation",
+      "description": "The call that was made",
+      "relation": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "result",
+      "name": "How it went",
+      "type": "text",
+      "description": "What came of the call, as crmCall.result"
+    },
+    {
+      "id": "at",
+      "name": "At",
+      "type": "dateTime",
+      "description": "When they were called or skipped"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_session",
+      "fields": [
+        "session",
+        "place"
+      ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact"
+      ]
+    },
+    {
+      "id": "by_call",
+      "fields": [
+        "call"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app' || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.dial.start",
+      "crm.dial.update",
+      "crm.dial.skip",
+      "crm.dial.later",
+      "crm.dial.delete",
+      "crm.call.save"
+    ]
+  }
+}

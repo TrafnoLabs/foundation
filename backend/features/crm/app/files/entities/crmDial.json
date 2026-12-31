@@ -1,0 +1,86 @@
+{
+  "id": "crmDial",
+  "name": "Calling session",
+  "owner": "app:crm",
+  "description": "People one person calls one after another from the CRM's Dialer: whoever is in a group, or those they have a call to make to by the end of the day. Everybody is written down when it starts (crmDialPerson). Its caller's own; a Sales manager reads them all and may delete them. Deleting it keeps the calls that were made.",
+  "titleField": "name",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "owner",
+      "name": "Caller",
+      "type": "user",
+      "description": "The person who calls"
+    },
+    {
+      "id": "source",
+      "name": "People from",
+      "type": "enum",
+      "description": "Where its people came from",
+      "options": [
+        {
+          "id": "group",
+          "name": "A group"
+        },
+        {
+          "id": "followUps",
+          "name": "Calls that were due"
+        }
+      ],
+      "default": "followUps"
+    },
+    {
+      "id": "group",
+      "name": "Group",
+      "type": "relation",
+      "description": "The group they came from",
+      "relation": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "startedAt",
+      "name": "Started",
+      "type": "dateTime",
+      "description": "When it was started"
+    },
+    {
+      "id": "endedAt",
+      "name": "Ended",
+      "type": "dateTime",
+      "description": "When its caller ended it; empty while it goes on"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_owner",
+      "fields": [
+        "owner",
+        "startedAt"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app' || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.dial.start",
+      "crm.dial.update",
+      "crm.dial.skip",
+      "crm.dial.later",
+      "crm.dial.delete"
+    ]
+  }
+}
