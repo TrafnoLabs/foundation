@@ -43,13 +43,14 @@ export function foundation(backend = 'http://localhost:8080', more: string[] = [
   return {
     name: 'foundation',
     // The version a release is built as (VITE_VERSION), read by a page that is
-    // still open from the one before (src/maintenance/staleBuild.ts)
+    // still open from the one before (src/maintenance/staleBuild.ts), and with
+    // the time it was built by About (src/about/about.ts)
     transformIndexHtml: () => {
       const version = process.env.VITE_VERSION
       return [
         // The last theme's colours before the bundle loads (forge 82a)
         { tag: 'script', children: themeBoot, injectTo: 'head-prepend' as const },
-        ...(version ? [{ tag: 'meta', attrs: { name: 'axiom-version', content: version }, injectTo: 'head' as const }] : []),
+        ...(version ? [{ tag: 'meta', attrs: { name: 'axiom-version', content: version }, injectTo: 'head' as const }, { tag: 'meta', attrs: { name: 'axiom-built', content: new Date().toISOString() }, injectTo: 'head' as const }] : []),
       ]
     },
     config: (config) => ({
