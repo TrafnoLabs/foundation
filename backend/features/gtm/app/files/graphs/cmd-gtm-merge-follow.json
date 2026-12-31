@@ -1,0 +1,2156 @@
+{
+  "id": "cmd-gtm-merge-follow",
+  "name": "gtm.merge.follow",
+  "description": "Moves bookings, sequences, sends, sign-ups, touches, scores and consents from a contact or company that was merged (the target, of type entity) to the one that was kept (into), sent by the app's own trigger. At most 90 of each kind at once, so the trigger sends it again for the rest; a retry finds nothing left.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:gtm",
+  "spec": {
+    "command": "merge.follow",
+    "title": "Follow a merge",
+    "description": "Moves bookings, sequences, sends, sign-ups, touches, scores and consents from the merged contact or company (the target, of type entity: crmContact or crmCompany) to the one that was kept: args {entity, into}. Sent by the app after a merge only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "crmContact",
+            "crmCompany"
+          ],
+          "description": "What was merged"
+        },
+        "into": {
+          "type": "string",
+          "description": "The id of the record that was kept"
+        }
+      },
+      "required": [
+        "entity",
+        "into"
+      ]
+    },
+    "area": "rec",
+    "targetType": "merge",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q0",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r0",
+      "type": "records.query",
+      "title": "Sequences they are in; one still going ends",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmEnrollment"
+      }
+    },
+    {
+      "id": "q1",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r1",
+      "type": "records.query",
+      "title": "Their bookings",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmBooking"
+      }
+    },
+    {
+      "id": "q2",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "records.query",
+      "title": "Spaces they joined",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "gtmJoin"
+      }
+    },
+    {
+      "id": "q3",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r3",
+      "type": "records.query",
+      "title": "Their points",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "gtmScoreEvent"
+      }
+    },
+    {
+      "id": "q4",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r4",
+      "type": "records.query",
+      "title": "Campaign mails to them",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "gtmSendTo"
+      }
+    },
+    {
+      "id": "q5",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r5",
+      "type": "records.query",
+      "title": "Sequence mails to them",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "gtmSequenceSend"
+      }
+    },
+    {
+      "id": "q6",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r6",
+      "type": "records.query",
+      "title": "Their replies",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "gtmSequenceReply"
+      }
+    },
+    {
+      "id": "q7",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r7",
+      "type": "records.query",
+      "title": "Their sign-ups",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "q8",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contact\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r8",
+      "type": "records.query",
+      "title": "Their touches",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "entity": "gtmTouch"
+      }
+    },
+    {
+      "id": "q9",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmCompany\" ? {field: \"company\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r9",
+      "type": "records.query",
+      "title": "Its sign-ups",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "q10",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmCompany\" ? {field: \"company\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r10",
+      "type": "records.query",
+      "title": "What it brings in",
+      "position": {
+        "x": 680,
+        "y": 2000
+      },
+      "config": {
+        "entity": "gtmMrr"
+      }
+    },
+    {
+      "id": "q11",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmCompany\" ? {field: \"company\", op: \"eq\", value: target} : {field: \"_id\", op: \"eq\", value: \"none\"}, limit: 90}"
+      }
+    },
+    {
+      "id": "r11",
+      "type": "records.query",
+      "title": "How that changed",
+      "position": {
+        "x": 680,
+        "y": 2200
+      },
+      "config": {
+        "entity": "gtmMrrMovement"
+      }
+    },
+    {
+      "id": "profFQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: args.entity == \"crmContact\" ? target : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "profF",
+      "type": "records.query",
+      "title": "The merged contact's profile",
+      "position": {
+        "x": 680,
+        "y": 2400
+      },
+      "config": {
+        "entity": "gtmProfile"
+      }
+    },
+    {
+      "id": "profKQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: args.entity == \"crmContact\" ? args.into : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "profK",
+      "type": "records.query",
+      "title": "The kept one's",
+      "position": {
+        "x": 680,
+        "y": 2600
+      },
+      "config": {
+        "entity": "gtmProfile"
+      }
+    },
+    {
+      "id": "consFQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: args.entity == \"crmContact\" ? target : \"none\"}, limit: 2000}"
+      }
+    },
+    {
+      "id": "consF",
+      "type": "records.query",
+      "title": "What the merged contact consented to",
+      "position": {
+        "x": 680,
+        "y": 2800
+      },
+      "config": {
+        "entity": "gtmConsent"
+      }
+    },
+    {
+      "id": "consKQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: args.entity == \"crmContact\" ? args.into : \"none\"}, limit: 2000}"
+      }
+    },
+    {
+      "id": "consK",
+      "type": "records.query",
+      "title": "What the kept one did",
+      "position": {
+        "x": 680,
+        "y": 3000
+      },
+      "config": {
+        "entity": "gtmConsent"
+      }
+    },
+    {
+      "id": "fromCQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: args.entity == \"crmContact\" ? target : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "fromC",
+      "type": "records.query",
+      "title": "The merged contact",
+      "position": {
+        "x": 680,
+        "y": 3200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "intoCQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {_id: args.entity == \"crmContact\" ? args.into : \"none\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "intoC",
+      "type": "records.query",
+      "title": "The kept one",
+      "position": {
+        "x": 680,
+        "y": 3400
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let latestF = fromPairs(map(sortBy(filter(consF ?? [], string(#.basis ?? \"consent\") == \"consent\"), string(#.at ?? \"\") + string(#._id)), [string(#.topic), #]));\nlet latestK = fromPairs(map(sortBy(filter(consK ?? [], string(#.basis ?? \"consent\") == \"consent\"), string(#.at ?? \"\") + string(#._id)), [string(#.topic), #]));\nlet a = lower(trim(string(first(fromC ?? [])?.emailWas ?? \"\"))); let same = a != \"\" \u0026\u0026 a == lower(trim(string(first(intoC ?? [])?.email ?? \"\")));\nlet carry = filter(keys(latestF), { let f = string(latestF[#].state ?? \"\"); let k = string(latestK[#]?.state ?? \"\"); f == \"withdrawn\" \u0026\u0026 k != \"withdrawn\" || f == \"granted\" \u0026\u0026 k == \"\" \u0026\u0026 same });\nlet pf = first(profF ?? []); let pk = first(profK ?? []);\nlet order = [\"churned\", \"subscriber\", \"lead\", \"qualified\", \"opportunity\", \"trial\", \"customer\"];\nlet further = pk == nil || findIndex(order, # == string(pf?.stage ?? \"\")) \u003e findIndex(order, # == string(pk?.stage ?? \"\"));\nlet firstOf = string(pk?.firstTouchAt ?? \"\") == \"\" || string(pf?.firstTouchAt ?? \"\") != \"\" \u0026\u0026 string(pf.firstTouchAt) \u003c string(pk.firstTouchAt) ? pf : pk;\nlet lastOf = string(pk?.lastTouchAt ?? \"\") == \"\" || string(pf?.lastTouchAt ?? \"\") \u003e string(pk?.lastTouchAt ?? \"\") ? pf : pk;\nlet both = pf == nil ? nil : fromPairs(filter(toPairs({contact: args.into, stage: further ? pf.stage : pk.stage, stageAt: further ? pf.stageAt : pk.stageAt,\n  source: string(pk?.source ?? \"\") != \"\" ? pk.source : pf.source, score: float(pk?.score ?? 0) + float(pf.score ?? 0), firstTouch: firstOf?.firstTouch, firstTouchAt: firstOf?.firstTouchAt,\n  lastTouch: lastOf?.lastTouch, lastTouchAt: lastOf?.lastTouchAt, fit: pk?.fit ?? pf.fit, fitReason: pk?.fit != nil ? pk.fitReason : pf.fitReason}), #[1] != nil));\n{problem: kind != \"app\" ? \"only the app itself follows a merge\" : string(args.into) == target ? \"a record is not merged into itself\" : \"\",\n l0: map(r0 ?? [], { let r = #; ({id: r._id, set: string(r.status ?? \"\") in [\"active\", \"paused\"] ? {contact: args.into, status: \"exited\", why: \"merged\", endedAt: clock} : {contact: args.into}}) }),\n l1: map(r1 ?? [], ({id: #._id, set: {contact: args.into}})),\n l2: map(r2 ?? [], ({id: #._id, set: {contact: args.into}})),\n l3: map(r3 ?? [], ({id: #._id, set: {contact: args.into}})),\n l4: map(r4 ?? [], ({id: #._id, set: {contact: args.into}})),\n l5: map(r5 ?? [], ({id: #._id, set: {contact: args.into}})),\n l6: map(r6 ?? [], ({id: #._id, set: {contact: args.into}})),\n l7: map(r7 ?? [], ({id: #._id, set: {contact: args.into}})),\n l8: map(r8 ?? [], ({id: #._id, set: {contact: args.into}})),\n l9: map(r9 ?? [], ({id: #._id, set: {company: args.into}})),\n l10: map(r10 ?? [], ({id: #._id, set: {company: args.into}})),\n l11: map(r11 ?? [], ({id: #._id, set: {company: args.into}})),\n consents: map(carry, { let t = #; let f = latestF[t]; ({id: \"merged-\" + target + \"-\" + t, values: {contact: args.into, topic: t, state: f.state, basis: \"consent\", how: string(f.how ?? \"\") == \"\" ? \"manual\" : f.how, source: f.source, shown: f.shown, note: \"From \" + string(first(fromC ?? [])?.name ?? \"another contact\") + \", who was merged into this contact\", at: f.state == \"withdrawn\" ? clock : f.at}}) }),\n profile: both == nil ? [] : pk == nil ? [{id: args.into, values: both}] : [{id: args.into, set: both}],\n oldProfile: pf == nil ? [] : [{id: target, delete: true}]}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l0 ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "records.writeMany",
+      "title": "Sequences they are in; one still going ends (gtmEnrollment)",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmEnrollment"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l1 ?? []"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "Their bookings (gtmBooking)",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmBooking"
+      }
+    },
+    {
+      "id": "w2list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l2 ?? []"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "records.writeMany",
+      "title": "Spaces they joined (gtmJoin)",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmJoin"
+      }
+    },
+    {
+      "id": "w3list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l3 ?? []"
+      }
+    },
+    {
+      "id": "w3",
+      "type": "records.writeMany",
+      "title": "Their points (gtmScoreEvent)",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmScoreEvent"
+      }
+    },
+    {
+      "id": "w4list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l4 ?? []"
+      }
+    },
+    {
+      "id": "w4",
+      "type": "records.writeMany",
+      "title": "Campaign mails to them (gtmSendTo)",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSendTo"
+      }
+    },
+    {
+      "id": "w5list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l5 ?? []"
+      }
+    },
+    {
+      "id": "w5",
+      "type": "records.writeMany",
+      "title": "Sequence mails to them (gtmSequenceSend)",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSequenceSend"
+      }
+    },
+    {
+      "id": "w6list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l6 ?? []"
+      }
+    },
+    {
+      "id": "w6",
+      "type": "records.writeMany",
+      "title": "Their replies (gtmSequenceReply)",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSequenceReply"
+      }
+    },
+    {
+      "id": "w7list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l7 ?? []"
+      }
+    },
+    {
+      "id": "w7",
+      "type": "records.writeMany",
+      "title": "Their sign-ups (gtmSignup)",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "w8list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l8 ?? []"
+      }
+    },
+    {
+      "id": "w8",
+      "type": "records.writeMany",
+      "title": "Their touches (gtmTouch)",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmTouch"
+      }
+    },
+    {
+      "id": "w9list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l9 ?? []"
+      }
+    },
+    {
+      "id": "w9",
+      "type": "records.writeMany",
+      "title": "Its sign-ups (gtmSignup)",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmSignup"
+      }
+    },
+    {
+      "id": "w10list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l10 ?? []"
+      }
+    },
+    {
+      "id": "w10",
+      "type": "records.writeMany",
+      "title": "What it brings in (gtmMrr)",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmMrr"
+      }
+    },
+    {
+      "id": "w11list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.l11 ?? []"
+      }
+    },
+    {
+      "id": "w11",
+      "type": "records.writeMany",
+      "title": "How that changed (gtmMrrMovement)",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmMrrMovement"
+      }
+    },
+    {
+      "id": "w12list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.consents ?? []"
+      }
+    },
+    {
+      "id": "w12",
+      "type": "records.writeMany",
+      "title": "Consents that come over",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmConsent"
+      }
+    },
+    {
+      "id": "w13list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.profile ?? []"
+      }
+    },
+    {
+      "id": "w13",
+      "type": "records.writeMany",
+      "title": "One profile of the two",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmProfile"
+      }
+    },
+    {
+      "id": "w14list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 3200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.oldProfile ?? []"
+      }
+    },
+    {
+      "id": "w14",
+      "type": "records.writeMany",
+      "title": "The merged one's profile goes",
+      "position": {
+        "x": 6800,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmProfile"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q0",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q0",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r0",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q1",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q1",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r1",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q2",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q2",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q3",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q3",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r3",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q4",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q4",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r4",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q5",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q5",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r5",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q6",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q6",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q6",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r6",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q7",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q7",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q7",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r7",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q8",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q8",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q8",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r8",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q9",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q9",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q9",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r9",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q10",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q10",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q10",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r10",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "q11",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "q11",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "q11",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r11",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "profFQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "profFQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "profFQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profF",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "profKQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "profKQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profK",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "consFQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "consFQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "consFQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "consF",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "consKQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "consKQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "consK",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fromCQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "fromCQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "fromCQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fromC",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "intoCQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "intoCQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "intoC",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "r0",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r0"
+      }
+    },
+    {
+      "from": {
+        "node": "r1",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r1"
+      }
+    },
+    {
+      "from": {
+        "node": "r2",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r2"
+      }
+    },
+    {
+      "from": {
+        "node": "r3",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r3"
+      }
+    },
+    {
+      "from": {
+        "node": "r4",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r4"
+      }
+    },
+    {
+      "from": {
+        "node": "r5",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r5"
+      }
+    },
+    {
+      "from": {
+        "node": "r6",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r6"
+      }
+    },
+    {
+      "from": {
+        "node": "r7",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r7"
+      }
+    },
+    {
+      "from": {
+        "node": "r8",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r8"
+      }
+    },
+    {
+      "from": {
+        "node": "r9",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r9"
+      }
+    },
+    {
+      "from": {
+        "node": "r10",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r10"
+      }
+    },
+    {
+      "from": {
+        "node": "r11",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r11"
+      }
+    },
+    {
+      "from": {
+        "node": "profF",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "profF"
+      }
+    },
+    {
+      "from": {
+        "node": "profK",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "profK"
+      }
+    },
+    {
+      "from": {
+        "node": "consF",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "consF"
+      }
+    },
+    {
+      "from": {
+        "node": "consK",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "consK"
+      }
+    },
+    {
+      "from": {
+        "node": "fromC",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fromC"
+      }
+    },
+    {
+      "from": {
+        "node": "intoC",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "intoC"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w3list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w4list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w5",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w5list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w6",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w6list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w7list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w6",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w7",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w7list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w7",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w8list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w7",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w8",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w8list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w8",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w9list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w8",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w9",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w9list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w9",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w10list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w9",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w10",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w10list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w10",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w11list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w10",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w11",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w11list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w11",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w12list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w11",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w12",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w12list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w12",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w13list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w12",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w13",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w13list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w13",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w14list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w13",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w14",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w14list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w14",
+        "pin": "writes"
+      }
+    }
+  ]
+}

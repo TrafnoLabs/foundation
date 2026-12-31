@@ -1101,3 +1101,18 @@ Tested in Foundation by `TestComments` (docs) and `TestMyDay` (budget), and in f
 ## Built in forge 099-132: the check asks why a model is asked
 
 `forge.check` (`manifests.CheckAll`) warns of each node of the app's own graphs that asks a model and has no *Why a model* (`ModelWarnings`): an app is logic wherever rules can decide. Where the reply's JSON schema holds only yes or no, numbers and choices from a list, the warning adds that logic often works that out. It is a warning, never an error, since whether a rule would do is a judgment. Chat modes are left out, being conversations with a model, and so are graphs of other apps and of the tenant. `TestShippedModelNodesSayWhy` holds the graphs Axiom ships to the same.
+
+## Built in forge 97h-2: what was changed by hand
+
+A person may change an app that came with Axiom in an editor or through the chat, without a requirement that says so. `changes.ByHand(args, deps, app, named)` (`features/apps/changes/Hand.go`), the node *Changed by hand* (`change.byHand`; handlers, queries, server actions, triggers and functions), tells that apart from what the app's changes did:
+
+- It is **worked out each time, never kept**: every part of the app's `main` is compared with the version last taken from Axiom (`branches.AppOf`), and the places where they differ (`diff.Places`, the form merges and operations name places in) are left out where a change given as `named` touched them (`replay.Change.Touches`). `named` are the changes in use that have their sentence, `[{id, change}]`, which the caller keeps; Foundation keeps no list of them.
+- What is left is grouped by **the thing changed**: a node of a page part, a field, an item of a keyed list, or all of a graph. Each is a `Hand`: `id` (the same for as long as the same thing differs), `hash` (new whenever what it holds changes), the part's `name` and the `thing` in words, `lines` (each difference in words, from `diff.Say`), `pointed` (a page part's node as pointing at it in the running app names it), `places`, who changed it last (`by` or `agent`, `actor`, `at`, read from the part's history; the server's own operations, such as seeding, are nobody's), `change` (its operations and the part before and after, as *Capture change* gives a change), and `data` and `removes`.
+- Given a `change`, the node also gives `touched`: the things by hand that the change would change too, for asking before a build writes over one.
+- An app **made here and taken from nowhere** has no version to compare with, so nothing of it is by hand. The node gives nothing, and `may` false, to somebody who may not read the app.
+
+`replay.OnMain` gives a part's operations on `main` with who did each and when.
+
+**Fixed with it**: *Review update*'s `Yours` (the changes without a sentence on an update's page) also listed changes to a page part's nodes that had a sentence, because it compared paths of two forms. It now leaves out by the same places as above.
+
+Deleting: nothing is kept, so there is nothing to delete. What was changed by hand stops being listed when it is put back as it was, or when a change in use says it.

@@ -34,4 +34,11 @@ func TestFormatCSV(t *testing.T) {
 	if got != "a;b;c\n1;x;\n;;y\n" {
 		t.Fatalf("got %q", got)
 	}
+	// A choice field's values by name, a list of them too; one no longer
+	// among the options as it is (forge 40k)
+	opts := []any{map[string]any{"id": "open", "name": "Open"}, map[string]any{"id": "won", "name": "Won, at last"}}
+	got, _ = FormatCSV([]any{map[string]any{"s": "won", "m": []any{"open", "gone"}}}, []any{map[string]any{"id": "s", "title": "Stage", "options": opts}, map[string]any{"id": "m", "options": opts}}, 0)
+	if got != "Stage,m\n\"Won, at last\",Open; gone\n" {
+		t.Fatalf("got %q", got)
+	}
 }

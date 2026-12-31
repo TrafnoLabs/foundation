@@ -1,7 +1,7 @@
 {
   "id": "cmd-crm-record-unlink",
   "name": "crm.record.unlink",
-  "description": "Lets go of a company, contact or deal that was deleted, sent by the app's own triggers: contacts, deals, activities and prospects stop naming it; a contact's places in groups, a company's news, and activities that were about nothing else go with it. At most 150 of each at once, so a trigger sends it again for the rest.",
+  "description": "Lets go of a company, contact or deal that was deleted, sent by the app's own triggers: contacts, deals, activities and prospects stop naming it; a contact's places in groups, a company's news, and activities that were about nothing else go with it. What was merged into it before is deleted with it. At most 150 of each at once, so a trigger sends it again for the rest.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
@@ -210,7 +210,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : []}\n",
+        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : [],\n goneCo: e == \"crmContact\" ? map(goneCo ?? [], ({id: #._id})) : [],\n goneCompany: e == \"crmCompany\" ? map(goneCompany ?? [], ({id: #._id})) : []}",
         "type": "json"
       }
     },
@@ -420,6 +420,89 @@
       },
       "config": {
         "entity": "crmCompanyNews"
+      }
+    },
+    {
+      "id": "goneQ",
+      "type": "data.expression",
+      "title": "What was merged into it",
+      "position": {
+        "x": 340,
+        "y": 1700
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"mergedInto\", op: \"eq\", value: target}, limit: 150}"
+      }
+    },
+    {
+      "id": "goneCo",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1700
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "goneCompany",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1860
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "w7list",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.goneCo ?? [], ({id: #.id, delete: true}))"
+      }
+    },
+    {
+      "id": "w7",
+      "type": "records.writeMany",
+      "title": "delete crmContact (merged into it)",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "w8list",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.goneCompany ?? [], ({id: #.id, delete: true}))"
+      }
+    },
+    {
+      "id": "w8",
+      "type": "records.writeMany",
+      "title": "delete crmCompany (merged into it)",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCompany"
       }
     }
   ],
@@ -981,6 +1064,116 @@
       },
       "to": {
         "node": "w6",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "goneQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goneQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneCo",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "goneQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneCompany",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "goneCo",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "goneCo"
+      }
+    },
+    {
+      "from": {
+        "node": "goneCompany",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "goneCompany"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w7list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w6",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w7",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w7list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w7",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w8list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w7",
+        "pin": "then"
+      },
+      "to": {
+        "node": "w8",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w8list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w8",
         "pin": "writes"
       }
     }

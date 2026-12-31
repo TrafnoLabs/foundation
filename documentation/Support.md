@@ -54,3 +54,6 @@ Tests: `go test ./features/text -run 'TestReply|TestFromPlain'`, and Forge's `go
 ## Changed in forge 099-125: *Tickets to answer* in My day
 
 `support.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): new and open tickets whose customer waits: the person's own and, for whoever answers tickets, those nobody has taken (of no team or of theirs); urgent first, then the longest waiting.
+
+## Changed in forge 40l: merged contacts
+`support.merge.follow` is what the CRM's merge calls for ([CRM.md](CRM.md) › *Built in forge 40l*): tickets of a merged contact or company name the one that was kept. A mail from any of a contact's other addresses finds them.
