@@ -8,8 +8,11 @@
     "supEntry",
     "supTeam",
     "supDelivery",
+    "supAddress",
     "crmContact",
-    "crmCompany"
+    "crmCompany",
+    "formsForm",
+    "formsSubmission"
   ],
   "commands": [
     {
@@ -60,6 +63,13 @@
       "action": "entity:supDelivery.update",
       "title": "Send a reply again",
       "description": "Has a ticket's reply that could not be sent (the target delivery, out-<entry>) sent again, for a person who answers tickets. One that is on its way or was sent is refused."
+    },
+    {
+      "type": "address.set",
+      "graph": "cmd-support-address-set",
+      "action": "entity:supAddress.update",
+      "title": "Say which address replies go out from",
+      "description": "For the app that carries a ticket's messages, and no one else: keeps the target address of ours: args {address, team?, channel?, on}. A reply on a ticket that did not come by email goes out from the address of the ticket's team, else from one without a team, else from the first."
     }
   ],
   "queries": [
@@ -89,7 +99,8 @@
         "entity:supDelivery.update",
         "entity:supTeam.*",
         "entity:crmContact.read",
-        "entity:crmCompany.read"
+        "entity:crmCompany.read",
+        "entity:supAddress.read"
       ]
     },
     {
@@ -107,7 +118,8 @@
         "entity:supDelivery.update",
         "entity:supTeam.read",
         "entity:crmContact.read",
-        "entity:crmCompany.read"
+        "entity:crmCompany.read",
+        "entity:supAddress.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself."
     },
@@ -122,14 +134,15 @@
         "entity:supDelivery.read",
         "entity:supTeam.read",
         "entity:crmContact.read",
-        "entity:crmCompany.read"
+        "entity:crmCompany.read",
+        "entity:supAddress.read"
       ]
     },
     {
       "id": "supKeeper",
       "title": "Support keeper",
       "byApp": true,
-      "description": "Held by the Support app itself so it can match a ticket's requester to a CRM contact or make one; grant it to no one",
+      "description": "Held by the Support app itself so it can match a ticket's requester to a CRM contact or make one, and open tickets from forms; grant it to no one",
       "actions": [
         "entity:supTicket.read",
         "entity:supTicket.update",
@@ -137,7 +150,12 @@
         "entity:supDelivery.read",
         "entity:crmContact.read",
         "entity:crmContact.create",
-        "entity:crmCompany.read"
+        "entity:crmCompany.read",
+        "entity:supTicket.create",
+        "entity:supEntry.create",
+        "entity:supTeam.read",
+        "entity:formsForm.read",
+        "entity:formsSubmission.read"
       ]
     }
   ],
@@ -171,6 +189,15 @@
       "graph": "support-onClose",
       "title": "Close solved tickets",
       "description": "Every hour, as the app, closes tickets solved longer ago than the closeAfterDays setting (7 days; 0 keeps them open to reopening), the longest solved first, at most 200 an hour. A customer who writes after that gets a new ticket that follows it."
+    },
+    {
+      "id": "onForm",
+      "title": "A form was answered",
+      "description": "When a form whose responses are tickets is answered, opens the ticket the response names, as the app (support.ticket.open, channel form): who asked, the subject, priority, team and tags from the questions and hidden values that fill them, the answers that fill no field as the message, and copies of the files. A response read twice makes one ticket. Runs only while Forms is installed.",
+      "graph": "support-onForm",
+      "needs": [
+        "forms"
+      ]
     }
   ],
   "tools": [
@@ -216,6 +243,9 @@
     ],
     "apps": [
       "crm"
+    ],
+    "optionalApps": [
+      "forms"
     ]
   },
   "settings": {
