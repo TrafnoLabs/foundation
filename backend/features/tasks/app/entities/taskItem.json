@@ -4,6 +4,7 @@
   "name": "Task",
   "description": "A to-do of the Tasks library app, in a project and a status, ordered within its status; proposed by an agent until a person accepts it",
   "titleField": "title",
+  "own": { "by": "project", "max": 60 },
   "fields": [
     {
       "id": "title",

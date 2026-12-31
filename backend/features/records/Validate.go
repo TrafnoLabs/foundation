@@ -57,6 +57,14 @@ func Check(e EntityType, known func(id string) bool) []live.Problem {
 			add("titleField", fmt.Sprintf("there is no field %q to show as the title", e.TitleField), "set titleField to one of "+fieldList(e))
 		}
 	}
+	if e.Own != nil {
+		if f, ok := visible[e.Own.By]; e.Own.By != "" && (!ok || f.Type != "relation" || f.Relation == nil || f.Relation.Many) {
+			add("own.by", fmt.Sprintf("%q is not a relation field of this entity type to one record", e.Own.By), "name the field people's own fields are kept to, such as a task's project, or leave by out")
+		}
+		if e.Own.Max < 0 || e.Own.Max > MaxOwnFieldsKept {
+			add("own.max", fmt.Sprintf("people may add at most %d fields to a type", MaxOwnFieldsKept), "")
+		}
+	}
 	ids := map[string]bool{}
 	for i, x := range e.Indexes {
 		path := fmt.Sprintf("indexes.%d", i)
