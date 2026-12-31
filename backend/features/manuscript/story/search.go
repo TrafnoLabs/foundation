@@ -338,6 +338,18 @@ func best(hits []found, a SearchArgs) []found {
 	return hits[:min(most, mostFoundEver, len(hits))]
 }
 
+// little are words that are everywhere, and are not marked beside others.
+var little = map[string]bool{"a": true, "an": true, "and": true, "as": true, "at": true, "but": true, "by": true, "for": true, "from": true, "had": true,
+	"he": true, "her": true, "his": true, "i": true, "in": true, "is": true, "it": true, "of": true, "on": true, "or": true, "she": true, "that": true,
+	"the": true, "they": true, "to": true, "was": true, "were": true, "with": true, "you": true}
+
+// has says whether a paragraph has any of some words.
+func (h *found) has(terms []term) bool {
+	return slices.ContainsFunc(written(h.text), func(w at) bool {
+		return slices.ContainsFunc(terms, func(t term) bool { return t.weight(w.lower) > 0 })
+	})
+}
+
 // mark finds what of a paragraph was looked for: the phrase, or each word,
 // the one that says most to go to.
 func (s *Story) mark(h *found, terms []term) {
@@ -346,9 +358,9 @@ func (s *Story) mark(h *found, terms []term) {
 		return
 	}
 	h.from, h.to = -1, -1
-	bestWeight, says := 0.0, 0.0
-	for _, t := range terms {
-		says = max(says, t.idf)
+	bestWeight := 0.0
+	if telling := slices.DeleteFunc(slices.Clone(terms), func(t term) bool { return little[t.word] }); h.has(telling) {
+		terms = telling
 	}
 	for _, w := range written(h.text) {
 		weight := 0.0
@@ -360,9 +372,6 @@ func (s *Story) mark(h *found, terms []term) {
 		}
 		if weight > bestWeight {
 			h.from, h.to, bestWeight = w.from, w.to, weight
-		}
-		if weight < says/10 { // the, and, of: they are everywhere
-			continue
 		}
 		if text := h.text[w.from:w.to]; !slices.Contains(h.marks, text) {
 			h.marks = append(h.marks, text)

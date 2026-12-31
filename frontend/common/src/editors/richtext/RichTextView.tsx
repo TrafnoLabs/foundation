@@ -345,13 +345,20 @@ export function RichTextView(p: RichTextViewProps) {
   onShown.current = p.onShown
   useEffect(() => {
     if (!editor || !shown || !state.loaded) return
-    const timer = setTimeout(() => {
-      if (editor.isDestroyed) return
-      const found = findShown(textBlocks(editor.state.doc), JSON.parse(shown) as Shown)
-      mark(editor, found)
-      if (found) scrollTo(editor, found.from)
-      onShown.current?.(!!found)
-    }, 100)
+    // The document reaches the editor a moment after its room has it, a long
+    // one later than a short one
+    let timer: ReturnType<typeof setTimeout>
+    const go = (tries: number) => {
+      timer = setTimeout(() => {
+        if (editor.isDestroyed) return
+        const found = findShown(textBlocks(editor.state.doc), JSON.parse(shown) as Shown)
+        if (!found && tries > 0) return go(tries - 1)
+        mark(editor, found)
+        if (found) scrollTo(editor, found.from)
+        onShown.current?.(!!found)
+      }, 100)
+    }
+    go(20)
     return () => clearTimeout(timer)
   }, [editor, shown, state.loaded])
   useEffect(() => {
@@ -375,7 +382,10 @@ export function RichTextView(p: RichTextViewProps) {
       const place = hasPassage(page) ? undefined : placeIn(page)
       const pos = place && !editor.isDestroyed ? positionOf(editor.state.doc, place) : undefined
       if (!pos || (place?.block === 0 && place.offset === 0)) return
-      editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(pos).run()
+      // Never taking the keyboard from a field somebody already types in, such as Find's
+      const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]') && !editor.view.dom.contains(document.activeElement)
+      const chain = typing ? editor.chain() : editor.chain().focus(null, { scrollIntoView: false })
+      chain.setTextSelection(pos).run()
       scrollTo(editor, pos)
     }, 100)
     return () => clearTimeout(timer)

@@ -421,6 +421,11 @@ export function MuiTextField(p: P) {
   const mentions = (p.props.mentions as Mentionable[] | undefined) ?? []
   const anchor = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
+  // The field that has the cursor from the start had it before it listened
+  const selects = !!p.props.selectOnFocus
+  useEffect(() => {
+    if (selects && document.activeElement === input.current) input.current?.select()
+  }, [selects])
   const [caret, setCaret] = useState(0)
   const [active, setActive] = useState(0)
   const [dismissed, setDismissed] = useState(false)
@@ -459,7 +464,10 @@ export function MuiTextField(p: P) {
           track(el)
           emoji.moved(el.value, el.selectionStart ?? el.value.length)
         }}
-        onFocus={withEmoji ? warmEmoji : undefined}
+        onFocus={(e) => {
+          if (withEmoji) warmEmoji()
+          if (p.props.selectOnFocus) e.target.select()
+        }}
         onBlur={() => {
           emoji.close()
           change.flush()
