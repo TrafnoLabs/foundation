@@ -3497,5 +3497,11 @@ Built 2026-12-31 ([Voice.md](Voice.md) and [CRM.md](CRM.md) › *Calls that come
 ### Forge 60f-2: workflows on a support ticket
 Built 2026-12-31 ([Workflows.md](Workflows.md) › *Changed in forge 60f-2*, [Support.md](Support.md) › *Changed in forge 60f-2*). `trigger.ticket`, the graph `workflows-onTicket`, the templates `ticket-due` and `ticket-urgent`, and `support.ticket.warned`. Tests: `go test ./features/workflows/... ./features/support/app`, Forge's `starter/crm` `TestWorkflowsOnTickets`.
 
+### Forge 60g: drafted answers on a ticket
+Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60g*). `supDraft`, `supHelper`, `supHelperRun`, the commands `support.draft.write`, `take`, `discard`, `ask` and `settle`, and the role `supHelper`. `mui.chipsInput` with `free: false` shows its list on a click. Tests: `go test ./features/support/app`, Forge's `starter/crm` `TestSupportDrafts`.
+
 ### Forge 63d-3: after the call
 Built 2026-12-31 ([CRM.md](CRM.md) › *After a call*): `crm.summary.ask`, `keep`, `delete` and `settle`, the trigger `crm-onTranscriptReady`, the job `crm-summarizeCall` and the agent graph `crm-callSummary`, which sums up what was said in a call and proposes a follow-up and a stage. Tests: `go test ./features/crm/...`; Forge `go test ./features/starter/crm -run TestCallSummaries`.
+
+### Forge 099-156: told twice of one voicemail
+Built 2026-12-31 ([CRM.md](CRM.md) › *Calls that come in*): a call that ended at the voicemail is told of as missed a minute later, by the job `crm-tellMissed`, and only when no message came. Tests: Forge `go test ./features/starter/crm -run TestIncomingCalls`.
