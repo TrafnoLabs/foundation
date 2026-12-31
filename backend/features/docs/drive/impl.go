@@ -302,14 +302,16 @@ func statusError(res *http.Response) error {
 	}
 	switch {
 	case res.StatusCode == http.StatusUnauthorized:
-		return connectors.Errorf(connectors.CodeAuth, "Google refused the sign-in (%s): sign in again on the connection's form", msg)
+		return connectors.Errorf(connectors.CodeAuth, "Google refused the sign-in (%s): sign in again", msg)
 	case res.StatusCode == http.StatusTooManyRequests || reason == "rateLimitExceeded" || reason == "userRateLimitExceeded":
 		return connectors.Errorf(connectors.CodeRateLimited, "Drive asks to slow down: %s", msg)
 	case res.StatusCode == http.StatusNotFound:
 		return connectors.Errorf(connectors.CodeNotFound, "there is no such document or folder in the drive, or this account may not open it")
 	case reason == "exportSizeLimitExceeded":
 		return connectors.Errorf(connectors.CodeInvalid, "the document exports to more than 10 MB")
-	case res.StatusCode == http.StatusForbidden && (reason == "insufficientPermissions" || reason == "forbidden"):
+	case res.StatusCode == http.StatusForbidden && reason == "insufficientPermissions":
+		return connectors.Errorf(connectors.CodeAuth, "Google signed you in, but without permission to read your Drive: sign in again and tick the box about seeing and downloading your Google Drive files")
+	case res.StatusCode == http.StatusForbidden && reason == "forbidden":
 		return connectors.Errorf(connectors.CodeAuth, "the sign-in may not read this: %s", msg)
 	case res.StatusCode/100 == 4:
 		return connectors.Errorf(connectors.CodeInvalid, "Drive refused the request: %s", msg)
