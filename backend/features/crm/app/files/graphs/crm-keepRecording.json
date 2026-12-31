@@ -1,0 +1,948 @@
+{
+  "id": "crm-keepRecording",
+  "name": "Keep a recording",
+  "description": "The job after the phone carrier says that a call's recording is ready, as the app: copies it into the file store, keeps it with crm.recording.keep and has the carrier's copy deleted, so that there is one. When the call was deleted meanwhile, both copies go. When the carrier does not have it, it is asked again, and a day later the call says that there is none. Tried again while the carrier does not answer.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "call",
+            "type": "string",
+            "description": "The call"
+          },
+          {
+            "id": "last",
+            "type": "bool",
+            "optional": true,
+            "description": "Asked again a day later: a carrier that has none now has none"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getC",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c != nil \u0026\u0026 string(c.recordingState ?? \"\") == \"coming\" \u0026\u0026 string(c.connection ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Is it still to come?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "sNo",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing to fetch\""
+      }
+    },
+    {
+      "id": "rNo",
+      "type": "flow.return",
+      "title": "Nothing to fetch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "rid",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.recording ?? \"\")"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-rec-\" + id"
+      }
+    },
+    {
+      "id": "name",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Call with \" + string(c?.who ?? \"\")"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "Copy it here",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "recording.get",
+        "inputs": [
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "Our id for the copy, so a retry copies once"
+          },
+          {
+            "id": "recording",
+            "name": "Recording",
+            "type": "string",
+            "description": "The recording's id, from recordingReady"
+          },
+          {
+            "id": "name",
+            "name": "Name",
+            "type": "string",
+            "optional": true,
+            "description": "The file's name, without its ending"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "file",
+            "name": "File",
+            "type": "json",
+            "description": "The file in the tenant's file store"
+          },
+          {
+            "id": "seconds",
+            "name": "Seconds",
+            "type": "number",
+            "description": "How long it plays"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "file": {
+            "id": "f-1",
+            "name": "r-1.wav",
+            "size": 96044,
+            "contentType": "audio/wav"
+          },
+          "seconds": 12
+        },
+        "title": "Fetch a recording"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(error?.code ?? \"\") == \"notFound\""
+      }
+    },
+    {
+      "id": "goneIf",
+      "type": "flow.branch",
+      "title": "Does the carrier have none?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "isLast",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "v ?? false"
+      }
+    },
+    {
+      "id": "lastIf",
+      "type": "flow.branch",
+      "title": "Was it given its time?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "yet",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the carrier does not have it yet\""
+      }
+    },
+    {
+      "id": "wait",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "live.sendCommand",
+      "title": "Say so on the call",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "crm.recording.keep"
+      }
+    },
+    {
+      "id": "sLost",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the carrier has none\""
+      }
+    },
+    {
+      "id": "rLost",
+      "type": "flow.return",
+      "title": "None there",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "Not fetched",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{file: file, seconds: int(seconds ?? 0)}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "crm.recording.keep"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "records.dropFiles",
+      "title": "Not wanted any more",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-forget-kept-\" + id"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: connection, recording: recording}"
+      }
+    },
+    {
+      "id": "forget",
+      "type": "jobs.enqueue",
+      "title": "Delete it at the carrier",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "graph": "crm-forgetRecording"
+      }
+    },
+    {
+      "id": "sDone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"copied\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Copied",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "getC",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "rNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sNo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rNo",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rid",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "name",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "key",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "recording"
+      }
+    },
+    {
+      "from": {
+        "node": "name",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "goneIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goneIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "last"
+      },
+      "to": {
+        "node": "isLast",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "isLast",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "lastIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "lastIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "rLost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "rLost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sLost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rLost",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "goneIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "file"
+      },
+      "to": {
+        "node": "args",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "seconds"
+      },
+      "to": {
+        "node": "args",
+        "pin": "seconds"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "file"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "then"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "recording"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "forget",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

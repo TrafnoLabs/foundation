@@ -19,6 +19,7 @@
     "crmGroup",
     "crmGroupMember",
     "crmCall",
+    "crmRecording",
     "crmCallSettings",
     "crmCallLine",
     "crmNoCall",
@@ -403,6 +404,20 @@
       "action": "entity:crmDial.delete",
       "title": "Delete a calling session",
       "description": "Deletes the target calling session with its list of people. The calls that were made, the contacts and the follow-ups stay."
+    },
+    {
+      "type": "recording.keep",
+      "graph": "cmd-crm-recording-keep",
+      "action": "entity:crmRecording.create",
+      "title": "Keep a recording",
+      "description": "Keeps the copy of the target call's recording, fetched from the phone carrier, with the call's own id: args {file?, seconds?}. Without a file it says that the carrier has none any more. Kept once: told again nothing changes. Sent by the CRM app only."
+    },
+    {
+      "type": "recording.delete",
+      "graph": "cmd-crm-recording-delete",
+      "action": "entity:crmRecording.delete",
+      "title": "Delete a recording",
+      "description": "Deletes the recording of the target call for good and leaves the call with its notes: the caller's own, or any for a Sales manager. No args."
     }
   ],
   "queries": [
@@ -494,7 +509,8 @@
         "entity:crmCallSettings.*",
         "entity:crmNoCall.*",
         "entity:crmDial.*",
-        "entity:crmDialPerson.*"
+        "entity:crmDialPerson.*",
+        "entity:crmRecording.*"
       ]
     },
     {
@@ -521,7 +537,8 @@
         "entity:crmCallSettings.read",
         "entity:crmNoCall.*",
         "entity:crmDial.*",
-        "entity:crmDialPerson.*"
+        "entity:crmDialPerson.*",
+        "entity:crmRecording.*"
       ]
     }
   ],
@@ -845,13 +862,13 @@
     {
       "id": "onCallRecordingReady",
       "title": "A recording is ready",
-      "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
+      "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment, and then has the recording copied here. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
       "graph": "crm-onCallRecordingReady"
     },
     {
       "id": "onCallDeleted",
       "title": "A call was deleted",
-      "description": "When a call is deleted, by hand or with its contact, has its recording deleted at the phone carrier, in the background as the app.",
+      "description": "When a call is deleted, by hand or with its contact, deletes its recording: the one kept here, and the phone carrier's if it still has one, in the background as the app.",
       "graph": "crm-onCallDeleted"
     },
     {
@@ -859,6 +876,18 @@
       "title": "Calls going on are looked at",
       "description": "Every five minutes, asks the phone carrier about each call that has been going on for over two minutes, as the app, so that one whose end the carrier never told of does not stay open and keep its caller from calling.",
       "graph": "crm-onCallsCheck"
+    },
+    {
+      "id": "onRecordingDeleted",
+      "title": "A recording was deleted",
+      "description": "When a call's recording is deleted, by hand, with its call or because it is old, deletes its sound from the file store for good, as the app.",
+      "graph": "crm-onRecordingDeleted"
+    },
+    {
+      "id": "onRecordingsDay",
+      "title": "Old recordings are deleted",
+      "description": "Every day at 05:00 UTC, as the app: deletes the recordings older than the calling settings keep them, at most 500 a day, asks the phone carrier again for those still coming after an hour, and erases from the history what was deleted before.",
+      "graph": "crm-onRecordingsDay"
     }
   ]
 }

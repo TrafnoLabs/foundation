@@ -40,6 +40,35 @@
       "default": "This call is recorded."
     },
     {
+      "id": "keepFor",
+      "name": "Keep recordings for",
+      "type": "enum",
+      "description": "How long a recording is kept, after which it is deleted for good",
+      "options": [
+        {
+          "id": "30",
+          "name": "30 days"
+        },
+        {
+          "id": "90",
+          "name": "90 days"
+        },
+        {
+          "id": "180",
+          "name": "180 days"
+        },
+        {
+          "id": "365",
+          "name": "A year"
+        },
+        {
+          "id": "always",
+          "name": "Until somebody deletes it"
+        }
+      ],
+      "default": "90"
+    },
+    {
       "id": "hoursFrom",
       "name": "Calls from",
       "type": "text",
