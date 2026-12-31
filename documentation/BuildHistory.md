@@ -3413,6 +3413,9 @@ Built 2026-12-30: a forum topic is no longer solved once its accepted answer is 
 ### Forge 98c: an undo scope a feature declares
 Built 2026-12-30: `ops.DeclareScopeKind(targetType)` makes `<targetType>:<id>` an undo scope for `ops.stack`, `ops.undo` and `ops.list` ([Apps.md](Apps.md)), so a feature kept outside this repository gives its editor *Undo* without a change to `ops.ParseScope`. **Later parts**: declare it when the feature is wired, before anything is served; a kind made of several target types (as `game` is) still needs its own case in `Scope.Has`.
 
+### Forge 081a-7
+Built 2026-12-31: notes that stand in a book's text move to the notes of their chapter (`features/manuscript`; `Manuscript.md` › *Changed in forge 81a-7*). The function `moveToNotes`, the command `manuscript.book.moveNotes` with its job, and `addNotes` and `notesWas` on `manuscript.section.set`. **Later parts**: whatever writes `msSection.notes` sends `notesWas` or `addNotes`. Tests: `notes_test.go`.
+
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
