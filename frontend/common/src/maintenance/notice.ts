@@ -38,15 +38,17 @@ export function lasting(notice: Notice): string {
   return notice.expectedSeconds < 60 ? 'for a few seconds' : 'for a few minutes'
 }
 
-// textOf is the banner's sentence; clock is the start in the viewer's zone
+// textOf is the banner's sentence; clock is the start in the viewer's zone.
+// When comes before how long: "for a few minutes in 40 seconds" was read as
+// "in a few minutes" (forge 099-158).
 export function textOf(notice: Notice, phase: Phase, now: number, clock: string): string {
   const saved = notice.message ? ` ${notice.message}` : ''
   if (phase === 'started') return `Axiom is going down for maintenance ${lasting(notice)}.${saved}`
   if (phase === 'final') {
     const left = Math.max(1, Math.ceil((Date.parse(notice.startsAt) - now) / 1000))
-    return `Axiom will be down for maintenance ${lasting(notice)} in ${left} second${left === 1 ? '' : 's'}.${saved}`
+    return `Axiom goes down for maintenance in ${left} second${left === 1 ? '' : 's'}, ${lasting(notice)}.${saved}`
   }
-  return `Axiom will be down for maintenance ${lasting(notice)} at ${clock}.${saved}`
+  return `Axiom goes down for maintenance at ${clock}, ${lasting(notice)}.${saved}`
 }
 
 // clockOf is a time of day in a zone, such as 12:17 PM
