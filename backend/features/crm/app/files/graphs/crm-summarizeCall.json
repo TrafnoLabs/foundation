@@ -1,0 +1,999 @@
+{
+  "id": "crm-summarizeCall",
+  "name": "Sum up a call",
+  "description": "The job after somebody asked for a call's summary, as the app: gives the call summary agent what was said and the call's deal, or the only active, open deal of its contact, and crm.summary.keep keeps what it says, or why there is none. Asked again, three times in all, when the model does not answer or its answer makes no sense. Nothing else is changed. When the recording was deleted meanwhile, or nobody asks any more, nothing is kept.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "recording",
+            "type": "string",
+            "description": "The recording, whose id is the call's"
+          },
+          {
+            "id": "asked",
+            "type": "string",
+            "description": "When it was asked"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getR",
+      "type": "records.get",
+      "title": "The recording",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(r?.transcript?.lines ?? []) \u003e 0 \u0026\u0026 string(r.summaryState ?? \"\") == \"writing\" \u0026\u0026 string(r.summaryAsked ?? \"\") == asked"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "title": "Is it still wanted?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "sNo",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nobody asks for it\""
+      }
+    },
+    {
+      "id": "rNo",
+      "type": "flow.return",
+      "title": "Not wanted",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "getC",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "dq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [string(c?.deal ?? \"\") != \"\" ? {field: \"_id\", op: \"eq\", value: string(c.deal)} : {field: \"contacts\", op: \"contains\", value: string(c?.contact ?? \"\") == \"\" ? \"none\" : string(c.contact)}, {field: \"state\", op: \"ne\", value: \"archived\"}, {field: \"state\", op: \"ne\", value: \"proposed\"}]}, limit: 50}"
+      }
+    },
+    {
+      "id": "deals",
+      "type": "records.query",
+      "title": "The deals it may be about",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"pipeline\", op: \"in\", value: len(ds ?? []) == 0 ? [\"none\"] : uniq(map(ds, string(#.pipeline ?? \"\")))}, sort: [{field: \"position\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "stages",
+      "type": "records.query",
+      "title": "Their stages",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmStage"
+      }
+    },
+    {
+      "id": "deal",
+      "type": "data.expression",
+      "title": "The one open deal, if there is one",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let open = filter(ds ?? [], {let d = #; string(find(ss ?? [], string(#._id) == string(d.stage ?? \"\"))?.category ?? \"open\") == \"open\"}); let d = len(open) == 1 ? open[0] : nil;\nd == nil ? nil : {id: d._id, name: d.name, stage: string(d.stage ?? \"\"), pipeline: string(d.pipeline ?? \"\")}"
+      }
+    },
+    {
+      "id": "its",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "d == nil ? [] : map(filter(ss ?? [], string(#.pipeline) == d.pipeline), ({id: #._id, name: #.name, category: string(#.category ?? \"open\")}))"
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.transcript?.lines ?? []"
+      }
+    },
+    {
+      "id": "about",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{who: string(c?.who ?? r?.who ?? \"\"), direction: r?.voicemail == true ? \"voicemail\" : string(c?.direction ?? \"\") == \"in\" ? \"in\" : \"out\", day: date(string(c?.at ?? r?.at)).In(timezone(string(s?.zone ?? \"\") == \"\" ? \"UTC\" : string(s.zone))).Format(\"2006-01-02, a Monday\")}"
+      }
+    },
+    {
+      "id": "sum",
+      "type": "flow.callGraph",
+      "title": "The call summary agent",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-callSummary",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "lines",
+            "type": "json",
+            "description": "What was said: [{at (seconds), who (caller, contact or other), text}]",
+            "name": "lines"
+          },
+          {
+            "id": "about",
+            "type": "json",
+            "description": "{who (whom the call was with), day (the day of the call, YYYY-MM-DD and its weekday), direction (out, in or voicemail)}",
+            "name": "about"
+          },
+          {
+            "id": "deal",
+            "type": "json",
+            "optional": true,
+            "description": "The deal the call may be about: {id, name, stage}; none when there is none",
+            "name": "deal"
+          },
+          {
+            "id": "stages",
+            "type": "json",
+            "optional": true,
+            "description": "The stages of that deal's pipeline, in order: [{id, name, category (open, won or lost)}]",
+            "name": "stages"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "summary",
+            "name": "summary",
+            "type": "json",
+            "optional": true,
+            "description": "{text, nextSteps, objections, competitors, followUp, stage}"
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true,
+            "description": "Why the model gave no summary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "got",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(v?.text ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "gotIf",
+      "type": "flow.branch",
+      "title": "Did it say anything?",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{asked: asked, summary: v}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.summary.keep"
+      }
+    },
+    {
+      "id": "sDone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"summed up\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Summed up",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(attempt ?? 1) \u003c 3"
+      }
+    },
+    {
+      "id": "moreIf",
+      "type": "flow.branch",
+      "title": "Is it worth asking again?",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e ?? \"\") != \"\" ? string(e) : string(p ?? \"\") != \"\" ? string(p) : \"the AI model gave no summary\""
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Ask again",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "whyArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{asked: asked, why: why}"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "command": "crm.summary.keep"
+      }
+    },
+    {
+      "id": "sFail",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"not summed up\""
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "title": "Not summed up",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "getR",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "getC",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "getR",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "go",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "rNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sNo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rNo",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "dq",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "dq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "ds"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "deal",
+        "pin": "ds"
+      }
+    },
+    {
+      "from": {
+        "node": "stages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "deal",
+        "pin": "ss"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "value"
+      },
+      "to": {
+        "node": "its",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "stages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "its",
+        "pin": "ss"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getR",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "getC",
+        "pin": "record"
+      },
+      "to": {
+        "node": "about",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "getR",
+        "pin": "record"
+      },
+      "to": {
+        "node": "about",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "about",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "about",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "about"
+      }
+    },
+    {
+      "from": {
+        "node": "deal",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "deal"
+      }
+    },
+    {
+      "from": {
+        "node": "its",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "stages"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "then"
+      },
+      "to": {
+        "node": "gotIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "summary"
+      },
+      "to": {
+        "node": "got",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "got",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gotIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "gotIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "summary"
+      },
+      "to": {
+        "node": "args",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "args",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "gotIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "more",
+        "pin": "attempt"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moreIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "sum",
+        "pin": "error"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "moreIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "moreIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "no",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "whyArgs",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whyArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "whyArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sFail",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "status"
+      }
+    }
+  ]
+}
