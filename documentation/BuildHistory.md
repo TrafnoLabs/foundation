@@ -3431,6 +3431,9 @@ Built 2026-12-31: the `staff` library app, with people, teams and who reports to
 ### Forge 63c-2: calls in the CRM's records
 Built 2026-12-31 ([CRM.md](CRM.md#built-in-forge-63c-2-phone-calls)): `crmCall`, `crmCallSettings`, `crmCallLine`; `crm.call.start|placed|held|failed|heard|save|delete`, `crm.myCall`; the functions `fn-crm-startCall`, `hangUp`, `holdCall`, `pressKeys`, `callNumbers`; the node *Phone number*; `voice.calls@1`'s events carry the call's `key`. Later parts: a check on whom may be called goes into `crm.call.start`, which every call passes; a test registry that seeds the CRM needs `voice.Contribute` and `voicetest.Contribute`. Tests: `go test ./features/crm/... ./features/voice/...`; Forge `go test ./features/starter/crm -run TestCalls`.
 
+### Forge 081a-8
+Built 2026-12-31: a passage found in a book by its words, or by meaning when asked (`features/manuscript/story/search.go`, `companion/near.go`; `Manuscript.md` › *Built in forge 81a-8*). The live query `story.search`; `RetrieveArgs.Apart`; `wiring.Env.Embeddings`; `show`, `shown` and `findMore` on `doc.richText`, `mark` on `mui.text`, `selectOnFocus` on `mui.textField`. **Later parts**: a page that opens a document at a place gives it `show`, and clears that in `shown`. A field that holds a search somebody comes back to sets `selectOnFocus`. Tests: `story/search_test.go`, `TestFindInABook`, `find.test.ts`, `markText.test.ts`.
+
 ### Forge 63c-3: a window joins a phone call
 Built 2026-12-31 ([Voice.md](Voice.md) › *The browser's end*, [CRM.md](CRM.md#built-in-forge-63c-2-phone-calls)): the primitive `voice.line`, the extension point `voice.phone`, `src/voice/`, the shared `windowTag`; `crm.call.join`, `fn-crm-joinCall`, `fn-crm-placeCall`, and `crmCall.client`. `fn-crm-startCall` only writes the call now. Tests: `yarn test` in `frontend/common`; Forge `go test ./features/starter/crm -run 'TestCall'`.
 
