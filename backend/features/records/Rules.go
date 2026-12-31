@@ -24,7 +24,8 @@ import (
 //     record), whether the principal holds the app role (its id in the
 //     manifest) on that record or above it (forge 07j), the record given
 //     as an id or a relation's value: principal.hasRole('mailSender',
-//     record.account); and owner, whether the principal holds the
+//     record.account). In an app's own rule a role the app has is meant,
+//     and another app's is named with it, billing:owner; and owner, whether the principal holds the
 //     tenant's Owner role on the tenant (or is the Super Administrator,
 //     forge 07o); holdsRole(roleId), whether they hold that tenant role
 //     on the tenant, and member, whether they are a member and not a
@@ -51,6 +52,7 @@ import (
 // ruleEnv is the shape every rule is compiled against.
 var ruleEnv = map[string]any{"record": map[string]any{}, "principal": map[string]any{
 	"hasRole": func(role string, record any) bool { return false }, "owner": false,
+	"hasRoleOf": func(app, role string, record any) bool { return false },
 	"holdsRole": func(role string) bool { return false }, "member": false,
 	"may": func(action string, id any) bool { return false }, "secondStep": func() bool { return false },
 }}
@@ -105,7 +107,11 @@ func RuleEnv(record map[string]json.RawMessage, p features.Principal, changed ..
 		"user": strconv.FormatUint(p.UserID, 10), "tenant": strconv.FormatUint(p.TenantID, 10), "kind": kind, "app": p.App,
 		"agent": strconv.FormatUint(p.AgentID, 10), "onBehalfOf": strconv.FormatUint(p.OnBehalfOf, 10), "guest": p.Guest,
 		"hasRole": func(role string, record any) bool { return authz.HasRole(context.Background(), p, role, record) },
-		"owner":   authz.IsOwner(context.Background(), p),
+		// what authz.RuleOf makes of hasRole in an app's rule (forge 099-144)
+		"hasRoleOf": func(app, role string, record any) bool {
+			return authz.HasRoleOf(context.Background(), p, app, role, record)
+		},
+		"owner": authz.IsOwner(context.Background(), p),
 		// forge 68a-2: a tenant role by id ("role:<id>" too) and whether the
 		// person is a member of the tenant, not a guest, for audiences
 		"holdsRole": func(role string) bool { return authz.HoldsRole(context.Background(), p, role) },
@@ -138,7 +144,7 @@ func Allows(rule *vm.Program, record map[string]json.RawMessage, p features.Prin
 // give the principal the action (forge 05c question 4), any of which
 // allows a record. It returns the rule's source too, for messages.
 func (e EntityType) RuleFor(ctx context.Context, p features.Principal, action string) (*vm.Program, string) {
-	src := ruleSource(e.Access, action)
+	src := e.ruleSource(action)
 	roles, restricted := authz.RowRules(ctx, p, "record."+action, Resource(p, e.ID), e.ID)
 	if restricted {
 		either := "(" + strings.Join(roles, ") || (") + ")"
@@ -152,7 +158,20 @@ func (e EntityType) RuleFor(ctx context.Context, p features.Principal, action st
 	if err != nil {
 		prog, _ = CompileRule("false")
 	}
-	return prog, src
+	return prog, authz.AsWritten(src)
+}
+
+// app is the app the type belongs to, empty for a type of the tenant's.
+func (e EntityType) app() string {
+	if app, ok := strings.CutPrefix(e.Owner, "app:"); ok {
+		return app
+	}
+	return ""
+}
+
+// ruleSource is the type's rule for an action as its app means it.
+func (e EntityType) ruleSource(action string) string {
+	return authz.RuleOf(e.app(), ruleSource(e.Access, action))
 }
 
 func ruleSource(a Access, action string) string {
@@ -163,7 +182,7 @@ func ruleSource(a Access, action string) string {
 // delete); nil when it has none. A rule that does not compile, which
 // Check refuses, allows nothing.
 func (e EntityType) Rule(action string) *vm.Program {
-	p, err := CompileRule(ruleSource(e.Access, action))
+	p, err := CompileRule(e.ruleSource(action))
 	if err != nil {
 		p, _ = CompileRule("false")
 	}

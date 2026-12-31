@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -154,15 +155,23 @@ func ParseAgent(s string) (uint64, bool) {
 // HasRole tells whether p holds the app role (its id in the manifest, e.g.
 // mailSender) on the record with id recordID, or on something above it:
 // the tenant or the role's app (forge 07j: row rules test it with
-// principal.hasRole). record may be an id as text or a number, a
+// principal.hasRole). A role of another app is named with its app,
+// billing:owner (forge 55m-1). record may be an id as text or a number, a
 // relation's value ({id}) or a list of them, any of which counts.
 func HasRole(ctx context.Context, p features.Principal, role string, record any) bool {
+	return HasRoleOf(ctx, p, "", role, record)
+}
+
+// HasRoleOf is HasRole asked by an app, in a rule or a graph of its own: a
+// role the app has is meant when it names one (forge 099-144), and one it
+// does not have is another app's.
+func HasRoleOf(ctx context.Context, p features.Principal, app, role string, record any) bool {
 	ids := recordIDs(record)
 	if role == "" || len(ids) == 0 {
 		return false
 	}
 	found := false
-	appRoleGrants(ctx, p, []string{role}, func(_, id string, all bool) bool {
+	appRoleGrants(ctx, p, app, []string{role}, func(_, id string, all bool) bool {
 		found = all || ids[id]
 		return !found
 	})
@@ -173,7 +182,7 @@ func HasRole(ctx context.Context, p features.Principal, role string, record any)
 // these app roles, for a query to start from in place of asking HasRole of
 // every record (forge 84a-1); all when p holds one on everything.
 func HeldRecords(ctx context.Context, p features.Principal, entity string, roles []string) (ids []string, all bool) {
-	appRoleGrants(ctx, p, roles, func(of, id string, every bool) bool {
+	appRoleGrants(ctx, p, "", roles, func(of, id string, every bool) bool {
 		if every {
 			ids, all = nil, true
 			return false
@@ -188,8 +197,8 @@ func HeldRecords(ctx context.Context, p features.Principal, entity string, roles
 
 // appRoleGrants visits what p's grants of these app roles are on, a record
 // (its entity type and id) or everything of the app (all), until visit
-// answers false.
-func appRoleGrants(ctx context.Context, p features.Principal, names []string, visit func(entity, id string, all bool) bool) {
+// answers false. A name that app has a role for is that role's alone.
+func appRoleGrants(ctx context.Context, p features.Principal, app string, names []string, visit func(entity, id string, all bool) bool) {
 	pol := installed.Load()
 	if pol == nil {
 		return
@@ -217,10 +226,11 @@ func appRoleGrants(ctx context.Context, p features.Principal, names []string, vi
 	if err != nil {
 		return
 	}
+	names = ownNames(roles, p.TenantID, app, names)
 	tenant := Resource("tenant", p.TenantID)
 	for _, g := range grants {
 		r, ok := roles[g.RoleID]
-		if !ok || r.AppRole == "" || !slices.Contains(names, r.AppRole) || r.TenantID != p.TenantID {
+		if !ok || r.AppRole == "" || !slices.Contains(names, r.AppRole) && !slices.Contains(names, r.App+":"+r.AppRole) || r.TenantID != p.TenantID {
 			continue
 		}
 		path := Split(g.Resource)
@@ -236,6 +246,44 @@ func appRoleGrants(ctx context.Context, p features.Principal, names []string, vi
 			}
 		}
 	}
+}
+
+// ownNames are role names as app means them: with the app before each one
+// it has in the tenant.
+func ownNames(roles map[uint64]Role, tenant uint64, app string, names []string) []string {
+	if app == "" {
+		return names
+	}
+	out := slices.Clone(names)
+	for _, r := range roles {
+		if r.App == app && r.TenantID == tenant && r.AppRole != "" {
+			for i, n := range out {
+				if n == r.AppRole {
+					out[i] = app + ":" + n
+				}
+			}
+		}
+	}
+	return out
+}
+
+// hasRoleCall is principal.hasRole( in a row rule.
+var hasRoleCall = regexp.MustCompile(`\bprincipal\s*\??\.\s*hasRole\s*\(`)
+
+// RuleOf is a row rule as the app whose rule it is means it: its
+// principal.hasRole asks HasRoleOf that app. People are shown AsWritten.
+func RuleOf(app, rule string) string {
+	if app == "" {
+		return rule
+	}
+	return hasRoleCall.ReplaceAllLiteralString(rule, "principal.hasRoleOf("+strconv.Quote(app)+", ")
+}
+
+var hasRoleOfCall = regexp.MustCompile(`principal\.hasRoleOf\("[^"]*", `)
+
+// AsWritten is a rule RuleOf changed, as people wrote it.
+func AsWritten(rule string) string {
+	return hasRoleOfCall.ReplaceAllLiteralString(rule, "principal.hasRole(")
 }
 
 // recordIDs are the record ids a value names.

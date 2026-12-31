@@ -82,6 +82,26 @@ func TestAppGrantsItsOwnRolesAndOwner(t *testing.T) {
 		t.Error("the user granted Member on 7 does not hold it")
 	}
 
+	// A role named with its app (forge 55m-1), and one an app names in a rule
+	// or a graph of its own (forge 099-144)
+	three := features.Principal{Kind: features.PrincipalUser, UserID: 3, TenantID: 1}
+	if !HasRole(ctx, three, "mail:member", "7") || HasRole(ctx, three, "crm:member", "7") || HasRole(ctx, three, "mail:manager", "7") {
+		t.Error("a role named with its app")
+	}
+	for app, want := range map[string]bool{"": true, "mail": true, "crm": false, "tasks": true} {
+		if HasRoleOf(ctx, three, app, "member", "7") != want {
+			t.Errorf("member as %q means it: not %v", app, want)
+		}
+	}
+	if !HasRoleOf(ctx, three, "crm", "mail:member", "7") {
+		t.Error("another app's role, named with it")
+	}
+	rule := "principal.owner || principal.hasRole('member', record.account) && !principal.hasRole('manager', 'tenant')"
+	own := RuleOf("crm", rule)
+	if own != `principal.owner || principal.hasRoleOf("crm", 'member', record.account) && !principal.hasRoleOf("crm", 'manager', 'tenant')` || AsWritten(own) != rule || RuleOf("", rule) != rule || RuleOf("crm", own) != own {
+		t.Errorf("a rule as its app means it: %s", own)
+	}
+
 	for _, g := range []GrantArgs{{UserID: 4, RoleID: RoleOwner, Resource: "tenant:1"}, {UserID: 5, RoleID: RoleAdmin, Resource: "tenant:1"}, {UserID: 6, RoleID: RoleOwner, Resource: "tenant:2"}} {
 		if _, err := pol.Grant(ctx, nil, g); err != nil {
 			t.Fatal(err)
