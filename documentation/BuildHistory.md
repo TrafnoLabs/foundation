@@ -3204,3 +3204,6 @@ Built 2026-12-30: a forum topic is no longer solved once its accepted answer is 
 
 ### Forge 081a-7
 Built 2026-12-31: notes that stand in a book's text move to the notes of their chapter (`features/manuscript`; `Manuscript.md` › *Changed in forge 81a-7*). The function `moveToNotes`, the command `manuscript.book.moveNotes` with its job, and `addNotes` and `notesWas` on `manuscript.section.set`. **Later parts**: whatever writes `msSection.notes` sends `notesWas` or `addNotes`. Tests: `notes_test.go`.
+
+### Forge 081a-8
+Built 2026-12-31: a passage found in a book by its words, or by meaning when asked (`features/manuscript/story/search.go`, `companion/near.go`; `Manuscript.md` › *Built in forge 81a-8*). The live query `story.search`; `RetrieveArgs.Apart`; `wiring.Env.Embeddings`; `show`, `shown` and `findMore` on `doc.richText`, `mark` on `mui.text`, `selectOnFocus` on `mui.textField`. **Later parts**: a page that opens a document at a place gives it `show`, and clears that in `shown`. A field that holds a search somebody comes back to sets `selectOnFocus`. Tests: `story/search_test.go`, `TestFindInABook`, `find.test.ts`, `markText.test.ts`.
