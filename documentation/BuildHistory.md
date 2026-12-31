@@ -3376,3 +3376,6 @@ Built 2026-12-29: the tool `followups.change` ([FollowUps.md](FollowUps.md)). **
 
 ### Forge 099-138: cards in a row are as tall as each other
 Built 2026-12-30: `mui.grid` gives every place a context (`ui/placeContext.ts`), and a `mui.card` alone in one fills the row, its actions at the bottom; `mui.button` and `mui.list` take `flush` ([ServerUI.md](ServerUI.md)). **Later parts**: a renderer that holds several things and may stand alone in a grid's place clears the context for them, as `MuiStack` does, or each card in it would take the whole height.
+
+### Forge 98c: an undo scope a feature declares
+Built 2026-12-30: `ops.DeclareScopeKind(targetType)` makes `<targetType>:<id>` an undo scope for `ops.stack`, `ops.undo` and `ops.list` ([Apps.md](Apps.md)), so a feature kept outside this repository gives its editor *Undo* without a change to `ops.ParseScope`. **Later parts**: declare it when the feature is wired, before anything is served; a kind made of several target types (as `game` is) still needs its own case in `Scope.Has`.
