@@ -1,0 +1,609 @@
+{
+  "id": "cmd-support-draft-write",
+  "name": "support.draft.write",
+  "description": "For an AI helper, and no one else: writes an answer to the target ticket's customer for a person to use, change or discard; it sends nothing. Args {body, cited?}: the answer in Markdown, and the numbers of the passages of its searches it relies on. A helper drafts only on the ticket its run is about, and only when its autonomy is draft. One that still waits is replaced.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:support",
+  "spec": {
+    "command": "draft.write",
+    "title": "Draft an answer",
+    "description": "For an AI helper, and no one else: writes an answer to the target ticket's customer for a person to use, change or discard; it sends nothing. Args {body, cited?}: the answer in Markdown, and the numbers of the passages of its searches it relies on. A helper drafts only on the ticket its run is about, and only when its autonomy is draft. One that still waits is replaced.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "description": "The answer, in Markdown"
+        },
+        "cited": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "The numbers of the passages it relies on"
+        }
+      },
+      "required": [
+        "body"
+      ]
+    },
+    "area": "rec",
+    "targetType": "supTicket",
+    "projection": "records.record",
+    "action": "entity:supDraft.create",
+    "events": [
+      "record.created",
+      "record.updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "draftId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let d = string(args.draft ?? state?.drafted ?? \"\"); d == \"\" ? \"none\" : d"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supDraft"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let b = trim(string(args.body ?? \"\")); let mine = len(reach ?? []) == 0 || any(reach, #.entity == \"supTicket\" \u0026\u0026 string(#.id) == string(target)); let auto = string(rec?.autonomy ?? \"suggest\"); let n = int(state?.drafts ?? 0) + 1; let id = string(target) + \"-d\" + string(n);\n{problem: kind != \"agent\" ? \"a draft is an AI helper's: write the reply itself\" : state == nil ? \"there is no ticket \" + string(target) : !mine ? \"this run is about another ticket: it may draft only for the ticket it was started on\" : auto != \"draft\" ? \"this helper's autonomy is \" + auto + \": it may suggest, not draft answers\" : (state.spam ?? false) || state.status == \"closed\" ? \"this ticket takes no answer: it is closed or in Spam\" : b == \"\" ? \"write the answer\" : len(b) \u003e 20000 ? \"a drafted answer holds at most 20000 characters\" : \"\",\n id: id, old: was != nil \u0026\u0026 was.status == \"waiting\" ? string(was._id) : \"\", oldSet: {status: \"done\", outcome: \"replaced\"},\n values: {ticket: string(target), at: clock, agent: string(agent ?? \"\"), agentName: string(rec?.name ?? \"An AI helper\"), body: b, cited: args.cited ?? [], status: \"waiting\"}, set: {drafted: id, drafts: n}}"
+      }
+    },
+    {
+      "id": "badIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.problem)"
+      }
+    },
+    {
+      "id": "badNo",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "oldId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.old"
+      }
+    },
+    {
+      "id": "oldSet",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.oldSet"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "supDraft"
+      }
+    },
+    {
+      "id": "ticket",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "older",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.old != \"\""
+      }
+    },
+    {
+      "id": "olderIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "replace",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "supDraft"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "draftId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "draftId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "draftId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agent"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "agent"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "agentRecord"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "was"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldSet",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "older",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "older",
+        "pin": "value"
+      },
+      "to": {
+        "node": "olderIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "oldId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "replace",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "oldSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "replace",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ticket",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ticket",
+        "pin": "then"
+      },
+      "to": {
+        "node": "olderIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "olderIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "replace",
+        "pin": "then"
+      }
+    }
+  ]
+}
