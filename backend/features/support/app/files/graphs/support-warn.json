@@ -1,7 +1,7 @@
 {
   "id": "support-warn",
   "name": "Warn before a target is missed",
-  "description": "Tells the person who has a ticket, or its team when nobody has, that its first answer or its solution is due soon. Does nothing when it was answered, solved or stopped meanwhile, or is due at another time now.",
+  "description": "Tells the person who has a ticket, or its team when nobody has, that its first answer or its solution is due soon. Does nothing when it was answered, solved or stopped meanwhile, or is due at another time now. Keeps on the ticket that it warned, which starts the workflows that listen for it.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:support",
@@ -88,7 +88,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let at = t == nil ? \"\" : string((which == \"first\" ? t.firstDueAt : t.solveDueAt) ?? \"\");\nlet still = at != \"\" \u0026\u0026 t.status in [\"new\", \"open\"] \u0026\u0026 date(at).Equal(date(string(due))) \u0026\u0026 !(which == \"first\" \u0026\u0026 string(t.firstReplyAt ?? \"\") != \"\");\nlet left = still ? int((date(at) - now()).Minutes()) : 0; let n = \"Ticket #\" + string(int(t?.number ?? 0));\nlet many = left \u003e= 2880 ? string(left / 1440) + \" days\" : left \u003e= 120 ? string(left / 60) + \" hours\" : left == 1 ? \"1 minute\" : string(left) + \" minutes\";\n{recipients: !still ? [] : string(t.assignee ?? \"\") != \"\" ? [string(t.assignee)] : map(team?.members ?? [], string(#)),\n title: left \u003c 1 ? n + (which == \"first\" ? \" is late for its first answer\" : \" is late to be solved\") : n + (which == \"first\" ? \" needs its first answer in \" : \" needs to be solved in \") + many,\n body: string(t?.requesterName ?? t?.requesterEmail ?? \"\") + \": \" + string(t?.subject ?? \"\"), link: \"workbench:supTicket/\" + tid,\n key: \"support:\" + tid + \":\" + string(which) + \":\" + string(date(string(due)).Unix()), subject: {entity: \"supTicket\", id: tid}}"
+        "expr": "let at = t == nil ? \"\" : string((which == \"first\" ? t.firstDueAt : t.solveDueAt) ?? \"\");\nlet still = at != \"\" \u0026\u0026 t.status in [\"new\", \"open\"] \u0026\u0026 date(at).Equal(date(string(due))) \u0026\u0026 !(which == \"first\" \u0026\u0026 string(t.firstReplyAt ?? \"\") != \"\");\nlet left = still ? int((date(at) - now()).Minutes()) : 0; let n = \"Ticket #\" + string(int(t?.number ?? 0));\nlet many = left \u003e= 2880 ? string(left / 1440) + \" days\" : left \u003e= 120 ? string(left / 60) + \" hours\" : left == 1 ? \"1 minute\" : string(left) + \" minutes\";\n{still: still, recipients: !still ? [] : string(t.assignee ?? \"\") != \"\" ? [string(t.assignee)] : map(team?.members ?? [], string(#)),\n title: left \u003c 1 ? n + (which == \"first\" ? \" is late for its first answer\" : \" is late to be solved\") : n + (which == \"first\" ? \" needs its first answer in \" : \" needs to be solved in \") + many,\n body: string(t?.requesterName ?? t?.requesterEmail ?? \"\") + \": \" + string(t?.subject ?? \"\"), link: \"workbench:supTicket/\" + tid,\n key: \"support:\" + tid + \":\" + string(which) + \":\" + string(date(string(due)).Unix()), subject: {entity: \"supTicket\", id: tid}}"
       }
     },
     {
@@ -204,6 +204,50 @@
       "config": {
         "kind": "due",
         "app": "support"
+      }
+    },
+    {
+      "id": "still",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.still"
+      }
+    },
+    {
+      "id": "stillIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "tellArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"for\": which, at: string(due)}"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "live.sendCommand",
+      "title": "Keep that people were warned",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.warned"
       }
     }
   ],
@@ -450,21 +494,101 @@
     },
     {
       "from": {
-        "node": "call",
-        "pin": "then"
-      },
-      "to": {
-        "node": "anyIf",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "anyIf",
         "pin": "true"
       },
       "to": {
         "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "still",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "still",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stillIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "which"
+      },
+      "to": {
+        "node": "tellArgs",
+        "pin": "which"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "due"
+      },
+      "to": {
+        "node": "tellArgs",
+        "pin": "due"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "tellArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "stillIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stillIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "anyIf",
         "pin": "then"
       }
     }

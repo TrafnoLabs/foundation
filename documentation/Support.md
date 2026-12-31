@@ -130,3 +130,6 @@ Built 2026-12-31. When a ticket's first answer and its solution are due.
 - **What deleting does**: a deleted set leaves its open tickets to the next one that fits, or to none; closed ones keep their times.
 - `findTickets {due: true}` lists what has a target running, the first due at the top; `readTicket` says when it is due; *My day* puts those first.
 - Tests: Forge's `starter/crm` `TestSupportTargets` and `TestSupportWarnings`.
+
+## Changed in forge 60f-2: the warning is kept on the ticket
+Built 2026-12-31. **`support.ticket.warned {for, at}`**, which only the app itself sends, keeps `warned` on a ticket: that its first answer (`first`) or its solution (`solve`), due at `at`, is about to be missed. The same again changes nothing. `support-warn` sends it before it tells anyone, also for a ticket nobody has, and a workflow hears it ([Workflows.md](Workflows.md) › *Changed in forge 60f-2*). A set of targets that warns nobody writes none.

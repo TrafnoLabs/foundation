@@ -197,3 +197,12 @@ Verified by Forge's `TestWorkflowsOnTasks` and `TestWorkflowsTemplates` (`featur
 Measured 2026-12-31 on a small machine: a loop of 500 rounds, one item each, took 34 seconds, one after the other.
 
 Tests: `go test ./features/workflows/...`, and Forge's crm fixture, `TestWorkflowsBranches`, `TestWorkflowsCanvas`, `TestWorkflowsRunCanvas` and `TestWorkflowsCalls`.
+
+## Changed in forge 60f-2: a support ticket starts a workflow
+Built 2026-12-31.
+
+- **`trigger.ticket`** takes `on` (`opened`, the default, `dueSoon`, `solved`), `team` (a support team by its id or its name; any when empty) and `priority` (that one or a higher one; any when empty). `$trigger` is `{event, id, record, team, assignee, due}`, `team` the name and `due` `{for, at, what, left}` for `dueSoon`: `what` is *its first answer* or *its solution*, `left` such as *25 minutes*.
+- **`workflows-onTicket`** listens to `supTicket`. A ticket in Spam starts none; one taken out of Spam counts as opened. `dueSoon` is the ticket's `warned` being written ([Support.md](Support.md) › *Changed in forge 60f-2*), and its run's id is made of the target and its time, so one warning starts a workflow once.
+- **Ready-made**: `ticket-due` and `ticket-urgent`, both a message in a channel.
+
+Tests: `go test ./features/workflows/...`, and Forge's crm fixture, `TestWorkflowsOnTickets`.

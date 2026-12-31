@@ -145,6 +145,13 @@
       "action": "entity:supTicket.update",
       "title": "Say when a ticket is due",
       "description": "For the Support app itself, and no one else: keeps on the target ticket which set of response targets it is held to and when its first answer and its solution are due: args {policy, dueAt, dueFor, firstDueAt, firstMissed, solveDueAt, solveMissed}, what is left out being emptied."
+    },
+    {
+      "type": "ticket.warned",
+      "graph": "cmd-support-ticket-warned",
+      "action": "entity:supTicket.update",
+      "title": "Say that a target is about to be missed",
+      "description": "For the Support app itself, and no one else: keeps on the target ticket that people were warned that its first answer or its solution is due: args {for, at}. A second time for the same changes nothing."
     }
   ],
   "queries": [

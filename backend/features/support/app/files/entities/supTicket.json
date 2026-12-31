@@ -342,6 +342,12 @@
       "name": "Solved late",
       "type": "bool",
       "description": "Whether it was solved later than it was due; empty until it is"
+    },
+    {
+      "id": "warned",
+      "name": "Warned",
+      "type": "json",
+      "description": "The last warning that a target was about to be missed: {for, at}, for being first or solve and at when it was due"
     }
   ],
   "indexes": [
@@ -416,7 +422,8 @@
       "support.ticket.delete",
       "support.ticket.forget",
       "support.ticket.taskState",
-      "support.ticket.clock"
+      "support.ticket.clock",
+      "support.ticket.warned"
     ],
     "intake": {
       "fields": [
