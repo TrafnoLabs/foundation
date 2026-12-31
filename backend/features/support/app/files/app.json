@@ -9,6 +9,7 @@
     "supTeam",
     "supDelivery",
     "supAddress",
+    "supReply",
     "crmContact",
     "crmCompany",
     "formsForm",
@@ -94,7 +95,7 @@
       "id": "supLead",
       "title": "Support lead",
       "installer": true,
-      "description": "Everything a support agent does, and makes and changes the support teams",
+      "description": "Everything a support agent does, and makes and changes the support teams and the replies the desk keeps",
       "actions": [
         "entity:supTicket.read",
         "entity:supTicket.create",
@@ -107,8 +108,12 @@
         "entity:supTeam.*",
         "entity:crmContact.read",
         "entity:crmCompany.read",
-        "entity:supAddress.read"
-      ]
+        "entity:supAddress.read",
+        "entity:supReply.*"
+      ],
+      "rowRules": {
+        "supReply": "string(record.owner ?? '') == ''"
+      }
     },
     {
       "id": "supAgent",
@@ -126,9 +131,13 @@
         "entity:supTeam.read",
         "entity:crmContact.read",
         "entity:crmCompany.read",
-        "entity:supAddress.read"
+        "entity:supAddress.read",
+        "entity:supReply.read"
       ],
-      "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself."
+      "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
+      "rowRules": {
+        "supReply": "string(record.owner ?? '') == ''"
+      }
     },
     {
       "id": "supLight",
@@ -196,6 +205,18 @@
         "entity:formsForm.read",
         "entity:formsSubmission.read"
       ]
+    },
+    {
+      "id": "supOwnReplies",
+      "title": "Keeps their own replies",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: keeps saved replies of their own, which nobody else sees",
+      "actions": [
+        "entity:supReply.*"
+      ],
+      "rowRules": {
+        "supReply": "string(record.owner ?? '') == principal.user"
+      }
     }
   ],
   "triggers": [
