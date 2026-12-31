@@ -16,6 +16,12 @@ import (
 // decoding the CRDT, and one elected client (the writer) seeds and saves it.
 type Service interface {
 	OpenFile(args OpenFileArgs) OpenFileResponse
+	// RenameFile gives a file made here another name in its folder, and
+	// DeleteFile removes it for good (forge 89n). Its room, when it is open,
+	// goes on under the new name or is closed: they are this service's, whose
+	// rooms save the file. An added file's are volumeservice's.
+	RenameFile(args RenameFileArgs) RenameFileResponse
+	DeleteFile(args DeleteFileArgs) DeleteFileResponse
 	// OpenDoc returns the room of a document of a kind (Documents.go): a
 	// record's markdown field. Its FileID is joined as a file's is.
 	OpenDoc(args OpenDocArgs) OpenFileResponse
@@ -71,6 +77,30 @@ type OpenFileResponse struct {
 	// (forge 35b-3, Documents.go › Suggester): the editor opens in
 	// suggesting mode and cannot leave it.
 	SuggestOnly bool
+}
+
+// RenameFileArgs and DeleteFileArgs name a file as OpenFileArgs do. The
+// principal must be able to write its Volume.
+type RenameFileArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath
+	Type string
+	Name string // cleaned as an added file's (volumeservice.CleanBase)
+}
+
+type RenameFileResponse struct {
+	Common features.ServiceResponse
+	Name   string // the name it was given, without its extension
+}
+
+type DeleteFileArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath
+	Type string
+}
+
+type DeleteFileResponse struct {
+	Common features.ServiceResponse
 }
 
 type CollaborateArgs struct {

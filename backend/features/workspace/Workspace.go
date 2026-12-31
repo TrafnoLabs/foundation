@@ -99,11 +99,14 @@ type Workspace struct {
 	// Seen is, on Default alone, the version of each app the person has seen
 	// (forge 89k), changed by workspace.seen: What's New leaves it out.
 	Seen map[string]int `json:"seen,omitempty"`
+	// Files is, on Default alone, the paths of the files the person opened, the
+	// last first (forge 89n), changed by workspace.file.
+	Files []string `json:"files,omitempty"`
 	// Theme is what the person chose to see this workspace in (forge 82j),
 	// changed by workspace.theme; nil while it looks as their others do.
 	Theme *Theme `json:"theme,omitempty"`
 	// Version is raised by every change but the favorites', the menu's, the
-	// last used apps', the seen apps' and the theme's:
+	// last used apps', the seen apps', the files' and the theme's:
 	// workspace.update names the one it read.
 	Version   uint64    `json:"version"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -193,6 +196,7 @@ type change struct {
 	Menu      *Menu           `json:"menu,omitempty"`
 	Recent    []string        `json:"recent,omitempty"`
 	Seen      map[string]int  `json:"seen,omitempty"`
+	Files     []string        `json:"files,omitempty"`
 	Theme     *Theme          `json:"theme,omitempty"`
 }
 
@@ -246,6 +250,10 @@ func fold(f live.Fold) (json.RawMessage, error) {
 		w.Seen = c.Seen
 		w.UpdatedAt = f.Event.Time
 		return json.Marshal(w)
+	case EventFiles:
+		w.Files = c.Files
+		w.UpdatedAt = f.Event.Time
+		return json.Marshal(w)
 	case EventTheme:
 		w.Theme = c.Theme
 		w.UpdatedAt = f.Event.Time
@@ -285,7 +293,7 @@ func checkName(name, self string, others []Workspace) (string, []live.Problem) {
 // NewID is a new workspace's id.
 func NewID() string { return "w" + strconv.FormatUint(features.NewTSID(), 10) }
 
-const describeFields = `{id, name, isDefault, position, layout, context, favorites, menu, recent, seen, theme, version, createdAt, updatedAt}`
+const describeFields = `{id, name, isDefault, position, layout, context, favorites, menu, recent, seen, files, theme, version, createdAt, updatedAt}`
 
 // Contribute registers the projector, the workspace.* commands, the
 // workspace.list query and the workspace.list tool; deps returns their

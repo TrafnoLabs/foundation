@@ -21,6 +21,10 @@ const (
 	EventRecent = "recent"
 	// EventSeen is a new or updated app opened, or What's New put away: {seen}, all of it.
 	EventSeen = "seen"
+	// EventFiles is a file opened, renamed or deleted: {files}, all of them.
+	EventFiles = "files"
+	// MaxFiles is the most files a person's last opened are kept of.
+	MaxFiles = 100
 	// MaxSeen is the most apps a person's seen versions are kept of.
 	MaxSeen = 500
 	// MaxFavorites is the most favorites a workspace may have.
@@ -247,5 +251,52 @@ func contributeMenu(register func(live.Command, decide), missing func(live.Decis
 			return nil, nil
 		}
 		return []live.NewEvent{{Type: EventSeen, Data: change{Seen: seen}}}, nil
+	})
+
+	register(live.Command{
+		Descriptor: extensions.Descriptor{ID: "workspace.file"}, Title: "Remember a file was opened", NoTool: true,
+		Description: "Puts a file first among those the person opened last, which Files lists above the others; with was, in place of its old name, and with gone, takes it out. It is kept on the Default workspace, for all of the person's workspaces.",
+		Args: json.RawMessage(`{"type":"object","properties":{
+  "path":{"type":"string","maxLength":2000,"description":"The file's path from the knowledge base root, with its extension"},
+  "was":{"type":"string","maxLength":2000,"description":"Its path before it was renamed: it keeps its place"},
+  "gone":{"type":"boolean","description":"It was deleted"}},"required":["path"]}`),
+		Examples: []json.RawMessage{json.RawMessage(`{"path":"home/Budget.sheet.json"}`), json.RawMessage(`{"path":"home/Costs.sheet.json","was":"home/Budget.sheet.json"}`)},
+		Events:   []string{EventFiles},
+	}, func(d live.Decision, w Workspace, exists bool) ([]live.NewEvent, []live.Problem) {
+		if !exists {
+			return nil, missing(d)
+		}
+		if !w.IsDefault {
+			return nil, problem("", "target", "the files a person opened are kept on their "+DefaultName+" workspace", "send it to "+DefaultID)
+		}
+		var a struct {
+			Path string `json:"path"`
+			Was  string `json:"was"`
+			Gone bool   `json:"gone"`
+		}
+		if err := json.Unmarshal(d.Args, &a); err != nil {
+			return nil, problem("", "args", err.Error(), "")
+		}
+		if a.Path == "" || len(a.Path) > 2000 {
+			return nil, problem("bad_path", "args.path", "a file's path is 1 to 2000 bytes", "")
+		}
+		var files []string
+		switch at := slices.Index(w.Files, a.Was); {
+		case a.Was != "" && (at < 0 || a.Was == a.Path):
+			return nil, nil // it was not among them, or is where it was
+		case a.Was != "":
+			files = slices.DeleteFunc(slices.Clone(w.Files), func(p string) bool { return p == a.Path })
+			files[slices.Index(files, a.Was)] = a.Path
+		default:
+			files = slices.DeleteFunc(slices.Clone(w.Files), func(p string) bool { return p == a.Path })
+			if !a.Gone {
+				files = slices.Insert(files, 0, a.Path)
+			}
+			files = files[:min(len(files), MaxFiles)]
+		}
+		if slices.Equal(files, w.Files) {
+			return nil, nil
+		}
+		return []live.NewEvent{{Type: EventFiles, Data: change{Files: files}}}, nil
 	})
 }

@@ -287,6 +287,8 @@ var Services = []services.Spec{
 		Interface: reflect.TypeOf((*collabservice.Service)(nil)).Elem(),
 		Ops: []services.OpSpec{
 			{Name: "OpenFile"},
+			{Name: "RenameFile"},
+			{Name: "DeleteFile"},
 			{Name: "OpenDoc"},
 			{Name: "Collaborate", Local: true},
 			{Name: "EditFile"},

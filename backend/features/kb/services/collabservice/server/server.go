@@ -14,6 +14,8 @@ import (
 func Ops(svc collabservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
 		"OpenFile":     services.Unary(svc.OpenFile),
+		"RenameFile":   services.Unary(svc.RenameFile),
+		"DeleteFile":   services.Unary(svc.DeleteFile),
 		"OpenDoc":      services.Unary(svc.OpenDoc),
 		"EditFile":     services.Unary(svc.EditFile),
 		"ProposeCells": services.Unary(svc.ProposeCells),

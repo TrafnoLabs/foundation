@@ -36,6 +36,7 @@ func init() {
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			volumeservice.ContributeSettings(reg)
 			kblive.ContributeFolder(reg, func() string { return env.Knowledge().Root })
+			kblive.ContributeFiles(reg, func() string { return env.Knowledge().Root })
 			if err := scans.Contribute(reg, func() volumeservice.Service { return env.Knowledge().Volumes }); err != nil {
 				return err
 			}

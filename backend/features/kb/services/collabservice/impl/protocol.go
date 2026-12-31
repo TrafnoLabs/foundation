@@ -60,10 +60,12 @@ type control struct {
 	Message  string  `json:"message,omitempty"`
 	// ErrorCode names why a save was refused (saved, forge 35a-1:
 	// invalid_document, document_too_large)
-	ErrorCode string               `json:"errorCode,omitempty"`
-	At        int64                `json:"at,omitempty"` // Unix milliseconds
-	ID        string               `json:"id,omitempty"` // edit and edited
-	Edits     []collabservice.Edit `json:"edits,omitempty"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	// Name is a file's new name (renamed): it goes on being edited in this room
+	Name  string               `json:"name,omitempty"`
+	At    int64                `json:"at,omitempty"` // Unix milliseconds
+	ID    string               `json:"id,omitempty"` // edit and edited
+	Edits []collabservice.Edit `json:"edits,omitempty"`
 	// Cells are an edit's proposed cells of a workbook (forge 80b-3), which
 	// the writer puts beside those there are (sheets/proposals.ts)
 	Cells *proposedCells `json:"cells,omitempty"`

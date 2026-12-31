@@ -10,6 +10,9 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import NameDialog from '../../components/folders/NameDialog.tsx'
 import { fileTypes, isAdded, Volume, type FileEntry } from '../../services/Volume.ts'
+import { Collab } from '../../services/Collab.ts'
+import { isPage } from '../files/files.ts'
+import { fileGone, fileRenamed } from '../files/used.ts'
 import { copyTo, useMayCopy } from '../../copyto/copyTo.ts'
 import { readingSaid } from './reading.ts'
 import { downloadFile } from './downloadFile.ts'
@@ -22,7 +25,8 @@ export interface MenuAt {
 }
 
 // What can be done with a file in a Volume: one that was added, a PDF or a
-// Word file (forge 84b-2), or one made here, which is only opened and copied
+// Word file (forge 84b-2), or one made here, which is renamed and deleted
+// too, whoever has it open (forge 89n)
 function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace, run }: {
   at: MenuAt | undefined
   folder: readonly string[]
@@ -30,18 +34,28 @@ function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace,
   onClose: () => void
   onOpen: (file: FileEntry) => void // to read it here
   onScan?: (file: FileEntry) => void // to have an AI model read its scanned pages
-  onReplace: (file: FileEntry) => void
+  onReplace?: (file: FileEntry) => void
   run: (operation: () => Promise<unknown>) => Promise<void>
 }) {
   const mayCopy = useMayCopy()
   const wasAdded = !!at && isAdded(at.file.type)
-  const writes = may && wasAdded
+  const writes = may && !!at && !isPage([...folder, at.file.name], at.file.type)
   const [asking, setAsking] = useState<{ what: 'rename' | 'delete'; file: FileEntry }>()
   const path = (file: FileEntry) => ({ folders: [...folder, file.name] })
   const label = (file: FileEntry) => `${file.name}${fileTypes.find((t) => t.type === file.type)?.extension ?? ''}`
   const pick = (does: (file: FileEntry) => void) => () => {
     onClose()
     if (at) does(at.file)
+  }
+  const rename = async (file: FileEntry, name: string) => {
+    const at = { path: path(file), type: file.type, name }
+    const to = isAdded(file.type) ? (await Volume.renameFile(at)).file?.name : (await Collab.renameFile(at)).name
+    if (to && to !== file.name) fileRenamed(path(file).folders, file.type, to)
+  }
+  const remove = async (file: FileEntry) => {
+    const at = { path: path(file), type: file.type }
+    await (isAdded(file.type) ? Volume.deleteFile(at) : Collab.deleteFile(at))
+    fileGone(at.path.folders, file.type)
   }
   const done = () => setAsking(undefined)
   const scan = at?.file.type === 'pdf' && at.file.reading ? readingSaid(at.file.reading).scan : undefined
@@ -81,7 +95,7 @@ function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace,
             <ListItemText>Rename…</ListItemText>
           </MenuItem>
         )}
-        {writes && (
+        {writes && wasAdded && onReplace && (
           <MenuItem onClick={pick(onReplace)}>
             <ListItemIcon><SwapHorizIcon fontSize="small" /></ListItemIcon>
             <ListItemText>Replace…</ListItemText>
@@ -96,17 +110,19 @@ function FileMenu({ at, folder, writes: may, onClose, onOpen, onScan, onReplace,
       </Menu>
       {asking?.what === 'rename' && (
         <NameDialog open title="Rename file" action="Rename" initial={asking.file.name} onClose={done}
-          onCreate={(name) => { done(); void run(() => Volume.renameFile({ path: path(asking.file), type: asking.file.type, name })) }} />
+          onCreate={(name) => { done(); void run(() => rename(asking.file, name)) }} />
       )}
       {asking?.what === 'delete' && (
         <Dialog open onClose={done}>
-          <DialogTitle>Delete {label(asking.file)}?</DialogTitle>
+          <DialogTitle>Delete {isAdded(asking.file.type) ? label(asking.file) : asking.file.name}?</DialogTitle>
           <DialogContent>
-            <DialogContentText>It is deleted for everyone who uses this Library, and this cannot be undone. Download it first if you may need it.</DialogContentText>
+            <DialogContentText>
+              It is deleted for everyone who uses this Library, and this cannot be undone.{isAdded(asking.file.type) ? ' Download it first if you may need it.' : ' Whoever has it open can no longer change it.'}
+            </DialogContentText>
           </DialogContent>
           <DialogActions>
             <Button autoFocus onClick={done}>Cancel</Button>
-            <Button color="error" onClick={() => { done(); void run(() => Volume.deleteFile({ path: path(asking.file), type: asking.file.type })) }}>Delete</Button>
+            <Button color="error" onClick={() => { done(); void run(() => remove(asking.file)) }}>Delete</Button>
           </DialogActions>
         </Dialog>
       )}
