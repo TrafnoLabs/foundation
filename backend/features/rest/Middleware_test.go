@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -127,6 +128,36 @@ func TestFromElsewhere(t *testing.T) {
 		}
 		if !tc.own && got != features.AnonymousPrincipal() {
 			t.Errorf("%s with Sec-Fetch-Site %q: principal %+v, want nobody", tc.method, tc.site, got)
+		}
+	}
+}
+
+// Who is held back reaches nothing behind RequireUser, and services are not
+// people (forge 88n).
+func TestHeld(t *testing.T) {
+	t.Cleanup(func() { SetHeld(nil) })
+	SetHeld(func(_ context.Context, p features.Principal) error {
+		if p.UserID == 7 {
+			return logging.In("test").Code("agreement_needed").Public("Accept it first").New("held")
+		}
+		return nil
+	})
+	for _, tc := range []struct {
+		p    features.Principal
+		code int
+	}{
+		{features.Principal{Kind: features.PrincipalUser, UserID: 7, TenantID: 1}, 403},
+		{features.Principal{Kind: features.PrincipalUser, UserID: 8, TenantID: 1}, 200},
+		{features.ServicePrincipal(1), 200},
+		{features.AnonymousPrincipal(), 401},
+	} {
+		r := NewRouter()
+		r.Use(Middleware(WithAuthenticate(func(*http.Request) (features.Principal, error) { return tc.p, nil })))
+		r.GET("/x", RequireUser(), func(c *gin.Context) { c.Status(200) })
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+		if w.Code != tc.code || tc.code == 403 && !strings.Contains(w.Body.String(), `"errorCode":"agreement_needed"`) {
+			t.Errorf("%+v: %d %s", tc.p, w.Code, w.Body)
 		}
 	}
 }

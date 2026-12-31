@@ -456,6 +456,8 @@ var Services = []services.Spec{
 		Interface: reflect.TypeOf((*identityservice.Service)(nil)).Elem(),
 		Ops: []services.OpSpec{
 			{Name: "Status"},
+			{Name: "Agreement"},
+			{Name: "AcceptAgreement"},
 			{Name: "Setup"},
 			{Name: "Login"},
 			{Name: "GiveStep"},

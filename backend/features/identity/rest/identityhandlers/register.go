@@ -18,6 +18,8 @@ func (ih *IdentityHandler) Register(router gin.IRouter, service identityservice.
 	group := router.Group("/identity")
 
 	group.GET("/status", ih.Status)
+	group.GET("/agreement", ih.Agreement)
+	group.POST("/agreement/accept", ih.AcceptAgreement)
 	group.POST("/setup", ih.Setup)
 	group.POST("/login", ih.Login)
 	group.POST("/refresh", ih.Refresh)

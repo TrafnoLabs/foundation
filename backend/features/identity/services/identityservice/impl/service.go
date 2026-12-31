@@ -90,7 +90,11 @@ func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identity
 	if offer {
 		asks++
 	}
-	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until, Asks: int(asks)}, err
+	if err != nil {
+		return identityservice.Account{}, err
+	}
+	due, err := identity.AgreementDue(tx.Statement.Context, tx, u.ID)
+	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until, Asks: int(asks), Agreement: due}, err
 }
 
 // rememberTenant records where u works, for their next sign-in.

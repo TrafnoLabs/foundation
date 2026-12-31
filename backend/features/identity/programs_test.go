@@ -352,3 +352,26 @@ func TestProgramColumns(t *testing.T) {
 		t.Errorf("%d rows, %v", n, err)
 	}
 }
+
+// A program waits while its person has the license agreement to accept, and
+// its connection goes on afterwards (forge 88n).
+func TestProgramsAndAgreement(t *testing.T) {
+	ctx := context.Background()
+	p, _, now := testPrograms(t)
+	got := connect(t, p, 1)
+	a := Agreement{Version: 1, Title: "License agreement", Text: "Be kind."}
+	InstallAgreement(a)
+	t.Cleanup(func() { InstallAgreement(Agreement{}) })
+	if _, err := p.Access(ctx, got.Program, 1); !errors.Is(err, ErrNeedsAgreement) {
+		t.Errorf("before the yes: %v", err)
+	}
+	if _, _, err := p.Verify(ctx, got.Access, testResource); err != nil {
+		t.Errorf("the connection ended: %v", err)
+	}
+	if err := AcceptAgreement(ctx, p.DB, 1, a, *now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Access(ctx, got.Program, 1); err != nil {
+		t.Errorf("after the yes: %v", err)
+	}
+}

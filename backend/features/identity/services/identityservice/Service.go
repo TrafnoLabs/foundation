@@ -15,6 +15,12 @@ import (
 type Service interface {
 	// Status is whether sign-in is required and who is signed in.
 	Status(args StatusArgs) StatusResponse
+	// Agreement is the server's license agreement and when the signed-in
+	// person accepted it (forge 88n); none while Version is 0.
+	Agreement(args AgreementArgs) AgreementResponse
+	// AcceptAgreement keeps the person's yes to the words with Hash. 409
+	// agreement_changed when the server's are others by now.
+	AcceptAgreement(args AcceptAgreementArgs) AgreementResponse
 	// Setup makes the first tenant and administrator, ending single-user
 	// mode, and signs them in. 409 setup_done once a user exists.
 	Setup(args SetupArgs) SetupResponse
@@ -105,6 +111,22 @@ type Service interface {
 	RemoveFactor(args RemoveFactorArgs) FactorsResponse
 	// RecoveryCodes makes new recovery codes; the old no longer work.
 	RecoveryCodes(args RecoveryCodesArgs) FactorsResponse
+}
+
+type AgreementArgs struct {
+	features.ServiceArgs
+}
+
+type AcceptAgreementArgs struct {
+	features.ServiceArgs
+	Version int
+	Hash    string // identity.Agreement.Hash of the words they were shown
+}
+
+type AgreementResponse struct {
+	Common     features.ServiceResponse
+	Agreement  identity.Agreement
+	AcceptedAt *time.Time
 }
 
 // Browser is what signs in: Device is the token of its cookie that tells it
@@ -369,6 +391,8 @@ type Account struct {
 	LostUntil *time.Time
 	// Asks is how many questions about personal sides wait for them (79a-1).
 	Asks int
+	// Agreement is what the person must accept before they go on (88n).
+	Agreement *identity.Agreement
 }
 
 type StatusArgs struct {
