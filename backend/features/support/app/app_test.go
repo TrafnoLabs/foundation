@@ -27,7 +27,7 @@ func TestDocument(t *testing.T) {
 	}
 	m := d.Manifest
 	for _, e := range m.Entities {
-		if strings.HasPrefix(e, "crm") { // the CRM's types its roles read (forge 40f)
+		if strings.HasPrefix(e, "crm") || strings.HasPrefix(e, "forms") { // the types of the CRM and Forms that its roles and triggers read
 			continue
 		}
 		if !slices.Contains(types, e) {

@@ -1,0 +1,630 @@
+{
+  "id": "fn-staff-decideTimeOff",
+  "name": "Approve or decline time off",
+  "description": "Decides on time off as the caller, with staff.timeOff.approve or .decline.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "request",
+            "type": "string",
+            "description": "Its id, from staff.myTimeOff"
+          },
+          {
+            "id": "approve",
+            "type": "bool",
+            "description": "true to approve, false to decline"
+          },
+          {
+            "id": "reason",
+            "type": "string",
+            "description": "A word for the person",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let q = trim(string(request ?? \"\")); {how: approve == true ? \"approve\" : \"decline\", id: q, link: \"workbench:staffTimeOff/\" + q, args: string(reason ?? \"\") == \"\" ? {} : {reason: reason}, problem: q == \"\" ? \"say which request\" : len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffTimeOff\" \u0026\u0026 string(#.id) == q) ? \"this run may only change the records it was started for\" : \"\"}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approveIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"approve\""
+      }
+    },
+    {
+      "id": "approveIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "approve",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.timeOff.approve"
+      }
+    },
+    {
+      "id": "approveNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approveOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "declineIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"decline\""
+      }
+    },
+    {
+      "id": "declineIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "decline",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.timeOff.decline"
+      }
+    },
+    {
+      "id": "declineNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "declineOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "request"
+      },
+      "to": {
+        "node": "d",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "approve"
+      },
+      "to": {
+        "node": "d",
+        "pin": "approve"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reason"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reason"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "approveIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "approve",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "message"
+      },
+      "to": {
+        "node": "approveNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "approveNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "approve",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "approveOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "declineIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "declineIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "declineIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "decline",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "decline",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "approveIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "declineIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "declineIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "decline",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "decline",
+        "pin": "message"
+      },
+      "to": {
+        "node": "declineNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "decline",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "declineNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "declineOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "declineOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "decline",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "declineOk",
+        "pin": "then"
+      }
+    }
+  ]
+}

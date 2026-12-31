@@ -1,0 +1,448 @@
+{
+  "id": "qry-staff-away",
+  "name": "away",
+  "description": "Who of the staff is away between two dates, without why: params {from?, to?}, dates, from today for four weeks when left out. {away: [{id, user, person, name, team, first, last (their dates, both counted), part (true when it is not whole days), timeOff (whether it is approved time off, rather than a time away they set themselves)}], holidays: [{date, name}]}. Somebody without a sign-in here is not shown.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "away",
+    "title": "Who is away",
+    "description": "Who of the staff is away between two dates, without why: params {from?, to?}, dates, from today for four weeks when left out. {away: [{id, user, person, name, team, first, last (their dates, both counted), part (true when it is not whole days), timeOff (whether it is approved time off, rather than a time away they set themselves)}], holidays: [{date, name}]}. Somebody without a sign-in here is not shown.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The first date; today when left out"
+        },
+        "to": {
+          "type": "string",
+          "description": "The last date; four weeks on when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string"
+          },
+          {
+            "id": "to",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "f",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(from ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? string(from) : today"
+      }
+    },
+    {
+      "id": "t",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(to ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" \u0026\u0026 string(to) \u003e= f ? string(to) : date(f).AddDate(0, 0, 27).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "awayQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"end\", op: \"gt\", value: date(f).AddDate(0, 0, -1).Format(\"2006-01-02T15:04:05Z\")}, {field: \"start\", op: \"lt\", value: date(t).AddDate(0, 0, 2).Format(\"2006-01-02T15:04:05Z\")}]}, sort: [{field: \"start\"}], limit: 2000}"
+      }
+    },
+    {
+      "id": "aways",
+      "type": "records.query",
+      "title": "Times away in People",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "peopleAway"
+      }
+    },
+    {
+      "id": "profQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(map(rows ?? [], string(#.user ?? \"\"))); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 1000}"
+      }
+    },
+    {
+      "id": "profs",
+      "type": "records.query",
+      "title": "Their time zones",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "peopleProfile"
+      }
+    },
+    {
+      "id": "holQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{from: f, to: t}"
+      }
+    },
+    {
+      "id": "hol",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "query": "people.holidays"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zone = fromPairs(map(profs ?? [], [string(#._id), string(#.zone ?? \"\") == \"\" ? \"UTC\" : string(#.zone)])); let by = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\" \u0026\u0026 (string(#.left ?? \"\") == \"\" || string(#.left) \u003e= today)), [string(#.user), #]));\nlet rows = map(filter(aways ?? [], by[string(#.user ?? \"\")] != nil), let a = #; let z = timezone(zone[string(a.user)] ?? \"UTC\"); let p = by[string(a.user)]; {id: string(a._id), user: string(a.user), person: string(p._id), name: string(p.name), team: string(p._expanded?.team?.name ?? \"\"), first: date(a.start).In(z).Format(\"2006-01-02\"), last: date(a.end).In(z).Add(duration(\"-1s\")).Format(\"2006-01-02\"), part: a.allDay != true, timeOff: string(a.source ?? \"\") == \"hr\"});\n{away: filter(rows, #.last \u003e= f \u0026\u0026 #.first \u003c= t), holidays: map(h?.days ?? [], ({date: #.date, name: #.name}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "f",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "from"
+      },
+      "to": {
+        "node": "f",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "to"
+      },
+      "to": {
+        "node": "t",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "f",
+        "pin": "value"
+      },
+      "to": {
+        "node": "t",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "f",
+        "pin": "value"
+      },
+      "to": {
+        "node": "awayQ",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "awayQ",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "awayQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "aways",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "aways",
+        "pin": "records"
+      },
+      "to": {
+        "node": "profQ",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "profQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "f",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holQ",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holQ",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "holQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hol",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "profs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "profs"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "aways",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "aways"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "f",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "hol",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

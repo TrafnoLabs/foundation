@@ -80,6 +80,7 @@ func Check(d Definition, types Types) []Problem {
 			}
 		}
 	}
+	checkIntake(d, primary, add)
 	seen := map[string]bool{}
 	covered := map[string]map[string]bool{}
 	for _, f := range d.Order() {
@@ -129,6 +130,10 @@ func Check(d Definition, types Types) []Problem {
 		}
 	}
 	for id, e := range entities {
+		// Its app's command fills what an intake leaves out
+		if id == Primary && intakeOf(e) != nil {
+			continue
+		}
 		for _, tf := range e.Visible() {
 			if tf.Required && len(tf.Default) == 0 && !records.IsComputed(tf) && !covered[id][tf.ID] && !linked(d, id, tf.ID) {
 				add("targets."+id, "required_uncovered", "%s's required field %q has no form field", e.Name, tf.Name)

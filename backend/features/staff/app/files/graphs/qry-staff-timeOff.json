@@ -1,0 +1,828 @@
+{
+  "id": "qry-staff-timeOff",
+  "name": "timeOff",
+  "description": "The caller's own time off, or that of the person given: params {person? (an id in the staff directory), year?}. {person: {id, name, user} (null when they are not in the directory or not the caller's to see), own, mayChange, approver (the name of who approves; empty for the staff administrators), year, balances: [{policy, name, paid, year, limited, allowed, carried, adjusted, taken, planned, asked, left (as of today), yearEnd (once the whole year is earned)}], requests: [{id, policy, kind, start, end, part, days, note, state (asked, approved, declined or cancelled), decidedBy, decidedByName, decidedAt, reason}] of the year and later, the latest first, adjusts: [{id, policy, kind, days, reason}] of the year, policies: [{id, name}] that may be asked for}. Only the person, whoever approves for them and the staff administrators see any of it.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "query": "timeOff",
+    "title": "Somebody's time off",
+    "description": "The caller's own time off, or that of the person given: params {person? (an id in the staff directory), year?}. {person: {id, name, user} (null when they are not in the directory or not the caller's to see), own, mayChange, approver (the name of who approves; empty for the staff administrators), year, balances: [{policy, name, paid, year, limited, allowed, carried, adjusted, taken, planned, asked, left (as of today), yearEnd (once the whole year is earned)}], requests: [{id, policy, kind, start, end, part, days, note, state (asked, approved, declined or cancelled), decidedBy, decidedByName, decidedAt, reason}] of the year and later, the latest first, adjusts: [{id, policy, kind, days, reason}] of the year, policies: [{id, name}] that may be asked for}. Only the person, whoever approves for them and the staff administrators see any of it.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "type": "string",
+          "description": "Whose, by id in the staff directory; the caller's own when left out"
+        },
+        "year": {
+          "type": "number",
+          "description": "The year; this one when left out"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "person",
+            "type": "string"
+          },
+          {
+            "id": "year",
+            "type": "number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenant",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "admin",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "staffAdmin"
+      }
+    },
+    {
+      "id": "may",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a || o"
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(person ?? \"\")"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "pid != \"\" ? find(people ?? [], string(#._id) == pid) : find(people ?? [], me != \"\" \u0026\u0026 string(#.user ?? \"\") == me)"
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "find(places ?? [], p != nil \u0026\u0026 #.id == string(p._id))"
+      }
+    },
+    {
+      "id": "own",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil \u0026\u0026 me != \"\" \u0026\u0026 string(p.user ?? \"\") == me"
+      }
+    },
+    {
+      "id": "kindsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "kinds",
+      "type": "records.query",
+      "title": "The kinds of time off",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "staffPolicy"
+      }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, sort: [{field: \"start\", dir: \"desc\"}], limit: 2000}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "title": "Their time off",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "adj",
+      "type": "records.query",
+      "title": "Days given by hand",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "staffAdjust"
+      }
+    },
+    {
+      "id": "adjQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"person\", op: \"eq\", value: string(p?._id ?? \"none\")}, limit: 500}"
+      }
+    },
+    {
+      "id": "sees",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil \u0026\u0026 (own || may || me != \"\" \u0026\u0026 string(at?.approver?.user ?? \"\") == me)"
+      }
+    },
+    {
+      "id": "whose",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "sees ? [p] : []"
+      }
+    },
+    {
+      "id": "y",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "number",
+        "expr": "int(year ?? 0) == 0 ? int(today[:4]) : int(year)"
+      }
+    },
+    {
+      "id": "left",
+      "type": "staff.balances",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let users = fromPairs(map(filter(people ?? [], string(#.user ?? \"\") != \"\"), [string(#.user), #])); let kind = fromPairs(map(kinds ?? [], [string(#._id), #])); {person: sees ? {id: string(p._id), name: string(p.name), user: string(p.user ?? \"\")} : nil, own: own, mayChange: may, approver: string(at?.approver?.name ?? \"\"), year: y,\n balances: filter(left ?? [], !#.archived || #.taken + #.planned + #.asked \u003e 0), policies: map(filter(kinds ?? [], #.archived != true), ({id: string(#._id), name: string(#.name)})),\n requests: sees ? map(filter(mine ?? [], int(string(#.end)[:4]) \u003e= int(y) \u0026\u0026 (int(string(#.start)[:4]) \u003c= int(y) || int(y) == int(today[:4]))), ({id: string(#._id), person: string(#.person), personName: string(by[string(#.person)]?.name ?? \"\"), user: string(#.user ?? \"\"), policy: string(#.policy), kind: string(kind[string(#.policy)]?.name ?? \"\"), start: string(#.start), end: string(#.end), part: string(#.part ?? \"full\"), days: #.days, note: string(#.note ?? \"\"), state: string(#.state), decidedBy: string(#.decidedBy ?? \"\"), decidedByName: string(users[string(#.decidedBy ?? \"\")]?.name ?? \"A staff administrator\"), decidedAt: string(#.decidedAt ?? \"\"), reason: string(#.reason ?? \"\")})) : [],\n adjusts: sees ? map(filter(rows ?? [], int(#.year) == int(y)), ({id: string(#._id), policy: string(#.policy), kind: string(kind[string(#.policy)]?.name ?? \"\"), days: #.days, reason: string(#.reason ?? \"\")})) : []}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "tenant",
+        "pin": "value"
+      },
+      "to": {
+        "node": "admin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "admin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "may",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "may",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "person"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "p",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p",
+        "pin": "pid"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "p",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "at",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "at",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "own",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "kindsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kinds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "adjQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adj",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adjQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sees",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sees",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sees",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sees",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "sees",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "sees",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whose",
+        "pin": "sees"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whose",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "year"
+      },
+      "to": {
+        "node": "y",
+        "pin": "year"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "y",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "whose",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "policies"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "requests"
+      }
+    },
+    {
+      "from": {
+        "node": "adj",
+        "pin": "records"
+      },
+      "to": {
+        "node": "left",
+        "pin": "adjusts"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "y",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left",
+        "pin": "year"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "kinds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "kinds"
+      }
+    },
+    {
+      "from": {
+        "node": "sees",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "sees"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "y",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "balances"
+      },
+      "to": {
+        "node": "out",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "mine"
+      }
+    },
+    {
+      "from": {
+        "node": "adj",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    }
+  ]
+}

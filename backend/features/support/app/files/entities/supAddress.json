@@ -1,0 +1,51 @@
+{
+  "id": "supAddress",
+  "name": "Support address",
+  "owner": "app:support",
+  "description": "An address outside that the desk answers customers from, such as a support mailbox: kept by the app that carries the messages, so people see where a reply will go. Written only by support.address.set.",
+  "titleField": "address",
+  "fields": [
+    {
+      "id": "address",
+      "name": "Address",
+      "type": "text",
+      "description": "The address, in lower case",
+      "required": true
+    },
+    {
+      "id": "channel",
+      "name": "Channel",
+      "type": "enum",
+      "description": "What carries it",
+      "options": [
+        {
+          "id": "email",
+          "name": "Email"
+        }
+      ],
+      "default": "email"
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "type": "relation",
+      "description": "The support team whose tickets are answered from it; empty for those of any",
+      "relation": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "on",
+      "name": "In use",
+      "type": "bool",
+      "description": "Whether replies go out from it"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "support.address.set"
+    ]
+  }
+}
