@@ -29,6 +29,7 @@ import { blockNodes } from './blockNodes.ts'
 import { Deletion, Insertion } from './suggestMarks.ts'
 import { Mermaid } from './mermaid.ts'
 import { HeadingCase } from './headingCase.ts'
+import { LinkPress } from './linkPress.ts'
 import { BoundFigure, BoundTable } from './boundNodes.tsx'
 
 // Every extension but collaboration's, which needs the room
@@ -38,6 +39,7 @@ export function baseExtensions(): AnyExtension[] {
     StarterKit.configure({ history: false }),
     Underline,
     Link.configure({ openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noopener noreferrer', target: null } }),
+    LinkPress,
     Table.configure({ resizable: true }),
     TableRow,
     TableHeader,
