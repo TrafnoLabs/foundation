@@ -3195,3 +3195,6 @@ Built 2026-12-29: the tool `followups.change` ([FollowUps.md](FollowUps.md)). **
 
 ### Forge 099-138: cards in a row are as tall as each other
 Built 2026-12-30: `mui.grid` gives every place a context (`ui/placeContext.ts`), and a `mui.card` alone in one fills the row, its actions at the bottom; `mui.button` and `mui.list` take `flush` ([ServerUI.md](ServerUI.md)). **Later parts**: a renderer that holds several things and may stand alone in a grid's place clears the context for them, as `MuiStack` does, or each card in it would take the whole height.
+
+### Forge 099-144: a role's name is its application's own
+Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
