@@ -15,6 +15,18 @@ export interface Edit {
 
 export type Edits = Record<string, Edit>
 
+// An amount as text, without the zeros that say nothing: the server keeps
+// "12000" as "12000.00"
+const plain = (v: unknown): unknown => {
+  if (typeof v === 'string' && /^-?\d+(\.\d*)?$/.test(v)) return v.replace(/^(-?)0+(?=\d)/, '$1').replace(/\.0*$|(\.\d*?)0+$/, '$1')
+  if (v !== null && typeof v === 'object' && 'amount' in v) return { ...v, amount: plain(v.amount) }
+  return v
+}
+
+// Whether the record holds what the user entered, however the server
+// writes it (forge 099-144)
+const holds = (theirs: unknown, mine: unknown) => same(plain(theirs), plain(mine))
+
 // The user entered a value: an edit back to where it started is dropped,
 // unless it is the answer to a conflict
 export function edit(edits: Edits, record: RecordValues | undefined, field: string, value: unknown): Edits {
@@ -36,7 +48,7 @@ export function follow(edits: Edits, prev: RecordValues | undefined, next: Recor
   let out: Edits | undefined
   for (const [field, e] of Object.entries(edits)) {
     const theirs = next[field]
-    if (same(theirs, e.value)) {
+    if (holds(theirs, e.value)) {
       out ??= { ...edits }
       delete out[field]
       continue
