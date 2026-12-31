@@ -91,3 +91,14 @@ Built 2026-12-31. **`supReply`** (*Saved reply*) keeps an answer to use again: `
 - **When a person deletes their account**, their own replies go with them; the desk's stay.
 - An app that offers one fills the fields with *Fill fields* (`text.fillFields`), shows the text to who sends it, and then sends what they made of it with `support.ticket.reply` and the rest with `support.ticket.update`.
 - Test: Forge's `starter/crm` `TestSupportSavedReplies`.
+
+## Changed in forge 60e-2: merging, spam and deleting
+Built 2026-12-31. `supTicket` has `mergedInto`, `spam` and `before` (json: the `status`, `waitingSince` and `solvedAt` to put back). A merged ticket and one in Spam are **closed**, so whatever counts or lists open tickets needs to know of neither. A list that shows closed ones leaves out `spam`, and often `mergedInto`.
+
+- **`support.ticket.merge {into}`** on the ticket that goes. No entry is copied or changed: who shows a ticket reads its entries and those of the tickets whose `mergedInto` is its id. The kept one takes over a name, address, contact or company it lacks, the later latest message, and the customer's wait, and opens again for it. What was merged into the one that goes points at the kept one, so `mergedInto` is always one step. Requests from inside merge only when the same member asked, since that member reads them. `support.ticket.unmerge` puts the ticket back as it was; what was written meanwhile, and what the kept one took over, stays there.
+- **What is written on a merged ticket's thread**: `support.ticket.receive`, and a `support.ticket.reply` an app carries in, act on the kept ticket. An app that looks at the ticket's status first follows `mergedInto` before that, as Mail does. A reply goes to whoever the kept ticket's last email came from.
+- **`support.ticket.spam {on}`**. A ticket an app opens on channel `email` or `form` from an address that has a ticket in Spam is spam from the start; one a person opens, or a chat message, never is. `on: false` frees every spam ticket of that address, at most 200 at a time. No contact is made for spam until it is freed.
+- **`support.ticket.delete`** needs `entity:supTicket.delete`, which *Support lead* has. The trigger `support-onDeleted` then sends `support.ticket.forget`, the app alone, until the ticket's entries, deliveries and the tickets merged into it are gone. The mail stays in its mailbox, a form's response in Forms and a chat message in its channel; another ticket that follows the deleted one keeps standing.
+- **People only**: an agent or an app merges, marks and deletes nothing, so no words of a customer can make a ticket go away.
+- The tool `findTickets` leaves spam out unless asked for status `spam`; `readTicket` reads the merged conversations too.
+- Tests: Forge's `starter/crm` `TestTicketMerge`, `TestTicketSpam`, `TestTicketDelete`, `TestTicketMergePages`, and `starter/mail` `TestSupportByEmail`.

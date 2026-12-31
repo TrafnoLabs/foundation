@@ -2,7 +2,7 @@
   "id": "supEntry",
   "name": "Ticket entry",
   "owner": "app:support",
-  "description": "One thing that happened on a ticket, in order: a customer's message, the team's reply, an internal note only the team sees, or an event such as a new status. Written only by the app's commands and never changed.",
+  "description": "One thing that happened on a ticket, in order: a customer's message, the team's reply, an internal note only the team sees, or an event such as a new status. Written only by the app's commands and never changed; deleted only with its ticket.",
   "titleField": "body",
   "storage": {
     "projection": "sql"
@@ -127,13 +127,17 @@
   ],
   "access": {
     "update": "false",
-    "delete": "false",
+    "delete": "principal.kind == 'app'",
     "commands": [
       "support.ticket.open",
       "support.ticket.update",
       "support.ticket.reply",
       "support.ticket.receive",
-      "support.ticket.note"
+      "support.ticket.note",
+      "support.ticket.merge",
+      "support.ticket.unmerge",
+      "support.ticket.spam",
+      "support.ticket.forget"
     ]
   }
 }

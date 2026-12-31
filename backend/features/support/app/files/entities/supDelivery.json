@@ -172,13 +172,14 @@
     }
   ],
   "access": {
-    "delete": "false",
+    "delete": "principal.kind == 'app'",
     "commands": [
       "support.ticket.open",
       "support.ticket.receive",
       "support.ticket.reply",
       "support.delivery.set",
-      "support.delivery.retry"
+      "support.delivery.retry",
+      "support.ticket.forget"
     ]
   }
 }
