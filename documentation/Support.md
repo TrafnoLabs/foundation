@@ -57,3 +57,12 @@ Tests: `go test ./features/text -run 'TestReply|TestFromPlain'`, and Forge's `go
 
 ## Changed in forge 40l: merged contacts
 `support.merge.follow` is what the CRM's merge calls for ([CRM.md](CRM.md) › *Built in forge 40l*): tickets of a merged contact or company name the one that was kept. A mail from any of a contact's other addresses finds them.
+
+## Changed in forge 60d-1: forms, and addresses of our own
+Forge 60d-1, 2026-12-31: a form's answer opens a ticket, and a reply to any ticket with an email address can go out by email.
+
+- **`supTicket` is an intake type** ([Forms.md](Forms.md) › *Built in forge 60d-1*): a form may fill `subject`, `requesterName`, `requesterEmail`, `priority`, `team` and `tags`, and ask for all but the team and tags, which are for hidden questions.
+- **Trigger `support-onForm`** (runs while Forms is installed) opens the ticket a new `formsSubmission` names in `taken`, with `support.ticket.open` and channel `form`: the unmapped answers as the message, copies of its files, and `source` the form. The ticket's id is the submission's, so a response read twice makes one ticket; anything else that refuses it is tried again.
+- **`supAddress`** `{address, team, channel, on}`: an address of ours that replies go out from, kept only by the app that carries the messages with **`support.address.set {address, team?, channel?, on}`** (refused to people). It is turned off, not deleted, when its mailbox stops being the desk's.
+- Who carries a reply on a ticket that did not come by email chooses the address: the one the last reply went out from, else the ticket's team's, else one without a team, else the first.
+- Tests: `support/app` `TestDocument`; Forge's `starter/mail` `TestSupportForm`, `starter/crm` `TestSupportForms`.
