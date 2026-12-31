@@ -132,3 +132,44 @@ func TestMyGoal(t *testing.T) {
 		t.Errorf("the shelf says %+v", shelf)
 	}
 }
+
+// A book is searched by its words as it is written, and by meaning only when
+// that is asked for and the book is open to AI (forge 81a-8).
+func TestFindInABook(t *testing.T) {
+	s := newStack(t)
+	s.rooms()
+	s.runTriggers()
+	book := s.made("createBook", cognition.Values{"title": "Salt"})
+	first := s.made("createSection", cognition.Values{"parent": book, "title": "The quay", "markdown": "The *harbour* lamps went out.\n\nNobody spoke of it."})
+	s.made("createSection", cognition.Values{"parent": book, "title": "The road", "markdown": "It was a long road to the harbour."})
+	find := func(params map[string]any) *story.SearchView {
+		t.Helper()
+		params["book"] = book
+		return readStory[story.SearchView](s, s.args(), story.SearchQuery, params)
+	}
+	v := find(map[string]any{"words": "harbour lamp"})
+	if v == nil || v.Total != 1 || v.Places[0].Show.Page != first || v.Places[0].Scene.Title != "The quay" || !strings.Contains(v.Places[0].Show.Text, "The harbour lamps went out.") {
+		t.Fatalf("found %+v", v)
+	}
+	if v = find(map[string]any{"words": "road", "order": "read"}); v.Total != 1 || len(v.Titles) != 1 {
+		t.Errorf("the road: %+v", v)
+	}
+	// Nothing here can tell what words mean, which it says
+	if v = find(map[string]any{"words": "darkness by the sea", "meaning": true}); v.Why != story.WhyUnavailable || len(v.Places) != 0 {
+		t.Errorf("by meaning: %+v", v)
+	}
+	if why := s.setAI(s.args(), book, "off"); why != "" {
+		t.Fatal(why)
+	}
+	if v = find(map[string]any{"words": "darkness by the sea", "meaning": true}); v.Why != story.WhyOff {
+		t.Errorf("a closed book by meaning: %+v", v)
+	}
+	if v = find(map[string]any{"words": "harbour"}); v.Total != 2 {
+		t.Errorf("a closed book is still its author's to search: %+v", v)
+	}
+	bo := s.args()
+	bo.Principal.UserID = 77
+	if v := readStory[story.SearchView](s, bo, story.SearchQuery, map[string]any{"book": book, "words": "harbour"}); v != nil {
+		t.Errorf("a stranger found %+v", v)
+	}
+}
