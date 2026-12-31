@@ -38,6 +38,47 @@
       "type": "text",
       "description": "Said to whoever answers a recorded call, before anything else, at most 300 characters",
       "default": "This call is recorded."
+    },
+    {
+      "id": "hoursFrom",
+      "name": "Calls from",
+      "type": "text",
+      "description": "The earliest a call may start, HH:MM, by the clock where the other person is",
+      "default": "08:00"
+    },
+    {
+      "id": "hoursTo",
+      "name": "Calls until",
+      "type": "text",
+      "description": "When calls stop, HH:MM, by the same clock; 24:00 is midnight",
+      "default": "21:00"
+    },
+    {
+      "id": "callDays",
+      "name": "Days",
+      "type": "enum",
+      "description": "The days calls may start on",
+      "options": [
+        {
+          "id": "every",
+          "name": "Every day"
+        },
+        {
+          "id": "notSunday",
+          "name": "Every day but Sunday"
+        },
+        {
+          "id": "weekdays",
+          "name": "Monday to Friday"
+        }
+      ],
+      "default": "every"
+    },
+    {
+      "id": "zone",
+      "name": "Time zone",
+      "type": "text",
+      "description": "The time zone, such as America/Chicago, for a number that does not say where it is, as a toll-free one; the caller's own when empty"
     }
   ],
   "access": {
