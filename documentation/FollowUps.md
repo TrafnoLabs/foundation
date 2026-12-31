@@ -116,3 +116,6 @@ A command of an installed app is no tool of the chat by its name, so these are w
 Query `followups.sequences {contact}` gives the sequences of Go to market (an optional app) the contact is in, as the caller may see them, and `mayLeave`, whether the caller may take them out with `gtm.enrollment.exit`. Beginning a plan takes nobody out by itself.
 
 Tests: Forge's `go test ./features/starter/crm -run 'TestFollowUpTools|TestFollowUpsBegin|TestFollowUpLeavesSequence'`, and from start to finish `TestFollowUpsWhole` and the golden test `followups-bug-report`.
+
+## Changed in forge 40l: merged contacts
+`followups.merge.follow` is what the CRM's merge calls for ([CRM.md](CRM.md) › *Built in forge 40l*): plans, and what a plan is about, name the one that was kept.

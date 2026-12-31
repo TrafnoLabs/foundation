@@ -20,12 +20,13 @@ const FindPeopleID = "records.findPeople"
 func contributeFindPeople(reg *extensions.Registry, deps func() data.Deps) {
 	node(reg, 655, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: FindPeopleID}, Title: "Find people", Category: "People",
-		Description: "Finds the tenant's people by a name as someone would say it (Mei, mei.chen, Chen, Mei Chen), for a tool that needs a user id from a name: the matches, best first (a whole name, then a name's start, then any part), each with its id (text), display name and username. Only people of the run's own tenant are found, and only for a principal of that tenant (a person, an agent, an app or the service); a guest of the tenant is marked. Nothing is found for an empty name.",
+		Description: "Finds the tenant's people by a name as someone would say it (Mei, mei.chen, Chen, Mei Chen), for a tool that needs a user id from a name: the matches, best first (a whole name, then a name's start, then any part), each with its id (text), display name and username. Only people of the run's own tenant are found, and only for a principal of that tenant (a person, an agent, an app or the service); a guest of the tenant is marked. Nothing is found for an empty name, unless Everyone is set, which gives all of them by name.",
 		Example:     "Find people named \"Mei\", then the People app's availability for the first match's id",
 		Tags:        []string{"people", "users", "members", "name", "lookup", "directory", "who"},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.DataPin("name", "Name", "string", "A first name, last name, full name or username"),
-				{ID: "limit", Name: "Limit", Type: "number", Optional: true, Description: "The most matches (5 when left out, at most 25)"}},
+				{ID: "limit", Name: "Limit", Type: "number", Optional: true, Description: "The most matches (5 when left out, at most 25; not for Everyone)"},
+				{ID: "everyone", Name: "Everyone", Type: "bool", Optional: true, Description: "All of the tenant's people by name, whatever the name, such as to fill a directory"}},
 			Out: []cognition.Pin{cognition.DataPin("people", "People", "json", "[{id, name, username, guest}], best first"),
 				cognition.DataPin("count", "Count", "number", "How many were found")},
 		},
@@ -42,6 +43,10 @@ func contributeFindPeople(reg *extensions.Registry, deps func() data.Deps) {
 				}
 			}
 			found := FindPeople(members, name, limit)
+			if all, _ := cognition.Get[bool](in, "everyone"); all {
+				found = append([]data.Member(nil), members...)
+				sort.SliceStable(found, func(i, j int) bool { return fold(displayName(found[i])) < fold(displayName(found[j])) })
+			}
 			out := make([]any, len(found))
 			for i, m := range found {
 				out[i] = map[string]any{"id": strconv.FormatUint(m.ID, 10), "name": displayName(m), "username": m.Username, "guest": m.Guest}

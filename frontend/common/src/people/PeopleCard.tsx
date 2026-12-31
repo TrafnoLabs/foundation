@@ -2,7 +2,8 @@
 // pronouns and title, their local time and how far it is from the viewer's,
 // their availability with its custom status, an away period's dates,
 // message and cover, Active now, and the actions installed apps contribute
-// (people.cardAction: Message, Find a time). An agent's card shows its
+// (people.cardAction: Message, Find a time) and the parts they add
+// (people.cardSection: who they report to). An agent's card shows its
 // record's name and description, its maker and an Agent badge. Every
 // place that names a person opens it through PeopleName.
 
@@ -17,7 +18,7 @@ import { currentRegistry } from '../workbench/currentRegistry.ts'
 import { useInstalledApps } from '../ui/editorKinds.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 import { log } from '../logging/Logger.ts'
-import { cardActions, type CardContext } from './points.ts'
+import { cardActions, cardSections, type CardContext } from './points.ts'
 import { awayRange, behind, localLine } from './status.ts'
 import { StatusDot, WithStatus } from './StatusDot.tsx'
 import { EntityProfile, useAvailability, useMe, useMembers, useOnline, type Profile } from './usePeople.ts'
@@ -67,6 +68,7 @@ function PersonCard({ user, name, registry, onDone }: PeopleCardProps & { user: 
   const apps = useInstalledApps().apps.map((a) => a.id)
   const ctx: CardContext = { user, name: shown, me, apps, tenant }
   const actions = useContributions(cardActions, ctx)
+  const sections = useContributions(cardSections, ctx)
   const picture = prof?.avatar?.id ? fileUrl(EntityProfile, user, 'avatar', prof.avatar.id) : undefined
   const zone = avail?.zoneSet ? avail.zone : prof?.zone
   const away = avail?.away
@@ -144,6 +146,11 @@ function PersonCard({ user, name, registry, onDone }: PeopleCardProps & { user: 
           </Box>
         )}
       </Stack>
+      {!elsewhere &&
+        sections.map((s) => {
+          const Section = s.component
+          return <Section key={s.id} ctx={ctx} registry={registry ?? currentRegistry()} onDone={onDone} />
+        })}
       {user !== me && actions.length > 0 && (
         <>
           <Divider sx={{ my: 1.5 }} />

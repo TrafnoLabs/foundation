@@ -38,6 +38,15 @@
       }
     },
     {
+      "id": "deal",
+      "name": "Deal",
+      "type": "relation",
+      "description": "The CRM deal it was made for",
+      "relation": {
+        "entity": "crmDeal"
+      }
+    },
+    {
       "id": "date",
       "name": "Date",
       "type": "date",
@@ -176,6 +185,12 @@
       "id": "by_status",
       "fields": [
         "status"
+      ]
+    },
+    {
+      "id": "by_deal",
+      "fields": [
+        "deal"
       ]
     }
   ],

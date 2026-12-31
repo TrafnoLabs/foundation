@@ -1,0 +1,828 @@
+{
+  "id": "fn-staff-changePerson",
+  "name": "Change the staff directory",
+  "description": "Adds or changes a person of the staff directory as the caller, with staff.person.add, staff.person.update or staff.person.leave.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:staff",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "person",
+            "type": "string",
+            "description": "Whose record to change, by id; left out to add somebody",
+            "optional": true
+          },
+          {
+            "id": "leaves",
+            "type": "string",
+            "description": "Their last day, 2026-12-31, when they leave; give nothing else but person with it",
+            "optional": true
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "description": "What to set: {name, user (their user id, for somebody with an account here), jobTitle, team (its id), manager (their id in the directory), alsoManagers (ids), location, kind (employee, contractor or other), email, phone, starts (a date)}; an empty one is taken away. name is needed to add somebody",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "d",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = trim(string(person ?? \"\")); let l = trim(string(leaves ?? \"\")); let v = given ?? {}; let id = p != \"\" ? p : string(v.user ?? \"\") != \"\" ? \"u-\" + string(v.user) : string(fresh);\n{problem: len(reach ?? []) \u003e 0 \u0026\u0026 !any(reach, #.entity == \"staffPerson\" \u0026\u0026 string(#.id) == p) ? \"this run may only change the records it was started for\" : p == \"\" \u0026\u0026 l != \"\" ? \"say who leaves, by their id from staff.findPeople\" : p == \"\" \u0026\u0026 trim(string(v.name ?? \"\")) == \"\" ? \"give a name to add somebody, or person to change them\" : l == \"\" \u0026\u0026 len(v) == 0 ? \"say what to change, in values\" : \"\",\n how: l != \"\" ? \"leave\" : p != \"\" ? \"update\" : \"add\", id: id, args: l != \"\" ? {on: l} : v, link: \"workbench:staffPerson/\" + id}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.problem != \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.problem"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.id"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "d.args"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "d.link"
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "early",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leaveIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"leave\""
+      }
+    },
+    {
+      "id": "leaveIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "leave",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "staff.person.leave"
+      }
+    },
+    {
+      "id": "leaveNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leaveOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"update\""
+      }
+    },
+    {
+      "id": "updateIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "update",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.person.update"
+      }
+    },
+    {
+      "id": "updateNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "updateOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "addIs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "d.how == \"add\""
+      }
+    },
+    {
+      "id": "addIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 600
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "command": "staff.person.add"
+      }
+    },
+    {
+      "id": "addNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "addOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string",
+            "description": "A link that opens it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "d",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "leaves"
+      },
+      "to": {
+        "node": "d",
+        "pin": "leaves"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "d",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "d",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "reach"
+      },
+      "to": {
+        "node": "d",
+        "pin": "reach"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "early",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "early",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leaveIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "leaveIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leaveIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "leaveIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "leaveIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "leave",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "leave",
+        "pin": "message"
+      },
+      "to": {
+        "node": "leaveNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "leave",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "leaveNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leaveOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leaveOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "leave",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "leaveOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "leaveIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "updateIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "message"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "updateNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "updateOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "d",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addIs",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "addIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "updateIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "addIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "addOk",
+        "pin": "then"
+      }
+    }
+  ]
+}

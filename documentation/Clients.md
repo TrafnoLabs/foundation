@@ -82,3 +82,7 @@ Tests: Forge's `go test ./features/starter/crm -run TestClientReviewLinks` (the 
 ## Changed in forge 099-125: *Clients* in My day
 
 `clients.myDay` is the application's section of *My day* ([Apps.md](Apps.md#changed-in-forge-099-125-which-applications-are-in-my-day)): of the person's own clients: reports made and not sent, social accounts that stopped working.
+
+## Changed in forge 40l and 40j: merged companies, imported deals
+- `clients.merge.follow` is what the CRM's merge calls for ([CRM.md](CRM.md) › *Built in forge 40l*). A client keeps its id and names the company that was kept, so a client is looked up by its `company` as well as by its id (`clients.client.propose`, `clients-onDealWon`). When both were clients there are two for one company, and a person ends one.
+- A won deal that an import made proposes no client.
