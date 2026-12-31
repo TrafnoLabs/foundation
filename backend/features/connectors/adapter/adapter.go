@@ -179,6 +179,14 @@ type Receiver interface {
 	Receive(ctx Context, conn Connection, cb Callback) ([]Event, error)
 }
 
+// Replier is optional, for a Receiver whose service acts on what its
+// callback is answered with, such as a phone carrier asking what to do with
+// a call (forge 63c-6a). It is asked once Receive has accepted the callback
+// and its events are published; nil answers a plain "ok".
+type Replier interface {
+	Reply(ctx Context, conn Connection, cb Callback) *Answer
+}
+
 // Registrar registers the hook URL with the service itself (26b-2), for
 // the events triggers listen to (their subscription names). Register and
 // Update give the registration and the signing secret the service chose
@@ -208,7 +216,7 @@ type Challenger interface {
 
 // Answer is the body a hook replies with in place of its plain "ok".
 type Answer struct {
-	ContentType string `json:"contentType"` // text/plain only
+	ContentType string `json:"contentType"` // text/plain, or text/xml from a Replier
 	Body        string `json:"body"`
 }
 

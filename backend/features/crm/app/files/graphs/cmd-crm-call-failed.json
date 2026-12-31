@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-call-failed",
   "name": "crm.call.failed",
-  "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says.",
+  "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says. One that came in goes on ringing for the others.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "call.failed",
     "title": "A call did not go out",
-    "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says.",
+    "description": "Ends the target call that the phone carrier never took: args {reason, canceled?}, canceled when the caller let go of it before it rang, which the call bar need not show. Sent by the CRM; one the carrier has is ended only by what the carrier says. One that came in goes on ringing for the others.",
     "args": {
       "type": "object",
       "properties": {
@@ -70,7 +70,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: state == nil ? \"there is no such call\" : kind != \"app\" \u0026\u0026 string(state.carrierCall ?? \"\") != \"\" ? \"the phone carrier has this call: hang up instead\" : \"\",\n calls: string(state?.state ?? \"\") == \"ended\" ? [] : [{id: target, set: fromPairs(concat([[\"state\", \"ended\"], [\"outcome\", (args.canceled ?? false) ? \"canceled\" : \"failed\"], [\"reason\", args.reason], [\"endedAt\", at], [\"held\", false]], (args.canceled ?? false) ? [[\"wrapped\", true]] : []))}]}"
+        "expr": "{problem: state == nil ? \"there is no such call\" : kind != \"app\" \u0026\u0026 string(state.carrierCall ?? \"\") != \"\" \u0026\u0026 string(state.direction ?? \"\") != \"in\" ? \"the phone carrier has this call: hang up instead\" : \"\",\n calls: string(state?.direction ?? \"\") == \"in\" ? (string(state.state) == \"ringing\" ? [{id: target, set: {owner: nil, client: nil, recorded: false, announcement: nil}}] : []) : string(state?.state ?? \"\") == \"ended\" ? [] : [{id: target, set: fromPairs(concat([[\"state\", \"ended\"], [\"outcome\", (args.canceled ?? false) ? \"canceled\" : \"failed\"], [\"reason\", args.reason], [\"endedAt\", at], [\"held\", false]], (args.canceled ?? false) ? [[\"wrapped\", true]] : []))}]}"
       }
     },
     {

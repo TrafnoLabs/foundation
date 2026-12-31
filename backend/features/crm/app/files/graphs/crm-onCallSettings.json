@@ -1,0 +1,333 @@
+{
+  "id": "crm-onCallSettings",
+  "name": "The calling settings changed",
+  "description": "When the numbers that take calls, the carrier's connection, the welcome or the greeting changed, has the phone carrier told in the background; a connection no longer used stops taking calls.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCallSettings",
+        "events": [
+          "created",
+          "updated",
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.connection ?? \"\") != \"\" \u0026\u0026 (len(r?.takes ?? []) \u003e 0 || len(old?.takes ?? []) \u003e 0) \u0026\u0026 toJSON([r?.connection, r?.takes, r?.welcome, r?.greeting]) != toJSON([old?.connection, old?.takes, old?.welcome, old?.greeting])"
+      }
+    },
+    {
+      "id": "nowIf",
+      "type": "flow.branch",
+      "title": "Is there something to tell?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-numbers-\" + string(at ?? \"\") + \"-now\""
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: string(r?.connection ?? \"\")}"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "jobs.enqueue",
+      "title": "Tell the carrier",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-takeCalls"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(old?.connection ?? \"\") != \"\" \u0026\u0026 string(old?.connection ?? \"\") != string(r?.connection ?? \"\") \u0026\u0026 len(old?.takes ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "wasIf",
+      "type": "flow.branch",
+      "title": "Was another carrier in use?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "oldId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-numbers-\" + string(at ?? \"\") + \"-before\""
+      }
+    },
+    {
+      "id": "oldInputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: string(old?.connection ?? \"\")}"
+      }
+    },
+    {
+      "id": "stop",
+      "type": "jobs.enqueue",
+      "title": "Stop there",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-takeCalls"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "now",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "now",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "nowIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "nowIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "was",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "was",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "nowIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "wasIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "wasIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wasIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "wasIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "oldId",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "oldId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "oldInputs",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "oldInputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stop",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

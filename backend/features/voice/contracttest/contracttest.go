@@ -27,6 +27,11 @@ type Options struct {
 	// Recording gives the id of a call's recording once it is ready, ""
 	// until then; nil skips fetching.
 	Recording func(call string) (string, error)
+	// Calls has somebody call the account's first number from the number
+	// given, "" when withheld, and gives the call's id; WaitOver has their
+	// time to wait run out, and Message has them leave a message.
+	Calls             func(from string) (string, error)
+	WaitOver, Message func(call string) error
 	// NoHold and NoDigits are for a carrier that cannot: the suite then
 	// wants notSupported.
 	NoHold, NoDigits bool
@@ -203,4 +208,102 @@ func Run(t *testing.T, call Caller, o Options) {
 	must("recording.delete", map[string]any{"recording": rec}, nil)
 	must("recording.delete", map[string]any{"recording": rec}, nil)
 	refused(connectors.CodeNotFound, "recording.get", map[string]any{"key": "ct-r2", "recording": rec})
+	incoming(t, call, o, from, must, refused, do, is)
+}
+
+// incoming is the suite's second half (forge 63c-6a): a number takes calls
+// only once it is told to; somebody who calls is answered by one person,
+// told first when it is recorded, and reaches the voicemail when nobody
+// answers or a person sends them there.
+func incoming(t *testing.T, call Caller, o Options, from string, must func(string, any, any), refused func(string, string, any), do func(string, error), is func(string, string) voice.Call) {
+	t.Helper()
+	takes := func(want string) {
+		t.Helper()
+		var own struct{ Numbers []voice.OwnNumber }
+		must("numbers.list", map[string]any{}, &own)
+		if own.Numbers[0].Takes != want {
+			t.Fatalf("the number takes calls %q, not %q", own.Numbers[0].Takes, want)
+		}
+	}
+	calls := func(who string) voice.Call {
+		t.Helper()
+		id, err := o.Calls(who)
+		do("call in", err)
+		c := is(id, voice.Ringing)
+		if !c.Incoming || c.From != who || c.To != from {
+			t.Fatalf("a call that came in is %+v", c)
+		}
+		return c
+	}
+	answer := func(c voice.Call, extra map[string]any) map[string]any {
+		a := map[string]any{"call": c.ID, "client": "ct-1"}
+		for k, v := range extra {
+			a[k] = v
+		}
+		return a
+	}
+	takes("")
+	if _, err := o.Calls(o.To); err == nil {
+		t.Fatal("a number took a call before it was told to")
+	}
+	refused(connectors.CodeInvalid, "number.receive", map[string]any{"number": o.Other, "on": true})
+	refused(connectors.CodeInvalid, "number.receive", map[string]any{"number": from, "on": true, "ring": 600})
+	for range 2 {
+		must("number.receive", map[string]any{"number": from, "on": true, "welcome": "Hello & welcome.", "greeting": "Nobody is in."}, nil)
+	}
+	takes(voice.TakesHere)
+
+	c := calls(o.To)
+	if heard, err := o.Heard(c.ID); err != nil || heard != "Hello & welcome." {
+		t.Fatalf("whoever called heard %q first (%v)", heard, err)
+	}
+	refused(connectors.CodeInvalid, "call.answer", answer(c, map[string]any{"record": true}))
+	var got voice.Call
+	must("call.answer", answer(c, nil), &got)
+	must("call.answer", answer(c, nil), nil)
+	refused(connectors.CodeConflict, "call.answer", answer(c, map[string]any{"client": "ct-2"}))
+	refused(connectors.CodeConflict, "call.voicemail", map[string]any{"call": c.ID})
+	if c = is(c.ID, voice.Answered); got.ID != c.ID || c.AnsweredAt == "" {
+		t.Fatalf("answered gave %+v, then %+v", got, c)
+	}
+	must("call.hangup", map[string]any{"call": c.ID}, nil)
+	if c = is(c.ID, voice.Ended); c.Outcome != voice.Completed {
+		t.Fatalf("hanging up gave %+v", c)
+	}
+	refused(connectors.CodeConflict, "call.answer", answer(c, nil))
+
+	c = calls("")
+	const said = "This call is recorded."
+	must("call.answer", answer(c, map[string]any{"record": true, "announcement": said}), &got)
+	if heard, err := o.Heard(c.ID); err != nil || heard != said || !got.Recorded {
+		t.Fatalf("whoever called heard %q (%v), %+v", heard, err, got)
+	}
+	do("hang up", o.Hangup(c.ID))
+	is(c.ID, voice.Ended)
+
+	c = calls(o.To) // gives up
+	do("hang up", o.Hangup(c.ID))
+	if c = is(c.ID, voice.Ended); c.Outcome != voice.NoAnswer || c.Seconds != 0 {
+		t.Fatalf("giving up gave %+v", c)
+	}
+	for i := range 2 {
+		c = calls(o.To)
+		if i == 0 {
+			do("wait", o.WaitOver(c.ID))
+		} else {
+			must("call.voicemail", map[string]any{"call": c.ID, "greeting": "Nobody is in."}, nil)
+		}
+		is(c.ID, voice.Voicemail)
+		if heard, err := o.Heard(c.ID); err != nil || heard != "Nobody is in." {
+			t.Fatalf("the greeting was %q (%v)", heard, err)
+		}
+		refused(connectors.CodeConflict, "call.answer", answer(c, nil))
+		must("call.voicemail", map[string]any{"call": c.ID}, nil)
+		do("leave a message", o.Message(c.ID))
+		if c = is(c.ID, voice.Ended); c.Outcome != voice.NoAnswer {
+			t.Fatalf("after a message: %+v", c)
+		}
+	}
+	must("number.receive", map[string]any{"number": from, "on": false}, nil)
+	takes("")
 }

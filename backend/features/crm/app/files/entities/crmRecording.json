@@ -2,14 +2,14 @@
   "id": "crmRecording",
   "name": "Call recording",
   "owner": "app:crm",
-  "description": "The sound of a recorded call, with the call's own id: the only copy, since the phone carrier's is deleted once this one is kept, and what was said, once it is written down. Only the caller and Sales managers can open it. Deleted with its call or contact, by hand, or once it is as old as the calling settings say.",
+  "description": "The sound of a recorded call, or a message somebody who called left, with the call's own id: the only copy, since the phone carrier's is deleted once this one is kept, and what was said, once it is written down. Only the caller and Sales managers can open it, and everybody in sales a message left on the shared number. Deleted with its call or contact, by hand, or once it is as old as the calling settings say.",
   "titleField": "who",
   "fields": [
     {
       "id": "who",
       "name": "Who",
       "type": "text",
-      "description": "Whom the call was to",
+      "description": "Whom the call was with",
       "required": true
     },
     {
@@ -25,7 +25,19 @@
       "id": "owner",
       "name": "Caller",
       "type": "user",
-      "description": "The person who made the call"
+      "description": "The person who made or answered the call, or whose own number a message was left on"
+    },
+    {
+      "id": "voicemail",
+      "name": "Voicemail",
+      "type": "bool",
+      "description": "Whether it is a message somebody who called left"
+    },
+    {
+      "id": "shared",
+      "name": "Shared",
+      "type": "bool",
+      "description": "Whether everybody in sales may open it: a message left on the shared number"
     },
     {
       "id": "sound",
@@ -123,9 +135,9 @@
     }
   ],
   "access": {
-    "read": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "read": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user || record.shared == true",
     "create": "principal.kind == 'app'",
-    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user || record.shared == true",
     "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
     "commands": [
       "crm.recording.keep",

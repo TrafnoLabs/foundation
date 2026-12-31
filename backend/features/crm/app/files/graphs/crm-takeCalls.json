@@ -1,0 +1,746 @@
+{
+  "id": "crm-takeCalls",
+  "name": "Tell the carrier which numbers take calls",
+  "description": "Brings the phone carrier in line with the calling settings, as the app: each number they name takes calls, with the welcome and the greeting, and each other that took them here stops. All of them stop when the settings name another connection by now. Why a number could not is kept with crm.calls.taken. Asked again when the carrier does not answer.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "connection",
+            "type": "string",
+            "description": "The connection"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "list",
+      "type": "connector.call",
+      "title": "The account's numbers",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "numbers.list",
+        "outputs": [
+          {
+            "id": "numbers",
+            "name": "Numbers",
+            "type": "json",
+            "description": "The numbers, in order"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "numbers": [
+            {
+              "number": "+15125550100",
+              "name": "Austin office",
+              "takes": "here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sGone",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed: \" + string(error?.message ?? \"the carrier did not answer\")"
+      }
+    },
+    {
+      "id": "rGone",
+      "type": "flow.return",
+      "title": "No answer",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let here = string(s?.connection ?? \"\") == connection; let want = here ? s?.takes ?? [] : []; let names = map(want, string(#.number));\nlet own = map(numbers ?? [], string(#.number));\nconcat(map(filter(want, string(#.number) in own), ({number: string(#.number), on: true, replace: #.replace ?? false, welcome: string(s?.welcome ?? \"\"), greeting: string(s?.greeting ?? \"\")})),\n map(filter(numbers ?? [], string(#.takes ?? \"\") == \"here\" \u0026\u0026 !(string(#.number) in names)), ({number: string(#.number), on: false, replace: false, welcome: \"\", greeting: \"\"})))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each number",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "n",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.number)"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.on"
+      }
+    },
+    {
+      "id": "re",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.replace"
+      }
+    },
+    {
+      "id": "we",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.welcome)"
+      }
+    },
+    {
+      "id": "gr",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.greeting)"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "connector.call",
+      "title": "Take its calls, or stop",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "number.receive",
+        "inputs": [
+          {
+            "id": "number",
+            "name": "Number",
+            "type": "string",
+            "description": "The number, one of numbers.list"
+          },
+          {
+            "id": "on",
+            "name": "On",
+            "type": "bool",
+            "description": "true takes its calls, false stops"
+          },
+          {
+            "id": "replace",
+            "name": "Replace",
+            "type": "bool",
+            "optional": true,
+            "description": "Take it over from whatever answers it now"
+          },
+          {
+            "id": "welcome",
+            "name": "Welcome",
+            "type": "string",
+            "optional": true,
+            "description": "What whoever calls hears first"
+          },
+          {
+            "id": "greeting",
+            "name": "Greeting",
+            "type": "string",
+            "optional": true,
+            "description": "What they hear before leaving a message"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "takes",
+            "name": "Takes",
+            "type": "string",
+            "optional": true,
+            "description": "Who answers it now"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "number": "+15125550100",
+          "takes": "here"
+        }
+      }
+    },
+    {
+      "id": "after",
+      "type": "connector.call",
+      "title": "What takes calls now",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "numbers.list",
+        "outputs": [
+          {
+            "id": "numbers",
+            "name": "Numbers",
+            "type": "json",
+            "description": "The numbers, in order"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "numbers": [
+            {
+              "number": "+15125550100",
+              "name": "Austin office",
+              "takes": "here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(s?.connection ?? \"\") == connection"
+      }
+    },
+    {
+      "id": "mineIf",
+      "type": "flow.branch",
+      "title": "Is it still the one in use?",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "whyArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{why: fromPairs(filter(map(s?.takes ?? [], (let t = #; let n = find(numbers ?? [], string(#.number) == string(t.number)); [string(t.number), n == nil ? \"The account does not hold this number.\" : string(n.takes ?? \"\") == \"elsewhere\" ? \"Something else set up at the phone carrier answers this number.\" : string(n.takes ?? \"\") == \"\" ? \"The phone carrier refused it.\" : \"\"])), #[1] != \"\"))}"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "live.sendCommand",
+      "title": "Keep why not",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.calls.taken"
+      }
+    },
+    {
+      "id": "sDone",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"told\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "title": "Told",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "How it went"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "list",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "list",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "error"
+      },
+      "to": {
+        "node": "sGone",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "rGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sGone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rGone",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "numbers"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "numbers"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "n",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "on",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "re",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "we",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "gr",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "n",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "number"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "re",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "replace"
+      }
+    },
+    {
+      "from": {
+        "node": "we",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "welcome"
+      }
+    },
+    {
+      "from": {
+        "node": "gr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "greeting"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "after",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "after",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "then"
+      },
+      "to": {
+        "node": "mineIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "mineIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "whyArgs",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "numbers"
+      },
+      "to": {
+        "node": "whyArgs",
+        "pin": "numbers"
+      }
+    },
+    {
+      "from": {
+        "node": "mineIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "whyArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sDone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

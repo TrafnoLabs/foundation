@@ -53,7 +53,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : \"none\""
+        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : string(key ?? \"\") matches \"^in-[A-Za-z0-9_-]+$\" ? string(key) : \"none\""
       }
     },
     {

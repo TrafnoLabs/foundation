@@ -1,7 +1,7 @@
 {
   "id": "fn-crm-placeCall",
   "name": "Place a call",
-  "description": "The last step of calling somebody, once the caller's browser window has joined: has the phone carrier ring that window, which picks up by itself, and then the number. A call the carrier refuses is ended with why, and one the caller hung up meanwhile is hung up at the carrier. Only for a person's own page: the carrier refuses an agent, an app, a job and the chat.",
+  "description": "The last step of calling somebody, once the caller's browser window has joined: has the phone carrier ring that window, which picks up by itself, and then the number. A call the carrier refuses is ended with why, and one the caller hung up meanwhile is hung up at the carrier. Only for a person's own page: the carrier refuses an agent, an app, a job and the chat. For a call that came in, joins that window to whoever is waiting instead; when nobody waits any more, or somebody else was first, it is let go of with why.",
   "kind": "function",
   "version": 1,
   "owner": "app:crm",
@@ -174,8 +174,8 @@
       "type": "connector.call",
       "title": "Have the carrier place it",
       "position": {
-        "x": 1700,
-        "y": 200
+        "x": 2040,
+        "y": 0
       },
       "config": {
         "contract": "voice.calls@1",
@@ -314,7 +314,7 @@
       "id": "placedArgs",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -327,7 +327,7 @@
       "type": "live.sendCommand",
       "title": "Keep the carrier's id",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -363,7 +363,7 @@
       "type": "flow.branch",
       "title": "Did the caller hang up meanwhile?",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       }
     },
@@ -372,7 +372,7 @@
       "type": "connector.call",
       "title": "Hang up at the carrier",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -495,7 +495,7 @@
       "type": "flow.return",
       "title": "Ringing",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -512,7 +512,7 @@
       "id": "failArgs",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -525,7 +525,7 @@
       "type": "live.sendCommand",
       "title": "It did not go out",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -536,7 +536,7 @@
       "id": "failMsg",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -549,8 +549,158 @@
       "type": "flow.return",
       "title": "Refused",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(c?.direction ?? \"\") == \"in\""
+      }
+    },
+    {
+      "id": "inIf",
+      "type": "flow.branch",
+      "title": "Did it come in?",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "ccIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(c?.carrierCall ?? \"\")"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "connector.call",
+      "title": "Answer a call",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "operation": "call.answer",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id, as call.start gave it"
+          },
+          {
+            "id": "client",
+            "name": "Client",
+            "type": "string",
+            "description": "The name the person's browser joined under"
+          },
+          {
+            "id": "record",
+            "name": "Record",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether to record it; not when left out"
+          },
+          {
+            "id": "announcement",
+            "name": "Announcement",
+            "type": "string",
+            "optional": true,
+            "description": "What whoever called hears first; needed to record"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "state",
+            "name": "State",
+            "type": "string",
+            "description": "ringing, answered, voicemail or ended"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "call": "c-2",
+          "incoming": true,
+          "state": "answered",
+          "from": "+15125550123",
+          "to": "+15125550100",
+          "startedAt": "2026-12-31T15:00:00Z",
+          "seconds": 0,
+          "held": false,
+          "recorded": false
+        }
+      }
+    },
+    {
+      "id": "goArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{reason: string(error?.code ?? \"\") == \"conflict\" ? \"Nobody is waiting on that call any more.\" : \"The phone carrier refused it: \" + string(error?.message ?? \"it did not answer\")}"
+      }
+    },
+    {
+      "id": "letGo",
+      "type": "live.sendCommand",
+      "title": "Let it ring on",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "crm.call.failed"
+      }
+    },
+    {
+      "id": "goMsg",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(error?.code ?? \"\") == \"conflict\" ? \"Nobody is waiting on that call any more.\" : \"The phone carrier refused it: \" + string(error?.message ?? \"it did not answer\")"
+      }
+    },
+    {
+      "id": "notMine",
+      "type": "flow.return",
+      "title": "It was not answered",
+      "position": {
+        "x": 3060,
+        "y": 400
       },
       "config": {
         "outputs": [
@@ -640,7 +790,7 @@
         "pin": "false"
       },
       "to": {
-        "node": "ask",
+        "node": "inIf",
         "pin": "then"
       }
     },
@@ -1031,6 +1181,196 @@
       },
       "to": {
         "node": "failed",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "inIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "isIn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "isIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ccIn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "inIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "ccIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "client",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "client"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "words",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "announcement"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "letGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "error"
+      },
+      "to": {
+        "node": "goArgs",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "call"
+      },
+      "to": {
+        "node": "letGo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letGo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "letGo",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "notMine",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "letGo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "notMine",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "error"
+      },
+      "to": {
+        "node": "goMsg",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "goMsg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notMine",
         "pin": "error"
       }
     }

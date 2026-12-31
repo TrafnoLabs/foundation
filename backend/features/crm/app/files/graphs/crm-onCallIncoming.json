@@ -1,0 +1,471 @@
+{
+  "id": "crm-onCallIncoming",
+  "name": "Somebody calls",
+  "description": "Takes voice.calls@1's incoming event: finds who calls by their number among the contacts, or their company when several there share it, and whom it rings for, the person whose own number was called or everybody in sales, and keeps the call with crm.call.incoming as the app. A call to a connection the calling settings do not name is left alone.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "event": "incoming",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The event's id"
+          },
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id"
+          },
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "The call's key, beginning in-"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "from",
+            "name": "From",
+            "type": "string",
+            "description": "The number they call from; empty when withheld"
+          },
+          {
+            "id": "to",
+            "name": "To",
+            "type": "string",
+            "description": "The number they called"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "ours",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(s?.connection ?? \"\") != \"\" \u0026\u0026 string(s.connection) == string(connection ?? \"\") \u0026\u0026 string(key ?? \"\") matches \"^in-[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "ourIf",
+      "type": "flow.branch",
+      "title": "Is it a line of ours?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "near",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = string(from ?? \"\"); {filter: {field: \"phone\", op: \"contains\", value: n == \"\" ? \"no number\" : n[len(n) - (hasPrefix(n, \"+1\") ? 4 : 2):]}, limit: 500, expand: [\"company\"]}"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "title": "Contacts whose number ends like it",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"number\", op: \"eq\", value: string(to ?? \"\")}, limit: 2}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "title": "Whose own number it is",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmCallLine"
+      }
+    },
+    {
+      "id": "num",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(from ?? \"\")"
+      }
+    },
+    {
+      "id": "read",
+      "type": "voice.number",
+      "position": {
+        "x": 680,
+        "y": 600
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = string(from ?? \"\"); let tail = hasPrefix(n, \"+1\") ? n[2:] : replace(n, \"+\", \"\");\nlet same = {f: n == \"\" ? [] : filter(contacts ?? [], join(filter(split(string(#.phone ?? \"\"), \"\"), # in [\"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\"]), \"\") contains tail)};\nlet who = len(same.f) == 1 ? same.f[0] : nil; let firms = map(same.f, string(#.company ?? \"\"));\nlet co = len(same.f) \u003e 1 \u0026\u0026 firms[0] != \"\" \u0026\u0026 all(firms, # == firms[0]) ? same.f[0]._expanded?.company : nil;\n{from: n, to: to, call: call, connection: connection, at: at, who: who != nil ? string(who.name) : co != nil ? string(co.name) : n == \"\" ? \"Withheld number\" : string(shown ?? \"\") != \"\" ? shown : n,\n contact: who == nil ? \"\" : string(who._id), company: who != nil ? string(who.company ?? \"\") : co != nil ? firms[0] : \"\",\n rang: string(s?.number ?? \"\") != string(to ?? \"\") \u0026\u0026 len(lines ?? []) == 1 ? string(lines[0].person ?? lines[0]._id) : \"\"}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep the call",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.incoming"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "key"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "from"
+      },
+      "to": {
+        "node": "near",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "near",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "to"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "from"
+      },
+      "to": {
+        "node": "num",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "num",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "shown"
+      },
+      "to": {
+        "node": "args",
+        "pin": "shown"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "from"
+      },
+      "to": {
+        "node": "args",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "to"
+      },
+      "to": {
+        "node": "args",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "call"
+      },
+      "to": {
+        "node": "args",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "args",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "at"
+      },
+      "to": {
+        "node": "args",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "ourIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "key"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    }
+  ]
+}
