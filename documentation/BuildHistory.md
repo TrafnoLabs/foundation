@@ -3445,3 +3445,6 @@ Built 2026-12-31: `nexus/feedback` makes a ticket from a message and keeps the t
 
 ### Forge 65c-1: expense claims
 Built 2026-12-31: claims with their receipts, approval, paying back, and drafts in Billing ([Staff.md](Staff.md) › *Built in forge 65c-1*). Later parts: an app that puts something in Billing gives its draft an id made from its own record's and leaves posting to a person, as `staff-claimBooks` does; a trigger's `values` hold only the fields that changed. Tests: Forge's `starter` `TestStaffClaims`, `starter/crm` `TestStaffClaimsInBilling`, `TestStaffClaimsBeforeTheBooks`.
+
+### Forge 60d-3: requests from members
+Built 2026-12-31: `forms.open` lists the forms a member may fill in ([Forms.md](Forms.md) › *Built in forge 60d-3*), a ticket knows the member who asked, who reads and writes on it by two member roles ([Support.md](Support.md) › *Changed in forge 60d-3*), and a manifest's `reach` says who is offered an app ([Apps.md](Apps.md) › *Changed in forge 60d-3*). Later parts: a command an asker may run can read only what `supAsker` lists, so a new entity one of them looks at goes there, with the rule `false` when it is not theirs to see. Tests: `go test ./features/forms -run TestOpen`, `./features/apps/installs -run TestReachOf`.
