@@ -3,6 +3,7 @@ package tasks_test
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,8 +26,8 @@ func TestManyTasksChange(t *testing.T) {
 	}
 	refused := func(as uint64, set map[string]any, which ...string) {
 		t.Helper()
-		if res := f.doAs(user(as), "tasks.project.changeTasks", web, map[string]any{"tasks": which, "set": set}); res.Common.Code < 400 {
-			t.Errorf("%v was not refused", set)
+		if res := f.doAs(user(as), "tasks.project.changeTasks", web, map[string]any{"tasks": which, "set": set}); res.Common.Code < 400 || strings.Contains(res.Common.Message, "graph failed") {
+			t.Errorf("%v was not refused: %s", set, res.Common.Message)
 		}
 	}
 	refused(gus, map[string]any{"priority": "high"}, ids...)

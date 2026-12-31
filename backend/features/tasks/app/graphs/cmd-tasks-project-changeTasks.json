@@ -66,7 +66,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}]}, limit: 500}"
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}]}, limit: 500}"
       }
     },
     {
@@ -89,7 +89,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "state == nil ? \"there is no project \" + target : len(args.tasks) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq(args.tasks)) || len(args.tasks) == 0 ? \"only tasks of this project can be chosen\" : any(rows ?? [], #.state == \"archived\") ? \"an archived task is brought back before it is changed\"\n  : len(asked) == 0 \u0026\u0026 st == nil \u0026\u0026 (args.set ?? {}).status == nil ? \"give at least one change\"\n  : (args.set ?? {}).status != nil \u0026\u0026 (st == nil || string(st.project) != target) ? \"that status is not one of this project's\"\n  : any([\"due\", \"start\"], (args.set ?? {})[#] != nil \u0026\u0026 !(string((args.set ?? {})[#]) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")) ? \"a date is written YYYY-MM-DD\"\n  : (args.set ?? {}).priority != nil \u0026\u0026 !(args.set.priority in [\"none\", \"low\", \"medium\", \"high\", \"urgent\"]) ? \"a priority is none, low, medium, high or urgent\" : \"\""
+        "expr": "state == nil ? \"there is no project \" + target : len((args.tasks ?? [])) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq((args.tasks ?? []))) || len((args.tasks ?? [])) == 0 ? \"only tasks of this project can be chosen\" : any(rows ?? [], #.state == \"archived\") ? \"an archived task is brought back before it is changed\"\n  : len(asked) == 0 \u0026\u0026 st == nil \u0026\u0026 (args.set ?? {}).status == nil ? \"give at least one change\"\n  : (args.set ?? {}).status != nil \u0026\u0026 (st == nil || string(st.project) != target) ? \"that status is not one of this project's\"\n  : any([\"due\", \"start\"], (args.set ?? {})[#] != nil \u0026\u0026 !(string((args.set ?? {})[#]) matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\")) ? \"a date is written YYYY-MM-DD\"\n  : (args.set ?? {}).priority != nil \u0026\u0026 !(args.set.priority in [\"none\", \"low\", \"medium\", \"high\", \"urgent\"]) ? \"a priority is none, low, medium, high or urgent\" : \"\""
       }
     },
     {

@@ -3,6 +3,7 @@ package tasks_test
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,8 +35,8 @@ func TestTasksHaveAWayOut(t *testing.T) {
 	state := func(id string) string { return fmt.Sprint(f.get(tasks.EntityTask, id)["state"]) }
 	refused := func(as uint64, typ, target string, args map[string]any) {
 		t.Helper()
-		if res := f.doAs(user(as), typ, target, args); res.Common.Code < 400 {
-			t.Errorf("%s %v was not refused", typ, args)
+		if res := f.doAs(user(as), typ, target, args); res.Common.Code < 400 || strings.Contains(res.Common.Message, "graph failed") {
+			t.Errorf("%s %v was not refused: %s", typ, args, res.Common.Message)
 		}
 	}
 	login, search := mk(alice, web, "Login fails", nil), mk(alice, web, "Search is slow", nil)

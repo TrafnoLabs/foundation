@@ -183,6 +183,13 @@
       "description": "Run by the Tasks app after project.copy: writes the new project's statuses, labels and tasks, then its checklists a part at a time, args {after?, last?}. Only the app may."
     },
     {
+      "type": "project.changeTasks",
+      "graph": "cmd-tasks-project-changeTasks",
+      "action": "entity:taskItem.update",
+      "title": "Change many tasks at once",
+      "description": "Changes tasks of a project (the target) alike: args {tasks, set}, their ids, at most 500, and what to set: any of status (a status of the project; they go there, last), assignees (user ids, replacing them), due and start (YYYY-MM-DD, null for none), priority, milestone and labels (replacing them). What is left out stays as it is."
+    },
+    {
       "type": "project.archiveTasks",
       "graph": "cmd-tasks-project-archiveTasks",
       "action": "entity:taskItem.update",
@@ -239,11 +246,11 @@
       "description": "Removes a status (the target) from its project: args {to?}, the status its tasks go to, archived ones too; needed when it holds any. A project keeps at least one status that is not done and one that is. At most 500 tasks move at once."
     },
     {
-      "type": "project.changeTasks",
-      "graph": "cmd-tasks-project-changeTasks",
-      "action": "entity:taskItem.update",
-      "title": "Change many tasks at once",
-      "description": "Changes tasks of a project (the target) alike: args {tasks, set}, their ids, at most 500, and what to set: any of status (a status of the project; they go there, last), assignees (user ids, replacing them), due and start (YYYY-MM-DD, null for none), priority, milestone and labels (replacing them). What is left out stays as it is."
+      "type": "project.importTasks",
+      "graph": "cmd-tasks-project-importTasks",
+      "action": "entity:taskItem.create",
+      "title": "Bring in tasks from a list",
+      "description": "Makes many tasks in a project (the target) at once, such as a spreadsheet's rows: args {batch, rows}, at most 200 rows, each {title, description, status, assignees, start, due, priority, labels}. Statuses and labels are named: labels the project lacks are made, and so are statuses when an administrator of the project brings them in; for anybody else a status it lacks is its first. batch is an id of its own: sent again, nothing is made twice."
     }
   ],
   "queries": [

@@ -3,6 +3,7 @@ package tasks_test
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,8 +43,8 @@ func TestProjectsAreCopied(t *testing.T) {
 
 	refused := func(as uint64, args map[string]any) {
 		t.Helper()
-		if res := f.doAs(user(as), "tasks.project.copy", id(), args); res.Common.Code < 400 || res.Common.Message == "You may not do that here" {
-			t.Errorf("%v was not refused", args)
+		if res := f.doAs(user(as), "tasks.project.copy", id(), args); res.Common.Code < 400 || strings.Contains(res.Common.Message, "graph failed") || res.Common.Message == "You may not do that here" {
+			t.Errorf("%v was not refused: %s", args, res.Common.Message)
 		}
 	}
 	refused(gus, map[string]any{"name": "Mine", "from": web})

@@ -61,7 +61,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}]}, limit: 500}"
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}]}, limit: 500}"
       }
     },
     {
@@ -84,7 +84,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "state == nil ? \"there is no project \" + target : len(args.tasks) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq(args.tasks)) || len(args.tasks) == 0 ? \"only tasks of this project can be chosen\" : state.archived ?? false ? \"the project is archived: bring it back first\" : \"\""
+        "expr": "state == nil ? \"there is no project \" + target : len((args.tasks ?? [])) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq((args.tasks ?? []))) || len((args.tasks ?? [])) == 0 ? \"only tasks of this project can be chosen\" : state.archived ?? false ? \"the project is archived: bring it back first\" : \"\""
       }
     },
     {

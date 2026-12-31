@@ -61,7 +61,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}]}, limit: 500}"
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {field: \"_id\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}]}, limit: 500}"
       }
     },
     {
@@ -84,7 +84,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "state == nil ? \"there is no project \" + target : len(args.tasks) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq(args.tasks)) || len(args.tasks) == 0 ? \"only tasks of this project can be chosen\" : len(args.tasks) \u003e 100 ? \"at most 100 tasks are deleted at once\" : len(checks ?? []) + len(comments ?? []) \u003e 700 ? \"these hold too much for one step: delete fewer at once\" : \"\""
+        "expr": "state == nil ? \"there is no project \" + target : len((args.tasks ?? [])) \u003e 500 ? \"at most 500 tasks at once\" : len(rows ?? []) \u003c len(uniq((args.tasks ?? []))) || len((args.tasks ?? [])) == 0 ? \"only tasks of this project can be chosen\" : len((args.tasks ?? [])) \u003e 100 ? \"at most 100 tasks are deleted at once\" : len(checks ?? []) + len(comments ?? []) \u003e 700 ? \"these hold too much for one step: delete fewer at once\" : \"\""
       }
     },
     {
@@ -136,7 +136,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {field: \"task\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}, limit: 500}"
+        "expr": "{filter: {field: \"task\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}, limit: 500}"
       }
     },
     {
@@ -194,7 +194,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {(\"or\"): [{field: \"parent\", op: \"in\", value: len(args.tasks) == 0 ? [\"none\"] : args.tasks}, {field: \"blockedBy\", op: \"ne\", value: nil}]}]}, limit: 500}"
+        "expr": "{filter: {(\"and\"): [{field: \"project\", op: \"eq\", value: target}, {(\"or\"): [{field: \"parent\", op: \"in\", value: len((args.tasks ?? [])) == 0 ? [\"none\"] : (args.tasks ?? [])}, {field: \"blockedBy\", op: \"ne\", value: nil}]}]}, limit: 500}"
       }
     },
     {
@@ -217,7 +217,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let gone = map(args.tasks, string(#)); map(filter(others ?? [], !(string(#._id) in gone) \u0026\u0026 (string(#.parent ?? \"\") in gone || any(#.blockedBy ?? [], string(#) in gone))), ({id: #._id, set: {parent: string(#.parent ?? \"\") in gone ? nil : #.parent, blockedBy: filter(#.blockedBy ?? [], !(string(#) in gone))}, expect: #._seq}))"
+        "expr": "let gone = map((args.tasks ?? []), string(#)); map(filter(others ?? [], !(string(#._id) in gone) \u0026\u0026 (string(#.parent ?? \"\") in gone || any(#.blockedBy ?? [], string(#) in gone))), ({id: #._id, set: {parent: string(#.parent ?? \"\") in gone ? nil : #.parent, blockedBy: filter(#.blockedBy ?? [], !(string(#) in gone))}, expect: #._seq}))"
       }
     },
     {
