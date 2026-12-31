@@ -1,0 +1,400 @@
+{
+  "id": "workflows-onTicket",
+  "name": "A support ticket was opened, is due soon or was solved",
+  "description": "Starts the workflows that listen to support tickets being opened, about to miss a response target, or solved.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:workflows",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket",
+        "events": [
+          "created",
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "tid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.team ?? \"\") == \"\" ? \"none\" : string(record.team)"
+      }
+    },
+    {
+      "id": "team",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTeam"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let r = record ?? {}; let v = set ?? {}; let made = event == \"created\"; let ok = record != nil \u0026\u0026 !(r.spam ?? false);\nlet freed = !made \u0026\u0026 \"spam\" in keys(old ?? {}) \u0026\u0026 (old.spam ?? false);\nlet w = v.warned; let left = w == nil ? 0 : int((date(string(w.at)) - date(time)).Minutes());\nlet many = left \u003e= 2880 ? string(left / 1440) + \" days\" : left \u003e= 120 ? string(left / 60) + \" hours\" : left == 1 ? \"1 minute\" : left \u003c 1 ? \"a moment\" : string(left) + \" minutes\";\nlet happened = concat(made || freed ? [\"opened\"] : [], !made \u0026\u0026 w != nil ? [\"dueSoon\"] : [], !made \u0026\u0026 v.status == \"solved\" \u0026\u0026 old?.status != \"solved\" ? [\"solved\"] : []);\nmap(ok ? happened : [], ({event: #, source: string(id) + \"-\" + (# == \"dueSoon\" ? string(w[\"for\"]) + \"-\" + string(date(string(w.at)).Unix()) : string(seq)), data: {event: #, id: string(id), record: record, team: string(tm?.name ?? \"\"), assignee: string(r.assignee ?? \"\"),\n  due: # == \"dueSoon\" ? {\"for\": w[\"for\"], at: w.at, what: w[\"for\"] == \"first\" ? \"its first answer\" : \"its solution\", left: many} : nil}}))"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "kind",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"trigger.ticket\""
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "what",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.event)"
+      }
+    },
+    {
+      "id": "data",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.data"
+      }
+    },
+    {
+      "id": "source",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.source)"
+      }
+    },
+    {
+      "id": "fire",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-workflows-fire",
+        "inputs": [
+          {
+            "id": "kind",
+            "name": "kind",
+            "type": "string",
+            "description": "The trigger kind, such as trigger.crm"
+          },
+          {
+            "id": "key",
+            "name": "key",
+            "type": "string",
+            "description": "What it listens to, such as crmDeal or a form's id; empty for kinds without a key"
+          },
+          {
+            "id": "event",
+            "name": "event",
+            "type": "string",
+            "description": "created, updated or completed"
+          },
+          {
+            "id": "data",
+            "name": "data",
+            "type": "json",
+            "description": "The trigger data, $trigger in the run"
+          },
+          {
+            "id": "source",
+            "name": "source",
+            "type": "string",
+            "description": "The source event's id, letters, digits, - and _ (a record id and its sequence)"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "runs",
+            "name": "runs",
+            "type": "json",
+            "optional": true,
+            "description": "The runs it asked for, each {workflow, run}; a workflow that is off, busy or already started for this event is refused quietly"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tid",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "team",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "team",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tm"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "what",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "data",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "source",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "kind",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "what",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "event"
+      }
+    },
+    {
+      "from": {
+        "node": "data",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "source",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "source"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "fire",
+        "pin": "then"
+      }
+    }
+  ]
+}

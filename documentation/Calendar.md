@@ -298,3 +298,6 @@ A business whose Calendar is older than this has no kind `busy`; `look` gives it
 **For whoever writes a graph over calendars**: a calendar with `kind == 'busy'` is never one to write in or to choose from. Free times (`fn-calendar-findFreeTime` and what uses it) count its times with nothing to do for it.
 
 Tests: `go test ./features/busytimes`, and Forge's `TestBusyTimes` in `features/starter/calendar`.
+
+## Changed in forge 60f-1: the working-time clock
+Built 2026-12-31. **`time.workingClock`** (*Working-time clock*, pure, `when.Clock`) counts the time between the moments a clock was started and stopped, only inside working hours: `turns` `[{at, on}]` in any order, `hours` `{zone, days, off}` (around the clock without them), `marks` in minutes by name, `now` → `at` (when each mark is reached: past, ahead if the clock keeps running, or empty), `spent` (minutes up to now) and `running`. It looks two years past the clock's last start. The support desk's response targets are the first to use it. Test: `go test ./features/calendar/when -run TestClock`.

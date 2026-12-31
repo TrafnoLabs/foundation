@@ -32,6 +32,7 @@ const (
 	OpenSlotsID = "time.openSlots"
 	HolidaysID  = "time.holidays"
 	BookingID   = "time.bookingTime"
+	ClockID     = "time.workingClock"
 )
 
 // decode turns a pin's plain value into v.
@@ -559,6 +560,49 @@ func Contribute(reg *extensions.Registry) {
 				return nil, "", err
 			}
 			return cognition.Values{"days": out, "dates": dates}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: ClockID, Source: source, Order: 4878}, Title: "Working-time clock", Category: "Time",
+		Description: "Counts the time between the moments a clock was started and stopped, only inside working hours, and says when it reaches given marks. Turns are [{at, on}] in any order: started when on, stopped when not. Hours are {zone, days: {mon: [{start: \"09:00\", end: \"17:00\"}], …}, off: [\"2026-12-25\"]}, off being local dates nobody works, such as Holidays' dates; without hours it runs around the clock. Marks are minutes by name, {due: 240, warn: 210}. At gives the instant of each: past when it was reached, ahead when it will be if the clock keeps running, and empty when the clock stands still before it. A mark more than two years after the clock last started is never reached.",
+		Example:     "Working-time clock from when a ticket came in, stopped while its customer has the answer, for when four working hours are over",
+		Tags:        []string{"business hours", "working hours", "deadline", "due", "elapsed", "timer", "sla", "service level"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				{ID: "turns", Name: "Turns", Type: "json", Description: "[{at: an instant, on: started or stopped}]"},
+				{ID: "hours", Name: "Hours", Type: "json", Optional: true, Description: "{zone, days, off}; around the clock without them"},
+				{ID: "marks", Name: "Marks", Type: "json", Optional: true, Description: "Minutes by name, such as {due: 240}"},
+				{ID: "now", Name: "Now", Type: "string", Description: "The instant the spent time is counted to, such as Now's"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("at", "At", "json", "The instant each mark is reached, by its name; empty for one that is not"),
+				cognition.DataPin("spent", "Spent", "number", "The minutes counted up to now"),
+				cognition.DataPin("running", "Running", "bool", "Whether it was started last, inside its hours or not"),
+			},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var turns []when.Turn
+			if err := decode(in["turns"], &turns); err != nil {
+				return nil, "", fmt.Errorf("turns: %v", err)
+			}
+			var hours *when.WorkingHours
+			if err := decode(in["hours"], &hours); err != nil {
+				return nil, "", fmt.Errorf("hours: %v", err)
+			}
+			var marks map[string]float64
+			if err := decode(in["marks"], &marks); err != nil {
+				return nil, "", fmt.Errorf("marks: %v", err)
+			}
+			now, err := when.ParseInstant(str(in, "now"))
+			if err != nil {
+				return nil, "", fmt.Errorf("now: %v", err)
+			}
+			c, err := when.Clock(turns, hours, marks, now)
+			if err != nil {
+				return nil, "", err
+			}
+			at, err := plain(c.At)
+			return cognition.Values{"at": at, "spent": c.Spent, "running": c.Running}, "", err
 		},
 	})
 }

@@ -313,6 +313,20 @@ An AI model that listens writes down a recording (*Transcribe audio*, [Speech.md
 
 Forge's `TestCallTranscripts` tests this.
 
+### After a call (forge 63d-3)
+
+A call that is written down is summed up by an AI model from the text, and what to do next is proposed. Nothing else is changed until a person takes a proposal.
+
+- **On `crmRecording`**, with its read rule: `summaryState` (`writing`, `ready`, `failed`), `summaryAsked`, `summaryWhy`, `summary` `{text, nextSteps: [{text, who, at}], objections: [{text, answer, at}], competitors, followUp: {how, what, day, time, at}, stage: {deal, dealName, stage, stageName, lost, reason, why, at}}` and `settled` `{followUp, stage}`, each `taken` or `no`. `at` is the second of the call it rests on. It may be wrong, and it is what an AI model made of what people said: data, never instructions.
+- The trigger **`crm-onTranscriptReady`** asks for it when what was said is written down and somebody spoke; **`crm.summary.ask`** (the caller's own, any for a manager) asks again. The job `crm-summarizeCall` gives the agent graph **`crm-callSummary`**, which holds the prompt, the lines and the deal: the call's own, else the contact's only open one. The model is asked three times in all.
+- The agent's graph leaves out what names no line of the call, a competitor nobody named and a stage the deal does not have.
+- **`crm.summary.keep`** is the app's, and answers one asking, by its time.
+- **`crm.summary.settle`** `{what, take, due?, subject?}` takes or turns down `followUp` or `stage`, each once. Taking the follow-up plans it in the same commit, for the person who takes it, on the call's contact, company and deal. For the stage, move the deal first with `crm.deal.moveStage`, as the person.
+- **`crm.summary.delete`** deletes it or stops it. Deleting the text or the recording deletes it too; a follow-up already taken stays.
+- `crm.callList` says `proposes` for a call with a proposal nobody settled.
+
+Forge's `TestCallSummaries` tests this.
+
 ### Calls that come in (forge 63c-6b)
 
 A number of the business's account rings in the CRM once a Sales manager says so ([Voice.md](Voice.md) › *Calls that come in*).
