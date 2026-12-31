@@ -79,7 +79,7 @@ func keep(ctx context.Context, d Deps, ch chat, l Limits, files []*multipart.Fil
 			return refs, refusal("choose a file with a name")
 		}
 		if fh.Size > l.File {
-			return refs, refusal(fmt.Sprintf("%s is larger than %d MB", name, l.File>>20))
+			return refs, refusal(fmt.Sprintf("the file %s is larger than %d MB", name, l.File>>20))
 		}
 		ref, err := keepOne(ctx, d, ch, name, fh)
 		if err != nil {
@@ -102,11 +102,11 @@ func keepOne(ctx context.Context, d Deps, ch chat, name string, fh *multipart.Fi
 		return records.FileRef{}, err
 	}
 	if n == 0 {
-		return records.FileRef{}, refusal(name + " is empty")
+		return records.FileRef{}, refusal("the file " + name + " is empty")
 	}
 	t := kind.Of(name, head[:n])
 	if !formspublic.Takes(name, t) {
-		return records.FileRef{}, refusal(name + " is not a kind of file taken here: send a picture, a PDF, a text or an Office document")
+		return records.FileRef{}, refusal("the file " + name + " is not a kind of file taken here: send a picture, a PDF, a text or an Office document")
 	}
 	return data.Upload(as(ctx, ch.tenant), d.Records, entityEntry, name, t, io.MultiReader(bytes.NewReader(head[:n]), r))
 }

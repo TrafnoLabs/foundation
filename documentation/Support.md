@@ -180,3 +180,15 @@ Built 2026-12-31. A website chat knows whether somebody answers, and the desk wh
 - **The visitor's presence** is the object `supVisit.<ticket>` (`VisitObject`): an entry for each open window, and `writing` while they write.
 - **By email once they have left** is Mail's (`mail-supportReply`).
 - Tests: Forge's `starter/crm` `TestWebsiteChatHere`, `starter/mail` `TestSupportChatLeft`.
+
+## Built in forge 60j-3: files, ending and rating
+Built 2026-12-31.
+
+- **`POST /h/<tenant>/<chat>/say`** takes a form too: the JSON in `message`, and up to 5 `file`s of 10 MB (`Limits.Files`, `File`), 20 in ten minutes for one visitor (`FileCount`). Only a conversation that has begun takes files. The kinds are a public form's, told by the content (`formspublic.Takes`). A file is stored for `supEntry` as the app's; one whose message is refused, or was there already, is deleted.
+- **`GET …/file/<entry>/<file>`** gives a file of a message the visitor may read, always as a download.
+- **`POST …/end`** solves the ticket through `support.ticket.visitor {done}`, which writes its history in the visitor's name.
+- **`POST …/rate {score, comment?}`** is `support.ticket.rated`, only while `supSurvey` is on and the ticket is solved and was answered.
+- **`live`'s line** has besides: `open` (it can be ended), `solved`, `ask`, `rated`, and `files` (`id`, `name`, `size`) on a message.
+- **`support-onEntry`** tells the team of a website chat that nobody has: its first message, and one that opens it again. The kind is `chat`.
+- **Ways out**: a file is deleted with its ticket's entries; a rating is changed by the visitor or removed with `support.ticket.unrate`.
+- Tests: Forge's `starter/crm` `TestWebsiteChatDesk`.

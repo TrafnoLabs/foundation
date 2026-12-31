@@ -316,7 +316,7 @@ form .plain { background: none; border: 1px solid var(--line); color: var(--text
   var take = function (files) {
     problem()
     Array.prototype.forEach.call(files, function (f) {
-      if (f.size > large) problem(f.name + ' is larger than ' + Math.round(large / 1048576) + ' MB.')
+      if (f.size > large) problem('The file ' + f.name + ' is larger than ' + Math.round(large / 1048576) + ' MB.')
       else if (picked.length >= most) problem('Send at most ' + most + ' files at once.')
       else picked.push(f)
     })
