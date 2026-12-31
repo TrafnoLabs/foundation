@@ -507,7 +507,7 @@ func steps() []step {
 		s("prefab.delete", "card", m{}),
 		s("prefab.restore", "card", m{}),
 		// Apps
-		s("app.setInfo", "tasks", m{"description": "Tasks for people", "frame": ""}),
+		s("app.setInfo", "tasks", m{"description": "Tasks for people", "frame": "", "reach": []string{"entity:task.update"}}),
 		s("app.setNav", "tasks", m{"nav": []m{{"title": "All tasks", "route": "/all"}}}),
 		s("app.setPhone", "tasks", m{"phone": m{"nav": []m{{"title": "All", "route": "/all"}}, "home": "/all"}}),
 		s("app.setSettingsSchema", "tasks", m{"schema": m{"type": "object", "properties": m{"days": m{"type": "integer"}}}, "defaults": m{"days": 7}}),
