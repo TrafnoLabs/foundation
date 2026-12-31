@@ -257,7 +257,7 @@ func Contribute(reg *extensions.Registry) {
 		Config:      []byte(`{"type":"object","properties":{"role":{"type":"string","title":"Role","description":"An app role's id in its manifest, used when the input is unconnected"}}}`),
 		Sample:      cognition.Values{"has": true},
 		Pins: cognition.Pins{In: []cognition.Pin{
-			{ID: "role", Name: "Role", Type: "string", Optional: true, Description: "The app role's id in its manifest; the config's when unconnected"},
+			{ID: "role", Name: "Role", Type: "string", Optional: true, Description: "The app role's id in its manifest, the graph's own app's when it has one by that name, or another app's as app:role; the config's when unconnected"},
 			cognition.DataPin("record", "Record", "string", "The record's id, e.g. a mail account's"),
 		}, Out: []cognition.Pin{cognition.DataPin("has", "Has", "bool", "Whether the principal holds the role there")}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -270,9 +270,18 @@ func Contribute(reg *extensions.Registry) {
 				role = c.Role
 			}
 			record, _ := cognition.Get[string](in, "record")
-			return cognition.Values{"has": authz.HasRole(x.Context(), x.Principal, role, record)}, "", nil
+			return cognition.Values{"has": authz.HasRoleOf(x.Context(), x.Principal, graphApp(x), role, record)}, "", nil
 		},
 	})
+}
+
+// graphApp is the app whose graph runs, empty for every other graph.
+func graphApp(x *cognition.Exec) string {
+	app, _ := strings.CutPrefix(x.Owner, "app:")
+	if app == x.Owner {
+		return ""
+	}
+	return app
 }
 
 // contributeTenantRoles registers Tenant roles (forge 68a-2).
