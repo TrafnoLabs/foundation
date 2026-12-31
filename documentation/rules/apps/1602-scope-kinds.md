@@ -1,0 +1,1 @@
+**An undo scope for a feature's own definitions** (forge 98c, `documentation/Apps.md` › *scope*): never add a kind to the list in `ops.ParseScope` for a feature outside this repository; the feature calls `ops.DeclareScopeKind(<targetType>)` from its own wiring, and its editor asks for `<targetType>:<id>`.
