@@ -1,0 +1,328 @@
+{
+  "id": "support-onDeleted",
+  "name": "A ticket was deleted",
+  "description": "When a ticket was deleted, has the app delete its conversation, its deliveries and the tickets merged into it (support.ticket.forget), as often as the longest of them needs. Tried again when a record changed at that moment.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket",
+        "events": [
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "a0Q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"ticket\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a0",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supEntry",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1Q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"ticket\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a1",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "supDelivery",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2Q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"mergedInto\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "a2",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "supTicket",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rounds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let most = max([int(a?.n ?? 0) / 400, int(b?.n ?? 0) / 400, int(c?.n ?? 0) / 50]); map(1..(1 + int(most)), #)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.forget"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "a0Q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "a0Q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a0",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "a1Q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "a1Q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a1",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "a2Q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "a2Q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "a2",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "a0",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "a1",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "a2",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "rounds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    }
+  ]
+}
