@@ -3473,5 +3473,8 @@ Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-2*). A tick
 ### Forge 63d-4: the Calls dashboard
 Built 2026-12-31 ([Dashboards.md](Dashboards.md) › *Built in forge 63d-4*): the template `calls` of `dashboards.fromTemplate`, eight widgets over `crmCall`. Tests: `go test ./features/dashboards/...`; Forge `go test ./features/starter/crm -run TestDashboardCalls`.
 
+### Forge 60e-3: a ticket's tasks
+Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-3*). `supTicketTask` links a ticket to tasks, `support-onTask` keeps them in step, and the last one done opens the ticket again. Later parts: a clock (60f) starts again there, since `waitingSince` is set.
+
 ### Forge 63c-5a: recordings of calls
 Built 2026-12-31 ([CRM.md](CRM.md) › *Recordings*, [Records.md](Records.md) › *Built in forge 63c-5a*): `crmRecording`, `crm.recording.keep` and `crm.recording.delete`, the copy from the carrier, how long recordings are kept, and the node *Drop files*. Tests: `go test ./features/records/data -run TestDropKept`; Forge `go test ./features/starter/crm -run 'TestCallRecordings|TestCallsThroughTwilio'`.
