@@ -322,6 +322,14 @@ func (p Programs) Access(ctx context.Context, row ConnectedProgram, tenant uint6
 	if err != nil {
 		return "", err
 	}
+	// The connection stays, and works again once the person has agreed
+	due, err := AgreementDue(ctx, p.DB, u.ID)
+	if err != nil {
+		return "", err
+	}
+	if due != nil {
+		return "", ErrNeedsAgreement
+	}
 	token, _, err := p.Signer.issueAt(p.Signer.now(), u, tenant, row.WithinTenant)
 	return token, err
 }

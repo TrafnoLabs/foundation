@@ -4,11 +4,13 @@
 package rest
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"regexp"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -143,13 +145,30 @@ func Args(c *gin.Context) features.ServiceArgs {
 // RequireUser answers with session_expired so the browser refreshes it.
 var ErrExpired = errors.New("rest: the session has expired")
 
+// Held says why a person who is signed in may not go on yet, nil when they
+// may (forge 88n: a license agreement to accept first).
+type Held func(ctx context.Context, p features.Principal) error
+
+var held atomic.Pointer[Held]
+
+// SetHeld sets what RequireUser asks about each person's request.
+func SetHeld(h Held) { held.Store(&h) }
+
 // RequireUser refuses anonymous requests with 401: session_expired when the
 // session has expired (the browser refreshes it and tries again), and
-// unauthenticated otherwise.
+// unauthenticated otherwise. A person who is held back gets 403 with the
+// reason's code.
 func RequireUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		args := Args(c)
 		if args.Principal.Kind != features.PrincipalAnonymous {
+			if h := held.Load(); h != nil && *h != nil && args.Principal.Kind == features.PrincipalUser {
+				if err := (*h)(args.Context(), args.Principal); err != nil {
+					failed := args.Fail(http.StatusForbidden, err)
+					c.AbortWithStatusJSON(http.StatusForbidden, StatusFrom(*failed))
+					return
+				}
+			}
 			c.Next()
 			return
 		}
