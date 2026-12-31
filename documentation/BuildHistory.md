@@ -3404,6 +3404,9 @@ Built 2026-12-31: a filter on a removed own field or choice finds nothing and sa
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
 
+### Forge 50c: the workflow canvas
+Built 2026-12-31: workflows with branches that meet, loops, steps on lists, a canvas to draw them on, runs shown on it, and workflows that run others ([Workflows.md](Workflows.md) › *Built in forge 50c*). `graph.canvas` has labelled ways out, icons, states, *add*, *arrange* and *undo* ([ServerUI.md](ServerUI.md)). Later parts: change a workflow's draft with `workflows.draft.change`, one gesture a command, so it can be taken back; a step that waits for something else starts it and ends without settling, and `workflows.execution.stepDone` settles it when that is done, as `workflows-runEnded` does; read `flow.tally` for how a run went, never its steps' items.
+
 ### Forge 60d-1: forms that become support tickets
 Built 2026-12-31: a type only its app's commands write may be filled by a form (`access.intake`, [Forms.md](Forms.md)), and `support` opens tickets from such answers and knows the addresses replies go out from ([Support.md](Support.md)). Later parts: another app that wants forms for a command-only type adds `access.intake` and a trigger on `formsSubmission` that makes the record from `taken` with its id; it never lets a form write the record. Tests: `forms` `TestIntake`.
 
