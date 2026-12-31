@@ -64,8 +64,10 @@ type FillParams struct {
 	Fields []string `json:"fields"`
 }
 
-// ContributeFill registers forms.fill.
+// ContributeFill registers forms.fill, and forms.open, the forms there are to
+// fill in.
 func ContributeFill(reg *extensions.Registry, deps func() data.Deps) {
+	contributeOpen(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: FillQuery, Source: "forms"}, Title: "A form to fill in",
 		Description: "A form as the Form view draws it, kept current: {mode (form, or entity for a new record of a type), form, entity, title, description, pages [{id, title}], fields [{id, page, kind, label, help, required, condition, default, editor (the records field its input is drawn as)}], submitText (the text of the button that sends it; Send when left out), confirmation, next ({url, site, seconds}: where the public page goes after the confirmation), draft, problem (why it cannot be filled in, such as an unpublished form)}. With form: the published form, which any signed-in member may fill in (form.submit), or with draft its current fields (for its editors' preview). With entity and no form: a new record of that type (record.create), its fields or the ones fields names, in that order.",

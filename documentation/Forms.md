@@ -139,3 +139,11 @@ Built 2026-12-31. A form could only fill types whose records may be written dire
 - **Checked when submitting**: the publisher may still make such records, the address looks like one, and the text is at most 90 KB. A signed-in member who gives no name is named from their account.
 - `forms.definition` gives `intake`, for a palette.
 - Code: `forms/Intake.go`, `records.Intake`. Test: `TestIntake`.
+
+## Built in forge 60d-3: the forms a member may fill in
+Built 2026-12-31. A published form for signed-in members could only be opened by somebody who knew its id.
+
+- **Query `forms.open`** (live, members, no guests): `{forms: [{id, title, description, entity}]}`, by title: the published forms whose audience is internal and that are not `unlisted`. It is read as the forms service, as `forms.fill` is, so a member needs no role on Forms.
+- **`formsForm.unlisted`** (yes/no): left out of `forms.open`, and still filled in by whoever has its link. It takes effect without publishing.
+- *Share* of such a form says where members find it instead of asking to make it public.
+- Code: `forms/Open.go`. Test: `TestOpen`.

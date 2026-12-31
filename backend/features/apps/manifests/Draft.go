@@ -93,6 +93,7 @@ type Info struct {
 	Home        *string        `json:"home,omitempty"`
 	Frame       *string        `json:"frame,omitempty"`
 	Requires    *apps.Requires `json:"requires,omitempty"`
+	Reach       *[]string      `json:"reach,omitempty"`
 }
 
 // List is one of a manifest's keyed lists. Every item is addressed by its
@@ -391,6 +392,9 @@ func Apply(d *Draft, e live.Event) error {
 			set(&m.Frame, in.Frame)
 			if in.Requires != nil {
 				m.Requires = *in.Requires
+			}
+			if in.Reach != nil {
+				m.Reach = *in.Reach
 			}
 		}
 	case EventManifestSet:
