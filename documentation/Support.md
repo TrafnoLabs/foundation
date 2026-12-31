@@ -113,3 +113,7 @@ Built 2026-12-31. A ticket is linked to tasks of the Tasks app, where that is in
 - `support-onEntry` tells the assignee that a task is done, unless they did it.
 - **What deleting does**: a deleted ticket forgets its links and the tasks stay; a deleted task leaves its tickets with a line in their history. An archived task stays linked, not done.
 - Tests: Forge's `starter/crm` `TestTicketTasks` and `TestTicketTasksPanel`.
+
+## Changed in forge 60e-4: files
+- `support.ticket.reply`, `ticket.receive` and `ticket.note` take `files`: references of files the sender uploaded for `supEntry`, at most 10 from a person. The text is still needed. They are held by the entry, and go when the ticket is deleted.
+- **An app that carries replies carries their files**, as copies of its own, and says the reply `failed` when one cannot be carried. It never sends the reply without it.

@@ -915,3 +915,6 @@ Tested by `TestTicketConversation` (two processes) and `TestTicketFromChannel`.
 - Messages a bridge brings in, and lessons, still count for everyone.
 
 Tested by `TestOwnPostsAreRead`.
+
+## Changed in forge 60e-4: a ticket's reply with files
+The follower attaches a reply's files in the channel as the person who wrote it (`feedback.Deps.Attach`, which is `nexusfiles.Deps.Upload`) and posts the message with them. A file a message does not take, or one that is gone, makes the delivery `failed` with the reason, and nothing is posted. A copy no message comes to hold is swept as any other. `nexusfiles.Refused(err)` tells a refusal from a failure to try again. Test: `TestTicketReplyFiles`.

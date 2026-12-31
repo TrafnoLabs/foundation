@@ -2,18 +2,24 @@ package public_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/forms"
 	"github.com/SgtFlame/foundation/backend/features/forms/public"
 	"github.com/SgtFlame/foundation/backend/features/records"
+	"github.com/SgtFlame/foundation/backend/features/rest"
+	"github.com/gin-gonic/gin"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 // stepsForm makes a public form of two steps, the second asking for a CV
@@ -179,5 +185,63 @@ func TestEmbed(t *testing.T) {
 	}
 	if code, _ := f.get(public.Path + "nonsense/embed.js"); code != 404 {
 		t.Fatalf("unknown embed: %d", code)
+	}
+}
+
+// Forge 60e-4: somebody signed in sends a file for a form they fill in
+// inside the app. It is checked as a visitor's is, taken by form.submit for
+// that form alone, and refused for a form they may not fill in.
+func TestMemberFiles(t *testing.T) {
+	f := setup(t)
+	_, ids := f.stepsForm()
+	form := str(f.all(forms.EntityForm)[0], "_id")
+	f.ok("record.update", form, map[string]any{"entity": forms.EntityForm, "set": map[string]any{"audience": "internal"}})
+	f.all(forms.EntityForm)
+	who := features.Principal{Kind: features.PrincipalUser, UserID: 7, TenantID: features.LocalTenantID}
+	router := gin.New()
+	router.Use(rest.Middleware(rest.WithAuthenticate(func(*http.Request) (features.Principal, error) { return who, nil })))
+	public.Register(router, func() public.Deps {
+		return public.Deps{Records: *f.deps, JetStream: func(context.Context, uint64) (jetstream.JetStream, error) { return f.js, nil }}
+	})
+	f.srv = httptest.NewServer(router)
+	t.Cleanup(f.srv.Close)
+	send := func(form, name string, body []byte) (int, string, records.FileRef) {
+		code, out := f.multipart(public.MemberFiles, map[string]string{"form": form, "field": ids["cv"]}, part{"file", name, body})
+		var got public.MemberFile
+		_ = json.Unmarshal([]byte(out), &got)
+		if got.File == nil {
+			return code, got.Message, records.FileRef{}
+		}
+		return code, "", *got.File
+	}
+	code, _, ref := send(form, "Dana CV.pdf", pdf)
+	if code != 200 || ref.Name != "Dana CV.pdf" || ref.ContentType != "application/pdf" {
+		t.Fatalf("a member's file: %d %+v", code, ref)
+	}
+	if code, why, _ := send(form, "cv.pdf", []byte("<html><script>x()</script></html>")); code != 422 || !strings.Contains(why, "This kind of file is not taken here") {
+		t.Fatalf("html: %d %s", code, why)
+	}
+	if code, why, _ := send(form, "cv.pdf", append(bytes.Clone(pdf), bytes.Repeat([]byte("x"), 2<<20)...)); code != 422 || !strings.Contains(why, "larger than 1 MB") {
+		t.Fatalf("big: %d %s", code, why)
+	}
+	if code, _, _ := send("nothere", "cv.pdf", pdf); code != 404 {
+		t.Fatalf("no form: %d", code)
+	}
+	f.ok(forms.SubmitID, "", map[string]any{"form": form, "answers": map[string]any{ids["email"]: "dana@b.test", ids["cv"]: ref}})
+	if c := f.all("contact"); len(c) != 1 || !strings.Contains(string(c[0]["cv"]), "Dana CV.pdf") {
+		t.Fatalf("the contact: %v", c)
+	}
+	for name, p := range map[string]features.Principal{
+		"a guest":        {Kind: features.PrincipalUser, UserID: 60, TenantID: features.LocalTenantID, Guest: true},
+		"another tenant": {Kind: features.PrincipalUser, UserID: 7, TenantID: 9},
+	} {
+		who = p
+		if code, _, _ := send(form, "cv.pdf", pdf); code != 404 {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	who = features.AnonymousPrincipal()
+	if code, _, _ := send(form, "cv.pdf", pdf); code != 401 {
+		t.Errorf("nobody: %d", code)
 	}
 }
