@@ -255,6 +255,26 @@
       "description": "How long the recording plays, in seconds"
     },
     {
+      "id": "recordingState",
+      "name": "Its recording",
+      "type": "enum",
+      "description": "Where the recording of a recorded call is: still coming from the phone carrier, kept as a crmRecording with the same id, which only the caller and Sales managers can open, or gone",
+      "options": [
+        {
+          "id": "coming",
+          "name": "Coming"
+        },
+        {
+          "id": "kept",
+          "name": "Kept"
+        },
+        {
+          "id": "gone",
+          "name": "Gone"
+        }
+      ]
+    },
+    {
       "id": "activity",
       "name": "Activity",
       "type": "relation",
@@ -319,7 +339,9 @@
       "crm.call.held",
       "crm.call.failed",
       "crm.call.save",
-      "crm.call.delete"
+      "crm.call.delete",
+      "crm.recording.keep",
+      "crm.recording.delete"
     ]
   }
 }
