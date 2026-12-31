@@ -3469,3 +3469,6 @@ Built 2026-12-31 ([GTM.md](GTM.md) › *Built in forge 62e-2*): the step `gtm.se
 
 ### Forge 60e-2: merging tickets, spam and deleting
 Built 2026-12-31 ([Support.md](Support.md) › *Changed in forge 60e-2*). A ticket is merged into another and taken out again, marked as spam and freed, or deleted for good. Later parts: a report leaves out `spam` and `mergedInto`; a clock (60f) stops on both, since they are closed; whatever new carries messages in follows `mergedInto` first.
+
+### Forge 63d-4: the Calls dashboard
+Built 2026-12-31 ([Dashboards.md](Dashboards.md) › *Built in forge 63d-4*): the template `calls` of `dashboards.fromTemplate`, eight widgets over `crmCall`. Tests: `go test ./features/dashboards/...`; Forge `go test ./features/starter/crm -run TestDashboardCalls`.
