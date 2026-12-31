@@ -264,7 +264,7 @@ The CRM's own records of the calls its people make through `voice.calls@1` ([Voi
 - **`crm.myCall`**: the caller's call until they are done with it, and whether they can call (`ready`, `why`).
 - **A call that got lost**: every five minutes `crm-onCallsCheck` asks the carrier about each call going on for over two minutes. One it never had, or does not know, ends as failed.
 
-**Deleting.** `crm.call.delete` (the caller's own, any for a manager, never while it goes on) takes the activity too, and `crm-forgetRecording` deletes the recording at the carrier. Deleting a contact deletes the calls with them, since a recording is their voice; deleting a company or deal only lets go of it. A merged contact's or company's calls follow the merge.
+**Deleting.** `crm.call.delete` (the caller's own, any for a manager, never while it goes on) takes the activity too, and its recording (below). Deleting a contact deletes the calls with them, since a recording is their voice; deleting a company or deal only lets go of it. A merged contact's or company's calls follow the merge.
 
 Forge's `TestCalls`, `TestCallsLookedAt` and `TestCallBar` test these.
 
@@ -290,3 +290,14 @@ A person works through a list of people, one call at a time. Nothing here starts
 - **`crm.call.start {dial}`** takes the person of a session, kept as `crmCall.dial`. **`crm.call.save`** with `done` writes how it went on them and finishes their follow-up, which moves its plan on, unless nobody answered, the line was busy or they are to be called back. A call that never went out leaves them waiting.
 
 Deleting a contact deletes their places in sessions, and a merge moves them. A sales sequence's call step makes such a follow-up too ([GTM.md](GTM.md), forge 63d-2b). Forge's `TestDialer` tests this.
+
+### Recordings (forge 63c-5a)
+
+Recording is off until a Sales manager turns it on (`crmCallSettings.record`), and a recorded call always tells whoever answers first.
+
+- **`crmRecording`**, its id the call's: `who`, `call`, `owner` (the caller), `sound` (a file of at most 100 MB), `seconds`, `at`. Only the caller, a Sales manager and the app read it, so whatever is made from a recording belongs on it, never on `crmCall`, which every sales rep reads. `crmCall.recordingState` (`coming`, `kept`, `gone`) tells the others that there is one.
+- **There is one copy.** After `recordingReady` the job `crm-keepRecording` copies it with `recording.get`, keeps it with `crm.recording.keep` and has the carrier's deleted (`crm-forgetRecording`). A carrier that does not answer or does not have it yet is asked again, and once more by the next day's run; one that still has none makes it `gone`.
+- **`crm.recording.delete`** (the caller's own, any for a manager) deletes the recording and leaves the call. Deleting the call, or its contact, deletes it too. Then `crm-onRecordingDeleted` drops the sound from the file store ([Records.md](Records.md), *Drop files*).
+- **`crmCallSettings.keepFor`** (`30`, `90` when not said, `180`, `365`, `always`): every day at 05:00 UTC `crm-onRecordingsDay` deletes those that are older, at most 500 a day, old ones too when the time is made shorter, and erases from the history what was deleted before.
+
+Played from its file address, `/api/v1/records/files/crmRecording/<call>/sound/<file>`. Forge's `TestCallRecordings` tests this, and `TestCallsThroughTwilio` the copy from Twilio.

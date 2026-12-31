@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -295,4 +296,63 @@ func CopyFilesTo(args, to features.ServiceArgs, d Deps, from HeldBy, ids []strin
 		copied = append(copied, ref)
 	}
 	return copied, problems, nil
+}
+
+// DropKept deletes for good files that a record of an app's own entity type
+// held and holds no more (forge 63c-5a), such as the recording of a deleted
+// call: a file otherwise stays in the store after its record. Only the app
+// that defines the type may, only for files an app kept (never a person's
+// upload), and one the record still holds is refused. Those already gone
+// are no error. It gives how many were deleted.
+func DropKept(args features.ServiceArgs, d Deps, entity, record string, ids []string) (int, error) {
+	e, problems := Entity(args, d.Projections, entity)
+	if problems != nil {
+		return 0, log.Code("entity_not_found").Errorf("%s", problems[0].Message)
+	}
+	p := args.Principal
+	if p.Kind != features.PrincipalApp || e.Owner != "app:"+p.App {
+		return 0, log.Code("not_the_app").With("status", http.StatusForbidden).Errorf("only the app that defines %s deletes its files", entity)
+	}
+	files, ok := d.Files.(interface {
+		Delete(ctx context.Context, tenant uint64, id string) error
+	})
+	if !ok {
+		return 0, log.Code("files_unavailable").Errorf("files are not kept here")
+	}
+	v, there, err := d.Projections.Get(args.Context(), p.TenantID, Projector, Key(entity, record))
+	if err != nil {
+		return 0, err
+	}
+	var now Record
+	if there && v.Value != nil {
+		if err := json.Unmarshal(v.Value, &now); err != nil {
+			return 0, err
+		}
+	}
+	n := 0
+	for _, id := range ids {
+		for _, f := range e.Visible() {
+			if item, _ := records.ItemOf(f); f.Type != "file" && item.Type != "file" {
+				continue
+			}
+			if slices.ContainsFunc(records.FilesOf(f, now[f.ID]), func(r records.FileRef) bool { return r.ID == id }) {
+				return n, log.Code("still_held").Errorf("the record still holds the file: take it off first")
+			}
+		}
+		by, there, err := d.Files.Uploader(args.Context(), p.TenantID, id)
+		if err != nil {
+			return n, err
+		}
+		if !there {
+			continue
+		}
+		if by != 0 {
+			return n, log.Code("not_yours").Errorf("a person uploaded the file, so the app does not delete it")
+		}
+		if err := files.Delete(args.Context(), p.TenantID, id); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }
