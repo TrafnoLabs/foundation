@@ -149,13 +149,15 @@ type Server struct {
 	Deps func() Deps
 }
 
-// Register adds the public routes to router (outside /api/v1: no session).
+// Register adds the public routes to router (outside /api/v1: no session),
+// and the one for files of a form filled in inside the app, which needs one.
 func Register(router gin.IRouter, deps func() Deps) {
 	s := &Server{Deps: deps}
 	router.GET(Path+":token", s.get)
 	router.POST(Path+":token", s.post)
 	router.POST(Path+":token/upload", s.upload)
 	router.GET(Path+":token/embed.js", s.embed)
+	router.POST(MemberFiles, rest.RequireUser(), s.memberUpload)
 }
 
 //go:embed templates/*.html static/*.js
