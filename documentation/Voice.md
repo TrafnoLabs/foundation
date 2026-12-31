@@ -24,20 +24,45 @@ Calls a person makes from their browser through a phone carrier the tenant has a
 | `recording.delete {recording}` | Deletes the carrier's copy; one already gone is no error |
 | `check` | Tests the connection |
 
-A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `busy`, `noAnswer`, `canceled` (hung up before an answer) or `failed` with a `reason`. Its events are `ringing`, `answered`, `ended` and `recordingReady`. They may come out of order or twice, so whoever keeps calls never goes back from `ended`.
+A call is `ringing`, `answered` or `ended`, with an `outcome`: `completed`, `busy`, `noAnswer`, `canceled` (hung up before an answer) or `failed` with a `reason`. Its events are `ringing`, `answered`, `ended` and `recordingReady`. They may come out of order or twice, so whoever keeps calls never goes back from `ended`. Each carries the `key` its call was started with, so a call is known by it even before `call.start` has answered.
 
 ### Phone numbers
 
 `voice.Number` reads a number as people write it and gives E.164 with the extension apart. Ten digits are North American; any other number needs its `+` and country. It refuses numbers that bill the caller extra (1-900, 976) and anything short, such as 911. Its errors never repeat the number, since errors are logged. `voice.CheckStart` checks a call's arguments the same way for every type.
 
+**Phone number** (`voice.number`, forge 63c-2) is the same as a node, for graphs: `text` gives `number`, `extension`, `shown` as people read it, and `problem`.
+
 ### The Telephony test server
 
 `voicetest.phone` is a pretend carrier in memory. It calls nobody. Settings: `account`, `numbers` (+15125550100 when empty) and `answerAfter`. With `answerAfter` its far end acts by itself: a number ending in 91 is busy, in 92 rings out after 25 seconds, in 93 does not work, and any other answers. Without it, the far end does only what `voicetest.control@1` says: `answer`, `busy`, `noAnswer`, `unreachable`, `hangup`, `fail`, `state`. A recording is a quiet tone as long as the call. `voicetest.call` drives it for `forge voicetest`, and the `voicetest.state` query keeps its state current.
 
+### The browser's end (forge 63c-3)
+
+`frontend/common/src/voice`:
+
+- **`voice.phone`** (`points.ts`) is the extension point for a carrier's browser half, its id the connector type: `join({client, token, microphone, lost})` gives `{mute, heard?, leave}`. Load the carrier's own library inside `join`. The test server's (`testPhone.ts`) plays a ringing tone and joins nobody.
+- **`line.ts`** is the window's one line: it asks for the microphone, says so, joins, mutes and lets go. It knows nothing of React or of a carrier.
+- **`voice.line`** is the primitive an app page puts it on. Props: `call`, `state`, `client` (the name that has the sound, empty until a window took the call), `provider` (the connector type), `token`, `since`, `held`. Events: `take {window}` (this window has the microphone and asks for the call), `ready` (it has joined; forget the token and have the carrier ring), `refused {reason}` (no microphone, or it could not join). It shows how long they have talked and *Mute*; in another window, that the sound is elsewhere.
+
+The window in focus takes a call that is starting. Its tag is `windowTag` (`ui/windowTag.ts`), as for the rest of the workbench. **Ring nobody before `ready`.** A page loaded again has lost the sound and says so.
+
+### Twilio (forge 63c-4)
+
+`voice.twilio` (`features/voice/twilio`) makes calls on the tenant's own Twilio account. Not yet tried on a real account; its tests run against `twiliosim`.
+
+- **Settings**: `accountSid` and `authToken` (a secret), and nothing in Twilio's Console. When the connection's hook registers, the type makes an API key in the account, which signs the browsers' tokens. The hook's secret keeps the key with the hook's address. Until then `client.token` and `call.start` answer `unavailable`. The hook needs a public address (`--public-url`).
+- **A call is two of Twilio's**, which meet in a conference named after the call's key: the other number's, made first, and `client:<name>`, the person's browser. Each carries its instructions (TwiML), so nothing here answers Twilio. The announcement plays in the other number's call before it joins, and the recording is the conference's, so it never starts before.
+- **A call's id** is `<call SID>.<r or n>.<key>`: the other number's call, whether it is recorded, and the conference.
+- **`call.hold`** holds the other side in the conference. **`call.digits`** has the other side's call play the keys and join again, so for that moment the two do not hear each other.
+- **Callbacks** are signed with the auth token over the hook's whole address and the form (`X-Twilio-Signature`, scheme `twilio`). When one side of a call has ended, the other is hung up.
+- **A retry** of `call.start` whose first try was never answered looks for the call by its two numbers since then, since Twilio has no idempotency key.
+- **Tokens** last an hour and let a browser take calls, never make one.
+- **The browser's half** (`twilioPhone.ts`) loads `@twilio/voice-sdk` when a window joins, signs in, picks up the one call and gives Twilio a copy of the microphone. `tones.ts` plays the ringing, since the line is silent until somebody answers.
+
 ### Tests
 
-`go test ./features/voice/...`. Every type passes `voice/contracttest.Run`, a carrier's against a simulator, never the carrier.
+`go test ./features/voice/...`. Every type passes `voice/contracttest.Run`, a carrier's against a simulator, never the carrier. `src/voice/line.test.ts` tests the window's line.
 
 ### Not built yet
 
-A real carrier, the browser's side, calls kept in the CRM, transcripts, incoming calls and voicemail.
+Transcripts, incoming calls and voicemail. The CRM keeps its calls: [CRM.md](CRM.md#built-in-forge-63c-2-phone-calls).

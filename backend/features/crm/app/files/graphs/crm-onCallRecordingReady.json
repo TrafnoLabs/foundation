@@ -1,0 +1,449 @@
+{
+  "id": "crm-onCallRecordingReady",
+  "name": "A recording is ready",
+  "description": "Takes voice.calls@1's recordingReady event: keeps it on the CRM's own call, which the event's key names, with crm.call.heard as the app, tried again when the call changed at that moment. A call something else made is left alone. A recording whose call was deleted meanwhile is deleted at the carrier.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "voice.calls@1",
+        "event": "recordingReady",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The event's id"
+          },
+          {
+            "id": "call",
+            "name": "Call",
+            "type": "string",
+            "description": "The call's id"
+          },
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "The key call.start was given, by which whoever started the call knows it even before it was told the call's id; left out for a call nobody here started"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "recording",
+            "name": "Recording",
+            "type": "string",
+            "description": "The recording's id"
+          },
+          {
+            "id": "seconds",
+            "name": "Seconds",
+            "type": "number",
+            "description": "How long it plays"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(key ?? \"\") matches \"^crm-[A-Za-z0-9_-]+$\" ? string(key)[4:] : \"none\""
+      }
+    },
+    {
+      "id": "getCall",
+      "type": "records.get",
+      "title": "The call",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCall"
+      }
+    },
+    {
+      "id": "ours",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c != nil \u0026\u0026 string(c.connection ?? \"\") == string(connection ?? \"\")"
+      }
+    },
+    {
+      "id": "ourIf",
+      "type": "flow.branch",
+      "title": "Is it a call of ours?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{event: \"recordingReady\", call: call, at: at, recording: recording, seconds: int(seconds ?? 0)}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.call.heard"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Try again",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c == nil \u0026\u0026 id != \"none\""
+      }
+    },
+    {
+      "id": "goneIf",
+      "type": "flow.branch",
+      "title": "Was its call deleted?",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-forget-\" + id"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: string(connection), recording: string(recording)}"
+      }
+    },
+    {
+      "id": "forget",
+      "type": "jobs.enqueue",
+      "title": "Delete it at the carrier",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "graph": "crm-forgetRecording"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "key"
+      },
+      "to": {
+        "node": "id",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "getCall",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ourIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ourIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "call"
+      },
+      "to": {
+        "node": "args",
+        "pin": "call"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "at"
+      },
+      "to": {
+        "node": "args",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "args",
+        "pin": "recording"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "seconds"
+      },
+      "to": {
+        "node": "args",
+        "pin": "seconds"
+      }
+    },
+    {
+      "from": {
+        "node": "ourIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "goneIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "getCall",
+        "pin": "record"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goneIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "recording"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "recording"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

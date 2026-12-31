@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let most = max(concat([0], map([n0, n1, n2, n3, n4], int(#?.n ?? 0)))); map(1..(1 + int(most / 90)), #)"
+        "expr": "let most = max(concat([0], map([calls, n0, n1, n2, n3, n4], int(#?.n ?? 0)))); map(1..(1 + int(most / 90)), #)"
       }
     },
     {
@@ -235,6 +235,35 @@
       },
       "config": {
         "entity": "crmGroupMember",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "qCalls",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"contact\", op: \"eq\", value: string(id)}}"
+      }
+    },
+    {
+      "id": "aCalls",
+      "type": "records.aggregate",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "crmCall",
         "aggregates": [
           {
             "op": "count",
@@ -513,6 +542,36 @@
       "to": {
         "node": "a4",
         "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "qCalls",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "qCalls",
+        "pin": "value"
+      },
+      "to": {
+        "node": "aCalls",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "aCalls",
+        "pin": "values"
+      },
+      "to": {
+        "node": "rounds",
+        "pin": "calls"
       }
     }
   ]
