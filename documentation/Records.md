@@ -773,7 +773,7 @@ A query of records takes `titles`, the fields a view shows (`"*"` for all of the
 ## Changed in forge 099-123: rows as people's own lists have them
 
 - ***Prepare rows***: a relation's cell is looked up as an id only when it could be one (`live.ValidToken`). A title with a space or an `&`, such as *Marsh & Sons*, made the whole run fail before. A title no record has is left out of the row and listed in `missing`; it no longer makes the row a problem, so a row is kept when its company cannot be found. Titles are compared without spaces around them.
-- ***Parse CSV*** says what to do with an Excel workbook: *this is a workbook, not a CSV file: open it, save or download the sheet as CSV (.csv), and upload that*. Before, it was read as text.
+- ***Parse CSV*** says what to do with an Excel workbook: *this is a workbook, not a CSV file: open it, save or download the sheet as CSV (.csv), and upload that*. Before, it was read as text. **Since forge 30p** an Excel workbook (`.xlsx`) is read instead: its first visible sheet, by `text/xlsx` `Book.Table`, in the limited child process; dates come as `YYYY-MM-DD`. A workbook of the old kind (`.xls`) is still refused.
 
 ## Changed in forge 099-126: not, and values from other records
 
