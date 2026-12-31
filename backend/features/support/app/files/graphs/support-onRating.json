@@ -1,0 +1,299 @@
+{
+  "id": "support-onRating",
+  "name": "A customer said how it went",
+  "description": "As the app, when a customer sent an answer to how it went: puts it on the ticket its key names (support.ticket.rated), then deletes what was sent. One with an unknown key is only deleted.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:support",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "supRating",
+        "events": [
+          "created"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {surveyKey: string(r?.key ?? \"\") == \"\" ? \"\u003cnone\u003e\" : string(r.key)}, limit: 1}"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(first(rows ?? [])?._id ?? \"none\")"
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "to != \"none\""
+      }
+    },
+    {
+      "id": "knownIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"score\", r?.score], [\"comment\", r?.comment]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "support.ticket.rated"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "goneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"supRating\"}"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "q",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "to",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "known",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "knownIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "knownIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "knownIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "knownIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -102,7 +102,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let out = string(args.outcome ?? \"\"); let gone = d == nil || string(d.ticket ?? \"\") != string(target);\n{problem: kind != \"app\" ? \"only the app itself settles a draft\" : \"\", skip: gone || state == nil || (out != \"\" \u0026\u0026 d.status == \"done\"), id: string(d?._id ?? \"\"),\n set: fromPairs(filter([[\"run\", args.run], [\"citations\", args.citations], [\"status\", out == \"\" ? nil : \"done\"], [\"outcome\", out == \"\" ? nil : out]], #[1] != nil)),\n clear: out != \"\" \u0026\u0026 string(state?.drafted ?? \"\") == string(d?._id ?? \"-\") ? {drafted: nil} : {}}"
+        "expr": "let out = string(args.outcome ?? \"\"); let gone = d == nil || string(d.ticket ?? \"\") != string(target);\n{problem: kind != \"app\" ? \"only the app itself settles a draft\" : \"\", skip: gone || state == nil || (out != \"\" \u0026\u0026 d.status == \"done\"), id: string(d?._id ?? \"\"),\n set: fromPairs(filter([[\"run\", args.run], [\"citations\", args.citations], [\"status\", out == \"\" ? nil : \"done\"], [\"outcome\", out == \"\" ? nil : out], [\"kept\", out == \"used\" ? 1 : out in [\"edited\", \"discarded\", \"unused\"] ? 0 : nil]], #[1] != nil)),\n clear: out != \"\" \u0026\u0026 string(state?.drafted ?? \"\") == string(d?._id ?? \"-\") ? {drafted: nil} : {}}"
       }
     },
     {

@@ -2,7 +2,7 @@
   "id": "supEntry",
   "name": "Ticket entry",
   "owner": "app:support",
-  "description": "One thing that happened on a ticket, in order: a customer's message, the team's reply, an internal note only the team sees, or an event such as a new status. Written only by the app's commands and never changed; deleted only with its ticket.",
+  "description": "One thing that happened on a ticket, in order: a customer's message, the team's reply, an internal note only the team sees, the mail that asks how it went, or an event such as a new status. Written only by the app's commands and never changed; deleted only with its ticket.",
   "titleField": "body",
   "storage": {
     "projection": "sql"
@@ -39,6 +39,10 @@
         {
           "id": "event",
           "name": "Event"
+        },
+        {
+          "id": "survey",
+          "name": "Asked how it went"
         }
       ],
       "required": true
@@ -140,7 +144,11 @@
       "support.ticket.forget",
       "support.ticket.linkTask",
       "support.ticket.unlinkTask",
-      "support.ticket.taskState"
+      "support.ticket.taskState",
+      "support.ticket.survey",
+      "support.ticket.rated",
+      "support.ticket.rate",
+      "support.ticket.unrate"
     ]
   }
 }

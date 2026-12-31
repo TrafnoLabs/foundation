@@ -144,7 +144,7 @@
       "graph": "fn-dashboards-fromTemplate",
       "title": "Make a dashboard from a template",
       "effect": "write",
-      "description": "Makes a dashboard with a template's widgets (args {template: crmPipeline, calls, gtm or clients, title?, zone?}); gives its id and how many widgets it got"
+      "description": "Makes a dashboard with a template's widgets (args {template: crmPipeline, calls, gtm, clients or support, title?, zone?}); gives its id and how many widgets it got"
     },
     {
       "name": "records",

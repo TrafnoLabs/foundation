@@ -1,0 +1,45 @@
+{
+  "name": "Asking how it went",
+  "description": "Whether customers are asked how the desk did once their ticket is solved, and with which words. There is one, with the id survey; none is asked while it is missing or off.",
+  "owner": "app:support",
+  "titleField": "body",
+  "fields": [
+    {
+      "id": "active",
+      "name": "On",
+      "type": "bool",
+      "description": "Whether customers are asked"
+    },
+    {
+      "id": "form",
+      "name": "Form",
+      "type": "relation",
+      "description": "The published form the link in the mail opens; it makes a supRating",
+      "relation": {
+        "entity": "formsForm"
+      }
+    },
+    {
+      "id": "after",
+      "name": "Hours after solving",
+      "type": "number",
+      "description": "How many hours after a ticket was solved its customer is asked, if it is still solved then; 24 when empty",
+      "min": 0,
+      "max": 720
+    },
+    {
+      "id": "quiet",
+      "name": "Days between two",
+      "type": "number",
+      "description": "Somebody asked in the last so many days is not asked again; 30 when empty, 0 asks about every ticket",
+      "min": 0,
+      "max": 365
+    },
+    {
+      "id": "body",
+      "name": "Words of the mail",
+      "type": "markdown",
+      "description": "What the mail says, in Markdown. {name} is the name of whoever asked, {good} and {bad} are the addresses of the two answers"
+    }
+  ]
+}

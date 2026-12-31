@@ -109,6 +109,12 @@
           "name": "Not used"
         }
       ]
+    },
+    {
+      "id": "kept",
+      "name": "Sent as it was",
+      "type": "number",
+      "description": "1 when it was sent as it was, 0 when it was changed, discarded or not used, so their average is the share sent unchanged; empty for one a newer draft replaced"
     }
   ],
   "indexes": [

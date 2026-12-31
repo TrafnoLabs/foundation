@@ -20,7 +20,9 @@
     "peopleHoliday",
     "supDraft",
     "supHelper",
-    "supHelperRun"
+    "supHelperRun",
+    "supSurvey",
+    "supRating"
   ],
   "commands": [
     {
@@ -190,6 +192,41 @@
       "action": "entity:supDraft.update",
       "title": "Settle a drafted answer",
       "description": "For the Support app itself, and no one else: keeps on a drafted answer of the target ticket what its run found (run, citations) or what became of it (outcome). Args {draft, outcome?, run?, citations?}."
+    },
+    {
+      "type": "ticket.survey",
+      "graph": "cmd-support-ticket-survey",
+      "action": "entity:supTicket.update",
+      "title": "Ask how it went",
+      "description": "For the app itself: asks the customer of the target ticket how the desk did, once for each ticket. Args {key, body}: what the link names the ticket by, and the mail in Markdown, which goes out as an answer on the ticket does."
+    },
+    {
+      "type": "ticket.rated",
+      "graph": "cmd-support-ticket-rated",
+      "action": "entity:supTicket.update",
+      "title": "The customer rated a ticket",
+      "description": "For the app itself: puts what the customer answered on the target ticket. Args {score, comment?}. Answering again changes it."
+    },
+    {
+      "type": "ticket.rate",
+      "graph": "cmd-support-ticket-rate",
+      "action": "entity:supTicket.update",
+      "title": "Rate how it went",
+      "description": "For whoever asked, on their own request once it is solved: says how the desk did. Args {score, comment?}. Rating again changes it."
+    },
+    {
+      "type": "ticket.unrate",
+      "graph": "cmd-support-ticket-unrate",
+      "action": "entity:supTicket.delete",
+      "title": "Remove a rating",
+      "description": "Takes the customer's rating off the target ticket, such as one sent by mistake; the ticket's history says that it was removed. They can rate again through their link."
+    },
+    {
+      "type": "ticket.took",
+      "graph": "cmd-support-ticket-took",
+      "action": "entity:supTicket.update",
+      "title": "Keep how long a ticket took",
+      "description": "For the app itself: keeps on the target ticket how long its first answer and its solving took and whether each was in time, for the desk's report. Args {firstTook, solveTook, firstOnTime, solveOnTime}; one left out is cleared."
     }
   ],
   "queries": [
@@ -235,7 +272,9 @@
         "entity:supDraft.*",
         "entity:supHelper.*",
         "entity:supHelperRun.*",
-        "entity:supHelper.use"
+        "entity:supHelper.use",
+        "entity:supSurvey.*",
+        "entity:supRating.*"
       ],
       "rowRules": {
         "supReply": "string(record.owner ?? '') == ''"
@@ -266,7 +305,8 @@
         "entity:supDraft.read",
         "entity:supDraft.update",
         "entity:supHelper.read",
-        "entity:supHelperRun.read"
+        "entity:supHelperRun.read",
+        "entity:supSurvey.read"
       ],
       "agentWarning": "An agent with this role reads every ticket and changes them; it can leave notes but never answers a customer itself.",
       "rowRules": {
@@ -312,13 +352,13 @@
       "id": "supAsking",
       "title": "Writes on their own tickets",
       "members": true,
-      "description": "Held by every member of the tenant without a grant: writes again on a ticket they asked for, says it is solved, and opens it again; nothing else of it",
+      "description": "Held by every member of the tenant without a grant: writes again on a ticket they asked for, says it is solved, opens it again, and says how it went; nothing else of it",
       "actions": [
         "entity:supTicket.update",
         "entity:supEntry.create"
       ],
       "rowRules": {
-        "supTicket": "string(record.requester ?? '') == principal.user && all(record._changed ?? [], # in ['status', 'messages', 'snippet', 'lastMessageAt', 'lastFrom', 'waitingSince', 'solvedAt', 'reopened'])",
+        "supTicket": "string(record.requester ?? '') == principal.user && all(record._changed ?? [], # in ['status', 'messages', 'snippet', 'lastMessageAt', 'lastFrom', 'waitingSince', 'solvedAt', 'reopened', 'rating', 'ratedAt', 'ratingNote', 'happy'])",
         "supEntry": "string(record.asker ?? '') == principal.user && record.kind in ['message', 'event']"
       }
     },
@@ -354,7 +394,10 @@
         "entity:supHelperRun.read",
         "entity:supHelperRun.delete",
         "entity:supDraft.update",
-        "entity:supHelper.read"
+        "entity:supHelper.read",
+        "entity:supSurvey.read",
+        "entity:supRating.read",
+        "entity:supRating.delete"
       ]
     },
     {
@@ -492,6 +535,30 @@
       "title": "An AI helper was made",
       "description": "As the app, gives each new AI helper of the desk the role that lets it read and sort tickets and draft answers.",
       "graph": "support-onHelper"
+    },
+    {
+      "id": "onSolved",
+      "title": "A ticket was solved",
+      "description": "As the app, when a ticket is solved while customers are asked how it went: puts the question in for later (support-survey), as many hours on as the desk set.",
+      "graph": "support-onSolved"
+    },
+    {
+      "id": "onRating",
+      "title": "A customer said how it went",
+      "description": "As the app, when a customer sent an answer to how it went: puts it on the ticket its key names (support.ticket.rated), then deletes what was sent. One with an unknown key is only deleted.",
+      "graph": "support-onRating"
+    },
+    {
+      "id": "onRated",
+      "title": "A ticket was rated Not good",
+      "description": "Notifies, as the app, whoever has a ticket its customer was not happy with, or its team when nobody has it, once for each such rating (key support:<ticket>:<change>:rated).",
+      "graph": "support-onRated"
+    },
+    {
+      "id": "onTook",
+      "title": "A ticket was answered or solved",
+      "description": "As the app, when a ticket's first answer, its solving, or whether either was late changes: keeps how long each took and whether it was in time (support.ticket.took), for the desk's report. Tried again when the ticket changed at that moment.",
+      "graph": "support-onTook"
     }
   ],
   "tools": [

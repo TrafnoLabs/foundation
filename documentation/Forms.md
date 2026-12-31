@@ -37,6 +37,7 @@ The Forms library app (forge iteration 45, `forge/documentation/plans/045-Forms.
   - Hidden fields come from the link's query string. A refusal re-draws the page (422) with the answers kept. Success shows the form's `confirmation.message` and then goes to its `confirmation.redirect`, if any (*Built in forge 45g*).
 - **Spam**: each page carries a stamp, the render time and a nonce signed with the tenant's key (KV `forms_keys_<tenant>`, made once and shared by every process).
   - A submission is thanked and dropped when the honeypot field `website` is filled, the stamp is forged, it comes sooner than 3 s or later than 6 h after the render, or the nonce was used before (KV `forms_nonces_<tenant>`, created once, with a TTL).
+  - A person may be that fast when the link filled the form in, so `static/page.js` holds a page sent within the 3 s and sends it when they are over (`data-wait`, from `MinFill`).
   - Rate limits are token buckets by compare-and-set in KV `forms_rates_<tenant>`: 5 a minute per visitor per form, and 50 a second per form. Past them the visitor gets 429 with `Retry-After`.
   - A visitor is their address hashed with the tenant, which is also what the submission's `source.ipHash` keeps.
 - **Tests**: `go test ./features/forms/public` (httptest over the real routes):
