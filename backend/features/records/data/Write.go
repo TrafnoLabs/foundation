@@ -118,6 +118,21 @@ func GetFor(d live.Decision, deps Deps, entity, id string) (Record, error) {
 	return r, nil
 }
 
+// Sees reports whether the principal may read a record: one that is there,
+// that its roles and the entity type's read rule show it, and, when the
+// answer is for a model, that is not closed to AI. It notes nothing for the
+// model, which is told only whether.
+func Sees(args features.ServiceArgs, deps Deps, entity, id string) bool {
+	res := records.Resource(args.Principal, entity)
+	if authz.Check(args.Context(), args.Principal, "record.read", res).Err("record.read", res) != nil {
+		return false
+	}
+	ctx, held := dataclass.With(args.Context())
+	args.Ctx = ctx
+	r, _, err := Get(args, deps, entity, id)
+	return err == nil && r != nil && !held.Set().Has(dataclass.Closed)
+}
+
 // Get reads one record once, as records.get gives it: nil when there is
 // none or the entity type's read rule hides it from the principal. pos is
 // the record's position.

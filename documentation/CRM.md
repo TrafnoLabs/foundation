@@ -232,3 +232,7 @@ Forge's `TestChangePipelines`, `TestDeleteStagesOfHundreds` (720 deals), `TestSe
 `crmDeal.lostReason` (`price`, `competitor`, `budget`, `timing`, `silent`, `fit`, `other`) and `lostNote`. `crm.deal.moveStage` and the tool `crm.moveDeal` take `reason` and `note` with a move to a stage of the kind *lost*, and refuse them for another; the logged move holds them. A page may write the two fields after the move with `record.update`. A move to any other stage empties both.
 
 Forge's `TestDealImport`, `TestImportedDealsStartNothing`, `TestMergeContacts`, `TestMergeCompanies` and `TestLostReason` test these.
+
+## Changed in forge 57a: fields of a business's own
+
+Contacts, companies and deals take fields people add ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 100 shown on each. A Sales manager adds, changes and removes them (`entity:crmContact.define` and the like in the role); everybody who may change the record fills them in, with `record.update`. An update of the CRM leaves them alone.

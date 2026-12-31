@@ -796,3 +796,44 @@ Tests: `TestAmong` (both storages), and `TestIndexesAnswerAsAScanDoes` compares 
 - ***Prepare rows*** takes `within` (field id → values the related record must have, so a stage's name is looked up in one pipeline only) and `defaults` (field id → the value of a row that has none). `TestPrepareRowsWithin`.
 - ***Format CSV***: a column takes `options` (`[{id, name}]`, a choice field's), and the cell is the choice's name.
 - ***Query*** (`records.query`) gives `complete`, false when there were more records of the type than a query reads (`scanLimit`): such an answer has no next page and may still miss some.
+
+## Built in forge 57a: fields people add
+
+People add fields of their own to an application's records, such as *Region* on a contact, or *Budget* on the tasks of one project. The type says it takes them, as the application ships it:
+
+| `own` on the entity type | Says |
+|---|---|
+| `{max: 100}` | People may add fields to its records, at most 100 shown at once |
+| `{by: "project", max: 60}` | Each is kept to records of that relation: a task's column belongs to the projects it was added to, at most 60 in each |
+
+`crmContact`, `crmCompany` and `crmDeal` take them, and `taskItem` by project. A type without `own` takes none.
+
+**A field people added is an ordinary field**, so lists, sorting, conditions, large tables, imports and live pages need nothing of their own for it. It has `own: {in: [<record ids>]}`, its id begins with `own_`, which no field an application ships may, and it is never required and has no default, since the application's own commands know nothing of it. Its type is one of `text` (with format `url` for a link), `longText`, `number`, `money`, `date`, `bool`, `enum`, `multiEnum` and `user`.
+
+**They are kept apart from the type** (`records/entities/Own.go`): the aggregate `ownFields` on the `def` stream, by the type's id, folded by `records.ownFields` into `{fields}`.
+
+- `entity.publish` joins them after the type's own fields. The draft never has them, and `entity.import` leaves out any a document brings. So updating an application keeps them and their values, and nobody has to say so.
+- Each change to them publishes the type again as it was last published, with them: one more version, which records, tables, the index and open pages follow as any. Its `Publication.Own` is set, and the draft keeps its rev, whether it is changed, and whose it is. An update therefore does not take the application for one its tenant changed.
+- Comparing, committing, publishing and exporting an application leaves them out (`EntityType.Shipped`).
+- When we ship a field of the same name, both stay: their ids differ.
+
+| Command, on the entity type | Does |
+|---|---|
+| `entity.own.addField {name, type, description?, options?, currency?, format?, in?}` | Adds one. An option without an id gets one from its name |
+| `entity.own.updateField {field, …, in?}` | Changes what is given; another type converts the values |
+| `entity.own.moveField {field, after?, in?}` | Puts it after another, or first |
+| `entity.own.useField {field, in}` | Uses it in one more project: the same field, with the same choices |
+| `entity.own.removeField {field, in?}` | With `in`, takes it out of that project. Without, or from the last, removes it everywhere. Values are kept |
+| `entity.own.restoreField {field, in?}` | Puts it back with its values |
+
+Every one undoes, and is an op of no application. At most 300 are kept on a type, removed ones included, since a table has up to three columns for each.
+
+**Who may**: `record.define`, which a role names as `entity:<type>.define`, on the type, or with `by` on the record named by `in`. The *Sales manager* has it, the *Tasks manager*, and a *Project admin* on their project. A field used in several projects is changed, or without `in` moved, removed or put back, only by somebody who may in each of them. Filling one in is changing the record.
+
+**Who is told of them**: a column's name may say what a private project is about, so `entity.describe` and `entity.own` leave out a field used only in records the reader may not read (`Deps.Sees`, `data.Sees`), and name in `in` only those they may. It is asked when the type is read or changes, not when somebody joins a project. A new way to read a type's fields must do the same.
+
+The query **`entity.own {entity, in?}`** is for a page that manages them: `{takes, by, max, fields, removed, others (used in other projects), types (what can be added), mayChange, version}`.
+
+A command whose right depends on its arguments, as these do, sets `live.Command.ResourceOf` in place of `Resource`.
+
+Tests: `records/entities/own_test.go`, `TestFieldsPeopleAddInALargeTable`, `TestAProjectsOwnFields`, and Forge's `TestUpdateKeepsFieldsPeopleAdded`.
