@@ -309,6 +309,24 @@
       "support.ticket.update",
       "support.ticket.reply",
       "support.ticket.receive"
-    ]
+    ],
+    "intake": {
+      "fields": [
+        "subject",
+        "requesterName",
+        "requesterEmail",
+        "priority",
+        "team",
+        "tags"
+      ],
+      "asked": [
+        "requesterEmail",
+        "requesterName",
+        "subject",
+        "priority"
+      ],
+      "name": "requesterName",
+      "email": "requesterEmail"
+    }
   }
 }

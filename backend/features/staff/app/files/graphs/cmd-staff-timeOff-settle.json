@@ -1,0 +1,483 @@
+{
+  "id": "cmd-staff-timeOff-settle",
+  "name": "staff.timeOff.settle",
+  "description": "Puts who approves everybody's time off in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:staff",
+  "spec": {
+    "command": "timeOff.settle",
+    "title": "Keep who approves in step",
+    "description": "Puts who approves everybody's time off in step with the staff directory, 200 of each at a time. Sent by the app itself when the directory changes; the target is any id.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "staffTimeOff",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "peopleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"name\"}], limit: 2000, expand: [\"team\"]}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "records.query",
+      "title": "The directory",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffPerson"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(at)[:10]"
+      }
+    },
+    {
+      "id": "tree",
+      "type": "staff.tree",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"_createdAt\", dir: \"desc\"}], limit: 5000, fields: [\"person\", \"user\", \"approver\"]}"
+      }
+    },
+    {
+      "id": "off",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "offWrong",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #])); map(filter(rows ?? [], let r = #; let p = by[string(r.person)]; p != nil \u0026\u0026 (string(r.user ?? \"\") != string(p.user ?? \"\") || string(r.approver ?? \"\") != string(at[string(r.person)]?.approver?.user ?? \"\"))), let r = #; {id: string(r._id), set: {user: by[string(r.person)].user, approver: string(at[string(r.person)]?.approver?.user ?? \"\") == \"\" ? nil : at[string(r.person)].approver.user}})"
+      }
+    },
+    {
+      "id": "adj",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "staffAdjust"
+      }
+    },
+    {
+      "id": "adjWrong",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(people ?? [], [string(#._id), #])); let at = fromPairs(map(places ?? [], [#.id, #])); map(filter(rows ?? [], let r = #; let p = by[string(r.person)]; p != nil \u0026\u0026 (string(r.user ?? \"\") != string(p.user ?? \"\") || string(r.approver ?? \"\") != string(at[string(r.person)]?.approver?.user ?? \"\"))), let r = #; {id: string(r._id), set: {user: by[string(r.person)].user, approver: string(at[string(r.person)]?.approver?.user ?? \"\") == \"\" ? nil : at[string(r.person)].approver.user}})"
+      }
+    },
+    {
+      "id": "offWrites",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(w) \u003e 200 ? w[:200] : w"
+      }
+    },
+    {
+      "id": "adjWrites",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(w) \u003e 200 ? w[:200] : w"
+      }
+    },
+    {
+      "id": "app",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"app\" ? \"\" : \"only the app itself does this\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "badIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 400
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 400
+      }
+    },
+    {
+      "id": "many1",
+      "type": "records.writeMany",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffTimeOff"
+      }
+    },
+    {
+      "id": "many2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "staffAdjust"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "peopleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tree",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "offWrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "offWrong",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "records"
+      },
+      "to": {
+        "node": "offWrong",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adj",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "adjWrong",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "tree",
+        "pin": "places"
+      },
+      "to": {
+        "node": "adjWrong",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "adj",
+        "pin": "records"
+      },
+      "to": {
+        "node": "adjWrong",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "offWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offWrites",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "adjWrong",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adjWrites",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "app",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "why",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "badIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "offWrites",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "badIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "many1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "adjWrites",
+        "pin": "value"
+      },
+      "to": {
+        "node": "many2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "many1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "many2",
+        "pin": "then"
+      }
+    }
+  ]
+}

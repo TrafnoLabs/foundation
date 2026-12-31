@@ -41,12 +41,12 @@ const (
 	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end. Since
 	// forge 88k-8 a free trial's start, cancel, last three days and unpaid end.
 	TriggerRevenue = "trigger.revenue"
-	StepFilter      = "wf.filter"
-	StepSet         = "wf.set"
-	StepIf          = "wf.if"
-	StepDelay       = "wf.delay"
-	StepStop        = "wf.stop"
-	StepNoop        = "wf.noop"
+	StepFilter     = "wf.filter"
+	StepSet        = "wf.set"
+	StepIf         = "wf.if"
+	StepDelay      = "wf.delay"
+	StepStop       = "wf.stop"
+	StepNoop       = "wf.noop"
 )
 
 // Builtins are the built-in steps (forge 50a-1). The engine's runStep
@@ -88,9 +88,9 @@ var Triggers = []Step{
 	{ID: TriggerCRM, Title: "A CRM record changes", App: "trigger", Effect: "none", Outputs: []string{"main"},
 		Description: "Runs when a CRM contact, company or deal is created or changed; $trigger is {event, id, record, old}",
 		Input:       json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string","enum":["crmContact","crmCompany","crmDeal"],"title":"Record","description":"Contacts, companies or deals"},"on":{"type":"string","enum":["created","updated","any"],"title":"When","description":"Created, changed, or either (the default)"}},"required":["entity"]}`)},
-	{ID: TriggerTask, Title: "A task is created or completed", App: "trigger", Effect: "none", Outputs: []string{"main"},
-		Description: "Runs when a task is created or completed (the Tasks app), in one project or any; $trigger is {event, id, record}",
-		Input:       json.RawMessage(`{"type":"object","properties":{"on":{"type":"string","enum":["created","completed"],"title":"When","description":"Created (the default) or completed"},"project":{"type":"string","title":"Project","description":"Only this project's tasks; any project when left out"}}}`)},
+	{ID: TriggerTask, Title: "Something happens to a task", App: "trigger", Effect: "none", Outputs: []string{"main"},
+		Description: "Runs when a task (the Tasks app) is created, completed, moved to a status or given to somebody, or on its due date or some days before or after it, in one project or any. $trigger is {event, id, record, status: {id, name, category}, project: its project's name, assigned: the user ids it was given to, or on a due date all who do it}. A task waiting for its due date starts it once for each date it is given, at the time of day chosen",
+		Input:       json.RawMessage(`{"type":"object","properties":{"on":{"type":"string","enum":["created","completed","moved","assigned","due"],"title":"When","description":"Created (the default), completed, moved to a status, assigned to somebody, or due: its due date"},"project":{"type":"string","title":"Project","description":"Only this project's tasks; any project when left out"},"status":{"type":"string","title":"Status, for moved","description":"Only when it goes to this status, by its name, such as Review; any status when left out"},"days":{"type":"integer","minimum":0,"title":"Days from the due date, for due","description":"0, the default, is the due date itself; 1 is the day before it"},"when":{"type":"string","enum":["before","after"],"title":"Before or after, for due","description":"Whether the days count before the due date (the default) or after it, for tasks that are late"},"at":{"type":"string","title":"Time of day, for due","description":"When it looks each day, HH:MM; 09:00 when left out"},"zone":{"type":"string","title":"Time zone, for due","description":"The time zone of that time and of what day it is, such as America/Chicago; UTC when left out"}}}`)},
 	{ID: TriggerNexus, Title: "A message is posted", App: "trigger", Effect: "none", Outputs: []string{"main"},
 		Description: "Runs when a message is posted in a channel that is not private (Messaging); $trigger is {id, record}",
 		Input:       json.RawMessage(`{"type":"object","properties":{"channel":{"type":"string","title":"Channel","description":"Only this channel's messages; any open channel when left out"}}}`)},

@@ -121,6 +121,67 @@ var Templates = []Template{
 		},
 		Fill: []string{"Offer a way back: project"},
 	},
+	{
+		ID: "task-review", Title: "Say when a task is ready to review",
+		Description: "When a task moves to the status Review, posts it in a channel so that somebody looks at it",
+		Apps:        []string{"tasks", "nexus"},
+		Trigger: TemplateStep{Name: "Moved to Review", Action: TriggerTask, Params: map[string]any{"on": "moved", "status": "Review", "project": ""},
+			Sample: [][]any{{map[string]any{"event": "moved", "id": "sample", "project": "Website relaunch", "assigned": []any{"1"},
+				"record": map[string]any{"title": "Write the home page", "due": "2026-12-11", "priority": "medium"},
+				"status": map[string]any{"id": "sample", "name": "Review", "category": "doing"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Tell the team", Action: "nexus.post", Params: map[string]any{
+				"channel": "",
+				"text":    "[{{ $trigger.record.title }}](workbench:taskItem/{{ $trigger.id }}) in {{ $trigger.project }} is ready to review"}},
+		},
+		Fill: []string{"Tell the team: channel"},
+	},
+	{
+		ID: "task-due", Title: "Remind people the day before a task is due",
+		Description: "The morning before a task is due, mentions the people who do it in a channel",
+		Apps:        []string{"tasks", "nexus"},
+		Trigger: TemplateStep{Name: "Due tomorrow", Action: TriggerTask, Params: map[string]any{"on": "due", "days": 1, "when": "before", "at": "09:00", "zone": "", "project": ""},
+			Sample: [][]any{{map[string]any{"event": "due", "id": "sample", "project": "Website relaunch", "assigned": []any{"1"},
+				"record": map[string]any{"title": "Write the home page", "due": "2026-12-11", "priority": "medium"},
+				"status": map[string]any{"id": "sample", "name": "Doing", "category": "doing"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Tell the team", Action: "nexus.post", Params: map[string]any{
+				"channel":  "",
+				"text":     "[{{ $trigger.record.title }}](workbench:taskItem/{{ $trigger.id }}) in {{ $trigger.project }} is due tomorrow",
+				"mentions": "{{ $trigger.assigned }}"}},
+		},
+		Fill: []string{"Tell the team: channel"},
+	},
+	{
+		ID: "task-late", Title: "Make a late task urgent",
+		Description: "The day after a task was due and is still open, sets its priority to urgent",
+		Apps:        []string{"tasks"},
+		Trigger: TemplateStep{Name: "A day late", Action: TriggerTask, Params: map[string]any{"on": "due", "days": 1, "when": "after", "at": "09:00", "zone": "", "project": ""},
+			Sample: [][]any{{map[string]any{"event": "due", "id": "sample", "project": "Website relaunch", "assigned": []any{"1"},
+				"record": map[string]any{"title": "Write the home page", "due": "2026-12-11", "priority": "medium"},
+				"status": map[string]any{"id": "sample", "name": "Doing", "category": "doing"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Make it urgent", Action: "tasks.update", Params: map[string]any{
+				"task":     "{{ $trigger.id }}",
+				"priority": "urgent"}},
+		},
+		Fill: []string{},
+	},
+	{
+		ID: "task-done", Title: "Say when a task is done",
+		Description: "When a task is completed, posts it in a channel so that everyone knows",
+		Apps:        []string{"tasks", "nexus"},
+		Trigger: TemplateStep{Name: "Task completed", Action: TriggerTask, Params: map[string]any{"on": "completed", "project": ""},
+			Sample: [][]any{{map[string]any{"event": "completed", "id": "sample", "project": "Website relaunch", "assigned": []any{"1"},
+				"record": map[string]any{"title": "Write the home page", "due": "2026-12-11", "priority": "medium"},
+				"status": map[string]any{"id": "sample", "name": "Done", "category": "done"}}}}},
+		Steps: []TemplateStep{
+			{Name: "Tell the team", Action: "nexus.post", Params: map[string]any{
+				"channel": "",
+				"text":    "✅ [{{ $trigger.record.title }}](workbench:taskItem/{{ $trigger.id }}) in {{ $trigger.project }} is done"}},
+		},
+		Fill: []string{"Tell the team: channel"},
+	},
 }
 
 // TemplateList is Templates as plain JSON values, for graphs.
