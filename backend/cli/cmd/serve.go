@@ -844,9 +844,10 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		// tasks, …): a new feature adds a file there, not lines here
 		var gitMirrors volumeservice.Mirrors       // the mirrored Volumes (forge 24e), set once the file events exist
 		var imageProvider providers.Images         // set once the AI provider is made (forge 35f-7)
+		var soundListener providers.Listener       // and the one that listens to sound (forge 63c-5b)
 		var usageRecorder *usage.Recorder          // set once it is made (forge 62k-2)
 		chronicleChanges := chronicle.NewChanges() // tells who has a story bible open that it changed (forge 81b-1)
-		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
+		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Sounds: &soundListener, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
 		if err := wiring.ContributeAll(registry, wiringEnv); err != nil {
 			return err
 		}
@@ -1116,6 +1117,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		})
 		defer recorder.Close()
 		imageProvider = usage.ImageProvider(provider, "gemini", recorder)
+		soundListener = usage.Listener(provider, "gemini", recorder)
 		usageRecorder = recorder
 		usageService := usageproxy.Use(loc, func() usageservice.Service { return usageimpl.CreateService(usageimpl.WithDB(gdb)) })
 		embedService = embedproxy.Use(loc, func() embedservice.Service {

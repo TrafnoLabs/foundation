@@ -1,0 +1,354 @@
+{
+  "id": "crm-onRecordingChanged",
+  "name": "A recording is to be written down",
+  "description": "When a recording is kept and the calling settings say to write down what is said, asks for it with crm.transcript.ask, as the app. When it is asked for, by the settings or by a person, has it written down in the background.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmRecording",
+        "events": [
+          "created",
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "asks",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.transcriptState ?? \"\") == \"writing\" \u0026\u0026 string(r?.transcriptAsked ?? \"\") != string(old?.transcriptAsked ?? \"\")"
+      }
+    },
+    {
+      "id": "asksIf",
+      "type": "flow.branch",
+      "title": "Was it asked for?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"crm-said-\" + id + \"-\" + (string(r?.transcriptAsked ?? \"\") | replace(\":\", \"\") | replace(\".\", \"\"))"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{recording: id, asked: string(r?.transcriptAsked ?? \"\")}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "jobs.enqueue",
+      "title": "Write it down",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "crm-writeTranscript"
+      }
+    },
+    {
+      "id": "sId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"calls\""
+      }
+    },
+    {
+      "id": "set",
+      "type": "records.get",
+      "title": "The calling settings",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmCallSettings"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "old == nil \u0026\u0026 r?.sound != nil \u0026\u0026 string(r?.transcriptState ?? \"\") == \"\" \u0026\u0026 (s?.transcribe ?? false)"
+      }
+    },
+    {
+      "id": "newIf",
+      "type": "flow.branch",
+      "title": "Is every recording written down?",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "live.sendCommand",
+      "title": "Ask for it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.transcript.ask"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "asks",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "asks",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "asksIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asksIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "asksIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "sId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "record"
+      },
+      "to": {
+        "node": "new",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "new",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "new",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "asksIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "newIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "args"
+      }
+    }
+  ]
+}

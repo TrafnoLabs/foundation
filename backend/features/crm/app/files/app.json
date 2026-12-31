@@ -418,6 +418,27 @@
       "action": "entity:crmRecording.delete",
       "title": "Delete a recording",
       "description": "Deletes the recording of the target call for good and leaves the call with its notes: the caller's own, or any for a Sales manager. No args."
+    },
+    {
+      "type": "transcript.ask",
+      "graph": "cmd-crm-transcript-ask",
+      "action": "entity:crmRecording.update",
+      "title": "Write down a recording",
+      "description": "Has the AI model write down what is said in the target call's recording: the caller's own, or any for a Sales manager. It takes up to some minutes, and costs AI use. One that failed is tried again, and so is one that has been at it for over an hour. No args."
+    },
+    {
+      "type": "transcript.keep",
+      "graph": "cmd-crm-transcript-keep",
+      "action": "entity:crmRecording.update",
+      "title": "Keep what was said",
+      "description": "Keeps what the AI model wrote down of the target call's recording, or why it could not: args {asked, lines?, language?, cut?, why?}, asked being the time it was asked. Refused once the recording is gone or nobody asks for it any more. Sent by the CRM app only."
+    },
+    {
+      "type": "transcript.delete",
+      "graph": "cmd-crm-transcript-delete",
+      "action": "entity:crmRecording.update",
+      "title": "Delete what was written down",
+      "description": "Deletes what was written down of the target call's recording, or stops it being written down, and leaves the recording: the caller's own, or any for a Sales manager. It can be written down again. No args."
     }
   ],
   "queries": [
@@ -888,6 +909,12 @@
       "title": "Old recordings are deleted",
       "description": "Every day at 05:00 UTC, as the app: deletes the recordings older than the calling settings keep them, at most 500 a day, asks the phone carrier again for those still coming after an hour, and erases from the history what was deleted before.",
       "graph": "crm-onRecordingsDay"
+    },
+    {
+      "id": "onRecordingChanged",
+      "title": "A recording is to be written down",
+      "description": "When a recording is kept and the calling settings say to write down what is said, asks for it with crm.transcript.ask, as the app. When it is asked for, by the settings or by a person, has it written down in the background.",
+      "graph": "crm-onRecordingChanged"
     }
   ]
 }

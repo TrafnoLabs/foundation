@@ -321,11 +321,23 @@ export function MuiImage(p: P) {
   return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width, height, maxWidth: '100%', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
 }
 
-// A recording's player (forge 73b-1): the browser's own controls
+// A recording's player (forge 73b-1): the browser's own controls. It plays
+// from a moment when from's n changes, as a transcript's line asks (forge
+// 63c-5b), and never by itself when it is first shown.
 export function MuiAudio(p: P) {
   const src = imageSrc(p.props.src)
+  const from = p.props.from as { seconds?: number; n?: number } | undefined
+  const player = useRef<HTMLAudioElement>(null)
+  const asked = useRef(from?.n)
+  useEffect(() => {
+    const el = player.current
+    if (!el || from?.n === undefined || from.n === asked.current) return
+    asked.current = from.n
+    el.currentTime = Math.max(0, Number(from.seconds) || 0)
+    el.play().catch(() => undefined) // the browser may refuse; the controls are there
+  }, [from?.n, from?.seconds])
   if (!src || src.startsWith('data:')) return null
-  return <Box component="audio" controls preload="metadata" src={src} aria-label={str(p.props.label)} sx={{ width: '100%', maxWidth: 420, height: 40, display: 'block' }} />
+  return <Box component="audio" ref={player} controls preload="metadata" src={src} aria-label={str(p.props.label)} sx={{ width: '100%', maxWidth: 420, height: 40, display: 'block' }} />
 }
 
 export function MuiChip(p: P) {
