@@ -154,8 +154,13 @@ func sameDefinition(published json.RawMessage, def any) bool {
 	if json.Unmarshal(published, &a) != nil || json.Unmarshal(raw, &b) != nil {
 		return false
 	}
-	delete(a, "version")
-	delete(b, "version")
+	for _, m := range []map[string]any{a, b} {
+		delete(m, "version")
+		// nor the fields people added to an entity type (forge 57a)
+		if fields, ok := m["fields"].([]any); ok {
+			m["fields"] = slices.DeleteFunc(fields, func(f any) bool { x, _ := f.(map[string]any); return x["own"] != nil })
+		}
+	}
 	ra, _ := json.Marshal(a)
 	rb, _ := json.Marshal(b)
 	return string(ra) == string(rb)
@@ -391,6 +396,7 @@ func (im *importer) entities() error {
 		def := e.Entity
 		if slices.ContainsFunc(def.Fields, func(f records.Field) bool { return f.Relation != nil && !here(f.Relation.Entity) }) {
 			def.Fields = slices.DeleteFunc(slices.Clone(def.Fields), func(f records.Field) bool { return f.Relation != nil || records.IsComputed(f) })
+			def.Own = nil // it may name one of them (forge 57a)
 			// and the positions ordering within a field left out (forge 30c:
 			// a checklist item's rank scoped by its task)
 			def.Fields = slices.DeleteFunc(def.Fields, func(f records.Field) bool {

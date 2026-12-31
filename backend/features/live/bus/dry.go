@@ -305,8 +305,8 @@ func (d *Dry) decide(rp *Request, cmd live.Command) Result {
 		return rejected(*problem)
 	}
 	resource := authz.Tenant(r.Principal)
-	if cmd.Resource != nil {
-		resource = cmd.Resource(r.Principal, tg)
+	if on := cmd.ResourceFor(r.ServiceArgs, tg, r.Args); on != "" {
+		resource = on
 	}
 	if err := authz.Check(r.Context(), r.Principal, cmd.Action, resource).Err(cmd.Action, resource); err != nil {
 		return Result{Common: *r.Fail(authz.Status, err)}

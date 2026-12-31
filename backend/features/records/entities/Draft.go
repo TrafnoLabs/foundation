@@ -84,6 +84,9 @@ type Publication struct {
 	// SearchChanged is set when the searchable fields or the title field
 	// changed: the search index is rebuilt for the type.
 	SearchChanged bool `json:"searchChanged,omitempty"`
+	// Own is set when only the fields people added changed (forge 57a): the
+	// draft is as published or as changed as it was, and still its author's.
+	Own bool `json:"own,omitempty"`
 }
 
 // TypeChange is one field's type change between published versions.
@@ -184,6 +187,10 @@ func Apply(d *Draft, e live.Event) error {
 		p, err := decode[Publication](e.Data)
 		if err != nil {
 			return err
+		}
+		if p.Own {
+			d.Published, x.Version = p.Version, p.Version
+			return nil
 		}
 		d.Published, d.PublishedRev, x.Version = p.Version, d.Rev+1, p.Version
 	case EventDeleted, EventRestored:

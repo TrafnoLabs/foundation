@@ -117,8 +117,8 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 			return at(*problem)
 		}
 		resource := authz.Tenant(r.Principal)
-		if cmd.Resource != nil {
-			resource = cmd.Resource(r.Principal, tg)
+		if on := cmd.ResourceFor(r.ServiceArgs, tg, args); on != "" {
+			resource = on
 		}
 		if err := authz.Check(r.Context(), r.Principal, cmd.Action, resource).Err(cmd.Action, resource); err != nil {
 			return TransactResult{Result: Result{Common: *r.Fail(authz.Status, err)}}

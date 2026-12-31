@@ -1327,7 +1327,10 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 				}
 				return out
 			}}
-		entityDeps = entities.Deps{Projections: projections, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return recordsdata.Follow(args, recordDeps) }}
+		entityDeps = entities.Deps{Projections: projections, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return recordsdata.Follow(args, recordDeps) },
+			Sees: func(args features.ServiceArgs, entity, id string) bool {
+				return recordsdata.Sees(args, recordDeps, entity, id)
+			}}
 		recordService = recordproxy.Use(loc, func() recordservice.Service {
 			return recordimpl.CreateService(recordimpl.WithRecords(liveBus, subscriptions, recordDeps), recordimpl.WithFiles(recordFiles))
 		})
