@@ -348,6 +348,24 @@
       "name": "Warned",
       "type": "json",
       "description": "The last warning that a target was about to be missed: {for, at}, for being first or solve and at when it was due"
+    },
+    {
+      "id": "drafted",
+      "name": "Drafted answer",
+      "type": "text",
+      "description": "The answer an AI helper drafted that a person has not used or discarded yet: its id"
+    },
+    {
+      "id": "draftAsk",
+      "name": "Draft asked for",
+      "type": "json",
+      "description": "The last time a person asked for a drafted answer: {id, by, at, note, helper, draft}: what to do differently, and the helper and the draft it is about"
+    },
+    {
+      "id": "drafts",
+      "name": "Drafts",
+      "type": "number",
+      "description": "How many answers were drafted for it"
     }
   ],
   "indexes": [
@@ -423,7 +441,12 @@
       "support.ticket.forget",
       "support.ticket.taskState",
       "support.ticket.clock",
-      "support.ticket.warned"
+      "support.ticket.warned",
+      "support.draft.write",
+      "support.draft.take",
+      "support.draft.discard",
+      "support.draft.ask",
+      "support.draft.settle"
     ],
     "intake": {
       "fields": [

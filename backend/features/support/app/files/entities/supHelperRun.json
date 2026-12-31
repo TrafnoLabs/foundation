@@ -1,0 +1,218 @@
+{
+  "name": "AI helper run",
+  "description": "What the desk's AI helpers did: a copy of the Agents app's run type, owned by Support. Its subject is a ticket.",
+  "owner": "app:support",
+  "titleField": "agentName",
+  "fields": [
+    {
+      "id": "agentName",
+      "name": "Agent name",
+      "type": "text"
+    },
+    {
+      "id": "agent",
+      "name": "Agent",
+      "type": "text",
+      "required": true,
+      "description": "The agent record's id"
+    },
+    {
+      "id": "subject",
+      "name": "Subject",
+      "type": "json",
+      "description": "What it ran on: {entity, id}"
+    },
+    {
+      "id": "subjectKey",
+      "name": "Subject key",
+      "type": "text",
+      "description": "<entity>:<id>, to find a subject's runs"
+    },
+    {
+      "id": "subjectTitle",
+      "name": "Subject title",
+      "type": "text"
+    },
+    {
+      "id": "trigger",
+      "name": "Trigger",
+      "type": "text",
+      "description": "manual, onEvent, redo"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "options": [
+        {
+          "id": "queued",
+          "name": "Queued"
+        },
+        {
+          "id": "waiting",
+          "name": "Waiting for its inputs"
+        },
+        {
+          "id": "running",
+          "name": "Running"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        },
+        {
+          "id": "capped",
+          "name": "Capped"
+        },
+        {
+          "id": "skipped",
+          "name": "Skipped"
+        }
+      ],
+      "default": "queued"
+    },
+    {
+      "id": "day",
+      "name": "Day",
+      "type": "text",
+      "description": "The UTC day it started, YYYY-MM-DD, for the daily cap"
+    },
+    {
+      "id": "calls",
+      "name": "Tool calls",
+      "type": "json",
+      "description": "Every tool call: name, status, summary, error, args and result"
+    },
+    {
+      "id": "segments",
+      "name": "Sources",
+      "type": "json",
+      "description": "The passages the run numbered, as a chat round's segments: [{number, sourceId, key, title, snippet, location: {volumeId, path, startLine, endLine, entryId, owner}}]; a memory passage has no snippet"
+    },
+    {
+      "id": "reply",
+      "name": "Reply",
+      "type": "longText",
+      "description": "What the agent said it did"
+    },
+    {
+      "id": "produced",
+      "name": "Produced",
+      "type": "json",
+      "description": "Records the run made, as its tools reported them: [{entity, id}]"
+    },
+    {
+      "id": "outcome",
+      "name": "Outcome",
+      "type": "enum",
+      "options": [
+        {
+          "id": "used",
+          "name": "Used"
+        },
+        {
+          "id": "edited",
+          "name": "Edited"
+        },
+        {
+          "id": "discarded",
+          "name": "Discarded"
+        }
+      ],
+      "description": "What a person did with what it produced, set by the host"
+    },
+    {
+      "id": "voted",
+      "name": "Voted",
+      "type": "text",
+      "description": "The vote its outcome cast on the segments it cited: up when used, down when discarded; empty when none was cast"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "longText",
+      "description": "The feedback it was rerun with"
+    },
+    {
+      "id": "previous",
+      "name": "Previous output",
+      "type": "longText"
+    },
+    {
+      "id": "inputs",
+      "name": "Inputs",
+      "type": "json",
+      "description": "The answers to the agent's inputs, by input id"
+    },
+    {
+      "id": "memoryOf",
+      "name": "Memory of",
+      "type": "relation",
+      "relation": {
+        "entity": "user"
+      },
+      "description": "The person whose Chronicle memory the run could search: who started it, else the owner its host named for the subject; empty when none"
+    },
+    {
+      "id": "error",
+      "name": "Error",
+      "type": "longText"
+    },
+    {
+      "id": "inputTokens",
+      "name": "Input tokens",
+      "type": "number"
+    },
+    {
+      "id": "outputTokens",
+      "name": "Output tokens",
+      "type": "number"
+    },
+    {
+      "id": "costMicros",
+      "name": "Cost (micros)",
+      "type": "number"
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text"
+    },
+    {
+      "id": "job",
+      "name": "Job",
+      "type": "text",
+      "description": "The job that ran it, for its trace in Administration › Jobs"
+    },
+    {
+      "id": "createdAt",
+      "name": "Started",
+      "type": "createdAt"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_agent_day",
+      "fields": [
+        "agent",
+        "day"
+      ]
+    },
+    {
+      "id": "by_subject",
+      "fields": [
+        "subjectKey"
+      ]
+    },
+    {
+      "id": "by_created",
+      "fields": [
+        "createdAt"
+      ]
+    }
+  ]
+}

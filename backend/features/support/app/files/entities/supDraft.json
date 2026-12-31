@@ -1,0 +1,132 @@
+{
+  "name": "Drafted answer",
+  "description": "An answer an AI helper drafted for a ticket's customer. A person takes it into their own reply, changes it and sends it as themselves, or discards it; nothing sends it by itself.",
+  "owner": "app:support",
+  "titleField": "body",
+  "fields": [
+    {
+      "id": "ticket",
+      "name": "Ticket",
+      "type": "relation",
+      "description": "The ticket it answers",
+      "relation": {
+        "entity": "supTicket"
+      }
+    },
+    {
+      "id": "at",
+      "name": "Written at",
+      "type": "dateTime",
+      "description": "When it was written"
+    },
+    {
+      "id": "agent",
+      "name": "Agent",
+      "type": "text",
+      "description": "The helper's principal"
+    },
+    {
+      "id": "agentName",
+      "name": "Written by",
+      "type": "text",
+      "description": "The helper's name"
+    },
+    {
+      "id": "body",
+      "name": "Text",
+      "type": "markdown",
+      "description": "The answer as the helper wrote it"
+    },
+    {
+      "id": "cited",
+      "name": "Cited",
+      "type": "json",
+      "description": "The numbers of the passages it says it relies on"
+    },
+    {
+      "id": "citations",
+      "name": "Sources",
+      "type": "json",
+      "description": "The passages it relies on, once its run is done: [{number, source, title, snippet, location}]"
+    },
+    {
+      "id": "run",
+      "name": "Run",
+      "type": "text",
+      "description": "The helper's run that wrote it"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "waiting for a person, taken into somebody's reply, or done",
+      "options": [
+        {
+          "id": "waiting",
+          "name": "Waiting"
+        },
+        {
+          "id": "taken",
+          "name": "Taken"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        }
+      ],
+      "default": "waiting"
+    },
+    {
+      "id": "takenBy",
+      "name": "Taken by",
+      "type": "user",
+      "description": "Who took it into their reply, or discarded it"
+    },
+    {
+      "id": "outcome",
+      "name": "What became of it",
+      "type": "enum",
+      "description": "Once it is done: sent as it was, sent with changes, discarded, replaced by a newer one, or not used",
+      "options": [
+        {
+          "id": "used",
+          "name": "Sent as it was"
+        },
+        {
+          "id": "edited",
+          "name": "Sent with changes"
+        },
+        {
+          "id": "discarded",
+          "name": "Discarded"
+        },
+        {
+          "id": "replaced",
+          "name": "Replaced"
+        },
+        {
+          "id": "unused",
+          "name": "Not used"
+        }
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_ticket",
+      "fields": [
+        "ticket"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "support.draft.write",
+      "support.draft.take",
+      "support.draft.discard",
+      "support.draft.ask",
+      "support.draft.settle",
+      "support.ticket.forget"
+    ]
+  }
+}
