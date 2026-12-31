@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-list",
   "name": "List tasks",
-  "description": "Lists the tasks the caller may see, each with its id, number (KEY-n), title, project, status, assignees, due date, priority and state: of one project, or assigned to someone (me for the caller), or both; active ones by default (state proposed for proposals, archived, or all), finished ones only with includeDone, each with whether it is done and, once it reached the people it is for, since when it is out and in what. Also lists the caller's projects with their statuses, so a task can be made in or moved to one.",
+  "description": "Lists the tasks the caller may see, each with its id, number (KEY-n), title, project, status, assignees, due date, priority and state: of one project, or assigned to someone (me for the caller), or both; active ones by default (state proposed for proposals, archived, or all), finished ones only with includeDone, each with whether it is done and, once it reached the people it is for, since when it is out and in what, and what is in its project's own columns, by their names. Also lists the caller's projects with their statuses and their own columns (name, type and choices), so a task can be made in or moved to one, and its columns filled in.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",
@@ -117,7 +117,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = (state ?? \"\") == \"\" ? \"active\" : state;\nlet n = int(limit ?? 0) \u003e 0 ? int(limit) : 100;\nlet pkeys = fromPairs(map(projects ?? [], [#._id, string(#.key ?? \"\")]));\nlet names = fromPairs(map(statuses ?? [], [#._id, #.name]));\nlet rows = filter(tasks ?? [], (st == \"all\" || (#.state ?? \"active\") == st) \u0026\u0026 ((includeDone ?? false) || (#.completedAt ?? \"\") == \"\"));\n{tasks: map(rows[:min(n, len(rows))], ({id: #._id, ref: (pkeys[string(#.project)] ?? \"\") + \"-\" + string(#.number ?? \"\"), title: #.title, project: #.project,\n   status: names[string(#.status ?? \"\")] ?? \"\", statusId: #.status ?? \"\", assignees: #.assignees ?? [], due: #.due ?? \"\", priority: #.priority ?? \"none\", state: #.state ?? \"active\", done: string(#.completedAt ?? \"\") != \"\", outAt: string(#.outAt ?? \"\"), outIn: string(#.outIn ?? \"\")})),\n more: len(rows) \u003e n,\n projects: map(filter(projects ?? [], !(#.archived ?? false)), { let p = #; ({id: p._id, name: p.name, key: p.key ?? \"\", statuses: map(filter(statuses ?? [], string(#.project) == p._id), ({id: #._id, name: #.name, category: #.category}))}) })}"
+        "expr": "let st = (state ?? \"\") == \"\" ? \"active\" : state;\nlet n = int(limit ?? 0) \u003e 0 ? int(limit) : 100;\nlet pkeys = fromPairs(map(projects ?? [], [#._id, string(#.key ?? \"\")]));\nlet names = fromPairs(map(statuses ?? [], [#._id, #.name]));\nlet cols = own?.fields ?? [];\nlet rows = filter(tasks ?? [], (st == \"all\" || (#.state ?? \"active\") == st) \u0026\u0026 ((includeDone ?? false) || (#.completedAt ?? \"\") == \"\"));\n{tasks: map(rows[:min(n, len(rows))], { let r = #; ({id: #._id, ref: (pkeys[string(#.project)] ?? \"\") + \"-\" + string(#.number ?? \"\"), title: #.title, project: #.project,\n   status: names[string(#.status ?? \"\")] ?? \"\", statusId: #.status ?? \"\", assignees: #.assignees ?? [], due: #.due ?? \"\", priority: #.priority ?? \"none\", state: #.state ?? \"active\", done: string(#.completedAt ?? \"\") != \"\", outAt: string(#.outAt ?? \"\"), outIn: string(#.outIn ?? \"\"),\n   columns: fromPairs(map(filter(cols, string(r.project) in ((#.own ?? {})[\"in\"] ?? []) \u0026\u0026 r[#.id] != nil), {let f = #; let v = r[f.id]; [f.name, f.type == \"enum\" ? string(find(f.options ?? [], #.id == v)?.name ?? v) : f.type == \"multiEnum\" ? map(v, {let o = #; string(find(f.options ?? [], #.id == o)?.name ?? o)}) : v]}))}) }),\n more: len(rows) \u003e n,\n projects: map(filter(projects ?? [], !(#.archived ?? false)), { let p = #; ({id: p._id, name: p.name, key: p.key ?? \"\", statuses: map(filter(statuses ?? [], string(#.project) == p._id), ({id: #._id, name: #.name, category: #.category})),\n   columns: map(filter(cols, p._id in ((#.own ?? {})[\"in\"] ?? [])), ({name: #.name, type: #.type, description: string(#.description ?? \"\"), choices: map(#.options ?? [], string(#.name))}))}) })}"
       }
     },
     {
@@ -178,6 +178,30 @@
       "config": {
         "expr": "out.projects",
         "type": "json"
+      }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"taskItem\"}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "entity.own",
+        "quiet": true
       }
     }
   ],
@@ -350,6 +374,26 @@
       "to": {
         "node": "ret",
         "pin": "projects"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out",
+        "pin": "own"
       }
     }
   ]

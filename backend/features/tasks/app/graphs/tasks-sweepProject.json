@@ -1,7 +1,7 @@
 {
   "id": "tasks-sweepProject",
   "name": "Bring a project's tasks in step with it",
-  "description": "The job that follows a project being archived, brought back or deleted, as the app: tells the project to put away, bring back or delete the next of its tasks until none is left.",
+  "description": "The job that follows a project being archived, brought back or deleted, as the app: takes the columns people added out of a deleted one first, and tells the project to put away, bring back or delete the next of its tasks until none is left.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:tasks",
@@ -115,8 +115,8 @@
       "id": "sweep",
       "type": "live.sendCommand",
       "position": {
-        "x": 2040,
-        "y": 200
+        "x": 2720,
+        "y": 0
       },
       "config": {
         "command": "tasks.project.sweep"
@@ -126,7 +126,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -173,7 +173,7 @@
       "id": "enqueue",
       "type": "jobs.enqueue",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -184,11 +184,101 @@
       "id": "done",
       "type": "flow.return",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
         "outputs": []
+      }
+    },
+    {
+      "id": "ownP",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"taskItem\", \"in\": project}"
+      }
+    },
+    {
+      "id": "own",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "query": "entity.own"
+      }
+    },
+    {
+      "id": "cols",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(run ?? 0) == 0 \u0026\u0026 (pr?.deleting ?? false) \u0026\u0026 len(own?.fields ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "colsIf",
+      "type": "flow.branch",
+      "title": "Columns to give up?",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "kind",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"taskItem\""
+      }
+    },
+    {
+      "id": "useA",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"in\": project, fields: []}"
+      }
+    },
+    {
+      "id": "use",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "entity.own.useFields"
+      }
+    },
+    {
+      "id": "useFail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
       }
     }
   ],
@@ -301,16 +391,6 @@
       "to": {
         "node": "sweep",
         "pin": "args"
-      }
-    },
-    {
-      "from": {
-        "node": "if",
-        "pin": "true"
-      },
-      "to": {
-        "node": "sweep",
-        "pin": "then"
       }
     },
     {
@@ -450,6 +530,156 @@
       },
       "to": {
         "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "ownP",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "ownP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "pr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "pr"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "data"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "colsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cols",
+        "pin": "value"
+      },
+      "to": {
+        "node": "colsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "colsIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "sweep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "useA",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "kind",
+        "pin": "value"
+      },
+      "to": {
+        "node": "use",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "useA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "use",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "colsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "use",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "sweep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "message"
+      },
+      "to": {
+        "node": "useFail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "use",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "useFail",
         "pin": "then"
       }
     }
