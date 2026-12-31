@@ -207,7 +207,8 @@ func (x *exporter) entity(id string, version int) error {
 		return fmt.Errorf("the entity type %s cannot be read: %w", id, err)
 	}
 	g := x.group(e.Owner)
-	g.Entities = append(g.Entities, apps.EntityPart{ID: id, Version: row.Version, PublishedAt: row.PublishedAt, Entity: e})
+	// The document is the app, not what people here added to it (forge 57a)
+	g.Entities = append(g.Entities, apps.EntityPart{ID: id, Version: row.Version, PublishedAt: row.PublishedAt, Entity: e.Shipped()})
 	return nil
 }
 

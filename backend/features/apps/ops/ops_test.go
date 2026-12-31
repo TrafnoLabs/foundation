@@ -220,6 +220,10 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = prefabs.DraftProjector, prefabs.TargetType+"."+target
 	case "entity":
 		projector, key = entities.DraftProjector, entities.TargetType+"."+target
+		if strings.HasPrefix(command, "entity.own.") {
+			projector, key = entities.OwnProjector, entities.OwnType+"."+target
+			seq = 0 // the commit's last event is the type's, not theirs
+		}
 	case "ui":
 		projector, key = "ui.overlay", ui.OverlayType+"."+target
 	case "chat":
@@ -281,6 +285,14 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		x.Fields = slices.DeleteFunc(x.Fields, func(f records.Field) bool { return f.Hidden })
 		slices.SortFunc(x.Indexes, func(a, b records.Index) int { return cmp.Compare(a.ID, b.ID) })
 		out = []any{x, d.Published}
+	case entities.OwnProjector:
+		var o entities.Own
+		_ = json.Unmarshal(v.Value, &o)
+		o.Fields = slices.DeleteFunc(o.Fields, func(f records.Field) bool { return f.Hidden })
+		if len(o.Fields) == 0 {
+			return "null" // no field people added
+		}
+		out = o
 	case manifests.DraftProjector:
 		var d manifests.Draft
 		_ = json.Unmarshal(v.Value, &d)
@@ -426,6 +438,18 @@ func steps() []step {
 		s("entity.delete", "memo", m{}),
 		s("entity.restore", "memo", m{}),
 		s("entity.publish", "task", m{"rev": 0}),
+		// Fields people add (forge 57a)
+		s("entity.import", "crate", m{"entity": m{"name": "Crate", "owner": own, "own": m{"by": "task"}, "fields": []m{{"id": "name", "name": "name", "type": "text"}, {"id": "task", "name": "task", "type": "relation", "relation": m{"entity": "task"}}}}}),
+		s("entity.publish", "crate", m{"rev": 0}),
+		s("entity.own.addField", "crate", m{"name": "Region", "type": "enum", "options": []m{{"name": "North"}, {"name": "South"}}, "in": "t1"}),
+		s("entity.own.addField", "crate", m{"name": "Weight", "type": "number", "in": "t1"}),
+		s("entity.own.updateField", "crate", m{"field": "own_region", "name": "Area", "description": "Where it is", "options": []m{{"name": "North"}, {"name": "East"}}, "in": "t1"}),
+		s("entity.own.updateField", "crate", m{"field": "own_region", "type": "text", "format": "url", "in": "t1"}),
+		s("entity.own.moveField", "crate", m{"field": "own_weight", "in": "t1"}),
+		s("entity.own.useField", "crate", m{"field": "own_weight", "in": "t2"}),
+		s("entity.own.removeField", "crate", m{"field": "own_weight", "in": "t2"}),
+		s("entity.own.removeField", "crate", m{"field": "own_weight", "in": "t1"}),
+		s("entity.own.restoreField", "crate", m{"field": "own_weight", "in": "t1"}),
 		// Graphs
 		s("bp.create", "greet", m{"kind": "function", "name": "Greet", "owner": own}),
 		s("bp.create", "prj-count", m{"kind": "projector", "name": "Count", "owner": own}),
