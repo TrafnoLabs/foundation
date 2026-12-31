@@ -216,3 +216,7 @@ Sales managers change what `pipeline.create` made. Every one of these is a comma
 - **A sequence that ends at a stage** (`gtmSequence.exitStage`) follows it: the Go to market app's trigger `onStageDeleted` names the stage the deals went to, or clears it.
 
 Forge's `TestChangePipelines`, `TestDeleteStagesOfHundreds` (720 deals), `TestSequencesOutliveTheirStage` and `TestPipelinePage` test it.
+
+## Changed in forge 57a: fields of a business's own
+
+Contacts, companies and deals take fields people add ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 100 shown on each. A Sales manager adds, changes and removes them (`entity:crmContact.define` and the like in the role); everybody who may change the record fills them in, with `record.update`. An update of the CRM leaves them alone.

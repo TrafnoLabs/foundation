@@ -249,3 +249,7 @@ A task that is done may not have reached the people it is for: a fix is finished
 Test: `TestTasksAreOut`.
 
 **`tasks.list`** (forge 61e) says of each task whether it is `done`, and `outAt` and `outIn`.
+
+## Changed in forge 57a: a project's own fields
+
+A task takes fields people add to its project ([Records.md › Fields people add](Records.md#built-in-forge-57a-fields-people-add)), up to 60 in each. A project's admins add, change and remove them, and a Tasks manager in every project (`entity:tasksProject.define`). Members fill them in; a guest, who may change only a task's status, reads them. One field may be used in several projects. Nobody is told of the fields of a project they cannot see. Test: `TestAProjectsOwnFields`.
