@@ -59,7 +59,13 @@ type Manifest struct {
 	// draws its pages compactly in its own frame.
 	Phone    *Phone   `json:"phone,omitempty"`
 	Requires Requires `json:"requires"`
-	Version  int      `json:"version"` // the published version; 0 in a draft never published
+	// Reach are entity actions (entity:supTeam.read), any one of which a
+	// person needs to be offered the app (forge 60d-3); when left out,
+	// reading any of its own types' records, or of those of the app it is
+	// built on. It decides who sees the app and opens its
+	// pages; its records are guarded by roles as ever.
+	Reach   []string `json:"reach,omitempty"`
+	Version int      `json:"version"` // the published version; 0 in a draft never published
 }
 
 // DefaultFrame is the prefab an app that names no frame is framed by:

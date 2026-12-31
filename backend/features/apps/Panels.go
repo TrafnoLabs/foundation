@@ -30,8 +30,14 @@ type Panel struct {
 
 // PanelReach is what a viewer needs to see a panel of v, any one of them,
 // as resources below the tenant.
-func PanelReach(v Version, p Panel) (out []struct{ Action, Resource string }) {
-	for _, a := range p.Reach {
+func PanelReach(v Version, p Panel) []struct{ Action, Resource string } {
+	return ReachOf(v, p.Reach)
+}
+
+// ReachOf is what entity actions of a manifest reach, as resources below
+// the tenant.
+func ReachOf(v Version, reach []string) (out []struct{ Action, Resource string }) {
+	for _, a := range reach {
 		entity, acts, ok := EntityAction(a)
 		if !ok {
 			continue
@@ -83,15 +89,20 @@ func (c *check) panels() {
 		c.owned(path+".prefab", "the prefab "+p.Prefab, pf.Owner)
 	}
 	for _, p := range c.m.Panels {
-		for i, a := range p.Reach {
-			entity, _, ok := EntityAction(a)
-			at := fmt.Sprintf("panels[%s].reach[%d]", p.ID, i)
-			switch {
-			case !ok:
-				c.add(at, fmt.Sprintf("%q is not an entity action", a), "use entity:<type>.<action>, such as entity:crmContact.read")
-			case !slices.Contains(c.m.Entities, entity):
-				c.add(at, fmt.Sprintf("the app does not use the entity type %q", entity), "add it with app.addEntity")
-			}
+		c.reach(fmt.Sprintf("panels[%s].reach", p.ID), p.Reach)
+	}
+}
+
+// reach checks the entity actions a viewer needs.
+func (c *check) reach(path string, reach []string) {
+	for i, a := range reach {
+		entity, _, ok := EntityAction(a)
+		at := fmt.Sprintf("%s[%d]", path, i)
+		switch {
+		case !ok:
+			c.add(at, fmt.Sprintf("%q is not an entity action", a), "use entity:<type>.<action>, such as entity:crmContact.read")
+		case !slices.Contains(c.m.Entities, entity):
+			c.add(at, fmt.Sprintf("the app does not use the entity type %q", entity), "add it with app.addEntity")
 		}
 	}
 }

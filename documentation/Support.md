@@ -69,3 +69,16 @@ Forge 60d-1, 2026-12-31: a form's answer opens a ticket, and a reply to any tick
 
 ## Changed in forge 60d-2: tickets from chat
 A message in the Nexus becomes a ticket with channel `chat` and `source.kind` `nexus`. Its replies are posted in the conversation it came from, and what is said there comes to the ticket, over the same `supDelivery` as email ([Nexus.md](Nexus.md) › *Changed in forge 60d-2*). An app that carries replies some other way, as Forge's Mail does, leaves tickets with that source alone.
+
+## Changed in forge 60d-3: requests from members
+Built 2026-12-31. A member of the tenant who asks for something is no customer with an email address: they read the answer in Axiom.
+
+- **`supTicket.requester`** (user, indexed) is the member who asked. Only an app sets it, by `support.ticket.open {requester}`; the form trigger gives the submission's signed-in sender. **`supEntry.asker`** repeats it on each entry, for the row rules.
+- **Two roles every member holds** without a grant:
+  - *Asks for support* (`supAsker`) reads the tickets they are the requester of, and the entries of those that are a message or a reply, never a note or an event. It names `supTeam` and `supDelivery` with the rule `false`, since the commands look at them: a member finds nothing there.
+  - *Writes on their own tickets* (`supAsking`) changes what a message changes on such a ticket (its status, count, latest message, times), and adds a message to it. So the asker says it is solved or opens it again, and cannot close it, take it, or change its priority, team or tags.
+- **`support.ticket.receive` from the asker** is their own words under their own name, whatever name or address is given.
+- **`support-onEntry` tells the asker** of a reply (*An answer on <subject>*), with the link `workbench:supRequest/<ticket>`.
+- A ticket from a chat message has no requester: its conversation is in the channel.
+- Deleting an account changes nothing on its tickets. Deleting the form keeps the tickets it made.
+- Test: Forge's `starter/crm` `TestSupportRequests`.

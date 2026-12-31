@@ -1,6 +1,8 @@
 package manifests
 
 import (
+	"slices"
+
 	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -54,6 +56,13 @@ func (c *decision) undo(command string, events []live.NewEvent) {
 			}
 			if d.Requires != nil {
 				in.Requires = &m.Requires
+			}
+			if d.Reach != nil {
+				reach := slices.Clone(m.Reach)
+				if reach == nil {
+					reach = []string{}
+				}
+				in.Reach = &reach
 			}
 			inv = op("app.setInfo", in)
 		case Added:

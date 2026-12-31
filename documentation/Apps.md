@@ -1116,3 +1116,11 @@ A person may change an app that came with Axiom in an editor or through the chat
 **Fixed with it**: *Review update*'s `Yours` (the changes without a sentence on an update's page) also listed changes to a page part's nodes that had a sentence, because it compared paths of two forms. It now leaves out by the same places as above.
 
 Deleting: nothing is kept, so there is nothing to delete. What was changed by hand stops being listed when it is put back as it was, or when a change in use says it.
+
+## Changed in forge 60d-3: who is offered an app
+A manifest may say who is offered the app: **`reach`**, a list of entity actions (`entity:supAddress.read`), any one of which a person needs. Without it, the rule is as before: whoever may read records of one of the app's own entity types, or of the app it is built on. Support needed it: every member may read the tickets they asked for, and is still not one of its team.
+
+- It decides who sees the app's entry and may open its pages, and gives nobody any access: records are guarded by roles as always.
+- It is set by `app.setInfo {reach}`, undone as any other change, and checked like a panel's (`manifest.reach[n]`: an action of an entity type the app has or requires).
+- An older server ignores it and offers the app by the usual rule.
+- Code: `apps.ReachOf`, `installs.reachOf`. Tests: `installs` `TestReachOf`, `ops` `TestEveryOpUndoes`.

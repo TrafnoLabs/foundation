@@ -60,7 +60,7 @@ func Share(args features.ServiceArgs, deps data.Deps, form, base string) (ShareV
 	_ = json.Unmarshal(r["token"], &v.Token)
 	switch {
 	case !v.Public:
-		v.Problem = "This form is for signed-in members only. Set its audience to Public to share a link anyone can open."
+		v.Problem = "This form is for signed-in members, who find it under Requests once it is published. Set its audience to Anyone with the link to share one."
 		return v, nil
 	case v.Token == "":
 		v.Problem = "Publish the form to get its link."
