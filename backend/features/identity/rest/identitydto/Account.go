@@ -17,6 +17,8 @@ type Account struct {
 	LostUntil *time.Time `json:"lostUntil,omitempty"`
 	// Asks is how many questions wait in Account › Tenants (forge 79a-1).
 	Asks int `json:"asks,omitempty"`
+	// Agreement is what they must accept before they go on (forge 88n).
+	Agreement *Agreement `json:"agreement,omitempty"`
 }
 
 // User is a user as their own account and the User editor show them; it
@@ -49,6 +51,10 @@ func TenantFrom(t identity.Tenant) Tenant {
 
 func AccountFrom(a identityservice.Account) Account {
 	out := Account{User: UserFrom(a.User), TenantID: a.TenantID, LostUntil: a.LostUntil, Asks: a.Asks, Tenants: make([]Tenant, len(a.Tenants))}
+	if a.Agreement != nil {
+		due := AgreementFrom(*a.Agreement)
+		out.Agreement = &due
+	}
 	for i, t := range a.Tenants {
 		out.Tenants[i] = TenantFrom(t)
 	}

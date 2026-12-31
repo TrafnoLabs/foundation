@@ -1,0 +1,1 @@
+**The license agreement** (forge 88n, `documentation/MultiTenant.md` › *The license agreement*): a person who has it to accept is refused by `rest.RequireUser` (403 `agreement_needed`), so a new route for people goes behind that, and only what somebody needs in order to accept it, sign out or get back in stands outside, under `/identity`.

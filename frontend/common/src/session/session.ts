@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from 'react'
 import { Identity, type Account, type SessionResponse } from '../services/Identity.ts'
 import { withSecondStep } from './secondStep/needed.ts'
-import { setUnauthorizedHandler } from '../services/http/client.ts'
+import { setAgreementHandler, setUnauthorizedHandler } from '../services/http/client.ts'
 import { log } from '../logging/Logger.ts'
 
 export type SessionStatus = 'loading' | 'singleUser' | 'signedIn' | 'signedOut'
@@ -67,6 +67,14 @@ async function refresh(): Promise<boolean> {
 }
 
 setUnauthorizedHandler(refresh)
+
+// Every request is refused alike until the agreement is accepted, so the
+// account is read once
+let asking: Promise<void> | undefined
+setAgreementHandler(() => {
+  if (state.account?.agreement) return
+  asking ??= session.look().finally(() => (asking = undefined))
+})
 
 // A tab woken from sleep may hold an expired token
 addEventListener('visibilitychange', () => {
@@ -139,6 +147,11 @@ export const session = {
   // Whether somebody is getting in without the second step, once stopped
   lost(lostUntil: string | undefined) {
     set({ ...state, account: state.account && { ...state.account, lostUntil } })
+  },
+
+  // The license agreement is accepted
+  agreed() {
+    set({ ...state, account: state.account && { ...state.account, agreement: undefined } })
   },
 
   // Reads the account again: its tenants and what the person is asked change
