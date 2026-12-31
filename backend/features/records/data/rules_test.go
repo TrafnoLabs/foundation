@@ -291,6 +291,18 @@ func TestRowRulesInCommandsAndQueries(t *testing.T) {
 	if res := f.by(f.bus, 2, "record.update", theirs.Target, map[string]any{"entity": "doc", "set": map[string]any{"title": "x"}}); res.Problems[0].Code != "row_rule" {
 		t.Errorf("a rule's refusal has code %q", res.Problems[0].Code)
 	}
+	// What a person reads says what they may not do, and never holds the
+	// rule, which is code; the fix has it (forge 099-154)
+	for _, x := range []struct{ typ, target, args, want string }{
+		{"record.create", "", `{"entity":"doc","values":{"title":"x","owner":"3"}}`, "you may not make this Doc"},
+		{"record.update", theirs.Target, `{"entity":"doc","set":{"title":"x"}}`, "you may not change this Doc"},
+		{"record.delete", theirs.Target, `{"entity":"doc"}`, "you may not delete this Doc"},
+	} {
+		res := f.by(f.bus, 2, x.typ, x.target, json.RawMessage(x.args))
+		if len(res.Problems) != 1 || res.Problems[0].Message != x.want || strings.Contains(res.Common.Message, "principal") || !strings.Contains(res.Problems[0].Fix, "principal") {
+			t.Errorf("%s %s: %q %+v", x.typ, x.args, res.Common.Message, res.Problems)
+		}
+	}
 	// Service principals skip the rules
 	if res := f.bus.Execute(bus.Request{ServiceArgs: features.BackgroundArgs(context.Background()), ID: "service-1", Type: "record.update", Target: theirs.Target, Args: json.RawMessage(`{"entity":"doc","set":{"shared":false}}`)}); res.Common.Code >= 300 {
 		t.Fatalf("a service principal was refused: %+v", res.Problems)

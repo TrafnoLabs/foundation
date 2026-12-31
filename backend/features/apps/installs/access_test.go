@@ -278,7 +278,7 @@ func TestAppRolesAccessAndSettings(t *testing.T) {
 	if res := f.doAs(alice, "tasks.task.reassign", theirs.Target, map[string]any{"assignee": "2"}); res.Common.Code != 422 {
 		t.Errorf("Alice took Bob's task through the app's command: %d %+v", res.Common.Code, res.Problems)
 	}
-	if res := f.doAs(alice, "tasks.task.reassign", mine.Target, map[string]any{"assignee": "3"}); res.Common.Code != 422 || res.Problems[0].Code != "row_rule" {
+	if res := f.doAs(alice, "tasks.task.reassign", mine.Target, map[string]any{"assignee": "3"}); res.Common.Code != 422 || res.Problems[0].Code != "row_rule" || res.Problems[0].Message != "you may not change this Task in that way" {
 		t.Errorf("Alice gave her task away: %d %+v", res.Common.Code, res.Problems)
 	}
 	if res := f.doAs(alice, "record.update", mine.Target, map[string]any{"entity": "task", "set": map[string]any{"title": "Alice's, renamed"}}); res.Common.Code >= 300 {

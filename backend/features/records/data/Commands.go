@@ -188,12 +188,15 @@ func (c *decision) rules(action string, events []live.NewEvent) []live.Problem {
 	if rule == nil || c.Principal.Kind == features.PrincipalService {
 		return nil
 	}
-	refused := func(which string) []live.Problem {
-		return []live.Problem{{Code: "row_rule", Path: "target", Message: fmt.Sprintf("%s's %s rule (%s) refuses this %s", c.entity.Name, verb, src, which),
-			Fix: "only records the rule allows can be changed this way; describe the entity type for its rules"}}
+	// The message is for whoever pressed the button; the rule itself, which
+	// is code, is in the fix, for a model or an application's builder
+	refused := func(what string) []live.Problem {
+		return []live.Problem{{Code: "row_rule", Path: "target", Message: "you may not " + what,
+			Fix: fmt.Sprintf("ask someone who may; %s's %s rule is %s", c.entity.Name, verb, src)}}
 	}
+	doing := map[string]string{"create": "make", "update": "change", "delete": "delete"}[verb] + " this " + c.entity.Name
 	if c.record != nil && !records.Allows(rule, c.record, c.Principal) {
-		return refused("record")
+		return refused(doing)
 	}
 	if verb == "delete" {
 		return nil
@@ -233,7 +236,11 @@ func (c *decision) rules(action string, events []live.NewEvent) []live.Problem {
 				Fix: "leave those fields out, or ask someone who may change them"}}
 		}
 	}
-	return refused("change")
+	if verb == "update" {
+		// Theirs as it is, but not as it would be: given to somebody else, say
+		doing += " in that way"
+	}
+	return refused(doing)
 }
 
 // changed is the fields whose values differ in after, computed ones left
