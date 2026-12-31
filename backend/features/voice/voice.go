@@ -176,6 +176,7 @@ func Contract() connectors.Contract {
 	c1 := json.RawMessage(`{"call":"c-1"}`)
 	notice := `"id":{"type":"string","description":"The event's id"},
   "call":{"type":"string","description":"The call's id"},
+  "key":{"type":"string","description":"The key call.start was given, by which whoever started the call knows it even before it was told the call's id; left out for a call nobody here started"},
   "at":{"type":"string","description":"When it happened, RFC 3339"}`
 	return connectors.Contract{
 		ID: ContractID, Version: 1,
@@ -270,12 +271,12 @@ func Contract() connectors.Contract {
 		Events: []connectors.EventDef{
 			{
 				ID: "ringing", Title: "Ringing", Description: "The other number rings.",
-				Payload: obj(notice, "id", "call", "at"), Example: json.RawMessage(`{"id":"e-1","call":"c-1","at":"2026-12-31T15:00:02Z"}`),
+				Payload: obj(notice, "id", "call", "at"), Example: json.RawMessage(`{"id":"e-1","call":"c-1","key":"call-81","at":"2026-12-31T15:00:02Z"}`),
 				IDFields: []string{"id"}, Delivery: both, Subscription: "ringing",
 			},
 			{
 				ID: "answered", Title: "Answered", Description: "The other number answered: a person, a phone menu or a voicemail.",
-				Payload: obj(notice, "id", "call", "at"), Example: json.RawMessage(`{"id":"e-2","call":"c-1","at":"2026-12-31T15:00:08Z"}`),
+				Payload: obj(notice, "id", "call", "at"), Example: json.RawMessage(`{"id":"e-2","call":"c-1","key":"call-81","at":"2026-12-31T15:00:08Z"}`),
 				IDFields: []string{"id"}, Delivery: both, Subscription: "answered",
 			},
 			{
@@ -284,7 +285,7 @@ func Contract() connectors.Contract {
   "outcome":{"type":"string","enum":["completed","busy","noAnswer","canceled","failed"],"description":"How it ended"},
   "seconds":{"type":"integer","description":"How long the two talked"},
   "reason":{"type":"string","description":"Why it failed"}`, "id", "call", "at", "outcome", "seconds"),
-				Example:  json.RawMessage(`{"id":"e-3","call":"c-1","at":"2026-12-31T15:04:08Z","outcome":"completed","seconds":240}`),
+				Example:  json.RawMessage(`{"id":"e-3","call":"c-1","key":"call-81","at":"2026-12-31T15:04:08Z","outcome":"completed","seconds":240}`),
 				IDFields: []string{"id"}, Delivery: both, Subscription: "ended",
 			},
 			{
@@ -292,14 +293,15 @@ func Contract() connectors.Contract {
 				Payload: obj(notice+`,
   "recording":{"type":"string","description":"The recording's id"},
   "seconds":{"type":"integer","description":"How long it plays"}`, "id", "call", "at", "recording", "seconds"),
-				Example:  json.RawMessage(`{"id":"e-4","call":"c-1","at":"2026-12-31T15:04:20Z","recording":"r-1","seconds":240}`),
+				Example:  json.RawMessage(`{"id":"e-4","call":"c-1","key":"call-81","at":"2026-12-31T15:04:20Z","recording":"r-1","seconds":240}`),
 				IDFields: []string{"id"}, Delivery: both, Subscription: "recording",
 			},
 		},
 	}
 }
 
-// Contribute registers voice.calls@1.
+// Contribute registers voice.calls@1 and the Phone number node.
 func Contribute(reg *extensions.Registry) {
 	connectors.ContributeBuiltins(reg, source, []connectors.Contract{Contract()}, nil)
+	contributeNodes(reg)
 }

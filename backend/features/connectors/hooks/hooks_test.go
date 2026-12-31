@@ -163,8 +163,8 @@ func TestSchemes(t *testing.T) {
 			if scheme == verify.SNS {
 				t.Skip("signed with a certificate SNS serves: mail.ses verifies it and is tested in mailbulk/ses")
 			}
-			if scheme == verify.Postmark || scheme == verify.SendGrid {
-				t.Skip("verified by its own type: tested in mailbulk/postmark and mailbulk/sendgrid")
+			if scheme == verify.Postmark || scheme == verify.SendGrid || scheme == verify.Twilio {
+				t.Skip("verified by its own type: tested in mailbulk/postmark, mailbulk/sendgrid and voice/twilio")
 			}
 			f := setup(t, scheme)
 			h := f.hook()
