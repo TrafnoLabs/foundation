@@ -3398,11 +3398,17 @@ Built 2026-12-31: `tasks.task.update` and `tasks.project.changeTasks` take a pro
 ### Forge 099-144: a role's name is its application's own
 Built 2026-12-31: `principal.hasRole` and the *Has role* node take a role's name to be the role of the application whose rule or graph asks, when it has one by that name ([RBAC.md](RBAC.md)). **Later parts**: name another application's role as `<app>:<role>`; Go code calls `authz.HasRoleOf(ctx, p, app, role, record)`. Test: `authz` `TestAppGrantsItsOwnRolesAndOwner`.
 
+### Forge 57c: people's own fields at work in the CRM
+Built 2026-12-31: a filter on a removed own field or choice finds nothing and says so in `plan.problem` ([Records.md](Records.md)); the tools `crm.ownFields` and `crm.setOwnFields` ([CRM.md](CRM.md)). **Later parts**: a command that copies a record's fields reads `entity.own` and leaves removed ones out, or `record.update` refuses it. Keep `TestAskedForAFieldThatWasRemoved` passing.
+
 ### Forge 98c: an undo scope a feature declares
 Built 2026-12-30: `ops.DeclareScopeKind(targetType)` makes `<targetType>:<id>` an undo scope for `ops.stack`, `ops.undo` and `ops.list` ([Apps.md](Apps.md)), so a feature kept outside this repository gives its editor *Undo* without a change to `ops.ParseScope`. **Later parts**: declare it when the feature is wired, before anything is served; a kind made of several target types (as `game` is) still needs its own case in `Scope.Has`.
 
 ### Forge 30p: Tasks up to par with Monday.com
 Built 2026-12-30. The Tasks library app archives, restores and deletes projects and tasks, removes statuses, changes many tasks at once, copies projects, keeps templates and imports rows ([Tasks.md](Tasks.md)); workflows start on a task's status, assignee or due date ([Workflows.md](Workflows.md)); *Parse CSV* reads Excel files. **A query or list of projects leaves out those with `archived` or `template`, and one of tasks takes `state` `active`.** An app that makes something of a whole project sends one command a batch, with ids made from the source's, as `tasks.project.fill` does.
+
+### Forge 50c: the workflow canvas
+Built 2026-12-31: workflows with branches that meet, loops, steps on lists, a canvas to draw them on, runs shown on it, and workflows that run others ([Workflows.md](Workflows.md) › *Built in forge 50c*). `graph.canvas` has labelled ways out, icons, states, *add*, *arrange* and *undo* ([ServerUI.md](ServerUI.md)). Later parts: change a workflow's draft with `workflows.draft.change`, one gesture a command, so it can be taken back; a step that waits for something else starts it and ends without settling, and `workflows.execution.stepDone` settles it when that is done, as `workflows-runEnded` does; read `flow.tally` for how a run went, never its steps' items.
 
 ### Forge 60d-1: forms that become support tickets
 Built 2026-12-31: a type only its app's commands write may be filled by a form (`access.intake`, [Forms.md](Forms.md)), and `support` opens tickets from such answers and knows the addresses replies go out from ([Support.md](Support.md)). Later parts: another app that wants forms for a command-only type adds `access.intake` and a trigger on `formsSubmission` that makes the record from `taken` with its id; it never lets a form write the record. Tests: `forms` `TestIntake`.
@@ -3415,3 +3421,9 @@ Built 2026-12-31: the `staff` library app, with people, teams and who reports to
 
 ### Forge 65b-1: time off
 Built 2026-12-31: kinds of time off, requests, who approves them, and what is left ([Staff.md](Staff.md) › *Built in forge 65b-1*). The `staff` app now requires `people`, whose `peopleAway` it writes with `source: hr`. Later parts: count working days with *Staff days* (`staff.days`), never by hand; a request that waits for an approver is kept in step by a `settle` command, sent when the directory changes and every night. Tests: `features/staff` `TimeOff_test.go`, Forge's `starter` `TestStaffTimeOff`.
+
+### Forge 60d-2: messages that become support tickets
+Built 2026-12-31: `nexus/feedback` makes a ticket from a message and keeps the two in step ([Nexus.md](Nexus.md) › *Changed in forge 60d-2*). Later parts: another conversation that carries a ticket (live chat) follows `supDelivery` as `nexus_tickets` does, keeps a reply on its way before sending it, and makes the outside message's id from the delivery's. Tests: `go test ./features/nexus -run 'TestTicket|TestFeedback'`.
+
+### Forge 65c-1: expense claims
+Built 2026-12-31: claims with their receipts, approval, paying back, and drafts in Billing ([Staff.md](Staff.md) › *Built in forge 65c-1*). Later parts: an app that puts something in Billing gives its draft an id made from its own record's and leaves posting to a person, as `staff-claimBooks` does; a trigger's `values` hold only the fields that changed. Tests: Forge's `starter` `TestStaffClaims`, `starter/crm` `TestStaffClaimsInBilling`, `TestStaffClaimsBeforeTheBooks`.
