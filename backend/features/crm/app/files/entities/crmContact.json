@@ -7,7 +7,9 @@
   "storage": {
     "projection": "sql"
   },
-  "own": { "max": 100 },
+  "own": {
+    "max": 100
+  },
   "fields": [
     {
       "id": "name",
@@ -259,6 +261,18 @@
       "name": "Why no group email",
       "type": "text",
       "description": "Why, such as asked on the phone, or unsubscribed"
+    },
+    {
+      "id": "noCalls",
+      "name": "Not to be called since",
+      "type": "dateTime",
+      "description": "Set when this person is not to be called: they asked, or someone here decided so. No call to them starts then. Empty: they may be"
+    },
+    {
+      "id": "noCallsWhy",
+      "name": "Why not to be called",
+      "type": "text",
+      "description": "Why, such as asked on the phone"
     },
     {
       "id": "archived",
