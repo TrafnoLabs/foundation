@@ -3391,3 +3391,6 @@ Built 2026-12-31: a form no longer takes its own saved amount for somebody else'
 
 ### Forge 55m-1: billable hours on an invoice
 Built 2026-12-31: billable time entries go on an invoice once each ([Billing.md](Billing.md#built-in-forge-55m-1-billable-hours-on-an-invoice)); a row rule can name another app's role as `<app>:<role>` ([RBAC.md](RBAC.md)). Later parts: another application that uses something up once keeps a record under that thing's own id, as `billingHours` does, and frees it in the commit that lets it go; whoever makes an invoice from time passes `hours` to `billing.invoice.save`, never writes `billingHours`. Tests: `authz` `TestAppGrantsItsOwnRolesAndOwner`, Forge's `starter/crm` `TestBillingHours`.
+
+### Forge 63c-1: phone calls, the contract and a test server
+Built 2026-12-31 ([Voice.md](Voice.md)): `voice.calls@1`, `voice.Number`, the Telephony test server `voicetest.phone` with `voicetest.control@1` and `voicetest.call`. Later parts: a carrier is a type passing `voice/contracttest.Run` against its own simulator, keeping recordings with `voice.StoreRecording`; whoever keeps calls takes their events in any order and never goes back from `ended`; a call is started only from a person's own press. Tests: `go test ./features/voice/...`.
