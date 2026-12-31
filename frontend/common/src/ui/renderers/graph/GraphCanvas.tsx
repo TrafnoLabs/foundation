@@ -22,6 +22,7 @@ import {
   Position as Side,
   ReactFlow,
   ReactFlowProvider,
+  useNodesInitialized,
   useReactFlow,
   useUpdateNodeInternals,
   type Edge,
@@ -251,6 +252,9 @@ function UiMapNode({ data, selected }: NodeProps<Node<NodeData>>) {
 const nodeTypes = { ui: UiGraphNode, map: UiMapNode }
 const edgeTypes = { ui: UiEdge }
 
+// The smallest scale a page's main canvas opens at
+const READABLE = 0.5
+
 function Canvas(p: RendererProps) {
   const flowTheme = useFlowTheme()
   const host = useUiHost()
@@ -347,6 +351,47 @@ function Canvas(p: RendererProps) {
     [propEdges, map, theme, line],
   )
 
+  // The whole graph is shown once, when its nodes are there and measured
+  const measured = useNodesInitialized()
+  const tall = p.props.tall === true
+  const shown = useRef(false)
+  const pane = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (shown.current || !measured || nodes.length === 0) return
+    shown.current = true
+    void flow.fitView({ maxZoom: 1, ...(tall ? { minZoom: READABLE } : {}) }).then(() => {
+      // A page's main canvas starts large enough to read: when not all of it
+      // fits so, it starts at its beginning, or at what is selected
+      const el = pane.current
+      const box = flow.getNodesBounds(flow.getNodes())
+      const { y, zoom } = flow.getViewport()
+      if (!tall || !el || box.width * zoom <= el.clientWidth) return
+      const one = flow.getNodes().find((n) => n.selected)
+      const left = one ? one.position.x + (one.measured?.width ?? 0) - (el.clientWidth - 24) / zoom : box.x
+      void flow.setViewport({ x: 24 - Math.max(box.x, left) * zoom, y, zoom })
+    })
+  }, [measured, nodes.length, flow, tall])
+
+  // Something opened beside the canvas: the node it is about stays in view
+  useEffect(() => {
+    const el = pane.current
+    if (!el) return
+    let width = el.clientWidth
+    const watch = new ResizeObserver(() => {
+      const narrower = el.clientWidth < width
+      width = el.clientWidth
+      const [one, more] = narrower ? flow.getNodes().filter((n) => n.selected) : []
+      if (!one || more) return
+      const w = one.measured?.width ?? 0, h = one.measured?.height ?? 0
+      const { x, y, zoom } = flow.getViewport()
+      const left = one.position.x * zoom + x
+      if (left >= 0 && left + w * zoom <= width) return
+      void flow.setViewport({ x: width / 2 - (one.position.x + w / 2) * zoom, y: Math.min(Math.max(y, -one.position.y * zoom), el.clientHeight - (one.position.y + h) * zoom), zoom }, { duration: 200 })
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [flow])
+
   const onNodesChange = (changes: NodeChange<Node<NodeData>>[]) => {
     for (const c of changes) {
       if (c.type === 'position') {
@@ -381,7 +426,7 @@ function Canvas(p: RendererProps) {
   }
 
   return (
-    <Stack direction="row" sx={{ height: p.props.tall === true ? 'max(420px, calc(100dvh - 300px))' : ((p.props.height as number) ?? '100%'), minHeight: 240 }}>
+    <Stack direction="row" sx={{ height: p.props.tall === true ? 'max(420px, calc(100dvh - 300px))' : ((p.props.height as number) ?? '100%'), minHeight: 240, ...(p.props.tall === true && { border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }) }}>
       {palette.length > 0 && (
         <Stack spacing={0.5} sx={{ p: 1, borderRight: 1, borderColor: 'divider', width: 140 }}>
           {palette.map((item) => (
@@ -392,7 +437,7 @@ function Canvas(p: RendererProps) {
           ))}
         </Stack>
       )}
-      <Box sx={{ flex: 1, minWidth: 0 }} onDragOver={(e) => e.preventDefault()} onDrop={onDrop} onKeyDown={onKeyDown}>
+      <Box ref={pane} sx={{ flex: 1, minWidth: 0 }} onDragOver={(e) => e.preventDefault()} onDrop={onDrop} onKeyDown={onKeyDown}>
         <AskContext.Provider value={asks}>
         <BodyContext.Provider value={p.renderChild}>
           <ReactFlow
@@ -401,7 +446,6 @@ function Canvas(p: RendererProps) {
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             {...flowTheme}
-            fitView
             fitViewOptions={{ maxZoom: 1 }}
             minZoom={0.2}
             nodesConnectable={!readOnly}
