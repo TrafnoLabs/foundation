@@ -1,0 +1,46 @@
+{
+  "id": "gtmSequenceCall",
+  "name": "Sequence call",
+  "owner": "app:gtm",
+  "description": "One call step of a sales sequence reached by one enrolled contact, id sq-<the workflow step's call key>: queued by the step (gtm.sequenceCall), and written by the Go to market app as a follow-up of type call in the CRM, with the same id, for the rep the contact was enrolled for.",
+  "titleField": "subject",
+  "storage": {
+    "projection": "sql"
+  },
+  "fields": [
+    {
+      "id": "enrollment",
+      "name": "Enrollment",
+      "type": "text",
+      "description": "The enrollment (a gtmEnrollment)",
+      "required": true
+    },
+    {
+      "id": "sequence",
+      "name": "Sequence",
+      "type": "text",
+      "description": "The sequence (a gtmSequence)",
+      "required": true
+    },
+    {
+      "id": "subject",
+      "name": "What to call about",
+      "type": "text",
+      "description": "The follow-up's subject"
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "type": "markdown",
+      "description": "What the caller should know or say"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_enrollment",
+      "fields": [
+        "enrollment"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "id": "qry-crm-dialSessions",
+  "name": "crm.dialSessions",
+  "description": "The calling sessions the person may read, their own or, for a Sales manager, everybody's, the newest first: {sessions: [{id, name, owner, ownerName, mine, source, startedAt, endedAt, people, left}]}, left being how many are still waiting. No params",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "dialSessions",
+    "title": "Calling sessions",
+    "description": "The calling sessions the person may read, their own or, for a Sales manager, everybody's, the newest first: {sessions: [{id, name, owner, ownerName, mine, source, startedAt, endedAt, people, left}]}, left being how many are still waiting. No params",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "dials",
+      "type": "records.query",
+      "title": "The sessions",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmDial",
+        "sort": [
+          {
+            "field": "startedAt",
+            "desc": true
+          }
+        ],
+        "limit": 200,
+        "expand": [
+          "owner"
+        ]
+      }
+    },
+    {
+      "id": "tally",
+      "type": "records.aggregate",
+      "title": "How many people",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmDialPerson",
+        "groupBy": "session",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "waits",
+      "type": "records.aggregate",
+      "title": "How many are waiting",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "entity": "crmDialPerson",
+        "groupBy": "session",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ],
+        "where": {
+          "state": "waiting"
+        }
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = fromPairs(map(everyone ?? [], [string(#.key), int(#.values?.n ?? 0)])); let w = fromPairs(map(waiting ?? [], [string(#.key), int(#.values?.n ?? 0)]));\n{sessions: map(dials ?? [], ({id: #._id, name: string(#.name), owner: string(#.owner ?? \"\"), ownerName: string(#._expanded?.owner?._title ?? \"\"), mine: string(#.owner ?? \"\") == me, source: string(#.source ?? \"\"), startedAt: #.startedAt, endedAt: #.endedAt, people: n[string(#._id)] ?? 0, left: w[string(#._id)] ?? 0}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "dials",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "dials"
+      }
+    },
+    {
+      "from": {
+        "node": "tally",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "everyone"
+      }
+    },
+    {
+      "from": {
+        "node": "waits",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "waiting"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

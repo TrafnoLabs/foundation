@@ -51,6 +51,12 @@
             "type": "string",
             "optional": true,
             "description": "The caller's own time zone"
+          },
+          {
+            "id": "dial",
+            "type": "string",
+            "optional": true,
+            "description": "The person of a calling session it is made to"
           }
         ]
       }
@@ -96,7 +102,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"contact\", contact], [\"company\", company], [\"deal\", deal], [\"to\", to], [\"zone\", zone]], string(#[1] ?? \"\") != \"\"))"
+        "expr": "fromPairs(filter([[\"contact\", contact], [\"company\", company], [\"deal\", deal], [\"to\", to], [\"zone\", zone], [\"dial\", dial]], string(#[1] ?? \"\") != \"\"))"
       }
     },
     {
@@ -287,6 +293,16 @@
       "to": {
         "node": "args",
         "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "dial"
+      },
+      "to": {
+        "node": "args",
+        "pin": "dial"
       }
     }
   ]
