@@ -3404,6 +3404,9 @@ Built 2026-12-31: a filter on a removed own field or choice finds nothing and sa
 ### Forge 57e: a project's own columns at work
 Built 2026-12-31: `entity.own.useFields`, `own.made` ([Records.md](Records.md)); copies, templates, imports, deleting a project and the chat's tools with own columns ([Tasks.md](Tasks.md)). **Later parts**: a command that makes or copies a task passes on what begins with `own_`; a list whose order means nothing is kept sorted, or `TestEveryOpUndoes` finds a difference. Keep `TestAProjectsOwnFieldsAreCopied` passing.
 
+### Forge 099-154: a refusal says what one may not do
+Built 2026-12-31: a row rule's refusal reads *you may not change this Contact*, and the rule itself is in `fix` ([Records.md](Records.md)). **Later parts**: recognise it by its code, `row_rule`, never by its text; a problem's `message` is read by people, its `fix` by models and builders. Keep `TestRowRulesInCommandsAndQueries` passing.
+
 ### Forge 099-153
 Built 2026-12-30: a forum topic is no longer solved once its accepted answer is deleted (`features/nexus`; `Nexus.md` › *Flags*). `nexus.message.delete` makes a topic mark of the role `answerer`, `nexus.mod.apply` and `nexus-bridgePull` clear `solved` and `answer` themselves, and the hourly `onAnswerSweep` mends topics left solved by a deleted reply. Whatever else comes to delete or hide a reply must clear them too. Tests: `answergone_test.go`.
 
